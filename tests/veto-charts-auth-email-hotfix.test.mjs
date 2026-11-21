@@ -24,3 +24,27 @@ test("single canonical Charts auth template offers both link and code for Confir
  assert.match(html,/Confirm email/);
  assert.doesNotMatch(html,/localhost|veto-charts-v109-paper-rc/);
 });
+
+
+test("Google OAuth uses real Supabase redirect with premium branded access control",()=>{
+ const page=read("src/components/charts/veto-charts-account.tsx");
+ const guard=read("src/domain/veto-charts-oauth-guard.ts");
+ const css=read("src/components/charts/veto-charts-v92-access.css");
+ assert.match(page,/client\.auth\.signInWithOAuth\(\{/);
+ assert.match(page,/provider, options:\{redirectTo\}/);
+ assert.match(page,/VITE_VETO_CHARTS_GOOGLE_OAUTH_READY/);
+ assert.match(page,/chartsOAuthEnabled\("google",oauthConfig\)/);
+ assert.match(page,/data-charts-oauth="google"/);
+ assert.match(page,/aria-busy=\{oauthBusy\}/);
+ assert.match(page,/Continue with Google/);
+ assert.match(page,/Без пароля и кода из письма/);
+ assert.match(page,/fill="#4285F4"/);
+ assert.match(page,/fill="#34A853"/);
+ assert.match(page,/fill="#FBBC05"/);
+ assert.match(page,/fill="#EA4335"/);
+ assert.match(guard,/return url\.origin\+"\/account"/);
+ assert.match(guard,/input\.existingUserOnly/);
+ assert.match(css,/\.vc-oauth-google:focus-visible/);
+ assert.match(css,/#681a2b/i);
+ assert.match(css,/prefers-reduced-motion/);
+});

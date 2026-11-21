@@ -599,14 +599,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc92-access-crest">
           <div className="vc92-access-emblem" aria-hidden="true"><img src="/veto-mark.svg" width={43} height={43} alt=""/></div>
           <div className="vc92-access-crest-copy"><strong>VETO ACCESS</strong><span>VETO INTELLIGENCE</span></div>
-          <span className="vc92-access-index">{authenticated?"ACTIVE":"EMAIL OTP"}</span>
+          <span className="vc92-access-index">{authenticated?"ACTIVE":googleOauthReady?"GOOGLE / EMAIL":"EMAIL OTP"}</span>
         </div>
         <div className="vc73-card-top"><span>MEMBER ACCESS</span>
           <span className="vc73-folio">01 / VC</span></div>
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
           <div><h2>{accessTitle}</h2>
-            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code")}</p></div>
+            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(googleOauthReady?(ru?"Быстрый вход с Google или по email":"Sign in with Google or email"):(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code"))}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -624,16 +624,29 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           {ru?"Вход сейчас недоступен. Попробуйте позже.":"Sign-in is currently unavailable. Try again later."}
         </div>}
         {!authenticated?<div className="vc73-authflow">
-          {(googleOauthReady||appleOauthReady)&&<div className="mb-5 grid gap-2" role="group" aria-label="Social sign-in">
-            {googleOauthReady&&<button type="button" disabled={oauthBusy||busy}
-              onClick={()=>void startOAuth("google")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
-              <Globe2 size={17}/>{mode==="register"?"Создать аккаунт через Google":"Войти через Google"}
+          {(googleOauthReady||appleOauthReady)&&<div className="vc-oauth-options" role="group" aria-label={ru?"Быстрый вход":"Social sign-in"}>
+            {googleOauthReady&&<button type="button" disabled={oauthBusy||busy} aria-busy={oauthBusy}
+              onClick={()=>void startOAuth("google")} className="vc-oauth-google" data-charts-oauth="google">
+              <span className="vc-oauth-google-mark" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" focusable="false">
+                  <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.87h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.89-1.74 2.98-4.3 2.98-7.34Z"/>
+                  <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.24-2.5c-.9.6-2.04.96-3.38.96-2.6 0-4.81-1.76-5.6-4.12H3.06v2.58A10 10 0 0 0 12 22Z"/>
+                  <path fill="#FBBC05" d="M6.4 13.91A6.01 6.01 0 0 1 6.1 12c0-.66.11-1.3.3-1.91V7.51H3.06a10 10 0 0 0 0 8.98l3.34-2.58Z"/>
+                  <path fill="#EA4335" d="M12 5.97c1.47 0 2.79.51 3.82 1.5l2.86-2.85A9.57 9.57 0 0 0 12 2a10 10 0 0 0-8.94 5.51l3.34 2.58C7.19 7.73 9.4 5.97 12 5.97Z"/>
+                </svg>
+              </span>
+              <span className="vc-oauth-google-copy">
+                <strong>{ru?"Продолжить с Google":"Continue with Google"}</strong>
+                <small>{ru?"Без пароля и кода из письма":"No password or email code"}</small>
+              </span>
+              {oauthBusy?<LoaderCircle size={18} className="vc73-spin vc-oauth-google-action" aria-hidden="true"/>:
+                <ArrowRight size={18} className="vc-oauth-google-action" aria-hidden="true"/>}
             </button>}
             {appleOauthReady&&<button type="button" disabled={oauthBusy||busy}
               onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
-              <LockKeyhole size={17}/>{mode==="register"?"Создать аккаунт через Apple":"Войти через Apple"}
+              <LockKeyhole size={17}/>{ru?"Продолжить с Apple":"Continue with Apple"}
             </button>}
-            <p className="text-center text-[11px] text-[#a5a7ae]">{ru?"или используйте письмо для входа":"or continue by email"}</p>
+            <p className="vc-oauth-divider"><span>{ru?"или продолжить по email":"or continue with email"}</span></p>
           </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label={ru?"Способ доступа":"Access method"}>
