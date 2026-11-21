@@ -81,23 +81,19 @@ test("V107 chart actually explains exact candles, confirmed zones and limits in 
 });
 
 test("V107 replaced passive steps with a five-stage interactive methodology, not fake performance data",()=>{
-  assert.match(landing,/activeMethod,setActiveMethod/);
-  assert.match(landing,/walkthrough\.map\(\(item,i\)=>/);
-  assert.match(landing,/aria-pressed=\{activeMethod===i\}/);
-  assert.match(landing,/onClick=\{\(\)=>setActiveMethod\(i\)\}/);
-  assert.match(landing,/aria-controls="vc107-method-detail"/);
-  assert.match(landing,/id="vc107-method-detail"/);
-  assert.match(landing,/data-v107-method=\{method.code\}/);
-  assert.match(landing,/method.proof/);
-  assert.match(landing,/method.limit/);
-  assert.match(landing,/Hyperliquid/);
-  assert.match(landing,/AutoCharts/);
-  assert.deepEqual([...landing.matchAll(/code:"(OBSERVE|CHALLENGE|DECIDE|EXECUTE|MEASURE)"/g)].map(match=>match[1]),
-    ["OBSERVE","CHALLENGE","DECIDE","EXECUTE","MEASURE"]);
-  assert.match(landing,/<Link to="\/veto-charts" className="vc107-method-cta"/);
-  assert.match(landing,/Trading Intelligence & Execution Platform/);
-  assert.match(landing,/import "\.\/veto-charts-v107-research-motion.css";/);
-  assert.doesNotMatch(landing,/guaranteed return|\$\d+[,.]\d+M|прибыль \d+%/i);
+
+  const scenes=read("src/components/charts/veto-landing-product-scenes.tsx");
+  assert.match(landing,/<VetoLandingWorkflow ru=\{ru\}\/>/);
+  assert.match(scenes,/workflow\.map\(\(item, i\) =>/);
+  assert.match(scenes,/aria-pressed=\{index === i\}/);
+  assert.match(scenes,/aria-controls="vl-workflow-detail"/);
+  assert.match(scenes,/id="vl-workflow-detail"/);
+  for (const stage of ["Market","Evidence","Decision","Risk","Paper","Outcome","Memory"]) {
+    assert.ok(scenes.includes('label: ["'+stage+'"'));
+  }
+  assert.match(scenes,/Hyperliquid/);
+  assert.match(scenes,/AutoCharts/);
+  assert.doesNotMatch(landing+scenes,/guaranteed return|\$\d+[,.]\d+M|прибыль \d+%/i);
 });
 
 test("V107 motion reveals a real proof moment in dark burgundy with reduced-motion safety",()=>{

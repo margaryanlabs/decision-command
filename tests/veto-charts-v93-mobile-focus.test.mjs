@@ -8,17 +8,16 @@ const demo=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
 const terminal=read("src/components/charts/veto-charts-experience.tsx");
 const focusCSS=read("src/components/charts/veto-charts-v93-terminal-focus.css");
 
-test("V93 mobile puts the playable chart before lengthy copy without duplicating candles",()=>{
-  assert.match(landing,/data-v93-experience="chart-first"/);
-  assert.match(landing,/Trading Intelligence & Execution Platform/,
-    "landing displays real research positioning, not an internal build label");
+test("mobile landing separates the compact hero chart from the full replay controls",()=>{
+
+  const css=read("src/components/charts/veto-landing-flagship.css");
+  assert.match(css,/\.vl-hero \{ grid-template-columns: minmax\(0,1fr\)/);
+  assert.match(css,/\.vl-hero-visual/);
   assert.match(heroCSS,/@media\(max-width:850px\)/);
-  assert.match(heroCSS,/\.vc92-hero-copy\{display:contents\}/);
-  assert.match(heroCSS,/\.vc92-visual-shell\{order:6;/);
-  assert.match(heroCSS,/\.vc92-hero-copy>\.vc86-intro\{\s*order:7;/);
-  assert.match(heroCSS,/\.vc92-actions\{order:5;/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  assert.match(demo,/data-landing-compact/);
+  assert.match(demo,/ДЕМО · НОРМАЛИЗОВАННЫЕ ДАННЫЕ/);
 });
 
 test("V93 Fullscreen button uses browser native API, is keyboard-readable, and fails gracefully",()=>{

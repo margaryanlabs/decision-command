@@ -12,8 +12,8 @@ type PublicPage = {
 // account destinations stay out even when they share a pathname with a public page.
 export const PUBLIC_CHARTS_PAGES = {
   "/": {
-    en: ["VETO Charts | Crypto Charts, Research & Paper Trading", "Analyze digital asset markets with interactive charts, evidence tools, risk controls and paper trading in the VETO terminal."],
-    ru: ["VETO Charts | Криптографики, анализ и Paper Trading", "Анализируйте рынок цифровых активов в терминале VETO с интерактивными графиками, инструментами оценки риска и симуляцией сделок."],
+    en: ["VETO Intelligence | Crypto Charts, Risk & Paper Trading", "Explore Hyperliquid candles with VETO Charts, review trading evidence, model risk with Risk Firewall and discover the HELIX Private Paper workspace."],
+    ru: ["VETO Intelligence | Криптографики, риск и Paper Trading", "Изучайте свечи Hyperliquid в VETO Charts, проверяйте торговые гипотезы, рассчитывайте риск и знакомьтесь с пространством Paper в HELIX Private."],
   },
   "/veto-charts": {
     en: ["Crypto Charting & Market Analysis | VETO Charts", "Open the VETO terminal for crypto charts, market structure, multi-timeframe context, price levels and research evidence."],

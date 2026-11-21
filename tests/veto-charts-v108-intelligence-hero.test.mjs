@@ -30,7 +30,7 @@ test("V108 reuses original VETO Intelligence semantic palette, not the rosy rebr
 });
 
 test("V108 screenshot blocker: verified plot has zero overlapping SVG price/pivot labels",()=>{
-  const from=chart.indexOf("{showLevels&&visibleZones.map(zone=>{");
+  const from=chart.indexOf("{!snapshot&&showLevels&&visibleZones.map(zone=>{");
   const to=chart.indexOf("{played.map((c,i)=>{",from);
   assert.ok(from>=0 && to>from);
   const plotAnnotations=chart.slice(from,to);
@@ -71,7 +71,7 @@ test("V108 replay must wait for visible chart rather than complete behind hero h
   assert.match(chart,/if\(!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
   assert.match(chart,/typeof IntersectionObserver==="undefined"/);
   assert.match(chart,/setInView\(true\)/);
-  assert.match(chart,/useState\(11\)/);
+  assert.match(chart,/useState\(compact\?40:11\)/);
   assert.match(chart,/className="vc108-replay-indicator"/);
   assert.match(chart,/style=\{\{width:\(visibleCount\/total\*100\)\+"%"\}\}/);
   assert.match(css,/@keyframes vc108-zone-stroke/);
@@ -81,7 +81,7 @@ test("V108 replay must wait for visible chart rather than complete behind hero h
 });
 
 test("V108 theme loads AFTER old landing styles and never repaints VETO Intelligence app",()=>{
-  assert.match(landing,/Trading Intelligence & Execution Platform/);
+  assert.match(landing,/Understand the market/);
   assert.match(landing,/import "\.\/veto-charts-v108-intelligence-ui.css"/);
   assert.ok(landing.indexOf("veto-charts-v108-intelligence-ui.css") >
     landing.indexOf("veto-charts-v107-research-motion.css"));

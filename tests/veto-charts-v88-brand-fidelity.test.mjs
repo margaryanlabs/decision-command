@@ -21,8 +21,8 @@ test("V88 uses exact registered VETO identity, not a competing made-up palette",
   assert.match(css,/--vc88-accent:#ff553d/);
   assert.match(css,/linear-gradient\(105deg,#ff624c,#b92c1f\)/);
   assert.doesNotMatch(css,/#dca886|#edc09c|#c38d72/i);
-  assert.match(landing,/vc88-brand-symbol/);
-  assert.match(landing,/VET<span>O<\/span>/);
+  assert.match(landing,/src="\/veto-mark.svg"/);
+  assert.match(landing,/VETO INTELLIGENCE/);
   assert.match(landing,/import "\.\/veto-charts-v88-brand\.css";/);
 });
 
@@ -48,9 +48,8 @@ test("V88 styles ALL landing sections and no live terminal or auth globals",()=>
   assert.match(css,/\.vc86-landing\s*\{/);
   assert.doesNotMatch(css,/(^|\n)\s*\.v10-workspace\s*\{/);
   assert.doesNotMatch(css,/(^|\n)\s*\.vc73-auth\s*\{/);
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "landing retains account access while existing-user-only QA does not advertise signup");
-  assert.match(landing,/<Link to="\/veto-charts"/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
 });
 
 test("V88 remains Android-first and does not force animation on reduced-motion devices",()=>{

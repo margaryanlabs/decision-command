@@ -108,7 +108,7 @@ function VetoChartsHome(){
   const destination=typeof window==="undefined"?null:
     v86LegacyChartDestination(window.location.search);
   return destination?<VetoChartsLegacyRedirect destination={destination}/>:
-    <VetoChartsLanding/>;
+    <VetoChartsLanding standalone/>;
 }
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
