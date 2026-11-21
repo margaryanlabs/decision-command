@@ -1,10 +1,12 @@
+import {listProspectiveChartReceipts,readOwnedChartDecisionEvidence} from "@/lib/chart-prospective-memory.server";
+import {telegramMarketResponse} from "@/lib/telegram/markets.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {readSmallBody} from "@/lib/veto-charts-request-body";
-import {askVeto,membershipOverview,paperOverview} from "@/lib/telegram/data.server";
+import {askVeto,membershipOverview,paperInbox,paperOverview,paperRisk} from "@/lib/telegram/data.server";
 import {admin} from "@/lib/telegram/editorial.server";
 import {clearCookie,session,signIn,webApproval} from "@/lib/telegram/identity.server";
 import {db,rate,ready,reply,sameOrigin} from "@/lib/telegram/platform.server";
-import {digest,language,object,preferences,secret,text} from "@/lib/telegram/protocol";
+import {digest,language,object,preferences,secret,text,UUID} from "@/lib/telegram/protocol";
 import {cancelStars,invoice,starsCatalog,starsHistory} from "@/lib/telegram/stars.server";
 import {tonAction,tonEnabled,tonMarket} from "@/lib/telegram/ton.server";
 
@@ -69,10 +71,31 @@ async function handle(request:Request,body:Record<string,unknown>){
     return reply({ok:true,preferences:next});
   }
   if(action==="paper")return reply(await paperOverview(owner,body["days"]===7?7:1));
+  if(action==="paper-risk")return reply({mandates:await paperRisk(owner)});
+  if(action==="paper-inbox")return reply(await paperInbox(owner,tid));
+  if(action==="paper-inbox-read"){
+    const {error}=await db().from("vc_telegram_identities").update({paper_inbox_read_at:now()})
+      .eq("telegram_id",tid).eq("owner_id",owner);
+    if(error)throw new Error("PAPER_INBOX_UNAVAILABLE");
+    return reply({ok:true});
+  }
+  if(action==="memory"){
+    const result=await listProspectiveChartReceipts(owner);
+    if(result.status!=="OK")return reply({code:result.status},503);
+    return reply({receipts:result.receipts});
+  }
+  if(action==="memory-evidence"){
+    const receipt=text(body["id"],40);
+    if(!UUID.test(receipt))return reply({code:"RECEIPT_NOT_FOUND"},404);
+    const evidence=await readOwnedChartDecisionEvidence(owner,receipt);
+    return evidence.status==="OK"?reply(evidence):
+      reply({code:evidence.status},evidence.status==="NOT_FOUND"?404:503);
+  }
   if(action==="ask"){
     if(!await rate("assist",tid,8,60))return reply({code:"RATE_LIMIT"},429);
     const question=text(body["question"],800);
-    return question?reply(await askVeto(owner,question,identity.locale)):reply({code:"QUESTION_REQUIRED"},422);
+    const hash=text(body["hash"],65);
+    return question?reply(await askVeto(owner,question,identity.locale,/^[a-f0-9]{64}$/.test(hash)?hash:undefined)):reply({code:"QUESTION_REQUIRED"},422);
   }
   if(action==="membership")return reply({...await membershipOverview(owner),products:starsCatalog(),history:await starsHistory(owner)});
   if(action==="stars-invoice"){
@@ -86,7 +109,7 @@ async function handle(request:Request,body:Record<string,unknown>){
   }
   return reply({code:"UNKNOWN_ACTION"},404);
 }
-export const Route=createFileRoute("/api/veto-telegram")({server:{handlers:{POST:async({request})=>{
+export const Route=createFileRoute("/api/veto-telegram")({server:{handlers:{GET:({request})=>telegramMarketResponse(request),POST:async({request})=>{
   if(!ready())return reply({code:"TELEGRAM_UNAVAILABLE"},503);
   if(!sameOrigin(request))return reply({code:"FORBIDDEN"},403);
   if(request.headers.get("Content-Type")?.split(";")[0]?.trim()!=="application/json")return reply({code:"INVALID_REQUEST"},415);
