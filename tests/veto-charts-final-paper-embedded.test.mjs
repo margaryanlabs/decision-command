@@ -204,7 +204,7 @@ test("only complete finite, provenance-bearing price and equity marks enter the 
  const plot=source("src/components/charts/veto-paper-equity-plot.tsx");
  assert.match(plot,/\.filter\(t=>hasPaperNumber\(t\.equity_usd\)\)/);
  assert.match(plot,/if\(!hasPaperNumber\(run\.initial\)\|\|points\.length<1\)return/);
- assert.match(plot,/No fabricated equity curve without server-recorded marks/);
+ assert.match(plot,/The chart appears after the first valuation in the Paper ledger/);
  assert.match(paper,/<VetoPaperEquityPlot run=\{run\} ru=\{ru\}\/>/);
  assert.match(paper,/f\.action==="CLOSE"&&hasPaperNumber\(f\.pnl_usd\)/);
  assert.match(paper,/data-pnl=\{hasPaperNumber\(f\.pnl_usd\)\?/);
@@ -542,8 +542,8 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
 test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
  assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\)/);
- assert.match(pulse,/r\.last_decision\?\?"—"/);
- assert.match(pulse,/recent\.last_decision\?\?"—"/);
+ assert.match(pulse,/r\.last_decision\?\.trim\(\)&&<span className="vc128-bot-decision"/);
+ assert.match(pulse,/r\.last_decision\?\.trim\(\)&&r\.last_reason\?\.trim\(\)&&<details/);
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
  assert.match(pulse,/verifiedOwnerRef\.current=userId/);
  assert.match(pulse,/vetoPaperSessionAction\(verifiedOwnerRef\.current,event,nextOwnerId\)==="KEEP"/);

@@ -1,7 +1,7 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
 import {useEffect,useRef,useState} from "react";
 import {VetoPaperEquityPlot} from "./veto-paper-equity-plot";
-import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
+import {ArrowUpRight,Bot,ChevronDown,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {parseVerifiedPrivatePaperPulse,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
@@ -126,9 +126,10 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
   [ru?"Текущая просадка":"Current drawdown",details.highWater>0
     ?Math.max(0,100*(details.highWater-recent.equity)/details.highWater).toFixed(2)+"%":"—"],
  ]:[];
- return <section className="vc125-pulse" aria-label={title} data-v125-pulse={state.kind}>
-  <header><div><small>VETO / PAPER CONTROL</small><h4>{title}</h4>
-    <p>{ru?"Виртуальные стратегии и журнал симуляции.":"Virtual strategies and the simulation ledger."}</p></div>
+ const Heading=portfolio?"h3":"h2";
+ return <section className="vc125-pulse ve-paper" aria-label={title} data-v125-pulse={state.kind}>
+  <header><div><Heading>{title}</Heading>
+    <p>{ru?"Виртуальный капитал · журнал Paper":"Virtual capital · Paper ledger"}</p></div>
    <button type="button" onClick={onOpenBots}>{ru?"Управление":"Manage"} <ArrowUpRight size={16}/></button>
   </header>
   {state.kind==="error"?<div className="vc125-pulse-error">
@@ -154,7 +155,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
    <div className="vi-panel">
     <h3>{recent.symbol} · {ru?"Последний Paper-запуск":"Latest Paper run"}</h3>
     <p>{ru?"Капитал по наблюдениям из журнала":"Equity from recorded ledger marks"}</p>
-    <VetoPaperEquityPlot run={{initial:recent.initial,ticks:details.ticks}} ru={ru}/>
+    <VetoPaperEquityPlot key={recent.id} run={{initial:recent.initial,ticks:details.ticks}} ru={ru} interactive/>
     <p>{(ru?"Открытый виртуальный объём":"Open simulated quantity")+" · "+details.qty+" "+recent.symbol}</p>
    </div>
    <div className="vi-grid">{metrics.map(([label,value])=><div className="vi-panel vi-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
@@ -169,7 +170,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
         <div className="vc128-bot-meta">
           <span className="vc128-bot-market">{r.symbol}</span>
           <div><strong>{botLabel(r)}</strong><small>{stateLabel}</small></div>
-          <span className="vc128-bot-decision">{r.last_decision??"—"}</span>
+          {r.last_decision?.trim()&&<span className="vc128-bot-decision">{r.last_decision}</span>}
         </div>
         <div className="vc128-bot-values">
           <div><small>{isLive?(ru?"КАПИТАЛ PAPER · СВЕЖАЯ ОЦЕНКА":"SERVER PAPER EQUITY · RECENT"):(ru?"ПОСЛЕДНЯЯ ОЦЕНКА PAPER":"LAST RECORDED PAPER EQUITY")}</small><strong>{currency(r.equity)}</strong></div>
@@ -188,6 +189,10 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
            })+" UTC"}
           </time>}
         </p>}
+        {r.last_decision?.trim()&&r.last_reason?.trim()&&<details className="ve-paper-reason">
+          <summary>{ru?"Причина последнего решения":"Why this decision?"}<ChevronDown size={15} aria-hidden="true"/></summary>
+          <p>{r.last_reason}</p>
+        </details>}
         <div className="vc128-bot-footer">
           <span><Clock3 size={12}/>{r.last_observed_at?
             (isLive?(ru?"Сервер наблюдает":"Server observing"):r.status==="RISK_HALTED"?
@@ -203,9 +208,6 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
     {ru?`Показаны 3 из ${ordered.length} запусков.`:`Showing 3 of ${ordered.length} runs.`}
     <button type="button" onClick={onOpenBots}>{ru?"Все запуски":"All runs"} <ArrowUpRight size={13}/></button>
   </p>}
-  {recent&&<div className="vc125-pulse-last"><Activity size={15}/>
-   {recent.symbol} / {recent.strategy} <b>{recent.last_decision??"—"}</b>
-   <span>{fresh(recent.last_observed_at,now)?(ru?"Наблюдение свежее":"Recent observation"):(ru?"Данные могут быть устаревшими":"Data may be stale")}</span>
-  </div>}</>}
+  </>}
  </section>;
 }

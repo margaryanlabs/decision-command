@@ -4,7 +4,8 @@ export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
   last_decision:string|null;last_reason:string|null;
-  portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;ticks:{equity_usd:number}[]};
+  portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;
+    ticks:{slot:string;observed_at:string;equity_usd:number}[]};
 };
 type RawPaperRun={[K in keyof PaperDockRun]?:unknown};
 const record=(value:unknown):value is Record<string,unknown>=>
@@ -96,7 +97,9 @@ export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=fa
    ...(includePortfolio?{portfolio:{
     cash:Number(r["cash"]),qty:Number(r["qty"]),realized:Number(r["realized"]),
     fees:Number(r["fees"]),highWater:Number(r["high_water"]),
-    ticks:(r["ticks"] as {equity_usd:number|string}[]).map(tick=>({equity_usd:Number(tick.equity_usd)})),
+    ticks:(r["ticks"] as {slot:string;observed_at:string;equity_usd:number|string}[]).map(tick=>({
+     slot:tick.slot,observed_at:tick.observed_at,equity_usd:Number(tick.equity_usd),
+    })),
    }}:{}),
   };
  });

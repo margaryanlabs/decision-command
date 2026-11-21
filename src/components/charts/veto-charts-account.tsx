@@ -605,7 +605,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <p className="text-center text-[11px] text-[#a5a7ae]">{ru?"или используйте письмо для входа":"or continue by email"}</p>
           </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
-          <div className="vc73-modes" role="group" aria-label="Способ доступа">
+          <div className="vc73-modes" role="group" aria-label={ru?"Способ доступа":"Access method"}>
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
               {ru?"Регистрация":"Register"}</button>}
@@ -693,24 +693,25 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <VetoChartsMemberCommand
                 ru={ru}
-                identity={member?.user.email??(telegram?"Telegram · "+telegram.telegramId:null)}
-                plan={member?.plan??"FREE"}
+                displayName={member?.displayName??telegram?.displayName??""}
+                plan={member?.plan??null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
                 lastSymbol={recentChart?.symbol??null}
                 lastInterval={recentChart?.interval??null}
                 favoriteCount={favoriteItems.length}
-                onSection={section=>setTab(section)}
-              />
-              {member?<Suspense fallback={<section className="vc125-pulse" role="status">
-                {ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}
-              </section>}>
-                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
-                  onOpenBots={()=>setTab("bots")}
-                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
-                    if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
-                     window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
-              </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
+                onSection={setTab}
+              >
+                {member?<Suspense fallback={<section className="vc125-pulse ve-paper" role="status">
+                  {ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}
+                </section>}>
+                  <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
+                    onOpenBots={()=>setTab("bots")}
+                    onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
+                      if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
+                       window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
+                </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
+              </VetoChartsMemberCommand>
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
                 <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
@@ -790,13 +791,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?<VetoChartsCloudPresetPanel userId={member.user.id}/>:<p className="vc111-empty-hint">Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.</p>}
             </div>:tab==="profile"?<div className="vc73-profile">
               <div className="vc73-member-hero"><ShieldCheck size={20}/>
-                <span>{member?"Подтверждённый email":"Подтверждённый Telegram"}</span></div>
-              {member?<><label htmlFor="vc73-name">ОТОБРАЖАЕМОЕ ИМЯ</label>
+                <span>{member?(ru?"Подтверждённый email":"Verified email"):(ru?"Подтверждённый Telegram":"Verified Telegram")}</span>
+                {member?.user.email&&<bdi className="ve-profile-email">{member.user.email}</bdi>}</div>
+              {member?<><label htmlFor="vc73-name">{ru?"ОТОБРАЖАЕМОЕ ИМЯ":"DISPLAY NAME"}</label>
                 <div className="vc73-input-wrap"><UserRound size={16}/>
                   <input id="vc73-name" value={name} maxLength={48}
-                    onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
+                    onChange={e=>setName(e.target.value)} placeholder={ru?"Ваше имя":"Your name"}/></div>
                 <button type="button" className="vc73-secondary" disabled={busy}
-                  onClick={()=>void saveName()}>Сохранить профиль</button>
+                  onClick={()=>void saveName()}>{ru?"Сохранить профиль":"Save profile"}</button>
                 <div className="vc73-profile-language">
                   <span>{member.locale==="en"?"LANGUAGE PREFERENCE":"ЯЗЫК ИНТЕРФЕЙСА"}</span>
                   <div role="group" aria-label="VETO Charts / language">

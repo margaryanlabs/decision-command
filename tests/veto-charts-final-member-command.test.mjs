@@ -28,10 +28,12 @@ test("overview and portfolio share the same verified private Paper widget",()=>{
 });
 
 test("account shows verified status and preserves exact chart routing",()=>{
- assert.match(account,/identity=\{member\?\.user\.email/);
- assert.match(account,/plan=\{member\?\.plan\?\?"FREE"\}/);
+ assert.match(account,/displayName=\{member\?\.displayName\?\?telegram\?\.displayName\?\?""\}/);
+ assert.match(account,/plan=\{member\?\.plan\?\?null\}/);
  assert.match(account,/activeUntil=\{member\?\.activeUntil/);
- assert.match(command,/Исполнение отключено/);
+ assert.doesNotMatch(command,/user\.email|telegramId|Execution disabled/);
+ assert.match(command,/Welcome back/);
+ assert.match(command,/src="\/veto-mark\.svg"/);
  assert.doesNotMatch(command,/Math\.random|fetch\(|\.rpc\(|mockPnl/i);
  assert.match(command,/chartLinkForSavedMarket\(lastSymbol\)/);
  assert.match(command,/chartLinkForSavedWatch\(lastSymbol, lastInterval\)/);

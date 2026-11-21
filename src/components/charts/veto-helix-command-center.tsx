@@ -142,6 +142,7 @@ const copy={
     trades:"Закрытые Paper-сделки",tradesNote:"Из последних 100 событий; это не полная статистика",
     risk:"Лимит риска / решение",riskNote:"Исследовательская политика, не гарантированный максимум потерь",
     latest:"Последние решения",position:"Виртуальная позиция",
+    showReason:"Показать обоснование",noReason:"Обоснование отсутствует в записи журнала.",
     interventions:"Журнал защиты капитала",fundingTitle:"Funding / расчётный журнал",
     fundingSource:"Модель по опубликованным ставкам; НЕ зачисление биржи",
     noPosition:"Нет открытой позиции",noEvents:"Событий ещё нет",
@@ -161,6 +162,7 @@ const copy={
     trades:"Closed Paper fills",tradesNote:"Last 100 events only; not a complete performance scorecard",
     risk:"Risk budget / decision",riskNote:"Research policy, not a guarantee against gaps or losses",
     latest:"Decision chronology",position:"Virtual position",
+    showReason:"Show rationale",noReason:"This journal entry has no recorded rationale.",
     interventions:"Risk intervention history",fundingTitle:"Funding / settlement ledger",
     fundingSource:"Modeled from public rates; NOT an exchange account payment",
     noPosition:"No open position",
@@ -346,10 +348,16 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
               {ticks.slice(0,14).map(e=>{
                 const fill=asRecord(e.event_jsonb["modeledFill"]);
                 const decision=asRecord(e.event_jsonb["decision"]);
+                const rawReason=e.event_jsonb["reason"];
+                const decisionReason=decision?.["reason"];
+                const reason=(typeof rawReason==="string"&&rawReason.trim())||
+                  (typeof decisionReason==="string"&&decisionReason.trim())||t.noReason;
                 return <div className="vhc-event" key={e.ordinal}>
                   <span className="vhc-event-index">{String(e.ordinal).padStart(4,"0")}</span>
                   <div><strong>{String(e.event_jsonb["action"]??"UNKNOWN")}</strong>
-                    <p>{String(e.event_jsonb["reason"]??decision?.["reason"]??"NO_RECORDED_REASON").slice(0,240)}</p>
+                    {reason.length>160?<details className="vhc-event-reason">
+                      <summary>{t.showReason}</summary><p>{reason}</p>
+                    </details>:<p>{reason}</p>}
                     {fill?.["netPnlUsd"]!==undefined&&fill["netPnlUsd"]!==null?
                       <span className="vhc-net">{usd(number(fill["netPnlUsd"]))} PAPER NET</span>:null}
                     {e.event_jsonb["action"]==="MODELED_FUNDING"&&
@@ -357,7 +365,7 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
                       <span className="vhc-net">
                         {usd(number(e.event_jsonb["modeledCashflowUsd"]))} PAPER FUNDING
                       </span>:null}
-                  </div><time>{dateText(e.captured_at,ru)}</time>
+                  </div><time dateTime={e.captured_at}>{dateText(e.captured_at,ru)}</time>
                 </div>;
               })}
             </div>}
