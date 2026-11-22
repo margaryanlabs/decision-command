@@ -250,3 +250,121 @@
   .vl-flagship .hkg-section *, .vl-flagship .hkg-section *::before,
   .vl-flagship .hkg-section *::after{animation:none!important;transition:none!important}
 }
+
+/* HELIX / FINAL COMPACT RISK CONTROL
+   Minimal two-state selector; the evidence architecture remains the visual focus.
+   All modifications scoped to this one landing section. */
+.vl-flagship .hkg-section button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vl-flagship .hkg-top-controls{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,1.5vw,22px);min-width:0}
+.vl-flagship .hkg-replay{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:8px 9px;border:0;border-bottom:1px solid rgba(245,245,246,.25);
+  border-radius:0;background:transparent;color:#c8c4c8;
+  font:720 10px/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.09em;cursor:pointer;white-space:nowrap;
+  transition:border-color .18s ease,color .18s ease
+}
+.vl-flagship .hkg-replay:hover{border-color:#ba8496;color:#f5f5f6}
+.vl-flagship .hkg-replay span{font:400 21px/1 ui-sans-serif,system-ui,sans-serif;color:#d3a4b2}
+.vl-flagship .hkg-tabs{gap:0;background:#0e0e12}
+.vl-flagship .hkg-tabs button{min-height:78px;justify-content:flex-start;transition:background-color .2s ease,color .2s ease}
+.vl-flagship .hkg-tabs button:hover{background:#171419}
+.vl-flagship .hkg-tabs button[aria-selected=true]{background:#191318}
+.vl-flagship .hkg-tab-index{font-size:11px;color:#b5a0a9}
+.vl-flagship .hkg-tab-name{font-size:13px;letter-spacing:-.005em;color:inherit}
+.vl-flagship .hkg-tabs button i{
+  left:12px;right:12px;bottom:0;height:2px;border-radius:0;
+  background:rgba(245,245,246,.10);transition:background-color .2s ease
+}
+.vl-flagship .hkg-tabs button[aria-selected=true] i{background:#b67f90}
+.vl-flagship .hkg-tabs button[aria-selected=true] .hkg-tab-index{color:#e2b2bf}
+.vl-flagship .hkg-theatre-bottom{
+  display:grid;gap:8px;padding:12px clamp(17px,3.7vw,54px) 12px;background:#0d0d11
+}
+.vl-flagship .hkg-scenario-panel{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;min-width:0
+}
+.vl-flagship .hkg-scenario-kicker{
+  color:#b48d9b;white-space:nowrap;
+  font:710 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em
+}
+.vl-flagship .hkg-scenario-kicker span{margin-inline:2px;color:#66535f}
+.vl-flagship .hkg-scenarios{
+  display:inline-flex;flex-wrap:nowrap;align-items:stretch;
+  flex:0 1 auto;min-width:0;gap:2px;margin:0;padding:3px;
+  border:1px solid rgba(245,245,246,.15);border-radius:8px;background:#141317
+}
+.vl-flagship .hkg-scenarios .hkg-case{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:0;max-width:none;min-height:40px;padding:8px 14px;
+  color:#a8a5ae;white-space:nowrap;cursor:pointer;
+  border:1px solid transparent;border-radius:5px;background:transparent;
+  font:670 12px/1.3 ui-sans-serif,system-ui,sans-serif;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease
+}
+.vl-flagship .hkg-scenarios .hkg-case:hover:not([aria-pressed=true]){
+  color:#f5f5f6;background:#201b21
+}
+.vl-flagship .hkg-scenarios .hkg-case[aria-pressed=true]{
+  color:#f5f5f6;border-color:#65414f;background:#291d24
+}
+.vl-flagship .hkg-scenario-result{
+  display:inline-flex;align-items:center;gap:7px;min-width:0;
+  color:#a0cbb9;white-space:nowrap;
+  font:700 10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.05em
+}
+.vl-flagship .hkg-scenario-result-dot{
+  flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#80c6a3
+}
+.vl-flagship .hkg-scenario-panel[data-scenario=shock] .hkg-scenario-result{color:#d8a3ad}
+.vl-flagship .hkg-scenario-panel[data-scenario=shock] .hkg-scenario-result-dot{background:#bf7f91}
+.vl-flagship .hkg-caveat{
+  margin:0;color:#89858f;font:600 10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace
+}
+.vl-flagship .hkg-risk-explain{
+  display:flex;align-items:center;gap:9px;margin-top:14px!important;
+  font:690 10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace!important;
+  letter-spacing:.025em
+}
+.vl-flagship .hkg-risk-explain-dot{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%}
+.vl-flagship .hkg-risk-explain-pass{color:#9dcfb9!important}
+.vl-flagship .hkg-risk-explain-pass .hkg-risk-explain-dot{background:#80c6a3}
+.vl-flagship .hkg-risk-explain-veto{color:#d8a3ad!important}
+.vl-flagship .hkg-risk-explain-veto .hkg-risk-explain-dot{background:#bf7f91}
+.vl-flagship .hkg-theatre[data-risk=shock]:is([data-stage=protect],[data-stage=act]) .hkg-kinetic-gate-veto{
+  stroke-width:3;filter:drop-shadow(0 0 4px rgba(180,101,123,.26))
+}
+@media (prefers-reduced-motion:no-preference){
+  .vl-flagship .hkg-theatre[data-guide=playing][data-in-view=true] .hkg-tabs button[aria-selected=true] i{
+    animation:hkg-guided-progress 4.6s linear both;transform-origin:left
+  }
+  @keyframes hkg-guided-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media (max-width:700px){
+  .vl-flagship .hkg-theatre-top{gap:8px}
+  .vl-flagship .hkg-theatre-kind{display:none}
+  .vl-flagship .hkg-replay{min-height:44px;font-size:10px}
+  .vl-flagship .hkg-tabs button{min-height:75px;justify-content:center;padding:8px 2px 13px;gap:6px}
+  .vl-flagship .hkg-tab-index{font-size:10px}
+  .vl-flagship .hkg-tab-name{font-size:11.5px;line-height:1.2;font-weight:700}
+  .vl-flagship .hkg-tabs button i{left:4px;right:4px}
+  .vl-flagship .hkg-theatre-bottom{padding:11px 12px 12px;gap:8px}
+  .vl-flagship .hkg-scenario-panel{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;gap:7px 8px
+  }
+  .vl-flagship .hkg-scenario-kicker{grid-column:1;grid-row:1;font-size:9px}
+  .vl-flagship .hkg-scenario-result{grid-column:2;grid-row:1;justify-self:end;font-size:9px}
+  .vl-flagship .hkg-scenarios{grid-column:1 / -1;grid-row:2;display:flex;justify-self:start;max-width:100%;padding:3px}
+  .vl-flagship .hkg-scenarios .hkg-case{
+    flex:0 1 auto;min-height:42px;padding:9px clamp(9px,3.2vw,15px);font-size:11.5px
+  }
+  .vl-flagship .hkg-caveat{font-size:9px;line-height:1.4}
+  .vl-flagship .hkg-risk-explain{font-size:9px!important;line-height:1.55!important}
+}
+@media (max-width:360px){
+  .vl-flagship .hkg-scenario-kicker{font-size:8.5px}
+  .vl-flagship .hkg-scenario-result{font-size:8.5px}
+  .vl-flagship .hkg-scenarios .hkg-case{font-size:11px;padding-inline:9px}
+}

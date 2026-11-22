@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./veto-helix-premium-interaction.test.mjs";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
