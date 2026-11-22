@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
-type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "execution" | "memories" | "globe" | "links" | "stars";
+type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "execution" | "memories" | "innerSignal" | "innerReason" | "innerRisk" | "innerMemory" | "globe" | "links" | "stars";
 type Mesh = { name: GroupName; values: number[]; buffer: WebGLBuffer | null; count: number; primitive: number };
 type GL = WebGL2RenderingContext;
 
@@ -96,7 +96,7 @@ function bezier(source:V3,u:number):V3{
   return add(add(a,b),add(c,scale([0,0,.45],u*u*u)));
 }
 function buildGeometry(){
-  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],execution:[],memories:[],globe:[],links:[],stars:[]};
+  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],execution:[],memories:[],innerSignal:[],innerReason:[],innerRisk:[],innerMemory:[],globe:[],links:[],stars:[]};
   // An actual tubular, two-strand mechanical HELIX with lit 3D surfaces.
   tube(result.chrome,u=>strand(u,0),220,.088,frost);
   tube(result.burgundy,u=>strand(u,Math.PI),220,.093,wine);
@@ -130,6 +130,20 @@ function buildGeometry(){
     const a=i/16+.009,b=(i+1)/16-.012;
     tube(result.execution,u=>orbit(u,1.46,-.47),8,.035,green,a,b,10);
   }
+  // Interactive X-ray: four genuine, independently lit geometry groups
+  // inside the HELIX shell. These illustrate decision architecture,
+  // never account telemetry or simulated execution.
+  const internals: Array<{name:"innerSignal"|"innerReason"|"innerRisk"|"innerMemory";radius:number;tilt:number;color:RGB}> = [
+    {name:"innerSignal",radius:.24,tilt:-.30,color:ice},
+    {name:"innerReason",radius:.34,tilt:.59,color:frost},
+    {name:"innerRisk",radius:.45,tilt:-.70,color:gold},
+    {name:"innerMemory",radius:.56,tilt:.96,color:ruby},
+  ];
+  for(const layer of internals) {
+    tube(result[layer.name],u=>orbit(u,layer.radius,layer.tilt),108,.027,layer.color,0,1,10);
+    for(let k=0;k<3;k++)sphere(result[layer.name],orbit(k/3,layer.radius,layer.tilt),.055,layer.color);
+  }
+  sphere(result.innerSignal,[0,0,.43],.11,ice);
   // Memory archipelago.
   for(let i=0;i<18;i++){
     const theta=i*2.3999632297,rad=1.48+(i%5)*.18;
@@ -170,10 +184,11 @@ function buildGeometry(){
 const MESH_VS = `#version 300 es
 precision highp float;
 in vec3 aPosition; in vec3 aNormal; in vec3 aColor;
-uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uStage,uLayer;
+uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uStage,uLayer,uXray;
 out vec3 vNormal,vColor,vPosition;
 void main(){
  vec3 p=aPosition,n=aNormal;
+ if(uXray>.5 && uLayer<2.5){p.xz*=1.35;}
  float angle=uTime*.075+uPointerX*.17;
  if(uLayer<2.5){
   if(uStage>.5&&uStage<1.5){p.xz*=1.19;n.xz*=1.05;}
@@ -263,17 +278,19 @@ function program(gl:GL,vs:string,fs:string){
  }
  return {prog,shaders:[a,b]};
 }
-export function VetoHelixPremium3D({step,running,selectedSource}:{
-  step:number;running:boolean;selectedSource:number|null;
+export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:{
+  step:number;running:boolean;selectedSource:number|null;xray:boolean;xrayLayer:number;
 }){
  const canvas=useRef<HTMLCanvasElement>(null);
  const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
  const selected=useRef<number|null>(selectedSource);
+ const inspect=useRef(xray),inspectLayer=useRef(xrayLayer);
  const paint=useRef<(()=>void)|null>(null);
  const resume=useRef<(()=>void)|null>(null);
  const halt=useRef<(()=>void)|null>(null);
  useEffect(()=>{mode.current=step;paint.current?.();},[step]);
  useEffect(()=>{selected.current=selectedSource;paint.current?.();},[selectedSource]);
+ useEffect(()=>{inspect.current=xray;inspectLayer.current=xrayLayer;paint.current?.();},[xray,xrayLayer]);
  useEffect(()=>{
    active.current=running;
    if (!running) halt.current?.();
@@ -295,7 +312,7 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      }
      return; // Rich vector illustration remains visible.
    }
-   const uniformNames=["uTime","uAspect","uPointerX","uPointerY","uFrame","uAlpha","uStage","uLayer","uEmissive","uPoints","uPointSize"] as const;
+   const uniformNames=["uTime","uAspect","uPointerX","uPointerY","uFrame","uAlpha","uStage","uLayer","uEmissive","uPoints","uPointSize","uXray"] as const;
    const cachedUniforms=new WeakMap<WebGLProgram,Record<string,WebGLUniformLocation|null>>();
    for(const program of [meshProgram.prog,particleProgram.prog]){
      const locations:Record<string,WebGLUniformLocation|null>={};
@@ -303,7 +320,7 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      cachedUniforms.set(program,locations);
    }
    const groups=buildGeometry();
-   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","execution","memories","links","stars"];
+   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory","links","stars"];
    const meshes:Mesh[]=names.map(name=>{
      const values=groups[name],buffer=ctx.createBuffer();
      const isMesh=!["globe","links","stars"].includes(name);
@@ -351,6 +368,7 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      set("uAlpha",alpha);
      set("uStage",mode.current);
      set("uLayer",layer);
+     set("uXray",inspect.current?1:0);
      set("uEmissive",emissive);
      set("uPoints",points);
      set("uPointSize",mobile?7.0:9.5);
@@ -365,7 +383,12 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
        chrome:1,burgundy:1,rungs:.42,
        orbits:focus===1?.43:focus===2?.44:.26,
        shield:focus===2?.88:.07,execution:focus===3?.77:.035,
-       memories:focus===4?.90:.05,globe:focus===0?.09:.018,
+       memories:focus===4?.90:.05,
+       innerSignal:inspect.current?(inspectLayer.current===0?1:.18):0,
+       innerReason:inspect.current?(inspectLayer.current===1?1:.18):0,
+       innerRisk:inspect.current?(inspectLayer.current===2?1:.18):0,
+       innerMemory:inspect.current?(inspectLayer.current===3?1:.18):0,
+       globe:focus===0?.09:.018,
        links:focus===0?.09:focus===4?.07:.025,stars:.26
      };
      // Contextual globe and source data stay behind the physical HELIX core.
@@ -381,12 +404,22 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
 
      ctx.depthMask(true);
      ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
-     for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories"] as GroupName[]){
+     for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
-       const emission=name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
-       uniforms(meshProgram.prog,weight[name],emission,0,
-         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:name==="execution"?6:5);
+       const innerIndex=["innerSignal","innerReason","innerRisk","innerMemory"].indexOf(name);
+       const shell=["chrome","burgundy","rungs"].includes(name);
+       // In X-ray, the shell becomes translucent AND stops obscuring the core
+       // in the depth buffer; active internal layers become independently visible.
+       ctx.depthMask(!(inspect.current && shell));
+       const alpha=inspect.current && shell?weight[name]*.20:weight[name];
+       const emission=innerIndex>=0 && inspectLayer.current===innerIndex?.65:
+         name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:
+         name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
+       uniforms(meshProgram.prog,alpha,emission,0,
+         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:
+         name==="orbits"?3:name==="shield"?4:name==="execution"?6:
+         innerIndex>=0?7+innerIndex:5);
        ctx.drawArrays(m.primitive,0,m.count);
      }
      ctx.depthMask(false);
