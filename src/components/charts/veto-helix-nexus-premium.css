@@ -194,8 +194,8 @@
   color:#a7f1ec;border-color:#80d7e365;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .vl-flagship .vn-nexus .vn-venue {animation:vn-source-float 6s ease-in-out infinite alternate}
-  .vl-flagship .vn-nexus .vn-venue:nth-child(even){animation-delay:-3s}
+  .vl-flagship .vn-nexus[data-nexus-playing="true"] .vn-venue {animation:vn-source-float 6s ease-in-out infinite alternate}
+  .vl-flagship .vn-nexus[data-nexus-playing="true"] .vn-venue:nth-child(even){animation-delay:-3s}
   @keyframes vn-source-float {to{transform:translate3d(0,-5px,0)}}
 }
 @media(max-width:1100px) {
