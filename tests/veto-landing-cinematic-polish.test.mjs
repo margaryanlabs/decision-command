@@ -69,6 +69,9 @@ test("motion respects reduced motion and brand contrast", () => {
 
 const nexus = source("src/components/charts/veto-helix-intelligence-nexus.tsx");
 const nexusStyles = source("src/components/charts/veto-helix-intelligence-nexus.css");
+const vectorFallback = source("src/components/charts/veto-helix-vector-fallback.tsx");
+const premiumRenderer = source("src/components/charts/veto-helix-nexus-premium-3d.tsx");
+const premiumStyles = source("src/components/charts/veto-helix-nexus-premium.css");
 
 test("HELIX Intelligence Nexus is inserted once directly after the existing chart hero", () => {
   assert.match(landing, /import \{ VetoHelixIntelligenceNexus \} from "\.\/veto-helix-intelligence-nexus"/);
@@ -92,12 +95,13 @@ test("Nexus has five truthful and accessible, independent processing stages", ()
 });
 
 test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile constraints", () => {
-  assert.match(nexus, /getContext\("webgl2"/);
+  assert.match(premiumRenderer, /getContext\("webgl2"/);
   assert.match(nexus, /new IntersectionObserver/);
-  assert.match(nexus, /new ResizeObserver/);
+  assert.match(premiumRenderer, /new ResizeObserver/);
   assert.match(nexus, /prefers-reduced-motion: reduce/);
-  assert.match(nexus, /requestAnimationFrame/);
-  assert.match(nexus, /vn-core-fallback/);
+  assert.match(premiumRenderer, /requestAnimationFrame/);
+  assert.match(nexus, /VetoHelixVectorFallback stage=\{step\}/);
+  assert.match(vectorFallback, /vn-core-fallback/);
   assert.match(nexusStyles, /max-width: 700px/);
   assert.match(nexusStyles, /max-width: 390px/);
   assert.match(nexusStyles, /prefers-reduced-motion: reduce/);
@@ -106,8 +110,7 @@ test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile
 });
 
 
-const premiumRenderer = source("src/components/charts/veto-helix-nexus-premium-3d.tsx");
-const premiumStyles = source("src/components/charts/veto-helix-nexus-premium.css");
+
 test("Nexus cinematic v2 replaces line-only plot with real lit 3D geometry", () => {
   assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\}\/>/);
   assert.doesNotMatch(nexus, /function HelixWebGL/);
@@ -131,4 +134,37 @@ test("Nexus v2 uses existing official exchange assets without live-connectivity 
   assert.match(premiumStyles, /@media\(max-width:390px\)/);
   assert.match(premiumRenderer, /new IntersectionObserver/);
   assert.match(premiumRenderer, /prefers-reduced-motion: reduce/);
+});
+
+
+test("Nexus provides a sculpted SVG scene when WebGL2 cannot initialize", () => {
+  assert.match(nexus, /<VetoHelixVectorFallback stage=\{step\}\/>/);
+  assert.match(vectorFallback, /linearGradient id="vnfb-chrome"/);
+  assert.match(vectorFallback, /linearGradient id="vnfb-wine"/);
+  assert.match(vectorFallback, /vn-fb-sculpture/);
+  assert.match(vectorFallback, /vn-fb-risk/);
+  assert.match(vectorFallback, /vn-fb-memory/);
+  assert.match(premiumStyles, /vn-core-premium\[data-webgl="ready"\] \+ \.vn-core-fallback/);
+  assert.match(premiumRenderer, /el\.dataset\["webgl"\]="fallback"/);
+  assert.doesNotMatch(premiumStyles, /\.vn-core-fallback path \{stroke:/);
+});
+
+test("Nexus visuals follow the five product stages without invented metrics", () => {
+  assert.match(nexus, /const diagnosticPanels = \[/);
+  assert.match(nexus, /diagnosticPanels\[step\]/);
+  assert.match(nexus, /SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(premiumRenderer, /uStage/);
+  assert.match(premiumRenderer, /uLayer/);
+  assert.match(premiumRenderer, /focus===3\?green/);
+  assert.doesNotMatch(nexus, /[0-9]+(?:\.[0-9]+)?\s*%/);
+});
+
+test("GPU animation actually pauses, respects motion, and never burns cycles offscreen", () => {
+  assert.match(premiumRenderer, /if \(!running\) halt\.current\?\.\(\)/);
+  assert.match(premiumRenderer, /if \(running\) resume\.current\?\.\(\)/);
+  assert.match(premiumRenderer, /!active\.current\|\|reduced/);
+  assert.match(premiumRenderer, /new IntersectionObserver/);
+  assert.match(premiumRenderer, /document\.hidden/);
+  assert.match(premiumRenderer, /powerPreference:window\.matchMedia/);
+  assert.match(premiumStyles, /@media\(max-width:700px\)/);
 });
