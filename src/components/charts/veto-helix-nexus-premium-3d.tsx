@@ -229,10 +229,17 @@ function shader(gl:GL,kind:number,source:string):WebGLShader|null {
 }
 function program(gl:GL,vs:string,fs:string){
  const a=shader(gl,gl.VERTEX_SHADER,vs),b=shader(gl,gl.FRAGMENT_SHADER,fs);
- if(!a||!b)return null;
- const prog=gl.createProgram();if(!prog)return null;
+ if(!a||!b){
+   if(a)gl.deleteShader(a);
+   if(b)gl.deleteShader(b);
+   return null;
+ }
+ const prog=gl.createProgram();
+ if(!prog){gl.deleteShader(a);gl.deleteShader(b);return null;}
  gl.attachShader(prog,a);gl.attachShader(prog,b);gl.linkProgram(prog);
- if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){
+   gl.deleteProgram(prog);gl.deleteShader(a);gl.deleteShader(b);return null;
+ }
  return {prog,shaders:[a,b]};
 }
 export function VetoHelixPremium3D({step,running}:{step:number;running:boolean}){
@@ -257,7 +264,19 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
    if(!gl)return;
    const ctx=gl;
    const meshProgram=program(ctx,MESH_VS,MESH_FS),particleProgram=program(ctx,PARTICLE_VS,PARTICLE_FS);
-   if(!meshProgram||!particleProgram)return;
+   if(!meshProgram||!particleProgram){
+     for(const obj of [meshProgram,particleProgram]){
+       if(obj){ctx.deleteProgram(obj.prog);obj.shaders.forEach(shader=>ctx.deleteShader(shader));}
+     }
+     return; // Rich vector illustration remains visible.
+   }
+   const uniformNames=["uTime","uAspect","uPointerX","uPointerY","uFrame","uAlpha","uStage","uLayer","uEmissive","uPoints","uPointSize"] as const;
+   const cachedUniforms=new WeakMap<WebGLProgram,Record<string,WebGLUniformLocation|null>>();
+   for(const program of [meshProgram.prog,particleProgram.prog]){
+     const locations:Record<string,WebGLUniformLocation|null>={};
+     for(const name of uniformNames)locations[name]=ctx.getUniformLocation(program,name);
+     cachedUniforms.set(program,locations);
+   }
    const groups=buildGeometry();
    const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","memories","links","stars"];
    const meshes:Mesh[]=names.map(name=>{
@@ -295,17 +314,21 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
       return true;
    }
    function uniforms(prog:WebGLProgram,alpha:number,emissive=0,points=0,layer=-1){
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uTime"),time);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uAspect"),w/h);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerX"),pointer.current[0]);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerY"),pointer.current[1]);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uFrame"),mobile?1.18:1.11);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uAlpha"),alpha);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uStage"),mode.current);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uLayer"),layer);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uEmissive"),emissive);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uPoints"),points);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointSize"),mobile?7.0:9.5);
+     // Query uniform locations once when linking, not hundreds of times per frame.
+     const locations=cachedUniforms.get(prog);
+     if(!locations)return;
+     const set=(name:string,value:number)=>ctx.uniform1f(locations[name]??null,value);
+     set("uTime",time);
+     set("uAspect",w/h);
+     set("uPointerX",pointer.current[0]);
+     set("uPointerY",pointer.current[1]);
+     set("uFrame",mobile?1.18:1.11);
+     set("uAlpha",alpha);
+     set("uStage",mode.current);
+     set("uLayer",layer);
+     set("uEmissive",emissive);
+     set("uPoints",points);
+     set("uPointSize",mobile?7.0:9.5);
    }
    function draw(){
      if(!valid)return;
@@ -345,7 +368,11 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
        const temp:Mesh={name:"stars",values:[],buffer:streamBuffer,count:moving.length/6,primitive:ctx.POINTS};
        ctx.bindBuffer(ctx.ARRAY_BUFFER,streamBuffer);
        ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(moving),ctx.DYNAMIC_DRAW);
-       if(bindMesh(temp)){uniforms(particleProgram.prog,focus===0?1:.56,0,1);ctx.uniform1f(ctx.getUniformLocation(particleProgram.prog,"uPointSize"),mobile?13:19);ctx.drawArrays(ctx.POINTS,0,temp.count);}
+       if(bindMesh(temp)){
+         uniforms(particleProgram.prog,focus===0?1:.56,0,1);
+         ctx.uniform1f(cachedUniforms.get(particleProgram.prog)?.["uPointSize"]??null,mobile?13:19);
+         ctx.drawArrays(ctx.POINTS,0,temp.count);
+       }
      }
      ctx.disable(ctx.BLEND);ctx.depthMask(true);
    }
