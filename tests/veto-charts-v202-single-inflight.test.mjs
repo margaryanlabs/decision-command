@@ -29,7 +29,8 @@ test("V202 reservation is TESTNET-only and role-restricted without RLS bypass",(
  assert.match(sql,/from public,anon,authenticated/);
  assert.match(sql,/to service_role/);
  assert.doesNotMatch(sql,/security definer/i);
- assert.match(policy,/VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false/);
+ assert.match(policy,/VETO_CHARTS_REAL_TRADING_ENABLED/);
+  assert.match(policy,/VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED/);
 });
 
 test("V202 server never falls back to legacy reservation when safety RPC is missing",()=>{
