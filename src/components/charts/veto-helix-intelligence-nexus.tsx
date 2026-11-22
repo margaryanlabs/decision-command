@@ -134,7 +134,11 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
       <div className="vn-stage-header">
         <div className="vn-mini-brand"><span className="vn-logo"><VetoHelixOriginalMark/></span><span>H E L I X <small>INTELLIGENCE NEXUS</small></span></div>
         <div className="vn-header-tools">
-          <button className="vn-xray-switch" type="button" aria-pressed={xray}
+          <button className="vn-xray-switch" type="button"
+            aria-label={xray
+              ? (ru ? "Закрыть слои HELIX" : "Close HELIX internal layers")
+              : (ru ? "Показать внутренние слои HELIX" : "Reveal HELIX internal layers")}
+            aria-pressed={xray}
             aria-expanded={xray} aria-controls="vn-xray-detail"
             onClick={() => { setXray(current => !current); setManual(true); setScrollStory(false); }}>
             <ScanEye size={16} aria-hidden="true"/>
@@ -221,7 +225,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
         </div>
       <div className="vn-xray-detail" id="vn-xray-detail" aria-hidden={!xray}>
         <div className="vn-xray-summary">
-          <div><span>HELIX / CORE ANATOMY</span>
+          <div><span>{ru ? "HELIX / АНАТОМИЯ ЯДРА" : "HELIX / CORE ANATOMY"}</span>
             <strong>{innerLayers[xrayLayer].title[ru ? 1 : 0]}</strong>
             <p>{innerLayers[xrayLayer].hint[ru ? 1 : 0]}</p>
           </div>
