@@ -168,6 +168,14 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
             </g>
           </svg>
         </div>
+        <button type="button" className="vn-core-hotspot"
+          aria-label={xray
+            ? (ru ? "Закрыть внутреннюю архитектуру HELIX" : "Close HELIX internal architecture")
+            : (ru ? "Раскрыть внутреннюю архитектуру HELIX" : "Reveal HELIX internal architecture")}
+          aria-pressed={xray} aria-controls="vn-xray-detail"
+          onClick={() => { setXray(current => !current); setManual(true); setScrollStory(false); }}>
+          <span>{xray ? (ru ? "ЗАКРЫТЬ" : "CLOSE") : (ru ? "ОТКРЫТЬ ЯДРО" : "ENTER THE CORE")}</span>
+        </button>
         <div className="vn-signal-readout" aria-hidden="true">
           {diagnosticPanels[step].map(([caption, value], i) =>
             <div className="vn-signal-tile" key={caption}>
@@ -189,6 +197,13 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
             <img src={src} alt="" loading="lazy" width={18} height={18}/><strong>{name}</strong>
           </button>)}
           <small>{ru ? "НАЖМИТЕ НА ИСТОЧНИК · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
+        </div>
+        <div className="vn-source-feedback" aria-live="polite">
+          {sourceIndex === null
+            ? (ru ? "Выберите источник, чтобы увидеть путь данных" : "Select a venue to trace its data path")
+            : (ru ? "Выделен путь " : "Tracing ") +
+              ["Binance", "Bybit", "OKX", "Hyperliquid"][sourceIndex] +
+              (ru ? " · демонстрация" : " · illustrative")}
         </div>
         <div className="vn-telemetry vn-telemetry-left">
           <span>01 / INGESTION</span><strong>MARKET DATA</strong><small>{ru ? "Биржи · цена · объём" : "Venues · price · volume"}</small>
