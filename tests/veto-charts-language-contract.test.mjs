@@ -111,3 +111,24 @@ test("Arabic uses RTL for copy but not for chart axes or native language picker"
   assert.match(styles, /direction: ltr/);
   assert.match(styles, /unicode-bidi: isolate/);
 });
+
+test("public footer keeps every selected language and uses translated destinations", () => {
+  const footer = read("src/components/charts/veto-charts-public-footer.tsx");
+  assert.match(footer, /localizedPublicHref\(path, locale\)/);
+  assert.match(footer, /<VetoLanguageSwitcher mode="compact" \/>/);
+  assert.doesNotMatch(footer, /ru \? "en" : "ru"/);
+  assert.match(footer, /\{t\(key\)\}/);
+  const provider = read("src/lib/i18n.tsx");
+  for (const key of ["chartFooterQuickStart","chartFooterFAQ","chartFooterStatus","chartFooterPrivacy","chartFooterTerms","chartFooterRisk","chartFooterDirectory"])
+    assert.ok(provider.includes(key + ": {"));
+});
+
+test("account error and notice strings respect document language instead of forcing Russian", () => {
+  const account = read("src/components/charts/veto-charts-account.tsx");
+  const provider = read("src/lib/i18n.tsx");
+  assert.match(account, /translateDocument\("accountAuthFallback"\)/);
+  assert.match(account, /translateDocument\("accountWelcome"\)/);
+  assert.match(account, /translateDocument\("accountWatchNotFound"\)/);
+  assert.match(provider, /export function translateDocument\(key: string\): string/);
+  assert.match(provider, /isLocale\(current\) \? current : DEFAULT_LOCALE/);
+});
