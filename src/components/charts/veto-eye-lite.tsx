@@ -2,6 +2,7 @@ import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
+import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
@@ -20,7 +21,7 @@ const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
-  const {locale,setLocale}=useI18n();
+  const {locale}=useI18n();
   const ru=locale==="ru";
   const [selectedNewsId,setSelectedNewsId]=useState("");
   const [showMap, setShowMap] = useState(false);
@@ -42,7 +43,6 @@ export function VetoEyeLitePage() {
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
-  const toggleLanguage=()=>setLocale(ru?"en":"ru");
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
@@ -56,7 +56,7 @@ export function VetoEyeLitePage() {
         <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> Eye Lite</Link>
       </nav>
       <div className="vel-top-actions">
-        <button type="button" className="vel-language" onClick={toggleLanguage} aria-label={ru?"Switch to English":"Переключить на русский"}>{ru?"RU":"EN"}</button>
+        <div className="vel-language"><VetoLanguageSwitcher mode="compact" /></div>
         <Link to="/account" className="vel-account">{ru?"Кабинет":"Account"}</Link>
       </div>
     </header>
