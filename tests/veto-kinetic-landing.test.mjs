@@ -9,12 +9,12 @@ const scenes = read("src/components/charts/veto-landing-product-scenes.tsx");
 const art = read("src/components/charts/veto-kinetic-intelligence.tsx");
 const css = read("src/components/charts/veto-kinetic-intelligence.css");
 
-test("VETO kinetic sculpture is mounted in five product scenes without touching HELIX", () => {
+test("VETO kinetic sculpture is mounted in five product scenes alongside HELIX geometry", () => {
   for (const kind of ["memory", "decision", "risk", "strategy", "eye"]) {
     assert.ok((landing + scenes).includes('kind="' + kind + '"'), kind);
     assert.ok(art.includes(kind + ":"), "caption for " + kind);
   }
-  assert.match(landing, /<VetoHelixDecisionTheatre ru=\{ru\}\/>/);
+  assert.match(landing, /<VetoHelixKineticStory ru=\{ru\}\/>/);
   assert.match(landing, /import "\.\/veto-kinetic-intelligence\.css";/);
   assert.match(scenes, /export function VetoLandingWorkflow/);
 });
