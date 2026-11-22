@@ -32,3 +32,19 @@ test("the product header, standalone landing, and account use the shared languag
     "src/components/charts/veto-charts-account.tsx",
   ]) assert.match(read(path), /<VetoLanguageSwitcher/);
 });
+
+test("landing hero and calls to action have explicit copy for every offered language", () => {
+  const landing = read("src/components/charts/veto-charts-v86-landing.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    assert.match(landing, new RegExp(`^  ${code}: \\{`, "m"));
+  }
+  assert.match(landing, /const t = translations\[locale\]/);
+});
+
+test("account offers EN as well as RU for primary profile, backup, and access text", () => {
+  const account = read("src/components/charts/veto-charts-account.tsx");
+  assert.match(account, /Your research terminal/);
+  assert.match(account, /Chart sync/);
+  assert.match(account, /Sign in with email to view your membership/);
+  assert.match(account, /ADD MARKET/);
+});
