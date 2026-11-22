@@ -55,6 +55,8 @@ function MemoryFigure({ active }: { active: number }) {
       <ellipse cx="450" cy="148" rx="221" ry="110" className="vl-kinetic__contour" transform="rotate(18 450 148)" />
       <ellipse cx="450" cy="148" rx="96" ry="127" className="vl-kinetic__contour" transform="rotate(35 450 148)" />
       <path d="M178 160 L264 101 L364 181 L445 73 L534 176 L629 109 L718 163 L450 218 L178 160 M264 101 L445 73 L629 109 M364 181 L534 176 L718 163 M178 160 L445 73 L718 163 M264 101 L450 218 L629 109" className="vl-kinetic__trace" pathLength={1} />
+      <path key={active} d={paths[((active % paths.length) + paths.length) % paths.length]!}
+        className="vl-kinetic__trace vl-kinetic__module-path" pathLength={1}/>
       {points.map(([x, y], index) => <g key={index} className={index === focused ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
         <circle cx={x} cy={y} r={index === focused ? 12 : 7} className="vl-kinetic__node-halo" />
         <circle cx={x} cy={y} r={index === focused ? 4.2 : 2.6} className="vl-kinetic__node-core" />
@@ -108,7 +110,7 @@ function DecisionFigure({
 }
 
 function RiskFigure({ state, ratio }: { state?: Props["state"]; ratio?: number }) {
-  const relative = Number.isFinite(ratio) ? Math.max(0, Math.min(2, ratio!)) : 0;
+  const relative = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio!)) : 0;
   return <>
     <g className="vl-kinetic__orbit">
       <ellipse cx="450" cy="150" rx="290" ry="88" transform="rotate(-19 450 150)" className="vl-kinetic__contour" />
@@ -117,8 +119,10 @@ function RiskFigure({ state, ratio }: { state?: Props["state"]; ratio?: number }
       <path d="M450 31 L548 87 L548 190 Q541 228 450 265 Q359 228 352 190 L352 87 Z" className="vl-kinetic__boundary" />
       <circle cx="450" cy="150" r="70" className="vl-kinetic__core-ring" />
       <circle cx="450" cy="150" r="70" className="vl-kinetic__risk-fill" pathLength={100}
-        strokeDasharray={String(relative * 50) + " 100"} transform="rotate(-90 450 150)" />
-      <path d="M410 148 L441 177 L493 119" className="vl-kinetic__core-mark" />
+        strokeDasharray={String(relative * 100) + " 100"} transform="rotate(-90 450 150)" />
+      {state === "within" && <path d="M410 148 L441 177 L493 119" className="vl-kinetic__core-mark" />}
+      {state === "rejected" && <path d="M421 119 L479 181 M479 119 L421 181" className="vl-kinetic__core-mark vl-kinetic__core-mark--blocked" />}
+      {state === "incomplete" && <path d="M418 150 H482" className="vl-kinetic__core-mark" />}
     </g>
     <path d="M168 150 H330 M570 150 H732" className="vl-kinetic__trace" pathLength={1} />
     <circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot" />
@@ -175,13 +179,20 @@ const captions: Record<Kind, readonly [string, string]> = {
   eye: ["SOURCE CONTEXT · ILLUSTRATIVE", "КОНТЕКСТ ИСТОЧНИКОВ · ИЛЛЮСТРАЦИЯ"],
 };
 
-export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio, closes, support }: Props) {
+const memoryCaptions: ReadonlyArray<readonly [string, string]> = [
+  ["CHART STRUCTURE · ILLUSTRATIVE", "СТРУКТУРА ГРАФИКА · ИЛЛЮСТРАЦИЯ"],
+  ["STRATEGY SIGNALS · ILLUSTRATIVE", "СИГНАЛЫ СТРАТЕГИИ · ИЛЛЮСТРАЦИЯ"],
+  ["PAPER PATH · ILLUSTRATIVE", "ПУТЬ PAPER · ИЛЛЮСТРАЦИЯ"],
+  ["DECISION NETWORK · ILLUSTRATIVE", "СЕТЬ РЕШЕНИЙ · ИЛЛЮСТРАЦИЯ"],
+];
+
+export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio, candles, support }: Props) {
   const { ref, visible } = useSceneVisibility();
   return <div ref={ref} className={"vl-kinetic vl-kinetic--" + kind}
     data-in-view={visible} data-state={state || "idle"} aria-hidden="true">
     <div className="vl-kinetic__topline">
       <span>VETO / INTELLIGENCE</span>
-      <span>{captions[kind][ru ? 1 : 0]}</span>
+      <span>{kind === "memory" ? memoryCaptions[((active % 4) + 4) % 4]![ru ? 1 : 0] : captions[kind][ru ? 1 : 0]}</span>
     </div>
     <svg viewBox="0 0 900 300" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
       <g className="vl-kinetic__scaffold">
