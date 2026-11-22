@@ -22,7 +22,7 @@ test("V2 cinematic film preserves recorded-source provenance and never projects 
     const past = candles.slice(0, count);
     assert.ok(pivots.every(pivot => pivot.index < past.length));
   }
-  assert.match(film, /pivot\.confirmedAt<visibleCount/);
+  assert.match(film, /p\.confirmedAt<visibleCount/);
   assert.match(film, /caseClose>=0 \? \[archiveCase\.support,archiveCase\.resistance\] : filmKnownZones/);
   assert.doesNotMatch(frame, /fetchCandles|Math\.random\(/);
 });
