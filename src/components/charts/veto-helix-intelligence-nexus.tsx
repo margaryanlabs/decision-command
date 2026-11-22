@@ -8,6 +8,7 @@ import { ArrowUpRight, BrainCircuit, Database, Eye, Pause, Play, ShieldCheck, Wo
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import { VetoHelixPremium3D } from "./veto-helix-nexus-premium-3d";
 import "./veto-helix-intelligence-nexus.css";
+import "./veto-helix-nexus-premium.css";
 
 type SceneStep = 0 | 1 | 2 | 3 | 4;
 const chapters = [
