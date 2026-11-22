@@ -453,7 +453,8 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
             {(!snapshot||mode==="pro")&&<rect x={x-3.3} y={322-c.volume*.55} width="6.6"
               height={c.volume*.55} fill={shade} opacity=".32"/>}
             <rect x={x-7} y={PLOT.top} width="14" height={PLOT.volumeBottom-PLOT.top}
-              fill="transparent" role="button" tabIndex={landingFilm?-1:i===active?0:-1}
+              fill="transparent" role={landingFilm?undefined:"button"} tabIndex={landingFilm?-1:i===active?0:-1}
+              pointerEvents={landingFilm?"none":undefined} aria-hidden={landingFilm||undefined}
               ref={node=>{if(node)candleRefs.current.set(i,node);else candleRefs.current.delete(i);}}
               aria-pressed={pinned===i}
               aria-label={snapshot?dateLabel(snapshot.rows[i]!.openTime)+" UTC":
