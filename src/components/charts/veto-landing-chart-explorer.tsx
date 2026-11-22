@@ -83,6 +83,14 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         </button>)}
       </div>
     </div>
+    <div className="vl-market-mode-readout" key={mode} data-mode={mode} role="status">
+      <strong>{mode === "clean" ? "CLEAN / PRICE" : mode === "smart" ? "SMART / STRUCTURE" : "PRO / STUDIES"}</strong>
+      <span>{mode === "clean"
+        ? (ru ? "Чистые свечи без аналитических слоёв." : "Uncluttered price candles without study overlays.")
+        : mode === "smart"
+          ? (ru ? "Уровни и подтверждённые локальные экстремумы." : "Source-linked levels and confirmed market swings.")
+          : (ru ? "EMA 8/21, объём и линии подтверждённых экстремумов." : "EMA 8/21, volume and confirmed swing trendlines.")}</span>
+    </div>
     {source === "market" && <div className="vl-market-filters">
         <label>{ru ? "Инструмент" : "Instrument"}
           <select value={market} onChange={event => chooseMarket(event.target.value as LandingMarket)}>

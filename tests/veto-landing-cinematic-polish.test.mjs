@@ -8,11 +8,18 @@ const scenes = source("src/components/charts/veto-landing-product-scenes.tsx");
 const explorer = source("src/components/charts/veto-landing-chart-explorer.tsx");
 const styles = source("src/components/charts/veto-landing-cinematic-polish.css");
 
-test("HELIX uses the product's original brand motif and shows the real Command Center capture", () => {
-  assert.match(scenes, /className="vl-helix-brand"/);
-  assert.match(scenes, /<VetoProductArt kind="helix"\s*\/>/);
-  assert.match(scenes, /className="vl-helix-capture" open/);
-  assert.match(scenes, /veto-helix-command-preview\.webp/);
+const originalMark = source("src/components/charts/veto-helix-original-mark.tsx");
+const motion = source("src/components/charts/veto-charts-v87-motion-chart.tsx");
+const responsive = source("src/components/charts/veto-landing-helix-chart-ux.css");
+
+test("HELIX restores its compact original vertical double-strand identity, not a screenshot panel", () => {
+  assert.match(scenes, /className="vl-helix-lead"/);
+  assert.match(scenes, /<VetoHelixOriginalMark\s*\/>/);
+  assert.match(originalMark, /vl-helix-mark-red/);
+  assert.match(originalMark, /vl-helix-mark-white/);
+  assert.match(responsive, /grid-template-columns: minmax\(0, 1\.18fr\) minmax\(190px, \.82fr\)/);
+  assert.doesNotMatch(scenes, /veto-helix-command-preview\.webp/);
+  assert.doesNotMatch(scenes, /className="vl-helix-brand"/);
 });
 
 test("HELIX narrative exposes clear progress and the actual Exchange Hub", () => {
@@ -29,17 +36,32 @@ test("chart placeholders cannot be mistaken for exchange candles", () => {
   assert.match(explorer, /data-loading=\{source === "market" && !current\}/);
 });
 
+test("Clean, Smart and Pro modes change source-based visuals", () => {
+  assert.match(explorer, /PRO \/ STUDIES/);
+  assert.match(explorer, /vl-market-mode-readout/);
+  assert.match(motion, /function landingEmaPath/);
+  assert.match(motion, /mode==="pro"&&snapshot/);
+  assert.match(motion, /mode!=="clean"/);
+  assert.match(motion, /vl-overlay-pivot/);
+  assert.match(motion, /vl-ema-fast/);
+  assert.match(motion, /vl-ema-slow/);
+  assert.match(motion, /vl-market-mode-markers/);
+  assert.match(responsive, /@media \(max-width: 390px\)/);
+});
+
 test("landing preserves account, checkout gating and accurate product navigation", () => {
   assert.match(landing, /parseChartsCheckoutAvailability/);
   assert.match(landing, /verifiedChartsRenewalHref/);
   assert.match(landing, /helixHref = helixActive/);
   assert.match(landing, /className="vl-outline vl-final-helix"/);
   assert.match(landing, /veto-landing-cinematic-polish\.css/);
+  assert.match(landing, /veto-landing-helix-chart-ux\.css/);
 });
 
 test("motion respects reduced motion and brand contrast", () => {
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)/);
   assert.match(styles, /--vl-accent-ink/);
+  assert.match(responsive, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(styles, /#[a-f0-9]{3,8}(?:[;,\s]|$)/i); // follow existing theme tokens
 });

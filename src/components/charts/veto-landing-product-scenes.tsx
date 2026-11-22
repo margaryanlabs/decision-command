@@ -12,6 +12,7 @@ import {
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoProductArt } from "./veto-product-art";
+import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 
 type LocaleProps = { ru: boolean };
 type Copy = readonly [en: string, ru: string];
@@ -144,30 +145,31 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
     return () => clearTimeout(timer);
   }, [visible, pageVisible, reducedMotion, playing, stage]);
   const running = playing && stage < helix.length - 1;
-  return <section id="veto-helix" data-scene-visible={visible} className="vl-section vl-helix">
-    <div className="vl-helix-brand" aria-label={ru ? "HELIX Private — визуальная идентичность и процесс исследования" : "HELIX Private — brand identity and research workflow"}>
-      <div className="vl-helix-brand-symbol" aria-hidden="true"><VetoProductArt kind="helix"/></div>
-      <div className="vl-helix-brand-copy">
-        <span className="vl-helix-brand-overline">VETO INTELLIGENCE / PRIVATE ENGINE</span>
-        <strong>HELIX <span>PRIVATE</span></strong>
-        <span className="vl-helix-brand-subtitle">{ru ? "ИНТЕЛЛЕКТ · КОНТРОЛЬ РИСКА · ИСПОЛНЕНИЕ" : "INTELLIGENCE · RISK CONTROL · EXECUTION"}</span>
+  return <section id="veto-helix" ref={ref} data-scene-visible={visible} className="vl-section vl-helix">
+    <div className="vl-helix-lead">
+      <div className="vl-helix-intro">
+        <SceneHeading product="HELIX PRIVATE" title={ru ? "Интеллект. Стратегия. Контроль." : "Intelligence. Strategy. Control."}>
+          {ru ? "Отдельная интеллектуальная торговая система: Command Center, биржевые подключения и Risk Mandate. Ниже — проверяемый Paper-сценарий."
+            : "A dedicated intelligent trading system with its own Command Center, exchange connections and Risk Mandate. Explore a documented Paper scenario below."}
+        </SceneHeading>
+        <div className="vl-helix-access">
+          <span><strong>${chartsPriceUsd("HELIX", "monthly")}</strong> / {ru ? "мес." : "month"}</span>
+          <a className="vl-primary" href={href}>
+            {active ? (ru ? "Открыть HELIX" : "Open HELIX")
+              : purchase ? (ru ? "Оформить HELIX" : "Get HELIX Private")
+              : (ru ? "Изучить HELIX" : "Explore HELIX Private")}
+            <ArrowUpRight size={17} aria-hidden="true"/>
+          </a>
+        </div>
       </div>
-      <span className="vl-helix-brand-serial" aria-hidden="true">HΞ / 001</span>
-    </div>
-    <div className="vl-helix-intro">
-      <SceneHeading product="HELIX PRIVATE" title={ru ? "Торговая логика под мандатом риска." : "Trading intelligence governed by a risk mandate."}>
-        {ru ? "Отдельное членство с Command Center, мандатом риска и журналом Paper." : "A separate membership with its own Command Center, Risk Mandate and Paper ledger."}
-      </SceneHeading>
-      <div className="vl-helix-access">
-        <span><strong>${chartsPriceUsd("HELIX", "monthly")}</strong> / {ru ? "мес." : "month"}</span>
-        <a className="vl-primary" href={href}>
-          {active ? (ru ? "Открыть Command Center" : "Open Command Center")
-            : purchase ? (ru ? "Оформить HELIX" : "Get HELIX Private")
-            : (ru ? "Открыть HELIX Private" : "Explore HELIX Private")} <ArrowUpRight size={17} aria-hidden="true"/>
-        </a>
+      <div className="vl-helix-mark-stage" aria-label={ru ? "Оригинальный знак HELIX — двойная спираль" : "Original HELIX double-strand emblem"}>
+        <div className="vl-helix-mark-aura" aria-hidden="true"/>
+        <VetoHelixOriginalMark/>
+        <div className="vl-helix-mark-signature" aria-hidden="true"><strong>HELIX</strong><span>PRIVATE · HΞ/001</span></div>
       </div>
     </div>
-    <section className="vl-helix-console" ref={ref} data-helix-stage={stage}>
+    <section className="vl-helix-console" data-helix-stage={stage}
+      aria-label={ru ? "Интерактивный сценарий решений HELIX" : "Interactive HELIX decision walkthrough"}>
       <ol className="vl-helix-flow" aria-label={ru ? "Путь решения HELIX" : "HELIX decision path"}>
         {helix.map(({ label, icon: Icon }, index) => <li key={label[0]} data-reached={index <= stage}>
           <button type="button" aria-current={index === stage ? "step" : undefined}
@@ -178,7 +180,7 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
       </ol>
       <div className="vl-console-main">
         <div className="vl-panel-bar">
-          <span>{ru ? "СЦЕНАРИЙ PAPER" : "PAPER WALKTHROUGH"}</span>
+          <span>{ru ? "ИСТОРИЧЕСКИЙ PAPER-СЦЕНАРИЙ" : "HISTORICAL PAPER WALKTHROUGH"}</span>
           <button type="button" className="vl-outline" disabled={reducedMotion}
             onClick={() => {
               if (stage === helix.length - 1) { select(0); setPlaying(true); }
@@ -189,7 +191,8 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
               ? (ru ? "Повторить" : "Replay") : (ru ? "Продолжить" : "Resume")}
           </button>
         </div>
-        <div className="vl-helix-stage-meter" role="progressbar" aria-label={ru ? "Этап демонстрации HELIX" : "HELIX walkthrough progress"}
+        <div className="vl-helix-stage-meter" role="progressbar"
+          aria-label={ru ? "Этап демонстрации HELIX" : "HELIX walkthrough progress"}
           aria-valuemin={1} aria-valuemax={helix.length} aria-valuenow={stage + 1}>
           <span style={{ width: ((stage + 1) * 100 / helix.length) + "%" }}/>
         </div>
@@ -197,21 +200,16 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
           <span className="vl-scene-signal"><span aria-hidden="true"/>{step.state[copy]}</span>
           <h3>{step.title[copy]}</h3><p>{step.detail[copy]}</p>
           <div className="vl-helix-stage-actions">
-            <TextLink ru={ru} href={"/helix-private?view="+step.view}>{ru ? "Посмотреть в HELIX" : "View in HELIX"}</TextLink>
+            <TextLink ru={ru} href={"/helix-private?view="+step.view}>{ru ? "Открыть HELIX" : "Explore HELIX"}</TextLink>
             <TextLink ru={ru} href="/account?view=exchange">{ru ? "Подключение биржи" : "Exchange Hub"}</TextLink>
           </div>
         </div>
       </div>
     </section>
-    {!active && !purchase && salesKnown && <p className="vl-note">{ru ? "Превью открыто. Покупка членства пока недоступна." : "The workspace preview is open. Membership purchase is currently unavailable."}</p>}
-    <details className="vl-helix-capture" open>
-      <summary>{ru ? "Посмотреть интерфейс Command Center" : "See the Command Center interface"}</summary>
-      <figure>
-        <img loading="lazy" decoding="async" src="/assets/veto-helix-command-preview.webp" width={1236} height={310}
-          alt={ru ? "Интерфейс HELIX Command Center в режиме Paper с меню разделов" : "HELIX Command Center in Paper mode, with workspace navigation"}/>
-        <figcaption>{ru ? "Публичный интерфейс Paper · снимок от 21 ноября 2026 г." : "Public Paper workspace · captured 21 November 2026"}</figcaption>
-      </figure>
-    </details>
+    {!active && !purchase && salesKnown && <p className="vl-note">
+      {ru ? "HELIX доступен для ознакомления. Покупка сейчас не активирована."
+        : "HELIX preview is available. Paid enrollment is not yet active."}
+    </p>
   </section>;
 }
 
