@@ -51,6 +51,7 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     VETO_CHARTS_SELLER_APPROVED_PUBLIC_ADDRESS: "",
     VETO_CHARTS_APPROVED_SALE_COUNTRIES: "",
     VETO_CHARTS_PUBLIC_SALE_PLANS: "",
+    VETO_CHARTS_CHECKOUT_INVITES: "",
     VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID: "",
     VETO_CHARTS_HELIX_CONTROL_OWNER_ID: owner,
     VETO_CHARTS_HELIX_CONTROL_ORDER_UUID: orderUuid,
@@ -294,5 +295,29 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     assert.equal(invoiceRequests.at(-1).order_description,"HELIX Private monthly");
     process.env.VETO_CHARTS_PUBLIC_SALE_PLANS = "PLUS,RESEARCH";
     assert.deepEqual((await (await getAvailability()).json()).plans, []);
+    process.env.VETO_CHARTS_PUBLIC_SALE_PLANS = "";
+    process.env.VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID = "";
+    process.env.VETO_CHARTS_CHECKOUT_INVITES = other + ":PRO," + owner + ":HELIX";
+    process.env[certDelivery] = "false";
+    assert.deepEqual((await (await getAvailability()).json()).plans, []);
+    assert.deepEqual((await (await getAvailability(ownerAuthorization)).json()).plans, []);
+    const invited = await (await getAvailability(otherAuthorization)).json();
+    assert.deepEqual(invited.plans, ["PRO"]);
+    assert.equal(invited.inviteOnly, true);
+    assert.equal(invited.controlCycle, "monthly");
+    assert.equal(invited.policyRevision, "charts-billing-v1");
+    assert.deepEqual(invited.buyerCountries, ["AM"]);
+    orders.clear();
+    process.env[enableControl] = "false";
+    const selected = {...request,userId:other,plan:"PRO",cycle:"monthly",policyRevision:"charts-billing-v1",buyerCountry:"AM"};
+    await assert.rejects(beginChartsPayment({...selected,userId:owner}), /CHARTS_BILLING_DISABLED/);
+    await assert.rejects(beginChartsPayment({...selected,cycle:"annual"}), /CHARTS_BILLING_DISABLED/);
+    await assert.rejects(beginChartsPayment({...selected,policyRevision:null}), /BILLING_POLICY_ACCEPTANCE_REQUIRED/);
+    await assert.rejects(beginChartsPayment({...selected,buyerCountry:"US"}), /BUYER_COUNTRY_NOT_AVAILABLE/);
+    const firstCustomer = await beginChartsPayment(selected);
+    assert.equal(firstCustomer.amountUsdCents,4900);
+    assert.equal((await beginChartsPayment(selected)).reused,true);
+    process.env.VETO_CHARTS_CHECKOUT_INVITES += ",invalid";
+    assert.deepEqual((await (await getAvailability(otherAuthorization)).json()).plans, []);
   }
 });

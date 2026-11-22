@@ -486,7 +486,8 @@ async function tickChartsFuturesStrategies(){
  try{
   const account=await readAccount(work.ownerId,work.accountId);
   if(account?.venue==="binance"&&account.mode==="live"&&account.status==="LIVE_APPROVED"&&
-     account.credential_fingerprint===work.fingerprint)
+     account.credential_fingerprint===work.fingerprint&&
+     (work.strategy!=="HELIX"||await hasSpotAutomationProductAccess(work.ownerId,"helix")))
    decision=await generateBinanceFuturesDecision(work,{venue:account.venue,credentials:decrypt(account)});
  }catch{ /* No proposal when signed account or public market evidence fails. */ }
  const saved=await db().rpc("vc_live_save_futures_strategy",{
@@ -494,6 +495,20 @@ async function tickChartsFuturesStrategies(){
  });
  if(saved.error)throw Error("FUTURES_STRATEGY_RECEIPT_UNAVAILABLE");
  return saved.data;
+}
+
+/** Read-only production connectivity check for the shadow worker. */
+export async function inspectChartsPerpetualWorker(){
+ if(!available())throw Error("EXCHANGE_STORAGE_UNAVAILABLE");
+ const ownerProbe="00000000-0000-4000-8000-000000000000";
+ const client=db();
+ const [runs,ledger]=await Promise.all([
+  client.rpc("vc_live_read_bot_runs",{p_owner:ownerProbe}),
+  client.rpc("vc_live_read_managed_futures_ledger",{p_owner:ownerProbe}),
+ ]);
+ if(runs.error||ledger.error||!Array.isArray(runs.data)||!Array.isArray(ledger.data))
+  throw Error("PERPETUAL_STORAGE_UNAVAILABLE");
+ return managedLiveTradingHostEnabled("futures")?"LIVE_HOST_PERMISSION_SET":"READ_ONLY_READY";
 }
 
 export async function tickChartsPerpetualWorker(){

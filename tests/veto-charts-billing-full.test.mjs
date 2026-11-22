@@ -182,7 +182,7 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  // Only new checkout, signed IPN and reconciliation depend on payment readiness.
  assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"\}\)/);
  assert.match(membership,/chartsAccountSnapshot\(owner\.id\)/);
- assert.match(membership,/paymentsReady:plans\.length>0/);
+ assert.match(membership,/paymentsReady:offers.plans\.length>0/);
  assert.doesNotMatch(membership,/if\(!chartsBillingEnabled\(\)\)return billingJSON\(\{ok:true,ready:false,tier:"FREE"/);
  assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"\},503\)/);
  assert.match(dashboard,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);

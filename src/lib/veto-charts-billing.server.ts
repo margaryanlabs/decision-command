@@ -225,6 +225,24 @@ export async function chartsPublicCheckoutPlans():Promise<PublicChartsPlan[]>{
   return plans;
  }catch{return [];}
 }
+/** Owner-bound pilot offers use the regular commercial checkout and disclosures. */
+export async function chartsOwnerCheckoutOffers(ownerId:string){
+ const raw=env("VETO_CHARTS_CHECKOUT_INVITES");
+ if(raw&&canonicalUuid.test(ownerId)&&chartsBillingEnabled()){
+  const entries=raw.split(",").map(entry=>/^([0-9a-f-]{36}):(PLUS|PRO|HELIX)$/.exec(entry.trim()));
+  if(entries.every(entry=>entry&&canonicalUuid.test(entry[1]!))){
+   const selected=new Set(entries.filter(entry=>entry?.[1]===ownerId).map(entry=>entry![2] as PublicChartsPlan));
+   if(selected.size&&await billingStorageReady()){
+    const plans:PublicChartsPlan[]=[];
+    for(const plan of selected){
+     if(plan==="HELIX"?await chartsHelixCheckoutEnabled():CHARTS_PLANS[plan].available)plans.push(plan);
+    }
+    if(plans.length)return {plans,inviteOnly:true};
+   }
+  }
+ }
+ return {plans:await chartsPublicCheckoutPlans(),inviteOnly:false};
+}
 function centsFor(plan:ChartsBillablePlan,cycle:ChartsBillingCycle){
  return chartsFixedPriceCents(plan as PaidChartsPlan,cycle);
 }
@@ -325,11 +343,13 @@ export async function beginChartsPayment(input:{
  const candidate=chartsControlInvoice(input.plan);
  const control=candidate?.cycle===input.cycle&&
    await chartsControlCheckoutAvailable(input.userId,input.plan)?candidate:null;
- const publicCheckout=!control&&(await chartsPublicCheckoutPlans()).includes(input.plan);
- if(!publicCheckout&&!control)throw Error("CHARTS_BILLING_DISABLED");
+ const offers=control?null:await chartsOwnerCheckoutOffers(input.userId);
+ const commercialCheckout=offers?.plans.includes(input.plan)===true&&
+   (!offers.inviteOnly||input.cycle==="monthly");
+ if(!commercialCheckout&&!control)throw Error("CHARTS_BILLING_DISABLED");
  if(input.plan==="HELIX"&&input.cycle!=="monthly")
   throw Error("HELIX_NOT_LAUNCHED");
- if(publicCheckout){
+ if(commercialCheckout){
   if(input.policyRevision!==CHARTS_BILLING_POLICY_REVISION)throw Error("BILLING_POLICY_ACCEPTANCE_REQUIRED");
   if(typeof input.buyerCountry!=="string"||!chartsApprovedSaleCountries(process.env).includes(input.buyerCountry))
    throw Error("BUYER_COUNTRY_NOT_AVAILABLE");
@@ -379,7 +399,7 @@ export async function beginChartsPayment(input:{
    order_id:orderId,user_id:input.userId,plan_code:input.plan,
    billing_cycle:input.cycle,price_usd_cents:expected,
    pay_currency:input.payCurrency,status:"created",
-   ...(publicCheckout?{billing_policy_revision:CHARTS_BILLING_POLICY_REVISION,buyer_country:input.buyerCountry}:{}),
+   ...(commercialCheckout?{billing_policy_revision:CHARTS_BILLING_POLICY_REVISION,buyer_country:input.buyerCountry}:{}),
   }).select("*").single();
  if(created.error){
   if(created.error.message==="STARS_MEMBERSHIP_ACTIVE")throw Error("STARS_MEMBERSHIP_ACTIVE");

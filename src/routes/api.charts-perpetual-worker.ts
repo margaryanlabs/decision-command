@@ -1,6 +1,6 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {timingSafeEqual} from "node:crypto";
-import {tickChartsPerpetualWorker} from "@/lib/veto-charts-live-execution.server";
+import {inspectChartsPerpetualWorker,tickChartsPerpetualWorker} from "@/lib/veto-charts-live-execution.server";
 
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 function secureTransport(request:Request){
@@ -14,10 +14,13 @@ function secureTransport(request:Request){
   ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host);
  return renderOrigin||chartsCustomDomain;
 }
-function authorized(request:Request){
- const secret=process.env["VETO_CHARTS_PERPETUAL_WORKER_TOKEN"];
+function authorized(request:Request,inspect=false){
+ const live=process.env["VETO_CHARTS_PERPETUAL_WORKER_TOKEN"];
+ const shadow=process.env["VETO_HELIX_SHADOW_TOKEN"];
+ const secret=inspect?shadow:live;
  const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{48,256})$/)?.[1];
- if(process.env["VETO_CHARTS_PERPETUAL_WORKER_ENABLED"]!=="true"||!secret||
+ if((!inspect&&process.env["VETO_CHARTS_PERPETUAL_WORKER_ENABLED"]!=="true")||
+    (live&&shadow&&live===shadow)||!secret||
     !/^[A-Za-z0-9_-]{48,256}$/.test(secret)||!token||secret.length!==token.length||
     request.headers.has("origin")||request.headers.has("sec-fetch-site")||request.headers.has("cookie")||
     !secureTransport(request))return false;
@@ -25,6 +28,14 @@ function authorized(request:Request){
 }
 export const Route=createFileRoute("/api/charts-perpetual-worker")({
  server:{handlers:{
+  GET:async({request})=>{
+   if(!authorized(request,true))return Response.json({ok:false},{status:404,headers});
+   try{
+    return Response.json({ok:true,state:await inspectChartsPerpetualWorker()},{headers});
+   }catch{
+    return Response.json({ok:false,code:"PERPETUAL_STORAGE_UNAVAILABLE"},{status:503,headers});
+   }
+  },
   POST:async({request})=>{
    if(!authorized(request)||request.body!==null)return Response.json({ok:false},{status:404,headers});
    try{

@@ -159,7 +159,8 @@ test("renewal links must preserve exact SKU, validated cycle, and server allowli
  assert.equal(renew("PRO","monthly&plan=HELIX",["PRO"]),null);
  assert.equal(renew(null,"monthly",["PRO"]),null);
  const dash=read("src/components/charts/veto-charts-billing-dashboard.tsx");
- assert.match(dash,/parseChartsCheckoutAvailability\(result\)/);
+ assert.match(dash,/const availablePlans=snapshot.checkoutPlans/);
+ assert.match(read("src/domain/veto-charts-billing-readout.ts"),/parseChartsCheckoutAvailability\(\{ready:payload/);
  assert.match(dash,/verifiedChartsRenewalHref\(m\?\.tier,m\?\.cycle,availablePlans\)/);
  assert.match(dash,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
 });

@@ -1,8 +1,9 @@
-import {readChartsInvoiceId} from "./veto-charts-billing-availability.ts";
+import {parseChartsCheckoutAvailability,readChartsInvoiceId,type EnabledChartsCheckoutPlan} from "./veto-charts-billing-availability.ts";
 
 export type VerifiedChartsBillingSnapshot={
  ok:true;ready:true;paymentsReady:boolean;tier:string;active:boolean;recurring:boolean;
  pendingPayableOrderId:string|null;
+ checkoutPlans:readonly EnabledChartsCheckoutPlan[];inviteCheckout:boolean;
  membership:null|{tier:string;cycle:string;status:string;activeFrom:string;activeUntil:string;cancelAtPeriodEnd:boolean};
  orders:ReadonlyArray<{order_id:string;plan_code:string;billing_cycle:string;price_usd_cents:number;status:string;created_at:string;completed_at:string|null}>;
  notifications:ReadonlyArray<{id:number;kind:string;order_id:string;created_at:string}>;
@@ -60,6 +61,8 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
  }
  return {ok:true,ready:true,recurring:payload['recurring'],paymentsReady:payload['paymentsReady']===true,
   tier,active,membership,orders,notifications,
+  checkoutPlans:parseChartsCheckoutAvailability({ready:payload['paymentsReady'],plans:payload['checkoutPlans']}),
+  inviteCheckout:payload['inviteCheckout']===true,
   pendingPayableOrderId:typeof payload['pendingPayableOrderId']==='string'
    ?readChartsInvoiceId("orderId="+encodeURIComponent(payload['pendingPayableOrderId'])):null};
 }

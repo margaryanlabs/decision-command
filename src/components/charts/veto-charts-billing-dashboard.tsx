@@ -7,8 +7,7 @@ import {ArrowRight,CalendarClock,CheckCircle2,ShieldCheck,LockKeyhole} from "luc
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVerifiedChartsBillingSnapshot,
  type VerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-readout";
-import {parseChartsCheckoutAvailability,readChartsInvoiceId,verifiedChartsRenewalHref,
- type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
+import {readChartsInvoiceId,verifiedChartsRenewalHref} from "@/domain/veto-charts-billing-availability";
 import {CHARTS_PAYMENT_SUPPORT} from "@/domain/veto-charts-commerce";
 import "./veto-charts-billing-dashboard.css";
 type OwnerProps={userId:string;locale:"ru"|"en"};
@@ -41,7 +40,6 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [showHistory,setShowHistory]=useState(false);
  const requestOwner=useRef(userId);
  requestOwner.current=userId;
- const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<EnabledChartsCheckoutPlan>>([]);
  const ru=locale==="ru";
  const fetchMembership=useCallback(async()=>{
   const client=vetoChartsSupabase();if(!client)throw Error("AUTH_NOT_CONFIGURED");
@@ -68,14 +66,6 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    .finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
  },[fetchMembership,reload,userId]);
- useEffect(()=>{
-  let alive=true;
-  void fetch("/api/vc-billing/availability",{cache:"no-store",signal:AbortSignal.timeout(9000)})
-   .then(async response=>response.ok?await response.json() as unknown:null)
-   .then(result=>{if(alive)setAvailablePlans(parseChartsCheckoutAvailability(result));})
-   .catch(()=>{if(alive)setAvailablePlans([]);});
-  return()=>{alive=false;};
- },[]);
  if(snapshotOwner!==userId||!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
   <div className="vc-paid-top">
    <span><ShieldCheck size={16}/> VETO / MEMBERSHIP</span>
@@ -93,8 +83,10 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const active=snapshot.active&&m;
  const telegram=m?.cycle==="stars";
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
+ const availablePlans=snapshot.checkoutPlans;
  const renewalHref=verifiedChartsRenewalHref(m?.tier,m?.cycle,availablePlans);
  const renewalAvailable=!!active&&!telegram&&m?.status!=="legacy"&&
+  (!snapshot.inviteCheckout||m?.cycle==="monthly")&&
   !!snapshot.paymentsReady&&renewalHref!==null&&days<=7&&!m?.cancelAtPeriodEnd;
  // Do not downgrade a Research or legacy member through a generic pricing CTA.
  const chooseAvailable=!!snapshot.paymentsReady&&(!active||renewalAvailable)&&
@@ -154,9 +146,11 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    {renewalAvailable&&renewalHref?<a href={renewalHref}>
      <CalendarClock size={15}/>{ru?"Продлить этот тариф":"Renew this membership"}<ArrowRight size={15}/>
     </a>:null}
-    {!active&&chooseAvailable?<a href="/pricing">
+    {!active&&chooseAvailable&&(snapshot.inviteCheckout?availablePlans.map(plan=><a key={plan} href={"/billing?plan="+plan+"&cycle=monthly"}>
+     <CalendarClock size={15}/>{ru?"Открыть приглашение":"Open invited checkout"} · {plan}<ArrowRight size={15}/>
+    </a>):<a href="/pricing">
      <CalendarClock size={15}/>{ru?"Выбрать доступный тариф":"Choose an available plan"}<ArrowRight size={15}/>
-    </a>:null}
+    </a>)}
    {telegram&&<a href="https://t.me/vetointelligence_bot?startapp=membership">
      {ru?"Управлять подпиской в Telegram":"Manage in Telegram"}<ArrowRight size={15}/>
    </a>}
