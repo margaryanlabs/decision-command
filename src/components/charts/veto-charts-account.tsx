@@ -793,6 +793,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
+              {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
+                <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
+                  risk onOpenBots={()=>setTab("bots")}/>
+              </Suspense>}
               <div className="vi-panel"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
                 <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
                   "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>

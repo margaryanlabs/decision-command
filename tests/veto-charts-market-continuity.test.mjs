@@ -6,6 +6,8 @@ import { accountAssetHref, safeAuthReturn } from "../src/domain/veto-charts-acco
 import { chartLinkForHistoricalCandle, readRequestedChartClose } from "../src/domain/veto-charts-v74-market-links.ts";
 import { calculateChartStudy, readChartStudies } from "../src/domain/chart-studies.ts";
 
+import { paperRiskScenario } from "../src/domain/veto-paper-risk-scenario.ts";
+
 const hour = 3_600_000;
 const start = Date.UTC(2026, 10, 1);
 const bar = (index, price = 100 + index, volume = 10) => ({
@@ -79,4 +81,16 @@ test("advanced studies match reference values, warm up again after gaps and have
   const legacy = { id: "ema", period: 21, color: "#888888", dashed: false };
   assert.deepEqual(readChartStudies([legacy]), [legacy]);
   assert.deepEqual(readChartStudies([{ ...legacy, width: 2, hidden: true }]), [{ ...legacy, width: 2, hidden: true }]);
+});
+
+
+test("Paper shock uses only the selected run's dated ledger price and held quantity", () => {
+  const run = { last_observed_at: new Date(start).toISOString(), equity: 900,
+    portfolio: { qty: 0.02, highWater: 1000, lastPrice: 60_000 } };
+  assert.deepEqual(paperRiskScenario(run, -5, start + hour),
+    { at: start, exposure: 1200, pnl: -60, drawdown: 10 });
+  assert.equal(paperRiskScenario(run, -5, start - 1).exposure, null);
+  assert.equal(paperRiskScenario({ ...run, portfolio: { ...run.portfolio, lastPrice: null } }, -5, start).pnl, null);
+  assert.equal(paperRiskScenario(run, -101, start).pnl, null);
+  assert.equal(paperRiskScenario({ ...run, portfolio: { ...run.portfolio, qty: 0 } }, 10, start).pnl, 0);
 });

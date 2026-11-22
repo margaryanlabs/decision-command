@@ -260,7 +260,7 @@ try {
   console.log(JSON.stringify({ combinations, scenarios: [
     "no review flag: exact ETH 4H", "fallback blocks unknown market", "Hyperliquid spot preserves @107",
     "Eye Lite timestamps quote and volatility, labels cached data, then opens ETH 1H comparison", "comparison changes to 12 bars",
-    "public Paper Research opens SOL 5M comparison", "landing case study opens BTC 4H comparison",
+    "public Paper Research opens SOL 5M comparison", "landing case study links to the interactive replay",
     "decision replay is available with no candle feed, hides later observations, withholds invalid clocks",
     "bounded viewport and touch target",
   ] }, null, 2));

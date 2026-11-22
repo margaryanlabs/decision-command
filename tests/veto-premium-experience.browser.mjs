@@ -340,6 +340,16 @@ try {
     assert.deepEqual(violations, []);
   }
 
+  await page.goto(base + "/account?view=risk");
+  const paperRisk = page.locator("[data-paper-risk-snapshot]");
+  await paperRisk.getByText("Hypothetical scenario", {exact: true}).waitFor();
+  await paperRisk.getByText("1.50%", {exact: true}).waitFor();
+  await paperRisk.getByText(reason, {exact: false}).waitFor();
+  await paperRisk.getByRole("spinbutton", {name: "Price change, %"}).fill("10");
+  assert.match(await paperRisk.getByText("Change in simulated PnL", {exact: false}).innerText(), /\$0\.00/);
+  assert.match(await paperRisk.getByRole("link", {name: "Open Paper run"}).getAttribute("href"), /view=bots&run=qa-run$/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+
   await page.goto(base + "/helix-private?view=intelligence");
   const helixDisclosure = page.locator(".vhc-event-reason summary", { hasText: "Show rationale" });
   await helixDisclosure.waitFor({ timeout: 8_000 }).catch(async error => {
@@ -404,7 +414,7 @@ try {
   console.log(JSON.stringify({ combinations, axe: Boolean(axe), scenarios: [
     "empty account", "generic chart link", "exact chart resume", "keyboard disclosure", "back navigation",
     "Paper windows and run link", "recorded equity and timestamp", "HELIX filters and timestamps",
-    "public observer rejection", "generic error and retry", "owner mismatch", "saved ETH → 7D → exact Replay → More → Asset",
+    "public observer rejection", "generic error and retry", "owner mismatch", "recorded Paper risk and hypothetical shock", "saved ETH → 7D → exact Replay → More → Asset",
   ], receipts }, null, 2));
 } finally {
   await browser.close();
