@@ -124,7 +124,7 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
       const timestamp = new Date(close + 1).toISOString();
       const source = row.market.startsWith("BINANCE:") ? "Binance" : "Hyperliquid";
       const status = row.telegram_status
-        ? (chartAlertDeliveryLabels[row.telegram_status] ?? chartAlertDeliveryLabels.UNKNOWN)?.[ru ? 0 : 1]
+        ? (chartAlertDeliveryLabels[row.telegram_status] ?? chartAlertDeliveryLabels["UNKNOWN"])?.[ru ? 0 : 1]
         : null;
       return <li key={row.id}>
         <div>
