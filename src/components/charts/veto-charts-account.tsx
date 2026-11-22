@@ -4,7 +4,7 @@ import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {useI18n, translate, translateDocument, type Locale} from "@/lib/i18n";
 import { VETO_ACCOUNT_SHELL } from "@/lib/veto-account-shell-copy";
-import { ACCOUNT_AUTH_COPY } from "@/lib/veto-account-auth-copy";
+import { ACCOUNT_AUTH_COPY, accountAuthError } from "@/lib/veto-account-auth-copy";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
@@ -78,32 +78,32 @@ const client=vetoChartsSupabase();
 const SYMBOLS=["BTC","ETH","SOL","XRP","DOGE","BNB"];
 const message=(error:unknown):string=>error instanceof Error?error.message:
   (typeof error==="object"&&error!==null&&"message" in error
-    ?String(error.message):"Не удалось выполнить запрос.");
+    ?String(error.message):accountAuthError("requestFailed"));
 function deliveryError(error:unknown):string{
   const original=message(error);
   if(/email address not authorized|not authorized to send|recipient not authorized/i.test(original))
-    return "Адрес не разрешён тестовой почтой Supabase. Для регистрации всех пользователей необходимо подключить собственный SMTP.";
+    return accountAuthError("emailRestricted");
   if(/rate.limit|too many requests|429/i.test(original))
-    return "Лимит отправки email-кодов достигнут. Повторите попытку позднее.";
+    return accountAuthError("rateLimited");
   return original;
 }
 function otpVerificationError(error:unknown):string {
   const raw=message(error);
   if(/token has expired|token.*invalid|expired.*token|otp expired|invalid.*otp|invalid.*token/i.test(raw))
-    return "Этот код недействителен, истёк или уже использован. Если вы нажали кнопку в письме, аккаунт мог открыться в другом окне. Иначе запросите новый код.";
+    return accountAuthError("otpExpired");
   return raw;
 }
 function telegramError(code:string):string{
   if(code==="TELEGRAM_LOGIN_NOT_CONFIGURED")
-    return "Telegram-бот ещё не привязан к VETO Charts. Пока используйте вход по email.";
+    return accountAuthError("telegramNotLinked");
   if(code==="ORIGIN_NOT_AUTHORIZED")
-    return "Авторизация разрешена только на официальном сайте VETO Charts.";
+    return accountAuthError("telegramOrigin");
   if(code==="INVALID_TELEGRAM_INIT_DATA")
-    return "Не удалось подтвердить Telegram. Откройте приложение заново через бота.";
+    return accountAuthError("telegramInvalid");
   if(code==="RETRY_AFTER_10_SECONDS")
-    return "Повторите вход через 10 секунд.";
+    return accountAuthError("telegramRetry");
   if(code==="SESSION_EXPIRED")
-    return "Telegram-сессия завершилась. Откройте Mini App заново.";
+    return accountAuthError("telegramExpired");
   return code;
 }
 
