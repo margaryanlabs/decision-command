@@ -1,7 +1,7 @@
 /**
  * HELIX Decision Theatre — native, isolated React story.
  *
- * No iframe, countdown, player, account calls, real data or trade effects.
+ * No embedded document, countdown, player, account calls, real data or trades.
  * Five discrete semantic states; shock blocks Act; original HELIX mark.
  */
 import { useState } from "react";
