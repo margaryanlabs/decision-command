@@ -22,7 +22,7 @@ services:
     branch: release/veto-charts-v134-production-candidate-20261111
     rootDir: services/helix_execution
     autoDeploy: false
-    buildCommand: pip install --requirement requirements.txt
+    buildCommand: pip install --requirement requirements.txt && python -m compileall -q helix_execution && python -m unittest discover -s tests -q
     # The bootstrap installs only the two HELIX migrations, then execs
     # the worker as a restricted login, removing admin credentials from env.
     startCommand: python -m helix_execution.bootstrap
