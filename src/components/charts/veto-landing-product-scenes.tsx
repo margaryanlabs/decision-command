@@ -13,6 +13,7 @@ import { formatVetoPrice } from "@/domain/veto-price-format";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoProductArt } from "./veto-product-art";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
+import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 
 type LocaleProps = { ru: boolean };
 type Copy = readonly [en: string, ru: string];
@@ -96,7 +97,7 @@ export function VetoLandingWorkflow({ ru }: LocaleProps) {
         <h3>{stage.title[copy]}</h3><p>{stage.detail[copy]}</p>
         <TextLink ru={ru} href={stage.href}>{stage.link[copy]}</TextLink>
       </div>
-      <VetoProductArt kind={index < 2 ? "layers" : index < 4 ? "network" : "lanes"}/>
+      <VetoKineticIntelligence kind={index < 2 ? "eye" : index === 3 ? "risk" : index === 4 ? "strategy" : "memory"} ru={ru} active={index}/>
     </div>
   </section>;
 }
@@ -242,6 +243,8 @@ export function VetoLandingDecision({ ru }: LocaleProps) {
         <span>BTC · 4H · HYPERLIQUID</span>
         <span>{ru ? "Поддержка" : "Support"} · {formatVetoPrice(episode.support.price)}</span>
       </div>
+      <VetoKineticIntelligence kind="decision" ru={ru} active={Math.min(stage, 2)}
+        closes={episode.closes.map(candle => candle.close)} support={episode.support.price}/>
       <ol className="vl-close-sequence" aria-label={ru ? "Три закрытия BTC" : "Three BTC closes"}>
         {historical.map((phase, index) => <li key={phase.label[0]} data-reached={index <= stage}>
           <button type="button" aria-pressed={index === stage} aria-controls="vl-historical-detail"
@@ -334,6 +337,8 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
         </details>
       </div>
       <div className="vl-risk-results">
+        <VetoKineticIntelligence kind="risk" ru={ru} state={status}
+          riskRatio={loss != null && budgetUsd ? loss / budgetUsd : 0}/>
         <div className="vl-risk-meter" data-risk-state={status}>
           <div className="vl-risk-figures">
             <div><span>{ru ? "Расчётный убыток" : "Modeled loss"}</span><strong>{loss == null ? "—" : money.format(loss)}</strong></div>
@@ -426,6 +431,7 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
         {strategies.map((strategy, i) => <button type="button" key={strategy.id} aria-pressed={index === i}
           aria-controls="vl-strategy-detail" onClick={() => select(i)}>{strategy.label}</button>)}
       </div>
+      <VetoKineticIntelligence kind="strategy" ru={ru} active={index}/>
       <div id="vl-strategy-detail" key={item.id} className="vl-reading">
         <div className="vl-paper-path" aria-label={ru ? "Пример решения стратегии" : "Example strategy decision"}>
           <div><Activity size={19} aria-hidden="true"/><small>{ru ? "Стратегия" : "Strategy"}</small>
@@ -522,6 +528,7 @@ export function VetoLandingEye({ ru }: LocaleProps) {
         {["BTC", "ETH", "SOL"].map(item => <button type="button" key={item} aria-pressed={item === symbol}
           aria-controls="vl-eye-data" onClick={() => select(item)}>{item}</button>)}
       </div>
+      <VetoKineticIntelligence kind="eye" ru={ru} active={["BTC", "ETH", "SOL"].indexOf(symbol)}/>
       <div id="vl-eye-data" className="vl-eye-brief" key={symbol}>
         <div className="vl-eye-signal">
           <span className="vl-scene-signal"><Radio size={16} aria-hidden="true"/>{ru ? "Наблюдение рынка" : "Market observation"}</span>
