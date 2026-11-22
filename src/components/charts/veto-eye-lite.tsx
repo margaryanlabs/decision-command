@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
+import {EYE_LITE_SHELL} from "@/lib/veto-eye-lite-copy";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
@@ -23,6 +24,7 @@ const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then
 export function VetoEyeLitePage() {
   const {locale}=useI18n();
   const ru=locale==="ru";
+  const eye=EYE_LITE_SHELL[locale];
   const [selectedNewsId,setSelectedNewsId]=useState("");
   const [showMap, setShowMap] = useState(false);
   const map = useRef<HTMLElement>(null);
@@ -45,7 +47,7 @@ export function VetoEyeLitePage() {
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
-    <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
+    <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
         <img src="/veto-mark.svg" alt="" width={34} height={34}/>
@@ -57,29 +59,27 @@ export function VetoEyeLitePage() {
       </nav>
       <div className="vel-top-actions">
         <div className="vel-language"><VetoLanguageSwitcher mode="compact" /></div>
-        <Link to="/account" className="vel-account">{ru?"Кабинет":"Account"}</Link>
+        <Link to="/account" className="vel-account">{eye.account}</Link>
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
       <div className="vel-intro vi-product-masthead vi-customer-compact">
         <div className="vel-copy">
-          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"Глобальная аналитика":"Global intelligence"}</div>
+          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
           <h1>VETO Eye Lite</h1>
-          <p>{ru
-            ?"Отслеживайте режим рынка, глобальные события и их возможное влияние на выбранный актив."
-             :"Track market regimes, global events and their potential impact on the selected asset."}</p>
+          <p>{eye.description}</p>
           <div className="vel-intro-rail">
-            <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"ПРОВЕРЯЕМЫЕ ИСТОЧНИКИ":"VERIFIABLE SOURCES"}</span>
-            <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
+            <span><ShieldCheck size={14} aria-hidden="true"/>{eye.sources}</span>
+            <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{eye.back}</Link>
           </div>
         </div>
         <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы Eye Lite":"Eye Lite sections"}>
-        <a href="#eye-market">{ru?"Рынок":"Market overview"}</a>
-        <a href="#eye-impact">{ru?"Влияние и риски":"Impact & risk"}</a>
-        <a href="#eye-lite-context">{ru?"Новости и источники":"News & sources"}</a>
-        <a href="#eye-global">{ru?"Глобальная карта":"Global map"}</a>
+        <a href="#eye-market">{eye.market}</a>
+        <a href="#eye-impact">{eye.impact}</a>
+        <a href="#eye-lite-context">{eye.news}</a>
+        <a href="#eye-global">{eye.map}</a>
       </nav>
       <section id="eye-market" className="vi-eye-section">
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
@@ -92,26 +92,25 @@ export function VetoEyeLitePage() {
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
-        <h2 id="eye-globe-title" className="sr-only">{ru ? "Глобальная карта" : "Global map"}</h2>
+        <h2 id="eye-globe-title" className="sr-only">{eye.map}</h2>
         <div className="vel-world-frame">
-          {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{ru ? "Загрузка карты…" : "Loading map…"}</p>}>
+          {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
             <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
               context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
               marketReport={marketReport} selectedMarket={selectedMarket}/>
           </Suspense> : <div className="vel-world-placeholder">
             <button type="button" className="vi-action" onClick={() => setShowMap(true)}>
-              <Globe2 size={16} aria-hidden="true"/>{ru ? "Загрузить глобальную карту" : "Load global map"}
+              <Globe2 size={16} aria-hidden="true"/>{eye.load}
             </button>
           </div>}
         </div>
       </section>
       <div className="vel-research-footer">
         <div>
-          <span>{ru?"КАК ЧИТАТЬ КАРТУ":"HOW TO READ THE MAP"}</span>
-          <p>{ru?"Точки — подтверждённые места публикаций и географические ориентиры. Связи с активами обозначают гипотезы для проверки, не доказанные потоки капитала."
-            :"Pins locate official publications and geographical reference points. Asset links are research hypotheses, not evidence of capital flows."}</p>
+          <span>{eye.mapGuide}</span>
+          <p>{eye.mapInfo}</p>
         </div>
-        <Link to="/veto-charts">{ru?"Открыть торговый терминал":"Open trading terminal"}<ArrowUpRight size={16} aria-hidden="true"/></Link>
+        <Link to="/veto-charts">{eye.openTerminal}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
     <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
