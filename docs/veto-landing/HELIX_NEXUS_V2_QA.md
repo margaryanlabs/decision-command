@@ -108,6 +108,24 @@ Additional user-approved interactive behavior has now been implemented in this s
 - **Production remains the previous deployed SHA** until those gates pass; do not merge Draft PR #883 only to cause an automatic release.
 
 
+
+## Isolated Render LABS React/TypeScript/browser QA — Nov 22, 2026
+
+The real HELIX component was built and published **without modifying the production VETO site**:
+
+- **QA service:** \`veto-helix-nexus-pr883-qa\`
+- **QA URL:** https://veto-helix-nexus-pr883-qa.onrender.com/
+- **QA build branch:** \`feat/helix-nexus-cinematic-rebuild-20261122\`
+- **Browser smoke tool:** https://veto-helix-nexus-pr883-qa.onrender.com/?selftest=1
+- **Current QA build gate:** \`npm ci\` → \`vite build --config review/helix/vite.config.ts\` → \`npm run typecheck:charts\` → \`prepare-helix-nexus-qa.mjs\`
+- **Result:** isolated Vite bundle and strict Charts TypeScript passed on Render after resolving six nullability errors in GPU shader-program closures.
+
+The first source-only contract suite had 26/26 passing checks. A JavaScript-capable browser then executed an opt-in UI smoke self-test: **21/21 DOM state/interaction checks passed** for stages, X-ray, all four inner layers, source focus/deselect, Scroll Story start/stop, Pause/Play, and no horizontal overflow *in the extractor's document*. This confirms the React event handlers work; it does not certify visual quality, actual mobile touch, or the production site.
+
+**Important QA-tool limitation:** The content-extraction browser appears to omit external CSS and deny WebGL2. Its reported section height (~4800px) is an unstyled DOM measurement, **not evidence of a 4800px production layout**. The canvas reports its default 300×150 backing size; the fallback SVG is shown. Subsequent QA-only inline-CSS probes were added to distinguish extractor limitations from application layout and should not be interpreted as a visual sign-off unless computed styles confirm the layout engine applied them.
+
+Still open: screenshot verification with CSS and WebGL2 enabled, real physical Samsung Fold 5 check, reduced-motion and touch QA on the hosted assembled page, full VETO Nitro/SSR release build, and owner approval of the final premium visual. Keep PR #883 **Draft** and leave VETO production at the last verified SHA.
+
 ## Recommended gate
 
 Do not repeat v1's early deployment. Obtain real screenshots or browser/video evidence of the assembled branch at the widths above and inspect the center sculpture and UX, *then* release through the production QA pipeline.
