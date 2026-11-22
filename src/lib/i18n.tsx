@@ -149,8 +149,15 @@ const DICT: Dict = {
   chartNavSections: { en: "Platform navigation", ru: "Разделы платформы", es: "Secciones de la plataforma", de: "Plattform-Navigation", fr: "Navigation de la plateforme", pt: "Navegação da plataforma", tr: "Platform menüsü", ar: "التنقل في المنصة", zh: "平台导航", ja: "プラットフォームナビ", ko: "플랫폼 메뉴", uk: "Розділи платформи", hi: "प्लेटफ़ॉर्म नेविगेशन", id: "Navigasi platform", it: "Navigazione piattaforma", vi: "Điều hướng nền tảng" },
   chartNavClose: { en: "Close", ru: "Закрыть", es: "Cerrar", de: "Schließen", fr: "Fermer", pt: "Fechar", tr: "Kapat", ar: "إغلاق", zh: "关闭", ja: "閉じる", ko: "닫기", uk: "Закрити", hi: "बंद करें", id: "Tutup", it: "Chiudi", vi: "Đóng" },
   chartNavMyAccount: { en: "My account", ru: "Личный кабинет", es: "Mi cuenta", de: "Mein Konto", fr: "Mon compte", pt: "Minha conta", tr: "Hesabım", ar: "حسابي", zh: "我的账户", ja: "マイアカウント", ko: "내 계정", uk: "Мій кабінет", hi: "मेरा खाता", id: "Akun saya", it: "Il mio account", vi: "Tài khoản của tôi" },
+  languagePreference: { en: "INTERFACE LANGUAGE", ru: "ЯЗЫК ИНТЕРФЕЙСА", es: "IDIOMA DE LA INTERFAZ", de: "OBERFLÄCHENSPRACHE", fr: "LANGUE DE L’INTERFACE", pt: "IDIOMA DA INTERFACE", tr: "ARAYÜZ DİLİ", ar: "لغة الواجهة", zh: "界面语言", ja: "表示言語", ko: "인터페이스 언어", uk: "МОВА ІНТЕРФЕЙСУ", hi: "इंटरफ़ेस की भाषा", id: "BAHASA ANTARMUKA", it: "LINGUA DELL’INTERFACCIA", vi: "NGÔN NGỮ GIAO DIỆN" },
+  languageScopeHelp: { en: "English and Russian sync with your profile. Other languages are saved on this device.", ru: "Русский и английский синхронизируются с профилем. Остальные языки сохраняются на этом устройстве.", es: "El inglés y el ruso se sincronizan con tu perfil. Los demás idiomas se guardan en este dispositivo.", de: "Englisch und Russisch werden mit deinem Profil synchronisiert. Weitere Sprachen bleiben auf diesem Gerät gespeichert.", fr: "L’anglais et le russe se synchronisent avec votre profil. Les autres langues sont enregistrées sur cet appareil.", pt: "Inglês e russo são sincronizados com o perfil. Os outros idiomas ficam guardados neste dispositivo.", tr: "İngilizce ve Rusça profilinizle eşitlenir. Diğer diller bu cihazda kaydedilir.", ar: "تتم مزامنة الإنجليزية والروسية مع ملفك الشخصي. تُحفظ اللغات الأخرى على هذا الجهاز.", zh: "英语和俄语与个人资料同步，其他语言仅保存在此设备上。", ja: "英語とロシア語はプロフィールと同期します。その他の言語はこの端末に保存されます。", ko: "영어와 러시아어는 프로필과 동기화됩니다. 다른 언어는 이 기기에 저장됩니다.", uk: "Англійська та російська синхронізуються з профілем. Інші мови зберігаються на цьому пристрої.", hi: "अंग्रेज़ी और रूसी आपकी प्रोफ़ाइल से सिंक होती हैं। अन्य भाषाएँ इस डिवाइस पर सहेजी जाती हैं।", id: "Bahasa Inggris dan Rusia disinkronkan ke profil. Bahasa lain disimpan di perangkat ini.", it: "Inglese e russo si sincronizzano con il profilo. Le altre lingue vengono salvate su questo dispositivo.", vi: "Tiếng Anh và tiếng Nga được đồng bộ với hồ sơ. Các ngôn ngữ khác được lưu trên thiết bị này." },
+  languageSavedDevice: { en: "Language preference saved on this device.", ru: "Выбранный язык сохранён на этом устройстве.", es: "Idioma guardado en este dispositivo.", de: "Spracheinstellung auf diesem Gerät gespeichert.", fr: "Langue enregistrée sur cet appareil.", pt: "Idioma guardado neste dispositivo.", tr: "Dil tercihi bu cihaza kaydedildi.", ar: "تم حفظ اللغة على هذا الجهاز.", zh: "语言偏好已保存在此设备上。", ja: "言語設定をこの端末に保存しました。", ko: "언어 설정이 이 기기에 저장되었습니다.", uk: "Мову збережено на цьому пристрої.", hi: "भाषा की सेटिंग इस डिवाइस पर सहेजी गई।", id: "Pilihan bahasa disimpan di perangkat ini.", it: "Preferenza della lingua salvata su questo dispositivo.", vi: "Đã lưu ngôn ngữ trên thiết bị này." },
   language: { en: "Language", ru: "Язык", es: "Idioma", de: "Sprache", fr: "Langue", pt: "Idioma", tr: "Dil", ar: "اللغة", zh: "语言", ja: "言語", ko: "언어", uk: "Мова", hi: "भाषा", id: "Bahasa", it: "Lingua", vi: "Ngôn ngữ" },
 };
+
+export function translate(key: string, locale: Locale): string {
+  return DICT[key]?.[locale] ?? DICT[key]?.en ?? key;
+}
 
 type I18nContextValue = {
   locale: Locale;
@@ -190,7 +197,7 @@ export function I18nProvider({ children, urlLocale, documentLocale, onLocaleChan
     onLocaleChange?.(next);
   }, [onLocaleChange]);
   const value = useMemo(
-    () => ({ locale, setLocale, t: (key: string) => DICT[key]?.[locale] ?? DICT[key]?.en ?? key }),
+    () => ({ locale, setLocale, t: (key: string) => translate(key, locale) }),
     [locale, setLocale],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
