@@ -5,11 +5,11 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   box-sizing: border-box;
-  min-width: 72px;
+  min-width: 78px;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 9px;
   border: 1px solid rgba(245,245,246,.16);
   border-radius: 9px;
   background: #101013;
@@ -22,6 +22,8 @@
 .vc-lang:hover { border-color: rgba(245,245,246,.36); background: #19171a; }
 .vc-lang:focus-within { outline: 2px solid #681a2b; outline-offset: 2px; }
 .vc-lang svg { flex: none; color: #c9c5c8; }
+.vc-lang__flag { flex: none; font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif; font-size: 17px; line-height: 1; }
+.vc-lang__current { font-family: system-ui, sans-serif; letter-spacing: .025em; }
 .vc-lang__current { font-variant-numeric: tabular-nums; }
 .vc-lang select {
   position: absolute;
@@ -37,7 +39,7 @@
 .vc-lang--full { min-width: 178px; justify-content: space-between; padding-inline: 13px; }
 .vc-lang--full .vc-lang__current { margin-inline-end: auto; }
 @media (max-width: 390px) {
-  .vi-nav .vc-lang--compact { min-width: 60px; height: 36px; gap: 4px; padding-inline: 7px; }
+  .vi-nav .vc-lang--compact { min-width: 70px; height: 36px; gap: 3px; padding-inline: 6px; }
 }
 html[data-veto-appearance="light"] .vc-lang {
   background: #f9f8f8;
