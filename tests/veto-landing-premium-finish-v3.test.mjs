@@ -83,6 +83,6 @@ test("original scope and high-impact CTA stay intact on small screens", () => {
   assert.match(css, /max-width: 600px/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(kineticCss, /max-width: 700px/);
-  assert.match(landing, /VetoHelixDecisionTheatre/);
+  assert.match(landing, /VetoHelixKineticStory/);
   assert.match(landing, /VetoLandingChartExplorer/);
 });
