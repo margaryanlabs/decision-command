@@ -3,14 +3,19 @@
  * on the isolated Render visual preview, never inside the VETO product.
  */
 type Check = { name: string; pass: boolean; details?: string };
-const tick = (ms=80) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+const tick = (ms=25) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
 export async function runHelixQaSelfTest() {
   const checks: Check[] = [];
   const check = (name:string, condition:boolean, details="") => {
     checks.push({name,pass:Boolean(condition),...(details?{details}:{})});
   };
-  const section=document.querySelector<HTMLElement>("#inside-helix");
+  const panel=document.createElement("pre");
+  panel.id="vn-qa-selftest";
+  panel.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#151a22;color:#e7edf3;padding:22px;margin:18px auto;max-width:1200px;font:12px/1.6 monospace;border:1px solid #76606c";
+  panel.textContent=JSON.stringify({verdict:"RUNNING",message:"Browser smoke checks started"});
+  document.querySelector("#root")?.append(panel);
+    const section=document.querySelector<HTMLElement>("#inside-helix");
   if(!section){
     checks.push({name:"section mounted",pass:false,details:"No #inside-helix DOM node"});
     return publish();
@@ -19,7 +24,7 @@ export async function runHelixQaSelfTest() {
     const element=section.querySelectorAll<HTMLButtonElement>(selector)[index];
     if(!element)throw new Error("Missing control: "+selector+" ["+index+"]");
     element.click();
-    await tick(75);
+    await tick(25);
     return element;
   };
   const frame=section.querySelector<HTMLCanvasElement>(".vn-core-premium");
@@ -79,11 +84,7 @@ export async function runHelixQaSelfTest() {
       date:new Date().toISOString(),viewport:[window.innerWidth,window.innerHeight],
       passed,total:checks.length,checks,
       disclosure:"QA-only DOM self-test; shader appearance, touch hardware and prod SSR are not certified"};
-    const panel=document.createElement("pre");
-    panel.id="vn-qa-selftest";
-    panel.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;background:#151a22;color:#e7edf3;padding:22px;margin:18px auto;max-width:1200px;font:12px/1.6 monospace;border:1px solid #76606c";
     panel.textContent=JSON.stringify(summary,null,2);
-    document.querySelector("#root")?.append(panel);
     document.title="HELIX NEXUS QA "+summary.verdict;
     return summary;
   }
