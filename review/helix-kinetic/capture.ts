@@ -6,7 +6,7 @@ export async function captureHelixGeometry() {
  if(!root) return;
  root.querySelectorAll<HTMLButtonElement>(".hkg-tabs button")[stage]?.click();
  if(qp.get("shock")==="1")root.querySelectorAll<HTMLButtonElement>(".hkg-scenarios button")[1]?.click();
- await new Promise<void>(r=>setTimeout(r,2000));
+ await new Promise<void>(r=>setTimeout(r,140));
  const mobile=qp.get("mobile")==="1";
  const src=root.querySelector<SVGSVGElement>(mobile?".hkg-geometry-mobile":".hkg-geometry-desktop");
  if(!src)return;
@@ -27,6 +27,7 @@ export async function captureHelixGeometry() {
     if(value) el.style.setProperty(prop,value);
   }
   el.style.removeProperty("animation");
+  if(el.classList.contains("hkg-kinetic-trace")) el.style.setProperty("stroke-dashoffset","0");
  });
  const raw=new XMLSerializer().serializeToString(clone);
  const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(raw);
