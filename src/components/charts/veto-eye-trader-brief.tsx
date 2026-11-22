@@ -3,7 +3,7 @@ import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldC
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyeMarketObservationLabel,eyeMarketObservationState,eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
-import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
+import {classifyEyePriority,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {useI18n, type Locale} from "@/lib/i18n";
