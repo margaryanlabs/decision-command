@@ -332,10 +332,16 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
    }
    const uniformNames=["uTime","uAspect","uPointerX","uPointerY","uFrame","uAlpha","uStage","uLayer","uEmissive","uPoints","uPointSize","uXray"] as const;
    const cachedUniforms=new WeakMap<WebGLProgram,Record<string,WebGLUniformLocation|null>>();
+   const cachedAttributes=new WeakMap<WebGLProgram,{position:number;normal:number;color:number}>();
    for(const program of [meshProgram.prog,particleProgram.prog]){
      const locations:Record<string,WebGLUniformLocation|null>={};
      for(const name of uniformNames)locations[name]=ctx.getUniformLocation(program,name);
      cachedUniforms.set(program,locations);
+     cachedAttributes.set(program,{
+       position:ctx.getAttribLocation(program,"aPosition"),
+       normal:ctx.getAttribLocation(program,"aNormal"),
+       color:ctx.getAttribLocation(program,"aColor"),
+     });
    }
    const groups=buildGeometry();
    const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory","links","stars"];
@@ -367,11 +373,21 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
       const prog=isMesh?meshProgram.prog:particleProgram.prog;
       ctx.useProgram(prog);
       ctx.bindBuffer(ctx.ARRAY_BUFFER,group.buffer);
-      const pos=ctx.getAttribLocation(prog,"aPosition"),normal=ctx.getAttribLocation(prog,"aNormal"),color=ctx.getAttribLocation(prog,"aColor");
+      const attrs=cachedAttributes.get(prog);
+      if(!attrs)return false;
       const stride=isMesh?36:24;
-      if(pos>=0){ctx.enableVertexAttribArray(pos);ctx.vertexAttribPointer(pos,3,ctx.FLOAT,false,stride,0);}
-      if(isMesh&&normal>=0){ctx.enableVertexAttribArray(normal);ctx.vertexAttribPointer(normal,3,ctx.FLOAT,false,stride,12);}
-      if(color>=0){ctx.enableVertexAttribArray(color);ctx.vertexAttribPointer(color,3,ctx.FLOAT,false,stride,isMesh?24:12);}
+      if(attrs.position>=0){
+        ctx.enableVertexAttribArray(attrs.position);
+        ctx.vertexAttribPointer(attrs.position,3,ctx.FLOAT,false,stride,0);
+      }
+      if(isMesh&&attrs.normal>=0){
+        ctx.enableVertexAttribArray(attrs.normal);
+        ctx.vertexAttribPointer(attrs.normal,3,ctx.FLOAT,false,stride,12);
+      }
+      if(attrs.color>=0){
+        ctx.enableVertexAttribArray(attrs.color);
+        ctx.vertexAttribPointer(attrs.color,3,ctx.FLOAT,false,stride,isMesh?24:12);
+      }
       return true;
    }
    function uniforms(prog:WebGLProgram,alpha:number,emissive=0,points=0,layer=-1){
