@@ -108,3 +108,11 @@ test("BTC support annotation is separated from actual closed candle bodies", () 
   assert.match(kinetic, /const bars = all\.slice\(0, step \+ 1\)/);
   assert.match(kinetic, /const y = \(price: number\) => 225/);
 });
+
+
+test("risk percentage typography remains fully unobstructed by decorative center marks", () => {
+  assert.match(kinetic, /<text x="450" y="154" textAnchor="middle" className="vl-kinetic__risk-percentage">/);
+  assert.match(kinetic, /percent \+ "%"/);
+  assert.doesNotMatch(kinetic, /<circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot"/);
+  assert.match(kinetic, /const percent = Number\.isFinite\(ratio\)/);
+});
