@@ -211,3 +211,24 @@ test("fallback is smoothly depth-sorted rather than repeated black-stroke bands"
   assert.doesNotMatch(vectorFallback, /segment\.front/);
   assert.match(vectorFallback, /piece\.near\?1:\.52/);
 });
+
+
+test("GPU-tested scene stays in frame and uses smooth tube normals with restrained data layers", () => {
+  assert.match(premiumRenderer, /const basis=\(t:number\)=>/);
+  assert.match(premiumRenderer, /Math\.min\(end,t\+epsilon\)/);
+  assert.match(premiumRenderer, /set\("uFrame",mobile\?\.88:\.73\)/);
+  assert.match(premiumRenderer, /globe:focus===0\?\.09:\.018/);
+  assert.match(premiumRenderer, /rungs:\.42/);
+  const behind = premiumRenderer.indexOf('for(const name of ["globe","links","stars"] as GroupName[])');
+  const core = premiumRenderer.indexOf('for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories"] as GroupName[])');
+  assert.ok(behind > 0 && core > behind, "context lines must be behind the HELIX metal");
+  assert.match(premiumRenderer, /ctx\.depthMask\(true\)/);
+});
+
+test("Act is an illustrative permission-gated flow distinct from amber risk and memory", () => {
+  assert.match(premiumRenderer, /execution:focus===3\?\.77:\.035/);
+  assert.match(premiumRenderer, /result\.execution/);
+  assert.match(premiumRenderer, /focus===3\?green/);
+  assert.match(nexus, /PAPER \/ AUTHORIZED LIVE/);
+  assert.match(nexus, /ILLUSTRATION, NOT CONNECTION STATUS/);
+});
