@@ -12,26 +12,38 @@ function strand(u: number, side: number): Pt {
 }
 
 export function VetoHelixVectorFallback({ stage }: { stage: number }) {
+  // Join hundreds of points into broad, smooth, depth-sorted sections.
+  // Per-segment shadow strokes produced striped bands in the previous preview.
   const curves = useMemo(() => {
-    const segments: {d:string; front:number; tone:string; highlight:string}[] = [];
-    for (let side=0;side<2;side++) for(let i=0;i<120;i++) {
-      const a=strand(i/120,side), b=strand((i+1)/120,side);
-      segments.push({
-        d:"M"+a.x.toFixed(1)+" "+a.y.toFixed(1)+"L"+b.x.toFixed(1)+" "+b.y.toFixed(1),
-        front:(a.depth+b.depth)/2,
-        tone:side===0?"url(#vnfb-chrome)":"url(#vnfb-wine)",
-        highlight:side===0?"#fff":"#ffc0cb",
-      });
+    type Piece = { d: string; near: boolean; tone: string; highlight: string };
+    const pieces: Piece[] = [];
+    for (let side=0;side<2;side++) {
+      let near: boolean | null = null;
+      let points: string[] = [];
+      const addPiece = () => {
+        if (points.length < 2 || near === null) return;
+        pieces.push({
+          d: points.map((p,i) => (i===0?"M":"L")+p).join(" "),
+          near,
+          tone: side===0 ? "url(#vnfb-chrome)" : "url(#vnfb-wine)",
+          highlight: side===0 ? "#e1ecf4" : "#e9a7bb",
+        });
+      };
+      for (let i=0;i<=600;i++) {
+        const p=strand(i/600,side);
+        const front=p.depth>=0;
+        if(near!==null && front!==near) {
+          addPiece();
+          points=points.slice(-1);
+        }
+        points.push(p.x.toFixed(2)+" "+p.y.toFixed(2));
+        near=front;
+      }
+      addPiece();
     }
-    return segments.sort((a,b)=>a.front-b.front);
+    return pieces.sort((a,b) => Number(a.near)-Number(b.near));
   }, []);
-  const outlines=useMemo(() => [0,1].map(side =>
-    Array.from({length:181},(_,i)=>{
-      const p=strand(i/180,side);
-      return (i===0?"M":"L")+p.x.toFixed(2)+" "+p.y.toFixed(2);
-    }).join(" ")
-  ),[]);
-  const bars=useMemo(()=>Array.from({length:14},(_,i)=>({a:strand((i+.5)/14,0),b:strand((i+.5)/14,1)})),[]);
+  const bars=useMemo(()=>Array.from({length:16},(_,i)=>({a:strand((i+.5)/16,0),b:strand((i+.5)/16,1)})),[]);
   const glow=stage===2?"#e5ae6f":stage===4?"#9bdeec":"#c46f87";
   return <svg className="vn-core-fallback" viewBox="0 0 800 620"
     preserveAspectRatio="xMidYMid meet" role="presentation" aria-hidden="true">
@@ -102,16 +114,15 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
         opacity=".27" filter="url(#vnfb-blur)"/>
       {bars.map(({a,b},i)=><line key={i}
         x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-        stroke="url(#vnfb-brace)" strokeWidth="2.8" strokeLinecap="round"
-        opacity={.17+(.5+.5*Math.sin(i*2.8))*.27}/>)}
-      {outlines.map((outline,i)=><path key={i} d={outline}
-        stroke="#090a0f" strokeWidth="20" strokeLinecap="round"
-        fill="none" opacity=".96"/>)}
-      {curves.map((segment,i)=><g key={i}>
-        <path d={segment.d} stroke={segment.tone} strokeWidth="15"
-          strokeLinecap="butt" fill="none" opacity=".94"/>
-        {segment.front>.24?<path d={segment.d} stroke={segment.highlight}
-          strokeWidth="1.15" strokeLinecap="butt" opacity=".24" fill="none"/>:null}
+        stroke="url(#vnfb-brace)" strokeWidth="1.8" strokeLinecap="round"
+        opacity=".23"/>)}
+      {curves.map((piece,i)=><g key={i}>
+        <path d={piece.d} stroke="#080a0e" strokeWidth="20"
+          strokeLinejoin="round" strokeLinecap="round" opacity=".95" fill="none"/>
+        <path d={piece.d} stroke={piece.tone} strokeWidth="15"
+          strokeLinejoin="round" strokeLinecap="round" opacity={piece.near?1:.52} fill="none"/>
+        {piece.near?<path d={piece.d} stroke={piece.highlight}
+          strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" opacity=".13" fill="none"/>:null}
       </g>)}
       <circle cx="400" cy="313" r="40" fill={glow} opacity=".22" filter="url(#vnfb-blur)"/>
     </g>
