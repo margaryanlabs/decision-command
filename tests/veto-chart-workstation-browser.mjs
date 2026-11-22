@@ -455,6 +455,9 @@ try {
     await market.page
       .locator('[data-v137-source="READY"]')
       .waitFor({ state: "attached", timeout: 12000 });
+    await market.page
+      .locator('[data-open-candle="snapshot"]')
+      .waitFor({ state: "attached", timeout: 15000 });
     const observation = await market.page.evaluate(() => ({
       closedAt: Number(
         document.querySelector("svg[data-bars]")?.getAttribute("data-end"),
