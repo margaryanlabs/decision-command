@@ -4,7 +4,7 @@ import { chartsPriceUsd, type ChartsPlanId } from "@/domain/veto-charts-commerce
 import {
   parseChartsCheckoutAvailability, verifiedChartsRenewalHref, type EnabledChartsCheckoutPlan,
 } from "@/domain/veto-charts-billing-availability";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Locale } from "@/lib/i18n";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
@@ -309,6 +309,26 @@ function useLandingAccess() {
   return { signedIn: token !== null, helixActive: token !== null && helixOwnerToken === token, availability };
 }
 
+type LandingDetailCopy = { ecosystemTitle: string; ecosystemBody: string; openWorkspace: string; proofTitle: string; pricingTitle: string; pricingBody: string; comparePlans: string; renewal: string; month: string; openCharts: string; planDetails: string; continueCheckout: string; openHelix: string };
+const detailTranslations: Record<Locale, LandingDetailCopy> = {
+  en: { ecosystemTitle: "From the chart to the journal.", ecosystemBody: "Charts is the market workspace. HELIX is a separate membership. Choose where to take the decision next.", openWorkspace: "Open workspace", proofTitle: "Check the source. Check the method.", pricingTitle: "Plans and membership.", pricingBody: "Start with Free. HELIX membership is separate from the Charts plans.", comparePlans: "Compare plans and terms", renewal: "Web checkout covers a fixed term. Renew manually.", month: "month", openCharts: "Open Charts", planDetails: "Plan details", continueCheckout: "Continue to checkout", openHelix: "Open HELIX" },
+  ru: { ecosystemTitle: "От графика до журнала.", ecosystemBody: "Charts — рабочий терминал, HELIX — отдельное членство. Выберите следующий шаг по сценарию.", openWorkspace: "Открыть модуль", proofTitle: "Проверяйте источник и метод.", pricingTitle: "Тарифы и членство.", pricingBody: "Начните с Free. Членство HELIX оформляется отдельно от тарифов Charts.", comparePlans: "Сравнить тарифы и условия", renewal: "Оплата на сайте оформляется на выбранный срок. Продление вручную.", month: "мес.", openCharts: "Открыть графики", planDetails: "Подробнее", continueCheckout: "К оформлению", openHelix: "В HELIX" },
+  es: { ecosystemTitle: "Del gráfico al diario.", ecosystemBody: "Charts es tu espacio de análisis. HELIX es una membresía independiente. Elige el siguiente paso.", openWorkspace: "Abrir espacio", proofTitle: "Comprueba la fuente y el método.", pricingTitle: "Planes y membresías.", pricingBody: "Empieza con Free. HELIX se contrata por separado de los planes Charts.", comparePlans: "Comparar planes y condiciones", renewal: "El pago cubre un período fijo. Renueva manualmente.", month: "mes", openCharts: "Abrir gráficos", planDetails: "Detalles del plan", continueCheckout: "Continuar al pago", openHelix: "Abrir HELIX" },
+  de: { ecosystemTitle: "Vom Chart zum Journal.", ecosystemBody: "Charts ist dein Markt-Arbeitsbereich. HELIX ist eine separate Mitgliedschaft. Wähle den nächsten Schritt.", openWorkspace: "Arbeitsbereich öffnen", proofTitle: "Prüfe Quelle und Methode.", pricingTitle: "Tarife und Mitgliedschaft.", pricingBody: "Starte mit Free. Die HELIX-Mitgliedschaft ist unabhängig von Charts.", comparePlans: "Tarife und Bedingungen vergleichen", renewal: "Die Zahlung gilt für einen festen Zeitraum. Manuell verlängern.", month: "Monat", openCharts: "Charts öffnen", planDetails: "Tarifdetails", continueCheckout: "Weiter zur Zahlung", openHelix: "HELIX öffnen" },
+  fr: { ecosystemTitle: "Du graphique au journal.", ecosystemBody: "Charts est votre espace de marché. HELIX est un abonnement distinct. Choisissez la prochaine étape.", openWorkspace: "Ouvrir l’espace", proofTitle: "Vérifiez la source et la méthode.", pricingTitle: "Offres et abonnements.", pricingBody: "Commencez avec Free. HELIX est un abonnement distinct des offres Charts.", comparePlans: "Comparer les offres et conditions", renewal: "Le paiement couvre une durée fixe. Renouvellement manuel.", month: "mois", openCharts: "Ouvrir Charts", planDetails: "Détails de l’offre", continueCheckout: "Passer au paiement", openHelix: "Ouvrir HELIX" },
+  pt: { ecosystemTitle: "Do gráfico ao diário.", ecosystemBody: "Charts é o espaço de análise de mercado. HELIX é uma assinatura separada. Escolha o próximo passo.", openWorkspace: "Abrir espaço", proofTitle: "Verifique a fonte e o método.", pricingTitle: "Planos e assinaturas.", pricingBody: "Comece com Free. HELIX é uma assinatura separada dos planos Charts.", comparePlans: "Comparar planos e condições", renewal: "O pagamento cobre um período fixo. Renove manualmente.", month: "mês", openCharts: "Abrir Charts", planDetails: "Detalhes do plano", continueCheckout: "Continuar para pagamento", openHelix: "Abrir HELIX" },
+  tr: { ecosystemTitle: "Grafikten işlem günlüğüne.", ecosystemBody: "Charts piyasa çalışma alanıdır. HELIX ayrı bir üyeliktir. Sonraki adımı seçin.", openWorkspace: "Çalışma alanını aç", proofTitle: "Kaynağı ve yöntemi kontrol edin.", pricingTitle: "Planlar ve üyelikler.", pricingBody: "Free ile başlayın. HELIX, Charts planlarından ayrı bir üyeliktir.", comparePlans: "Planları ve koşulları karşılaştır", renewal: "Ödeme sabit bir dönemi kapsar. Yenileme manueldir.", month: "ay", openCharts: "Charts'ı aç", planDetails: "Plan ayrıntıları", continueCheckout: "Ödemeye devam et", openHelix: "HELIX'i aç" },
+  ar: { ecosystemTitle: "من الرسم البياني إلى سجل التداول.", ecosystemBody: "Charts مساحة عمل للسوق. HELIX عضوية مستقلة. اختر خطوتك التالية.", openWorkspace: "افتح مساحة العمل", proofTitle: "تحقق من المصدر والمنهجية.", pricingTitle: "الخطط والعضويات.", pricingBody: "ابدأ بالخطة المجانية. عضوية HELIX منفصلة عن خطط Charts.", comparePlans: "قارن الخطط والشروط", renewal: "الدفع لفترة محددة، والتجديد يدوي.", month: "شهر", openCharts: "افتح Charts", planDetails: "تفاصيل الخطة", continueCheckout: "المتابعة إلى الدفع", openHelix: "افتح HELIX" },
+  zh: { ecosystemTitle: "从图表到交易日志。", ecosystemBody: "Charts 是市场工作区。HELIX 是独立会员服务。选择下一步操作。", openWorkspace: "打开工作区", proofTitle: "核查数据来源与方法。", pricingTitle: "套餐与会员。", pricingBody: "从免费版开始。HELIX 会员与 Charts 套餐独立。", comparePlans: "比较套餐和条款", renewal: "付款涵盖固定期限，需要手动续费。", month: "月", openCharts: "打开 Charts", planDetails: "套餐详情", continueCheckout: "继续付款", openHelix: "打开 HELIX" },
+  ja: { ecosystemTitle: "チャートから取引記録へ。", ecosystemBody: "Charts は市場分析ワークスペースです。HELIX は別の会員サービスです。次のステップを選択してください。", openWorkspace: "ワークスペースを開く", proofTitle: "情報源と手法を確認。", pricingTitle: "プランとメンバーシップ。", pricingBody: "まずは Free から。HELIX は Charts とは別の会員サービスです。", comparePlans: "プランと条件を比較", renewal: "お支払いは期間固定です。更新は手動で行います。", month: "月", openCharts: "Chartsを開く", planDetails: "プラン詳細", continueCheckout: "決済へ進む", openHelix: "HELIXを開く" },
+  ko: { ecosystemTitle: "차트에서 거래 일지까지.", ecosystemBody: "Charts는 시장 분석 작업 공간입니다. HELIX는 별도 멤버십입니다. 다음 단계를 선택하세요.", openWorkspace: "작업 공간 열기", proofTitle: "출처와 방법을 검증하세요.", pricingTitle: "요금제와 멤버십.", pricingBody: "Free부터 시작하세요. HELIX 멤버십은 Charts 요금제와 별개입니다.", comparePlans: "요금제와 약관 비교", renewal: "결제 기간은 고정되어 있으며 갱신은 수동입니다.", month: "월", openCharts: "Charts 열기", planDetails: "요금제 세부 정보", continueCheckout: "결제 계속", openHelix: "HELIX 열기" },
+  uk: { ecosystemTitle: "Від графіка до журналу.", ecosystemBody: "Charts — робоче середовище для аналізу ринку. HELIX — окреме членство. Оберіть наступний крок.", openWorkspace: "Відкрити модуль", proofTitle: "Перевіряйте джерело та метод.", pricingTitle: "Тарифи та членство.", pricingBody: "Почніть із Free. HELIX оформлюється окремо від тарифів Charts.", comparePlans: "Порівняти тарифи й умови", renewal: "Оплата діє протягом визначеного строку. Поновлення вручну.", month: "міс.", openCharts: "Відкрити Charts", planDetails: "Деталі тарифу", continueCheckout: "Перейти до оплати", openHelix: "Відкрити HELIX" },
+  hi: { ecosystemTitle: "चार्ट से ट्रेडिंग जर्नल तक।", ecosystemBody: "Charts बाज़ार विश्लेषण का कार्यक्षेत्र है। HELIX अलग सदस्यता है। अगला कदम चुनें।", openWorkspace: "कार्यस्थल खोलें", proofTitle: "स्रोत और विधि जाँचें।", pricingTitle: "प्लान और सदस्यता।", pricingBody: "Free से शुरू करें। HELIX सदस्यता Charts प्लान से अलग है।", comparePlans: "प्लान और शर्तों की तुलना करें", renewal: "भुगतान तय अवधि के लिए है। नवीनीकरण मैन्युअल है।", month: "माह", openCharts: "Charts खोलें", planDetails: "प्लान विवरण", continueCheckout: "भुगतान पर जाएँ", openHelix: "HELIX खोलें" },
+  id: { ecosystemTitle: "Dari grafik ke jurnal.", ecosystemBody: "Charts adalah ruang kerja pasar. HELIX adalah keanggotaan terpisah. Pilih langkah berikutnya.", openWorkspace: "Buka ruang kerja", proofTitle: "Periksa sumber dan metode.", pricingTitle: "Paket dan keanggotaan.", pricingBody: "Mulai dari Free. Keanggotaan HELIX terpisah dari paket Charts.", comparePlans: "Bandingkan paket dan ketentuan", renewal: "Pembayaran berlaku untuk masa tertentu. Perpanjang secara manual.", month: "bulan", openCharts: "Buka Charts", planDetails: "Detail paket", continueCheckout: "Lanjut ke pembayaran", openHelix: "Buka HELIX" },
+  it: { ecosystemTitle: "Dal grafico al diario.", ecosystemBody: "Charts è lo spazio di lavoro per i mercati. HELIX è un abbonamento separato. Scegli il prossimo passo.", openWorkspace: "Apri area di lavoro", proofTitle: "Verifica la fonte e il metodo.", pricingTitle: "Piani e abbonamenti.", pricingBody: "Inizia con Free. HELIX è un abbonamento separato dai piani Charts.", comparePlans: "Confronta piani e condizioni", renewal: "Il pagamento copre un periodo fisso. Rinnovo manuale.", month: "mese", openCharts: "Apri Charts", planDetails: "Dettagli piano", continueCheckout: "Continua al pagamento", openHelix: "Apri HELIX" },
+  vi: { ecosystemTitle: "Từ biểu đồ đến nhật ký giao dịch.", ecosystemBody: "Charts là không gian phân tích thị trường. HELIX là gói thành viên riêng. Chọn bước tiếp theo.", openWorkspace: "Mở không gian làm việc", proofTitle: "Kiểm tra nguồn và phương pháp.", pricingTitle: "Gói dịch vụ và thành viên.", pricingBody: "Bắt đầu với Free. HELIX là gói thành viên riêng với Charts.", comparePlans: "So sánh gói và điều khoản", renewal: "Thanh toán áp dụng cho thời hạn cố định. Gia hạn thủ công.", month: "tháng", openCharts: "Mở Charts", planDetails: "Chi tiết gói", continueCheckout: "Tiếp tục thanh toán", openHelix: "Mở HELIX" },
+};
+
 const plans = [
   { id: "FREE", name: "Free", en: "Public charts and research", ru: "Открытые графики и исследования" },
   { id: "PLUS", name: "Plus", en: "Decision tools, risk budget and journal", ru: "Карточка решения, бюджет риска и журнал" },
@@ -328,6 +348,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
   const { locale } = useI18n();
   const ru = locale === "ru";
   const t = translations[locale];
+  const detail = detailTranslations[locale];
   const local = (href: string) => localizedPublicHref(href, locale);
   const { signedIn, helixActive, availability } = useLandingAccess();
   const account = signedIn ? "/account" : existingUserOnly ? "/login" : "/register";
@@ -392,9 +413,8 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       <section id="veto-platform" className="vl-section vl-split vl-ecosystem">
         <header className="vl-scene-head">
           <p className="vl-kicker">VETO INTELLIGENCE</p>
-          <h2>{ru ? "От графика до журнала." : "From the chart to the journal."}</h2>
-          <p>{ru ? "Charts — рабочий терминал, HELIX — отдельное членство. Выберите следующий шаг по сценарию."
-            : "Charts is the market workspace. HELIX is a separate membership. Choose where to take the decision next."}</p>
+          <h2>{detail.ecosystemTitle}</h2>
+          <p>{detail.ecosystemBody}</p>
           <nav className="vl-related" aria-label={ru ? "Сервисы VETO" : "VETO resources"}>
             <a href={local("/academy")}>Academy <ArrowUpRight size={14} aria-hidden="true"/></a>
             <a href="/account?view=exchange">Exchange Hub <ArrowUpRight size={14} aria-hidden="true"/></a>
@@ -411,14 +431,14 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           </div>
           <div className="vl-reading" id="vl-module-detail" key={moduleIndex}>
             <h3>{activeModule.label}</h3><p>{activeModule[ru ? "ru" : "en"]}</p>
-            <a className="vl-text-link" href={local(activeModule.href)}>{ru ? "Открыть модуль" : "Open workspace"} <ArrowUpRight size={16} aria-hidden="true"/></a>
+            <a className="vl-text-link" href={local(activeModule.href)}>{detail.openWorkspace} <ArrowUpRight size={16} aria-hidden="true"/></a>
           </div>
         </div>
       </section>
 
       <section className="vl-section vl-proof" id="veto-proof">
         <header className="vl-scene-head">
-          <h2>{ru ? "Проверяйте источник и метод." : "Check the source. Check the method."}</h2>
+          <h2>{detail.proofTitle}</h2>
         </header>
         <dl className="vl-proof-list">
           <div><dt>{ru ? "Рыночные данные" : "Market data"}</dt><dd>{ru ? "Биржа, инструмент, таймфрейм и время закрытия свечи." : "Venue, instrument, timeframe and candle close time."} <a href={local("/system-status")}>{ru ? "Статус источников" : "Source status"} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
@@ -429,25 +449,25 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
 
       <section id="veto-pricing" className="vl-section vl-pricing">
         <header className="vl-scene-head">
-          <h2>{ru ? "Тарифы и членство." : "Plans and membership."}</h2>
-          <p>{ru ? "Начните с Free. Членство HELIX оформляется отдельно от тарифов Charts." : "Start with Free. HELIX membership is separate from the Charts plans."}</p>
+          <h2>{detail.pricingTitle}</h2>
+          <p>{detail.pricingBody}</p>
         </header>
         <ul className="vl-plan-list">
           {plans.map(plan => {
             const active = plan.id === "HELIX" && helixActive;
             const purchasable = plan.id !== "FREE" && availability?.includes(plan.id);
-            const action = active ? (ru ? "В HELIX" : "Open HELIX")
-              : purchasable ? (ru ? "К оформлению" : "Continue to checkout")
-              : plan.id === "FREE" ? (ru ? "Открыть графики" : "Open Charts") : (ru ? "Подробнее" : "Plan details");
+            const action = active ? detail.openHelix
+              : purchasable ? detail.continueCheckout
+              : plan.id === "FREE" ? detail.openCharts : detail.planDetails;
             return <li key={plan.id} data-plan={plan.id}>
               <div><strong>{plan.name}</strong><span>{plan[ru ? "ru" : "en"]}</span></div>
-              <div className="vl-price"><strong>${chartsPriceUsd(plan.id, "monthly")}</strong>{plan.id !== "FREE" && <span> / {ru ? "мес." : "month"}</span>}</div>
+              <div className="vl-price"><strong>${chartsPriceUsd(plan.id, "monthly")}</strong>{plan.id !== "FREE" && <span> / {detail.month}</span>}</div>
               <a className="vl-text-link" href={destinations[plan.id]} onClick={() => track("plan_" + plan.id)}>{action} <ArrowUpRight size={15} aria-hidden="true"/></a>
             </li>;
           })}
         </ul>
-        <p className="vl-note">{ru ? "Оплата на сайте оформляется на выбранный срок. Продление вручную." : "Web checkout covers a fixed term. Renew manually."}</p>
-        <a className="vl-text-link" href={local("/pricing")} onClick={() => track("pricing")}>{ru ? "Сравнить тарифы и условия" : "Compare plans and terms"} <ArrowUpRight size={16} aria-hidden="true"/></a>
+        <p className="vl-note">{detail.renewal}</p>
+        <a className="vl-text-link" href={local("/pricing")} onClick={() => track("pricing")}>{detail.comparePlans} <ArrowUpRight size={16} aria-hidden="true"/></a>
       </section>
 
       <section className="vl-section vl-final">
