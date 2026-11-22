@@ -2,7 +2,7 @@ import {readVerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-re
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
-import {useI18n, type Locale} from "@/lib/i18n";
+import {useI18n, translate, type Locale} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
@@ -470,7 +470,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     // locales local until a separately reviewed owner-profile migration.
     if(next!=="ru"&&next!=="en"){
       setLocale(next);
-      setNotice("Language preference saved on this device.");
+      setNotice(translate("languageSavedDevice", next));
       return;
     }
     if(!client||!member)return;
@@ -861,11 +861,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" className="vc73-secondary" disabled={busy}
                   onClick={()=>void saveName()}>{ru?"Сохранить профиль":"Save profile"}</button>
                 <div className="vc73-profile-language">
-                  <span>{ru ? "ЯЗЫК ИНТЕРФЕЙСА" : "LANGUAGE PREFERENCE"}</span>
+                  <span>{translate("languagePreference", locale)}</span>
                   <VetoLanguageSwitcher mode="full" disabled={busy} onLocaleChange={next=>void changeLocale(next)} />
-                  <p>{locale==="ru"
-                    ? "Русский и английский сохраняются в профиле. Остальные языки пока сохраняются на этом устройстве."
-                    : "English and Russian sync with your profile. Other languages are currently saved on this device."}</p>
+                  <p>{translate("languageScopeHelp", locale)}</p>
                 </div>
                 <p className="vc111-profile-note"><Cloud size={16}/>{ru?"Перенос настроек графика доступен в отдельном разделе «Синхронизация».":"Chart layout transfer is available under Sync."}</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
