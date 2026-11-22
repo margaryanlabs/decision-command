@@ -4,11 +4,14 @@
  * Only a browser-safe publishable key is allowed here.
  */
 import {createClient, type SupabaseClient} from "@supabase/supabase-js";
-import {verifiedVetoChartsPublicConfig} from "@/domain/veto-charts-public-origin";
-const config=verifiedVetoChartsPublicConfig(
-  import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL,
-  import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY,
-);
+import {verifiedVetoChartsPublicConfig, verifiedVetoChartsQaConfig} from "@/domain/veto-charts-public-origin";
+const isolatedReview = import.meta.env.VITE_CHARTS_REVIEW === "true" &&
+  import.meta.env["VITE_VETO_CHARTS_ISOLATED_QA_IDENTITY"] === "true";
+const url = import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL;
+const key = import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY;
+const config = isolatedReview
+  ? verifiedVetoChartsQaConfig(typeof window === "undefined" ? "" : window.location.origin, url, key)
+  : verifiedVetoChartsPublicConfig(url, key);
 export const chartsWorkstationCloudReady =
   import.meta.env["VITE_VETO_CHARTS_WORKSTATION_CLOUD_READY"] === "true";
 let singleton:SupabaseClient|null=null;
