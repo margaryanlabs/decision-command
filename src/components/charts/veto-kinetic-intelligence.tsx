@@ -64,6 +64,7 @@ function useSceneVisibility() {
 function ProcessFigure({ active, workflow = false }: { active: number; workflow?: boolean }) {
   const stage = sceneIndex(active, workflow ? workflowStages.length : memoryStages.length);
   const centers = [206, 450, 694] as const;
+  const focus = workflow ? stage <= 1 ? 0 : stage <= 4 ? 1 : 2 : Math.min(stage, 2);
   return <>
     <g className="vl-kinetic__process-depth">
       <path d="M116 237 L779 237 L826 213 M116 237 L162 213 M779 237 L779 77" className="vl-kinetic__contour"/>
@@ -71,13 +72,18 @@ function ProcessFigure({ active, workflow = false }: { active: number; workflow?
       <path d="M281 151 H376 M526 151 H621" className="vl-kinetic__flow-line"/>
       <path d="M366 143 L380 151 L366 159 M611 143 L625 151 L611 159" className="vl-kinetic__flow-arrow"/>
     </g>
-    {centers.map((cx, i) => <g key={i} className={i === 1 ? "vl-kinetic__process-node is-active" : "vl-kinetic__process-node"}>
+    {centers.map((cx, i) => <g key={i} className={i === focus ? "vl-kinetic__process-node is-active" : "vl-kinetic__process-node"}>
       <path d={"M" + (cx - 79) + " 112 L" + (cx - 57) + " 95 H" + (cx + 85) + " L" + (cx + 69) + " 112"} className="vl-kinetic__process-roof"/>
       <rect x={cx - 79} y={112} width={148} height={79} rx={8} className="vl-kinetic__process-face"/>
       <path d={"M" + (cx + 69) + " 112 L" + (cx + 85) + " 95 V174 L" + (cx + 69) + " 191 Z"} className="vl-kinetic__process-side"/>
       <text x={cx - 57} y={144} className="vl-kinetic__process-index">0{i + 1}</text>
       {i === 0 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 54) + " 168 L" + (cx - 31) + " 154 L" + (cx - 10) + " 161 L" + (cx + 20) + " 146 L" + (cx + 42) + " 151"}/></g>}
-      {i === 1 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 40) + " 157 L" + (cx - 15) + " 169 L" + (cx + 12) + " 151 L" + (cx + 38) + " 157"}/><circle cx={cx + 12} cy={151} r={5}/></g>}
+      {i === 1 && <g key={stage} className="vl-kinetic__process-symbol">
+        {stage % 4 === 0 && <path d={"M" + (cx - 44) + " 171 L" + (cx - 27) + " 157 L" + (cx - 8) + " 162 L" + (cx + 12) + " 139 L" + (cx + 43) + " 145"}/>}
+        {stage % 4 === 1 && <path d={"M" + (cx - 40) + " 156 L" + (cx - 10) + " 134 L" + (cx + 10) + " 156 L" + (cx + 40) + " 134 M" + (cx - 10) + " 134 V175"}/>}
+        {stage % 4 === 2 && <path d={"M" + (cx - 40) + " 136 H" + (cx + 40) + " V173 H" + (cx - 40) + " Z M" + (cx - 21) + " 156 H" + (cx + 20)}/>}
+        {stage % 4 === 3 && <path d={"M" + (cx - 30) + " 145 L" + cx + " 133 L" + (cx + 30) + " 145 L" + (cx + 30) + " 166 L" + cx + " 178 L" + (cx - 30) + " 166 Z M" + cx + " 156 V178"}/>}
+      </g>}
       {i === 2 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 39) + " 151 H" + (cx + 38) + " M" + (cx - 39) + " 163 H" + (cx + 16) + " M" + (cx - 39) + " 175 H" + (cx + 27)}/></g>}
     </g>)}
     <g className="vl-kinetic__process-rail">
@@ -135,6 +141,7 @@ function DecisionFigure({
 
 function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; ratio?: number | undefined }) {
   const relative = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio!)) : 0;
+  const percent = Number.isFinite(ratio) && ratio! >= 0 ? Math.round(ratio! * 100) : null;
   return <>
     <g className="vl-kinetic__orbit">
       <ellipse cx="450" cy="150" rx="290" ry="88" transform="rotate(-19 450 150)" className="vl-kinetic__contour" />
@@ -144,9 +151,8 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
       <circle cx="450" cy="150" r="70" className="vl-kinetic__core-ring" />
       <circle cx="450" cy="150" r="70" className="vl-kinetic__risk-fill" pathLength={100}
         strokeDasharray={String(relative * 100) + " 100"} transform="rotate(-90 450 150)" />
-      {state === "within" && <path d="M410 148 L441 177 L493 119" className="vl-kinetic__core-mark" />}
-      {state === "rejected" && <path d="M421 119 L479 181 M479 119 L421 181" className="vl-kinetic__core-mark vl-kinetic__core-mark--blocked" />}
-      {state === "incomplete" && <path d="M418 150 H482" className="vl-kinetic__core-mark" />}
+      <text x="450" y="154" textAnchor="middle" className="vl-kinetic__risk-percentage">{percent == null ? "—" : percent + "%"}</text>
+      <text x="450" y="176" textAnchor="middle" className="vl-kinetic__risk-label">OF BUDGET</text>
     </g>
     <path d="M168 150 H330 M570 150 H732" className="vl-kinetic__trace" pathLength={1} />
     <circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot" />
