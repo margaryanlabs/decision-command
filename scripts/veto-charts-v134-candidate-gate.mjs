@@ -14,9 +14,12 @@ if(env.VETO_CHARTS_PRODUCTION_CANDIDATE!=="true"){
    "Product/member features must remain active without review mode");
  assert.equal(env.VITE_VETO_CHARTS_SYNTHETIC_QA,"false",
    "No synthetic account fixtures in real Auth candidate");
- assert.ok(env.VITE_VETO_CHARTS_EXISTING_USER_QA==="true"||
-   env.VITE_VETO_CHARTS_EXISTING_USER_ONLY==="true",
-   "Candidate must restrict signup until the real two-account release gate");
+ const signupRestricted=env.VITE_VETO_CHARTS_EXISTING_USER_QA==="true"||
+   env.VITE_VETO_CHARTS_EXISTING_USER_ONLY==="true";
+ const publicSignup=env.VITE_VETO_CHARTS_EXISTING_USER_QA==="false"&&
+   env.VITE_VETO_CHARTS_EXISTING_USER_ONLY==="false";
+ assert.ok(signupRestricted||publicSignup,
+   "Explicitly choose restricted auth or set both existing-user flags to false for public signup");
  assert.equal(env.VITE_VETO_CHARTS_SUPABASE_URL,expected,
    "Only consumer Charts Supabase is allowed");
  assert.equal(env.VETO_CHARTS_SUPABASE_URL,expected,
@@ -24,8 +27,9 @@ if(env.VETO_CHARTS_PRODUCTION_CANDIDATE!=="true"){
  assert.ok(/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(
    env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY??""),
    "Candidate must have a browser-safe publishable key");
- assert.equal(env.VETO_CHART_MEMORY_WRITE_ENABLED,"false",
-   "No memory writes before two-owner server verification");
+ assert.ok(env.VETO_CHART_MEMORY_WRITE_ENABLED==="false"||
+   (env.VETO_CHART_MEMORY_WRITE_ENABLED==="true"&&env.VETO_CHART_MEMORY_WRITES_ACCEPTED==="true"),
+   "Public Memory writes require two-owner hosted acceptance");
  assert.ok(!env.VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY,
    "Private Memory service role must not be enabled on this staging gate");
  const audit=spawnSync("npm",["run","audit:charts:gate"],{
@@ -36,6 +40,5 @@ if(env.VETO_CHARTS_PRODUCTION_CANDIDATE!=="true"){
  if(audit.stdout)process.stdout.write(audit.stdout.slice(-14000));
  if(audit.stderr)process.stderr.write(audit.stderr.slice(-2000));
  if(audit.status!==0)throw Error("V134_STRICT_DEPENDENCY_AUDIT_BLOCKED");
- console.log("PASS V134: real Auth candidate env and strict dependency audit; "+
-  "private owner OTP/A-B and Memory remain NOT_CERTIFIED");
+ console.log("PASS V134: real Charts Auth configuration, Memory rollout controls and strict dependency audit");
 }

@@ -26,7 +26,12 @@ const child=spawn(process.execPath,[".output/server/index.mjs"],{
     ...process.env,PORT:String(port),NITRO_PORT:String(port),
     HOST:"127.0.0.1",NITRO_HOST:"127.0.0.1",
     VETO_CHART_MEMORY_WRITE_ENABLED:"false",
+    VETO_CHARTS_PAYMENTS_ENABLED:"false",
+    VETO_CHARTS_SELLER_POLICY_APPROVED:"",
+    VETO_CHARTS_NOWPAYMENTS_API_KEY:"",
+    VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:"",
     VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:"",
+    VETO_CHARTS_SUPABASE_SECRET_KEY:"",
     SUPABASE_SERVICE_ROLE_KEY:"",
   },
   stdio:["ignore","pipe","pipe"],
@@ -89,6 +94,8 @@ try{
   assert.equal((await check(own+"&ownerId=foreign",400)).code,"INVALID_REQUEST");
   assert.equal((await check("/api/charts-decision-evidence?receiptId=garbage",400)).code,"INVALID_REQUEST");
   assert.equal((await check("/api/veto-public-readout?symbol=INVALID!",400)).authorizesTrade,false);
+  const billing=await check("/api/vc-billing/availability",200);
+  assert.deepEqual(billing,{ok:true,ready:false,plans:[],recurring:false});
   for(const path of ["/veto-charts/","/account/"]){
     const response=await fetch(origin+path,{
       cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(7000),
@@ -103,6 +110,10 @@ try{
     for(const [path,needle] of [
       ["/","data-v86-landing"],["/login/","VETO ACCESS"],
       ["/register/","VETO ACCESS"],["/account/","VETO ACCESS"],
+      ["/terms","Terms of use"],["/privacy","Privacy policy"],
+      ["/risk-disclosure","Financial risk disclosure"],["/support","data-veto-support"],
+      ["/faq","data-veto-support"],["/onboarding","vc-help-guide"],
+      ["/billing-policy","Billing and cancellation"],["/refund-policy","Refunds and payment issues"],
     ]){
       const response=await fetch(origin+path,{
         cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(7000),
@@ -114,7 +125,7 @@ try{
       if(path==="/")assert.ok(!html.includes("veto-home-hero"),
         "Charts storefront must not render institutional landing");
     }
-    console.log("PASS V135 actual storefront SSR: Charts home, OTP login/register and consumer account, no institutional landing");
+    console.log("PASS V135 actual storefront SSR: Charts home, OTP login/register, account, legal pages, support, FAQ and onboarding");
   }
   console.log("PASS V131 local Nitro SSR: Charts-only identity, health 200, private APIs 401, malformed IDs 400, Pages 200, no real orders or writes");
 }catch(error){

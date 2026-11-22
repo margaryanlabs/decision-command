@@ -22,7 +22,7 @@ test("only explicitly enabled server products can attempt payment",()=>{
 test("two-key launch interlock: app approval alone cannot enable merchant charges",()=>{
  const catalogue=read("src/domain/veto-charts-commerce.ts");
  assert.match(catalogue,/paymentsLive: true/);
- assert.match(engine,/import \{CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle\}/);
+ assert.match(engine,/import \{[^}]*\bCHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle\}/);
  assert.match(engine,/return CHARTS_COMMERCE\.paymentsLive&&chartsServiceReady\(\)&&/);
  assert.match(engine,/env\("VETO_CHARTS_PAYMENTS_ENABLED"\)==="true"/);
 });
@@ -182,7 +182,7 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  // Only new checkout, signed IPN and reconciliation depend on payment readiness.
  assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"\}\)/);
  assert.match(membership,/chartsAccountSnapshot\(owner\.id\)/);
- assert.match(membership,/paymentsReady:chartsBillingEnabled\(\)/);
+ assert.match(membership,/paymentsReady:plans\.length>0/);
  assert.doesNotMatch(membership,/if\(!chartsBillingEnabled\(\)\)return billingJSON\(\{ok:true,ready:false,tier:"FREE"/);
  assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"\},503\)/);
  assert.match(dashboard,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
@@ -190,7 +190,8 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  assert.match(dashboard,/This does not mean your paid access was revoked/);
  assert.match(dashboard,/A verified membership remains valid through its listed date/);
  assert.match(dashboard,/cancel_at_period_end/);
- assert.match(dashboard,/cancelled.ok!==true/);
+ assert.match(dashboard,/updated.ok!==true/);
+ assert.match(dashboard,/resume_manual_renewal/);
  assert.ok(dashboard.includes('m?.tier!=="RESEARCH"'));
 });
 
@@ -204,8 +205,8 @@ test("Billing status stays owner-bound and read-only when new payment acceptance
  assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
  assert.match(status,/plus\|pro\|research\|helix/);
  assert.match(server,/\.eq\("order_id",orderId\)\.eq\("user_id",userId\)/);
- assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
- assert.match(checkout,/if\(force&&ready\)await api\("\/api\/vc-billing\/reconcile"/);
+ assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
+ assert.match(checkout,/if\(force&&!finalStates\.has\(order\.status\)\)await api\("\/api\/vc-billing\/reconcile"/);
 });
 test("New checkout waits for verified owner pending-order recovery",()=>{
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
@@ -217,7 +218,7 @@ test("New checkout waits for verified owner pending-order recovery",()=>{
  assert.match(checkout,/result\.order\.orderId!==candidate\.order_id/);
  assert.match(checkout,/if\(valid\(\)\)setOrderRecovery\("failed"\)/);
  assert.match(checkout,/const valid=\(\)=>active&&ownerGenerationRef\.current===generation/);
- assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
+ assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\|\|!termsAccepted\}/);
  assert.match(checkout,/setRestoreAttempt\(v=>v\+1\)/);
  assert.match(checkout,/\/login\?returnTo=/);
 });
@@ -235,7 +236,7 @@ test("owner identity switching invalidates stale invoice and membership response
  assert.match(checkout,/if\(generation!==ownerGenerationRef\.current\)return/);
  assert.match(checkout,/generation===ownerGenerationRef\.current&&result\.active/);
  assert.match(checkout,/creatingOrderRef=useRef\(false\)/);
- assert.match(checkout,/parseChartsCheckoutAvailability\(await response\.json\(\) as unknown\)/);
+ assert.match(checkout,/parseChartsCheckoutAvailability\(payload\)/);
  assert.match(checkout,/setAvailablePlans\(\[\.\.\.allowed\]\)/);
  assert.match(checkout,/creatingOrderRef\.current\|\|orderRecovery!=="ready"/);
  assert.match(checkout,/finally\{creatingOrderRef\.current=false;setBusy\(false\);\}/);
@@ -296,8 +297,8 @@ test("checkout merchant readiness expires and final orders can be retried safely
  assert.match(checkout,/AbortSignal\.timeout\(9000\)/);
  assert.match(checkout,/\["failed","expired","refunded"\]\.includes\(order\.status\)/);
  assert.match(checkout,/setOrderRecovery\("checking"\);\s*setRestoreAttempt\(n=>n\+1\);\s*setOrder\(null\)/);
- assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
- assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\|\|!termsAccepted\}/);
+ assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
  assert.match(checkout,/Check an existing order/);
  assert.match(checkout,/Retry invoice check/);
  assert.match(checkout,/Checking your earlier invoice even though new checkout is paused/);
@@ -316,7 +317,7 @@ test("New payment cannot switch to a different account while merchant preflight 
  assert.match(checkout,/if\(!expectedOwner\|\|/);
  assert.match(checkout,/activeOwnerRef\.current!==undefined&&activeOwnerRef\.current!==expectedOwner/);
  assert.match(checkout,/expectedOwner&&data\.session\.user\.id!==expectedOwner/);
- assert.match(checkout,/api\("\/api\/vc-billing\/checkout","POST",\{plan,cycle,payCurrency:coin\},expectedOwner\)/);
+ assert.match(checkout,/api\("\/api\/vc-billing\/checkout","POST",\{plan,cycle,payCurrency:coin,\s*\.\.\.\(terms\?\{policyRevision:acceptedRevision,buyerCountry\}:\{\}\)\},expectedOwner\)/);
  assert.match(checkout,/verifiedRecoveryOwnerRef\.current!==expectedOwner/);
  // A billing POST may contain an approved plan, period and currency,
  // never a browser-asserted identity or price.

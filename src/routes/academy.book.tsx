@@ -9,7 +9,7 @@ import { DEFAULT_READING_PREFERENCES, getBookmarkedChapters, getReadingPreferenc
 import "@/components/academy/academy-reader-premium.css";
 
 export const Route = createFileRoute("/academy/book")({
-  head: () => ({ meta: [
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "VETO REAL TRADING — Finance Without Illusions" },
     { name: "description", content: "Thirty-five research draft chapters and a founder prologue of VETO REAL TRADING in Russian, English and Armenian, free to read." },
   ] }),

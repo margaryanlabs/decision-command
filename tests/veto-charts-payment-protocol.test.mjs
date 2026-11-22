@@ -15,6 +15,7 @@ const expected={
   priceUsdCents:4900,
   priceCurrency:"usd",
   payCurrency:"usdttrc20",
+  payAmount:"49.07",
   state:"waiting",
 };
 const settlement={ipnSignatureVerified:true,receiptFetchedServerSide:true};
@@ -26,6 +27,8 @@ const provider={
   price_currency:"usd",
   price_amount:49,
   pay_currency:"usdttrc20",
+  pay_amount:"49.070",
+  actually_paid:49.07,
   payment_status:"finished",
 };
 
@@ -51,6 +54,18 @@ test("full provider-fetched paid receipt is required before considering access",
   const result=verifyChartsProviderReceipt(expected,provider);
   assert.deepEqual(result,{ok:true,state:"finished"});
   assert.equal(settlementReady(result),true);
+});
+
+test("a finished invoice cannot activate an underpayment, missing amount or changed quote",()=>{
+  for(const actually_paid of [null,undefined,0,"49.069999999999999999"," 49.07","-49.08"]){
+    assert.deepEqual(verifyChartsProviderReceipt(expected,{...provider,actually_paid}),
+      {ok:false,reason:"PROVIDER_AMOUNT_NOT_PAID"});
+  }
+  assert.deepEqual(verifyChartsProviderReceipt(expected,{...provider,pay_amount:48.9}),
+    {ok:false,reason:"PROVIDER_QUOTE_MISMATCH"});
+  assert.equal(verifyChartsProviderReceipt(expected,{...provider,actually_paid:"49.070000000000000001"}).ok,true);
+  assert.deepEqual(verifyChartsProviderReceipt(expected,{...provider,payment_id:Number.MAX_SAFE_INTEGER+1}),
+    {ok:false,reason:"PROVIDER_PAYMENT_ID_MISMATCH"});
 });
 
 test("signature alone or provider receipt alone cannot authorize settlement",()=>{

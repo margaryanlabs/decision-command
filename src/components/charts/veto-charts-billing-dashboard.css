@@ -28,3 +28,8 @@
 .vc-paid-history p,.vc-paid-message{color:#aa98a9;font-size:11px;line-height:1.8;margin:14px 0 0}
 @media(max-width:600px){.vc-paid{padding:18px}.vc-paid-period{grid-template-columns:1fr}
 .vc-paid-history>div{flex-wrap:wrap}}
+
+.vc-paid-invoice-link,.vc-paid-history-more{color:#F5F5F6;font:inherit;text-underline-offset:4px}
+.vc-paid-history-more{display:inline-block;margin-top:14px;padding:8px 0;min-height:44px;border:0;
+ background:none;text-decoration:underline;cursor:pointer}
+.vc-paid-invoice-link:focus-visible,.vc-paid-history-more:focus-visible{outline:2px solid #F5F5F6;outline-offset:3px}

@@ -41,7 +41,9 @@ const fixtures = {
 };
 
 function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
- testnetFlag = false, testnetOwners = "", automation = false, perpetualMarket, perpetualDataEnabled = true } = {}) {
+ testnetFlag = false, testnetOwners = "", automation = false, recovery = false,
+ recoveryOutcome = null, workerEnv = {}, perpetualMarket, perpetualDataEnabled = true,
+ managed = false } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
@@ -68,11 +70,14 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         return {data:allowed?{ownerId:owner,approvalId:pilotRequest.approvalId,product:"veto"}:null,error:null};
       }
       const pilotResult = {
+        vc_helix_spot_recover_decision: recoveryOutcome,
         vc_live_enroll_binance_spot_automation:{code:"CONSENT_RECORDED",accountId,mandateId:owner},
         vc_live_stop_binance_spot_automation:true,
         vc_live_read_binance_spot_pilot: pilot,
         vc_live_prepare_spot_pilot_order: "RESERVED_FOR_PILOT",
         vc_live_claim_binance_spot_pilot: claimResult,
+        vc_live_claim_managed_spot: claimResult,
+        vc_live_control_bot:{code:"BOT_SAVED",run:{id:accountId,state:"DRAFT",revision:1}},
         vc_live_apply_order_observation: "UPDATED",
       };
       return { data: Object.hasOwn(pilotResult, name) ? pilotResult[name] : rate, error: null };
@@ -109,6 +114,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     "./veto-charts-auth.server": { vetoChartsOwnerStorageConfig: () => ({ secret: apiSecret }) },
     "../domain/veto-charts-live-policy": {
       liveSpotAutomationHostEnabled: () => automation,
+      managedLiveTradingHostEnabled: () => managed,
       liveTradingHostEnabled: (mode) => mode === "live" ? !!pilot : testnetFlag,
       admitSpotLimitOrder: (intent) => ({ ok: true, intent, notionalUsdt: 10 }),
     },
@@ -177,14 +183,72 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     "@tanstack/react-router":{createFileRoute:()=>route=>route},
     "node:crypto":crypto,
     "@/lib/veto-charts-live-execution.server":worker,
-  },{VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:workerToken});
-  const notifyWorker=(signal,{token=workerToken,origin}={})=>
-    automationRoute.Route.server.handlers.POST({request:new Request("https://example.com/api/charts-spot-automation",{
-      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(origin?{origin}:{})},
+  },{...workerEnv,VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:workerToken,
+     VETO_HELIX_SPOT_RECONCILIATION_ENABLED:recovery?"true":"false"});
+  const notifyWorker=(signal,{token=workerToken,origin,reconcile=false,requestOrigin="https://example.com",forwardedProto}={})=>
+    automationRoute.Route.server.handlers.POST({request:new Request(requestOrigin+"/api/charts-spot-automation"+(reconcile?"?reconcile=1":""),{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(origin?{origin}:{}),
+        ...(forwardedProto?{"x-forwarded-proto":forwardedProto}:{})},
       body:JSON.stringify(signal),
     })});
   return { post, notifyWorker, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
 }
+
+test("managed config binds identity to verified login and Start requires runtime release",async()=>{
+ const draft={action:"bot-configure",accountId,market:"futures",revision:0,
+  ownerId:"99999999-9999-4999-8999-999999999999",base:"BTC",strategy:"VELOCITY",
+  capital:"100",maxNotional:"100",maxRisk:"2",maxDailyLoss:"5",maxDrawdown:"10",
+  leverage:2,stopBps:100,takeProfitBps:200,helixAccess:true};
+ const {post,calls}=setup();
+ assert.equal((await post(draft,{token:false})).status,401);
+ assert.equal((await post(draft,{origin:"https://attacker.example"})).status,403);
+ assert.equal((await post(draft)).status,200);
+ const config=calls.find(call=>call[1]==="vc_live_control_bot")[2];
+ assert.equal(config.p_owner,owner);
+ assert.equal(config.p_terms.helixAccess,false);
+ assert.ok(!Object.hasOwn(config.p_terms,"ownerId"));
+ assert.equal((await post({action:"bot-start",accountId,market:"futures",revision:1,consent:true,releaseId:owner})).status,409);
+ assert.equal((await post({action:"bot-emergency",accountId,market:"futures"})).status,200);
+ assert.equal(calls.at(-1)[2].p_operation,"emergency");
+ assert.equal(calls.filter(call=>call[0]==="POST").length,0);
+});
+
+test("only the recovery worker can close a durably proven unsent HELIX decision",async()=>{
+  const {notifyWorker,calls}=setup({recovery:true,recoveryOutcome:{outcome:"NEVER_RESERVED"}});
+  const observedAt=Date.now()-120_000;
+  const body={accountId,decisionId:owner,observedAt};
+  assert.equal((await notifyWorker(body,{reconcile:true,token:"x".repeat(50)})).status,404);
+  assert.equal((await notifyWorker(body,{reconcile:true,origin:"https://example.com"})).status,404);
+  assert.equal((await notifyWorker(body)).status,404);
+  assert.equal((await notifyWorker({...body,side:"BUY"},{reconcile:true})).status,400);
+  assert.equal((await notifyWorker({...body,observedAt:Date.now()+60_000},{reconcile:true})).status,409);
+  assert.deepEqual(calls,[]);
+  const response=await notifyWorker(body,{reconcile:true});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ok:true,terminal:true,state:"REJECTED",source:"NEVER_RESERVED_LOCALLY"});
+  assert.deepEqual(calls,[["rpc","vc_helix_spot_recover_decision",{
+    p_account_id:accountId,p_decision_id:owner,p_observed_at:new Date(observedAt).toISOString(),
+  }]]);
+  const unresolved=setup({recovery:true});
+  const missing=await unresolved.notifyWorker(body,{reconcile:true});
+  assert.equal(missing.status,409);
+  assert.equal((await missing.json()).code,"HELIX_RECONCILIATION_TARGET_UNAVAILABLE");
+});
+
+test("worker ingress accepts Render edge TLS on the pinned Charts service",async()=>{
+  const config={recovery:true,recoveryOutcome:{outcome:"NEVER_RESERVED"}};
+  const render=setup({...config,workerEnv:{NODE_ENV:"production",RENDER_SERVICE_ID:"srv-dbqctpl6e07s73eri20g"}});
+  const other=setup({...config,workerEnv:{NODE_ENV:"production",RENDER_SERVICE_ID:"different"}});
+  const body={accountId,decisionId:owner,observedAt:Date.now()-120_000};
+  const request={reconcile:true,requestOrigin:"http://vetointelligence.com"};
+  assert.equal((await render.notifyWorker(body,request)).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https,http"})).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,requestOrigin:"http://other.example",forwardedProto:"https"})).status,404);
+  assert.equal((await other.notifyWorker(body,{...request,forwardedProto:"https"})).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https",token:"x".repeat(50)})).status,404);
+  assert.deepEqual(render.calls,[]);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https"})).status,200);
+});
 
 for (const venue of Object.keys(fixtures)) {
   test(venue + " Mainnet Connect proves UID, read-only permissions and seals venue-scoped credentials", async () => {
@@ -345,8 +409,8 @@ test("only the authorized worker can send an admitted signal, without per-order 
  assert.equal((await notifyWorker({...signal,observedAt:Date.now()-60_000})).status,409);
  assert.equal((await notifyWorker(signal)).status,200);
  assert.equal((await notifyWorker(signal)).status,409);
- assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_binance_spot_pilot")
-  .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","POST"]);
+ assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_managed_spot")
+  .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_managed_spot","POST"]);
 });
 
 

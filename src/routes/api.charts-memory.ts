@@ -7,6 +7,7 @@ import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 import {
   issueProspectiveChartReceipt,
   listProspectiveChartReceipts,
+  prospectiveMemoryWritesEnabled,
 } from "@/lib/chart-prospective-memory.server";
 
 const headers = {
@@ -97,7 +98,7 @@ export const Route = createFileRoute("/api/charts-memory")({
             review,
             scope: "PROSPECTIVE_RECEIPTS_ONLY",
             calibration: null,
-            writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
+            writeEnabled: prospectiveMemoryWritesEnabled(user.id),
             v176Research:v176Research,
             v176State:!v176Enabled?"DISABLED":
               v176Access?.status==="UNAVAILABLE"?"UNAVAILABLE":

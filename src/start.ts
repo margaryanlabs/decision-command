@@ -1,6 +1,23 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { crawlerHeader, crawlerResponse } from "./lib/veto-charts-crawler.server";
+import { chartsProductSite } from "./lib/veto-charts-public-seo";
+
+const crawlerMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const early = crawlerResponse(request, chartsProductSite);
+  if (early) return early;
+  if (!chartsProductSite) return next();
+  const result = await next();
+  const response = result.response;
+  const robots = crawlerHeader(request, response.status);
+  if (!robots) return result;
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", robots);
+  return { ...result, response: new Response(response.body, {
+    status: response.status, statusText: response.statusText, headers,
+  }) };
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -25,5 +42,5 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [crawlerMiddleware, errorMiddleware, csrfMiddleware],
 }));

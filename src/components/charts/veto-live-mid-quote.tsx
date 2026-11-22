@@ -15,23 +15,15 @@ const INTERVAL_MS = 8_000;
 const REQUEST_LIMIT_MS = 6_000;
 const MAX_MID_AGE_MS = INTERVAL_MS + REQUEST_LIMIT_MS;
 
-/** Independent tiny renderer: a mid update must never cause the huge candle
- * SVG and its intelligence overlays to rerender eight times per minute. */
-export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, sourceState, interval, condition }: {
-  symbol: string; enabled: boolean; ru: boolean;
-  closedPrice: number | null; closedAt: number | null;
-  sourceState: V195SourceState;
-  interval: AutoChartInterval;
-  condition: VetoNowCondition | null;
-}) {
+export function useChartMidQuote(symbol: string, enabled: boolean) {
   const [quote, setQuote] = useState<MidObservation | null>(null);
-  const [clock, setClock] = useState(0);
   useEffect(() => {
     setQuote(null); // prevents the last instrument flashing on new symbol
     if (!enabled) return;
     let active = true;
     let busy = false;
     let controller: AbortController | null = null;
+    let expiry: number | undefined;
     const poll = async () => {
       if (!active || busy || document.visibilityState === "hidden" || !navigator.onLine) return;
       busy = true;
@@ -49,7 +41,8 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
         // Read the actual post-await visibility, not TypeScript's earlier narrowed state.
         if (!active || request.signal.aborted || document.hidden || !navigator.onLine) return;
         const at = Date.now();
-        setClock(at);
+        window.clearTimeout(expiry);
+        expiry = window.setTimeout(() => setQuote(null), MAX_MID_AGE_MS);
         setQuote(previous => {
           const old = previous?.symbol === symbol && at - previous.at <= MAX_MID_AGE_MS
             ? previous : null;
@@ -76,9 +69,6 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
     };
     void poll();
     const timer = window.setInterval(poll, INTERVAL_MS);
-    const clockTimer = window.setInterval(() => {
-      if (document.visibilityState !== "hidden") setClock(Date.now());
-    }, 1_000);
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
     window.addEventListener("offline", resume);
@@ -86,15 +76,25 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
       active = false;
       controller?.abort();
       window.clearInterval(timer);
-      window.clearInterval(clockTimer);
+      window.clearTimeout(expiry);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
     };
   }, [symbol, enabled]);
-  const ageMs = quote ? clock - quote.at : null;
-  const mid = enabled && quote?.symbol === symbol &&
-    ageMs != null && ageMs >= 0 && ageMs <= MAX_MID_AGE_MS ? quote : null;
+  return enabled && quote?.symbol === symbol ? quote : null;
+}
+
+export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closedAt, sourceState, interval, condition }: {
+  symbol: string; enabled: boolean; mid: MidObservation | null; ru: boolean;
+  closedPrice: number | null; closedAt: number | null;
+  sourceState: V195SourceState;
+  interval: AutoChartInterval;
+  condition: VetoNowCondition | null;
+}) {
+
+  const midChange = mid && sourceState === "ready" && closedPrice && closedPrice > 0
+    ? (mid.value / closedPrice - 1) * 100 : null;
   const rising = mid?.change === "up";
   const falling = mid?.change === "down";
   const displayPrice = mid?.value ?? closedPrice;
@@ -125,8 +125,11 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
         : (ru ? "Не получено подтверждённой mid-котировки. Число из закрытой свечи." :
             "No verified mid quote. Value comes from last closed candle.")}>
       <i aria-hidden="true"/>
-      {caption}{mid && ageMs != null ? " · " + Math.floor(ageMs / 1000) + (ru ? " с назад" : "s ago") : null}
+      {mid ? "Live MID · Hyperliquid" : caption}
     </small>
+    {midChange != null && <small data-live-mid-change>
+      {ru ? "MID к закрытию" : "MID vs. last close"} · {midChange >= 0 ? "+" : ""}{midChange.toFixed(2)}%
+    </small>}
     {hasClosedReference && <small className="v195-closed-reference"
       data-v195-price-kind="closed" title={closedUtc ?? ""}>
       <span>{ru?"Закрытие":"Close"} {interval.toUpperCase()}</span>

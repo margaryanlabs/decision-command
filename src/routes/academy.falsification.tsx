@@ -11,7 +11,7 @@ import {fetchBinanceAcademyHistory} from "@/data/market/academy-binance-history"
 import {runFalsification023,type FalsificationReport,type FalsificationId} from "@/domain/education/falsification-023";
 
 export const Route=createFileRoute("/academy/falsification")({
- head:()=>({meta:[
+ head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({meta:[
   {title:"VETO Financial Frontier — Adversarial Falsification Lab 022"},
   {name:"description",content:"Freeze a time-series model, deliberately perturb only OOS prices and measure fragility versus baseline. Counterfactual educational sensitivity, never validated alpha."},
  ]}),component:FalsificationLab,

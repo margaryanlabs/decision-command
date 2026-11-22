@@ -8,6 +8,7 @@ import socket
 import subprocess
 from time import sleep
 from tempfile import TemporaryDirectory
+from threading import Event
 import unittest
 from uuid import uuid4
 
@@ -47,6 +48,51 @@ def snapshot():
 
 
 class ResearchArithmetic(unittest.TestCase):
+    def test_spot_gates_reject_nonfinite_prices_and_invalid_bar_close(self):
+        close = 600 * spot.BAR_MS
+        rows = [[i*spot.BAR_MS, 0, 0, 0, str(100+i/10), 0, (i+1)*spot.BAR_MS-1]
+                for i in range(559, 600)]
+        account = {"strategy_version":spot.STRATEGY,"symbol":"BTCUSDT","spread_limit_bps":Decimal("15"),
+                   "price_tick":Decimal("0.01"),"quantity":Decimal("0.1"),"max_order_usd":Decimal("100")}
+        quote = {"bidPrice":"159.90","askPrice":"160"}
+        quoted_at = int(datetime.now(UTC).timestamp()*1000)
+        self.assertIsNotNone(spot.gates(account,rows,quote,close,quoted_at)[1])
+        rows[1][4] = "Infinity"
+        self.assertEqual(spot.gates(account,rows,quote,close,quoted_at),("MARKET_PRICE_INVALID",None))
+        rows[1][6] -= 1
+        self.assertEqual(spot.gates(account,rows,quote,close,quoted_at),("MARKET_OBSERVATION_STALE_OR_GAPPED",None))
+
+    def test_spot_samples_exchange_time_before_fetching_bars(self):
+        calls=[]
+        close = 600 * spot.BAR_MS
+        def exchange(request):
+            calls.append(request.url.path)
+            if request.url.path == "/api/v3/time":
+                return httpx.Response(200,json={"serverTime":close-1})
+            return httpx.Response(200,json=[[close-spot.BAR_MS,0,0,0,"160",0,close-1]])
+        with httpx.Client(transport=httpx.MockTransport(exchange)) as client:
+            spot.tick_symbol(client,"","",False,"BTCUSDT",None)
+        self.assertEqual(calls,["/api/v3/time","/api/v3/klines"])
+
+    def test_shadow_poller_uses_a_read_only_gateway_request(self):
+        stop = Event()
+        calls = []
+
+        def gateway(request):
+            calls.append((request.method, request.url.path, request.content))
+            stop.set()
+            return httpx.Response(200, json={"ok": True, "state": "READ_ONLY_READY"})
+
+        client = httpx.Client(transport=httpx.MockTransport(gateway))
+        with patch.object(spot.httpx, "Client", return_value=client):
+            spot.run_futures_poller("https://example.test", "a" * 64, stop, inspect=True)
+        self.assertEqual(calls, [("GET", "/api/charts-perpetual-worker", b"")])
+
+    def test_spot_dispatch_requires_recovery_enabled(self):
+        with patch.dict("os.environ",{"VETO_HELIX_LIVE_DISPATCH_ALLOWED":"true","VETO_HELIX_RECOVERY_ENABLED":"false"}):
+            with self.assertRaisesRegex(RuntimeError,"requires reconciliation"):
+                spot.main()
+
     def test_normalize_spot_microseconds_and_reject_gaps(self):
         rows=synthetic(4)
         normalized=normalize_klines(rows,"4h")
@@ -139,6 +185,7 @@ class DatabaseIntegration(unittest.TestCase):
         with cls.connect() as conn:
             conn.execute((ROOT/"services/veto_research/migrations/001_genesis.sql").read_text())
             conn.execute((ROOT/"services/helix_execution/migrations/001_spot_worker.sql").read_text())
+            conn.execute((ROOT/"services/helix_execution/migrations/002_spot_reconciliation_queue.sql").read_text())
 
     @classmethod
     def stop_postgres(cls):
@@ -282,3 +329,99 @@ class DatabaseIntegration(unittest.TestCase):
         with role() as conn:
             result=conn.execute("select disposition,result_code from helix_execution.spot_decisions where id=%s",(claim["id"],)).fetchone()
             self.assertEqual(tuple(result.values()),("known","RECONCILED_PARTIALLY_FILLED_CANCELLED"))
+
+    def test_helix_recovery_leases_are_fair_and_survive_restart(self):
+        account=uuid4()
+        with self.connect() as conn:
+            conn.execute("""
+                insert into helix_execution.spot_mandates values(%s,'BTCUSDT',%s,%s,'shadow',null,
+                    clock_timestamp()+interval '1 hour',0.01,0.01,100,15)
+            """,(account,spot.STRATEGY,"a"*64))
+            rows=conn.execute("""
+                insert into helix_execution.spot_decisions
+                 (account_id,available_bar_ms,observed_at,strategy_version,release_evidence,
+                  verdict,reason,disposition,order_spec)
+                select %s,g,clock_timestamp()-interval '120 seconds'+g*interval '1 second',
+                       %s,%s,'CANDIDATE','TEST','reconcile','{"observedAt":1234}'
+                from generate_series(1,26) g returning id,available_bar_ms
+            """,(account,spot.STRATEGY,"a"*64)).fetchall()
+        rows.sort(key=lambda row:row["available_bar_ms"])
+        expected_ids=[str(row["id"]) for row in rows]
+        role=lambda:self.role("veto_helix_worker")
+        claim_sql="select * from helix_execution.claim_spot_reconciliation()"
+        with role() as first, role() as second:
+            self.assertEqual(str(first.execute(claim_sql).fetchone()["id"]),expected_ids[0])
+            self.assertEqual(str(second.execute(claim_sql).fetchone()["id"]),expected_ids[1])
+        requests=[]
+        def exchange(request):
+            body=json.loads(request.content)
+            self.assertEqual(body["observedAt"],1234)
+            requests.append(body["decisionId"])
+            if requests[-1]==expected_ids[-1]:
+                return httpx.Response(200,json={"ok":True,"terminal":True,"state":"REJECTED",
+                                                "source":"NEVER_RESERVED_LOCALLY"})
+            return httpx.Response(409,json={"ok":False})
+        with httpx.Client(transport=httpx.MockTransport(exchange)) as client:
+            self.assertEqual(spot.reconcile_pending(client,"https://example.invalid","fixture",role),1)
+            self.assertEqual(spot.reconcile_pending(client,"https://example.invalid","fixture",role),0)
+        self.assertEqual(requests,expected_ids[2:])
+        with self.connect() as conn:
+            self.assertEqual(conn.execute("select result_code from helix_execution.spot_decisions where id=%s",
+                                          (rows[-1]["id"],)).fetchone()["result_code"],"RECONCILED_NEVER_RESERVED")
+            conn.execute("update helix_execution.spot_decisions set reconcile_after=now() where id=%s",(rows[0]["id"],))
+        with role() as conn:
+            self.assertEqual(str(conn.execute(claim_sql).fetchone()["id"]),expected_ids[0])
+
+    def test_helix_worker_stop_releases_local_claim_without_http(self):
+        account=uuid4()
+        now=datetime.now(UTC)
+        with self.connect() as conn:
+            mandate=conn.execute("""
+                insert into helix_execution.spot_mandates values(%s,'BTCUSDT',%s,%s,'active',%s,%s,
+                    0.00001,0.01,100,15) returning *
+            """,(account,spot.STRATEGY,"b"*64,now,now+timedelta(hours=1))).fetchone()
+        order={"observedAt":int(now.timestamp()*1000)}
+        role=lambda:self.role("veto_helix_worker")
+        with role() as conn:
+            claim=spot.persist_decision(conn,mandate,1,"READY",order,True)
+        stop=Event()
+        stop.set()
+        with httpx.Client(transport=httpx.MockTransport(lambda _:self.fail("unexpected HTTP"))) as client:
+            self.assertFalse(spot.submit(client,"https://example.invalid","fixture",mandate,claim,order,role,stop))
+        with role() as conn:
+            row=conn.execute("select disposition,result_code from helix_execution.spot_decisions where id=%s",
+                             (claim["id"],)).fetchone()
+            self.assertEqual(tuple(row.values()),("known","WORKER_STOPPED_BEFORE_TRANSMISSION"))
+
+    def test_helix_market_failure_does_not_cap_other_symbol_at_fifty_accounts(self):
+        with self.connect() as conn:
+            mandates=conn.execute("""
+                insert into helix_execution.spot_mandates
+                select gen_random_uuid(),case when g=1 then 'BTCUSDT' else 'ETHUSDT' end,
+                       %s,%s,'shadow',null,clock_timestamp()+interval '1 hour',0.01,0.01,100,15
+                from generate_series(1,56) g returning account_id,symbol
+            """,(spot.STRATEGY,"e"*64)).fetchall()
+        close = 600 * spot.BAR_MS
+        bars = [[i*spot.BAR_MS,0,0,0,"100",0,(i+1)*spot.BAR_MS-1] for i in range(559,600)]
+        received=[]
+        def exchange(request):
+            symbol=request.url.params.get("symbol")
+            self.assertEqual(request.method,"GET")
+            if request.url.path=="/api/v3/time":
+                return httpx.Response(200,json={"serverTime":close})
+            if request.url.path=="/api/v3/klines":
+                return httpx.Response(451 if symbol=="BTCUSDT" else 200,json=bars)
+            received.append(symbol)
+            return httpx.Response(200,json={"symbol":symbol,"bidPrice":"99.95","askPrice":"100"})
+        with patch.object(spot,"connect",lambda:self.role("veto_helix_worker")):
+            with httpx.Client(transport=httpx.MockTransport(exchange)) as client:
+                spot.tick(client,"","",False)
+                spot.tick(client,"","",False)
+        with self.connect() as conn:
+            decisions=conn.execute("""
+                select account_id,disposition,reason from helix_execution.spot_decisions
+                 where account_id=any(%s) and available_bar_ms=%s
+            """,([m["account_id"] for m in mandates],close)).fetchall()
+        self.assertEqual({d["account_id"] for d in decisions},{m["account_id"] for m in mandates if m["symbol"]=="ETHUSDT"})
+        self.assertTrue(all(d["disposition"]=="observed" and d["reason"]=="TREND_NOT_CONFIRMED" for d in decisions))
+        self.assertEqual(received,["ETHUSDT"])

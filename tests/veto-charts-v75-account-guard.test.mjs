@@ -66,7 +66,7 @@ test("account routes OTP and watchlist writes through guards",()=>{
   assert.match(page,/fetchChartMarkets\(controller\.signal\)/);
   assert.match(page,/isVerifiedWatchlistMarket\(next,catalog\.markets,catalog\.perpOk,catalog\.spotOk\)/);
   assert.match(page,/watchlistPrecheck\(next,member\.favorites\)/);
-  assert.match(page,/Отправить код повторно/);
+  assert.match(page,/Отправить письмо повторно/);
   assert.match(page,/Каталог/iu);
   assert.match(page,/from\("vc_watchlist"\)\.insert\(/);
 });

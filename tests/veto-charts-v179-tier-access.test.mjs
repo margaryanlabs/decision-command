@@ -144,7 +144,7 @@ test("future Research checkout cannot be enabled by a merchant flag alone",()=>{
  const server=read("../src/lib/veto-charts-billing.server.ts");
  const catalogue=read("../src/domain/veto-charts-commerce.ts");
  assert.match(catalogue,/RESEARCH:\s*\{[\s\S]*?available: false/);
- assert.match(server,/!CHARTS_PLANS\.RESEARCH\.available\|\|env\("VETO_CHARTS_RESEARCH_ENABLED"\)!=="true"/);
+ assert.match(server,/if\(input\.plan==="RESEARCH"\)throw Error\("RESEARCH_NOT_LAUNCHED"\)/);
  assert.match(server,/throw Error\("RESEARCH_NOT_LAUNCHED"\)/);
 });
 

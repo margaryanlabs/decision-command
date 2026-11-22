@@ -13,7 +13,7 @@ import {HypothesisRegistryPanel,type DiscoveryRunReport} from "@/components/acad
 import {ReplicationPanel} from "@/components/academy/replication-panel";
 
 export const Route=createFileRoute("/academy/discovery")({
-  head:()=>({meta:[
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({meta:[
     {title:"VETO Academy — Discovery Bench 011 | Financial Frontier"},
     {name:"description",content:"A read-only, precommitted candidate comparison of next-period absolute returns, with train-only model selection, chronological holdout and explicit negative findings."},
   ]}),

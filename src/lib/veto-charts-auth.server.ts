@@ -33,7 +33,8 @@ export function vetoChartsPublicServerConfig(){
 }
 export function vetoChartsOwnerStorageConfig(){
  const publicConfig=vetoChartsPublicServerConfig();
- const secret=process.env["VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY"];
+ const secret=process.env["VETO_CHARTS_SUPABASE_SECRET_KEY"]||
+   process.env["VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY"];
  if(!publicConfig||!secret||secret===publicConfig.publishableKey||
    secret.length<24)return null;
  return {url:publicConfig.url,secret};

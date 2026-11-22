@@ -50,7 +50,10 @@ test("price polling does not mutate closed-candle analysis, replay or selected a
   assert.match(quote,/v53-price-digits/);
   assert.match(quote,/v53-price-arrow/);
   assert.match(quote,/data-v53-quote-kind/);
-  assert.match(header,/!replaying && receipt\.state === "ready" &&/);
+  assert.match(experience,/useChartMidQuote\(symbol, !replay && selectedIdentityReady && !binanceSelected\)/);
+  assert.match(header,/mid=\{liveMid\}/);
+  assert.match(experience,/liveMidPrice=\{liveMid\?\.value \?\? null\}/);
+  assert.match(quote,/sourceState === "ready" && closedPrice/);
   assert.match(header,/resolveVerifiedSelectedMarket\(\s*symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,/);
   assert.match(header,/closedPrice=\{result\.latestPrice\} closedAt=\{result\.lastCloseTime\}/);
   assert.match(experience,/fetchCandles\(symbol, interval, 240, requestController\.signal\)/);

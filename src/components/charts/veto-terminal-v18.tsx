@@ -14,7 +14,7 @@ import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildVetoNow, type VetoNowCondition } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
-import { VetoLiveMidQuote } from "./veto-live-mid-quote";
+import { VetoLiveMidQuote, type useChartMidQuote } from "./veto-live-mid-quote";
 import { V60_VISUAL_DESCRIPTIONS, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import {v198ChartMoreActions} from "@/domain/veto-charts-v198-mobile-commands";
 import "./veto-charts-v60-display.css";
@@ -38,7 +38,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog, condition,
+  catalogSources, onRetryCatalog, condition, liveMid,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -50,6 +50,7 @@ export function VetoTerminalMarket({
   binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
   catalogSources?: ChartMarketCatalog["sources"];
   condition: VetoNowCondition | null;
+  liveMid: ReturnType<typeof useChartMidQuote>;
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
@@ -116,13 +117,14 @@ export function VetoTerminalMarket({
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <VetoLiveMidQuote symbol={symbol}
-          enabled={!replaying && receipt.state === "ready" &&
+          mid={liveMid}
+          enabled={!replaying &&
             !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
           sourceState={receipt.state} interval={interval} condition={condition}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{" · " + interval.toUpperCase() + (ru ? " свеча" : " bar")}</small>
+          <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
         </span>
       </div>
       <div className="v18-bar-stats">
@@ -141,7 +143,10 @@ export function VetoTerminalMarket({
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
           title={receiptState}>
           <i aria-hidden="true"/>
-          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small>{observed}</small></span>
+          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small className="vc-terminal-observation">
+            <b>{selectedMarket?.venue ?? (symbol.startsWith("BINANCE:") ? "Binance" : "Hyperliquid")}</b>
+            <span aria-hidden="true">·</span>{observed}
+          </small></span>
           <small className="v28-source-tag" aria-hidden="true">
             {receipt.state === "error" ? "ERR" :
               receipt.state === "stale" ? "OLD" :

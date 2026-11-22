@@ -1,3 +1,4 @@
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import {useEffect,useRef,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
@@ -196,8 +197,8 @@ export function VetoChartsLanding(){
           <h1 id="vc86-main-heading"><span>{t.lead}</span><span>{t.challenge}</span><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
           <div className="vc86-actions vc92-actions">
-            <a href="#workflow" className="vc86-cta-primary">{ru?"Изучить платформу":"Explore Platform"}<ArrowRight size={19}/></a>
-            <Link to="/veto-charts" className="vc86-cta-secondary">{ru?"Открыть графики":"Open Charts"}<ArrowUpRight size={19}/></Link>
+            <Link to="/veto-charts" className="vc86-cta-primary">{ru?"Открыть графики":"Open Charts"}<ArrowUpRight size={19}/></Link>
+            <a href="#workflow" className="vc86-cta-secondary">{ru?"Как это работает":"How it works"}<ArrowRight size={19}/></a>
           </div>
           <div className="vi-hero-field" aria-hidden="true"><VetoProductArt kind="field"/></div>
         </div>
@@ -314,7 +315,7 @@ export function VetoChartsLanding(){
               <div className="vc209-exec-node"><small>03 / OUTCOME</small><strong>{ru?"Результат и журнал":"Outcome review"}</strong><span>{ru?"Риск, издержки, история":"Risk, costs, history"}</span></div>
             </div>
             <div className="vc209-exec-note"><ShieldCheck size={15} aria-hidden="true"/>{ru?"Текущий бот выполняет симуляцию. LIVE-ордера не активированы.":"Current bot operates in simulation. LIVE orders are not enabled."}</div>
-            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/charts-bots">{ru?"Открыть ботов":"Open bots"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href={localizedPublicHref("/charts-bots", ru ? "ru" : "en")}>{ru?"Открыть ботов":"Open bots"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
             <span className="vc-final-card-label"><Bot size={17}/> HELIX PRIVATE <b>TRADING BOT</b></span>
@@ -328,7 +329,7 @@ export function VetoChartsLanding(){
                 <div><small>WAIT</small><span>{ru?"Бот пропускает вход":"Bot skips the entry"}</span></div>
               </div>
             </div>
-            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/charts-bots?engine=helix">{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href={localizedPublicHref("/helix-private", ru ? "ru" : "en")}>{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>
@@ -348,7 +349,7 @@ export function VetoChartsLanding(){
             {name:"ACADEMY",href:"/academy",caption:ru?"Обучение и исследования без обещаний прибыли":"Education and research without return promises",Icon:Bookmark},
             {name:"WATCH CENTER",href:"/account?view=watch",caption:ru?"Условия рынков, наблюдения и предупреждения":"Market conditions, monitoring and alerts",Icon:Clock3},
             {name:"COMMUNITY",href:"/community",caption:ru?"Обсуждения, исследовательские примеры и правила":"Discussion, research examples and community rules",Icon:Users},
-          ].map(({name,href,caption,Icon})=><a key={name} className="vc-final-platform-link" href={href}>
+          ].map(({name,href,caption,Icon})=><a key={name} className="vc-final-platform-link" href={localizedPublicHref(href, ru ? "ru" : "en")}>
             <Icon size={21} aria-hidden="true"/><span><strong>{name}</strong><small>{caption}</small></span><ArrowUpRight size={17} aria-hidden="true"/>
           </a>)}
         </div>

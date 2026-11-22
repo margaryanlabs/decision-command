@@ -40,10 +40,12 @@ test("account shows verified status and preserves exact chart routing",()=>{
 
 test("mobile workspace uses a single touch-safe section selector",()=>{
  assert.match(account,/className="vi-member-select"/);
- assert.match(account,/<select value=\{tab\}/);
+ assert.match(account,/<details className="vi-member-select"/);
+ assert.match(account,/event.key==="Escape"/);
+ assert.match(account,/aria-current=\{id===tab\?/);
  assert.match(account,/workspaceSections\.map/);
  assert.doesNotMatch(account,/vc112-mobile-more|vc111-mobile-nav/);
- assert.match(css,/\.vi-member-select select/);
+ assert.match(css,/\.vi-member-select summary/);
  assert.match(css,/min-height: 44px/);
  assert.match(css,/:focus-visible/);
 });

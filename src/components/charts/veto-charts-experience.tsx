@@ -18,7 +18,6 @@ import {
   ChevronRight,
   Clock3,
   Crosshair,
-  Copy,
   Download,
   Layers3,
   MessageSquare,
@@ -131,6 +130,8 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { useChartMidQuote } from "./veto-live-mid-quote";
+import { useChartOpenCandle } from "./use-chart-open-candle";
 import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
@@ -222,11 +223,12 @@ const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 type Snapshot = {
   key: string;
   rows: Candle[];
+  openSnapshot: Candle | null;
   fetchedAt: number;
   pending: boolean;
   failed: boolean;
 };
-const EMPTY: Snapshot = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false };
+const EMPTY: Snapshot = { key: "", rows: [], openSnapshot: null, fetchedAt: 0, pending: true, failed: false };
 type View = {
   viewport: ChartViewport;
   layers: ChartLayer[];
@@ -569,7 +571,8 @@ export function VetoChartsExperience() {
       setFocus(true);
       setPanelOpen(false);
       setAnalysisFullscreen(false);
-      // iOS/WebView may not expose the API. In-app Focus remains usable.
+      // Touch devices keep the browser and application navigation available.
+      if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;
       try {
         await workspaceRef.current?.requestFullscreen?.();
       } catch {
@@ -810,6 +813,9 @@ export function VetoChartsExperience() {
         // exclude a partial bar that happened to close while in flight.
         const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt - 1);
         lastCloseTime = observedClosedRows.at(-1)?.closeTime ?? null;
+        const latest = rows.at(-1);
+        const openSnapshot = latest && latest.openTime <= requestStartedAt &&
+          latest.closeTime >= requestStartedAt ? latest : null;
         if (!cancelled) {
           const now = Date.now();
           setSource(old => {
@@ -818,7 +824,10 @@ export function VetoChartsExperience() {
             // closed bar or renew the last successful receipt.
             if (previousClose != null && (lastCloseTime == null || lastCloseTime < previousClose))
               return { ...old, pending: false, failed: true };
-            return { key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false };
+            return {
+              key, rows: observedClosedRows, openSnapshot,
+              fetchedAt: now, pending: false, failed: false,
+            };
           });
           setClock(now);
         }
@@ -828,6 +837,7 @@ export function VetoChartsExperience() {
           setSource((old) => ({
             key,
             rows: old.key === key ? old.rows : [],
+            openSnapshot: old.key === key ? old.openSnapshot : null,
             fetchedAt: old.key === key ? old.fetchedAt : 0,
             pending: false,
             failed: true,
@@ -864,6 +874,9 @@ export function VetoChartsExperience() {
     };
   }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);
   const current = source.key === key ? source : EMPTY;
+  const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
+  const openCandle = useChartOpenCandle(symbol, interval, !replay && selectedIdentityReady,
+    current.openSnapshot, current.fetchedAt, clock);
   const closed = useMemo(
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
     [current.rows, current.fetchedAt, interval],
@@ -1277,6 +1290,15 @@ export function VetoChartsExperience() {
     link.download = `veto-${symbol}-${interval}-evidence.json`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function returnToCurrent() {
+    setReplay(null);
+    setEventStudy(null);
+    setHistoricalAskSeed(null);
+    setSelectedScenario(null);
+    setPlaying(false);
+    setTimelineOpen(window.matchMedia("(min-width:901px)").matches);
+    setView({ selectedId: null, viewport: { ...view.viewport, endTime: null } });
   }
   function exportEventComparison() {
     if (researchOnlySelected || !comparison || !eventStudy || !replay) return;
@@ -1706,6 +1728,7 @@ export function VetoChartsExperience() {
       <main className="v10-main">
         <VetoTerminalMarket
           ru={ru} symbol={symbol} interval={interval} result={result}
+          liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           condition={view.mode!=="clean" && v104PlotVisibility!=="HISTORICAL" &&
@@ -1724,6 +1747,10 @@ export function VetoChartsExperience() {
             : "The saved market cannot be verified against the current exchange catalog. Choose a listed instrument."}</span>
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
+        </div>}
+        {replay && <div className="vc-chart-replay-banner" role="status">
+          <span><Clock3 size={15} aria-hidden="true"/><strong>{ru ? "Исторический срез" : "Historical replay"}</strong> · {date(result.lastCloseTime, ru)}</span>
+          <button type="button" onClick={returnToCurrent}>{ru ? "Вернуться к текущему графику" : "Return to current chart"}</button>
         </div>}
         <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
@@ -2362,6 +2389,8 @@ export function VetoChartsExperience() {
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 result={result}
+                openCandle={openCandle}
+                liveMidPrice={liveMid?.value ?? null}
                 interval={interval}
                 objects={visible}
                 selectedId={selected?.id ?? null}
@@ -2569,22 +2598,7 @@ export function VetoChartsExperience() {
                   type="button"
                   className="v10-replay-toggle"
                   disabled={!canReplay}
-                  onClick={() =>
-                    replay
-                      ? (setReplay(null),
-                        setEventStudy(null),
-                        setHistoricalAskSeed(null),
-                        setSelectedScenario(null),
-                        setPlaying(false),
-                        // Returning to live candles dismisses the mobile
-                        // temporal sheet so chart evidence is tappable again.
-                        setTimelineOpen(window.matchMedia("(min-width:901px)").matches),
-                        setView({
-                          selectedId: null,
-                          viewport: { ...view.viewport, endTime: null },
-                        }))
-                      : startReplay()
-                  }
+                  onClick={() => replay ? returnToCurrent() : startReplay()}
                 >
                   {replay ? (ru ? "К текущему срезу" : "Return to current") : "Replay"}
                 </button>
@@ -3037,6 +3051,8 @@ export function VetoChartsExperience() {
             watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
+            onCopyEvidence={copyEvidence}
+            onExportEvidence={exportEvidence}
           />}
           {!researchOnlySelected && watchNotice.length > 0 && (
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
@@ -3211,17 +3227,6 @@ export function VetoChartsExperience() {
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
-          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
-            <Copy size={17} />
-            {ru ? "Копировать доказательства" : "Copy evidence"}
-          </button>
-          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
-            <Download size={17} />
-            {ru ? "Экспорт доказательств" : "Export evidence"}
-          </button>
-          <button type="button" onClick={() => openTab("ask")}>
-            <MessageSquare size={17}/>{ru ? "Спросить VETO" : "Ask VETO"}
-          </button>
           <button type="button" onClick={() => openTab("structure")}>
             <TrendingUp size={17} />
             {ru ? "Структура" : "Structure"}
@@ -3234,10 +3239,6 @@ export function VetoChartsExperience() {
             <Radar size={17} />
             {ru ? "Радар рынка" : "Market Radar"}
           </button>
-          <button type="button" onClick={() => chooseSpace("memory")}>
-            <Clock3 size={17} />
-            {ru ? "Память рынка" : "Market Memory"}
-          </button>
           <button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
@@ -3246,7 +3247,7 @@ export function VetoChartsExperience() {
             <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}
           <Link className="v45-more-legal" to="/support">
-            <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
+            <BookOpen size={17}/>{ru ? "VETO Assist и поддержка" : "VETO Assist & support"}
           </Link>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>

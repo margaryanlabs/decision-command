@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { VetoChartsCommunity } from "@/components/charts/veto-charts-community";
 
 export const Route = createFileRoute("/community")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "VETO Community — Ideas, Research & Evidence" },
       {

@@ -1,10 +1,10 @@
 import {createFileRoute} from "@tanstack/react-router";
-import {chartsBillingEnabled,manuallyReconcileCharts,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
+import {chartsReconciliationEnabled,manuallyReconcileCharts,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
 import {billingJSON,billingFailure,permittedBillingWrite,readSmallBody} from "@/lib/veto-charts-billing-http.server";
 export const Route=createFileRoute("/api/vc-billing/reconcile")({
  server:{handlers:{
   POST:async({request})=>{
-   if(!chartsBillingEnabled())return billingJSON({ok:false,code:"PAYMENTS_NOT_OPEN"},503);
+   if(!chartsReconciliationEnabled())return billingJSON({ok:false,code:"PAYMENTS_NOT_OPEN"},503);
    if(!permittedBillingWrite(request))return billingJSON({ok:false,code:"BAD_ORIGIN"},403);
    const owner=await verifyChartsOwner(request);
    if(!owner)return billingJSON({ok:false,code:"AUTH_REQUIRED"},401);

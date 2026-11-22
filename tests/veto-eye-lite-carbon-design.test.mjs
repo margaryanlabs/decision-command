@@ -54,7 +54,8 @@ test("Tape has usable controls, priority list reveals the real entries",()=>{
   assert.match(bar,/Scroll markets left/);
   assert.match(bar,/Scroll markets right/);
   assert.match(bar,/aria-pressed=\{selected===symbol\}/);
-  assert.match(brief,/filtered\.slice\(0,showAll\?filtered\.length:5\)/);
+  assert.match(brief,/const initialStoryCount = 3;/);
+  assert.match(brief,/filtered\.slice\(0,showAll\?filtered\.length:initialStoryCount\)/);
   assert.match(brief,/setShowAll\(value=>!value\)/);
   assert.match(brief,/data-level=\{level\}/);
   assert.match(css,/\.vel-trader-more\{/);

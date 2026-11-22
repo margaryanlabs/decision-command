@@ -5,7 +5,7 @@ import {useI18n} from "@/lib/i18n";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard,LifeBuoy,ChevronDown} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
@@ -370,7 +370,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setEmail(emailValue);setCode("");setCodeSent(true);
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
-      setNotice("Письмо отправлено. Введите все цифры кода (6 или 8) из письма. После подтверждения по ссылке код может стать недействительным.");
+      setNotice(ru ? "Письмо отправлено. Откройте одноразовую ссылку или введите код, если он указан в письме."
+        : "Email sent. Open the one-time link or enter the code if the email includes one.");
     }catch(e){setError(deliveryError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -561,7 +562,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
           <div><h2>{accessTitle}</h2>
-            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(ru?"Вход по одноразовому коду":"Sign in with a one-time code")}</p></div>
+            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code")}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -588,7 +589,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
               <LockKeyhole size={17}/>{mode==="register"?"Создать аккаунт через Apple":"Войти через Apple"}
             </button>}
-            <p className="text-center text-[11px] text-[#a5a7ae]">или используйте одноразовый код из письма</p>
+            <p className="text-center text-[11px] text-[#a5a7ae]">{ru?"или используйте письмо для входа":"or continue by email"}</p>
           </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
@@ -601,7 +602,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </div>
           <div className="vc73-auth-hint">
             {codeSent
-              ?(ru?"Проверка почты · код из 6 или 8 цифр":"Email verification · 6- or 8-digit code")
+              ?(ru?"Проверьте входящие письма":"Check your inbox")
               :mode==="register"?(ru?"Создать бесплатный аккаунт":"Create a free account")
               :(ru?"Войти в существующий аккаунт":"Sign in to an existing account")}
           </div>
@@ -617,30 +618,31 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <ArrowRight size={17}/>
             </button>
           </>:<>
-            <label htmlFor="vc73-code">КОД ПОДТВЕРЖДЕНИЯ</label>
+            <label htmlFor="vc73-code">{ru?"Код из письма":"Code from email"}</label>
             <div className="vc73-input-wrap"><KeyRound size={17}/>
               <input id="vc73-code" type="text" inputMode="numeric"
                 pattern="[0-9]*" maxLength={VETO_EMAIL_OTP_LENGTH} autoComplete="one-time-code"
-                value={code} placeholder="6 или 8 цифр" aria-describedby="vc110-code-help"
+                value={code} placeholder={ru?"6 или 8 цифр":"6 or 8 digits"} aria-describedby="vc110-code-help"
                 onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
-            <p className="vc110-code-help" id="vc110-code-help">Введите ровно тот код, который пришёл в письме: 6 или 8 цифр. После подтверждения по ссылке код может стать недействительным.</p>
+            <p className="vc110-code-help" id="vc110-code-help">{ru?"Если письмо содержит только ссылку, просто откройте её.": "If the email only contains a link, open it to continue."}</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
               onClick={()=>void verifyOtp()}><span>{ru?"Подтвердить email":"Verify email"}</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
                 onClick={()=>void sendOtp()}>
-                {otpSeconds>0? "Повторный код через "+otpSeconds+" сек.":"Отправить код повторно"}
+                {otpSeconds>0 ? (ru ? "Повтор через "+otpSeconds+" сек." : "Resend in "+otpSeconds+" sec.")
+                  : (ru ? "Отправить письмо повторно" : "Resend email")}
               </button>
               <button type="button" className="vc73-link" disabled={busy}
                 onClick={()=>{setCodeSent(false);setCode("");setError("");setNotice("");}}>
-                Изменить email
+                {ru?"Изменить email":"Change email"}
               </button>
             </div>
           </>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
-            {emailPublicReady?(ru?"Подтверждение email по коду.":"Verify your email with a one-time code."):
-              (ru?"Если код не пришёл, проверьте папку «Спам».":"If your code has not arrived, check your spam folder.")}</p>
+            {emailPublicReady?(ru?"Подтверждение email по одноразовой ссылке или коду.":"Verify email with a one-time link or code."):
+              (ru?"Если письмо не пришло, проверьте папку «Спам».":"If the email has not arrived, check your spam folder.")}</p>
           <p className="vc73-policy">{ru?"Продолжая, вы принимаете":"By continuing, you accept the"} <Link to="/terms">{ru?"условия":"terms"}</Link> {ru?"и":"and"} <Link to="/privacy">{ru?"политику конфиденциальности":"privacy policy"}</Link>.</p>
         </div>:<>
           <div className="vc73-member vc111-shell" data-v111-member-shell>
@@ -650,15 +652,31 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 {workspaceSections.map(({id, en, ru: label, Icon}) => <button type="button" key={id}
                   data-active={tab===id} aria-current={tab===id?"page":undefined}
                   onClick={()=>setTab(id)}><Icon size={17}/>{ru?label:en}</button>)}
+                <a className="vc-help-account-link" href="/support?view=requests"><LifeBuoy size={17}/>{ru?"Мои обращения":"My requests"}</a>
               </nav>
             </aside>
             <div className="vc111-content">
-              <label className="vi-member-select">
-                <span>{ru?"Раздел кабинета":"Workspace section"}</span>
-                <select value={tab} onChange={event=>setTab(readAccountTab("?view="+event.target.value))}>
-                  {workspaceSections.map(({id,en,ru:label})=><option key={id} value={id}>{ru?label:en}</option>)}
-                </select>
-              </label>
+              <details className="vi-member-select" onKeyDown={event=>{
+                if(event.key==="Escape"&&event.currentTarget.open){
+                  event.stopPropagation();
+                  event.currentTarget.open=false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}>
+                <summary>
+                  <span>{workspaceSections.find(item=>item.id===tab)?.[ru?"ru":"en"]}</span>
+                  <ChevronDown size={17} aria-hidden="true"/>
+                </summary>
+                <nav aria-label={ru?"Разделы кабинета":"Workspace sections"}>
+                  {workspaceSections.map(({id,en,ru:label,Icon})=><button type="button" key={id}
+                    aria-current={id===tab?"page":undefined} onClick={event=>{
+                      const picker=event.currentTarget.closest("details");
+                      if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
+                      setTab(id);
+                    }}><Icon size={16} aria-hidden="true"/>{ru?label:en}</button>)}
+                  <a href="/support?view=requests"><LifeBuoy size={16} aria-hidden="true"/>{ru?"Мои обращения":"My requests"}</a>
+                </nav>
+              </details>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <VetoChartsMemberCommand
                 ru={ru}
@@ -679,7 +697,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
                     if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
                      window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
-              </Suspense>:<p className="vc111-empty-hint">Личный серверный Paper Ledger доступен после входа по email.</p>}
+              </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
                 <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
