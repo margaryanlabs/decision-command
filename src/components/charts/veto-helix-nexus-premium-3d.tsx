@@ -430,7 +430,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
        const shell=["chrome","burgundy","rungs"].includes(name);
        // In X-ray, the shell becomes translucent AND stops obscuring the core
        // in the depth buffer; active internal layers become independently visible.
-       ctx.depthMask(!(inspect.current && shell));
+       ctx.depthMask(!(inspect.current && (shell || (innerIndex>=0 && innerIndex!==inspectLayer.current))));
        const alpha=inspect.current && shell?weight[name]*.20:weight[name];
        const emission=innerIndex>=0 && inspectLayer.current===innerIndex?.65:
          name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:
