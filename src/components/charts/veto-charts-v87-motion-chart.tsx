@@ -131,7 +131,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const filmKnownZones=landingFilm&&filmStage>=1
     ? (["low","high"] as const).flatMap(kind=>{
         const pivot=[...pivots].reverse().find(p=>p.kind===kind&&p.confirmedAt<visibleCount);
-        return pivot?[{kind:kind==="low"?"support" as const:"resistance" as const,price:pivot.value}]:[];
+        return pivot&&projection?[{kind:kind==="low"?"support" as const:"resistance" as const,price:projection.toPrice(pivot.value)}]:[];
       })
     : [];
   const highTrend=mode==="pro"?pivots.filter(p=>p.kind==="high").slice(-2):[];
