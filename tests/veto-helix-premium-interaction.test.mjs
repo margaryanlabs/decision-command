@@ -33,20 +33,22 @@ test("manual interaction wins over autoplay; risk demo remains nontrading", () =
   assert.doesNotMatch(component, /WebSocket|fetch\(|placeOrder|createOrder/);
 });
 
-test("quiet premium controls are touch accessible and scoped to HELIX", () => {
+test("compact risk control keeps mobile touch targets and semantic choices", () => {
   assert.match(styles, /-webkit-tap-highlight-color:transparent/);
-  assert.match(styles, /min-height:108px/);
-  assert.match(styles, /\.hkg-scenario-panel/);
-  assert.match(styles, /\.hkg-case\[aria-pressed=true\]/);
-  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(styles, /hkg-scenarios button\[aria-pressed=true\]/);
+  assert.match(styles, /\.hkg-scenario-panel\{/);
+  assert.match(styles, /\.hkg-scenarios \.hkg-case\{/);
+  assert.match(styles, /min-height:42px/);
+  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(styles, /\.hkg-scenarios \.hkg-case\[aria-pressed=true\]/);
   assert.match(styles, /prefers-reduced-motion:no-preference/);
   assert.match(styles, /\.vl-flagship \.hkg-section/);
   assert.match(component, /aria-pressed=\{scenario==="pass"\}/);
+  assert.match(component, /aria-pressed=\{scenario==="shock"\}/);
   assert.match(component, /aria-selected=\{stage===i\}/);
-  assert.match(component, /hkg-case-title/);
+  assert.match(component, /className="hkg-scenario-panel" data-scenario=\{scenario\}/);
+  assert.match(component, /className="hkg-scenario-result" aria-live="polite"/);
   assert.match(component, /PAPER PATH OPEN/);
   assert.match(component, /WAIT \/ NO TRADE/);
-  assert.match(component, /className="hkg-scenario-panel"/);
+  assert.doesNotMatch(component, /hkg-case-icon|hkg-case-number|hkg-case-title/);
   assert.match(component, /ArrowLeft/);
 });
