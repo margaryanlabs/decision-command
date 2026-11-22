@@ -121,7 +121,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
               <i/>
             </div>)}
         </div>
-        <div className="vn-venues" aria-label={ru ? "Примеры рыночных источников" : "Example market sources"}>
+        <div className="vn-venues" role="group" aria-label={ru ? "Примеры рыночных источников" : "Example market sources"}>
           {[
             ["Binance", "/assets/exchanges/binance.svg"],
             ["Bybit", "/assets/exchanges/bybit.svg"],
@@ -133,7 +133,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
             onClick={() => setSourceIndex(prev => prev === i ? null : i)}>
             <img src={src} alt="" loading="lazy" width={18} height={18}/><strong>{name}</strong>
           </button>)}
-          <small>{ru ? "ОБЗОР ИСТОЧНИКОВ · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
+          <small>{ru ? "НАЖМИТЕ НА ИСТОЧНИК · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
         </div>
         <div className="vn-telemetry vn-telemetry-left">
           <span>01 / INGESTION</span><strong>MARKET DATA</strong><small>{ru ? "Биржи · цена · объём" : "Venues · price · volume"}</small>
