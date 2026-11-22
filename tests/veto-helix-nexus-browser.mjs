@@ -47,7 +47,7 @@ async function checkCase({ name, width, height, mobile }) {
     assert.equal(await section.count(), 1, "single HELIX section");
     const order = await page.evaluate(() => {
       const stage = document.querySelector("#inside-helix");
-      const hero = document.querySelector(".vl-hero");
+      const hero = document.querySelector(".vl-hero") || document.querySelector(".vn-review-context");
       const next = document.querySelector(".vl-decision");
       return {
         afterHero: Boolean(stage && hero && (hero.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING)),
