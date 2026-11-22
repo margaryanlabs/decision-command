@@ -41,9 +41,13 @@ test("landing hero and calls to action have explicit copy for every offered lang
   assert.match(landing, /const t = translations\[locale\]/);
 });
 
-test("account offers EN as well as RU for primary profile, backup, and access text", () => {
+test("account offers localized first-fold copy without dropping legacy backup and membership text", () => {
   const account = read("src/components/charts/veto-charts-account.tsx");
-  assert.match(account, /Your research terminal/);
+  const shell = read("src/lib/veto-account-shell-copy.ts");
+  assert.match(shell, /Your research terminal/);
+  assert.match(shell, /Ваш аналитический терминал/);
+  assert.match(account, /VETO_ACCOUNT_SHELL\[locale\]/);
+  assert.match(account, /shell\.workspaceIntro/);
   assert.match(account, /Chart sync/);
   assert.match(account, /Sign in with email to view your membership/);
   assert.match(account, /ADD MARKET/);
