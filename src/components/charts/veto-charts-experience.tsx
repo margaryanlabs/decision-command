@@ -144,7 +144,7 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
-import { VETO_TERMINAL_SHELL } from "@/lib/veto-terminal-shell-copy";
+import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY } from "@/lib/veto-terminal-shell-copy";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
@@ -289,6 +289,7 @@ export function VetoChartsExperience() {
   const { locale, t: translate } = useI18n();
   const ru = locale === "ru";
   const labels = VETO_TERMINAL_SHELL[locale];
+  const drawingsText = VETO_DRAWING_COPY[locale];
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
@@ -2010,9 +2011,9 @@ export function VetoChartsExperience() {
               <div role="group" aria-label={ru ? "Ручные инструменты" : "Manual tools"}>
                 {(
                   [
-                    ["cursor", MousePointer2, ru ? "Выбор / сдвиг" : "Select / pan"],
-                    ["horizontal", Crosshair, ru ? "Ручной уровень" : "Manual level"],
-                    ["trendline", TrendingUp, ru ? "Ручная трендовая" : "Manual trendline"],
+                    ["cursor", MousePointer2, drawingsText.selectPan],
+                    ["horizontal", Crosshair, drawingsText.manualLevel],
+                    ["trendline", TrendingUp, drawingsText.manualTrend],
                   ] as const
                 ).map(([tool, Icon, label]) => (
                   <button
@@ -2028,22 +2029,22 @@ export function VetoChartsExperience() {
                   </button>
                 ))}
                 <select className="veto-chart-drawing-kind" value={drawingTool === "cursor" || drawingTool === "horizontal" || drawingTool === "trendline" ? "" : drawingTool}
-                  aria-label={ru ? "Другие инструменты рисования" : "More drawing tools"}
+                  aria-label={drawingsText.moreTools}
                   disabled={!!replay || storageError || !storageReady || !canAddDrawing} onChange={event => {
                     const { value } = event.target;
                     selectDrawingTool(isDrawingKind(value) ? value : "cursor");
                   }}>
-                  <option value="">{ru ? "Ещё линии" : "More drawings"}</option>
+                  <option value="">{drawingsText.moreDrawings}</option>
                   {Object.entries(DRAWING_TOOLS).filter(([kind]) => kind !== "horizontal" && kind !== "trendline")
                     .map(([kind, spec]) => <option key={kind} value={kind}>{ru ? spec.ru : spec.en}</option>)}
                 </select>
                 <button type="button" aria-pressed={magnet} onClick={() => setMagnet(value => !value)}
-                  title={ru ? "Привязка к OHLC" : "Snap to candle OHLC"}
-                  aria-label={ru ? "Привязка к OHLC" : "Snap to candle OHLC"}>{ru ? "Магнит" : "Snap"}</button>
+                  title={drawingsText.snapOhlc}
+                  aria-label={drawingsText.snapOhlc}>{drawingsText.snap}</button>
                 <span className="v10-divider" />
                 <button
                   type="button"
-                  aria-label="Undo"
+                  aria-label={drawingsText.undo}
                   disabled={!!replay || storageError || !storageReady || !history.past.length}
                   onClick={() => changeDrawingHistory(undoDrawingHistory)}
                 >
@@ -2051,7 +2052,7 @@ export function VetoChartsExperience() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Redo"
+                  aria-label={drawingsText.redo}
                   disabled={!!replay || storageError || !storageReady || !history.future.length}
                   onClick={() => changeDrawingHistory(redoDrawingHistory)}
                 >
@@ -2060,18 +2061,16 @@ export function VetoChartsExperience() {
               </div>
               <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
                 <summary
-                  aria-label={
-                    ru ? `Мои линии: ${drawings.length}` : `My drawings: ${drawings.length}`
-                  }
+                  aria-label={`${drawingsText.myDrawings}: ${drawings.length}`}
                 >
                   <TrendingUp size={13} />
-                  <span>{ru ? "Мои линии" : "My drawings"}</span>
+                  <span>{drawingsText.myDrawings}</span>
                   <strong>{drawings.length}</strong>
                   <ChevronDown size={12} />
                 </summary>
                 <div className="v10-user-drawings-list">
                   {drawings.length === 0 ? (
-                    <p>{ru ? "На этом активе пока нет ваших линий. Выберите инструмент рисования, чтобы отметить свой уровень." : "No saved drawings on this market. Select a drawing tool to mark your own level."}</p>
+                    <p>{drawingsText.empty}</p>
                   ) : (
                     drawings.map((drawing) => {
                       const available = displayableDrawingIds.has(drawing.id);
@@ -2083,7 +2082,7 @@ export function VetoChartsExperience() {
                         >
                           <button
                             type="button"
-                            aria-label={(ru ? "Редактировать " : "Edit ") + drawing.id}
+                            aria-label={drawingsText.edit + " " + drawing.id}
                             disabled={!!replay || storageError || !storageReady}
                             onClick={() => {
                               setSelectedDrawingId(drawing.id);
@@ -2097,7 +2096,7 @@ export function VetoChartsExperience() {
                             </span>
                             <strong>{fmt(drawing.points[0]?.price)}</strong>
                             {!available && !drawing.hidden && (
-                              <small>{ru ? "Опоры вне истории" : "Anchors unavailable"}</small>
+                              <small>{drawingsText.anchors}</small>
                             )}
                           </button>
                           <button type="button" disabled={!!replay || storageError || !storageReady || !canAddDrawing}
@@ -2106,23 +2105,23 @@ export function VetoChartsExperience() {
                               changeDrawingHistory(old => commitDrawingHistory(old, [...old.present, copy]));
                               setSelectedDrawingId(copy.id);
                               setEditPrices(copy.points.map(point => String(point.price)));
-                            }}>{ru ? "Дублировать" : "Duplicate"}</button>
+                            }}>{drawingsText.duplicate}</button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.hidden} aria-label={(ru ? "Скрыть " : "Hide ") + drawing.id}
+                            aria-pressed={!!drawing.hidden} aria-label={drawingsText.hide + " " + drawing.id}
                             onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
                               old.present.map(item => item.id === drawing.id ? { ...item, hidden: !item.hidden } : item)))}>
-                            {drawing.hidden ? (ru ? "Показать" : "Show") : (ru ? "Скрыть" : "Hide")}
+                            {drawing.hidden ? drawingsText.show : drawingsText.hide}
                           </button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.locked} aria-label={(ru ? "Закрепить " : "Lock ") + drawing.id}
+                            aria-pressed={!!drawing.locked} aria-label={drawingsText.lock + " " + drawing.id}
                             onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
                               old.present.map(item => item.id === drawing.id ? { ...item, locked: !item.locked } : item)))}>
-                            {drawing.locked ? (ru ? "Открыть" : "Unlock") : (ru ? "Закрепить" : "Lock")}
+                            {drawing.locked ? drawingsText.unlock : drawingsText.lock}
                           </button>
                           <button
                             type="button"
                             className="v10-user-drawings-delete"
-                            aria-label={(ru ? "Удалить " : "Delete ") + drawing.id}
+                            aria-label={drawingsText.delete + " " + drawing.id}
                             disabled={!!replay || storageError || !storageReady}
                             onClick={() => {
                               changeDrawingHistory((old) =>
@@ -2145,7 +2144,7 @@ export function VetoChartsExperience() {
               <details className="v10-layer-menu">
                 <summary>
                   <Layers3 size={14} />
-                  {ru ? "Слои" : "Layers"}
+                  {drawingsText.layers}
                   <ChevronDown size={12} />
                 </summary>
                 <div>
@@ -2157,7 +2156,7 @@ export function VetoChartsExperience() {
                         setView({ mode: view.mode === "forensic" ? "intelligence" : "forensic" })
                       }
                     />
-                    {ru ? "Все доказательства · Forensic" : "All evidence · Forensic"}
+                    {drawingsText.forensic}
                   </label>
                   {(
                     [
