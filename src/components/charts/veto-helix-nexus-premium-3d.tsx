@@ -330,10 +330,13 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      }
      return; // Rich vector illustration remains visible.
    }
+   // Stable, non-null program aliases for nested animation callbacks.
+   const readyMesh=meshProgram;
+   const readyParticle=particleProgram;
    const uniformNames=["uTime","uAspect","uPointerX","uPointerY","uFrame","uAlpha","uStage","uLayer","uEmissive","uPoints","uPointSize","uXray"] as const;
    const cachedUniforms=new WeakMap<WebGLProgram,Record<string,WebGLUniformLocation|null>>();
    const cachedAttributes=new WeakMap<WebGLProgram,{position:number;normal:number;color:number}>();
-   for(const program of [meshProgram.prog,particleProgram.prog]){
+   for(const program of [readyMesh.prog,readyParticle.prog]){
      const locations:Record<string,WebGLUniformLocation|null>={};
      for(const name of uniformNames)locations[name]=ctx.getUniformLocation(program,name);
      cachedUniforms.set(program,locations);
@@ -370,7 +373,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
    function bindMesh(group:Mesh){
       if(!group.buffer)return false;
       const isMesh=group.primitive===ctx.TRIANGLES;
-      const prog=isMesh?meshProgram.prog:particleProgram.prog;
+      const prog=isMesh?readyMesh.prog:readyParticle.prog;
       ctx.useProgram(prog);
       ctx.bindBuffer(ctx.ARRAY_BUFFER,group.buffer);
       const attrs=cachedAttributes.get(prog);
@@ -441,7 +444,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      for(const name of ["globe","links","stars"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
-       uniforms(particleProgram.prog,weight[name],0,name==="stars"?1:0);
+       uniforms(readyParticle.prog,weight[name],0,name==="stars"?1:0);
        ctx.drawArrays(m.primitive,0,m.count);
      }
 
@@ -459,7 +462,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
        const emission=innerIndex>=0 && inspectLayer.current===innerIndex?.65:
          name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:
          name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
-       uniforms(meshProgram.prog,alpha,emission,0,
+       uniforms(readyMesh.prog,alpha,emission,0,
          name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:
          name==="orbits"?3:name==="shield"?4:name==="execution"?6:
          innerIndex>=0?7+innerIndex:5);
@@ -479,8 +482,8 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
        ctx.bindBuffer(ctx.ARRAY_BUFFER,streamBuffer);
        ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(moving),ctx.DYNAMIC_DRAW);
        if(bindMesh(temp)){
-         uniforms(particleProgram.prog,focus===0?1:.56,0,1);
-         ctx.uniform1f(cachedUniforms.get(particleProgram.prog)?.["uPointSize"]??null,mobile?13:19);
+         uniforms(readyParticle.prog,focus===0?1:.56,0,1);
+         ctx.uniform1f(cachedUniforms.get(readyParticle.prog)?.["uPointSize"]??null,mobile?13:19);
          ctx.drawArrays(ctx.POINTS,0,temp.count);
        }
      }
@@ -531,7 +534,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      paint.current=null;resume.current=null;halt.current=null;
      meshes.forEach(m=>{if(m.buffer)ctx.deleteBuffer(m.buffer);});
      if(streamBuffer)ctx.deleteBuffer(streamBuffer);
-     for(const obj of [meshProgram,particleProgram]){ctx.deleteProgram(obj.prog);obj.shaders.forEach(s=>ctx.deleteShader(s));}
+     for(const obj of [readyMesh,readyParticle]){ctx.deleteProgram(obj.prog);obj.shaders.forEach(s=>ctx.deleteShader(s));}
    };
  },[]);
  return <canvas ref={canvas} className="vn-core-webgl vn-core-premium"
