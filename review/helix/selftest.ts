@@ -64,7 +64,7 @@ export async function runHelixQaSelfTest() {
     "WebGL="+glStatus+" SVG opacity="+fallbackOpacity);
   check("no horizontal overflow",section.scrollWidth<=section.clientWidth+3,
     "scrollWidth="+section.scrollWidth+" clientWidth="+section.clientWidth);
-  check("official source badges",section.querySelectorAll(".vn-venue img").length===4);
+  check("official source badges",section.querySelectorAll(".vn-origin-marks img").length===4);
   check("five decision stages",section.querySelectorAll(".vn-control-buttons button").length===5);
 
   try {
@@ -82,11 +82,9 @@ export async function runHelixQaSelfTest() {
     check("Risk anatomy selected",selected.getAttribute("aria-pressed")==="true");
     await click(".vn-core-hotspot");
     check("tap core closes X-ray",section.dataset["nexusXray"]==="closed");
-    await click(".vn-venue",0);
-    check("Binance source focused",section.dataset["nexusSource"]==="0");
-    check("venue caption mentions Binance",Boolean(section.querySelector(".vn-source-feedback")?.textContent?.includes("Binance")));
-    await click(".vn-venue",0);
-    check("source deselection",section.dataset["nexusSource"]==="all");
+    check("Market sources are context, not faux connection controls",
+      section.querySelectorAll(".vn-venue").length===0 &&
+      section.querySelectorAll(".vn-origin-ledger img").length===4);
     const story=await click(".vn-story-toggle");
     check("Scroll Story starts",story.getAttribute("aria-pressed")==="true");
     await click(".vn-story-toggle");
