@@ -33,7 +33,7 @@ test("Decision Memory is a three-stage, model-specific causal path instead of ra
 test("BTC educational replay has fixed support-defined scale and no misleading line connecting candle closes", () => {
   assert.match(scenes, /candles=\{episode\.closes\} support=\{episode\.support\.price\}/);
   assert.match(art, /const bars = all\.slice\(0, step \+ 1\)/);
-  assert.match(art, /const y = \(price: number\) => 225 - \(\(price - support \* \.97\)/);
+  assert.match(art, /const y = \(price: number\) => 225 - \(\(price - support \* \.9875\)/);
   assert.match(art, /vl-kinetic__support-line/);
   assert.match(art, /y1=\{y\(c\.high\)\} y2=\{y\(c\.low\)\}/);
   assert.match(art, /Math\.min\(y\(c\.open\), y\(c\.close\)\)/);

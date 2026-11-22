@@ -305,6 +305,9 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
   const loss = estimate?.estimatedTotalLossUsd;
   const budgetUsd = budget?.requestedRiskBudgetUsd;
   const fill = loss != null && budgetUsd ? Math.min(1, loss / (2 * budgetUsd)) : 0;
+  const stopDistancePct = estimate && common.entry > 0
+    ? Math.abs((common.entry - common.stop) / common.entry) * 100 : null;
+  const roundTripCostPct = estimate ? number("costs") : null;
   const sliderPosition = Number.isFinite(position) ? position : 0;
   const setPosition = (value: string) => setFields(values => ({ ...values, position: value }));
   return <section id="veto-risk" className="vl-section vl-risk" ref={ref} data-scene-visible={visible}>
@@ -320,6 +323,12 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
             type="range" min="1" max={Math.max(10_000, sliderPosition)} step="1"
             value={Math.max(1, sliderPosition)} onChange={event => setPosition(event.target.value)}/>
         </label>
+        <dl className="vl-risk-assumption-rail" aria-label={ru ? "Параметры модели" : "Model assumptions"}>
+          <div><dt>{ru ? "Стоп-дистанция" : "Stop distance"}</dt>
+            <dd>{stopDistancePct == null ? "—" : stopDistancePct.toFixed(2) + "%"}</dd></div>
+          <div><dt>{ru ? "Издержки, круг" : "Round-trip costs"}</dt>
+            <dd>{roundTripCostPct == null ? "—" : roundTripCostPct.toFixed(2) + "%"}</dd></div>
+        </dl>
         <details className="vl-risk-settings">
           <summary>{ru ? "Параметры расчёта" : "Calculation settings"}</summary>
           <div className="vl-risk-fields">
@@ -523,9 +532,16 @@ export function VetoLandingEye({ ru }: LocaleProps) {
     </div>
     <div className="vl-panel vl-eye-panel">
       <div className="vl-panel-bar"><span>HYPERLIQUID · MARK</span><span role="status">{eyeMarketObservationLabel(state, ru)}</span></div>
-      <div className="vl-controls" role="group" aria-label={ru ? "Актив Eye Lite" : "Eye Lite asset"}>
-        {["BTC", "ETH", "SOL"].map(item => <button type="button" key={item} aria-pressed={item === symbol}
-          aria-controls="vl-eye-data" onClick={() => select(item)}>{item}</button>)}
+      <div className="vl-controls vl-eye-asset-controls" role="group" aria-label={ru ? "Актив Eye Lite" : "Eye Lite asset"}>
+        {[
+          { symbol: "BTC", mark: "/assets/marks/btc.svg" },
+          { symbol: "ETH", mark: "/assets/marks/eth.svg" },
+          { symbol: "SOL", mark: "/assets/marks/sol.svg" },
+        ].map(item => <button type="button" key={item.symbol} className="vl-eye-asset-button"
+          aria-pressed={item.symbol === symbol} aria-controls="vl-eye-data" onClick={() => select(item.symbol)}>
+          <img src={item.mark} width="22" height="22" alt="" aria-hidden="true" decoding="async"/>
+          <span>{item.symbol}</span>
+        </button>)}
       </div>
       <VetoKineticIntelligence kind="eye" ru={ru} active={["BTC", "ETH", "SOL"].indexOf(symbol)}/>
       <div id="vl-eye-data" className="vl-eye-brief" key={symbol}>
@@ -548,9 +564,15 @@ export function VetoLandingEye({ ru }: LocaleProps) {
               {headline.title} <ArrowUpRight size={15} aria-hidden="true"/>
             </a>
             <p>{headline.source} · <time dateTime={new Date(headline.publishedAt).toISOString()}>{utcTime(headline.publishedAt)}</time></p>
-          </> : <p>{observations
-            ? (ru ? "Для этого актива сейчас нет материалов с подтверждённым источником." : "No source-linked headlines for this asset in the current briefing.")
-            : (ru ? "Загружаем публикации…" : "Loading headlines…")}</p>}
+          </> : <div className="vl-eye-no-headline" role="status">
+            <strong>{observations
+              ? (ru ? "Публикация не подтверждена" : "No verified headline")
+              : (ru ? "Проверяем источники" : "Checking sources")}</strong>
+            <p>{observations
+              ? (ru ? "Для выбранного актива нет публикации с подтверждённым источником в текущем обзоре."
+                : "No source-linked article for this asset in the current briefing.")
+              : (ru ? "Загружаем публикации…" : "Loading headlines…")}</p>
+          </div>}
         </article>
       </div>
     </div>

@@ -112,8 +112,9 @@ function DecisionFigure({
   const step = Math.max(0, Math.min(2, active));
   const bars = all.slice(0, step + 1);
 
-  // Fixed support-anchored range: no future price or wick can change the historical scale.
-  const y = (price: number) => 225 - ((price - support * .97) / (support * .06)) * 144;
+  // Stable support-anchored ±1.25% window. It accommodates every archived OHLC
+  // wicks without using a future candle to establish the chart's visible scale.
+  const y = (price: number) => 225 - ((price - support * .9875) / (support * .025)) * 144;
   const xs = [220, 450, 680];
   const levelY = y(support);
   return <>
@@ -122,7 +123,7 @@ function DecisionFigure({
       {xs.map(x => <path key={x} d={"M" + x + " 66 V249"} />)}
     </g>
     <path d={"M116 " + levelY + " H786"} className="vl-kinetic__boundary vl-kinetic__support-line" strokeDasharray="6 9"/>
-    <text x="126" y={levelY - 12} className="vl-kinetic__chart-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
+    <text x="766" y="75" textAnchor="end" className="vl-kinetic__chart-label vl-kinetic__support-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
     {bars.map((c, index) => {
       const x = xs[index]!;
       const top = Math.min(y(c.open), y(c.close));
@@ -155,7 +156,6 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
       <text x="450" y="176" textAnchor="middle" className="vl-kinetic__risk-label">OF BUDGET</text>
     </g>
     <path d="M168 150 H330 M570 150 H732" className="vl-kinetic__trace" pathLength={1} />
-    <circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot" />
     {state === "rejected" && <circle cx="450" cy="150" r="84" className="vl-kinetic__outer-warning"/>}
   </>;
 }
@@ -204,25 +204,41 @@ function StrategyFigure({ active }: { active: number }) {
   </>;
 }
 
+const eyeAssetVisuals = [
+  { symbol: "BTC", mark: "/assets/marks/btc.svg" },
+  { symbol: "ETH", mark: "/assets/marks/eth.svg" },
+  { symbol: "SOL", mark: "/assets/marks/sol.svg" },
+] as const;
+
 function EyeFigure({ active }: { active: number }) {
-  const symbol = ["BTC", "ETH", "SOL"][sceneIndex(active, 3)]!;
+  const asset = eyeAssetVisuals[sceneIndex(active, eyeAssetVisuals.length)]!;
   return <>
     <g className="vl-kinetic__globe">
-      <ellipse cx="455" cy="150" rx="141" ry="124" className="vl-kinetic__globe-outline"/>
-      <ellipse cx="455" cy="150" rx="52" ry="124" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="110" ry="124" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="141" ry="43" className="vl-kinetic__contour"/>
-      <path d="M314 150 H596 M455 26 V274" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="266" ry="76" className="vl-kinetic__outer-orbit" transform="rotate(-16 455 150)"/>
-      <circle cx="455" cy="150" r="40" className="vl-kinetic__core-ring"/>
-      <text x="455" y="158" textAnchor="middle" className="vl-kinetic__asset-label">{symbol}</text>
+      <ellipse cx="455" cy="150" rx="149" ry="129" className="vl-kinetic__globe-surface"/>
+      <ellipse cx="455" cy="150" rx="149" ry="129" className="vl-kinetic__globe-outline"/>
+      <ellipse cx="455" cy="150" rx="55" ry="129" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <ellipse cx="455" cy="150" rx="113" ry="129" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <ellipse cx="455" cy="150" rx="149" ry="48" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <path d="M306 150 H604 M455 21 V279" className="vl-kinetic__contour vl-kinetic__globe-axis"/>
+      <g className="vl-kinetic__eye-orbit-rotor">
+        <ellipse cx="455" cy="150" rx="276" ry="82" transform="rotate(-16 455 150)"
+          className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-primary"/>
+        <circle cx="720" cy="74" r="7" className="vl-kinetic__eye-satellite-halo"/>
+        <circle cx="720" cy="74" r="3.1" className="vl-kinetic__eye-satellite"/>
+      </g>
+      <ellipse cx="455" cy="150" rx="244" ry="57" transform="rotate(24 455 150)"
+        className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-secondary"/>
+      <circle cx="455" cy="150" r="55" className="vl-kinetic__eye-centre-halo"/>
+      <circle cx="455" cy="150" r="45" className="vl-kinetic__eye-centre-face"/>
+      <image key={asset.symbol} href={asset.mark} x="423" y="118" width="64" height="64"
+        className="vl-kinetic__eye-asset-mark" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g className="vl-kinetic__source-link">
-      <path d="M320 125 Q272 98 215 98 H130 M590 170 Q633 203 684 203 H770" />
-      <circle cx="320" cy="125" r="6"/><circle cx="590" cy="170" r="6"/>
+      <path d="M305 118 Q266 93 219 93 H128 M604 178 Q640 207 681 207 H779"/>
+      <circle cx="305" cy="118" r="5"/><circle cx="604" cy="178" r="5"/>
     </g>
-    <text x="132" y="83" className="vl-kinetic__chart-label">SOURCE</text>
-    <text x="684" y="189" className="vl-kinetic__chart-label">CONTEXT</text>
+    <text x="132" y="77" className="vl-kinetic__chart-label">SOURCE</text>
+    <text x="681" y="194" className="vl-kinetic__chart-label">CONTEXT</text>
   </>;
 }
 
@@ -276,7 +292,8 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
         : kind === "workflow" ? workflowStages[sceneIndex(active, 7)]!.name[ru ? 1 : 0] + " · " + captions[kind][ru ? 1 : 0]
         : captions[kind][ru ? 1 : 0]}</span>
     </div>
-    <svg viewBox="0 0 900 300" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={kind === "eye" ? "115 0 680 300" : kind === "memory" || kind === "workflow" ? "85 39 730 224" : "0 0 900 300"}
+      role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
       <g className="vl-kinetic__scaffold">
         <path d="M71 249 H829 M127 50 H773" />
         <path d="M71 249 L188 211 M829 249 L712 211 M127 50 L226 87 M773 50 L674 87" />
