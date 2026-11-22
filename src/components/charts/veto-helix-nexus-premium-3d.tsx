@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
-type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "memories" | "globe" | "links" | "stars";
+type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "execution" | "memories" | "globe" | "links" | "stars";
 type Mesh = { name: GroupName; values: number[]; buffer: WebGLBuffer | null; count: number; primitive: number };
 type GL = WebGL2RenderingContext;
 
@@ -96,7 +96,7 @@ function bezier(source:V3,u:number):V3{
   return add(add(a,b),add(c,scale([0,0,.45],u*u*u)));
 }
 function buildGeometry(){
-  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],memories:[],globe:[],links:[],stars:[]};
+  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],execution:[],memories:[],globe:[],links:[],stars:[]};
   // An actual tubular, two-strand mechanical HELIX with lit 3D surfaces.
   tube(result.chrome,u=>strand(u,0),220,.088,frost);
   tube(result.burgundy,u=>strand(u,Math.PI),220,.093,wine);
@@ -123,6 +123,12 @@ function buildGeometry(){
   for(let i=0;i<32;i++){
     const a=i/32+.003,b=(i+1)/32-.008;
     tube(result.shield,u=>orbit(u,1.67,.23),7,.057,i%7===0?gold:i%4===0?green:steel,a,b,8);
+  }
+  // Separate green execution route: illustrates *authorized* action, not a
+  // confirmed live trade. Distinct from the amber risk rejection halo.
+  for(let i=0;i<16;i++){
+    const a=i/16+.009,b=(i+1)/16-.012;
+    tube(result.execution,u=>orbit(u,1.46,-.47),8,.035,green,a,b,10);
   }
   // Memory archipelago.
   for(let i=0;i<18;i++){
@@ -297,7 +303,7 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      cachedUniforms.set(program,locations);
    }
    const groups=buildGeometry();
-   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","memories","links","stars"];
+   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","execution","memories","links","stars"];
    const meshes:Mesh[]=names.map(name=>{
      const values=groups[name],buffer=ctx.createBuffer();
      const isMesh=!["globe","links","stars"].includes(name);
@@ -357,7 +363,8 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      const focus=mode.current;
      const weight: Record<GroupName,number>={
        chrome:1,burgundy:1,rungs:.42,
-       orbits:focus===2?.44:.26,shield:focus===2?.88:.07,
+       orbits:focus===1?.43:focus===2?.44:.26,
+       shield:focus===2?.88:.07,execution:focus===3?.77:.035,
        memories:focus===4?.90:.05,globe:focus===0?.09:.018,
        links:focus===0?.09:focus===4?.07:.025,stars:.26
      };
@@ -374,12 +381,12 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
 
      ctx.depthMask(true);
      ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
-     for(const name of ["orbits","chrome","burgundy","rungs","shield","memories"] as GroupName[]){
+     for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
-       const emission=name==="shield"&&focus===2?.32:name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
+       const emission=name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
        uniforms(meshProgram.prog,weight[name],emission,0,
-         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:5);
+         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:name==="execution"?6:5);
        ctx.drawArrays(m.primitive,0,m.count);
      }
      ctx.depthMask(false);
