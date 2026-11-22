@@ -9,6 +9,7 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoProductArt } from "./veto-product-art";
 import { VetoLandingChartExplorer } from "./veto-landing-chart-explorer";
+import { VetoHelixIntelligenceNexus } from "./veto-helix-intelligence-nexus";
 import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
   VetoLandingRisk, VetoLandingWorkflow,
@@ -182,6 +183,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
         </div>
       </section>
 
+      <VetoHelixIntelligenceNexus ru={ru}/>
       <VetoLandingDecision ru={ru}/>
       <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingRisk ru={ru}/>
