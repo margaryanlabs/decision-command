@@ -234,6 +234,21 @@ test("private worker route denies browser, absent token, disabled workers and un
  assert.equal(ticks,0);
  assert.equal((await post(undefined,auth)).status,200);
  assert.equal(ticks,1);
+ // Render can expose zero-length signed POSTs as an empty ReadableStream.
+ const streamedPost=bytes=>exports.Route.server.handlers.POST({request:new Request(
+  "https://example.invalid/",{
+   method:"POST",headers:{...auth,"content-length":"0"},
+   body:new ReadableStream({start(controller){
+    if(bytes)controller.enqueue(new TextEncoder().encode(bytes));
+    controller.close();
+   }}),duplex:"half",
+  },
+ )});
+ assert.equal((await streamedPost("")).status,200);
+ assert.equal(ticks,2);
+ assert.equal((await streamedPost("{}")).status,404);
+ assert.equal((await post(undefined,{...auth,"content-length":"1"})).status,404);
+ assert.equal(ticks,2);
  env.RENDER="true";
  env.RENDER_EXTERNAL_HOSTNAME="charts-qa.onrender.com";
  assert.equal((await post("http://foreign.onrender.com/",{...auth,"x-forwarded-proto":"https"})).status,404);
