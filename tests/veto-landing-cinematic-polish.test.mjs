@@ -217,7 +217,7 @@ test("GPU-tested scene stays in frame and uses smooth tube normals with restrain
   assert.match(premiumRenderer, /const basis=\(t:number\)=>/);
   assert.match(premiumRenderer, /Math\.min\(end,t\+epsilon\)/);
   assert.match(premiumRenderer, /set\("uFrame",mobile\?\.88:\.73\)/);
-  assert.match(premiumRenderer, /globe:focus===0\?\.09:\.018/);
+  assert.match(premiumRenderer, /globe:stage===0\?\.09:\.018/);
   assert.match(premiumRenderer, /rungs:\.42/);
   const behind = premiumRenderer.indexOf('for(const name of ["globe","links","stars"] as GroupName[])');
   const core = premiumRenderer.indexOf('for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[])');
@@ -226,7 +226,7 @@ test("GPU-tested scene stays in frame and uses smooth tube normals with restrain
 });
 
 test("Act is an illustrative permission-gated flow distinct from amber risk and memory", () => {
-  assert.match(premiumRenderer, /execution:focus===3\?\.77:\.035/);
+  assert.match(premiumRenderer, /execution:stage===3\?\.77:\.035/);
   assert.match(premiumRenderer, /result\.execution/);
   assert.match(premiumRenderer, /focus===3\?green/);
   assert.match(nexus, /PAPER \/ AUTHORIZED LIVE/);
@@ -291,7 +291,7 @@ test("Source selection feedback is outside the 3D theatre and remains readable a
   const feedbackAt = nexus.indexOf('className="vn-source-feedback"');
   const theatreFooter = nexus.indexOf('className="vn-theatre-footer"');
   assert.ok(feedbackAt > theatreFooter && feedbackAt < theatreEnd);
-  assert.match(premiumStyles, /non-overlapping accessible source-feedback ribbon/);
+  assert.match(premiumStyles, /Source feedback is a dedicated ribbon outside/);
   assert.match(premiumStyles, /position: static; inset: auto; transform: none/);
   assert.match(nexus, /aria-live="polite"/);
 });
