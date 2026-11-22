@@ -213,3 +213,35 @@ test("Community discovery interface offers 16-language introductions, navigation
   assert.match(view, /shell\[key\]/);
   assert.match(view, /useChartsCommunity\(language\)/);
 });
+
+test("every terminal shell language provides translated header and replay controls", () => {
+  const dictionary = read("src/lib/veto-terminal-shell-copy.ts");
+  const terminal = read("src/components/charts/veto-charts-experience.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dictionary, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["openCommunity","academyTitle","openBots","quickNav","search","switchLight","switchDark",
+    "researchTools","shareIdea","inspector","accessAccount","linkedMarket","linkedMarketFailed","historicalReplay","backToLive"])
+    assert.ok(terminal.includes("labels." + key), key);
+  assert.match(terminal, /VETO_TERMINAL_SHELL\[locale\]/);
+  assert.match(terminal, /localizedPublicHref\(`\/community\?compose=1&symbol=/);
+  assert.match(terminal, /translate\("chartNavAccount"\)/);
+});
+
+test("account navigation and email sign-in use all sixteen locales without changing OTP gates", () => {
+  const sections = read("src/lib/veto-account-shell-copy.ts");
+  const auth = read("src/lib/veto-account-auth-copy.ts");
+  const account = read("src/components/charts/veto-charts-account.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    assert.match(sections, new RegExp("^  " + code + ": \\{", "m"));
+    assert.match(auth, new RegExp("^  " + code + ": \\{", "m"));
+  }
+  for (const key of ["overview","bots","portfolio","exchange","journal","risk","membership",
+    "watch","watchlist","quant","cloud","profile"]) assert.match(sections, new RegExp("    " + key + ": string;"));
+  assert.match(account, /VETO_ACCOUNT_SHELL\[locale\]/);
+  assert.match(account, /ACCOUNT_AUTH_COPY\[locale\]/);
+  assert.match(account, /shell\.sections\[id\]/);
+  assert.match(account, /auth\.verifyCode/);
+  assert.match(account, /auth\.codeGuide/);
+  assert.match(account, /isValidVetoEmailOtp\(code\.trim\(\)\)/);
+  assert.match(account, /verifiedChartsOAuthRedirect\(oauthOrigin\)/);
+});
