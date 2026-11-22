@@ -152,7 +152,7 @@ test("Nexus provides a sculpted SVG scene when WebGL2 cannot initialize", () => 
 test("Nexus visuals follow the five product stages without invented metrics", () => {
   assert.match(nexus, /const diagnosticPanels = \[/);
   assert.match(nexus, /diagnosticPanels\[step\]/);
-  assert.match(nexus, /SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS/);
   assert.match(premiumRenderer, /uStage/);
   assert.match(premiumRenderer, /uLayer/);
   assert.match(premiumRenderer, /focus===3\?green/);
@@ -182,8 +182,9 @@ test("All cosmetic animation stops with Pause and when section leaves the viewpo
 test("source badges are keyboard-operable, have visible selection and do not imply connectivity", () => {
   assert.match(nexus, /data-nexus-source=\{sourceIndex === null \? "all" : String\(sourceIndex\)\}/);
   assert.match(nexus, /aria-pressed=\{sourceIndex === i\}/);
+  assert.match(nexus, /role="group" aria-label=\{ru/);
   assert.match(nexus, /onClick=\{\(\) => setSourceIndex\(prev => prev === i \? null : i\)\}/);
-  assert.match(nexus, /SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS/);
   assert.match(nexus, /className="vn-pipeline-traces"/);
   assert.match(premiumStyles, /data-nexus-source="0"/);
   assert.match(premiumStyles, /data-nexus-source="3"/);
