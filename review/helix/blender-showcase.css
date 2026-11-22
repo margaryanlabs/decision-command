@@ -59,3 +59,261 @@
 @media(max-width:700px){.vb-section{padding:54px 13px 70px}.vb-head{grid-template-columns:1fr;gap:16px}.vb-head h2{font-size:clamp(36px,10vw,57px)}.vb-head>p{font-size:13px}.vb-console{border-radius:12px}.vb-topbar{padding:10px 12px;min-height:60px}.vb-ident{font-size:11px}.vb-ident small{display:none}.vb-topactions button{padding:9px 10px;font-size:9px}.vb-stage{display:flex;flex-direction:column;align-items:stretch;min-height:700px}.vb-hud-left{order:0;width:auto;max-width:none;margin:12px;border-radius:8px;padding:12px}.vb-hud-left strong{font-size:22px;margin:5px 0}.vb-hud-left p{max-width:none;font-size:11px;margin-bottom:0}.vb-hud-left .vb-hud-sub{display:none}.vb-hero-3d{order:1;height:385px;min-height:385px}.vb-hud-right{order:2;display:flex;align-items:center;justify-self:auto;margin:5px 10px 52px;padding:9px;max-width:none;flex-wrap:wrap;gap:9px}.vb-hud-right span{font-size:8px}.vb-hud-right strong{font-size:9px;margin:0}.vb-hud-meter{display:none}.vb-core-label{bottom:12px;font-size:8px}.vb-stage-bottom{padding:9px;font-size:7px}.vb-stage-bottom span:last-child{display:none}.vb-navigation{padding:14px 10px;gap:9px}.vb-steps{display:flex;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x mandatory;padding:0 0 7px}.vb-steps button{flex:0 0 93px;min-height:78px;padding:9px;gap:5px;scroll-snap-align:start}.vb-steps button strong{font-size:10px}.vb-play{height:44px;width:44px;flex-basis:44px}.vb-lower{padding:12px}.vb-lower strong{font-size:11px}.vb-lower a{font-size:10px}}
 @media(max-width:375px){.vb-topactions button{font-size:0;min-width:43px;justify-content:center}.vb-topactions button svg{width:18px;height:18px}.vb-stage{min-height:650px}.vb-hero-3d{height:335px;min-height:335px}}
 @media(prefers-reduced-motion:reduce){.vb-section *{animation:none!important;transition:none!important}}
+
+
+/* VIDEO-VERIFIED RESPONSIVE RECOMPOSITION / NOV 22
+   Fix the actual Fold recording: tiny GLB, unsafe pinch zoom,
+   huge blank lower theatre, microscopic single-line readouts. */
+.vb-section {--vb-state:#80b9c8}
+.vb-section[data-step=reason]{--vb-state:#cdd6e0}
+.vb-section[data-step=protect]{--vb-state:#e6b57e}
+.vb-section[data-step=act]{--vb-state:#8ccdb7}
+.vb-section[data-step=remember]{--vb-state:#c78fa0}
+.vb-stage {
+ min-height:clamp(590px,46vw,700px);
+ background:
+  radial-gradient(ellipse 32% 43% at 50% 46%,color-mix(in srgb,var(--vb-state) 14%,transparent),transparent 92%),
+  radial-gradient(ellipse 45% 60% at 50% 54%,rgba(110,29,52,.22),transparent 91%),
+  linear-gradient(180deg,#0b0e14,#07080b 94%);
+}
+.vb-hero-3d {
+ overflow:visible;
+ isolation:isolate;
+}
+.vb-hero-3d model-viewer {
+ position:relative;
+ z-index:3;
+ height:100%;
+ width:100%;
+ touch-action:pan-y;
+ --progress-bar-color:#883b53;
+ --progress-bar-height:1px;
+}
+.vb-hero-3d:before {
+ content:"";
+ position:absolute;
+ pointer-events:none;
+ z-index:0;
+ inset:9% 6% 4%;
+ border:1px solid rgba(205,215,225,.08);
+ border-radius:50%;
+ transform:scaleY(.73) rotate(-22deg);
+ filter:drop-shadow(0 0 14px rgba(156,57,79,.22));
+}
+.vb-hero-3d:after {
+ content:"";
+ position:absolute;
+ z-index:0;
+ pointer-events:none;
+ inset:13% 3% 5%;
+ background:
+  radial-gradient(circle at 50% 50%,transparent 11%,rgba(112,174,190,.09) 11.5%,transparent 12%,transparent 40%,rgba(155,67,91,.09) 40.5%,transparent 41%),
+  radial-gradient(ellipse at 50% 48%,rgba(156,38,69,.13),transparent 67%);
+}
+.vb-focus-orbit {opacity:.29}
+.vb-signal-path {
+ position:absolute;
+ z-index:4;
+ bottom:23%;
+ left:5%;
+ right:5%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:9px;
+ pointer-events:none;
+}
+.vb-signal-endpoint {
+ border:1px solid rgba(155,185,198,.32);
+ border-radius:5px;
+ background:rgba(11,16,21,.90);
+ padding:8px 10px;
+ color:#e1e9ec;
+ font:680 10px/1.35 ui-monospace,monospace;
+ letter-spacing:.06em;
+ white-space:nowrap;
+ backdrop-filter:blur(8px);
+}
+.vb-signal-destination {border-color:color-mix(in srgb,var(--vb-state) 55%,transparent);color:var(--vb-state)}
+.vb-dot {display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--vb-state);margin-right:7px;vertical-align:middle;box-shadow:0 0 11px var(--vb-state)}
+.vb-signal-track {position:relative;flex:1;max-width:94px;min-width:20px;height:1px;background:linear-gradient(90deg,rgba(135,159,175,.2),var(--vb-state),rgba(135,159,175,.2))}
+.vb-signal-track i {position:absolute;top:-2px;left:0;width:5px;height:5px;border-radius:50%;background:var(--vb-state);box-shadow:0 0 11px var(--vb-state);animation:vb-pulse-path 2.25s linear infinite}
+.vb-signal-track i:nth-child(2){animation-delay:-.75s}
+.vb-signal-track i:nth-child(3){animation-delay:-1.5s}
+@keyframes vb-pulse-path{0%{left:0;opacity:0}12%{opacity:1}85%{opacity:1}100%{left:calc(100% - 5px);opacity:0}}
+.vb-stage-indicator {
+ z-index:4;
+ position:absolute;
+ top:15%;
+ left:50%;
+ transform:translateX(-50%);
+ display:flex;align-items:center;gap:9px;
+ padding:7px 10px;
+ white-space:nowrap;
+ background:rgba(9,13,17,.78);
+ border:1px solid rgba(165,189,200,.12);
+ border-radius:100px;
+ font:630 10px/1.3 ui-monospace,monospace;
+ color:#bbc8d0;
+ pointer-events:none;
+}
+.vb-stage-indicator b{color:var(--vb-state)}
+.vb-core-label {font-size:10px;bottom:12%;color:#ccd6df;background:rgba(10,12,17,.80);padding:6px 9px;border:1px solid rgba(158,181,194,.12);border-radius:4px}
+.vb-section[data-open=true] .vb-hero-3d:after {background:radial-gradient(ellipse at 50% 48%,rgba(101,176,197,.15),transparent 64%)}
+.vb-anatomy {
+ z-index:7;position:absolute;
+ right:clamp(14px,3vw,45px);bottom:17%;
+ width:min(340px,29%);
+ padding:17px;
+ border:1px solid rgba(170,195,205,.26);
+ border-radius:12px;
+ background:rgba(9,13,18,.92);
+ backdrop-filter:blur(18px);
+ box-shadow:0 17px 55px rgba(0,0,0,.45);
+}
+.vb-anatomy-head {display:flex;justify-content:space-between;gap:7px;align-items:center;margin-bottom:13px}
+.vb-anatomy-head span {color:#f2e3eb;font:780 10px/1.4 ui-monospace,monospace;letter-spacing:.07em}
+.vb-anatomy-head small {color:#82919c;font:600 9px/1.4 ui-monospace,monospace}
+.vb-anatomy-choices {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.vb-anatomy-choices button {
+ display:flex;align-items:center;gap:6px;
+ min-height:42px;padding:8px;
+ background:#171c22;border:1px solid rgba(185,203,214,.17);
+ color:#c4cdd5;text-align:left;border-radius:6px;
+ cursor:pointer;font:670 10px/1.2 ui-monospace,monospace;
+}
+.vb-anatomy-choices button[aria-pressed=true]{border-color:var(--vb-state);background:#29313b;color:#f5f5f6;box-shadow:inset 0 0 20px rgba(121,180,200,.09)}
+.vb-anatomy-choices button b{font-size:9px;color:#81929c}
+.vb-anatomy-dot{width:6px;height:6px;background:var(--vb-state);border-radius:50%;opacity:.55;box-shadow:0 0 9px var(--vb-state)}
+.vb-anatomy-choices button[aria-pressed=true] .vb-anatomy-dot{opacity:1}
+.vb-anatomy p{font-size:11px;line-height:1.75;color:#a9b6c1;margin:12px 2px 0}
+.vb-anatomy p strong{color:#f5f5f6}
+.vb-section[data-open=true] .vb-hud-right {opacity:.22}
+.vb-hud-left {border-color:rgba(169,191,207,.26);box-shadow:0 10px 35px rgba(0,0,0,.19)}
+.vb-hud-left strong{color:var(--vb-state)}
+.vb-hud-right{border-color:rgba(155,183,195,.2)}
+.vb-hud-right .vb-decision{color:var(--vb-state)}
+.vb-play{min-height:46px;min-width:46px}
+@media(max-width:1050px){
+ .vb-anatomy {width:min(350px,39%);right:12px}
+ .vb-stage-indicator{top:7%}
+ .vb-signal-path{bottom:20%}
+}
+@media(max-width:700px){
+ .vb-section{padding:52px 12px 62px}
+ .vb-head{margin-bottom:24px}
+ .vb-stage {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-height:0;
+  height:auto;
+  overflow:hidden;
+ }
+ .vb-hud-left {
+  flex:0 0 auto;
+  order:0;
+  margin:10px 10px 0;
+  padding:11px 13px;
+  max-width:none;
+  width:auto;
+  background:rgba(17,21,28,.90);
+  border-radius:8px;
+ }
+ .vb-hud-left strong {font-size:25px;line-height:1.2;margin:3px 0 4px}
+ .vb-hud-left p {font-size:12px;line-height:1.53}
+ .vb-hero-3d {
+  order:1;
+  width:100%;
+  height:390px;
+  min-height:390px;
+  flex:0 0 390px;
+  margin:0;
+ }
+ .vb-hero-3d model-viewer {
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  touch-action:pan-y;
+ }
+ .vb-hero-3d:before{inset:10% 8% 9%}
+ .vb-hero-3d:after{inset:9% 4% 10%}
+ .vb-stage-indicator {
+  top:10px;
+  font-size:9px;
+  max-width:90%;
+  white-space:normal;
+  text-align:center;
+  line-height:1.4;
+ }
+ .vb-stage-indicator span {max-width:205px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .vb-signal-path {
+  bottom:42px;
+  left:8px;
+  right:8px;
+  gap:5px;
+ }
+ .vb-signal-endpoint{font-size:9px;letter-spacing:0;padding:7px 6px}
+ .vb-signal-track{min-width:9px;max-width:55px}
+ .vb-core-label{bottom:10px;font-size:9px;padding:5px 7px}
+ .vb-anatomy {
+  order:2;
+  flex:0 0 auto;
+  position:relative;
+  z-index:8;
+  bottom:auto;right:auto;
+  width:auto;max-width:none;
+  margin:0 10px 10px;
+  padding:13px;
+  background:rgba(16,20,28,.93);
+ }
+ .vb-anatomy-choices button{min-height:43px;font-size:11px}
+ .vb-anatomy p{font-size:12px}
+ .vb-hud-right {
+  order:3;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  justify-self:auto;
+  max-width:none;
+  width:auto;
+  padding:11px 13px;
+  margin:0 10px 10px;
+  gap:4px 9px;
+  opacity:1;
+  border-radius:8px;
+ }
+ .vb-hud-right span{font-size:9px}
+ .vb-hud-right strong{font-size:11px;line-height:1.5;overflow-wrap:anywhere;margin:0}
+ .vb-hud-right .vb-hud-meter{display:none}
+ .vb-section[data-open=true] .vb-hud-right{opacity:.7}
+ .vb-stage-bottom {
+  order:4;
+  position:relative;
+  left:auto;right:auto;bottom:auto;
+  display:block;
+  width:100%;
+  background:#0c0e13;
+  border-top:1px solid #ffffff16;
+  padding:11px 12px;
+  margin:0;
+  font-size:8px;
+  line-height:1.6;
+ }
+ .vb-stage-bottom span:last-child{display:none}
+ .vb-navigation{padding:12px 10px 10px}
+ .vb-steps button {min-height:84px}
+ .vb-lower {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .vb-lower strong {font-size:12px}
+}
+@media(max-width:390px){
+ .vb-hero-3d{height:358px;min-height:358px;flex-basis:358px}
+ .vb-signal-endpoint {font-size:8.5px}
+ .vb-anatomy {padding:11px}
+ .vb-anatomy-choices button {padding:7px 5px;gap:4px}
+ .vb-stage-indicator{max-width:96%}
+}
+@media(prefers-reduced-motion:reduce){
+ .vb-signal-track i{animation:none!important}
+ .vb-stage{scroll-behavior:auto}
+}
