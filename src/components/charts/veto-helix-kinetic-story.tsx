@@ -160,8 +160,10 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
   // Play the story once, only while meaningfully visible. A visitor's choice always wins.
   useEffect(()=>{
     if(!guided || !motion)return;
-    if(stage===4){setGuided(false);return;}
-    const timer=window.setTimeout(()=>setStage(current=>(current+1) as Stage),4600);
+    const timer=window.setTimeout(()=>{
+      if(stage===4){setGuided(false);return;}
+      setStage(current=>(current+1) as Stage);
+    },4600);
     return ()=>window.clearTimeout(timer);
   },[guided,motion,stage]);
   const chooseStage=(next:Stage)=>{setGuided(false);setStage(next);};
