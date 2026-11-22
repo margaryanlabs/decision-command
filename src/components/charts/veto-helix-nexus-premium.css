@@ -688,3 +688,139 @@
   .vl-flagship .vn-nexus .vn-fb-sculpture,
   .vl-flagship .vn-nexus .vn-fb-xray { transition: none !important; }
 }
+
+
+/* V4 / HELIX ARCHITECTURAL REACTOR
+   Subordinate source ledger, monumental core, no pseudo-exchange buttons.
+   All overrides strictly scoped to #inside-helix. */
+.vl-flagship .vn-nexus .vn-venues,
+.vl-flagship .vn-nexus .vn-source-feedback {display:none!important;}
+.vl-flagship .vn-nexus .vn-theatre {
+  min-height:clamp(680px,49vw,800px);
+  background:
+    radial-gradient(ellipse 31% 44% at 50% 45%,rgba(124,35,55,.24),transparent 76%),
+    radial-gradient(ellipse 37% 50% at 50% 43%,rgba(53,87,106,.11),transparent 89%),
+    linear-gradient(180deg,#0b0e14 0%,#090a0e 80%);
+}
+.vl-flagship .vn-nexus .vn-theatre::before {
+  background:linear-gradient(90deg,rgba(6,7,11,.91),transparent 11%,transparent 89%,rgba(6,7,11,.91));
+  opacity:.45;
+}
+.vl-flagship .vn-nexus .vn-core-premium {
+  left:8%;width:84%;height:100%;top:0;
+  filter: drop-shadow(0 0 18px rgba(227,165,181,.16))
+    drop-shadow(0 0 62px rgba(109,31,51,.23));
+}
+.vl-flagship .vn-nexus .vn-origin-ledger {
+  position:absolute;z-index:4;
+  bottom:67px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:12px;
+  max-width:82%;min-width:0;
+  padding:10px 15px;
+  background:rgba(10,12,16,.75);
+  border:1px solid rgba(171,184,193,.18);
+  border-radius:8px;
+  backdrop-filter:blur(12px);
+}
+.vl-flagship .vn-nexus .vn-origin-ledger > span {
+  color:#b5a8af;font:700 9px/1.4 ui-monospace,monospace;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.vl-flagship .vn-nexus .vn-origin-marks {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.vl-flagship .vn-nexus .vn-origin-marks span {
+  display:flex;align-items:center;gap:5px;
+  color:#d1d1d6;
+  font:630 10px/1.3 ui-sans-serif,system-ui,sans-serif;
+  white-space:nowrap;
+}
+.vl-flagship .vn-nexus .vn-origin-marks img {
+  width:14px;height:14px;display:block;object-fit:contain;
+  filter:saturate(.75);opacity:.8;
+}
+.vl-flagship .vn-nexus .vn-origin-ledger small {
+  color:#777f8a;
+  font:650 8px/1.3 ui-monospace,monospace;
+  letter-spacing:.045em;text-align:center;
+}
+.vl-flagship .vn-nexus .vn-telemetry {
+  bottom:auto;top:36%;
+  transform:translateY(-50%);
+  width:180px;
+  opacity:.80;
+}
+.vl-flagship .vn-nexus .vn-telemetry-left {left:clamp(15px,3vw,43px);}
+.vl-flagship .vn-nexus .vn-telemetry-right {right:clamp(15px,3vw,43px);}
+.vl-flagship .vn-nexus .vn-focus-label {
+  bottom:127px;
+  font-size:10px;
+  color:#e7cad4;
+  background:rgba(14,15,21,.85);
+}
+.vl-flagship .vn-nexus .vn-core-hotspot {
+  top:44%;height:35%;width:30%;
+}
+.vl-flagship .vn-nexus .vn-pipeline-traces {
+  opacity:.18;
+}
+.vl-flagship .vn-nexus .vn-signal-readout {
+  width:min(48%,630px);
+  opacity:.88;
+}
+.vl-flagship .vn-nexus .vn-signal-tile {
+  background:rgba(15,17,22,.79);
+  padding:9px 12px 10px;
+}
+.vl-flagship .vn-nexus .vn-signal-tile > strong {font-size:10px;}
+.vl-flagship .vn-nexus .vn-aura-one {
+  background:radial-gradient(ellipse,rgba(120,27,47,.22),transparent 72%);
+}
+@media(max-width:1100px){
+  .vl-flagship .vn-nexus .vn-theatre {min-height:590px;}
+  .vl-flagship .vn-nexus .vn-signal-readout {width:73%;}
+  .vl-flagship .vn-nexus .vn-telemetry {display:none;}
+}
+@media(max-width:700px){
+  .vl-flagship .vn-nexus .vn-theatre {min-height:585px;}
+  .vl-flagship .vn-nexus .vn-core-premium {
+    left:0;width:100%;top:38px;height:72%;
+  }
+  .vl-flagship .vn-nexus .vn-core-fallback {
+    left:0;width:100%;top:48px;height:72%;
+    transform:scale(1.28);
+  }
+  .vl-flagship .vn-nexus .vn-signal-readout {
+    left:10px;right:10px;top:11px;width:auto;
+  }
+  .vl-flagship .vn-nexus .vn-signal-tile {
+    min-height:56px;padding:8px 7px 9px;
+  }
+  .vl-flagship .vn-nexus .vn-core-hotspot {
+    top:42%;width:44%;height:31%;
+  }
+  .vl-flagship .vn-nexus .vn-focus-label {bottom:163px;}
+  .vl-flagship .vn-nexus .vn-origin-ledger {
+    left:11px;right:11px;bottom:51px;
+    max-width:none;
+    transform:none;
+    gap:7px;padding:9px 10px;
+  }
+  .vl-flagship .vn-nexus .vn-origin-ledger > span {font-size:8px;}
+  .vl-flagship .vn-nexus .vn-origin-marks {gap:9px;}
+  .vl-flagship .vn-nexus .vn-origin-marks span {font-size:9px;}
+  .vl-flagship .vn-nexus .vn-origin-ledger small {display:none;}
+  .vl-flagship .vn-nexus .vn-theatre-footer {padding:10px;}
+}
+@media(max-width:390px){
+  .vl-flagship .vn-nexus .vn-theatre {min-height:555px;}
+  .vl-flagship .vn-nexus .vn-core-hotspot {top:41%;}
+  .vl-flagship .vn-nexus .vn-focus-label {bottom:161px;}
+  .vl-flagship .vn-nexus .vn-origin-ledger {bottom:48px;}
+  .vl-flagship .vn-nexus .vn-origin-marks {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;justify-items:center;
+  }
+}
