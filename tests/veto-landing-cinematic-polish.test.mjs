@@ -30,15 +30,17 @@ test("HELIX narrative exposes clear progress and the actual Exchange Hub", () =>
   assert.match(scenes, /!active && !purchase && salesKnown/);
 });
 
-test("chart placeholders cannot be mistaken for exchange candles", () => {
-  assert.match(explorer, /source === "market" && !current/);
-  assert.match(explorer, /LOADING INTERFACE · NOT MARKET DATA/);
-  assert.match(explorer, /data-loading=\{source === "market" && !current\}/);
+test("the homepage film uses verified historical OHLCV, never fake live candles", () => {
+  assert.match(explorer, /LANDING_BTC_ARCHIVE/);
+  assert.match(explorer, /data-landing-chart-source="archive"/);
+  assert.match(explorer, /snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer, /landingFilm/);
+  assert.doesNotMatch(explorer, /fetchCandles|Market candles|BTC 4H replay|vl-toolbar|vl-market-filters/);
 });
 
 test("Clean, Smart and Pro modes change source-based visuals", () => {
-  assert.match(explorer, /PRO \/ STUDIES/);
-  assert.match(explorer, /vl-market-mode-readout/);
+  assert.match(motion, /mode:requestedMode/);
+  assert.match(motion, /visibleCount<27\?"clean":visibleCount<34\?"smart":"pro"/);
   assert.match(motion, /function landingEmaPath/);
   assert.match(motion, /mode==="pro"&&snapshot/);
   assert.match(motion, /mode!=="clean"/);

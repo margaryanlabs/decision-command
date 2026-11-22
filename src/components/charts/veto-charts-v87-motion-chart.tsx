@@ -55,12 +55,14 @@ function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:numb
   return result.join(" ");
 }
 
-export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",terminalHref}:{
+export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode="smart",terminalHref,landingFilm=false}:{
   ru:boolean;
   compact?:boolean;
   snapshot?:LandingSnapshot;
   mode?:LandingChartMode;
   terminalHref?:string;
+  /** Presentation mode: historical replay only, no trading controls or false live claims. */
+  landingFilm?:boolean;
 }){
   const svgId=useId();
   const archiveCase = snapshot?.kind === "archive" ? LANDING_BTC_WAIT_CASE : null;
@@ -86,6 +88,23 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
   const candles=useMemo(()=>projection?.candles??buildV87DemoCandles(frame),[frame,projection]);
   const total=candles.length;
   const visibleCount=snapshot&&!archiveCase?total:Math.min(replayCount,total);
+  // Presentation layers depend on time-ordered closed bars, never future prices.
+  const mode:LandingChartMode=landingFilm
+    ? visibleCount<27?"clean":visibleCount<34?"smart":"pro"
+    : requestedMode;
+  const filmStage=visibleCount>=total?3:visibleCount>=34?2:visibleCount>=27?1:0;
+  const filmTitle=[
+    ru?"Рынок в движении":"The market moves",
+    ru?"Структура подтверждена":"Structure, not noise",
+    ru?"Проверка сценария":"Challenge the setup",
+    ru?"WAIT / НЕТ СДЕЛКИ":"WAIT / NO TRADE",
+  ][filmStage];
+  const filmDetail=[
+    ru?"Исторические закрытые свечи. Без прогнозов будущих цен.":"Recorded closed candles. No imagined future prices.",
+    ru?"Экстремумы появляются лишь после подтверждения последующими закрытиями.":"Swings appear only after the required confirming closes.",
+    ru?"Возврат к известному уровню сам по себе не подтверждает вход.":"A level test alone does not confirm an entry.",
+    ru?"В архивном эпизоде пробой не получил устойчивого подтверждения.":"In this recorded case, the break did not sustain confirmation.",
+  ][filmStage];
   const activeBar=snapshot?.rows[visibleCount-1];
   const caseClose = archiveCase && activeBar ? archiveCase.closes.findIndex(row => row.closeTime === activeBar.closeTime) : -1;
   const numberLabel=(number:number)=>snapshot?formatVetoPrice(number):number.toFixed(1);
@@ -105,7 +124,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
   // Clean = price only; Smart = confirmed swing evidence; Pro = studies + volume.
   const fastEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,8):"";
   const slowEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,21):"";
-  const lastConfirmedPivots=snapshot&&mode!=="clean"?pivots.slice(-5):[];
+  const lastConfirmedPivots=snapshot&&mode!=="clean"?pivots.slice(landingFilm?-2:-5):[];
   const highTrend=mode==="pro"?pivots.filter(p=>p.kind==="high").slice(-2):[];
   const lowTrend=mode==="pro"?pivots.filter(p=>p.kind==="low").slice(-2):[];
 
@@ -175,11 +194,24 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
-      archiveCase ? (caseClose >= 0 ? 1450 : 78)
+      landingFilm ? (caseClose >= 0 ? 1250 : 480)
+        : archiveCase ? (caseClose >= 0 ? 1450 : 78)
         : visibleCount===0?260:v109ReplayDelay(visibleCount,chapters,playbackSpeed),
     );
     return()=>window.clearTimeout(id);
-  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose]);
+  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose,landingFilm]);
+
+  useEffect(()=>{
+    if(!landingFilm||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
+    // Let viewers read the recorded WAIT conclusion before starting over.
+    const timer=window.setTimeout(()=>{
+      setHovered(null);
+      setPinned(null);
+      setVisibleCount(initialArchiveCount);
+      setPlaying(true);
+    },5200);
+    return()=>window.clearTimeout(timer);
+  },[landingFilm,reducedMotion,inView,pageVisible,visibleCount,total]);
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -263,6 +295,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
       event.currentTarget.style.removeProperty("--vc91-pointer-y");
     }}
     data-v87-motion-chart="true" data-frame={snapshot?.frame??frame} data-landing-mode={snapshot?mode:undefined} data-landing-compact={compact||undefined}
+    data-landing-film={landingFilm||undefined} data-film-stage={landingFilm?filmStage:undefined}
     data-archive-playing={archiveCase ? playing : undefined} data-archive-stage={archiveCase ? caseClose : undefined}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     data-v106-research-chart="confirmed-zones"
@@ -276,13 +309,13 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
         <div className="vc87-terminal-mark"><ChartCandlestick size={17}/></div>
         <div><strong>VETO <em>CHARTS</em></strong><small>{snapshot?"HYPERLIQUID / PERPETUAL":ru?"ИССЛЕДОВАНИЕ / ДЕМО":"RESEARCH STATION / PREVIEW"}</small></div>
       </div>
-      <button type="button" className="vc93-expand" onClick={()=>void toggleFullscreen()}
+      {!landingFilm&&<button type="button" className="vc93-expand" onClick={()=>void toggleFullscreen()}
         aria-label={fullscreen?(ru?"Свернуть демонстрацию графика":"Exit full-screen chart")
           :(ru?"Развернуть график на весь экран":"Expand chart to full screen")}
         aria-pressed={fullscreen} title={ru?"Полный экран":"Full screen"}>
         {fullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}
         <span>{fullscreen?(ru?"Свернуть":"Close"):(ru?"Развернуть":"Expand")}</span>
-      </button>
+      </button>}
     </div>
     {fullscreenUnavailable&&<div className="vc93-fullscreen-note" role="status">
       {ru?"Полный экран недоступен в этом браузере. График продолжает работать.":"Full screen is not supported here. The chart remains interactive."}
@@ -301,7 +334,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
             onClick={()=>chooseFrame(next)}>{next}</button>
         )}
       </div>}
-      {activeBar&&<time className="vl-chart-clock" dateTime={new Date(activeBar.closeTime+1).toISOString()}>
+      {activeBar&&!landingFilm&&<time className="vl-chart-clock" dateTime={new Date(activeBar.closeTime+1).toISOString()}>
         {dateLabel(activeBar.closeTime+1)} UTC
       </time>}
     </div>
@@ -420,7 +453,8 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
             {(!snapshot||mode==="pro")&&<rect x={x-3.3} y={322-c.volume*.55} width="6.6"
               height={c.volume*.55} fill={shade} opacity=".32"/>}
             <rect x={x-7} y={PLOT.top} width="14" height={PLOT.volumeBottom-PLOT.top}
-              fill="transparent" role="button" tabIndex={i===active?0:-1}
+              fill="transparent" role={landingFilm?undefined:"button"} tabIndex={landingFilm?-1:i===active?0:-1}
+              pointerEvents={landingFilm?"none":undefined} aria-hidden={landingFilm||undefined}
               ref={node=>{if(node)candleRefs.current.set(i,node);else candleRefs.current.delete(i);}}
               aria-pressed={pinned===i}
               aria-label={snapshot?dateLabel(snapshot.rows[i]!.openTime)+" UTC":
@@ -473,7 +507,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
             x2={toX(lowTrend[1]!.index)} y2={toY(lowTrend[1]!.value)}
             stroke="#a6bbb5" strokeWidth="1.5" strokeDasharray="3 5"/>}
         </g>}
-        {archiveCase&&playing&&activeBar&&<g className="vl-archive-scan" aria-hidden="true"
+        {archiveCase&&!landingFilm&&playing&&activeBar&&<g className="vl-archive-scan" aria-hidden="true"
           style={{transform:`translateX(${latestX}px)`}}>
           <rect x="-21" y={PLOT.top} width="42" height={PLOT.volumeBottom-PLOT.top}
             fill={`url(#${svgId}-vc87Scan)`}/>
@@ -489,7 +523,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
           <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="5"
             fill="#A36A7B" opacity=".08" filter={`url(#${svgId}-vc87Glowy)`}/>
         </g>}
-        {visibleCount>0&&<g aria-hidden="true">
+        {visibleCount>0&&!landingFilm&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
             stroke="#9aa9ba" strokeDasharray="3 5" opacity=".24"/>
           <line x1="35" x2="639" y1={selectedY} y2={selectedY}
@@ -536,19 +570,48 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
         </strong>
         <small>{ru?"Только после двух следующих свечей":"Only after two following candles"}</small>
       </div>}
-      {reading&&visibleCount>0&&<div className="vc87-inspector" aria-live="off">
+      {reading&&visibleCount>0&&!landingFilm&&<div className="vc87-inspector" aria-live="off">
         <span>{marketCandle?dateLabel(marketCandle.openTime)+" UTC":
           `${ru?"СВЕЧА":"CANDLE"} ${String(active+1).padStart(2,"0")} / ${total}`}</span>
         <div><b>O</b> {numberLabel(reading.open)} <b>H</b> {numberLabel(reading.high)}
           <b>L</b> {numberLabel(reading.low)} <b>C</b> {numberLabel(reading.close)}</div>
       </div>}
     </div>
-    {snapshot&&<div className="vl-market-mode-markers" data-study-mode={mode} aria-live="polite">
+    {snapshot&&!landingFilm&&<div className="vl-market-mode-markers" data-study-mode={mode} aria-live="polite">
       {mode==="clean"?<span>{ru?"Только цена · без индикаторов":"Price action · no overlays"}</span>
         :mode==="smart"?<><span>{ru?"Подтверждённые экстремумы (SH/SL)":"Confirmed swings (SH/SL)"}</span><span>AutoCharts S/R</span></>
         :<><span>EMA 8 / 21</span><span>{ru?"Объём · линии экстремумов":"Volume · swing trendlines"}</span></>}
     </div>}
-    {snapshot?<div className="vl-snapshot-footer">
+    {landingFilm?<div className="vl-film-summary" data-film-chapter={filmStage} role="group"
+       aria-label={ru?"Сценарий исторического рынка":"Historical market narrative"}>
+       <div className="vl-film-track" aria-hidden="true">
+         {["OBSERVE","STRUCTURE","CHALLENGE","DECISION"].map((step,index)=>
+           <span key={step} data-active={filmStage===index} data-completed={filmStage>index}>
+             <i/>{step}
+           </span>)}
+       </div>
+       <div className="vl-film-decision" key={filmStage}>
+         <div className="vl-film-story">
+           <span className="vl-film-overline">VETO / {ru?"ИСТОРИЧЕСКИЙ АНАЛИЗ":"HISTORICAL INTELLIGENCE"} / 0{filmStage+1}</span>
+           <strong>{filmTitle}</strong>
+           <p>{filmDetail}</p>
+         </div>
+         <div className="vl-film-verdict" data-verdict={filmStage===3?"wait":"review"}>
+           <span>{filmStage===3?"DECISION":"MARKET EVIDENCE"}</span>
+           <strong>{filmStage===3?"WAIT":filmStage===2?"REVIEW":filmStage===1?"CONFIRMED":"OBSERVE"}</strong>
+           <small>{filmStage===3?(ru?"Не торговый сигнал":"No trade signal")
+             :ru?"Оценка закрытых свечей":"Closed-bar review"}</small>
+         </div>
+       </div>
+       <div className="vl-film-bottom">
+         <span>{ru?"BTC · 4Ч · Hyperliquid · 28 октября 2026 · архив":"BTC · 4H · Hyperliquid · 28 Oct 2026 · archived"}
+           <em>{ru?"Не live и не прогноз":"Not live · not a forecast"}</em>
+         </span>
+         <a href={terminalHref??"/veto-charts"}>
+           {ru?"Открыть терминал":"Explore VETO Charts"}<ArrowUpRight size={16} aria-hidden="true"/>
+         </a>
+       </div>
+     </div>:snapshot?<div className="vl-snapshot-footer">
       <div className="vl-snapshot-close">
         <span>{ru?"Закрытие":"Close"}</span>
         <strong>{formatVetoPrice(activeBar?.close)}</strong>
