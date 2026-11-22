@@ -132,3 +132,18 @@ test("account error and notice strings respect document language instead of forc
   assert.match(provider, /export function translateDocument\(key: string\): string/);
   assert.match(provider, /isLocale\(current\) \? current : DEFAULT_LOCALE/);
 });
+
+test("landing plan summaries and workspace descriptions exist for all offered languages", () => {
+  const source = read("src/components/charts/veto-charts-v86-landing.tsx");
+  for (const name of ["landingPlanDescriptions", "landingModuleDescriptions"]) {
+    const start = source.indexOf("const " + name + ": Record<Locale,");
+    const end = source.indexOf("\n};", start);
+    assert.ok(start >= 0 && end > start);
+    const block = source.slice(start,end);
+    for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+      assert.match(block, new RegExp("^  " + code + ": \\[" , "m"), name + " missing " + code);
+  }
+  assert.match(source, /landingPlanDescriptions\[locale\]\[index\]/);
+  assert.match(source, /landingModuleDescriptions\[locale\]\[moduleIndex\]/);
+  assert.match(source, /tr\("chartFooterPrivacy"\)/);
+});
