@@ -223,6 +223,9 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     return()=>{window.clearTimeout(fade);window.clearTimeout(rewind);};
   },[landingFilm,reducedMotion,inView,pageVisible,visibleCount,total]);
   useEffect(()=>{
+    if(!inView||!pageVisible)setFilmRewinding(false);
+  },[inView,pageVisible]);
+  useEffect(()=>{
     if(!filmRewinding||visibleCount!==initialArchiveCount||!inView||!pageVisible)return;
     const reveal=window.setTimeout(()=>setFilmRewinding(false),160);
     return()=>window.clearTimeout(reveal);
@@ -612,9 +615,10 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
         :<><span>EMA 8 / 21</span><span>{ru?"Объём · линии экстремумов":"Volume · swing trendlines"}</span></>}
     </div>}
     {landingFilm?<div className="vl-film-summary" data-film-chapter={filmStage} role="group"
-       aria-label={ru?"История исторического рыночного решения":"Historical market decision story"}>
+       aria-label={ru?"История рыночного решения на исторических данных":"Historical market decision story"}>
        <div className="vl-film-track" aria-hidden="true">
-         {["OBSERVE","STRUCTURE","CHALLENGE","DECISION"].map((step,index)=>
+         {(ru?["НАБЛЮДЕНИЕ","СТРУКТУРА","ПРОВЕРКА","РЕШЕНИЕ"]:
+           ["OBSERVE","STRUCTURE","CHALLENGE","DECISION"]).map((step,index)=>
            <span key={step} data-active={filmStage===index} data-completed={filmStage>index}>
              <i/>{step}
            </span>)}
