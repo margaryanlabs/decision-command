@@ -346,3 +346,26 @@ test("Eye Lite priority board translates relevance without changing original sou
   assert.match(view, /clock\(article\.publishedAt,locale\)/);
   assert.match(view, /article\.url\.startsWith\("https:\/\/"\)/);
 });
+
+test("isolated VETO Charts QA starts in English and preserves explicit language deep links", () => {
+  const html = read("review/charts/index.html");
+  const source = read("review/charts/main.tsx");
+  assert.match(html, /<html lang="en"/);
+  assert.doesNotMatch(html, /<html lang="ru"/);
+  assert.match(source, /const urlLocale=isLocale\(queryLocale\)\?queryLocale:undefined/);
+  assert.match(source, /retainSearchParams<\{lang\?:Locale\}>/);
+  assert.match(source, /urlLocale=\{urlLocale\}/);
+  assert.match(source, /router\.navigate\(\{search: previous=>/);
+  assert.doesNotMatch(source, /navigator\.language\.startsWith\("ru"\)/);
+});
+
+test("independent Watch, Decision and Eye previews retain the EN or RU fallback without a root provider", () => {
+  const provider = read("src/lib/i18n.tsx");
+  assert.match(provider, /export function useOptionalI18n\(\)/);
+  const watch = read("src/components/charts/veto-charts-v127-watch-center.tsx");
+  const decision = read("src/components/charts/veto-charts-v125-decision-surface.tsx");
+  const eye = read("src/components/charts/veto-eye-trader-brief.tsx");
+  assert.match(watch, /useOptionalI18n\(\)\?\.locale\?\?"en"/);
+  for (const panel of [decision, eye])
+    assert.match(panel, /useOptionalI18n\(\)\?\.locale\?\?\(ru\?"ru":"en"\)/);
+});
