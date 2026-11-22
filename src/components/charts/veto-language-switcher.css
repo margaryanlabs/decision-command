@@ -47,3 +47,14 @@ html[data-veto-appearance="light"] .vc-lang {
   border-color: #c6c2c5;
 }
 html[data-veto-appearance="light"] .vc-lang svg { color: #494347; }
+
+/* Arabic UI is RTL, but chart coordinates and time/price axes must never be mirrored. */
+html[dir="rtl"][data-veto-charts-glass="true"] .v10-chart-column {
+  direction: ltr;
+}
+
+/* Keep the short language control compact even when the global document is RTL. */
+html[dir="rtl"] .vc-lang {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
