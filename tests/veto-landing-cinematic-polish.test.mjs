@@ -247,7 +247,7 @@ test("X-ray inspection opens the real decision-core geometry and changes distinc
   }
   assert.match(premiumRenderer, /result\[layer\.name\]/);
   assert.match(premiumRenderer, /uXray/);
-  assert.match(premiumRenderer, /ctx\.depthMask\(!\(inspect\.current && \(shell \|\| \(innerIndex>=0/);
+  assert.match(premiumRenderer, /ctx\.depthMask\(!\(reveal\.current>\.01 && \(shell \|\| \(innerIndex>=0/);
   assert.match(vectorFallback, /className="vn-fb-xray"/);
   assert.match(premiumStyles, /data-nexus-xray="open"/);
 });
@@ -294,4 +294,14 @@ test("Source selection feedback is outside the 3D theatre and remains readable a
   assert.match(premiumStyles, /Source feedback is a dedicated ribbon outside/);
   assert.match(premiumStyles, /position: static; inset: auto; transform: none/);
   assert.match(nexus, /aria-live="polite"/);
+});
+
+
+test("Opening X-ray uses smooth GPU blending and reduced-motion bypass", () => {
+  assert.match(premiumRenderer, /const reveal=useRef\(xray \? 1 : 0\)/);
+  assert.match(premiumRenderer, /reveal\.current\+=\(desired-reveal\.current\)\*Math\.min\(1,dt\*6\.2\)/);
+  assert.match(premiumRenderer, /p\.xz\*=1\.0\+\.35\*uXray/);
+  assert.match(premiumRenderer, /const alpha=shell\?weight\[name\]\*\(1-\.8\*reveal\.current\)/);
+  assert.match(premiumRenderer, /if\(!active\.current \|\| window\.matchMedia/);
+  assert.match(premiumStyles, /\.vn-fb-xray \{ transition: opacity \.55s ease/);
 });
