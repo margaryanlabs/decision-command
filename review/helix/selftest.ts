@@ -45,6 +45,15 @@ export async function runHelixQaSelfTest() {
       position:style?.position,opacity:style?.opacity};
   });
   check("layout heights measured",true,JSON.stringify(layoutMetrics));
+  const header=section.querySelector<HTMLElement>(".vn-stage-header");
+  const computedHeader=header?getComputedStyle(header):null;
+  const computedCanvas=frame?getComputedStyle(frame):null;
+  check("CSS layout styles active",
+    computedHeader?.display==="flex" && computedCanvas?.position==="absolute",
+    "header="+computedHeader?.display+" canvas="+computedCanvas?.position);
+  check("desktop section is not an unstyled multi-thousand-pixel document",
+    window.innerWidth<900 || section.getBoundingClientRect().height<2400,
+    "height="+Math.round(section.getBoundingClientRect().height));
   check("mounted in viewport",rootRect.width>200 && rootRect.height>300,
     "section "+Math.round(rootRect.width)+"×"+Math.round(rootRect.height));
   check("canvas has dimensions",Boolean(frame&&canvasRect&&canvasRect.width>90&&canvasRect.height>100),
