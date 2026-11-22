@@ -6,7 +6,18 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { VetoHelixIntelligenceNexus } from "../../src/components/charts/veto-helix-intelligence-nexus";
 import { runHelixQaSelfTest } from "./selftest";
+import baseStyles from "../../src/components/charts/veto-helix-intelligence-nexus.css?inline";
+import premiumStyles from "../../src/components/charts/veto-helix-nexus-premium.css?inline";
+import previewStyles from "./preview.css?inline";
 import "./preview.css";
+
+// QA-only: CSS is repeated inline because some content-extraction browsers
+// disable remote stylesheet requests, making otherwise valid layouts appear
+// 4800px tall. This does not change the production bundle.
+const isolatedStyles=document.createElement("style");
+isolatedStyles.dataset["helixInlineQa"]="true";
+isolatedStyles.textContent=[baseStyles,premiumStyles,previewStyles].join("\n");
+document.head.appendChild(isolatedStyles);
 
 function Preview() {
   const [ru, setRu] = useState(false);
