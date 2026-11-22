@@ -144,6 +144,7 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { useChartMidQuote } from "./veto-live-mid-quote";
@@ -283,7 +284,7 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 }
 
 export function VetoChartsExperience() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
@@ -671,7 +672,6 @@ export function VetoChartsExperience() {
   useEffect(() => {
     setDefaultCount(window.matchMedia("(max-width:700px)").matches ? 40 : 120);
     try {
-      if (!localStorage.getItem("veto-locale")) setLocale("ru");
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
       // Unknown/legacy entries must remain recoverable in localStorage. An
       // automatic filter + write would silently delete them on first mount.
@@ -1808,9 +1808,7 @@ export function VetoChartsExperience() {
           }}>
           {inspectorCollapsed || focus ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}
         </button>
-        <button type="button" className="v18-locale"
-          aria-label={ru ? "Switch to English" : "Переключить на русский"}
-          onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
+        <div className="v18-locale"><VetoLanguageSwitcher mode="compact" /></div>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
           to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-v73-account-link
