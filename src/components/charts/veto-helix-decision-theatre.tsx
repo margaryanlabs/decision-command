@@ -4,7 +4,7 @@
  * No iframe, countdown, player, account calls, real data or trade effects.
  * Five discrete semantic states; shock blocks Act; original HELIX mark.
  */
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Check, LockKeyhole, ShieldCheck } from "lucide-react";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import "./veto-helix-decision-theatre.css";
@@ -143,6 +143,27 @@ function TheatreArtwork({ step, blocked, ru }:{step:Step;blocked:boolean;ru:bool
       <circle cx="539" cy="225" r="100" fill="none" stroke="#a56d7c" strokeOpacity=".25" strokeWidth="6" filter="url(#hds-glow)"/>
       {step===2 && <circle cx="539" cy="225" r="115" fill="none" stroke={outputColor} strokeOpacity=".67" strokeWidth="2.5" strokeDasharray="12 9" className="hds-gate-halo"/>}
     </svg>
+    <div className="hds-mobile-diagram" aria-hidden="true">
+      <div className="hds-mobile-core-ring"/>
+      <div className="hds-mobile-path-in"/><div className={"hds-mobile-path-out"+(blocked&&step>=2?" hds-mobile-path-veto":"")}/>
+      <div className="hds-mobile-source">
+        <small>{step===0?(ru?"ВХОДНЫЕ ДАННЫЕ":"MARKET INPUT"):step===1?(ru?"ВХОДНАЯ МОДЕЛЬ":"DATA MODEL"):step===2?"RISK MANDATE":step===3?(ru?"УСЛОВИЯ":"EVIDENCE"):(ru?"РЕШЕНИЕ":"DECISION")}</small>
+        {step===0 ? <><strong>{ru?"Структура":"Structure"}</strong><strong>{ru?"Объём":"Volume"}</strong><strong>{ru?"Контекст":"Context"}</strong></>:
+          step===1 ? <><strong>{ru?"Гипотеза":"Thesis"}</strong><strong>{ru?"Альтернатива":"Alternative"}</strong></>:
+          step===2 ? <><strong>{ru?"Лимиты":"Limits"}</strong><strong>{ru?"Допуск":"Mandate"}</strong></>:
+          step===3 ? <strong>{ru?"Проверка":"Risk check"}</strong>:
+          <><strong>{ru?"Источники":"Sources"}</strong><strong>{ru?"Риск":"Risk verdict"}</strong></>}
+      </div>
+      <div className={"hds-mobile-output"+(blocked&&step>=2?" hds-mobile-output-veto":"")}>
+        <small>{step===0?(ru?"ПРОВЕРЕНО":"VALIDATED"):step===1?(ru?"СЦЕНАРИИ":"SCENARIOS"):step===2?"RISK FIREWALL":step===3?(ru?"РЕШЕНИЕ":"DECISION"):"MEMORY"}</small>
+        {step===0 ? <strong>{ru?"Источники":"Input OK"}</strong>:
+          step===1 ? <><strong>THESIS A</strong><strong>THESIS B</strong></>:
+          step===2 ? <strong className={blocked?"hds-mobile-result-veto":"hds-mobile-result-pass"}>{blocked?"WAIT":"PASS"}</strong>:
+          step===3 ? <strong className={blocked?"hds-mobile-result-veto":"hds-mobile-result-pass"}>{blocked?"HALTED":"PAPER"}</strong>:
+          <><strong>THESIS</strong><strong>{blocked?"WAIT":"PASS"}</strong><strong>{ru?"ИСХОД":"OUTCOME"}</strong></>}
+      </div>
+      {blocked&&step>=2 && <span className="hds-mobile-veto-cross" aria-hidden="true">×</span>}
+    </div>
     <div className="hds-core-emblem" aria-label="HELIX"><VetoHelixOriginalMark/></div>
     <div className="hds-axis-caption hds-axis-caption-left">{ru?"ВХОДНЫЕ ДАННЫЕ":"INPUT / EVIDENCE"}</div>
     <div className="hds-axis-caption hds-axis-caption-right">{blocked && step>=2 ? "VETO / WAIT" : step===4 ? "DECISION MEMORY" : "DECISION / CONTROL"}</div>
