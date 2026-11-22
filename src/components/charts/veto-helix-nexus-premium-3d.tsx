@@ -146,7 +146,7 @@ function buildGeometry(){
   return result;
 }
 
-const MESH_VS = \`#version 300 es
+const MESH_VS = `#version 300 es
 precision highp float;
 in vec3 aPosition; in vec3 aNormal; in vec3 aColor;
 uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uDrive;
@@ -163,8 +163,8 @@ void main(){
  float depth=4.4/(6.8-p.z);
  gl_Position=vec4(p.x*depth*uFrame/uAspect,p.y*depth*uFrame*.73,-p.z/11.5,1.0);
  vNormal=n;vColor=aColor;vPosition=p;
-}\`;
-const MESH_FS = \`#version 300 es
+}`;
+const MESH_FS = `#version 300 es
 precision highp float;
 in vec3 vNormal,vColor,vPosition;
 uniform float uAlpha,uEmissive,uTime;
@@ -181,8 +181,8 @@ void main(){
  rgb+=vColor*uEmissive;
  rgb=1.-exp(-rgb*1.29);
  outColor=vec4(rgb,uAlpha);
-}\`;
-const PARTICLE_VS = \`#version 300 es
+}`;
+const PARTICLE_VS = `#version 300 es
 precision highp float;
 in vec3 aPosition; in vec3 aColor;
 uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uPointSize;
@@ -197,8 +197,8 @@ void main(){
  gl_Position=vec4(p.x*depth*uFrame/uAspect,p.y*depth*uFrame*.73,-p.z/11.5,1.);
  gl_PointSize=max(1.,uPointSize*depth);
  vColor=aColor;
-}\`;
-const PARTICLE_FS = \`#version 300 es
+}`;
+const PARTICLE_FS = `#version 300 es
 precision mediump float;
 in vec3 vColor;uniform float uAlpha,uPoints;out vec4 outColor;
 void main(){
@@ -209,7 +209,7 @@ void main(){
   if(d>=1.)discard;
  }
  outColor=vec4(vColor,uAlpha*coverage);
-}\`;
+}`;
 
 function shader(gl:GL,kind:number,source:string):WebGLShader|null {
  const s=gl.createShader(kind);if(!s)return null;
