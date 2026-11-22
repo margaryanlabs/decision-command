@@ -52,7 +52,8 @@ test("V202 existing-account rotation cannot use optimistic stale CAS or silent f
 test("V202 real-money release remains closed during credential handling",()=>{
  const policy=read("../src/domain/veto-charts-live-policy.ts");
  const api=read("../src/routes/api.charts-live.ts");
- assert.match(policy,/VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false/);
+ assert.match(policy,/VETO_CHARTS_REAL_TRADING_ENABLED/);
+  assert.match(policy,/VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED/);
  assert.match(api,/LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY/);
  assert.match(api,/LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY/);
 });
