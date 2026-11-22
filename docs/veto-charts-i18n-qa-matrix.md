@@ -15,11 +15,11 @@
 | Global nav, footer and picker | 16 native labels, flags, language-safe links, RTL | Check real browsers at 320–1440px and Fold |
 | Landing hero and pricing | 16 languages for hero, detailed product blocks, pricing and memberships | Read every translated string for meaning and text overflow |
 | Product storytelling | 16-language main titles/CTAs in Workflow, HELIX, Decision, Risk, Paper and Eye; 16-language HELIX kinetic intro/status | Secondary scene steps and chart labels remain EN/RU fallback |
-| Eye Lite | 16-language shell, major tabs, loading/map guidance | Market report and nested context/trader components still mostly EN/RU fallback |
+| Eye Lite | 16-language shell, major tabs, map guidance and trader-priority board (headings, source cautions, market metric labels) | Nested live market scanner, source status/reasons and global context components still use EN/RU fallback |
 | Community | 16-language first fold, sidebar/tabs, discovery/preview/safety text | Deep discussions/studio/modals only EN/RU fallback; user content stays source-native |
-| Charts Terminal | 16-language navigation, shortcuts, theme controls, share action, linked-market/replay notices, drawing actions/layers | Complex trading inspector, source/readouts, chart axis tools and analysis remain EN/RU fallback |
-| Account / login | 16-language nav (12 sections), first fold, email/Google/Apple/OTP prompts, 9 categories of auth errors | Member tab internals and payment details still largely EN/RU fallback; en/ru server profile only |
-| SEO / URL state | 16 accepted `?lang`, user preference persistence, EN default, Arabic RTL with LTR chart | Browser navigation, initial hydration and canonical metadata |
+| Charts Terminal | 16-language navigation, shortcuts, replay, all 9 drawing kinds/actions/layers and Decision Surface conditions/risk labels | Nested Risk Lens, deeper inspector/source panels and some chart analysis remain EN/RU fallback |
+| Account / login | 16-language nav (12 sections), first fold, email/Google/Apple/OTP prompts, 9 auth-error categories and complete browser-local Watch Center | Member tabs, profile internals and payment details still partly EN/RU fallback; en/ru server profile only |
+| SEO / URL state | 16 accepted `?lang`, preference persistence, EN default, Arabic RTL with LTR chart, and matching English-first static QA routing/metadata | Browser transitions, hydration and canonical metadata require live browser validation |
 
 ## Acceptance scenarios (not executed by this document)
 1. Fresh storage: `/` and `/veto-charts` display English even with an RU browser.
@@ -36,4 +36,15 @@
 ## Release gate
 Production Render LABS `veto-charts-live` was observed (read-only on 23 Nov 2026) at commit `e2102e08c13e1edfd2e47764da3fbf6cd775f7b8` on `release/veto-charts-v134-production-candidate-20261111`. The language PR targets this branch. PR #907 is a separate parallel decision-cockpit track. No production or real-order/billing changes are in scope here.
 
-**Current state: DRAFT / NOT VERIFIED FOR PRODUCTION.** GitHub Actions have `startup_failure` before jobs; the legacy Vercel QA check reports a build-rate-limit failure. Neither is a passing build, and no Render QA preview of PR #908 has been validated.
+**Current state: DRAFT / NOT VERIFIED FOR PRODUCTION.**
+
+**Isolated Render LABS QA verification on 23 Nov 2026:**
+- Service `veto-charts-i18n-qa-20261123` (`srv-dc1n7p59fdbs73bakpgg`), URL: `https://veto-charts-i18n-qa-20261123.onrender.com/`.
+- Deploy `dep-dc1n8nhksfps739ccek0`, code SHA `f1b725d840aa1c3ea2355dcfcc07aff6969c2136`, state **live**.
+- Real Node language contract tests: **30 passed / 0 failed**.
+- `npm run typecheck:charts`: **passed**.
+- `npm run build:charts-review` (Vite client build and preview preparation): **passed**.
+- Browser interaction/screenshot testing is **not verified**. The automated browser did not start because its provider wallet was out of credit. Do not represent this as browser PASS.
+- Full-root `npm run typecheck`, wider integration/regression suite, account auth acceptance, RTL visual check, mobile screenshots and independent translation review are still outstanding.
+- GitHub Actions have `startup_failure` before jobs; the separate Vercel status reports a build-rate-limit failure. Neither changes the successful Render QA result.
+- Documentation-only commits after this QA must not be confused with the exact tested code SHA. Revalidate the final release candidate at exact SHA before merge/deploy.
