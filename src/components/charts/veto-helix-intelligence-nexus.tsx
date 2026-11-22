@@ -86,6 +86,25 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
           <VetoHelixPremium3D step={step} running={playing && visible}/>
           <VetoHelixVectorFallback stage={step}/>
+          <svg className="vn-pipeline-traces" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="vn-trace-source" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#6bbbd2" stopOpacity=".1"/>
+                <stop offset=".6" stopColor="#b2eafa" stopOpacity=".8"/>
+                <stop offset="1" stopColor="#8bc4d4" stopOpacity=".13"/>
+              </linearGradient>
+            </defs>
+            <g className="vn-trace-lines">
+              <path d="M164 152 C258 158 327 221 481 267"/>
+              <path d="M836 152 C750 155 671 219 519 267"/>
+              <path d="M164 409 C255 398 323 337 482 289"/>
+              <path d="M836 409 C742 395 661 339 519 289"/>
+            </g>
+            <g className="vn-trace-nodes">
+              <circle cx="164" cy="152" r="3"/><circle cx="836" cy="152" r="3"/>
+              <circle cx="164" cy="409" r="3"/><circle cx="836" cy="409" r="3"/>
+            </g>
+          </svg>
         </div>
         <div className="vn-signal-readout" aria-hidden="true">
           {diagnosticPanels[step].map(([caption, value], i) =>
