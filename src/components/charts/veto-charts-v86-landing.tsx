@@ -25,6 +25,7 @@ import "./veto-landing-cinematic-polish.css";
 import "./veto-landing-helix-chart-ux.css";
 import "./veto-kinetic-intelligence.css";
 import "./veto-landing-film.css";
+import "./veto-landing-film-v2.css";
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"] === "true";
