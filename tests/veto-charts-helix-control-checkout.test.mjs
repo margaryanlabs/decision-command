@@ -53,6 +53,7 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     VETO_CHARTS_PUBLIC_SALE_PLANS: "",
     VETO_CHARTS_CHECKOUT_INVITES: "",
     VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID: "",
+    VETO_CHARTS_FIRST_CUSTOMER_LAUNCH_APPROVED: "false",
     VETO_CHARTS_HELIX_CONTROL_OWNER_ID: owner,
     VETO_CHARTS_HELIX_CONTROL_ORDER_UUID: orderUuid,
     VETO_CHARTS_CONTROL_PLAN: helix ? "" : plan,
@@ -256,6 +257,10 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     process.env.VETO_CHARTS_SELLER_LEGAL_NAME = "Sandbox Owner";
     process.env.VETO_CHARTS_SELLER_ADDRESS_DISCLOSURE = "no-address-required";
     process.env.VETO_CHARTS_APPROVED_SALE_COUNTRIES = "AM";
+    assert.deepEqual((await (await getAvailability()).json()).plans, []);
+    process.env.VETO_CHARTS_FIRST_CUSTOMER_LAUNCH_APPROVED = "true";
+    assert.deepEqual((await (await getAvailability()).json()).plans, ["PLUS", "PRO"]);
+    process.env.VETO_CHARTS_FIRST_CUSTOMER_LAUNCH_APPROVED = "false";
     assert.deepEqual((await (await getAvailability()).json()).plans, []);
     orders.get(orderId).completed_at = "2026-11-20T00:00:00Z";
     orders.get(orderId).paid_period_from = "2026-11-20T00:00:00Z";
