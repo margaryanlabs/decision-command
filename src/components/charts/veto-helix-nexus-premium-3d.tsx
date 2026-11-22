@@ -149,11 +149,21 @@ function buildGeometry(){
 const MESH_VS = `#version 300 es
 precision highp float;
 in vec3 aPosition; in vec3 aNormal; in vec3 aColor;
-uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uDrive;
+uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uStage,uLayer;
 out vec3 vNormal,vColor,vPosition;
 void main(){
  vec3 p=aPosition,n=aNormal;
  float angle=uTime*.075+uPointerX*.17;
+ if(uLayer<2.5){
+  if(uStage>.5&&uStage<1.5){p.xz*=1.19;n.xz*=1.05;}
+  if(uStage>3.5){p.xz*=.81;}
+ }
+ if(uLayer>3.5&&uLayer<4.5&&uStage>1.5&&uStage<2.5){
+  p.xz*=1.12+.028*sin(uTime*1.7);
+ }
+ if(uLayer>4.5&&uStage>3.5){
+  p.xyz*=1.10+.035*sin(uTime*1.6);
+ }
  float cs=cos(angle),sn=sin(angle);
  mat2 rot=mat2(cs,-sn,sn,cs);
  p.xz=rot*p.xz; n.xz=rot*n.xz;
@@ -277,13 +287,15 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
       if(color>=0){ctx.enableVertexAttribArray(color);ctx.vertexAttribPointer(color,3,ctx.FLOAT,false,stride,isMesh?24:12);}
       return true;
    }
-   function uniforms(prog:WebGLProgram,alpha:number,emissive=0,points=0){
+   function uniforms(prog:WebGLProgram,alpha:number,emissive=0,points=0,layer=-1){
      ctx.uniform1f(ctx.getUniformLocation(prog,"uTime"),time);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uAspect"),w/h);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerX"),pointer.current[0]);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerY"),pointer.current[1]);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uFrame"),mobile?.86:1.11);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uAlpha"),alpha);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uStage"),mode.current);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uLayer"),layer);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uEmissive"),emissive);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPoints"),points);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPointSize"),mobile?7.0:9.5);
@@ -305,7 +317,8 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
        const emission=name==="shield"&&focus===2?.45:name==="memories"&&focus===4?.57:name==="burgundy"?.27:.07;
-       uniforms(meshProgram.prog,weight[name],emission);
+       uniforms(meshProgram.prog,weight[name],emission,0,
+         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:5);
        ctx.drawArrays(m.primitive,0,m.count);
      }
      ctx.depthMask(false);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE);
@@ -319,7 +332,8 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
        const moving:number[]=[];
        for(let i=0;i<sources.length;i++)for(let k=0;k<(mobile?5:12);k++){
          const u=(time*(focus===0?.24:.10)+k/(mobile?5:12)+i*.13)%1;
-         point(moving,bezier(sources[i]!,u<0?u+1:u),focus===2?gold:focus===4?ruby:ice);
+         point(moving,bezier(sources[i]!,focus===3?1-(u<0?u+1:u):(u<0?u+1:u)),
+           focus===2?gold:focus===4?ruby:focus===3?green:ice);
        }
        const temp:Mesh={name:"stars",values:[],buffer:streamBuffer,count:moving.length/6,primitive:ctx.POINTS};
        ctx.bindBuffer(ctx.ARRAY_BUFFER,streamBuffer);
