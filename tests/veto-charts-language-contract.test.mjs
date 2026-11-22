@@ -245,3 +245,20 @@ test("account navigation and email sign-in use all sixteen locales without chang
   assert.match(account, /isValidVetoEmailOtp\(code\.trim\(\)\)/);
   assert.match(account, /verifiedChartsOAuthRedirect\(oauthOrigin\)/);
 });
+
+test("sign-in and Telegram diagnostic messages are localized for all sixteen languages", () => {
+  const dict = read("src/lib/veto-account-auth-copy.ts");
+  const account = read("src/components/charts/veto-charts-account.tsx");
+  const block = dict.slice(dict.indexOf("const ACCOUNT_AUTH_ERRORS: Record<Locale,"));
+  assert.ok(block.startsWith("const ACCOUNT_AUTH_ERRORS"));
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(block, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["requestFailed","emailRestricted","rateLimited","otpExpired",
+    "telegramNotLinked","telegramOrigin","telegramInvalid","telegramRetry","telegramExpired"]) {
+    assert.ok(block.includes(key + ": "));
+    assert.ok(account.includes('accountAuthError("' + key + '")'));
+  }
+  assert.match(dict, /const locale: Locale = isLocale\(current\) \? current : "en"/);
+  assert.match(account, /client\.auth\.verifyOtp\(/);
+  assert.match(account, /verifiedChartsOAuthRedirect\(oauthOrigin\)/);
+});
