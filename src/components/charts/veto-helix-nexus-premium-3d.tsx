@@ -190,15 +190,19 @@ void main(){
  vec3 p=aPosition,n=aNormal;
  if(uXray>.5 && uLayer<2.5){p.xz*=1.35;}
  float angle=uTime*.075+uPointerX*.17;
+ float reasoning=clamp(1.0-abs(uStage-1.0),0.0,1.0);
+ float remembering=clamp(uStage-3.0,0.0,1.0);
+ float protecting=clamp(1.0-abs(uStage-2.0),0.0,1.0);
  if(uLayer<2.5){
-  if(uStage>.5&&uStage<1.5){p.xz*=1.19;n.xz*=1.05;}
-  if(uStage>3.5){p.xz*=.81;}
+   float spread=1.0+.19*reasoning-.19*remembering;
+   p.xz*=spread;
+   n.xz*=1.0+.05*reasoning;
  }
- if(uLayer>3.5&&uLayer<4.5&&uStage>1.5&&uStage<2.5){
-  p.xz*=1.12+.028*sin(uTime*1.7);
+ if(uLayer>3.5&&uLayer<4.5){
+   p.xz*=1.0+protecting*(.12+.028*sin(uTime*1.7));
  }
- if(uLayer>4.5&&uStage>3.5){
-  p.xyz*=1.10+.035*sin(uTime*1.6);
+ if(uLayer>4.5){
+   p.xyz*=1.0+.10*remembering+.035*remembering*sin(uTime*1.6);
  }
  float cs=cos(angle),sn=sin(angle);
  mat2 rot=mat2(cs,-sn,sn,cs);
@@ -285,10 +289,16 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
  const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
  const selected=useRef<number|null>(selectedSource);
  const inspect=useRef(xray),inspectLayer=useRef(xrayLayer);
+ const phase=useRef({from:step,to:step,t:1});
  const paint=useRef<(()=>void)|null>(null);
  const resume=useRef<(()=>void)|null>(null);
  const halt=useRef<(()=>void)|null>(null);
- useEffect(()=>{mode.current=step;paint.current?.();},[step]);
+ useEffect(()=>{
+   const previous=mode.current;
+   mode.current=step;
+   phase.current={from:previous,to:step,t:active.current ? 0 : 1};
+   paint.current?.();
+ },[step]);
  useEffect(()=>{selected.current=selectedSource;paint.current?.();},[selectedSource]);
  useEffect(()=>{inspect.current=xray;inspectLayer.current=xrayLayer;paint.current?.();},[xray,xrayLayer]);
  useEffect(()=>{
@@ -333,6 +343,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
    const fps=mobile?28:45;
    let observer:IntersectionObserver|undefined,resizeObserver:ResizeObserver|undefined;
    let frame=0,last=0,time=0,visible=false,valid=true;
+   let stageBlend=step;
    let w=1,h=1;
    function resize(){
      const b=el!.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,mobile?1.35:1.7);
@@ -366,7 +377,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      set("uPointerY",pointer.current[1]);
      set("uFrame",mobile?.88:.73);
      set("uAlpha",alpha);
-     set("uStage",mode.current);
+     set("uStage",stageBlend);
      set("uLayer",layer);
      set("uXray",inspect.current?1:0);
      set("uEmissive",emissive);
@@ -379,18 +390,26 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      ctx.enable(ctx.DEPTH_TEST);ctx.depthFunc(ctx.LESS);ctx.depthMask(true);
      ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
      const focus=mode.current;
-     const weight: Record<GroupName,number>={
+     const currentPhase=phase.current;
+     const blend=currentPhase.t*currentPhase.t*(3-2*currentPhase.t);
+     stageBlend=currentPhase.from+(currentPhase.to-currentPhase.from)*blend;
+     const strength=(stage:number): Record<GroupName,number>=>({
        chrome:1,burgundy:1,rungs:.42,
-       orbits:focus===1?.43:focus===2?.44:.26,
-       shield:focus===2?.88:.07,execution:focus===3?.77:.035,
-       memories:focus===4?.90:.05,
+       orbits:stage===1?.43:stage===2?.44:.26,
+       shield:stage===2?.88:.07,execution:stage===3?.77:.035,
+       memories:stage===4?.90:.05,
        innerSignal:inspect.current?(inspectLayer.current===0?1:.18):0,
        innerReason:inspect.current?(inspectLayer.current===1?1:.18):0,
        innerRisk:inspect.current?(inspectLayer.current===2?1:.18):0,
        innerMemory:inspect.current?(inspectLayer.current===3?1:.18):0,
-       globe:focus===0?.09:.018,
-       links:focus===0?.09:focus===4?.07:.025,stars:.26
-     };
+       globe:stage===0?.09:.018,
+       links:stage===0?.09:stage===4?.07:.025,stars:.26
+     });
+     const from=strength(currentPhase.from),to=strength(currentPhase.to);
+     const weight={} as Record<GroupName,number>;
+     for(const key of Object.keys(to) as GroupName[]){
+       weight[key]=from[key]+(to[key]-from[key])*blend;
+     }
      // Contextual globe and source data stay behind the physical HELIX core.
      // The previous additive foreground pass obscured the central sculpture.
      ctx.depthMask(false);
@@ -450,6 +469,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      if(now-last<1000/fps)return;
      const dt=last?Math.min((now-last)/1000,.06):0;last=now;
      time+=dt;
+     phase.current.t=Math.min(1,phase.current.t+dt/.78);
      draw();
    }
    function start(){
