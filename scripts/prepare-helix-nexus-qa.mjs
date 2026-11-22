@@ -21,7 +21,7 @@ for(const venue of ["binance","bybit","okx","hyperliquid"]) {
 const js=markup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
 assert.ok(js,"Missing client bundle");
 const data=await readFile(new URL("."+js,root),"utf8");
-const tokens=["Inside HELIX Intelligence","X-RAY CORE","Scroll story","Risk Firewall","Binance","Hyperliquid"];
+const tokens=["Inside HELIX Intelligence","EXPLORE CORE","DECISION REACTOR","Risk Firewall","BINANCE","HYPERLIQUID"];
 for(const token of tokens)assert.ok(data.includes(token),"HELIX QA bundle missing "+token);
 // Collect the real Blender-produced assets into the isolated static build.
 // Signed downloads never enter Git; the built assets live under the QA domain.
