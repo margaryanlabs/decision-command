@@ -23,6 +23,8 @@ const PUBLIC_COPY: Record<Locale, PublicCopy> = {
   uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", agent: "VETO Agent", create: "Створити мій VETO", language: "Мова" },
   hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", agent: "VETO Agent", create: "मेरा VETO बनाएं", language: "भाषा" },
   id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", agent: "VETO Agent", create: "Buat VETO Saya", language: "Bahasa" },
+  it: { why: "Perché VETO", pricing: "Prezzi", markets: "Mercati", agent: "VETO Agent", create: "Crea il mio VETO", language: "Lingua" },
+  vi: { why: "Vì sao chọn VETO", pricing: "Bảng giá", markets: "Thị trường", agent: "VETO Agent", create: "Tạo VETO của tôi", language: "Ngôn ngữ" },
 };
 
 export function PublicNav() {
