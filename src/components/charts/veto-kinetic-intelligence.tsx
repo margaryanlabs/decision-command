@@ -112,8 +112,9 @@ function DecisionFigure({
   const step = Math.max(0, Math.min(2, active));
   const bars = all.slice(0, step + 1);
 
-  // Fixed support-anchored range: no future price or wick can change the historical scale.
-  const y = (price: number) => 225 - ((price - support * .97) / (support * .06)) * 144;
+  // Stable support-anchored ±1.25% window. It accommodates all three archived OHLC
+  // wicks without using a future candle to establish the chart's visible scale.
+  const y = (price: number) => 225 - ((price - support * .9875) / (support * .025)) * 144;
   const xs = [220, 450, 680];
   const levelY = y(support);
   return <>
