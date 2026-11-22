@@ -250,3 +250,86 @@
   .vl-flagship .hkg-section *, .vl-flagship .hkg-section *::before,
   .vl-flagship .hkg-section *::after{animation:none!important;transition:none!important}
 }
+
+/* HELIX premium interaction pass — deliberately confined to this single theatre.
+   Preserve the original geometry and all market/commerce/terminal components. */
+.vl-flagship .hkg-section button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vl-flagship .hkg-top-controls{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,1.5vw,22px);min-width:0}
+.vl-flagship .hkg-replay{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:8px 11px;border:1px solid rgba(245,245,246,.15);border-radius:7px;
+  background:#17151a;color:#e0cbd3;font:700 10px/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:border-color .2s ease,background .2s ease,color .2s ease
+}
+.vl-flagship .hkg-replay:hover{background:#22181f;border-color:rgba(176,118,136,.6);color:#f5f5f6}
+.vl-flagship .hkg-replay span{font:400 19px/1 ui-sans-serif,system-ui,sans-serif}
+.vl-flagship .hkg-tabs{gap:1px}
+.vl-flagship .hkg-tabs button{min-height:72px;transition:background-color .22s ease,color .22s ease}
+.vl-flagship .hkg-tabs button:hover{background:#19171c}
+.vl-flagship .hkg-tabs button[aria-selected=true]{background:#1c171d}
+.vl-flagship .hkg-tabs button i{
+  left:12px;right:12px;bottom:0;height:2px;border-radius:2px;
+  background:rgba(245,245,246,.10);transition:background-color .24s ease
+}
+.vl-flagship .hkg-tabs button[aria-selected=true] i{background:#a7657b}
+.vl-flagship .hkg-tabs button[aria-selected=true] .hkg-tab-index{color:#e1b1c0}
+.vl-flagship .hkg-scenarios{
+  display:flex;align-items:center;flex-wrap:wrap;gap:3px;
+  padding:4px;border:1px solid rgba(245,245,246,.13);
+  background:#141317;border-radius:10px
+}
+.vl-flagship .hkg-scenarios>span{
+  margin:0 9px 0 7px;color:#a9a2aa;font-size:10px;
+  letter-spacing:.13em
+}
+.vl-flagship .hkg-scenarios button{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:7px;
+  color:#bec0c8;background:transparent;font:650 12px/1.3 ui-sans-serif,system-ui,sans-serif;
+  transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease
+}
+.vl-flagship .hkg-scenarios button::before{
+  content:"";flex:none;width:5px;height:5px;border-radius:50%;
+  background:#6e6870;transition:background-color .22s ease,box-shadow .22s ease
+}
+.vl-flagship .hkg-scenarios button:hover:not([aria-pressed=true]){background:#201b21;color:#f5f5f6}
+.vl-flagship .hkg-scenarios button[aria-pressed=true]{
+  color:#f5f5f6;background:#281c24;border-color:#664151;
+  box-shadow:inset 0 1px 0 rgba(245,245,246,.055)
+}
+.vl-flagship .hkg-scenarios button[aria-pressed=true]::before{background:#c28b9e;box-shadow:0 0 0 3px rgba(194,139,158,.11)}
+.vl-flagship .hkg-risk-explain{
+  display:flex;align-items:center;gap:9px;margin-top:13px!important;
+  font:690 10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace!important;
+  letter-spacing:.025em
+}
+.vl-flagship .hkg-risk-explain-dot{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%}
+.vl-flagship .hkg-risk-explain-pass{color:#9dcfb9!important}
+.vl-flagship .hkg-risk-explain-pass .hkg-risk-explain-dot{background:#80c6a3}
+.vl-flagship .hkg-risk-explain-veto{color:#d8a3ad!important}
+.vl-flagship .hkg-risk-explain-veto .hkg-risk-explain-dot{background:#bf7f91}
+.vl-flagship .hkg-theatre[data-risk=shock]:is([data-stage=protect],[data-stage=act]) .hkg-kinetic-gate-veto{
+  stroke-width:3;filter:drop-shadow(0 0 4px rgba(180,101,123,.26))
+}
+@media (prefers-reduced-motion:no-preference){
+  .vl-flagship .hkg-theatre[data-guide=playing][data-in-view=true] .hkg-tabs button[aria-selected=true] i{
+    animation:hkg-guided-progress 4.6s linear both;transform-origin:left
+  }
+  @keyframes hkg-guided-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media (max-width:700px){
+  .vl-flagship .hkg-theatre-top{gap:8px}
+  .vl-flagship .hkg-theatre-kind{display:none}
+  .vl-flagship .hkg-replay{min-height:38px;font-size:9px}
+  .vl-flagship .hkg-tabs button{min-height:70px;padding-bottom:13px}
+  .vl-flagship .hkg-tabs button i{left:5px;right:5px}
+  .vl-flagship .hkg-scenarios{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:3px;padding:4px
+  }
+  .vl-flagship .hkg-scenarios>span{grid-column:1/-1;margin:3px 4px 5px;font-size:10px}
+  .vl-flagship .hkg-scenarios button{
+    min-width:0;min-height:48px;padding:10px 6px;gap:5px;font-size:11px;line-height:1.25
+  }
+  .vl-flagship .hkg-risk-explain{font-size:9px!important;line-height:1.55!important}
+}
