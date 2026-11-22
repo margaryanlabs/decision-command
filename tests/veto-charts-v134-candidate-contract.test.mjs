@@ -21,8 +21,8 @@ test("Charts landing stays release-neutral and honors existing-account-only gate
  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
  for(const stale of ["V109 · RESEARCH CINEMA","V109 / INTERACTIVE EVIDENCE","VETO // V109 EVIDENCE CINEMA"])
   assert.ok(!landing.includes(stale),"stale launch badge: "+stale);
- assert.match(landing,/existingUserOnly\?t\.logIn:t\.create/);
- assert.match(landing,/signedIn\?\(ru\?"Мой кабинет":"Dashboard"\):existingUserOnly\?t\.logIn:t\.create/);
+ assert.match(landing,/signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+ assert.match(landing,/signedIn \? t.account : existingUserOnly \? t.login : t.register/);
 });
 
 

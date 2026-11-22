@@ -24,13 +24,11 @@ test("V91: VETO Intelligence is the sole public brand-red source of truth",()=>{
 });
 
 test("V91: last-loaded scoped override wins old CSS without touching institutional app",()=>{
-  for(const path of [landing,account,terminal]){
+  for(const path of [account,terminal]){
     assert.match(path,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   }
-  assert.ok(
-    landing.indexOf('veto-charts-v88-brand.css') <
-    landing.indexOf('veto-charts-v91-intelligence-brand.css'),
-  );
+  assert.match(landing,/import "\.\/veto-landing-flagship\.css";/);
+  assert.doesNotMatch(landing,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   assert.ok(
     account.indexOf('veto-charts-v86-entry.css') <
     account.indexOf('veto-charts-v91-intelligence-brand.css'),

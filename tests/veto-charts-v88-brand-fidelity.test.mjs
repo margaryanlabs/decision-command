@@ -23,7 +23,7 @@ test("V88 uses exact registered VETO identity, not a competing made-up palette",
   assert.doesNotMatch(css,/#dca886|#edc09c|#c38d72/i);
   assert.match(landing,/src="\/veto-mark.svg"/);
   assert.match(landing,/VETO INTELLIGENCE/);
-  assert.match(landing,/import "\.\/veto-charts-v88-brand\.css";/);
+  assert.match(landing,/import "\.\/veto-landing-flagship\.css";/);
 });
 
 test("V88 keeps authentic VETO candle bull/bear inks and factual demo label",()=>{

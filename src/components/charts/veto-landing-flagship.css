@@ -14,6 +14,8 @@
   --vi-illustration: #9f4c60;
   background: var(--vl-bg);
   color: var(--vl-ink);
+  min-height: 100dvh;
+  isolation: isolate;
   font-family: Inter, system-ui, sans-serif;
 }
 html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
@@ -27,6 +29,8 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   --vl-negative: #892d3d;
   --vl-positive: #1c6753;
 }
+.vl-flagship, .vl-flagship * { box-sizing: border-box; }
+.vl-flagship a { color: inherit; }
 .vl-flagship :is(h1,h2,h3,p,dl,dd,ul) { margin: 0; }
 .vl-flagship :is(h1,h2,h3) { color: var(--vl-ink); }
 .vl-flagship :is(a,button,input,select,summary):focus-visible {
@@ -300,6 +304,7 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 .vl-flagship [data-landing-compact] .vc87-bottom-row { justify-content: flex-end; }
 .vl-flagship [data-landing-compact] .vc87-candle { animation: none; }
 .vl-flagship .vc87-chart-svg:focus-within { outline: 1px solid var(--vl-accent-ink); outline-offset: -3px; }
+.vl-flagship .vc87-terminal .vc87-terminal-name small { color: #aaa3ac; }
 .vl-flagship .vc87-periods button { min-height: 40px; }
 .vl-flagship .vc87-terminal:fullscreen { max-height: none; overflow-y: auto; border: 0; }
 .vl-flagship .vc87-terminal:fullscreen .vc87-chart-svg { max-height: 62vh; }
@@ -508,3 +513,12 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   font-weight: 650;
 }
 .vl-review-nav button { color: inherit; background: transparent; border: 0; }
+
+/* Keep the full interactive chart in the document for anchors and keyboard
+   navigation, while skipping its initial layout far below the hero. */
+@supports (content-visibility: auto) {
+  .vl-flagship .vl-charts {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 720px;
+  }
+}

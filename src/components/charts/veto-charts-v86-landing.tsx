@@ -14,17 +14,11 @@ import {
   VetoLandingDecision, VetoLandingEye, VetoLandingHelix, VetoLandingPaper,
   VetoLandingRisk, VetoLandingWorkflow,
 } from "./veto-landing-product-scenes";
-import "./veto-charts-v86-landing.css";
-import "./veto-charts-v88-brand.css";
-import "./veto-charts-v91-intelligence-brand.css";
-import "./veto-charts-v92-cinematic.css";
 import "./veto-charts-v93-chart-first.css";
 import "./veto-charts-v106-landing-rebuild.css";
 import "./veto-charts-v107-research-motion.css";
 import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
-import "./veto-charts-v208-visual-polish.css";
-import "./veto-charts-v209-landing-command.css";
 import "./veto-landing-editorial.css";
 import "./veto-landing-flagship.css";
 
@@ -55,16 +49,29 @@ function useLandingAccess() {
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
-    void import("@/lib/veto-charts-identity").then(({ vetoChartsSupabase }) => {
-      if (!active) return;
-      const client = vetoChartsSupabase();
-      if (!client) return;
-      const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-        if (active) setToken(session?.access_token ?? null);
-      });
-      unsubscribe = () => subscription.unsubscribe();
-    }).catch(() => { if (active) setToken(null); });
-    return () => { active = false; unsubscribe?.(); };
+    // Give the public first paint priority over the account SDK. Account links
+    // have valid guest destinations while the current session is resolved.
+    const loadIdentity = () => {
+      void import("@/lib/veto-charts-identity").then(({ vetoChartsSupabase }) => {
+        if (!active) return;
+        const client = vetoChartsSupabase();
+        if (!client) return;
+        const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+          if (active) setToken(session?.access_token ?? null);
+        });
+        unsubscribe = () => subscription.unsubscribe();
+      }).catch(() => { if (active) setToken(null); });
+    };
+    const idleSupported = typeof window.requestIdleCallback === "function";
+    const task = idleSupported
+      ? window.requestIdleCallback(loadIdentity, { timeout: 1_000 })
+      : window.setTimeout(loadIdentity, 100);
+    return () => {
+      active = false;
+      if (idleSupported) window.cancelIdleCallback(task);
+      else clearTimeout(task);
+      unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {
