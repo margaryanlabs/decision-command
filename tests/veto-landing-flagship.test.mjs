@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { landingBtcArchive } from "../src/domain/veto-landing-btc-archive.ts";
+import { LANDING_BTC_WAIT_CASE, landingBtcArchive } from "../src/domain/veto-landing-btc-archive.ts";
 import { landingSnapshotIsDelayed, prepareLandingSnapshot, projectLandingSnapshot } from "../src/domain/veto-landing-market.ts";
 import { tradeRiskPreview } from "../src/domain/veto-trade-risk-preview.ts";
 import { parseChartsCheckoutAvailability, verifiedChartsRenewalHref } from "../src/domain/veto-charts-billing-availability.ts";
@@ -23,6 +23,21 @@ test("the BTC archive preserves the exact OHLCV behind the WAIT case", () => {
   assert.deepEqual(archive.rows.slice(-3).map(row => row.close), [81_303, 80_535, 81_579]);
   assert.equal(new Date(archive.rows.at(-1).closeTime + 1).toISOString(), "2026-10-28T20:00:00.000Z");
   assert.equal(archive.analysis.latestPrice, 81_579);
+});
+
+test("the replay fixes the support before the break and records an unconfirmed entry", () => {
+  const { rows } = landingBtcArchive();
+  const episode = LANDING_BTC_WAIT_CASE;
+  assert.ok(episode);
+  const [context, first, next] = episode.closes;
+  const historicalSlice = rows.filter(row => row.closeTime <= context.closeTime);
+  const analyzed = prepareLandingSnapshot("BTC", "4H", historicalSlice, context.closeTime + 1, "archive");
+  assert.equal(episode.support.source, "confirmed_pivots");
+  assert.deepEqual(episode.support, analyzed.analysis.supports[0]);
+  assert.equal(episode.support.price, 81_171);
+  assert.deepEqual(episode.closes.map(candle => candle.close < episode.support.price), [false, true, false]);
+  assert.equal(first.openTime, context.closeTime + 1);
+  assert.equal(next.openTime, first.closeTime + 1);
 });
 
 test("a chart snapshot rejects the wrong timeframe and excludes the open candle", () => {

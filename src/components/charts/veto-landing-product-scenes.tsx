@@ -1,10 +1,10 @@
 import { accountHref } from "@/domain/veto-charts-account-route";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, ChevronRight, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Activity, ArrowRight, ArrowUpRight, ChevronRight, FileText, Pause, Play, Radio, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { LANDING_BTC_WAIT_CASE } from "@/domain/veto-landing-btc-archive";
 import { HELIX_BOT_CATALOG } from "@/domain/veto-helix-catalog";
 import { chartsPriceUsd } from "@/domain/veto-charts-commerce";
 import { tradeRiskBudgetPreview, tradeRiskPreview } from "@/domain/veto-trade-risk-preview";
-import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import {
   eyeMarketObservationLabel, eyeMarketObservationState, parseVerifiedEyeMarketReport,
   type EyeMarketReport,
@@ -30,7 +30,7 @@ function SceneHeading({ product, title, children }: { product?: string; title: s
   </header>;
 }
 
-function useVisiblePanel() {
+function useVisiblePanel(rootMargin = "-30px 0px -30px 0px") {
   const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -45,10 +45,10 @@ function useVisiblePanel() {
         setVisible(true);
         observer.disconnect();
       }
-    }, { rootMargin: "180px" });
+    }, { rootMargin });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [rootMargin, visible]);
   return { ref, visible };
 }
 
@@ -100,32 +100,51 @@ export function VetoLandingWorkflow({ ru }: LocaleProps) {
   </section>;
 }
 
-const helix: { label: Copy; title: Copy; detail: Copy; view: string }[] = [
-  { label: ["Observe", "Наблюдение"], title: ["Market context", "Контекст рынка"],
-    detail: ["The example starts in a range. A break remains a hypothesis until the evidence supports it.", "В примере рынок находится в диапазоне. Пробой остаётся гипотезой до подтверждения."], view: "intelligence" },
-  { label: ["Evaluate", "Оценка"], title: ["Strategy evaluation", "Оценка стратегии"],
-    detail: ["The strategy checks whether its entry criteria are met for the observed regime.", "Стратегия проверяет, выполняются ли условия входа в наблюдаемом режиме рынка."], view: "intelligence" },
-  { label: ["Challenge", "Проверка"], title: ["Conditions under review", "Проверка условий"],
-    detail: ["A return into the range weakens the breakout hypothesis. The setup still needs confirmation.", "Возврат в диапазон ослабляет гипотезу пробоя. Для входа ещё требуется подтверждение."], view: "intelligence" },
-  { label: ["Govern", "Лимиты"], title: ["Risk Mandate", "Мандат риска"],
-    detail: ["In this example the proposed exposure exceeds the mandate, so the position fails the risk check.", "В примере объём позиции выше допустимого по мандату, поэтому она не проходит проверку риска."], view: "risk" },
-  { label: ["Decide", "Решение"], title: ["WAIT", "WAIT"],
-    detail: ["The example ends without an entry. The Positions & Orders view reports observed Paper activity when records are available.", "Пример заканчивается без входа. Раздел позиций и ордеров показывает события Paper, когда есть записи."], view: "positions" },
-  { label: ["Measure", "Разбор"], title: ["Paper review", "Разбор Paper"],
-    detail: ["Review the Paper ledger and compare recorded activity with the original mandate and market context.", "В журнале Paper можно сопоставить записанные события с исходным мандатом и контекстом рынка."], view: "performance" },
-];
+const helix = [
+  { label: ["Market", "Рынок"], title: ["Read the closed candles", "Читаем закрытые свечи"],
+    detail: ["Price is back inside the range. The breakout still needs confirmation.", "Цена вернулась в диапазон. Пробою всё ещё нужно подтверждение."],
+    view: "intelligence", icon: Activity, state: ["Range detected", "Обнаружен диапазон"] },
+  { label: ["Strategy", "Стратегия"], title: ["Test the entry rule", "Проверяем условие входа"],
+    detail: ["One close beyond the level is insufficient. The next candle must confirm it.", "Одного закрытия за уровнем мало. Следующая свеча должна его подтвердить."],
+    view: "intelligence", icon: SlidersHorizontal, state: ["Confirmation missing", "Нет подтверждения"] },
+  { label: ["Risk Firewall", "Risk Firewall"], title: ["Check the risk mandate", "Проверяем мандат риска"],
+    detail: ["The proposed exposure also exceeds this example’s mandate. The risk check rejects it.", "Объём позиции превышает лимит учебного мандата. Проверка риска отклоняет заявку."],
+    view: "risk", icon: ShieldCheck, state: ["Exposure blocked", "Лимит превышен"] },
+  { label: ["Paper journal", "Журнал Paper"], title: ["Record the WAIT decision", "Сохраняем решение WAIT"],
+    detail: ["The journal records why the scenario ended without a modeled order.", "Журнал сохраняет причину, по которой сценарий завершился без модельной заявки."],
+    view: "performance", icon: FileText, state: ["WAIT · Zero modeled orders", "WAIT · 0 модельных заявок"] },
+] as const;
 
 export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: LocaleProps & {
   href: string; purchase: boolean; active: boolean; salesKnown: boolean;
 }) {
   const [stage, select] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const copy = ru ? 1 : 0;
   const step = helix[stage]!;
-  const { ref, visible } = useVisiblePanel();
-  const flow = [["Market", "Рынок"], ["Strategy", "Стратегия"], ["Risk Firewall", "Risk Firewall"],
-    ["Paper journal", "Журнал Paper"]] as const;
-  const activeStep = [0, 1, 1, 2, 2, 3][stage] ?? 0;
-  return <section id="veto-helix" ref={ref} data-scene-visible={visible} className="vl-section vl-helix">
+  const { ref, visible } = useVisiblePanel("-60px 0px -80px 0px");
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setReducedMotion(motion.matches);
+    const updateVisibility = () => setPageVisible(document.visibilityState === "visible");
+    updateMotion();
+    updateVisibility();
+    motion.addEventListener("change", updateMotion);
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => {
+      motion.removeEventListener("change", updateMotion);
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, []);
+  useEffect(() => {
+    if (!visible || !pageVisible || reducedMotion || !playing || stage === helix.length - 1) return;
+    const timer = setTimeout(() => select(value => value + 1), 1450);
+    return () => clearTimeout(timer);
+  }, [visible, pageVisible, reducedMotion, playing, stage]);
+  const running = playing && stage < helix.length - 1;
+  return <section id="veto-helix" data-scene-visible={visible} className="vl-section vl-helix">
     <div className="vl-helix-intro">
       <SceneHeading product="HELIX PRIVATE" title={ru ? "Торговая логика под мандатом риска." : "Trading intelligence governed by a risk mandate."}>
         {ru ? "Отдельное членство с Command Center, мандатом риска и журналом Paper." : "A separate membership with its own Command Center, Risk Mandate and Paper ledger."}
@@ -139,25 +158,35 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
         </a>
       </div>
     </div>
-    <div className="vl-helix-console">
+    <section className="vl-helix-console" ref={ref} data-helix-stage={stage}>
       <ol className="vl-helix-flow" aria-label={ru ? "Путь решения HELIX" : "HELIX decision path"}>
-        {flow.map((label, index) => <li key={label[0]} data-reached={index <= activeStep}
-          aria-current={index === activeStep ? "step" : undefined}>
-          <span aria-hidden="true"/>{label[copy]}
+        {helix.map(({ label, icon: Icon }, index) => <li key={label[0]} data-reached={index <= stage}>
+          <button type="button" aria-current={index === stage ? "step" : undefined}
+            aria-controls="vl-helix-stage" onClick={() => { select(index); setPlaying(false); }}>
+            <Icon size={20} aria-hidden="true"/><span>{label[copy]}</span>
+          </button>
         </li>)}
       </ol>
       <div className="vl-console-main">
-        <p className="vl-kicker">{ru ? "COMMAND CENTER / УЧЕБНЫЙ СЦЕНАРИЙ" : "COMMAND CENTER / ILLUSTRATIVE SCENARIO"}</p>
-        <div className="vl-controls" role="group" aria-label={ru ? "Этапы HELIX" : "HELIX stages"}>
-          {helix.map((item, i) => <button key={item.view+item.label[0]} type="button" aria-pressed={stage === i}
-            aria-controls="vl-helix-stage" onClick={() => select(i)}>{item.label[copy]}</button>)}
+        <div className="vl-panel-bar">
+          <span>{ru ? "СЦЕНАРИЙ PAPER" : "PAPER WALKTHROUGH"}</span>
+          <button type="button" className="vl-outline" disabled={reducedMotion}
+            onClick={() => {
+              if (stage === helix.length - 1) { select(0); setPlaying(true); }
+              else setPlaying(!playing);
+            }}>
+            {running&&!reducedMotion ? <Pause size={15} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+            {running&&!reducedMotion ? (ru ? "Пауза" : "Pause") : stage === helix.length - 1
+              ? (ru ? "Повторить" : "Replay") : (ru ? "Продолжить" : "Resume")}
+          </button>
         </div>
         <div id="vl-helix-stage" key={stage} className="vl-reading vl-helix-reading">
+          <span className="vl-scene-signal"><span aria-hidden="true"/>{step.state[copy]}</span>
           <h3>{step.title[copy]}</h3><p>{step.detail[copy]}</p>
           <TextLink ru={ru} href={"/helix-private?view="+step.view}>{ru ? "Посмотреть в HELIX" : "View in HELIX"}</TextLink>
         </div>
       </div>
-    </div>
+    </section>
     {!active && !purchase && salesKnown && <p className="vl-note">{ru ? "Превью открыто. Покупка членства пока недоступна." : "The workspace preview is open. Membership purchase is currently unavailable."}</p>}
     <details className="vl-helix-capture">
       <summary>{ru ? "Посмотреть интерфейс Command Center" : "See the Command Center interface"}</summary>
@@ -170,45 +199,56 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
   </section>;
 }
 
-const historical: { label: Copy; value: Copy; time?: string; detail: Copy }[] = [
-  { label: ["Context", "Контекст"], value: ["81,303 USD", "81 303 USD"], time: "12:00",
-    detail: ["BTC was above the 80,981 support level at the 12:00 UTC close. The downside hypothesis required two consecutive closes below support.", "В 12:00 UTC BTC закрылся выше 80 981. Для подтверждения пробоя нужны два последовательных закрытия ниже поддержки."] },
-  { label: ["First close", "Первое закрытие"], value: ["80,535 USD", "80 535 USD"], time: "16:00",
-    detail: ["The 16:00 UTC close broke below support. One close satisfied the first part of the rule. The range hypothesis remained open.", "В 16:00 UTC свеча закрылась ниже поддержки. Первое условие выполнено, но гипотеза сохранения диапазона ещё в силе."] },
-  { label: ["Challenge", "Проверка"], value: ["81,579 USD", "81 579 USD"], time: "20:00",
-    detail: ["At 20:00 UTC the next candle closed above support. The alternative explanation is a failed breakdown and a return to the range.", "В 20:00 UTC следующая свеча закрылась выше поддержки. Альтернативное объяснение — ложный пробой и возврат в диапазон."] },
-  { label: ["Review", "Разбор"], value: ["WAIT / NO TRADE", "WAIT / NO TRADE"],
-    detail: ["The two-close rule failed. The historical review retains the support level, the observed sequence and the reason for waiting. No trade was modeled in this case.", "Правило двух закрытий не выполнено. В разборе сохраняются уровень, последовательность свечей и причина ожидания. В этом случае сделка не моделировалась."] },
-];
+const historical = [
+  { label: ["Context", "Контекст"], state: ["Above support", "Выше поддержки"],
+    detail: ["The first close is above the AutoCharts support level. The downside thesis requires two closes below it.", "Первое закрытие выше уровня поддержки AutoCharts. Для подтверждения пробоя нужны два закрытия ниже уровня."] },
+  { label: ["First close below", "Первое закрытие ниже"], state: ["1 of 2 closes", "1 из 2 закрытий"],
+    detail: ["The next candle closes below support. The rule still requires one more close below the same level.", "Следующая свеча закрылась ниже поддержки. Для выполнения правила нужно ещё одно закрытие ниже того же уровня."] },
+  { label: ["Challenge", "Проверка"], state: ["Back above support", "Возврат выше поддержки"],
+    detail: ["The next candle closes back above the level. The breakout condition resets.", "Следующая свеча закрылась снова выше уровня. Условие пробоя сбрасывается."] },
+] as const;
 
 export function VetoLandingDecision({ ru }: LocaleProps) {
   const [stage, select] = useState(0);
+  const { ref, visible } = useVisiblePanel();
   const copy = ru ? 1 : 0;
-  const item = historical[stage]!;
-  const chart = chartLinkForMarketContext("BTC", "4h", "changes") ?? "/veto-charts";
-  return <section id="veto-decision" className="vl-section vl-split">
+  const review = stage === historical.length;
+  const episode = LANDING_BTC_WAIT_CASE;
+  if (!episode) return null;
+  return <section id="veto-decision" className="vl-section vl-split" ref={ref} data-scene-visible={visible}>
     <div>
-      <SceneHeading product={ru ? "АНАЛИЗ РЕШЕНИЯ" : "INTELLIGENCE IN ACTION"}
-        title={ru ? "Одна свеча за уровнем. Почему VETO ждёт?" : "One close beyond the level. Why did VETO wait?"}>
-        {ru ? "Пройдите по закрытиям BTC и проверьте, на каком шаге гипотеза потеряла силу." : "Step through the BTC closes to see where the breakout thesis failed."}
+      <SceneHeading product={ru ? "РАЗБОР РЕШЕНИЯ" : "DECISION IN ACTION"}
+        title={ru ? "Свеча пробила уровень. Почему VETO ждёт?" : "A candle broke support. Why did VETO wait?"}>
+        {ru ? "Проследите три реальных закрытия BTC и проверьте правило входа." : "Follow three actual BTC closes and test the entry rule."}
       </SceneHeading>
-      <TextLink ru={ru} href={chart}>{ru ? "Сравнить последние закрытия BTC 4H" : "Compare recent BTC 4H closes"}</TextLink>
+      <TextLink ru={ru} href="#capabilities">{ru ? "К графику повтора" : "See the chart replay"}</TextLink>
     </div>
-    <div className="vl-panel vl-case">
-      <div className="vl-panel-bar"><span>BTC · 4H · HYPERLIQUID</span><span>{ru ? "ИСТОРИЯ" : "HISTORICAL"} · 2026-10-28</span></div>
-      <div className="vl-controls" role="group" aria-label={ru ? "Этапы исторического разбора" : "Historical replay stages"}>
-        {historical.map((phase, i) => <button type="button" key={phase.label[0]} aria-pressed={stage === i}
-          aria-controls="vl-historical-detail" onClick={() => select(i)}>{phase.label[copy]}</button>)}
+    <div className="vl-panel vl-case" data-wait-step={stage}>
+      <div className="vl-panel-bar">
+        <span>BTC · 4H · HYPERLIQUID</span>
+        <span>{ru ? "Поддержка" : "Support"} · {formatVetoPrice(episode.support.price)}</span>
       </div>
-      <div className="vl-scene-progress" aria-hidden="true">
-        {historical.map((phase, i) => <span key={phase.label[0]} data-reached={i <= stage}/>)}
-      </div>
+      <ol className="vl-close-sequence" aria-label={ru ? "Три закрытия BTC" : "Three BTC closes"}>
+        {historical.map((phase, index) => <li key={phase.label[0]} data-reached={index <= stage}>
+          <button type="button" aria-pressed={index === stage} aria-controls="vl-historical-detail"
+            onClick={() => select(index)}>
+            <span>{new Date(episode.closes[index]!.closeTime + 1).toISOString().slice(11,16)} UTC</span>
+            <strong>{formatVetoPrice(episode.closes[index]!.close)}</strong>
+            <small>{phase.state[copy]}</small>
+          </button>
+        </li>)}
+      </ol>
       <div id="vl-historical-detail" key={stage} className="vl-reading">
-        {item.time && <time dateTime={`2026-10-28T${item.time}:00Z`}>{item.time} UTC</time>}
-        <h3>{item.value[copy]}</h3>
-        <p>{item.detail[copy]}</p>
+        <h3>{review ? "WAIT / NO TRADE" : historical[stage]!.label[copy]}</h3>
+        <p>{review ? (ru ? "Правило двух закрытий не выполнено. В этом эпизоде сделка не моделировалась."
+          : "The two-close rule failed. No trade was modeled in this case.") : historical[stage]!.detail[copy]}</p>
       </div>
-      <a className="vl-text-link" href="#veto-risk">{ru ? "Проверить гипотетический риск" : "Test a hypothetical risk budget"} <ArrowRight size={16} aria-hidden="true"/></a>
+      <div className="vl-case-actions">
+        <button type="button" className="vl-outline" aria-pressed={review} onClick={() => select(historical.length)}>
+          {ru ? "Почему WAIT?" : "Why WAIT?"}
+        </button>
+        <a className="vl-text-link" href="#veto-risk">{ru ? "Испытать лимит риска" : "Test a risk limit"} <ArrowRight size={16} aria-hidden="true"/></a>
+      </div>
     </div>
   </section>;
 }
@@ -227,6 +267,7 @@ const initialRisk = Object.fromEntries(riskFields.map(field => [field.key, field
 
 export function VetoLandingRisk({ ru }: LocaleProps) {
   const [fields, setFields] = useState(initialRisk);
+  const { ref, visible } = useVisiblePanel();
   const [side, setSide] = useState<"LONG" | "SHORT">("LONG");
   const copy = ru ? 1 : 0;
   const money = new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { style: "currency", currency: "USD" });
@@ -245,32 +286,49 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
   const riskViolation = estimate?.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED");
   const marginViolation = estimate?.warnings.includes("ESTIMATED_MARGIN_EXCEEDS_STATED_EQUITY");
   const status = !estimate ? "incomplete" : riskViolation || marginViolation ? "rejected" : "within";
-  const results = [
-    { label: ru ? "Расчётный убыток" : "Modeled loss", value: estimate?.estimatedTotalLossUsd },
-    { label: ru ? "Бюджет риска" : "Risk budget", value: budget?.requestedRiskBudgetUsd },
-    { label: ru ? "Номинал позиции" : "Position exposure", value: estimate?.inputs.positionUsd },
-    { label: ru ? "Потолок по риску" : "Risk-based exposure ceiling", value: budget?.hypotheticalNotionalCeilingUsd },
-    { label: ru ? "Начальная маржа" : "Initial margin", value: estimate?.estimatedInitialMarginUsd },
-  ];
-  return <section id="veto-risk" className="vl-section vl-risk">
+  const loss = estimate?.estimatedTotalLossUsd;
+  const budgetUsd = budget?.requestedRiskBudgetUsd;
+  const fill = loss != null && budgetUsd ? Math.min(1, loss / (2 * budgetUsd)) : 0;
+  const sliderPosition = Number.isFinite(position) ? position : 0;
+  const setPosition = (value: string) => setFields(values => ({ ...values, position: value }));
+  return <section id="veto-risk" className="vl-section vl-risk" ref={ref} data-scene-visible={visible}>
     <SceneHeading product={ru ? "RISK FIREWALL / УЧЕБНЫЙ РАСЧЁТ" : "RISK FIREWALL / EDUCATIONAL CALCULATOR"}
       title={ru ? "Сначала посчитайте убыток." : "Know what the stop could cost."}>
       {ru ? "Измените позицию или стоп и сравните расчётный убыток с бюджетом риска." : "Move the stop or resize the position. See whether it fits the stated risk budget."}
     </SceneHeading>
     <div className="vl-panel vl-risk-layout">
-      <div className="vl-risk-fields">
-        <label>{ru ? "Направление" : "Side"}
-          <select value={side} onChange={event => {
-            const next = event.target.value === "SHORT" ? "SHORT" : "LONG";
-            setSide(next);
-          }}><option value="LONG">Long</option><option value="SHORT">Short</option></select>
+      <div className="vl-risk-controls">
+        <label className="vl-size-control">
+          <span>{ru ? "Номинал позиции" : "Position exposure"} <strong>{money.format(sliderPosition)}</strong></span>
+          <input aria-label={ru ? "Изменить номинал позиции" : "Resize position"}
+            type="range" min="1" max={Math.max(10_000, sliderPosition)} step="1"
+            value={Math.max(1, sliderPosition)} onChange={event => setPosition(event.target.value)}/>
         </label>
-        {riskFields.map(field => <label key={field.key}>{field.label[copy]}
-          <input type="number" min={field.min} max={field.max} step="any" inputMode="decimal" value={fields[field.key]}
-            onChange={event => setFields(values => ({ ...values, [field.key]: event.target.value }))}/>
-        </label>)}
+        <details className="vl-risk-settings">
+          <summary>{ru ? "Параметры расчёта" : "Calculation settings"}</summary>
+          <div className="vl-risk-fields">
+            <label>{ru ? "Направление" : "Side"}
+              <select value={side} onChange={event => setSide(event.target.value === "SHORT" ? "SHORT" : "LONG")}>
+                <option value="LONG">Long</option><option value="SHORT">Short</option>
+              </select>
+            </label>
+            {riskFields.map(field => <label key={field.key}>{field.label[copy]}
+              <input type="number" min={field.min} max={field.max} step="any" inputMode="decimal" value={fields[field.key]}
+                onChange={event => setFields(values => ({ ...values, [field.key]: event.target.value }))}/>
+            </label>)}
+          </div>
+        </details>
       </div>
       <div className="vl-risk-results">
+        <div className="vl-risk-meter" data-risk-state={status}>
+          <div className="vl-risk-figures">
+            <div><span>{ru ? "Расчётный убыток" : "Modeled loss"}</span><strong>{loss == null ? "—" : money.format(loss)}</strong></div>
+            <div><span>{ru ? "Бюджет риска" : "Risk budget"}</span><strong>{budgetUsd == null ? "—" : money.format(budgetUsd)}</strong></div>
+          </div>
+          <div className="vl-risk-track" aria-hidden="true" style={{ "--vl-risk-fill": fill } as CSSProperties}>
+            <span/><i/>
+          </div>
+        </div>
         <p role="status" className="vl-risk-status" data-risk-state={status}>
           <ShieldCheck size={19} aria-hidden="true"/>
           {status === "incomplete" ? (ru ? "Нужны корректные параметры" : "Valid inputs required")
@@ -282,10 +340,6 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
           {riskViolation && <li>{ru ? "Расчётный убыток превышает бюджет риска." : "Modeled loss exceeds the budget."}</li>}
           {marginViolation && <li>{ru ? "Моделируемая начальная маржа выше капитала." : "Estimated initial margin exceeds virtual capital."}</li>}
         </ul>}
-        <dl className="vl-facts">
-          {results.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value == null ? "—" : money.format(item.value)}</dd></div>)}
-          <div><dt>{ru ? "Расстояние до стопа" : "Stop distance"}</dt><dd>{estimate ? `${estimate.stopDistancePct}%` : "—"}</dd></div>
-        </dl>
       </div>
     </div>
     <p className="vl-note">{ru
@@ -348,7 +402,7 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
   const item = strategies[index]!;
   const info = strategyDetails[item.id];
   const copy = ru ? 1 : 0;
-  return <section id="veto-paper-helix" className="vl-section vl-split" ref={ref}>
+  return <section id="veto-paper-helix" className="vl-section vl-split" ref={ref} data-scene-visible={visible}>
     <SceneHeading product="VETO BOTS / STRATEGY LAB"
       title={ru ? "Проверьте стратегию на Paper." : "Put the strategy through Paper."}>
       {ru ? "Сравните логику стратегий, запустите симуляцию и вернитесь к решениям в журнале." : "Compare strategy logic, run a simulation and review the record in your journal."}
@@ -359,12 +413,12 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
           aria-controls="vl-strategy-detail" onClick={() => select(i)}>{strategy.label}</button>)}
       </div>
       <div id="vl-strategy-detail" key={item.id} className="vl-reading">
-        <h3>{item.label}</h3>
-        <dl className="vl-facts">
-          <div><dt>{ru ? "Логика" : "Method"}</dt><dd>{info?.context[copy] ?? item.subtitle}</dd></div>
-          {info && <div><dt>{ru ? "Пример условия WAIT" : "Example WAIT condition"}</dt><dd>{info.wait[copy]}</dd></div>}
-          <div><dt>{ru ? "Режим" : "Mode"}</dt><dd>{ru ? "Paper · виртуальный капитал" : "Paper · virtual capital"}</dd></div>
-        </dl>
+        <div className="vl-paper-path" aria-label={ru ? "Пример решения стратегии" : "Example strategy decision"}>
+          <div><Activity size={19} aria-hidden="true"/><small>{ru ? "Стратегия" : "Strategy"}</small>
+            <strong>{item.label}</strong><p>{info?.context[copy] ?? item.subtitle}</p></div>
+          <div><ShieldCheck size={19} aria-hidden="true"/><small>{ru ? "Условие ожидания" : "Example WAIT rule"}</small>
+            <strong>WAIT</strong><p>{info?.wait[copy]}</p></div>
+        </div>
         <a className="vl-outline" href={accountHref("bots", null, "paper", item.protocol)}>
           {ru ? "Настроить Paper-бота" : "Set up Paper bot"}
         </a>
@@ -441,13 +495,12 @@ export function VetoLandingEye({ ru }: LocaleProps) {
   const headlines = (observations?.news ?? []).filter(item => item.assets.includes(symbol));
   const preferredLanguage = ru ? "Russian" : "English";
   const headline = headlines.find(item => item.language === preferredLanguage) ?? headlines[0];
-  return <section id="veto-eye" className="vl-section vl-split vl-eye" ref={ref}>
+  return <section id="veto-eye" className="vl-section vl-split vl-eye" ref={ref} data-scene-visible={visible}>
     <div>
       <SceneHeading product="EYE LITE" title={ru ? "Рынок в контексте." : "See the market in context."}>
         {ru ? "Сопоставляйте наблюдения Hyperliquid с новостями и временем публикации." : "Read Hyperliquid observations alongside source-linked headlines and publication times."}
       </SceneHeading>
       <TextLink ru={ru} href="/eye-lite">{ru ? "Открыть Eye Lite" : "Open Eye Lite"}</TextLink>
-      <div className="vl-eye-art"><VetoProductArt kind="eye"/></div>
     </div>
     <div className="vl-panel vl-eye-panel">
       <div className="vl-panel-bar"><span>HYPERLIQUID · MARK</span><span role="status">{eyeMarketObservationLabel(state, ru)}</span></div>
@@ -455,20 +508,30 @@ export function VetoLandingEye({ ru }: LocaleProps) {
         {["BTC", "ETH", "SOL"].map(item => <button type="button" key={item} aria-pressed={item === symbol}
           aria-controls="vl-eye-data" onClick={() => select(item)}>{item}</button>)}
       </div>
-      <div id="vl-eye-data" className="vl-reading" key={symbol}>
-        <h3>{market ? `${symbol} · $${formatVetoPrice(market.markPx)}` : symbol}</h3>
-        {market && <dl className="vl-facts">
-          <div><dt>{ru ? "Изменение за 24 ч" : "24h change"}</dt><dd>{market.change24hPct.toFixed(2)}%</dd></div>
-          <div><dt>{ru ? "Волатильность за 24 ч" : "24h realized volatility"}</dt>
-            <dd>{market.realizedVol24hPct == null ? "—" : `${market.realizedVol24hPct.toFixed(2)}%`}
-              {market.volObservedAt && <time dateTime={new Date(market.volObservedAt).toISOString()}>{utcTime(market.volObservedAt)}</time>}
-            </dd></div>
-          <div><dt>{ru ? "Время наблюдения" : "Observed at"}</dt><dd><time dateTime={new Date(market.priceObservedAt).toISOString()}>{utcTime(market.priceObservedAt)}</time></dd></div>
-        </dl>}
-        {headline ? <article className="vl-headline">
-          <p>{headline.source} · <time dateTime={new Date(headline.publishedAt).toISOString()}>{utcTime(headline.publishedAt)}</time></p>
-          <a className="vl-text-link" href={headline.url} rel="noreferrer">{headline.title} <ArrowUpRight size={15} aria-hidden="true"/></a>
-        </article> : observations && <p>{ru ? "Для этого актива сейчас нет материалов с подтверждённым источником." : "No source-linked headlines for this asset in the current briefing."}</p>}
+      <div id="vl-eye-data" className="vl-eye-brief" key={symbol}>
+        <div className="vl-eye-signal">
+          <span className="vl-scene-signal"><Radio size={16} aria-hidden="true"/>{ru ? "Наблюдение рынка" : "Market observation"}</span>
+          <h3>{market ? `$${formatVetoPrice(market.markPx)}` : symbol}</h3>
+          {market && <>
+            <p className="vl-eye-delta" data-direction={Math.sign(market.change24hPct)}>
+              {market.change24hPct > 0 ? "+" : ""}{market.change24hPct.toFixed(2)}% <span>· 24{ru ? " ч" : "h"}</span>
+            </p>
+            <time dateTime={new Date(market.priceObservedAt).toISOString()}>{utcTime(market.priceObservedAt)}</time>
+            {market.realizedVol24hPct != null &&
+              <p>{ru ? "Реализованная волатильность, 24 ч" : "24h realized volatility"} · {market.realizedVol24hPct.toFixed(2)}%</p>}
+          </>}
+        </div>
+        <article className="vl-eye-source">
+          <span className="vl-scene-signal"><FileText size={16} aria-hidden="true"/>{ru ? "Связанная публикация" : "Related headline"}</span>
+          {headline ? <>
+            <a className="vl-text-link" href={headline.url} rel="noreferrer">
+              {headline.title} <ArrowUpRight size={15} aria-hidden="true"/>
+            </a>
+            <p>{headline.source} · <time dateTime={new Date(headline.publishedAt).toISOString()}>{utcTime(headline.publishedAt)}</time></p>
+          </> : <p>{observations
+            ? (ru ? "Для этого актива сейчас нет материалов с подтверждённым источником." : "No source-linked headlines for this asset in the current briefing.")
+            : (ru ? "Загружаем публикации…" : "Loading headlines…")}</p>}
+        </article>
       </div>
     </div>
   </section>;

@@ -7,17 +7,15 @@ import {
   LANDING_INTERVALS, LANDING_MARKETS, landingSnapshotIsDelayed, prepareLandingSnapshot,
   type LandingChartMode, type LandingMarket, type LandingSnapshot,
 } from "@/domain/veto-landing-market";
-import { landingBtcArchive } from "@/domain/veto-landing-btc-archive";
+import { LANDING_BTC_ARCHIVE } from "@/domain/veto-landing-btc-archive";
 import type { Frame } from "@/domain/veto-charts-v87-demo-candles";
 import { VetoV87MotionChart } from "./veto-charts-v87-motion-chart";
 
 const modes = ["clean", "smart", "pro"] as const;
 type Load = { key: string; snapshot: LandingSnapshot | null };
-const { rows: archiveRows, observedAt: archiveObservedAt } = landingBtcArchive();
-const archive = prepareLandingSnapshot("BTC", "4H", archiveRows, archiveObservedAt, "archive");
 
 export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
-  const [source, chooseSource] = useState<"replay" | "market" | "archive">("archive");
+  const [source, chooseSource] = useState<"market" | "archive">("archive");
   const [market, chooseMarket] = useState<LandingMarket>("BTC");
   const [frame, chooseFrame] = useState<Frame>("4H");
   const [mode, chooseMode] = useState<LandingChartMode>("smart");
@@ -25,7 +23,7 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
   const [load, setLoad] = useState<Load | null>(null);
   const key = [market, frame, attempt].join(":");
   const current = load?.key === key ? load : null;
-  const snapshot = source === "archive" ? archive : current?.snapshot;
+  const snapshot = source === "archive" ? LANDING_BTC_ARCHIVE : current?.snapshot;
   const chartMarket = source === "archive" ? "BTC" : market;
   const chartFrame = source === "archive" ? "4H" : frame;
   const terminal = localizedPublicHref(chartLinkForMarketContext(chartMarket, LANDING_INTERVALS[chartFrame]) ?? "/veto-charts", ru ? "ru" : "en");
@@ -69,8 +67,8 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
   return <div className="vl-chart-explorer" data-landing-chart-source={source}>
     <div className="vl-toolbar">
       <div className="vl-controls" role="group" aria-label={ru ? "Источник графика" : "Chart source"}>
-        <button type="button" aria-pressed={source === "replay"} onClick={() => chooseSource("replay")}>
-          {ru ? "Учебный повтор" : "Guided replay"}
+        <button type="button" aria-pressed={source === "archive"} onClick={() => chooseSource("archive")}>
+          {ru ? "Повтор BTC 4H" : "BTC 4H replay"}
         </button>
         <button type="button" aria-pressed={source === "market"} onClick={() => {
           if (source !== "market") retry(value => value + 1);
@@ -78,15 +76,12 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         }}>
           {ru ? "Рыночные свечи" : "Market candles"}
         </button>
-        <button type="button" aria-pressed={source === "archive"} onClick={() => chooseSource("archive")}>
-          {ru ? "Архив BTC 4H" : "BTC 4H archive"}
-        </button>
       </div>
-      {source !== "replay" && <div className="vl-controls" role="group" aria-label={ru ? "Режим графика" : "Chart mode"}>
+      <div className="vl-controls" role="group" aria-label={ru ? "Режим графика" : "Chart mode"}>
         {modes.map(item => <button type="button" key={item} aria-pressed={mode === item} onClick={() => chooseMode(item)}>
           {item === "clean" ? "Clean" : item === "smart" ? "Smart" : "Pro"}
         </button>)}
-      </div>}
+      </div>
     </div>
     {source === "market" && <div className="vl-market-filters">
         <label>{ru ? "Инструмент" : "Instrument"}
@@ -104,9 +99,9 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         </button>
     </div>}
     <div className="vl-chart-stage">
-      {source === "replay" || snapshot
+      {snapshot
         ? <VetoV87MotionChart key={source + ":" + (source === "market" ? key : "")}
-            ru={ru} {...(snapshot ? { snapshot } : {})} mode={mode} terminalHref={terminal}/>
+            ru={ru} snapshot={snapshot} mode={mode} terminalHref={terminal}/>
         : <div className="vl-chart-empty" role="status" data-loading={source === "market" && !current}>
           <strong>{chartMarket} · {chartFrame} · Hyperliquid</strong>
           <p>{source === "market" && !current ? (ru ? "Запрашиваем закрытые свечи…" : "Loading closed candles…")
@@ -120,16 +115,14 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
       {delayed && <p className="vl-note" role="status">{ru
         ? "Свечи поступили с задержкой. Сверьте время закрытия перед анализом."
         : "The candle snapshot is delayed. Check the closing time before using it."}</p>}
-      {snapshot && <details className="vl-chart-context">
+      {snapshot?.kind === "recent" && <details className="vl-chart-context">
         <summary>{ru ? "Карточка решения · доказательства и условия" : "Decision Card · evidence and conditions"}</summary>
         <dl className="vl-facts">
           <div><dt>{ru ? "Данные" : "Data"}</dt><dd>{chartMarket} · {chartFrame} · Hyperliquid{delayed ? (ru ? " · с задержкой" : " · delayed") : ""}</dd></div>
           <div><dt>{ru ? "Режим AutoCharts" : "AutoCharts regime"}</dt><dd>{directionLabel}</dd></div>
           <div><dt>{ru ? "Ближайшая поддержка" : "Nearest support"}</dt><dd>{formatVetoPrice(support?.price)}</dd></div>
           <div><dt>{ru ? "Ближайшее сопротивление" : "Nearest resistance"}</dt><dd>{formatVetoPrice(resistance?.price)}</dd></div>
-          <div><dt>{ru ? "Контекст" : "Context"}</dt><dd>{snapshot.kind === "archive"
-            ? (ru ? "Архивное наблюдение · 28 октября 2026" : "Archived observation · 28 October 2026")
-            : (ru ? "Снимок закрытых свечей с биржи" : "Exchange snapshot of closed candles")}</dd></div>
+          <div><dt>{ru ? "Контекст" : "Context"}</dt><dd>{ru ? "Снимок закрытых свечей с биржи" : "Exchange snapshot of closed candles"}</dd></div>
           <div><dt>{ru ? "Ограничение" : "Limit"}</dt><dd>{ru ? "Только закрытые свечи. Для решения нужны условия подтверждения и проверка риска." : "Closed candles only. A decision requires confirmation conditions and a risk check."}</dd></div>
         </dl>
         <a className="vl-text-link" href="#veto-risk">{ru ? "Проверить гипотетический риск" : "Test a hypothetical risk budget"} <ArrowUpRight size={16}/></a>

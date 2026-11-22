@@ -175,13 +175,12 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
         </div>
       </section>
 
-      <VetoLandingWorkflow ru={ru}/>
-
-      <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingDecision ru={ru}/>
+      <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingRisk ru={ru}/>
       <VetoLandingPaper ru={ru}/>
       <VetoLandingEye ru={ru}/>
+      <VetoLandingWorkflow ru={ru}/>
 
       <section id="veto-platform" className="vl-section vl-split vl-ecosystem">
         <header className="vl-scene-head">

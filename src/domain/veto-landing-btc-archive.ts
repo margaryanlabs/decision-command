@@ -1,4 +1,5 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
+import { prepareLandingSnapshot } from "./veto-landing-market.ts";
 
 // Hyperliquid BTC perpetual, 4h closed bars. Exact recorded values from
 // tests/fixtures/charts-hyperliquid-btc-4h.json, ending 2026-10-28 20:00 UTC.
@@ -95,3 +96,19 @@ export function landingBtcArchive() {
   }));
   return { rows, observedAt: OPEN + ticks.length * STEP + 2_000 };
 }
+
+const archive = landingBtcArchive();
+export const LANDING_BTC_ARCHIVE = prepareLandingSnapshot("BTC", "4H", archive.rows, archive.observedAt, "archive");
+
+function readWaitCase() {
+  const [context, first, second] = archive.rows.slice(-3);
+  if (!context || !first || !second) return null;
+  const beforeBreak = prepareLandingSnapshot("BTC", "4H",
+    archive.rows.slice(0, -2), context.closeTime + 1, "archive");
+  const support = beforeBreak?.analysis.supports[0];
+  if (!support || [context.close, second.close].some(close => close <= support.price) ||
+    first.close >= support.price) return null;
+  return { support, resistance: beforeBreak?.analysis.resistances[0], closes: [context, first, second] as const };
+}
+
+export const LANDING_BTC_WAIT_CASE = readWaitCase();
