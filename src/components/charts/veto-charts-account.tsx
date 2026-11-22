@@ -600,11 +600,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
         <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
         <h1>{ru?"Личный кабинет":"Your workspace"}</h1>
-        <p>Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.</p>
+        <p>{ru?"Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.":"Your research terminal: verified market data, saved markets and observation history in one workspace."}</p>
         <div className="vc73-story-metrics">
-          <span><ShieldCheck size={16}/> Проверяемые источники</span>
-          <span><LockKeyhole size={16}/> Приватные данные</span>
-          <span><Star size={16}/> Бесплатный старт</span>
+          <span><ShieldCheck size={16}/>{ru?"Проверяемые источники":"Verified sources"}</span>
+          <span><LockKeyhole size={16}/>{ru?"Приватные данные":"Private data"}</span>
+          <span><Star size={16}/>{ru?"Бесплатный старт":"Start free"}</span>
         </div>
         <div className="vc73-footnote">Evidence first. Execution never implied.</div>
       </div>
@@ -619,20 +619,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
           <div><h2>{accessTitle}</h2>
-            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(googleOauthReady?(ru?"Быстрый вход с Google или по email":"Sign in with Google or email"):(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code"))}</p></div>
+            <p>{authenticated?(ru?"Ваши рынки, настройки и статус доступа":"Your saved markets, settings and access status"):(googleOauthReady?(ru?"Быстрый вход с Google или по email":"Sign in with Google or email"):(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code"))}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
         {import.meta.env["VITE_VETO_CHARTS_SYNTHETIC_QA"]==="true"&&
           <div className="vc125-qa-banner" role="status">
             <ShieldAlert size={17}/>
-            <span><strong>RENDER QA · ISOLATED</strong> Тестовая сборка без реального ключа регистрации.
-              Личные аккаунты и серверные Paper-команды здесь недоступны.
-              Это не production VETO Charts.</span>
+            <span><strong>RENDER QA · ISOLATED</strong> {ru?"Тестовая сборка без реального ключа регистрации. Личные аккаунты и серверные Paper-команды здесь недоступны. Это не production VETO Charts.":"Test build without a production registration key. Personal accounts and server Paper controls are unavailable here. This is not VETO Charts production."}</span>
           </div>}
         {!authenticated&&existingUserOnly&&
           <p className="vc172-access-hint" data-v132-real-auth-qa={existingUserQa?"true":undefined}
-            role="status">Вход доступен для существующих аккаунтов.</p>}
+            role="status">{ru?"Вход доступен для существующих аккаунтов.":"Sign-in is available to existing accounts."}</p>}
         {!client&&<div className="vc73-alert" role="alert">
           {ru?"Вход сейчас недоступен. Попробуйте позже.":"Sign-in is currently unavailable. Try again later."}
         </div>}
@@ -661,7 +659,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             </button>}
             <p className="vc-oauth-divider"><span>{ru?"или продолжить по email":"or continue with email"}</span></p>
           </div>}
-          {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
+          {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/>{ru?"Проверяем Telegram-подпись на сервере…":"Verifying Telegram signature on the server…"}</div>}
           <div className="vc73-modes" role="group" aria-label={ru?"Способ доступа":"Access method"}>
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
@@ -828,30 +826,30 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <div><small>VETO / MEMBERSHIP</small><h3>{ru?"Подписка":"Membership"}</h3>
                   <p>{ru?"Текущий доступ, история оплат и управление продлением.":"Current access period, payment history and renewal."}</p></div></div>
               {member?<VetoChartsBillingDashboard key={member.user.id} userId={member.user.id} locale={ru?"ru":"en"}/>:
-                <p className="vc111-empty-hint">Подписка доступна после входа по email.</p>}
+                <p className="vc111-empty-hint">{ru?"Подписка доступна после входа по email.":"Sign in with email to view your membership."}</p>}
               <Link className="vc172-pricing-link" to="/pricing">{ru?"Сравнить тарифы":"Compare plans"} <ArrowRight size={16}/></Link>
-            </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
+            </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Читаем локальные наблюдения…":"Loading saved market observations…"}</p>}>
               <VetoChartsWatchCenter/>
-            </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем торговый дневник…</p>}>
+            </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>
               {member?<VetoChartsPaperJournal userId={member.user.id}/>:
-                <div className="vc111-empty-hint">Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
-            </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
+                <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
+            </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>
               <VetoChartsQuantLab/>
-            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
+            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Exchange Command…":"Loading Exchange Command…"}</p>}>
               {member?<VetoChartsLiveTradingLab key={member.user.id} ru={ru}
                  onOpenPaper={()=>setTab("bots")} onOpenHyperliquid={()=>setLegacyExchangeOpen(true)}/>:
-                <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
+                <div className="vc111-empty-hint">{ru?"Для защищённого подключения API войдите через подтверждённый email в VETO Charts.":"Sign in with a verified email to connect exchange APIs securely."}</div>}
               <details className="vc-ex-legacy-readonly" open={legacyExchangeOpen} onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>
                 <summary id="charts-hyperliquid-mainnet">Hyperliquid Mainnet · {ru?"Портфель по адресу":"Address portfolio"} <ChevronRight size={14}/></summary>
                 {legacyExchangeOpen&&<VetoChartsExchangeReadOnly/>}
               </details>
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
-                <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
-                  <p>Сохраняйте раскладку графика для переноса на другое устройство. Это не синхронизация сделок, рисунков или торговых ботов.</p></div></div>
+                <div><small>{ru?"НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ":"SETTINGS / BACKUP"}</small><h3>{ru?"Синхронизация графика":"Chart sync"}</h3>
+                  <p>{ru?"Сохраняйте раскладку графика для переноса на другое устройство. Это не синхронизация сделок, рисунков или торговых ботов.":"Save your chart layout for another device. This does not synchronize trades, drawings or trading bots."}</p></div></div>
               {member?<><VetoChartsCloudPresetPanel userId={member.user.id}/>
                 {chartsWorkstationCloudReady&&<VetoChartDrawingBackup key={member.user.id} userId={member.user.id} ru={ru}/>}
-              </>:<p className="vc111-empty-hint">Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.</p>}
+              </>:<p className="vc111-empty-hint">{ru?"Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.":"Sign in with email to save a cloud copy. Telegram login does not support this backup yet."}</p>}
             </div>:tab==="profile"?<div className="vc73-profile">
               <div className="vc73-member-hero"><ShieldCheck size={20}/>
                 <span>{member?(ru?"Подтверждённый email":"Verified email"):(ru?"Подтверждённый Telegram":"Verified Telegram")}</span>
@@ -869,17 +867,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                     ? "Русский и английский сохраняются в профиле. Остальные языки пока сохраняются на этом устройстве."
                     : "English and Russian sync with your profile. Other languages are currently saved on this device."}</p>
                 </div>
-                <p className="vc111-profile-note"><Cloud size={16}/>Перенос настроек графика доступен в отдельном разделе «Синхронизация».</p></>:<p>
+                <p className="vc111-profile-note"><Cloud size={16}/>{ru?"Перенос настроек графика доступен в отдельном разделе «Синхронизация».":"Chart layout transfer is available under Sync."}</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
-                  Платёжные права пока не активированы.</p>}
+                  {ru?"Платёжные права пока не активированы.":"Payment entitlements are not active yet."}</p>}
             </div>:<div className="vc73-profile">
-              <label htmlFor="vc73-symbol">ДОБАВИТЬ РЫНОК</label>
-              <p className="vc75-market-note">Проверяем инструмент по актуальному каталогу Hyperliquid перед сохранением. Поддерживаемые форматы — буквы, цифры, точка, дефис и подчёркивание.</p>
+              <label htmlFor="vc73-symbol">{ru?"ДОБАВИТЬ РЫНОК":"ADD MARKET"}</label>
+              <p className="vc75-market-note">{ru?"Проверяем инструмент по актуальному каталогу Hyperliquid перед сохранением. Поддерживаемые форматы — буквы, цифры, точка, дефис и подчёркивание.":"Instruments are verified against the current Hyperliquid catalog before saving. Use letters, numbers, dots, hyphens or underscores."}</p>
               <div className="vc73-market-add">
                 <div className="vc73-input-wrap"><Bookmark size={16}/>
                   <input id="vc73-symbol" value={symbol} maxLength={24}
                     onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="BTC"/></div>
-                <button type="button" aria-label="Добавить рынок" disabled={busy||!normalizeMarketSymbol(symbol)}
+                <button type="button" aria-label={ru?"Добавить рынок":"Add market"} disabled={busy||!normalizeMarketSymbol(symbol)}
                   onClick={()=>void modifyWatch(symbol,"add")}><Plus size={20}/></button>
               </div>
               <div className="vc73-quick-markets">{SYMBOLS.map(x=><button type="button"
@@ -888,18 +886,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc73-market-list">{favoriteItems.map(x=><div key={x}>
                 {chartLinkForSavedMarket(x)
                   ? <a className="vc74-saved-market-link" href={chartLinkForSavedMarket(x)!}
-                      aria-label={"Открыть проверенный график "+x}>
+                      aria-label={(ru?"Открыть проверенный график ":"Open verified chart ")+x}>
                       <strong>{x}</strong><ArrowRight size={14}/>
                     </a>
                   : <strong>{x}</strong>}
-                <button type="button" aria-label={"Удалить "+x}
+                <button type="button" aria-label={(ru?"Удалить ":"Remove ")+x}
                   disabled={busy} onClick={()=>void modifyWatch(x,"remove")}>
                   <Trash2 size={15}/></button></div>)}</div>
-              {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
+              {!favoriteItems.length&&<p>{ru?"Добавьте первые рынки для персонального терминала.":"Add your first markets to personalize the terminal."}</p>}
             </div>}
             {tab==="profile"&&<div className="vc73-account-actions">
-              <Link to="/veto-charts" className="vc73-primary">Открыть VETO Charts <ArrowRight size={17}/></Link>
-              <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?"Завершаем сеанс…":"Выйти"}</button>
+              <Link to="/veto-charts" className="vc73-primary">{ru?"Открыть VETO Charts":"Open VETO Charts"} <ArrowRight size={17}/></Link>
+              <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?(ru?"Завершаем сеанс…":"Signing out…"):(ru?"Выйти":"Sign out")}</button>
             </div>}
             </div>
           </div>
