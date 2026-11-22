@@ -1,0 +1,370 @@
+/**
+ * HELIX Nexus / cinematic renderer v2.
+ * Original native-WebGL2 geometry: three-dimensional tubular metal strands,
+ * machined orbital rings, shield segments, globe, memory lattice, flowing
+ * source particles. Never substitutes simulated exchange quotes or trades.
+ */
+import { useEffect, useRef } from "react";
+
+type V3 = [number, number, number];
+type RGB = [number, number, number];
+type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "memories" | "globe" | "links" | "stars";
+type Mesh = { name: GroupName; values: number[]; buffer: WebGLBuffer | null; count: number; primitive: number };
+type GL = WebGL2RenderingContext;
+
+const frost: RGB = [.85, .92, .96];
+const steel: RGB = [.53, .62, .70];
+const wine: RGB = [.65, .16, .27];
+const ruby: RGB = [.91, .30, .40];
+const ice: RGB = [.34, .75, .88];
+const green: RGB = [.44, .86, .69];
+const gold: RGB = [1, .61, .27];
+const sources: V3[] = [
+  [-2.63,1.17,-.6],[-2.62,-1.17,.2],[2.65,.99,-.5],
+  [2.65,-1.08,.2],[-.8,1.83,-1.1],[1.12,-1.81,-1.2],
+];
+function add(a: V3,b: V3): V3 {return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+function sub(a: V3,b: V3): V3 {return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function scale(a: V3,s:number): V3{return [a[0]*s,a[1]*s,a[2]*s];}
+function cross(a:V3,b:V3):V3{return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function normalize(a:V3):V3{const r=Math.hypot(...a)||1;return scale(a,1/r);}
+function vertex(out:number[],p:V3,n:V3,c:RGB){out.push(...p,...n,...c);}
+function tri(out:number[],a:V3,b:V3,c:V3,n:V3,color:RGB){vertex(out,a,n,color);vertex(out,b,n,color);vertex(out,c,n,color);}
+function line(out:number[],a:V3,b:V3,c:RGB){
+  out.push(...a,...c,...b,...c);
+}
+function point(out:number[],a:V3,c:RGB){out.push(...a,...c);}
+function tube(out:number[],path:(u:number)=>V3,steps:number,radius:number,color:RGB,start=0,end=1,facets=10){
+  for(let i=0;i<steps;i++){
+    const t0=start+(end-start)*i/steps, t1=start+(end-start)*(i+1)/steps;
+    const p0=path(t0),p1=path(t1);
+    const tangent=normalize(sub(p1,p0));
+    const reference:V3=Math.abs(tangent[1])>.92?[1,0,0]:[0,1,0];
+    const side=normalize(cross(tangent,reference)),up=normalize(cross(tangent,side));
+    for(let k=0;k<facets;k++){
+      const a=k*Math.PI*2/facets,b=(k+1)*Math.PI*2/facets;
+      const normalA=add(scale(side,Math.cos(a)),scale(up,Math.sin(a)));
+      const normalB=add(scale(side,Math.cos(b)),scale(up,Math.sin(b)));
+      const a0=add(p0,scale(normalA,radius)),b0=add(p0,scale(normalB,radius));
+      const a1=add(p1,scale(normalA,radius)),b1=add(p1,scale(normalB,radius));
+      vertex(out,a0,normalA,color);vertex(out,a1,normalA,color);vertex(out,b0,normalB,color);
+      vertex(out,b0,normalB,color);vertex(out,a1,normalA,color);vertex(out,b1,normalB,color);
+    }
+  }
+}
+function sphere(out:number[],center:V3,r:number,color:RGB){
+  const vertical=11,horizontal=16;
+  const at=(lat:number,lon:number):V3=>{
+    const a=lat*Math.PI/vertical,b=lon*2*Math.PI/horizontal;
+    return add(center,[r*Math.sin(a)*Math.cos(b),r*Math.cos(a),r*Math.sin(a)*Math.sin(b)]);
+  };
+  for(let i=0;i<vertical;i++)for(let j=0;j<horizontal;j++){
+    const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1);
+    vertex(out,a,normalize(sub(a,center)),color);vertex(out,b,normalize(sub(b,center)),color);vertex(out,c,normalize(sub(c,center)),color);
+    vertex(out,c,normalize(sub(c,center)),color);vertex(out,b,normalize(sub(b,center)),color);vertex(out,d,normalize(sub(d,center)),color);
+  }
+}
+const strand = (u:number,offset:number):V3=>[
+  .73*Math.cos(4*Math.PI*u+offset),
+  (u-.5)*3.45,
+  .73*Math.sin(4*Math.PI*u+offset)+.45,
+];
+function orbit(u:number,r:number,t:number):V3{
+  const a=u*Math.PI*2;
+  const x=Math.cos(a)*r, y=Math.sin(a)*r*.71;
+  return [x*Math.cos(t),y*Math.cos(t*.69)-x*Math.sin(t)*.23, .22+x*Math.sin(t)*.62+y*Math.sin(t*.69)];
+}
+function bezier(source:V3,u:number):V3{
+  const k=1-u,a=scale(source,k*k*k);
+  const b=scale([source[0]*.7,source[1]*.34,source[2]+.64],3*k*k*u);
+  const c=scale([source[0]*.32,source[1]*.18,.96],3*k*u*u);
+  return add(add(a,b),add(c,scale([0,0,.45],u*u*u)));
+}
+function buildGeometry(){
+  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],memories:[],globe:[],links:[],stars:[]};
+  // An actual tubular, two-strand mechanical HELIX with lit 3D surfaces.
+  tube(result.chrome,u=>strand(u,0),220,.088,frost);
+  tube(result.burgundy,u=>strand(u,Math.PI),220,.093,wine);
+  for(let i=1;i<40;i++){
+    const u=i/40;
+    const a=strand(u,0),b=strand(u,Math.PI),delta=sub(b,a);
+    tube(result.rungs,t=>add(a,scale(delta,t)),1,.024,i%4===0?ice:steel,0,1,7);
+  }
+  for(let i=0;i<13;i++){
+    const u=(i+.5)/13;
+    sphere(result.rungs,strand(u,0),.069,steel);
+    sphere(result.rungs,strand(u,Math.PI),.069,ruby);
+  }
+  sphere(result.chrome,[0,0,.5],.22,[.19,.21,.25]);
+  // Orbital structure: robust metallic rings, not hairline strokes.
+  for(let ring=0;ring<3;ring++){
+    const radius=2.01+ring*.23, tilt=-.39+ring*.41;
+    tube(result.orbits,u=>orbit(u,radius,tilt),152,ring===1?.026:.016,ring===1?steel:[.29,.38,.43]);
+    for(let j=0;j<5;j++){
+      sphere(result.orbits,orbit(j/5+ring*.035,radius,tilt),.047,ring===1?ice:steel);
+    }
+  }
+  // Segmented safety halo, only bright in Risk chapter.
+  for(let i=0;i<32;i++){
+    const a=i/32+.003,b=(i+1)/32-.008;
+    tube(result.shield,u=>orbit(u,1.67,.23),7,.057,i%7===0?gold:i%4===0?green:steel,a,b,8);
+  }
+  // Memory archipelago.
+  for(let i=0;i<18;i++){
+    const theta=i*2.3999632297,rad=1.48+(i%5)*.18;
+    const node:V3=[Math.cos(theta)*rad,(i%7-3)*.28,Math.sin(theta)*rad+.2];
+    sphere(result.memories,node,.058,i%5===0?ruby:ice);
+    const prev:V3=[Math.cos((i-1)*2.3999632297)*rad,(i%7-3)*.13,Math.sin((i-1)*2.3999632297)*rad+.2];
+    line(result.links,node,prev,ice);
+  }
+  // Distant contextual globe, intentionally not a "live connections" claim.
+  const latitude=(lat:number,a:number):V3=>[
+    2.5*Math.cos(lat)*Math.cos(a), 2.5*Math.sin(lat),
+    -1.78+2.5*Math.cos(lat)*Math.sin(a)];
+  for(let lat=-4;lat<=4;lat++)for(let i=0;i<144;i++){
+    const a=i*Math.PI*2/144,b=(i+1)*Math.PI*2/144;
+    line(result.globe,latitude(lat*.20,a),latitude(lat*.20,b),[.21,.30,.35]);
+  }
+  for(let m=0;m<14;m++){
+    const phi=m*Math.PI/14;
+    for(let i=0;i<64;i++){
+      const t=i*Math.PI/64,s=(i+1)*Math.PI/64;
+      const p=(x:number):V3=>[2.5*Math.sin(x)*Math.cos(phi),2.5*Math.cos(x),-1.78+2.5*Math.sin(x)*Math.sin(phi)];
+      line(result.globe,p(t),p(s),[.20,.28,.33]);
+    }
+  }
+  for(const source of sources){
+    point(result.stars,source,frost);
+    for(let j=0;j<50;j++)line(result.links,bezier(source,j/50),bezier(source,(j+1)/50),ice);
+  }
+  // Stars and sampled-data ticks, no fictional prices.
+  for(let i=0;i<260;i++){
+    const phase=i*2.39996323,dist=2.25+(i%13)*.105;
+    const yy=(i%31-15)/8.5;
+    point(result.stars,[Math.cos(phase)*dist,yy,Math.sin(phase)*dist-.65],i%11===0?ice:steel);
+  }
+  return result;
+}
+
+const MESH_VS = \`#version 300 es
+precision highp float;
+in vec3 aPosition; in vec3 aNormal; in vec3 aColor;
+uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uDrive;
+out vec3 vNormal,vColor,vPosition;
+void main(){
+ vec3 p=aPosition,n=aNormal;
+ float angle=uTime*.075+uPointerX*.17;
+ float cs=cos(angle),sn=sin(angle);
+ mat2 rot=mat2(cs,-sn,sn,cs);
+ p.xz=rot*p.xz; n.xz=rot*n.xz;
+ float tilt=.13+uPointerY*.11;
+ mat2 rt=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt));
+ p.yz=rt*p.yz;n.yz=rt*n.yz;
+ float depth=4.4/(6.8-p.z);
+ gl_Position=vec4(p.x*depth*uFrame/uAspect,p.y*depth*uFrame*.73,-p.z/11.5,1.0);
+ vNormal=n;vColor=aColor;vPosition=p;
+}\`;
+const MESH_FS = \`#version 300 es
+precision highp float;
+in vec3 vNormal,vColor,vPosition;
+uniform float uAlpha,uEmissive,uTime;
+out vec4 outColor;
+void main(){
+ vec3 n=normalize(vNormal),eye=normalize(vec3(.05,.05,1.));
+ vec3 k1=normalize(vec3(-.58,.70,1.)),k2=normalize(vec3(.74,-.31,.48));
+ float kd=max(dot(n,k1),0.),fill=max(dot(n,k2),0.);
+ float spec=pow(max(dot(reflect(-k1,n),eye),0.),44.);
+ float sharp=pow(max(dot(reflect(-k2,n),eye),0.),95.);
+ float rim=pow(1.-abs(dot(n,eye)),2.1);
+ float chromium=.19+kd*.62+fill*.23;
+ vec3 rgb=vColor*chromium+vec3(1.,.96,.98)*spec*.94+vec3(.46,.78,.94)*sharp*.65+vColor*rim*.35;
+ rgb+=vColor*uEmissive;
+ rgb=1.-exp(-rgb*1.29);
+ outColor=vec4(rgb,uAlpha);
+}\`;
+const PARTICLE_VS = \`#version 300 es
+precision highp float;
+in vec3 aPosition; in vec3 aColor;
+uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uPointSize;
+out vec3 vColor;
+void main(){
+ vec3 p=aPosition;
+ float theta=uTime*.075+uPointerX*.17;
+ p.xz=mat2(cos(theta),-sin(theta),sin(theta),cos(theta))*p.xz;
+ float tilt=.13+uPointerY*.11;
+ p.yz=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*p.yz;
+ float depth=4.4/(6.8-p.z);
+ gl_Position=vec4(p.x*depth*uFrame/uAspect,p.y*depth*uFrame*.73,-p.z/11.5,1.);
+ gl_PointSize=max(1.,uPointSize*depth);
+ vColor=aColor;
+}\`;
+const PARTICLE_FS = \`#version 300 es
+precision mediump float;
+in vec3 vColor;uniform float uAlpha,uPoints;out vec4 outColor;
+void main(){
+ float coverage=1.;
+ if(uPoints>.5){
+  float d=length(gl_PointCoord*2.-1.);
+  coverage=1.-smoothstep(.12,1.,d);
+  if(d>=1.)discard;
+ }
+ outColor=vec4(vColor,uAlpha*coverage);
+}\`;
+
+function shader(gl:GL,kind:number,source:string):WebGLShader|null {
+ const s=gl.createShader(kind);if(!s)return null;
+ gl.shaderSource(s,source);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);return null;}
+ return s;
+}
+function program(gl:GL,vs:string,fs:string){
+ const a=shader(gl,gl.VERTEX_SHADER,vs),b=shader(gl,gl.FRAGMENT_SHADER,fs);
+ if(!a||!b)return null;
+ const prog=gl.createProgram();if(!prog)return null;
+ gl.attachShader(prog,a);gl.attachShader(prog,b);gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
+ return {prog,shaders:[a,b]};
+}
+export function VetoHelixPremium3D({step,running}:{step:number;running:boolean}){
+ const canvas=useRef<HTMLCanvasElement>(null);
+ const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
+ const paint=useRef<(()=>void)|null>(null);
+ useEffect(()=>{mode.current=step;paint.current?.();},[step]);
+ useEffect(()=>{active.current=running;paint.current?.();},[running]);
+ useEffect(()=>{
+   const el=canvas.current;
+   if(!el)return;
+   let gl:GL|null=null;
+   try{gl=el.getContext("webgl2",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,powerPreference:"high-performance"});}
+   catch{return;}
+   if(!gl)return;
+   const ctx=gl;
+   const meshProgram=program(ctx,MESH_VS,MESH_FS),particleProgram=program(ctx,PARTICLE_VS,PARTICLE_FS);
+   if(!meshProgram||!particleProgram)return;
+   const groups=buildGeometry();
+   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","memories","links","stars"];
+   const meshes:Mesh[]=names.map(name=>{
+     const values=groups[name],buffer=ctx.createBuffer();
+     const isMesh=!["globe","links","stars"].includes(name);
+     if(buffer){ctx.bindBuffer(ctx.ARRAY_BUFFER,buffer);ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(values),ctx.STATIC_DRAW);}
+     return {name,values,buffer,count:values.length/(isMesh?9:6),primitive:isMesh?ctx.TRIANGLES:name==="stars"?ctx.POINTS:ctx.LINES};
+   });
+   const streamBuffer=ctx.createBuffer();
+   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+   const mobile=window.matchMedia("(max-width: 700px)").matches;
+   const fps=mobile?28:45;
+   let observer:IntersectionObserver,resizeObserver:ResizeObserver;
+   let frame=0,last=0,time=0,visible=false,valid=true;
+   let w=1,h=1;
+   function resize(){
+     const b=el!.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,mobile?1.35:1.7);
+     w=Math.max(1,b.width);h=Math.max(1,b.height);
+     el!.width=Math.min(2200,Math.max(1,Math.round(w*ratio)));
+     el!.height=Math.min(1400,Math.max(1,Math.round(h*ratio)));
+     ctx.viewport(0,0,el!.width,el!.height);
+     paint.current?.();
+   }
+   function bindMesh(group:Mesh){
+      if(!group.buffer)return false;
+      const isMesh=group.primitive===ctx.TRIANGLES;
+      const prog=isMesh?meshProgram.prog:particleProgram.prog;
+      ctx.useProgram(prog);
+      ctx.bindBuffer(ctx.ARRAY_BUFFER,group.buffer);
+      const pos=ctx.getAttribLocation(prog,"aPosition"),normal=ctx.getAttribLocation(prog,"aNormal"),color=ctx.getAttribLocation(prog,"aColor");
+      const stride=isMesh?36:24;
+      if(pos>=0){ctx.enableVertexAttribArray(pos);ctx.vertexAttribPointer(pos,3,ctx.FLOAT,false,stride,0);}
+      if(isMesh&&normal>=0){ctx.enableVertexAttribArray(normal);ctx.vertexAttribPointer(normal,3,ctx.FLOAT,false,stride,12);}
+      if(color>=0){ctx.enableVertexAttribArray(color);ctx.vertexAttribPointer(color,3,ctx.FLOAT,false,stride,isMesh?24:12);}
+      return true;
+   }
+   function uniforms(prog:WebGLProgram,alpha:number,emissive=0,points=0){
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uTime"),time);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uAspect"),w/h);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerX"),pointer.current[0]);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerY"),pointer.current[1]);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uFrame"),mobile?.86:1.11);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uAlpha"),alpha);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uEmissive"),emissive);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uPoints"),points);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uPointSize"),mobile?7.0:9.5);
+   }
+   function draw(){
+     if(!valid)return;
+     ctx.clearColor(0,0,0,0);ctx.clear(ctx.COLOR_BUFFER_BIT|ctx.DEPTH_BUFFER_BIT);
+     ctx.enable(ctx.DEPTH_TEST);ctx.depthFunc(ctx.LESS);ctx.depthMask(true);
+     ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
+     const focus=mode.current;
+     const weight: Record<GroupName,number>={
+       chrome:1,burgundy:1,rungs:.83,
+       orbits:focus===2?.78:.56,shield:focus===2?1:.12,
+       memories:focus===4?1:.09,globe:focus===0?.30:.12,
+       links:focus===0?.38:focus===4?.37:.13,stars:.46
+     };
+     // Draw sculptural metal before transparent light scaffolding.
+     for(const name of ["chrome","burgundy","rungs","orbits","shield","memories"] as GroupName[]){
+       const m=meshes.find(g=>g.name===name)!;
+       if(!bindMesh(m))continue;
+       const emission=name==="shield"&&focus===2?.45:name==="memories"&&focus===4?.57:name==="burgundy"?.27:.07;
+       uniforms(meshProgram.prog,weight[name],emission);
+       ctx.drawArrays(m.primitive,0,m.count);
+     }
+     ctx.depthMask(false);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE);
+     for(const name of ["globe","links","stars"] as GroupName[]){
+       const m=meshes.find(g=>g.name===name)!;
+       if(!bindMesh(m))continue;
+       uniforms(particleProgram.prog,weight[name],0,name==="stars"?1:0);
+       ctx.drawArrays(m.primitive,0,m.count);
+     }
+     if(streamBuffer){
+       const moving:number[]=[];
+       for(let i=0;i<sources.length;i++)for(let k=0;k<(mobile?5:12);k++){
+         const u=(time*(focus===0?.24:.10)+k/(mobile?5:12)+i*.13)%1;
+         point(moving,bezier(sources[i]!,u<0?u+1:u),focus===2?gold:focus===4?ruby:ice);
+       }
+       const temp:Mesh={name:"stars",values:[],buffer:streamBuffer,count:moving.length/6,primitive:ctx.POINTS};
+       ctx.bindBuffer(ctx.ARRAY_BUFFER,streamBuffer);
+       ctx.bufferData(ctx.ARRAY_BUFFER,new Float32Array(moving),ctx.DYNAMIC_DRAW);
+       if(bindMesh(temp)){uniforms(particleProgram.prog,focus===0?1:.56,0,1);ctx.uniform1f(ctx.getUniformLocation(particleProgram.prog,"uPointSize"),mobile?13:19);ctx.drawArrays(ctx.POINTS,0,temp.count);}
+     }
+     ctx.disable(ctx.BLEND);ctx.depthMask(true);
+   }
+   paint.current=draw;
+   function loop(now:number){
+     if(!visible||document.hidden||!valid){frame=0;return;}
+     frame=requestAnimationFrame(loop);
+     if(now-last<1000/fps)return;
+     const dt=last?Math.min((now-last)/1000,.06):0;last=now;
+     if(active.current&&!reduced)time+=dt;
+     draw();
+   }
+   function start(){
+     if(document.hidden||!visible||!valid)return;
+     last=0;draw();
+     if(!reduced&&!frame)frame=requestAnimationFrame(loop);
+   }
+   observer=new IntersectionObserver(([entry])=>{visible=Boolean(entry?.isIntersecting);if(visible)start();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:"100px 0px"});
+   observer.observe(el);
+   resizeObserver=new ResizeObserver(resize);resizeObserver.observe(el);
+   const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else start();};
+   const lose=(ev:Event)=>{ev.preventDefault();valid=false;cancelAnimationFrame(frame);frame=0;el.dataset["webgl"]="fallback";};
+   document.addEventListener("visibilitychange",visibility);
+   el.addEventListener("webglcontextlost",lose);
+   el.dataset["webgl"]="ready";
+   resize();
+   return ()=>{
+     cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();
+     document.removeEventListener("visibilitychange",visibility);
+     el.removeEventListener("webglcontextlost",lose);
+     paint.current=null;
+     meshes.forEach(m=>{if(m.buffer)ctx.deleteBuffer(m.buffer);});
+     if(streamBuffer)ctx.deleteBuffer(streamBuffer);
+     for(const obj of [meshProgram,particleProgram]){ctx.deleteProgram(obj.prog);obj.shaders.forEach(s=>ctx.deleteShader(s));}
+   };
+ },[]);
+ return <canvas ref={canvas} className="vn-core-webgl vn-core-premium"
+   aria-hidden="true" onPointerMove={e=>{
+     if(e.pointerType!=="mouse")return;
+     const r=e.currentTarget.getBoundingClientRect();
+     pointer.current=[((e.clientX-r.left)/r.width-.5)*2,((e.clientY-r.top)/r.height-.5)*2,0];
+   }} onPointerLeave={()=>{pointer.current=[0,0,0];}}/>;
+}
