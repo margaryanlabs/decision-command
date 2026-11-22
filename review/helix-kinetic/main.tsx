@@ -14,4 +14,11 @@ if(qp.get("selftest")==="1"){
  obs.observe(document.getElementById("root")!,{subtree:true,childList:true});
 }
 
-if(qp.get("capture")==="1"){setTimeout(()=>{void import("./capture").then(x=>x.captureHelixGeometry())},800)}
+if(qp.get("capture")==="1"){
+ const obs=new MutationObserver(()=>{
+  if(!document.querySelector("#inside-helix"))return;
+  obs.disconnect();
+  void import("./capture").then(x=>x.captureHelixGeometry());
+ });
+ obs.observe(document.getElementById("root")!,{subtree:true,childList:true});
+}
