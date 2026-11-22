@@ -6,7 +6,7 @@ import {eyeMarketObservationLabel,eyeMarketObservationState,eyePrice,eyeUsdCompa
 import {classifyEyePriority,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
-import {useI18n, type Locale} from "@/lib/i18n";
+import {useOptionalI18n, type Locale} from "@/lib/i18n";
 import {EYE_TRADER_COPY} from "@/lib/veto-eye-trader-copy";
 
 type FilterValue="PRIORITY"|"ALL"|EyePriority;
@@ -22,7 +22,7 @@ export function VetoEyeTraderBrief({ru,data,market,marketState,selectedMarket,on
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
  onInspect:(id:string)=>void;
 }){
- const {locale}=useI18n();
+ const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
  const copy=EYE_TRADER_COPY[locale];
  const priorityLabel=(level:EyePriority)=>level==="FOCUS"?copy.focus:level==="WATCH"?copy.watch:copy.other;
  const [filter,setFilter]=useState<FilterValue>("PRIORITY");
