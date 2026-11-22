@@ -4,6 +4,7 @@ import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {useI18n, translate, translateDocument, type Locale} from "@/lib/i18n";
 import { VETO_ACCOUNT_SHELL } from "@/lib/veto-account-shell-copy";
+import { ACCOUNT_AUTH_COPY } from "@/lib/veto-account-auth-copy";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
@@ -110,6 +111,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const {locale,setLocale}=useI18n();
   const ru=locale==="ru";
   const shell=VETO_ACCOUNT_SHELL[locale];
+  const auth=ACCOUNT_AUTH_COPY[locale];
    // V132: an explicit QA frontend with a real public Charts key must never
   // *offer* self-signup; only pre-existing Charts accounts can request OTP.
   // This is a UI safety gate, not server enforcement of Supabase signups.
@@ -622,7 +624,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
           <div><h2>{accessTitle}</h2>
-            <p>{authenticated?(ru?"Ваши рынки, настройки и статус доступа":"Your saved markets, settings and access status"):(googleOauthReady?(ru?"Быстрый вход с Google или по email":"Sign in with Google or email"):(ru?"Вход по одноразовой ссылке или коду":"Sign in with a one-time link or code"))}</p></div>
+            <p>{authenticated ? auth.memberDesc : googleOauthReady ? auth.oauthDesc : auth.otpDesc}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -633,12 +635,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </div>}
         {!authenticated&&existingUserOnly&&
           <p className="vc172-access-hint" data-v132-real-auth-qa={existingUserQa?"true":undefined}
-            role="status">{ru?"Вход доступен для существующих аккаунтов.":"Sign-in is available to existing accounts."}</p>}
+            role="status">{auth.existingOnly}</p>}
         {!client&&<div className="vc73-alert" role="alert">
-          {ru?"Вход сейчас недоступен. Попробуйте позже.":"Sign-in is currently unavailable. Try again later."}
+          {auth.unavailable}
         </div>}
         {!authenticated?<div className="vc73-authflow">
-          {(googleOauthReady||appleOauthReady)&&<div className="vc-oauth-options" role="group" aria-label={ru?"Быстрый вход":"Social sign-in"}>
+          {(googleOauthReady||appleOauthReady)&&<div className="vc-oauth-options" role="group" aria-label={auth.social}>
             {googleOauthReady&&<button type="button" disabled={oauthBusy||busy} aria-busy={oauthBusy}
               onClick={()=>void startOAuth("google")} className="vc-oauth-google" data-charts-oauth="google">
               <span className="vc-oauth-google-mark" aria-hidden="true">
@@ -650,19 +652,19 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 </svg>
               </span>
               <span className="vc-oauth-google-copy">
-                <strong>{ru?"Продолжить с Google":"Continue with Google"}</strong>
-                <small>{ru?"Без пароля и кода из письма":"No password or email code"}</small>
+                <strong>{auth.google}</strong>
+                <small>{auth.googleHint}</small>
               </span>
               {oauthBusy?<LoaderCircle size={18} className="vc73-spin vc-oauth-google-action" aria-hidden="true"/>:
                 <ArrowRight size={18} className="vc-oauth-google-action" aria-hidden="true"/>}
             </button>}
             {appleOauthReady&&<button type="button" disabled={oauthBusy||busy}
               onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
-              <LockKeyhole size={17}/>{ru?"Продолжить с Apple":"Continue with Apple"}
+              <LockKeyhole size={17}/>{auth.apple}
             </button>}
-            <p className="vc-oauth-divider"><span>{ru?"или продолжить по email":"or continue with email"}</span></p>
+            <p className="vc-oauth-divider"><span>{auth.orEmail}</span></p>
           </div>}
-          {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/>{ru?"Проверяем Telegram-подпись на сервере…":"Verifying Telegram signature on the server…"}</div>}
+          {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/>{auth.telegramChecking}</div>}
           <div className="vc73-modes" role="group" aria-label={ru?"Способ доступа":"Access method"}>
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
@@ -672,10 +674,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {shell.signIn}</button>
           </div>
           <div className="vc73-auth-hint">
-            {codeSent
-              ?(ru?"Проверьте входящие письма":"Check your inbox")
-              :mode==="register"?(ru?"Создать бесплатный аккаунт":"Create a free account")
-              :(ru?"Войти в существующий аккаунт":"Sign in to an existing account")}
+            {codeSent ? auth.checkInbox : mode==="register" ? auth.createFree : auth.signInExisting}
           </div>
           {!codeSent?<>
             <label htmlFor="vc73-email">EMAIL</label>
@@ -685,39 +684,36 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&otpSeconds===0&&normalizeVetoMemberEmail(email))void sendOtp();}}}/></div>
             <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0||!normalizeVetoMemberEmail(email)}
               onClick={()=>void sendOtp()}>
-              {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>{ru?"Продолжить с email":"Continue with email"}</span>}
+              {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>{auth.continueEmail}</span>}
               <ArrowRight size={17}/>
             </button>
           </>:<>
-            <label htmlFor="vc73-code">{ru?"Код из письма":"Code from email"}</label>
+            <label htmlFor="vc73-code">{auth.codeFromEmail}</label>
             <div className="vc73-input-wrap"><KeyRound size={17}/>
               <input id="vc73-code" type="text" inputMode="numeric"
                 pattern="[0-9]*" maxLength={VETO_EMAIL_OTP_LENGTH} autoComplete="one-time-code"
-                value={code} placeholder={ru?"6 или 8 цифр":"6 or 8 digits"} aria-describedby="vc110-code-help"
+                value={code} placeholder={auth.digits} aria-describedby="vc110-code-help"
                 onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
-            <p className="vc110-code-help" id="vc110-code-help" role="status">{ru
-              ?"Главный способ: откройте письмо и нажмите кнопку подтверждения. Код нужен только если он есть в письме."
-              :"Primary method: open the email and click its confirmation button. The code is optional if the email includes one."}</p>
+            <p className="vc110-code-help" id="vc110-code-help" role="status">{auth.codeGuide}</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
-              onClick={()=>void verifyOtp()}><span>{ru?"Подтвердить введённый код":"Verify entered code"}</span><ArrowRight size={17}/></button>
+              onClick={()=>void verifyOtp()}><span>{auth.verifyCode}</span><ArrowRight size={17}/></button>
             <button type="button" className="vc73-link" disabled={busy||!client}
-              onClick={()=>void checkConfirmedEmail()}>{ru?"Я открыл ссылку — проверить вход":"I opened the link — check sign-in"}</button>
+              onClick={()=>void checkConfirmedEmail()}>{auth.checkSignIn}</button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
                 onClick={()=>void sendOtp()}>
                 {otpSeconds>0 ? (ru ? "Повтор через "+otpSeconds+" сек." : "Resend in "+otpSeconds+" sec.")
-                  : (ru ? "Отправить письмо повторно" : "Resend email")}
+                  : auth.resendEmail}
               </button>
               <button type="button" className="vc73-link" disabled={busy}
                 onClick={()=>{setCodeSent(false);setCode("");setError("");setNotice("");}}>
-                {ru?"Изменить email":"Change email"}
+                {auth.changeEmail}
               </button>
             </div>
           </>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
-            {emailPublicReady?(ru?"Подтверждение email по одноразовой ссылке или коду.":"Verify email with a one-time link or code."):
-              (ru?"Если письмо не пришло, проверьте папку «Спам».":"If the email has not arrived, check your spam folder.")}</p>
+            {emailPublicReady ? auth.emailTrust : auth.spamHint}</p>
           <p className="vc73-policy">{ru?"Продолжая, вы принимаете":"By continuing, you accept the"} <Link to="/terms">{ru?"условия":"terms"}</Link> {ru?"и":"and"} <Link to="/privacy">{ru?"политику конфиденциальности":"privacy policy"}</Link>.</p>
         </div>:<>
           <div className="vc73-member vc111-shell" data-v111-member-shell>
