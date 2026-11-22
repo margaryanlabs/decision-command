@@ -25,7 +25,13 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
     }
     return segments.sort((a,b)=>a.front-b.front);
   }, []);
-  const bars=useMemo(()=>Array.from({length:18},(_,i)=>({a:strand((i+.5)/18,0),b:strand((i+.5)/18,1)})),[]);
+  const outlines=useMemo(() => [0,1].map(side =>
+    Array.from({length:181},(_,i)=>{
+      const p=strand(i/180,side);
+      return (i===0?"M":"L")+p.x.toFixed(2)+" "+p.y.toFixed(2);
+    }).join(" ")
+  ),[]);
+  const bars=useMemo(()=>Array.from({length:14},(_,i)=>({a:strand((i+.5)/14,0),b:strand((i+.5)/14,1)})),[]);
   const glow=stage===2?"#e5ae6f":stage===4?"#9bdeec":"#c46f87";
   return <svg className="vn-core-fallback" viewBox="0 0 800 620"
     preserveAspectRatio="xMidYMid meet" role="presentation" aria-hidden="true">
@@ -96,15 +102,16 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
         opacity=".27" filter="url(#vnfb-blur)"/>
       {bars.map(({a,b},i)=><line key={i}
         x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-        stroke="url(#vnfb-brace)" strokeWidth="5" strokeLinecap="round"
-        opacity={.3+(.5+.5*Math.sin(i*2.8))*.5}/>)}
-      {curves.map((segment,i)=><g key={i} opacity={.48+(segment.front+1)*.26}>
-        <path d={segment.d} stroke="#08090d" strokeWidth="20"
-          strokeLinecap="butt" fill="none"/>
+        stroke="url(#vnfb-brace)" strokeWidth="2.8" strokeLinecap="round"
+        opacity={.17+(.5+.5*Math.sin(i*2.8))*.27}/>)}
+      {outlines.map((outline,i)=><path key={i} d={outline}
+        stroke="#090a0f" strokeWidth="20" strokeLinecap="round"
+        fill="none" opacity=".96"/>)}
+      {curves.map((segment,i)=><g key={i}>
         <path d={segment.d} stroke={segment.tone} strokeWidth="15"
-          strokeLinecap="butt" fill="none"/>
-        {segment.front>.13?<path d={segment.d} stroke={segment.highlight}
-          strokeWidth="1.7" strokeLinecap="round" opacity=".4" fill="none"/>:null}
+          strokeLinecap="butt" fill="none" opacity=".94"/>
+        {segment.front>.24?<path d={segment.d} stroke={segment.highlight}
+          strokeWidth="1.15" strokeLinecap="butt" opacity=".24" fill="none"/>:null}
       </g>)}
       <circle cx="400" cy="313" r="40" fill={glow} opacity=".22" filter="url(#vnfb-blur)"/>
     </g>
