@@ -15,7 +15,7 @@ test("VETO kinetic sculpture is mounted in five product scenes without touching 
   }
   assert.match(landing, /<VetoHelixDecisionTheatre ru=\{ru\}\/>/);
   assert.match(landing, /import "\.\/veto-kinetic-intelligence\.css";/);
-  assert.match(scenes, /<VetoLandingWorkflow/);
+  assert.match(scenes, /export function VetoLandingWorkflow/);
 });
 
 test("historical motion replays only observed OHLC bars, not fabricated wicks or future closes", () => {
