@@ -20,8 +20,11 @@ const ice: RGB = [.34, .75, .88];
 const green: RGB = [.44, .86, .69];
 const gold: RGB = [1, .61, .27];
 const sources: V3[] = [
-  [-2.63,1.17,-.6],[-2.62,-1.17,.2],[2.65,.99,-.5],
-  [2.65,-1.08,.2],[-.8,1.83,-1.1],[1.12,-1.81,-1.2],
+  // Badge order matches the scene: Binance · Bybit · OKX · Hyperliquid.
+  [-2.63,1.17,-.6],[2.65,.99,-.5],
+  [-2.62,-1.17,.2],[2.65,-1.08,.2],
+  // Unbranded contextual information nodes.
+  [-.8,1.83,-1.1],[1.12,-1.81,-1.2],
 ];
 function add(a: V3,b: V3): V3 {return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
 function sub(a: V3,b: V3): V3 {return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
@@ -242,13 +245,17 @@ function program(gl:GL,vs:string,fs:string){
  }
  return {prog,shaders:[a,b]};
 }
-export function VetoHelixPremium3D({step,running}:{step:number;running:boolean}){
+export function VetoHelixPremium3D({step,running,selectedSource}:{
+  step:number;running:boolean;selectedSource:number|null;
+}){
  const canvas=useRef<HTMLCanvasElement>(null);
  const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
+ const selected=useRef<number|null>(selectedSource);
  const paint=useRef<(()=>void)|null>(null);
  const resume=useRef<(()=>void)|null>(null);
  const halt=useRef<(()=>void)|null>(null);
  useEffect(()=>{mode.current=step;paint.current?.();},[step]);
+ useEffect(()=>{selected.current=selectedSource;paint.current?.();},[selectedSource]);
  useEffect(()=>{
    active.current=running;
    if (!running) halt.current?.();
@@ -361,6 +368,7 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
      if(streamBuffer){
        const moving:number[]=[];
        for(let i=0;i<sources.length;i++)for(let k=0;k<(mobile?5:12);k++){
+         if(selected.current!==null && i!==selected.current)continue;
          const u=(time*(focus===0?.24:.10)+k/(mobile?5:12)+i*.13)%1;
          point(moving,bezier(sources[i]!,focus===3?1-(u<0?u+1:u):(u<0?u+1:u)),
            focus===2?gold:focus===4?ruby:focus===3?green:ice);
