@@ -41,6 +41,20 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
   }).join(" ");
 }
 
+/** Historical closed-bar EMA trace for the visible part of a verified snapshot.
+ * No projected prices, synthetic bars or look-ahead values. */
+function landingEmaPath(candles:readonly DemoCandle[],visible:number,period:number):string {
+  if(visible<period)return "";
+  const alpha=2/(period+1);
+  let ema=candles[0]!.close;
+  const result:string[]=[];
+  for(let i=1;i<visible;i++){
+    ema=alpha*candles[i]!.close+(1-alpha)*ema;
+    if(i>=period-1)result.push((i===period-1?"M":"L")+rounded(toX(i))+" "+rounded(toY(ema)));
+  }
+  return result.join(" ");
+}
+
 export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",terminalHref}:{
   ru:boolean;
   compact?:boolean;
@@ -88,6 +102,13 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
   );
   const latestPivot=pivots.at(-1)??null;
   const visibleZones=useMemo(()=>v106VerifiedDemoZones(pivots,visibleCount),[pivots,visibleCount]);
+  // Clean = price only; Smart = confirmed swing evidence; Pro = studies + volume.
+  const fastEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,8):"";
+  const slowEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,21):"";
+  const lastConfirmedPivots=snapshot&&mode!=="clean"?pivots.slice(-5):[];
+  const highTrend=mode==="pro"?pivots.filter(p=>p.kind==="high").slice(-2):[];
+  const lowTrend=mode==="pro"?pivots.filter(p=>p.kind==="low").slice(-2):[];
+
 
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -433,6 +454,25 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
             <text x={PLOT.left+5} y={y-9} className="vl-level-label">{label} {formatVetoPrice(zone.price)}</text>
           </g>;
         })}
+        {snapshot&&mode!=="clean"&&<g key={"confirmed-"+mode} className="vl-market-confirmed-overlays" aria-hidden="true">
+          {lastConfirmedPivots.map(pivot=><g className="vl-overlay-pivot"
+            key={pivot.index+"-"+pivot.kind} data-confirmed-at={pivot.confirmedAt}>
+            <circle cx={toX(pivot.index)} cy={toY(pivot.value)} r="5.1"/>
+            <text x={toX(pivot.index)+8} y={toY(pivot.value)+(pivot.kind==="high"?-8:12)}>
+              {pivot.kind==="high"?"SH":"SL"}
+            </text>
+          </g>)}
+        </g>}
+        {snapshot&&mode==="pro"&&<g key={"studies-"+mode} className="vl-overlay-ema" aria-label={ru?"EMA 8 и EMA 21 по закрытым свечам":"EMA 8 and EMA 21 from closed candles"}>
+          {fastEma&&<path className="vl-ema-fast" d={fastEma}/>}
+          {slowEma&&<path className="vl-ema-slow" d={slowEma}/>}
+          {highTrend.length===2&&<line x1={toX(highTrend[0]!.index)} y1={toY(highTrend[0]!.value)}
+            x2={toX(highTrend[1]!.index)} y2={toY(highTrend[1]!.value)}
+            stroke="#c19ba7" strokeWidth="1.5" strokeDasharray="3 5"/>}
+          {lowTrend.length===2&&<line x1={toX(lowTrend[0]!.index)} y1={toY(lowTrend[0]!.value)}
+            x2={toX(lowTrend[1]!.index)} y2={toY(lowTrend[1]!.value)}
+            stroke="#a6bbb5" strokeWidth="1.5" strokeDasharray="3 5"/>}
+        </g>}
         {archiveCase&&playing&&activeBar&&<g className="vl-archive-scan" aria-hidden="true"
           style={{transform:`translateX(${latestX}px)`}}>
           <rect x="-21" y={PLOT.top} width="42" height={PLOT.volumeBottom-PLOT.top}
@@ -503,6 +543,11 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode="smart",termi
           <b>L</b> {numberLabel(reading.low)} <b>C</b> {numberLabel(reading.close)}</div>
       </div>}
     </div>
+    {snapshot&&<div className="vl-market-mode-markers" data-study-mode={mode} aria-live="polite">
+      {mode==="clean"?<span>{ru?"Только цена · без индикаторов":"Price action · no overlays"}</span>
+        :mode==="smart"?<><span>{ru?"Подтверждённые экстремумы (SH/SL)":"Confirmed swings (SH/SL)"}</span><span>AutoCharts S/R</span></>
+        :<><span>EMA 8 / 21</span><span>{ru?"Объём · линии экстремумов":"Volume · swing trendlines"}</span></>}
+    </div>}
     {snapshot?<div className="vl-snapshot-footer">
       <div className="vl-snapshot-close">
         <span>{ru?"Закрытие":"Close"}</span>
