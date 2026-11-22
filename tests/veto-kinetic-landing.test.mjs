@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import "./veto-kinetic-clarity-v2.test.mjs";
+import "./veto-landing-premium-finish-v3.test.mjs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const landing = read("src/components/charts/veto-charts-v86-landing.tsx");
