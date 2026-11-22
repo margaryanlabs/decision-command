@@ -27,6 +27,12 @@ test("seller publication is explicit and never falls back to private address dat
   assert.equal(readPublishedChartsSeller(disclosed).address,"Public service address");
   assert.deepEqual(chartsApprovedSaleCountries({VETO_CHARTS_APPROVED_SALE_COUNTRIES:"AM, GB,AM"}),["AM","GB"]);
   assert.deepEqual(chartsApprovedSaleCountries({VETO_CHARTS_APPROVED_SALE_COUNTRIES:"AM,*"}),[]);
+  const globalCountries=chartsApprovedSaleCountries({VETO_CHARTS_GLOBAL_CHECKOUT_ENABLED:"true"});
+  assert.equal(globalCountries.length,249);
+  for(const country of ["US","GB","AE","RU","AM","CA","CH","AU","NZ","KZ"])
+    assert.ok(globalCountries.includes(country),country);
+  assert.equal(new Set(globalCountries).size,249);
+  assert.deepEqual(chartsApprovedSaleCountries({VETO_CHARTS_GLOBAL_CHECKOUT_ENABLED:"false"}),[]);
 });
 
 test("billing writes accept Render TLS termination for the matching first-party origin",(t)=>{

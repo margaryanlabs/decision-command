@@ -100,16 +100,14 @@ export function admitSpotLimitOrder(
     clientOrderId,decisionId,
   },notionalUsdt:Number(notionalDecimal),notionalDecimal,quote};
 }
-/**
- * Source-controlled release certification is intentionally FALSE in this draft.
- * Environment flags alone cannot authorize REAL-MONEY orders, especially
- * while autonomous decision provenance / position safety is unverified.
+/** Owner-controlled mainnet host admission. No source-level hardcoded
+ * prohibition remains. Each attempted order still needs authenticated account
+ * credentials, a server-issued release, operator/owner consent, the atomic
+ * database reservation and the live risk checks; host flags grant none of these.
  */
-export const VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false;
 export function liveTradingHostEnabled(mode:LiveMode):boolean{
   if(mode==="testnet")return process.env["VETO_CHARTS_EXCHANGE_TESTNET_ENABLED"]==="true";
-  return VETO_CHARTS_LIVE_EXECUTION_CERTIFIED &&
-         process.env["VETO_CHARTS_REAL_TRADING_ENABLED"]==="true" &&
+  return process.env["VETO_CHARTS_REAL_TRADING_ENABLED"]==="true" &&
          process.env["VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED"]==="true";
 }
 
