@@ -262,3 +262,18 @@ test("sign-in and Telegram diagnostic messages are localized for all sixteen lan
   assert.match(account, /client\.auth\.verifyOtp\(/);
   assert.match(account, /verifiedChartsOAuthRedirect\(oauthOrigin\)/);
 });
+
+test("chart drawing controls, per-object actions and layers are available in every language", () => {
+  const dictionary = read("src/lib/veto-terminal-shell-copy.ts");
+  const chart = read("src/components/charts/veto-charts-experience.tsx");
+  const marker = dictionary.indexOf("export const VETO_DRAWING_COPY: Record<Locale,");
+  assert.ok(marker >= 0);
+  const block = dictionary.slice(marker);
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(block, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["selectPan","manualLevel","manualTrend","moreTools","moreDrawings","snapOhlc","snap",
+    "undo","redo","myDrawings","empty","edit","anchors","duplicate","hide","show","lock","unlock","delete","layers","forensic"])
+    assert.ok(chart.includes("drawingsText." + key), "missing UI label: " + key);
+  assert.match(chart, /VETO_DRAWING_COPY\[locale\]/);
+  assert.match(chart, /commitDrawingHistory\(/);
+});
