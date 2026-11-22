@@ -123,7 +123,7 @@ function DecisionFigure({
       {xs.map(x => <path key={x} d={"M" + x + " 66 V249"} />)}
     </g>
     <path d={"M116 " + levelY + " H786"} className="vl-kinetic__boundary vl-kinetic__support-line" strokeDasharray="6 9"/>
-    <text x="126" y={levelY - 12} className="vl-kinetic__chart-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
+    <text x="766" y="75" textAnchor="end" className="vl-kinetic__chart-label vl-kinetic__support-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
     {bars.map((c, index) => {
       const x = xs[index]!;
       const top = Math.min(y(c.open), y(c.close));
