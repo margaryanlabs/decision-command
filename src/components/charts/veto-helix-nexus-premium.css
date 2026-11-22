@@ -435,3 +435,215 @@
 @media (max-width: 700px) {
   .vl-flagship .vn-nexus .vn-play { min-width:44px; min-height:44px; }
 }
+
+
+/* Decision Core v3 — interactive product anatomy and scroll-driven storytelling.
+   Styles remain entirely scoped to the single new HELIX landing section. */
+.vl-flagship .vn-nexus .vn-header-tools {
+  display: flex; align-items: center; justify-content: flex-end;
+  flex-wrap: wrap; gap: clamp(10px, 1.5vw, 22px);
+}
+.vl-flagship .vn-nexus .vn-xray-switch {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; gap: 9px; min-height: 42px; padding: 10px 15px;
+  background: linear-gradient(120deg,#281c25,#151820);
+  color: #eddce3; border: 1px solid #84616c;
+  border-radius: 8px;
+  font: 740 10px/1.2 ui-monospace,Menlo,monospace;
+  letter-spacing: .10em; cursor: pointer;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.vl-flagship .vn-nexus .vn-xray-switch:hover,
+.vl-flagship .vn-nexus .vn-xray-switch[aria-pressed="true"] {
+  background: #3a2732;
+  border-color: #c391a1;
+  box-shadow: 0 0 19px rgba(149,50,79,.2);
+}
+.vl-flagship .vn-nexus .vn-xray-switch:focus-visible,
+.vl-flagship .vn-nexus .vn-story-toggle:focus-visible,
+.vl-flagship .vn-nexus .vn-core-hotspot:focus-visible,
+.vl-flagship .vn-nexus .vn-xray-tabs button:focus-visible {
+  outline: 2px solid #d5b8c3; outline-offset: 3px;
+}
+.vl-flagship .vn-nexus .vn-core-hotspot {
+  z-index: 2; display: flex; align-items: flex-end; justify-content: center;
+  position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%);
+  width: clamp(105px,16.8%,250px); height: 39%;
+  padding: 0 0 2px;
+  color: #f1e8ec; background: transparent;
+  border: 1px solid transparent; border-radius: 47%;
+  cursor: zoom-in;
+}
+.vl-flagship .vn-nexus .vn-core-hotspot span {
+  display: block; white-space: nowrap;
+  padding: 6px 10px;
+  border: 1px solid rgba(228,196,210,.35);
+  border-radius: 22px; background: rgba(17,17,24,.88);
+  color: #e3becb;
+  font: 690 9px/1.4 ui-monospace,Menlo,monospace;
+  letter-spacing: .1em;
+  opacity: 0; transform: translateY(5px);
+  transition: opacity .22s, transform .22s;
+}
+.vl-flagship .vn-nexus .vn-core-hotspot:hover span,
+.vl-flagship .vn-nexus .vn-core-hotspot:focus-visible span,
+.vl-flagship .vn-nexus[data-nexus-xray="open"] .vn-core-hotspot span {
+  opacity: 1; transform: none;
+}
+.vl-flagship .vn-nexus .vn-core-hotspot:hover {
+  border-color: rgba(184,120,143,.25);
+  background: radial-gradient(ellipse,rgba(140,39,69,.10),transparent 72%);
+}
+.vl-flagship .vn-nexus[data-nexus-xray="open"] .vn-core-hotspot { cursor: zoom-out; }
+.vl-flagship .vn-nexus .vn-core-fallback,
+.vl-flagship .vn-nexus .vn-pipeline-traces { pointer-events: none; }
+.vl-flagship .vn-nexus .vn-xray-detail {
+  visibility: hidden; opacity: 0; max-height: 0;
+  overflow: hidden; padding: 0 clamp(17px,2.7vw,36px);
+  background: linear-gradient(130deg,#131a20,#18131a 65%,#11141a);
+  border-top: 0 solid #826073;
+  transition: max-height .38s ease, opacity .26s, padding .38s ease, visibility 0s linear .4s;
+  pointer-events: none;
+}
+.vl-flagship .vn-nexus[data-nexus-xray="open"] .vn-xray-detail {
+  visibility: visible; opacity: 1; max-height: 290px;
+  padding: clamp(17px,2.7vw,32px) clamp(17px,2.7vw,36px);
+  border-top-width: 1px; pointer-events: auto;
+  transition: max-height .38s ease, opacity .26s, padding .38s ease, visibility 0s;
+}
+.vl-flagship .vn-nexus .vn-xray-summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 18px;
+}
+.vl-flagship .vn-nexus .vn-xray-summary span {
+  display: block; margin-bottom: 7px;
+  color: #c5a0ad; font: 740 9px/1.4 ui-monospace,monospace;
+  letter-spacing: .17em;
+}
+.vl-flagship .vn-nexus .vn-xray-summary strong {
+  display: block; color: #f5f5f6;
+  font-size: clamp(18px,1.7vw,25px);
+  font-weight: 760; letter-spacing: -.04em;
+}
+.vl-flagship .vn-nexus .vn-xray-summary p {
+  max-width: 770px; margin-top: 6px;
+  color: #bcc4cb; font-size: 12px; line-height: 1.7;
+}
+.vl-flagship .vn-nexus .vn-xray-summary small {
+  flex: 0 0 auto; color: #889ca7; font: 670 9px/1.45 ui-monospace,monospace;
+  letter-spacing: .06em; text-align: right;
+}
+.vl-flagship .vn-nexus .vn-xray-tabs {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px;
+}
+.vl-flagship .vn-nexus .vn-xray-tabs button {
+  min-width: 0; min-height: 57px;
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 13px;
+  border: 1px solid #ffffff23; border-radius: 8px;
+  background: #0e1319; color: #bdc5cb; text-align: left;
+  cursor: pointer;
+}
+.vl-flagship .vn-nexus .vn-xray-tabs button span {
+  font: 740 10px ui-monospace,monospace; color: #a18e97;
+}
+.vl-flagship .vn-nexus .vn-xray-tabs button strong {
+  font: 700 12px/1.35 ui-sans-serif,system-ui,sans-serif;
+}
+.vl-flagship .vn-nexus .vn-xray-tabs button[aria-pressed="true"] {
+  background: linear-gradient(100deg,#39222e,#1a2028);
+  color: #f5f5f6;
+  border-color: #c28c9f;
+  box-shadow: inset 0 1px #ffffff16;
+}
+.vl-flagship .vn-nexus .vn-story-control {
+  display: flex; align-items: center;
+  gap: clamp(10px,2vw,26px);
+  padding: 13px clamp(17px,2.7vw,36px);
+  border-top: 1px solid #ffffff0f;
+  background: #0e1116;
+}
+.vl-flagship .vn-nexus .vn-story-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  flex: 0 0 auto; min-height: 39px; padding: 9px 12px;
+  border: 1px solid #5c515b; border-radius: 7px;
+  background: #1c1b22; color: #c7c6cd;
+  cursor: pointer; font: 690 11px/1.25 ui-sans-serif,system-ui,sans-serif;
+}
+.vl-flagship .vn-nexus .vn-story-toggle[aria-pressed="true"] {
+  border-color: #9b6779; background: #321f2a; color: #f5f5f6;
+}
+.vl-flagship .vn-nexus .vn-story-track {
+  height: 3px; flex: 1 1 80px; overflow: hidden;
+  background: #4a4249; border-radius: 4px;
+}
+.vl-flagship .vn-nexus .vn-story-track span {
+  display: block; height: 100%; min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#7e283f,#cba4b1);
+  box-shadow: 0 0 11px #d76d8e3a;
+  transition: width .16s linear;
+}
+.vl-flagship .vn-nexus .vn-story-caption {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: #979faa; font-size: 10px; line-height: 1.45;
+}
+.vl-flagship .vn-nexus .vn-source-feedback {
+  position: absolute; bottom: 17%; left: 50%; transform: translateX(-50%);
+  z-index: 3; pointer-events: none;
+  max-width: min(82%,560px); text-align: center;
+  white-space: nowrap; font: 650 9px/1.45 ui-monospace,monospace;
+  letter-spacing: .07em; color: #afc0cb;
+  text-shadow: 0 3px 8px #000;
+}
+.vl-flagship .vn-nexus .vn-venues > small { display: none; }
+@media (min-width: 701px) {
+  .vl-flagship .vn-nexus .vn-source-feedback { bottom: 18%; }
+}
+@media (max-width: 900px) {
+  .vl-flagship .vn-nexus .vn-xray-summary small,
+  .vl-flagship .vn-nexus .vn-story-caption { display: none; }
+}
+@media (max-width: 700px) {
+  .vl-flagship .vn-nexus .vn-header-tools { gap: 5px; justify-content: flex-end; }
+  .vl-flagship .vn-nexus .vn-xray-switch {
+    min-height: 40px; padding: 9px 10px;
+    font-size: 9px; letter-spacing: .025em;
+  }
+  .vl-flagship .vn-nexus .vn-xray-switch svg { width: 15px; }
+  .vl-flagship .vn-nexus .vn-stage-state {
+    max-width: 86px; font-size: 7px; letter-spacing: 0;
+  }
+  .vl-flagship .vn-nexus .vn-core-hotspot {
+    top: 39%; width: 37%; height: 38%;
+  }
+  .vl-flagship .vn-nexus .vn-core-hotspot span {
+    opacity: .83; font-size: 8px; padding: 5px 8px;
+  }
+  .vl-flagship .vn-nexus .vn-xray-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .vl-flagship .vn-nexus[data-nexus-xray="open"] .vn-xray-detail { max-height: 450px; }
+  .vl-flagship .vn-nexus .vn-xray-tabs button { min-height: 49px; padding: 9px 10px; }
+  .vl-flagship .vn-nexus .vn-xray-summary { margin-bottom: 12px; }
+  .vl-flagship .vn-nexus .vn-story-control { gap: 9px; }
+  .vl-flagship .vn-nexus .vn-story-toggle { font-size: 10px; padding: 8px 9px; min-height: 42px; }
+  .vl-flagship .vn-nexus .vn-source-feedback {
+    bottom: 35%; max-width: 86%; font-size: 8px;
+    white-space: normal;
+  }
+}
+@media (max-width: 390px) {
+  .vl-flagship .vn-nexus .vn-header-tools { gap: 3px; }
+  .vl-flagship .vn-nexus .vn-xray-switch span { display: none; }
+  .vl-flagship .vn-nexus .vn-xray-switch {
+    min-width: 40px; padding: 7px;
+  }
+  .vl-flagship .vn-nexus .vn-source-feedback { bottom: 39%; }
+  .vl-flagship .vn-nexus .vn-xray-summary p { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vn-nexus .vn-xray-detail,
+  .vl-flagship .vn-nexus .vn-core-hotspot span,
+  .vl-flagship .vn-nexus .vn-story-track span {
+    transition-duration: 0.01ms !important;
+  }
+}
