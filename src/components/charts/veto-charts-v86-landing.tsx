@@ -7,7 +7,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
-import { VetoProductArt } from "./veto-product-art";
+import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 import { VetoLandingChartExplorer } from "./veto-landing-chart-explorer";
 import { VetoHelixDecisionTheatre } from "./veto-helix-decision-theatre";
 import {
@@ -23,6 +23,7 @@ import "./veto-landing-editorial.css";
 import "./veto-landing-flagship.css";
 import "./veto-landing-cinematic-polish.css";
 import "./veto-landing-helix-chart-ux.css";
+import "./veto-kinetic-intelligence.css";
 import "./veto-landing-film.css";
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
@@ -205,7 +206,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           </nav>
         </header>
         <div className="vl-panel vl-module-panel">
-          <VetoProductArt kind="network"/>
+          <VetoKineticIntelligence kind="memory" ru={ru} active={moduleIndex}/>
           <div className="vl-controls" role="group" aria-label={ru ? "Рабочие пространства" : "Product workspaces"}>
             {ecosystem.map((item, index) => <button type="button" key={item.label}
               aria-pressed={moduleIndex === index} aria-controls="vl-module-detail" onClick={() => selectModule(index)}>
