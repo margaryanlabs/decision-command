@@ -1,0 +1,65 @@
+# HELIX Intelligence Nexus v2 — Release & Visual QA
+
+**Branch:** `feat/helix-nexus-cinematic-rebuild-20261122`  
+**PR:** #883 (Draft until complete real-browser visual QA)  
+**Target service:** Render LABS / `veto-charts-live`  
+**Placement:** One new section after the interactive landing chart, before the existing Decision section  
+**Scope:** This section and its own source files only. No edits to the other sections, chart engine, Supabase, billing, exchange execution, or HELIX worker.
+
+## Why v2 exists
+
+The v1 production rollout passed source-level tests but was visually underpowered in the owner's Android screen recording. Its geometry was primarily fine lines, source systems were not recognizable, the mobile layout had a large empty center, and chapter switching did not sufficiently communicate the processing pipeline. Successful deployment is **not** a design acceptance criterion.
+
+## Implementation
+
+- `veto-helix-nexus-premium-3d.tsx`: original native WebGL2 geometry with physically distinct tubular intertwined strands, bridge rungs, orbital rings, risk segments, memory nodes, depth testing, two directional highlights, and GPU particles. No fictitious prices.
+- `veto-helix-vector-fallback.tsx`: independent, scene-specific rich SVG for browsers with no WebGL2 or a lost context. Chrome/burgundy gradients, orbital lines, material sheen, risk/memory detail. It must never be blank.
+- `veto-helix-intelligence-nexus.tsx`: five RU/EN chapters, active-stage controls, scene telemetry and real repository logos for Binance/Bybit/OKX/Hyperliquid; logos do **not** imply that any user's account is connected.
+- `veto-helix-nexus-premium.css`: isolated material / layout / motion layer and responsive reconstruction, not global CSS overrides.
+- An explicit `PROCESS ILLUSTRATION · NOT A TRADING SIGNAL` label is always visible.
+
+### Scene semantics
+
+| Stage | User learns | Visual emphasis |
+|---|---|---|
+| Observe | Market-source context, freshness and structure | Source paths, cold data stream and globe |
+| Reason | Competing thesis, regime and invalidation | Opening/tension of double-strand core |
+| Protect | Limits, position risk, correlation and WAIT/reject | Segmented protective orbit, amber |
+| Act | Paper versus independently authorized execution | Reversed downstream path, restrained green |
+| Remember | Thesis/evidence/outcome archived for replay | Distributed memory nodes, cool data links |
+
+All values in the visual stage are *illustrative labels*, not current exchange metrics, proof of live bot activity, forecast accuracy, realized performance, or current account authorization.
+
+## Motion/performance requirements
+
+- WebGL initializes only in this section and stops on browser tab invisibility / intersection exit.
+- Pausing animation must stop `requestAnimationFrame`, not merely freeze the rotation time while rendering continuously.
+- `prefers-reduced-motion`: no automatic motion, preserve the static composition and manual stage selection.
+- Mobile uses lower DPR limit and 28 FPS cap, desktop 45 FPS cap.
+- On context loss, reveal the vector fallback.
+- Avoid adding Three.js/GSAP dependencies to the main site's initial bundles solely for this section.
+- Prefer smaller real browser measured GPU cost and long-task freedom over a fixed particle count.
+
+## Acceptance matrix — not yet signed off
+
+1. **Render QA:** `npm run qa:charts-v134-candidate`, TypeScript, Vite/Nitro build, landing regressions, strict dependency audit, and SSR smoke all pass on this commit. No unrelated regression.
+2. **Desktop** 1440 and 1024: Core visible and dimensional, individual strands discernible, source logos correctly loaded, no overlapping controls or obstructed content.
+3. **Mobile** 320/360/375/390/430/600/700/820 plus physical Samsung Galaxy Z Fold 5 folded/unfolded: No horizontal overflow, clipped labels, unreadable source names, or gesture conflicts.
+4. **WebGL2 permitted:** shader compile/link success, geometry visibly animates, all five chapters produce perceptible changes, Pause halts render, hover camera displacement remains subtle.
+5. **WebGL denied/context lost:** SVG fallback remains attractive and shows all stage meaning without network or GPU.
+6. **Touch and keyboard:** All five stage buttons reachable, `aria-pressed` follows selection, pause is announced correctly, scroll remains natural.
+7. **Reduced motion/low-power:** Static fallback and controls usable; no continuous offscreen rendering; no browser console errors.
+8. **Proof boundary:** Any visual claims of connection, account health, PnL, guaranteed gains or live trading must be grounded in actual verified product data; otherwise do not show them.
+9. **Release:** Compare against current Render LABS production HEAD and all other active PRs immediately before merge. Deployment only on the certified commit. After deployment verify the exact SHA and section in public EN/RU and roll back if visually broken.
+
+## Verification already available
+
+- Source shape and invariants were inspected on the Draft branch.
+- The independent vector geometry was rendered in local headless Chromium as a *composition study* at desktop and small-screen widths. This does **not** verify the React SSR build or GPU shader compilation.
+- Local Chromium does not expose WebGL2 in the current execution sandbox.
+- Repository GitHub Actions for this project have previously returned `startup_failure`; do not interpret missing checks as success.
+- This PR is **not** visually certified or deployed. Previous production v1 remains active.
+
+## Recommended gate
+
+Do not repeat v1's early deployment. Obtain real screenshots or browser/video evidence of the assembled branch at the widths above and inspect the center sculpture and UX, *then* release through the production QA pipeline.
