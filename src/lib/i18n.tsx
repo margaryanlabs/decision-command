@@ -18,23 +18,25 @@ export type Locale =
   | "it"
   | "vi";
 
-export const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; short: string }> = [
-  { code: "en", label: "English", short: "EN" },
-  { code: "ru", label: "Русский", short: "RU" },
-  { code: "es", label: "Español", short: "ES" },
-  { code: "de", label: "Deutsch", short: "DE" },
-  { code: "fr", label: "Français", short: "FR" },
-  { code: "pt", label: "Português", short: "PT" },
-  { code: "tr", label: "Türkçe", short: "TR" },
-  { code: "ar", label: "العربية", short: "AR" },
-  { code: "zh", label: "中文", short: "ZH" },
-  { code: "ja", label: "日本語", short: "JA" },
-  { code: "ko", label: "한국어", short: "KO" },
-  { code: "uk", label: "Українська", short: "UK" },
-  { code: "hi", label: "हिन्दी", short: "HI" },
-  { code: "id", label: "Bahasa Indonesia", short: "ID" },
-  { code: "it", label: "Italiano", short: "IT" },
-  { code: "vi", label: "Tiếng Việt", short: "VI" },
+export const DEFAULT_LOCALE: Locale = "en";
+
+export const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; short: string; flag: string }> = [
+  { code: "en", label: "English", short: "EN", flag: "🇬🇧" },
+  { code: "ru", label: "Русский", short: "RU", flag: "🇷🇺" },
+  { code: "es", label: "Español", short: "ES", flag: "🇪🇸" },
+  { code: "de", label: "Deutsch", short: "DE", flag: "🇩🇪" },
+  { code: "fr", label: "Français", short: "FR", flag: "🇫🇷" },
+  { code: "pt", label: "Português", short: "PT", flag: "🇵🇹" },
+  { code: "tr", label: "Türkçe", short: "TR", flag: "🇹🇷" },
+  { code: "ar", label: "العربية", short: "AR", flag: "🇸🇦" },
+  { code: "zh", label: "中文", short: "ZH", flag: "🇨🇳" },
+  { code: "ja", label: "日本語", short: "JA", flag: "🇯🇵" },
+  { code: "ko", label: "한국어", short: "KO", flag: "🇰🇷" },
+  { code: "uk", label: "Українська", short: "UK", flag: "🇺🇦" },
+  { code: "hi", label: "हिन्दी", short: "HI", flag: "🇮🇳" },
+  { code: "id", label: "Bahasa Indonesia", short: "ID", flag: "🇮🇩" },
+  { code: "it", label: "Italiano", short: "IT", flag: "🇮🇹" },
+  { code: "vi", label: "Tiếng Việt", short: "VI", flag: "🇻🇳" },
 ] as const;
 
 const LOCALE_CODES = new Set<Locale>(LOCALE_OPTIONS.map((item) => item.code));
@@ -157,29 +159,26 @@ type I18nContextValue = {
 };
 const I18nContext = createContext<I18nContextValue | null>(null);
 
-function inferBrowserLocale(): Locale {
-  const candidates = typeof navigator === "undefined" ? [] : navigator.languages?.length ? navigator.languages : [navigator.language];
-  for (const candidate of candidates) {
-    const normalized = candidate.toLowerCase();
-    const base = normalized.split("-")[0];
-    if (isLocale(base)) return base;
-  }
-  return "en";
-}
-
 export function I18nProvider({ children, urlLocale, documentLocale, onLocaleChange }: {
   children: ReactNode;
   urlLocale?: Locale | undefined;
   documentLocale?: Locale | "hy" | undefined;
   onLocaleChange?: ((locale: Locale) => void) | undefined;
 }) {
-  const [preferredLocale, setLocaleState] = useState<Locale>("en");
+  // Unspecified public URLs open in English. A prior explicit choice wins locally.
+  const [preferredLocale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
   const locale = urlLocale ?? preferredLocale;
   const htmlLocale = documentLocale ?? locale;
   useEffect(() => {
     let stored: string | null = null;
     try { stored = window.localStorage.getItem("veto-locale"); } catch { /* Storage can be blocked. */ }
-    setLocaleState(isLocale(stored) ? stored : inferBrowserLocale());
+    const preferred = isLocale(stored) ? stored : DEFAULT_LOCALE;
+    setLocaleState(preferred);
+    // Align canonical URL and SEO after restoring a previous explicit choice.
+    // Do not override an explicit ?lang=... or Academy's special Armenian route.
+    if (!urlLocale && preferred !== DEFAULT_LOCALE) onLocaleChange?.(preferred);
+    // Initial hydration only: route changes are handled by urlLocale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     document.documentElement.lang = htmlLocale;
