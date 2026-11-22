@@ -147,3 +147,27 @@ test("landing plan summaries and workspace descriptions exist for all offered la
   assert.match(source, /landingModuleDescriptions\[locale\]\[moduleIndex\]/);
   assert.match(source, /tr\("chartFooterPrivacy"\)/);
 });
+
+test("all six landing scenes use localized titles and descriptions for every offered language", () => {
+  const copy = read("src/lib/veto-landing-scene-copy.ts");
+  const scene = read("src/components/charts/veto-landing-product-scenes.tsx");
+  for (const locale of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    assert.match(copy, new RegExp("^  " + locale + ": \\{", "m"), "missing " + locale + " scene copy");
+  }
+  for (const key of ["workflowTitle","workflowBody","helixTitle","helixBody","decisionTitle","decisionBody",
+    "riskTitle","riskBody","paperTitle","paperBody","eyeTitle","eyeBody"]) {
+    assert.match(copy, new RegExp("    " + key + ":"), "missing copy key " + key);
+    assert.ok(scene.includes("story." + key), "scene does not render " + key);
+  }
+  assert.match(scene, /VETO_LANDING_SCENES\[locale\]/);
+  assert.match(scene, /new Intl\.NumberFormat\(locale, \{ style: "currency"/);
+});
+
+test("landing scene and recorded chart links keep the selected locale", () => {
+  const scenes = read("src/components/charts/veto-landing-product-scenes.tsx");
+  const chart = read("src/components/charts/veto-landing-chart-explorer.tsx");
+  assert.match(scenes, /href=\{localizedPublicHref\(href, locale\)\}/);
+  assert.match(chart, /const \{ locale \} = useI18n\(\)/);
+  assert.match(chart, /chartLinkForMarketContext\("BTC"/);
+  assert.doesNotMatch(chart, /ru \? "ru" : "en"/);
+});
