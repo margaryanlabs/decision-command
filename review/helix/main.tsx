@@ -33,3 +33,9 @@ function Preview() {
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<Preview/>);
+if (new URLSearchParams(window.location.search).get("selftest") === "1") {
+  window.setTimeout(() => {
+    void import("./selftest").then(({ runHelixQaSelfTest }) => runHelixQaSelfTest());
+  }, 800);
+}
+
