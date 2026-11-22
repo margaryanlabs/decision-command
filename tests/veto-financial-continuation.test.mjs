@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readAssetCopilotQuestion, readAssetCopilotResponse } from "../src/domain/chart-copilot-intent.ts";
 import { buildChartHistoricalProof } from "../src/domain/chart-historical-proof.ts";
 import { synchronizedPaperPortfolio } from "../src/domain/chart-paper-portfolio.ts";
 import { chartReturnRelationship, verifiedBtcReference } from "../src/domain/chart-asset-relationships.ts";
@@ -97,4 +98,17 @@ test("Order Flow value area uses observed price rows and book pressure uses quot
   const book = {bids:[{price:99,quoteNotional:300}], asks:[{price:101,quoteNotional:100}]};
   assert.deepEqual(chartBookDepthReadout(book), {bidLevels:1,askLevels:1,spread:2,spreadBps:200,imbalance:.5});
   assert.equal(chartBookDepthReadout({bids:book.asks,asks:book.bids}),null);
+});
+
+test("AI can route a bounded question but cannot supply prices, decisions or unsupported actions", () => {
+  assert.equal(readAssetCopilotQuestion({question:"  Where is support?  "}), "Where is support?");
+  assert.equal(readAssetCopilotQuestion({question:"x", portfolio:1000}), null);
+  assert.equal(readAssetCopilotQuestion({question:"x".repeat(241)}), null);
+  const provider = text => ({status:"completed",output:[{type:"message",role:"assistant",
+    content:[{type:"output_text",text}]}]});
+  assert.equal(readAssetCopilotResponse(provider('{"intent":"risk"}')), "risk");
+  assert.equal(readAssetCopilotResponse(provider('{"intent":"buy"}')), null);
+  assert.equal(readAssetCopilotResponse(provider('{"intent":"risk","price":99}')), null);
+  assert.equal(readAssetCopilotResponse({...provider('{"intent":"risk"}'), status:"incomplete"}), null);
+  assert.equal(readAssetCopilotResponse({status:"completed",output:[{type:"message",role:"assistant",content:[{type:"refusal",refusal:"No"}]}]}), null);
 });

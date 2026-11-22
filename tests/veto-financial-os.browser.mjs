@@ -82,6 +82,12 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
             source_close: 2080, price_move_pct: 4, observed_at: corruptArchive ? "2026-11-20T11:50:00Z" : "2026-11-20T12:03:00Z"}],
         }});
       }
+      if (account && url.pathname === "/api/charts-asset-copilot") {
+        assert.equal(request.method(), "POST");
+        assert.match(request.headers().authorization ?? "", /^Bearer /);
+        assert.deepEqual(request.postDataJSON(), {question:"Summarize the move"});
+        return json({intent:"delta"});
+      }
       if (url.pathname === "/api/eye-lite-market") {
         const cached = url.searchParams.get("symbol") === "ETH";
         const observedAt = cached ? now - 120_000 : now;
@@ -289,6 +295,12 @@ try {
   const copilot=account.page.locator("[data-asset-copilot]");
   await copilot.getByRole("button", {name:"What changed?"}).click();
   await copilot.getByText(/Hyperliquid \/ candleSnapshot · ETH/).waitFor();
+  if (process.env.VETO_QA_REMOTE_INTENT === "1") {
+    await copilot.getByLabel("Question").fill("Summarize the move");
+    await copilot.getByRole("button", {name:"Identify topic with AI",exact:true}).click();
+    await copilot.getByText("AI identified the topic. The answer is computed from candles.",{exact:true}).waitFor();
+    await copilot.getByText(/Hyperliquid \/ candleSnapshot · ETH/).waitFor();
+  }
   await checkWidth(account.page);
   await account.page.goto(base + "/account?view=portfolio");
   const portfolio=account.page.locator("[data-synchronized-paper-portfolio]");
