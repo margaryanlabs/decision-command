@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
  * It is illustrative artwork, never a substitute for sourced market evidence.
  * No heavyweight rendering context, tracking loops or invented live telemetry.
  */
-type Kind = "memory" | "decision" | "risk" | "strategy" | "eye";
+type Kind = "memory" | "workflow" | "decision" | "risk" | "strategy" | "eye";
 type Props = {
   kind: Kind;
   ru: boolean;
@@ -23,11 +23,25 @@ const paths = [
   "M124 204 C205 152 237 196 319 133 S446 186 528 105 S654 133 764 66",
 ];
 
-const points = [
-  [178, 160], [264, 101], [364, 181], [445, 73],
-  [534, 176], [629, 109], [718, 163], [450, 218],
-];
 
+const memoryStages = [
+  { name: ["MARKET", "РЫНОК"], stages: [["Candles", "Свечи"], ["Structure", "Структура"], ["Level", "Уровень"]] },
+  { name: ["STRATEGY", "СТРАТЕГИЯ"], stages: [["Context", "Контекст"], ["Rule", "Правило"], ["Verdict", "Решение"]] },
+  { name: ["PAPER", "PAPER"], stages: [["Mandate", "Мандат"], ["Simulation", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["MEMORY", "ПАМЯТЬ"], stages: [["Evidence", "Данные"], ["Decision", "Решение"], ["Review", "Разбор"]] },
+] as const;
+const workflowStages = [
+  { name: ["Market", "Рынок"], stages: [["Venue", "Биржа"], ["Closed candle", "Свеча"], ["Source check", "Проверка"]] },
+  { name: ["Evidence", "Данные"], stages: [["Swing", "Экстремум"], ["Confirm", "Подтверждение"], ["Level", "Уровень"]] },
+  { name: ["Decision", "Решение"], stages: [["Thesis", "Гипотеза"], ["Challenge", "Проверка"], ["WAIT", "WAIT"]] },
+  { name: ["Risk", "Риск"], stages: [["Exposure", "Позиция"], ["Loss estimate", "Убыток"], ["Limit", "Лимит"]] },
+  { name: ["Paper", "Paper"], stages: [["Strategy", "Стратегия"], ["Simulate", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["Outcome", "Результат"], stages: [["Decision", "Решение"], ["Observed", "Наблюдение"], ["Review", "Разбор"]] },
+  { name: ["Memory", "История"], stages: [["Evidence", "Данные"], ["Archive", "Архив"], ["Revisit", "Возврат"]] },
+] as const;
+const sceneIndex = (index: number, length: number) => ((index % length) + length) % length;
+
+/** Three explicit stages, arranged in depth like a precision instrument instead of a decorative knot. */
 function useSceneVisibility() {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -47,24 +61,45 @@ function useSceneVisibility() {
   return { ref, visible };
 }
 
-function MemoryFigure({ active }: { active: number }) {
-  const focused = ((active % points.length) + points.length) % points.length;
+function ProcessFigure({ active, workflow = false }: { active: number; workflow?: boolean }) {
+  const stage = sceneIndex(active, workflow ? workflowStages.length : memoryStages.length);
+  const centers = [206, 450, 694] as const;
+  const focus = workflow ? stage <= 1 ? 0 : stage <= 4 ? 1 : 2 : Math.min(stage, 2);
   return <>
-    <g className="vl-kinetic__orbit">
-      <ellipse cx="450" cy="148" rx="300" ry="87" className="vl-kinetic__contour" transform="rotate(-13 450 148)" />
-      <ellipse cx="450" cy="148" rx="221" ry="110" className="vl-kinetic__contour" transform="rotate(18 450 148)" />
-      <ellipse cx="450" cy="148" rx="96" ry="127" className="vl-kinetic__contour" transform="rotate(35 450 148)" />
-      <path d="M178 160 L264 101 L364 181 L445 73 L534 176 L629 109 L718 163 L450 218 L178 160 M264 101 L445 73 L629 109 M364 181 L534 176 L718 163 M178 160 L445 73 L718 163 M264 101 L450 218 L629 109" className="vl-kinetic__trace" pathLength={1} />
-      <path key={active} d={paths[((active % paths.length) + paths.length) % paths.length]!}
-        className="vl-kinetic__trace vl-kinetic__module-path" pathLength={1}/>
-      {points.map(([x, y], index) => <g key={index} className={index === focused ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-        <circle cx={x} cy={y} r={index === focused ? 12 : 7} className="vl-kinetic__node-halo" />
-        <circle cx={x} cy={y} r={index === focused ? 4.2 : 2.6} className="vl-kinetic__node-core" />
-      </g>)}
+    <g className="vl-kinetic__process-depth">
+      <path d="M116 237 L779 237 L826 213 M116 237 L162 213 M779 237 L779 77" className="vl-kinetic__contour"/>
+      <path d="M172 80 H728" className="vl-kinetic__scaffold"/>
+      <path d="M281 151 H376 M526 151 H621" className="vl-kinetic__flow-line"/>
+      <path d="M366 143 L380 151 L366 159 M611 143 L625 151 L611 159" className="vl-kinetic__flow-arrow"/>
     </g>
-    <circle cx="450" cy="148" r="21" className="vl-kinetic__core-ring" />
-    <circle cx="450" cy="148" r="4" className="vl-kinetic__core-dot" />
+    {centers.map((cx, i) => <g key={i} className={i === focus ? "vl-kinetic__process-node is-active" : "vl-kinetic__process-node"}>
+      <path d={"M" + (cx - 79) + " 112 L" + (cx - 57) + " 95 H" + (cx + 85) + " L" + (cx + 69) + " 112"} className="vl-kinetic__process-roof"/>
+      <rect x={cx - 79} y={112} width={148} height={79} rx={8} className="vl-kinetic__process-face"/>
+      <path d={"M" + (cx + 69) + " 112 L" + (cx + 85) + " 95 V174 L" + (cx + 69) + " 191 Z"} className="vl-kinetic__process-side"/>
+      <text x={cx - 57} y={144} className="vl-kinetic__process-index">0{i + 1}</text>
+      {i === 0 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 54) + " 168 L" + (cx - 31) + " 154 L" + (cx - 10) + " 161 L" + (cx + 20) + " 146 L" + (cx + 42) + " 151"}/></g>}
+      {i === 1 && <g key={stage} className="vl-kinetic__process-symbol">
+        {stage % 4 === 0 && <path d={"M" + (cx - 44) + " 171 L" + (cx - 27) + " 157 L" + (cx - 8) + " 162 L" + (cx + 12) + " 139 L" + (cx + 43) + " 145"}/>}
+        {stage % 4 === 1 && <path d={"M" + (cx - 40) + " 156 L" + (cx - 10) + " 134 L" + (cx + 10) + " 156 L" + (cx + 40) + " 134 M" + (cx - 10) + " 134 V175"}/>}
+        {stage % 4 === 2 && <path d={"M" + (cx - 40) + " 136 H" + (cx + 40) + " V173 H" + (cx - 40) + " Z M" + (cx - 21) + " 156 H" + (cx + 20)}/>}
+        {stage % 4 === 3 && <path d={"M" + (cx - 30) + " 145 L" + cx + " 133 L" + (cx + 30) + " 145 L" + (cx + 30) + " 166 L" + cx + " 178 L" + (cx - 30) + " 166 Z M" + cx + " 156 V178"}/>}
+      </g>}
+      {i === 2 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 39) + " 151 H" + (cx + 38) + " M" + (cx - 39) + " 163 H" + (cx + 16) + " M" + (cx - 39) + " 175 H" + (cx + 27)}/></g>}
+    </g>)}
+    <g className="vl-kinetic__process-rail">
+      <circle cx="206" cy="221" r="3"/><circle cx="450" cy="221" r="4"/><circle cx="694" cy="221" r="3"/>
+      <path d="M206 221 H694"/>
+    </g>
+    {workflow && <text x="450" y="65" textAnchor="middle" className="vl-kinetic__process-step">0{stage + 1} / 07</text>}
   </>;
+}
+
+function MemoryFigure({ active }: { active: number }) {
+  return <ProcessFigure active={active}/>;
+}
+
+function WorkflowFigure({ active }: { active: number }) {
+  return <ProcessFigure active={active} workflow/>;
 }
 
 function DecisionFigure({
@@ -72,45 +107,41 @@ function DecisionFigure({
 }: { active: number; candles?: Props["candles"] | undefined; support?: number | undefined }) {
   const all = candles ?? [];
   const valid = all.length === 3 && typeof support === "number" && Number.isFinite(support) &&
-    all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
+    support > 0 && all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
   if (!valid || support == null) return null;
-
-  // The chart never reveals a candle before its selected historical step.
   const step = Math.max(0, Math.min(2, active));
   const bars = all.slice(0, step + 1);
-  const visibleValues = [support, ...bars.flatMap(c => [c.open, c.high, c.low, c.close])];
-  const min = Math.min(...visibleValues);
-  const band = Math.max(1, Math.max(...visibleValues) - min);
-  const y = (price: number) => 231 - ((price - min) / band) * 160;
-  const xs = [217, 450, 683];
-  const closePoints = bars.map((c, index) => ({ x: xs[index]!, y: y(c.close) }));
+
+  // Fixed support-anchored range: no future price or wick can change the historical scale.
+  const y = (price: number) => 225 - ((price - support * .97) / (support * .06)) * 144;
+  const xs = [220, 450, 680];
+  const levelY = y(support);
   return <>
     <g className="vl-kinetic__grid">
-      {[94, 142, 190, 238].map(yGrid => <path key={yGrid} d={"M113 " + yGrid + " H787"} />)}
-      {xs.map(x => <path key={x} d={"M" + x + " 54 V252"} />)}
+      {[91, 141, 191, 241].map(yGrid => <path key={yGrid} d={"M124 " + yGrid + " H778"} />)}
+      {xs.map(x => <path key={x} d={"M" + x + " 66 V249"} />)}
     </g>
-    <g transform="translate(0 5)">
-      <path d={"M111 " + y(support) + " H789"} className="vl-kinetic__boundary" strokeDasharray="7 8" />
-      <path key={step} d={"M" + closePoints.map(({x,y:py}) => x + " " + py).join(" L")}
-        className="vl-kinetic__trace vl-kinetic__price-trace" pathLength={1}/>
-      {bars.map((c, index) => {
-        const x = xs[index]!;
-        const top = Math.min(y(c.open), y(c.close));
-        const height = Math.max(2, Math.abs(y(c.open) - y(c.close)));
-        return <g key={index} className={index === step ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-          <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} className="vl-kinetic__wick" />
-          <rect x={x - 12} y={top} width="24" height={height} rx="1.5"
-            className="vl-kinetic__candle" data-direction={c.close >= c.open ? "up" : "down"}/>
-          <circle cx={x} cy={y(c.close)} r={index === step ? 13 : 6} className="vl-kinetic__node-halo"/>
-          <circle cx={x} cy={y(c.close)} r="3" className="vl-kinetic__node-core"/>
-        </g>;
-      })}
-    </g>
+    <path d={"M116 " + levelY + " H786"} className="vl-kinetic__boundary vl-kinetic__support-line" strokeDasharray="6 9"/>
+    <text x="126" y={levelY - 12} className="vl-kinetic__chart-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
+    {bars.map((c, index) => {
+      const x = xs[index]!;
+      const top = Math.min(y(c.open), y(c.close));
+      const height = Math.max(2, Math.abs(y(c.open) - y(c.close)));
+      return <g key={index} className={index === step ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
+        <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} className="vl-kinetic__wick" />
+        <rect x={x - 15} y={top} width="30" height={height} rx="1.5"
+          className="vl-kinetic__candle" data-direction={c.close >= c.open ? "up" : "down"}/>
+        <circle cx={x} cy={y(c.close)} r={index === step ? 14 : 7} className="vl-kinetic__node-halo"/>
+        <circle cx={x} cy={y(c.close)} r="3.5" className="vl-kinetic__node-core"/>
+        <text x={x} y="272" className="vl-kinetic__chart-tick" textAnchor="middle">0{index + 1}</text>
+      </g>;
+    })}
   </>;
 }
 
 function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; ratio?: number | undefined }) {
   const relative = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio!)) : 0;
+  const percent = Number.isFinite(ratio) && ratio! >= 0 ? Math.round(ratio! * 100) : null;
   return <>
     <g className="vl-kinetic__orbit">
       <ellipse cx="450" cy="150" rx="290" ry="88" transform="rotate(-19 450 150)" className="vl-kinetic__contour" />
@@ -120,9 +151,8 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
       <circle cx="450" cy="150" r="70" className="vl-kinetic__core-ring" />
       <circle cx="450" cy="150" r="70" className="vl-kinetic__risk-fill" pathLength={100}
         strokeDasharray={String(relative * 100) + " 100"} transform="rotate(-90 450 150)" />
-      {state === "within" && <path d="M410 148 L441 177 L493 119" className="vl-kinetic__core-mark" />}
-      {state === "rejected" && <path d="M421 119 L479 181 M479 119 L421 181" className="vl-kinetic__core-mark vl-kinetic__core-mark--blocked" />}
-      {state === "incomplete" && <path d="M418 150 H482" className="vl-kinetic__core-mark" />}
+      <text x="450" y="154" textAnchor="middle" className="vl-kinetic__risk-percentage">{percent == null ? "—" : percent + "%"}</text>
+      <text x="450" y="176" textAnchor="middle" className="vl-kinetic__risk-label">OF BUDGET</text>
     </g>
     <path d="M168 150 H330 M570 150 H732" className="vl-kinetic__trace" pathLength={1} />
     <circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot" />
@@ -131,48 +161,74 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
 }
 
 function StrategyFigure({ active }: { active: number }) {
-  const path = paths[((active % paths.length) + paths.length) % paths.length]!;
+  const mode = sceneIndex(active, 4);
   return <>
     <g className="vl-kinetic__grid">
-      {[83, 135, 187, 239].map(yGrid => <path key={yGrid} d={"M107 " + yGrid + " H793"} />)}
-      {[182, 314, 446, 578, 710].map(x => <path key={x} d={"M" + x + " 44 V260"} />)}
+      {[78, 132, 186, 240].map(v => <path key={v} d={"M116 " + v + " H784"} />)}
+      {[174, 290, 406, 522, 638, 754].map(v => <path key={v} d={"M" + v + " 54 V251"} />)}
     </g>
-    <g className="vl-kinetic__orbit">
-      <ellipse cx="450" cy="150" rx="278" ry="93" className="vl-kinetic__contour" transform="rotate(-16 450 150)" />
-      <ellipse cx="450" cy="150" rx="190" ry="120" className="vl-kinetic__contour" transform="rotate(24 450 150)" />
-    </g>
-    <path key={active} d={path} className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
-    <path d="M112 150 H790" className="vl-kinetic__boundary" strokeDasharray="4 9"/>
-    <circle cx="450" cy="150" r="8" className="vl-kinetic__node-halo" />
-    <circle cx="450" cy="150" r="3" className="vl-kinetic__core-dot" />
+    {mode !== 3 && <path d="M118 164 H782" className="vl-kinetic__boundary" strokeDasharray="5 9"/>}
+    {mode === 0 && <>
+      <path d="M127 219 C207 225 225 185 305 198 S424 155 495 148 S624 82 750 69" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M615 84 L742 69 L709 100" className="vl-kinetic__flow-arrow"/>
+      <circle cx="495" cy="148" r="12" className="vl-kinetic__node-halo"/>
+      <circle cx="495" cy="148" r="3" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 1 && <>
+      <rect x="182" y="125" width="395" height="99" rx="6" className="vl-kinetic__strategy-range"/>
+      <path d="M134 193 L247 184 L349 202 L433 159 L544 171 L631 103 L713 88 L768 109" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M577 125 H778" className="vl-kinetic__strategy-level" strokeDasharray="5 8"/>
+      <circle cx="713" cy="88" r="14" className="vl-kinetic__node-halo"/>
+      <circle cx="713" cy="88" r="3" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 2 && <>
+      <path d="M127 143 H775" className="vl-kinetic__strategy-level"/>
+      <path d="M127 137 C211 124 250 86 334 123 S409 234 494 218 S625 143 759 139" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M334 123 L494 218 L635 146" className="vl-kinetic__process-roof"/>
+      <circle cx="494" cy="218" r="15" className="vl-kinetic__node-halo"/>
+      <circle cx="494" cy="218" r="4" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 3 && <>
+      {[97,151,207].map((y,index)=><g key={y}>
+        <path d={"M155 " + y + " H350 Q405 " + y + " 444 153 H525"} className="vl-kinetic__trace" pathLength={1}/>
+        <circle cx="155" cy={y} r={index === 1 ? 12 : 8} className="vl-kinetic__node-halo"/>
+        <circle cx="155" cy={y} r="3" className="vl-kinetic__node-core"/>
+      </g>)}
+      <rect x="525" y="112" width="95" height="82" rx="12" className="vl-kinetic__process-face"/>
+      <path d="M547 153 L568 170 L598 133" className="vl-kinetic__core-mark"/>
+      <path d="M620 153 H747" className="vl-kinetic__flow-line"/>
+      <circle cx="748" cy="153" r="14" className="vl-kinetic__node-halo"/>
+      <path d="M743 148 L753 158 M753 148 L743 158" className="vl-kinetic__core-mark--blocked"/>
+    </>}
+    <text x="130" y="46" className="vl-kinetic__chart-label">0{mode + 1} / 04</text>
   </>;
 }
 
 function EyeFigure({ active }: { active: number }) {
-  const sites = [
-    [362, 101], [523, 98], [600, 161], [463, 227], [303, 170], [486, 142],
-  ];
+  const symbol = ["BTC", "ETH", "SOL"][sceneIndex(active, 3)]!;
   return <>
     <g className="vl-kinetic__globe">
-      <circle cx="450" cy="150" r="121" className="vl-kinetic__globe-outline" />
-      <ellipse cx="450" cy="150" rx="51" ry="121" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="95" ry="121" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="121" ry="39" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="121" ry="83" className="vl-kinetic__contour"/>
-      <path d="M329 150 H571 M450 29 V271" className="vl-kinetic__contour"/>
-      <path d="M362 101 Q446 13 600 161 M303 170 Q425 240 523 98 M362 101 Q489 208 463 227 M486 142 Q384 74 303 170" className="vl-kinetic__trace" pathLength={1}/>
-      {sites.map(([x,y],index) => <g key={index} className={index === active % sites.length ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-        <circle cx={x} cy={y} r={index === active % sites.length ? 13 : 6} className="vl-kinetic__node-halo"/>
-        <circle cx={x} cy={y} r="3" className="vl-kinetic__node-core"/>
-      </g>)}
+      <ellipse cx="455" cy="150" rx="141" ry="124" className="vl-kinetic__globe-outline"/>
+      <ellipse cx="455" cy="150" rx="52" ry="124" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="110" ry="124" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="141" ry="43" className="vl-kinetic__contour"/>
+      <path d="M314 150 H596 M455 26 V274" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="266" ry="76" className="vl-kinetic__outer-orbit" transform="rotate(-16 455 150)"/>
+      <circle cx="455" cy="150" r="40" className="vl-kinetic__core-ring"/>
+      <text x="455" y="158" textAnchor="middle" className="vl-kinetic__asset-label">{symbol}</text>
     </g>
-    <ellipse cx="450" cy="150" rx="317" ry="68" transform="rotate(-17 450 150)" className="vl-kinetic__outer-orbit"/>
-    <path d="M190 119 L262 119 M636 188 L711 188" className="vl-kinetic__boundary" />
+    <g className="vl-kinetic__source-link">
+      <path d="M320 125 Q272 98 215 98 H130 M590 170 Q633 203 684 203 H770" />
+      <circle cx="320" cy="125" r="6"/><circle cx="590" cy="170" r="6"/>
+    </g>
+    <text x="132" y="83" className="vl-kinetic__chart-label">SOURCE</text>
+    <text x="684" y="189" className="vl-kinetic__chart-label">CONTEXT</text>
   </>;
 }
 
 const captions: Record<Kind, readonly [string, string]> = {
-  memory: ["DECISION NETWORK", "СЕТЬ РЕШЕНИЙ"],
+  memory: ["DECISION PATH · ILLUSTRATIVE", "ПУТЬ РЕШЕНИЯ · ИЛЛЮСТРАЦИЯ"],
+  workflow: ["DECISION PROCESS · ILLUSTRATIVE", "ПРОЦЕСС РЕШЕНИЯ · ИЛЛЮСТРАЦИЯ"],
   decision: ["HISTORICAL CASE · VISUAL REPLAY", "ИСТОРИЧЕСКИЙ ПРИМЕР · ВИЗУАЛЬНЫЙ ПОВТОР"],
   risk: ["RISK BOUNDARY · MODELED", "ГРАНИЦА РИСКА · РАСЧЁТ"],
   strategy: ["STRATEGY LOGIC · ILLUSTRATIVE", "ЛОГИКА СТРАТЕГИИ · ИЛЛЮСТРАЦИЯ"],
@@ -186,13 +242,39 @@ const memoryCaptions: ReadonlyArray<readonly [string, string]> = [
   ["DECISION NETWORK · ILLUSTRATIVE", "СЕТЬ РЕШЕНИЙ · ИЛЛЮСТРАЦИЯ"],
 ];
 
+
+const strategyStages = [
+  [["Momentum", "Импульс"], ["Trend", "Тренд"], ["Confirm", "Подтвердить"]],
+  [["Range", "Диапазон"], ["Break", "Пробой"], ["Confirm", "Подтвердить"]],
+  [["Deviation", "Отклонение"], ["Mean", "Средняя"], ["Return", "Возврат"]],
+  [["Signals", "Сигналы"], ["Risk gate", "Риск-фильтр"], ["WAIT", "WAIT"]],
+] as const;
+const decisionStages = [["Above", "Выше"], ["One below", "Одно ниже"], ["Recovered", "Возврат"]] as const;
+const eyeStages = [["Source", "Источник"], ["Market", "Рынок"], ["Context", "Контекст"]] as const;
+
+function sceneGuides(kind: Kind, active: number, state: Props["state"]): ReadonlyArray<readonly [string, string]> {
+  if (kind === "workflow") return workflowStages[sceneIndex(active, workflowStages.length)]!.stages;
+  if (kind === "memory") return memoryStages[sceneIndex(active, memoryStages.length)]!.stages;
+  if (kind === "strategy") return strategyStages[sceneIndex(active, strategyStages.length)]!;
+  if (kind === "decision") return decisionStages;
+  if (kind === "eye") return eyeStages;
+  return state === "within"
+    ? [["Exposure", "Позиция"], ["Within budget", "В лимите"], ["Review", "Проверка"]]
+    : state === "rejected"
+      ? [["Exposure", "Позиция"], ["Limit breached", "Превышение"], ["Reduce risk", "Снизить риск"]]
+      : [["Exposure", "Позиция"], ["Set inputs", "Введите данные"], ["Verify", "Проверка"]];
+}
+
 export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio, candles, support }: Props) {
   const { ref, visible } = useSceneVisibility();
+  const guides = sceneGuides(kind, active, state);
   return <div ref={ref} className={"vl-kinetic vl-kinetic--" + kind}
     data-in-view={visible} data-state={state || "idle"} aria-hidden="true">
     <div className="vl-kinetic__topline">
       <span>VETO / INTELLIGENCE</span>
-      <span>{kind === "memory" ? memoryCaptions[((active % 4) + 4) % 4]![ru ? 1 : 0] : captions[kind][ru ? 1 : 0]}</span>
+      <span>{kind === "memory" ? memoryCaptions[sceneIndex(active, 4)]![ru ? 1 : 0]
+        : kind === "workflow" ? workflowStages[sceneIndex(active, 7)]!.name[ru ? 1 : 0] + " · " + captions[kind][ru ? 1 : 0]
+        : captions[kind][ru ? 1 : 0]}</span>
     </div>
     <svg viewBox="0 0 900 300" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
       <g className="vl-kinetic__scaffold">
@@ -201,11 +283,18 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
         <circle cx="450" cy="150" r="2.5" />
       </g>
       {kind === "memory" && <MemoryFigure active={active}/>}
+      {kind === "workflow" && <WorkflowFigure active={active}/>}
       {kind === "decision" && <DecisionFigure active={active} candles={candles} support={support}/>}
       {kind === "risk" && <RiskFigure ratio={riskRatio} state={state}/>}
       {kind === "strategy" && <StrategyFigure active={active}/>}
       {kind === "eye" && <EyeFigure active={active}/>}
     </svg>
+    <div className="vl-kinetic__legend" data-kind={kind}>
+      {guides.map((step, index) => <div key={index} className="vl-kinetic__legend-step">
+        <span className="vl-kinetic__legend-num">0{index + 1}</span>
+        <span>{step[ru ? 1 : 0]}</span>
+      </div>)}
+    </div>
     <div className="vl-kinetic__baseline" aria-hidden="true"><span/><i/><span/></div>
   </div>;
 }

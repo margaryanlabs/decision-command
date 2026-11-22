@@ -96,7 +96,7 @@ export function VetoLandingWorkflow({ ru }: LocaleProps) {
         <h3>{stage.title[copy]}</h3><p>{stage.detail[copy]}</p>
         <TextLink ru={ru} href={stage.href}>{stage.link[copy]}</TextLink>
       </div>
-      <VetoKineticIntelligence kind={index < 2 ? "eye" : index === 3 ? "risk" : index === 4 ? "strategy" : "memory"} ru={ru} active={index}/>
+      <VetoKineticIntelligence kind="workflow" ru={ru} active={index}/>
     </div>
   </section>;
 }
