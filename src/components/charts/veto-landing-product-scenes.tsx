@@ -305,9 +305,9 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
   const loss = estimate?.estimatedTotalLossUsd;
   const budgetUsd = budget?.requestedRiskBudgetUsd;
   const fill = loss != null && budgetUsd ? Math.min(1, loss / (2 * budgetUsd)) : 0;
-  const stopDistancePct = valid && common.entry > 0
+  const stopDistancePct = estimate && common.entry > 0
     ? Math.abs((common.entry - common.stop) / common.entry) * 100 : null;
-  const roundTripCostPct = valid ? number("costs") : null;
+  const roundTripCostPct = estimate ? number("costs") : null;
   const sliderPosition = Number.isFinite(position) ? position : 0;
   const setPosition = (value: string) => setFields(values => ({ ...values, position: value }));
   return <section id="veto-risk" className="vl-section vl-risk" ref={ref} data-scene-visible={visible}>
