@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { reconcileClosedCandles } from "../src/data/market/chart-open-candle.ts";
 
 // Behavioral regression against the *actual* polling effect source. It needs
 // no React mount or exchange network, so a transport that ignores abort can be
@@ -13,13 +15,7 @@ const start = source.lastIndexOf("  useEffect(() => {", source.indexOf("    let 
 const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);";
 const end = source.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "real market polling effect must be located");
-const pollingEffect = source.slice(start, end + endMarker.length)
-  // Only TypeScript type syntax is removed; the effect's behavior is unchanged.
-  .replace("let controller: AbortController | null = null;", "let controller = null;")
-  .replace("let timer: number | undefined;", "let timer;")
-  .replace("let timeout: number | undefined;", "let timeout;")
-  .replace("let lastCloseTime: number | null = null;", "let lastCloseTime = null;")
-  .replace("new Promise<never>", "new Promise");
+const pollingEffect = stripTypeScriptTypes(source.slice(start, end + endMarker.length));
 
 function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null) {
   const timers = new Map();
@@ -34,6 +30,8 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
       return id;
     },
     clearTimeout(id) { timers.delete(id); },
+    addEventListener() {},
+    removeEventListener() {},
 
   };
   class FakeAbortController {
@@ -47,28 +45,35 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     requests += 1;
     return fetchImpl(...args);
   };
+  const recovery = { current: null };
+  const previous = initialState.key === "BTC:4h"
+    ? { key: initialState.key, rows: initialState.rows } : null;
   // This stub tests the request-time cutoff. The real OHLCV/interval rules
   // are exercised separately in auto-chart analysis domain tests.
   const closedAt = (rows, _interval, asOf) =>
-    rows.filter((row) => !Number.isFinite(row.closeTime) || row.closeTime <= asOf);
+    rows.filter((row) => !Number.isFinite(row.closeTime) || row.closeTime < asOf);
   new Function(
     "useEffect", "AbortController", "window", "fetchCandles",
     "setSource", "setClock", "Date", "key", "symbol", "interval",
     "reload", "EMPTY", "closedAutoChartCandles", "document", "navigator",
     "nextChartCandlePollDelay", "binanceSelected", "selectedIdentityReady",
-    "selectedBinanceCatalogStatus", "requestedSavedMarket", pollingEffect,
+    "selectedBinanceCatalogStatus", "requestedSavedMarket",
+    "candleReconciliation", "requestRestRecovery", "reconcileClosedCandles", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
     FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
     "BTC:4h", "BTC", "4h", 0,
     { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
-    { visibilityState: "visible" }, { onLine: true }, () => 60_000,
-    false, true, "ready", requestedMarket,
+    { visibilityState: "visible", addEventListener() {}, removeEventListener() {} },
+    { onLine: true }, () => 60_000,
+    false, true, "ready", requestedMarket, { current: previous }, recovery, reconcileClosedCandles,
   );
   return {
     get state() { return state; },
     get requests() { return requests; },
     get activeTimers() { return timers.size; },
+    get delays() { return [...timers.values()].map(timer => timer.delay); },
+    recover() { recovery.current?.(); },
     deadline() {
       const match = [...timers].find(([,item]) => item.delay === 15_000);
       assert.ok(match, "an active 15-second deadline must exist");
@@ -120,7 +125,7 @@ test("a late response after deadline never overwrites failed source provenance",
 });
 
 test("a healthy source finishes before deadline and releases its timer", async () => {
-  const rows = [{ close: 42 }];
+  const rows = [{ openTime: 0, closeTime: 100, close: 42 }];
   const poll = mountPolling(() => Promise.resolve(rows));
   await flush();
   assert.equal(poll.state.failed, false);
@@ -167,7 +172,7 @@ test("a bar that closes while fetch is in flight is not promoted to verified his
 
 test("a same-market retry enters pending and cannot reverify cached bars before success", async () => {
   const previous = {
-    key: "BTC:4h", rows: [{ close: 42, closeTime: 800 }],
+    key: "BTC:4h", rows: [{ openTime: 0, close: 42, closeTime: 800 }],
     fetchedAt: 1_700_000_000_000, pending: false, failed: true,
   };
   let resolveRetry;
@@ -183,17 +188,17 @@ test("a same-market retry enters pending and cannot reverify cached bars before 
   assert.deepEqual(poll.state.rows, previous.rows, "cached bars may remain visible as context");
   assert.match(source, /current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/,
     "cached bars must NOT become READY while retry is pending");
-  resolveRetry([{ close: 43, closeTime: 900 }]);
+  resolveRetry([{ openTime: 100, close: 43, closeTime: 900 }]);
   await flush();
   assert.equal(poll.state.pending, false);
   assert.equal(poll.state.failed, false);
-  assert.equal(poll.state.rows[0].close, 43);
+  assert.equal(poll.state.rows.at(-1).close, 43);
   poll.unmount();
 });
 
 test("a failed retry retains old observations as untrusted and a market switch clears them", async () => {
   const previous = {
-    key: "BTC:4h", rows: [{ close: 42, closeTime: 800 }],
+    key: "BTC:4h", rows: [{ openTime: 0, close: 42, closeTime: 800 }],
     fetchedAt: 1_700_000_000_000, pending: false, failed: true,
   };
   const poll = mountPolling(() => Promise.reject(new Error("provider offline")), Date, previous);
@@ -217,4 +222,23 @@ test("a failed retry retains old observations as untrusted and a market switch c
   resolveLate([{ close: 999, closeTime: 900 }]);
   await flush();
   assert.deepEqual(switched.state.rows, [], "old market's late fetch must not publish after cleanup");
+});
+
+
+test("a socket recovery immediately schedules a REST snapshot and respects throttling", async () => {
+  let fail = false;
+  const poll = mountPolling(() => fail
+    ? Promise.reject(new Error("BINANCE_SOURCE_HTTP_429"))
+    : Promise.resolve([{ openTime: 0, closeTime: 100, close: 42 }]));
+  await flush();
+  assert.equal(poll.requests, 1);
+  fail = true;
+  poll.recover();
+  assert.equal(poll.requests, 2);
+  await flush();
+  assert.equal(poll.state.failed, true);
+  assert.ok(poll.delays[0] >= 119_000);
+  poll.recover();
+  assert.equal(poll.requests, 2);
+  poll.unmount();
 });

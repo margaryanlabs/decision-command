@@ -7,6 +7,7 @@ import { buildChartIntelligence, chartSliceKey } from "../src/domain/chart-intel
 import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
 import { buildVetoNow } from "../src/domain/veto-charts-now.ts";
 import { resolveWatchSelectedLevel } from "../src/domain/veto-charts-watch-center.ts";
+import { LANDING_BTC_WAIT_CASE } from "../src/domain/veto-landing-btc-archive.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
 const request = JSON.parse(readFileSync(new URL(
@@ -104,9 +105,15 @@ test("landing example reports the outcome of two actual subsequent Hyperliquid c
   assert.equal(now.nearest?.scenario.confirmation, "TWO_FUTURE_CONSECUTIVE_CLOSES");
   const following = candles.filter(bar => bar.closeTime >= cutoff && bar.closeTime < capture).slice(0, 2);
   assert.deepEqual(following.map(bar => bar.close), [80535, 81579]);
-  const landing = readFileSync(new URL("../src/components/charts/veto-charts-v86-landing.tsx", import.meta.url), "utf8");
-  for (const value of ["2026-10-28 12:00 UTC", "81 303", "80 981", "80 535", "81 579"])
-    assert.ok(landing.includes(value), "Recorded example retains " + value);
+  assert.ok(LANDING_BTC_WAIT_CASE);
+  assert.equal(LANDING_BTC_WAIT_CASE.support.price, 81171);
+  assert.ok(LANDING_BTC_WAIT_CASE.closes[1].close < LANDING_BTC_WAIT_CASE.support.price);
+  assert.ok(LANDING_BTC_WAIT_CASE.closes[2].close > LANDING_BTC_WAIT_CASE.support.price);
+  assert.deepEqual(LANDING_BTC_WAIT_CASE.closes.map(bar => bar.close), [81303, 80535, 81579]);
+  assert.equal(LANDING_BTC_WAIT_CASE.closes[0].closeTime + 1, cutoff);
+  const landing = readFileSync(new URL("../src/components/charts/veto-landing-product-scenes.tsx", import.meta.url), "utf8");
+  assert.match(landing, /const episode = LANDING_BTC_WAIT_CASE/);
+  assert.match(landing, /The two-close rule failed\. No trade was modeled in this case\./);
 });
 
 test("recorded candle corrections retire previously observed scenario context", () => {

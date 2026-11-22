@@ -1980,6 +1980,6 @@ test("chart polling must reject a late resolved response after the 15s abort dea
     "the exchange request must receive the matching abort signal");
   assert.match(poll, /if \(requestController\.signal\.aborted\) throw new Error\("CHART_SOURCE_TIMEOUT"\)/,
     "a transport that resolves after abort must not publish a fresh verified receipt");
-  assert.match(poll, /catch \{[\s\S]*?failed: true/,
+  assert.match(poll, /catch \(error\) \{[\s\S]*?failed: true/,
     "late aborted responses must follow the failed-source state");
 });

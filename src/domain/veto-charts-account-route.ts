@@ -1,3 +1,4 @@
+import { chartLinkForMarketContext, readRequestedChartInterval, readRequestedChartMarket } from "./veto-charts-v74-market-links.ts";
 import {readChartsInvoiceId} from "./veto-charts-billing-availability.ts";
 
 /**
@@ -9,11 +10,11 @@ export const PAPER_STRATEGIES=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAK
 export type PaperStrategy=(typeof PAPER_STRATEGIES)[number];
 export type ChartsBotMode="paper"|"live";
 export type ChartsAccountTab="overview"|"bots"|"watch"|"profile"|
-  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk";
+  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk"|"asset";
 
 const ACCOUNT_VIEWS:ReadonlyArray<ChartsAccountTab>=[
  "overview","bots","watch","profile","watchlist","cloud","journal",
- "exchange","quant","membership","portfolio","risk",
+ "exchange","quant","membership","portfolio","risk","asset",
 ];
 const RUN_ID=/^[A-Za-z0-9_-]{1,128}$/;
 // Static Render and SSR routers can normalize the same account page with a
@@ -57,6 +58,19 @@ export function accountHref(view:ChartsAccountTab,run?:string|null,botMode:Chart
  if(view==="bots"&&botMode==="live")query.set("mode","live");
  return "/account"+(query.size?"?"+query.toString():"");
 }
+export function accountAssetHref(symbol: string, interval: string): string | null {
+ const chart = chartLinkForMarketContext(symbol, interval);
+ return chart ? "/account?view=asset&" + chart.slice(chart.indexOf("?") + 1) : null;
+}
+
+function accountReturn(search: string): string {
+ const tab = readAccountTab(search);
+ const symbol = readRequestedChartMarket(search);
+ const interval = readRequestedChartInterval(search);
+ if (tab === "asset" && symbol && interval) return accountAssetHref(symbol, interval) ?? "/account";
+ return accountHref(tab,readAccountRun(search),readBotMode(search),readAccountPaperStrategy(search));
+}
+
 /** OTP returns only to explicit account tabs, billing SKUs and the support inbox.
  * Restrict the destination to the same site and approved query parameters.
  * The billing route independently checks server readiness, auth and entitlements.
@@ -70,7 +84,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
-     return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search),readAccountPaperStrategy(target.search));
+     return accountReturn(target.search);
     if (target.pathname === "/telegram" && target.search === "?view=link") return "/telegram?view=link";
     if (target.pathname === "/support" && target.search === "?view=requests") return "/support?view=requests";
     if(target.pathname==="/billing"){
@@ -89,6 +103,6 @@ export function safeAuthReturn(pathname:string,search:string):string{
   }
  }
  return isChartsAccountPath(pathname)
-  ?accountHref(readAccountTab(search),readAccountRun(search),readBotMode(search),readAccountPaperStrategy(search))
+  ?accountReturn(search)
   :"/account";
 }

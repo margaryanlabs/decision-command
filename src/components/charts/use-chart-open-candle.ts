@@ -7,13 +7,15 @@ import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 type Observation = { key: string; row: Candle; at: number; eventTime: number };
 const socketMaxAge = 45_000;
 const snapshotMaxAge = 90_000;
+type StreamPhase = "connecting" | "live" | "reconnecting" | "unavailable";
 
 export function useChartOpenCandle(
   symbol: string, interval: AutoChartInterval, enabled: boolean,
-  snapshot: Candle | null, fetchedAt: number, clock: number,
+  snapshot: Candle | null, fetchedAt: number, clock: number, onRecovery: () => void,
 ) {
   const key = symbol + ":" + interval;
   const [stream, setStream] = useState<Observation | null>(null);
+  const [status, setStatus] = useState<{ key: string; phase: StreamPhase } | null>(null);
   useEffect(() => {
     setStream(null);
     if (!enabled || typeof WebSocket === "undefined") return;
@@ -32,6 +34,7 @@ export function useChartOpenCandle(
     let lastPing = 0;
     let failures = 0;
     let stopped = false;
+    let hasConnected = false;
     const visible = () => !document.hidden && navigator.onLine;
     const disconnect = () => {
       window.clearTimeout(timer);
@@ -43,6 +46,7 @@ export function useChartOpenCandle(
     };
     const reconnect = () => {
       disconnect();
+      if (!stopped) setStatus({ key, phase: visible() ? "reconnecting" : "unavailable" });
       if (!stopped && visible())
         timer = window.setTimeout(connect, Math.min(30_000, 1_000 * 2 ** Math.min(failures++, 5)));
     };
@@ -56,11 +60,15 @@ export function useChartOpenCandle(
         return;
       }
       socket = ws;
+      setStatus({ key, phase: hasConnected || failures > 0 ? "reconnecting" : "connecting" });
       connectedAt = Date.now();
       lastMessage = 0;
       lastPing = 0;
       ws.onopen = () => {
-        if (socket === ws && !binance) ws.send(JSON.stringify({
+        if (socket !== ws) return;
+        if (hasConnected || failures > 0) onRecovery();
+        hasConnected = true;
+        if (!binance) ws.send(JSON.stringify({
           method: "subscribe", subscription: {type: "candle", coin: symbol, interval},
         }));
       };
@@ -82,6 +90,7 @@ export function useChartOpenCandle(
         lastMessage = now;
         if (newest && (eventTime < newest.eventTime || !formingCandleCanFollow(newest.row, row))) return;
         failures = 0;
+        setStatus(previous => previous?.key === key && previous.phase === "live" ? previous : { key, phase: "live" });
         newest = { key, row, eventTime, at: now };
       };
       ws.onerror = ws.onclose = () => { if (socket === ws) reconnect(); };
@@ -101,7 +110,13 @@ export function useChartOpenCandle(
         setStream(newest && now - newest.at <= socketMaxAge ? newest : null);
       }, 1_000);
     }
-    const onVisibility = () => { if (visible()) connect(); else disconnect(); };
+    const onVisibility = () => {
+      if (visible()) connect();
+      else {
+        disconnect();
+        setStatus({ key, phase: "unavailable" });
+      }
+    };
     connect();
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("online", onVisibility);
@@ -113,16 +128,17 @@ export function useChartOpenCandle(
       window.removeEventListener("online", onVisibility);
       window.removeEventListener("offline", onVisibility);
     };
-  }, [key, symbol, interval, enabled]);
+  }, [key, symbol, interval, enabled, onRecovery]);
 
-  if (!enabled || !clock) return null;
+  const phase = enabled && status?.key === key ? status.phase : "unavailable";
+  if (!enabled || !clock) return { candle: null, phase };
   const now = Math.max(clock, stream?.at ?? 0, fetchedAt);
   const openTime = candleOpenAt(now, interval);
   const openSnapshot = snapshot?.openTime === openTime && now - fetchedAt <= snapshotMaxAge
     ? snapshot : null;
   if (stream?.key === key && stream.row.openTime === openTime && now - stream.at <= socketMaxAge &&
       (!openSnapshot || formingCandleCanFollow(openSnapshot, stream.row))) {
-    return {row: stream.row, source: "stream" as const};
+    return { candle: {row: stream.row, source: "stream" as const}, phase };
   }
-  return openSnapshot ? {row: openSnapshot, source: "snapshot" as const} : null;
+  return { candle: openSnapshot ? {row: openSnapshot, source: "snapshot" as const} : null, phase };
 }

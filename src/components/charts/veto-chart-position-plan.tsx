@@ -22,6 +22,8 @@ export function VetoChartPositionPlan({
   last,
   market,
   quote,
+  derivative,
+  suggestedSide,
   ru,
 }: {
   prices: ChartPlanPrices;
@@ -31,13 +33,16 @@ export function VetoChartPositionPlan({
   last: number | null;
   market: string;
   quote: string;
+  derivative: boolean;
+  suggestedSide?: "LONG" | "SHORT";
   ru: boolean;
 }) {
-  const [side, setSide] = useState<"LONG" | "SHORT">("LONG");
+  const [side, setSide] = useState<"LONG" | "SHORT">(derivative ? suggestedSide ?? "LONG" : "LONG");
   const [equity, setEquity] = useState("");
   const [riskPct, setRiskPct] = useState("1");
   const [notional, setNotional] = useState("");
   const [cost, setCost] = useState("");
+  const [leverage, setLeverage] = useState("");
   const entry = numeric(prices.entry);
   const stop = numeric(prices.stop);
   const target = numeric(prices.target);
@@ -66,6 +71,7 @@ export function VetoChartPositionPlan({
         positionUsd,
         accountEquityUsd,
         maxAccountRiskPct,
+        ...(derivative && leverage.trim() ? { leverage: numeric(leverage) } : {}),
         ...costs,
       })
     : null;
@@ -75,6 +81,7 @@ export function VetoChartPositionPlan({
   return (
     <details
       className="veto-chart-studies veto-chart-position-plan"
+      open={suggestedSide ? true : undefined}
       onToggle={(event) => onOpen(event.currentTarget.open)}
     >
       <summary>{ru ? "План позиции" : "Position planner"}</summary>
@@ -101,8 +108,8 @@ export function VetoChartPositionPlan({
                   setSide(event.target.value === "SHORT" ? "SHORT" : "LONG")
                 }
               >
-                <option value="LONG">Long</option>
-                <option value="SHORT">Short</option>
+                <option value="LONG">{derivative ? "Long" : "Buy"}</option>
+                {derivative && <option value="SHORT">Short</option>}
               </select>
             </label>
             {(Object.keys(names) as ChartPlanLevel[]).map((level) => (
@@ -139,7 +146,7 @@ export function VetoChartPositionPlan({
                 );
               }}
             >
-              {ru ? "Пример от закрытия" : "Example from last close"}
+              {ru ? "Учебный пример (1% / 2%)" : "Practice example (1% / 2%)"}
             </button>
             <label>
               {ru ? "Капитал" : "Equity"} · {quote}
@@ -176,6 +183,11 @@ export function VetoChartPositionPlan({
                 onChange={(event) => setNotional(event.target.value)}
               />
             </label>
+            {derivative && <label>
+              {ru ? "Плечо для расчёта" : "Assumed leverage"}
+              <input type="number" min="1" max="125" step="any" value={leverage} inputMode="decimal"
+                onChange={event => setLeverage(event.target.value)} />
+            </label>}
             <label>
               {ru ? "Издержки, %" : "Round-trip costs, %"}
               <input
@@ -194,8 +206,8 @@ export function VetoChartPositionPlan({
               <strong>
                 {preview.assessment === "REVIEW_RISK_LIMIT_OR_MARGIN"
                   ? ru
-                    ? "REVIEW · превышен лимит риска"
-                    : "REVIEW · risk limit exceeded"
+                    ? "REVIEW · проверьте лимит риска и маржу"
+                    : "REVIEW · check risk limit and margin"
                   : "REVIEW"}
               </strong>
               {" · "}
@@ -213,6 +225,12 @@ export function VetoChartPositionPlan({
               {formatVetoPrice(preview.inputs.positionUsd / entry)}
               {" · R:R "}
               {preview.netRiskRewardRatio ?? preview.riskRewardRatio ?? "—"}
+              {preview.estimatedRoundTripCostUsd !== null && <>
+                {" · "}{ru ? "Издержки" : "Assumed costs"}{" "}{units(preview.estimatedRoundTripCostUsd)}
+              </>}
+              {preview.estimatedInitialMarginUsd !== null && <>
+                {" · "}{ru ? "Модельная маржа" : "Estimated initial margin"}{" "}{units(preview.estimatedInitialMarginUsd)}
+              </>}
             </p>
           ) : (
             <p role="status">

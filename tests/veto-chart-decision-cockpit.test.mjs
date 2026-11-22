@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { evaluateChartSetup, chartSetupPlan, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+
+const span = 900_000;
+const clock = Date.UTC(2026, 10, 21, 10);
+const bar = (n, close = 100) => ({
+  openTime: clock + n * span, closeTime: clock + (n + 1) * span - 1,
+  open: close, close, high: close + 2, low: close - 2, volume: 12, trades: 6,
+});
+const origin = bar(0);
+const object = (id, kind, price) => ({
+  id, kind, price,
+  symbol: "BTC", interval: "15m", source: "Hyperliquid/candleSnapshot", state: "CONFIRMED",
+  confirmedAt: origin.closeTime, candleRefs: [origin.closeTime],
+  anchors: [{ time: origin.closeTime, confirmedAt: origin.closeTime }],
+});
+const objects = [object("r", "resistance_zone", 101), object("s", "support_zone", 95),
+  object("target", "resistance_zone", 115)];
+const context = (rows, properties = {}) => ({
+  symbol: "BTC", interval: "15m", asOf: rows.at(-1).closeTime + 1, objects, replaying: false,
+  result: { rows, status: "READY", lastCloseTime: rows.at(-1).closeTime }, ...properties,
+});
+const candidate = {
+  id: "case", contextKey: "slice", createdAt: origin.closeTime + 1,
+  state: "CONDITIONAL", direction: "ABOVE", trigger: 101, invalidation: 95,
+  evidenceObjectId: "r", opposingEvidenceObjectId: "s", horizonBars: 12,
+};
+const tracked = trackChartSetup(context([origin]), candidate, "slice");
+
+test("a tracked case advances with two future closes and discards a failed first break", () => {
+  assert.ok(tracked);
+  const first = evaluateChartSetup(tracked, context([origin, bar(1, 104)]), true);
+  assert.equal(first.state, "CONFIRMING");
+  assert.equal(chartSetupPlan(tracked, first), null);
+  const failed = evaluateChartSetup(tracked, context([origin, bar(1, 104), bar(2, 101)]), true);
+  assert.equal(failed.state, "WATCHING");
+  assert.equal(failed.events.at(-1).reason, "BREAK_FAILED");
+  const valid = evaluateChartSetup(tracked, context([origin, bar(1, 104), bar(2, 105)]), true);
+  assert.equal(valid.state, "CONFIRMED");
+  assert.equal(valid.events.at(-1).at, bar(2).closeTime + 1);
+  assert.deepEqual(chartSetupPlan(tracked, valid), {
+    entry: [101, 105], worst: 105, stop: 95, risk: 10, stopPct: (10 / 105) * 100,
+    targets: [{ price: 115, evidenceId: "target", rewardRisk: 1 }],
+  });
+  assert.equal(evaluateChartSetup(tracked, context([origin, bar(1, 104), bar(2, 105), bar(3, 94)]), true).state, "INVALIDATED");
+});
+
+test("cross-market, replay, missing, revised and future data cannot confirm a setup", () => {
+  const rows = [origin, bar(1, 105), bar(2, 105)];
+  assert.equal(evaluateChartSetup(tracked, context([bar(0, 99), ...rows.slice(1)]), true).evidenceIssue, "REVISED");
+  assert.equal(evaluateChartSetup(tracked, context([origin, rows[2]]), true).evidenceIssue, "GAP");
+  assert.equal(evaluateChartSetup(tracked, context(rows, { symbol: "BINANCE:SPOT:BTCUSDT" }), true).state, "DATA_UNAVAILABLE");
+  assert.equal(evaluateChartSetup(tracked, context(rows, { replaying: true }), true).state, "DATA_UNAVAILABLE");
+  const prefix = { ...context(rows.slice(0, 2)), result: { ...context(rows.slice(0, 2)).result, rows } };
+  assert.equal(evaluateChartSetup(tracked, prefix, true).state, "CONFIRMING");
+  assert.equal(trackChartSetup(context([origin]), candidate, "changed"), null);
+});
+
+test("a watched setup expires and stale or incomplete MTF data remains unavailable", () => {
+  const rows = Array.from({ length: 70 }, (_, i) => bar(i));
+  assert.equal(evaluateChartSetup(tracked, context(rows.slice(0, 13)), true).state, "EXPIRED");
+  const time = rows.at(-1).closeTime + 1;
+  assert.ok(cockpitTimeframe(rows, "15m", time));
+  assert.equal(cockpitTimeframe(rows, "15m", time + span * 5), null);
+  assert.equal(cockpitTimeframe(rows.slice(-7), "15m", time), null);
+});

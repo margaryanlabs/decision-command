@@ -7,6 +7,7 @@ const output = new URL("../dist/chart-workstation-evidence/", import.meta.url)
 await mkdir(output, { recursive: true });
 const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
 const browsers = [];
+let activeBrowser;
 const base = "http://127.0.0.1:4310";
 const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
 // Build with npm run build:charts-review before running this standalone browser test.
@@ -51,14 +52,15 @@ function fixtureCandles(coin, interval) {
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
 async function open(width, height, isMobile, fixture = true) {
-  const browser = await chromium.launch({
+  const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
       process.env.VETO_BROWSER_SINGLE_PROCESS === "1"
         ? ["--single-process", "--no-zygote"]
         : [],
   });
-  browsers.push(browser);
+  if (process.env.VETO_BROWSER_SINGLE_PROCESS !== "1") activeBrowser = browser;
+  if (!browsers.includes(browser)) browsers.push(browser);
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile,
@@ -247,6 +249,15 @@ try {
     }
   }
   const { page, context, errors } = await open(1440, 960, false);
+  const cockpit = page.locator("[data-decision-cockpit]");
+  await cockpit.locator("summary").click();
+  await cockpit.getByText("Trade authorization · not requested").waitFor();
+  await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
+  await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  assert.doesNotMatch(await cockpit.getAttribute("data-market-state") ?? "", /SETUP/);
+  await cockpit.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: output + "decision-cockpit-desktop-fixture.png" });
+  await cockpit.locator("summary").click();
   await toggleTools(page);
   assert.equal(await page.locator("[data-v60-mode-menu]").isVisible(), false);
   await page.locator(".veto-chart-studies > summary").first().click();
@@ -317,7 +328,7 @@ try {
   const planner = page.locator(".veto-chart-position-plan");
   await planner.locator("summary").click();
   await planner
-    .getByRole("button", { name: /Example from last close|Пример от закрытия/ })
+    .getByRole("button", { name: /Practice example|Учебный пример/ })
     .click();
   await planner.getByLabel(/Equity|Капитал/).fill("10000");
   await page.locator("[data-position-risk-preview]").waitFor();
@@ -403,6 +414,12 @@ try {
   await context.close();
 
   const mobile = await open(390, 844, true);
+  const mobileCockpit = mobile.page.locator("[data-decision-cockpit]");
+  await mobileCockpit.locator("summary").tap();
+  await mobileCockpit.getByText("Trade authorization · not requested").waitFor();
+  assert.equal(await mobileCockpit.evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
+  await mobile.page.screenshot({ path: output + "decision-cockpit-mobile-fixture.png" });
+  await mobileCockpit.locator("summary").tap();
   const touch = await mobile.context.newCDPSession(mobile.page);
   const mobileBox = await boxOf(mobile.page);
   const touchPoint = (x, y, id = 0) => ({

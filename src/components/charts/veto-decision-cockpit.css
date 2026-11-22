@@ -1,0 +1,41 @@
+.vdc {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-block: .4rem;
+  border: 1px solid var(--vdc-line, #34343a);
+  border-inline-start: 2px solid #681a2b;
+  border-radius: .55rem;
+  background: var(--vdc-panel, #111114);
+  color: var(--vdc-text, #f5f5f6);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+[data-theme="light"] .vdc {
+  --vdc-panel: #f5f5f6;
+  --vdc-line: #d4d4d8;
+  --vdc-text: #18181b;
+  --vdc-muted: #52525b;
+  --vdc-up: #166448;
+  --vdc-down: #9d303d;
+}
+.vdc summary,.vdc-row,.vdc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.vdc summary { justify-content: space-between; cursor: pointer; list-style: none; min-height: 44px; padding: .48rem .7rem; }
+.vdc summary::-webkit-details-marker { display: none; }
+.vdc summary::after { content: "+"; font-size: 1rem; color: var(--vdc-muted,#b4b4bb); }
+.vdc details[open] summary::after { content: "−"; }
+.vdc-heading { flex: 1 1 auto; display: grid; gap: .12rem; }
+.vdc-heading small,.vdc small,.vdc-proof { color: var(--vdc-muted,#b4b4bb); }
+.vdc-state { display: inline-flex; align-items: center; gap: .26rem; color: inherit; font-size: .72rem; letter-spacing: .045em; }
+.vdc-state[data-side="up"] { color: var(--vdc-up,#8ad8b9); }
+.vdc-state[data-side="down"] { color: var(--vdc-down,#ffadb8); }
+.vdc-body { padding: .6rem .72rem .75rem; border-top: 1px solid var(--vdc-line,#34343a); display: grid; gap: .65rem; font-size: .82rem; }
+.vdc-body p,.vdc-body ul,.vdc-body ol { margin: .25rem 0; }
+.vdc-summary small { display: inline-flex; align-items: center; gap: .25rem; margin-inline-end: .7rem; }
+.vdc-cases { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
+.vdc-cases article,.vdc-plan,.vdc-track,.vdc-mtf { border: 1px solid var(--vdc-line,#34343a); border-radius: .44rem; padding: .55rem .65rem; min-width: 0; }
+.vdc-row { justify-content: space-between; }
+.vdc button { font: inherit; color: inherit; min-height: 40px; border: 1px solid var(--vdc-line,#34343a); border-radius: .4rem; background: transparent; padding: .2rem .5rem; text-align: start; cursor: pointer; }
+.vdc button:hover { border-color: #681a2b; }
+.vdc button:focus-visible,.vdc summary:focus-visible { outline: 2px solid #b85365; outline-offset: 2px; }
+.vdc button:disabled { opacity: .58; cursor: wait; }
+.vdc time,.vdc-mtf li small { display: inline-block; margin-inline-end: .4rem; }
