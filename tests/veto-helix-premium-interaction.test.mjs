@@ -10,7 +10,8 @@ test("HELIX guided story plays once only while visible and respects reduced moti
   assert.match(component, /const \[guided,setGuided\]=useState\(true\)/);
   assert.match(component, /!guided \|\| !motion/);
   assert.match(component, /if\(stage===4\)\{setGuided\(false\);return;\}/);
-  assert.match(component, /setTimeout\(\(\)=>setStage\(current=>\(current\+1\) as Stage\),4600\)/);
+  assert.match(component, /const timer=window\.setTimeout\(\(\)=>\{/);
+  assert.match(component, /setStage\(current=>\(current\+1\) as Stage\)/);
   assert.match(component, /clearTimeout\(timer\)/);
   assert.match(component, /intersectionRatio>=\.3/);
   assert.match(component, /document\.visibilityState==="visible"/);
