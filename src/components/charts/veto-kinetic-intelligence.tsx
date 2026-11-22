@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
  * It is illustrative artwork, never a substitute for sourced market evidence.
  * No heavyweight rendering context, tracking loops or invented live telemetry.
  */
-type Kind = "memory" | "decision" | "risk" | "strategy" | "eye";
+type Kind = "memory" | "workflow" | "decision" | "risk" | "strategy" | "eye";
 type Props = {
   kind: Kind;
   ru: boolean;
@@ -23,48 +23,58 @@ const paths = [
   "M124 204 C205 152 237 196 319 133 S446 186 528 105 S654 133 764 66",
 ];
 
-const points = [
-  [178, 160], [264, 101], [364, 181], [445, 73],
-  [534, 176], [629, 109], [718, 163], [450, 218],
-];
 
-function useSceneVisibility() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      entries => setVisible(Boolean(entries[0]?.isIntersecting)),
-      { rootMargin: "90px 0px 90px 0px", threshold: 0 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, visible };
+const memoryStages = [
+  { name: ["MARKET", "РЫНОК"], stages: [["Candles", "Свечи"], ["Structure", "Структура"], ["Level", "Уровень"]] },
+  { name: ["STRATEGY", "СТРАТЕГИЯ"], stages: [["Context", "Контекст"], ["Rule", "Правило"], ["Verdict", "Решение"]] },
+  { name: ["PAPER", "PAPER"], stages: [["Mandate", "Мандат"], ["Simulation", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["MEMORY", "ПАМЯТЬ"], stages: [["Evidence", "Данные"], ["Decision", "Решение"], ["Review", "Разбор"]] },
+] as const;
+const workflowStages = [
+  { name: ["Market", "Рынок"], stages: [["Venue", "Биржа"], ["Closed candle", "Свеча"], ["Source check", "Проверка"]] },
+  { name: ["Evidence", "Данные"], stages: [["Swing", "Экстремум"], ["Confirm", "Подтверждение"], ["Level", "Уровень"]] },
+  { name: ["Decision", "Решение"], stages: [["Thesis", "Гипотеза"], ["Challenge", "Проверка"], ["WAIT", "WAIT"]] },
+  { name: ["Risk", "Риск"], stages: [["Exposure", "Позиция"], ["Loss estimate", "Убыток"], ["Limit", "Лимит"]] },
+  { name: ["Paper", "Paper"], stages: [["Strategy", "Стратегия"], ["Simulate", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["Outcome", "Результат"], stages: [["Decision", "Решение"], ["Observed", "Наблюдение"], ["Review", "Разбор"]] },
+  { name: ["Memory", "История"], stages: [["Evidence", "Данные"], ["Archive", "Архив"], ["Revisit", "Возврат"]] },
+] as const;
+const sceneIndex = (index: number, length: number) => ((index % length) + length) % length;
+
+/** Three explicit stages, arranged in depth like a precision instrument instead of a decorative knot. */
+function ProcessFigure({ active, workflow = false }: { active: number; workflow?: boolean }) {
+  const stage = sceneIndex(active, workflow ? workflowStages.length : memoryStages.length);
+  const centers = [206, 450, 694] as const;
+  return <>
+    <g className="vl-kinetic__process-depth">
+      <path d="M116 237 L779 237 L826 213 M116 237 L162 213 M779 237 L779 77" className="vl-kinetic__contour"/>
+      <path d="M172 80 H728" className="vl-kinetic__scaffold"/>
+      <path d="M281 151 H376 M526 151 H621" className="vl-kinetic__flow-line"/>
+      <path d="M366 143 L380 151 L366 159 M611 143 L625 151 L611 159" className="vl-kinetic__flow-arrow"/>
+    </g>
+    {centers.map((cx, i) => <g key={i} className={i === 1 ? "vl-kinetic__process-node is-active" : "vl-kinetic__process-node"}>
+      <path d={"M" + (cx - 79) + " 112 L" + (cx - 57) + " 95 H" + (cx + 85) + " L" + (cx + 69) + " 112"} className="vl-kinetic__process-roof"/>
+      <rect x={cx - 79} y={112} width={148} height={79} rx={8} className="vl-kinetic__process-face"/>
+      <path d={"M" + (cx + 69) + " 112 L" + (cx + 85) + " 95 V174 L" + (cx + 69) + " 191 Z"} className="vl-kinetic__process-side"/>
+      <text x={cx - 57} y={144} className="vl-kinetic__process-index">0{i + 1}</text>
+      {i === 0 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 54) + " 168 L" + (cx - 31) + " 154 L" + (cx - 10) + " 161 L" + (cx + 20) + " 146 L" + (cx + 42) + " 151"}/></g>}
+      {i === 1 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 40) + " 157 L" + (cx - 15) + " 169 L" + (cx + 12) + " 151 L" + (cx + 38) + " 157"}/><circle cx={cx + 12} cy={151} r={5}/></g>}
+      {i === 2 && <g className="vl-kinetic__process-symbol"><path d={"M" + (cx - 39) + " 151 H" + (cx + 38) + " M" + (cx - 39) + " 163 H" + (cx + 16) + " M" + (cx - 39) + " 175 H" + (cx + 27)}/></g>}
+    </g>)}
+    <g className="vl-kinetic__process-rail">
+      <circle cx="206" cy="221" r="3"/><circle cx="450" cy="221" r="4"/><circle cx="694" cy="221" r="3"/>
+      <path d="M206 221 H694"/>
+    </g>
+    {workflow && <text x="450" y="65" textAnchor="middle" className="vl-kinetic__process-step">0{stage + 1} / 07</text>}
+  </>;
 }
 
 function MemoryFigure({ active }: { active: number }) {
-  const focused = ((active % points.length) + points.length) % points.length;
-  return <>
-    <g className="vl-kinetic__orbit">
-      <ellipse cx="450" cy="148" rx="300" ry="87" className="vl-kinetic__contour" transform="rotate(-13 450 148)" />
-      <ellipse cx="450" cy="148" rx="221" ry="110" className="vl-kinetic__contour" transform="rotate(18 450 148)" />
-      <ellipse cx="450" cy="148" rx="96" ry="127" className="vl-kinetic__contour" transform="rotate(35 450 148)" />
-      <path d="M178 160 L264 101 L364 181 L445 73 L534 176 L629 109 L718 163 L450 218 L178 160 M264 101 L445 73 L629 109 M364 181 L534 176 L718 163 M178 160 L445 73 L718 163 M264 101 L450 218 L629 109" className="vl-kinetic__trace" pathLength={1} />
-      <path key={active} d={paths[((active % paths.length) + paths.length) % paths.length]!}
-        className="vl-kinetic__trace vl-kinetic__module-path" pathLength={1}/>
-      {points.map(([x, y], index) => <g key={index} className={index === focused ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-        <circle cx={x} cy={y} r={index === focused ? 12 : 7} className="vl-kinetic__node-halo" />
-        <circle cx={x} cy={y} r={index === focused ? 4.2 : 2.6} className="vl-kinetic__node-core" />
-      </g>)}
-    </g>
-    <circle cx="450" cy="148" r="21" className="vl-kinetic__core-ring" />
-    <circle cx="450" cy="148" r="4" className="vl-kinetic__core-dot" />
-  </>;
+  return <ProcessFigure active={active}/>;
+}
+
+function WorkflowFigure({ active }: { active: number }) {
+  return <ProcessFigure active={active} workflow/>;
 }
 
 function DecisionFigure({
@@ -172,7 +182,8 @@ function EyeFigure({ active }: { active: number }) {
 }
 
 const captions: Record<Kind, readonly [string, string]> = {
-  memory: ["DECISION NETWORK", "СЕТЬ РЕШЕНИЙ"],
+  memory: ["DECISION PATH · ILLUSTRATIVE", "ПУТЬ РЕШЕНИЯ · ИЛЛЮСТРАЦИЯ"],
+  workflow: ["DECISION PROCESS · ILLUSTRATIVE", "ПРОЦЕСС РЕШЕНИЯ · ИЛЛЮСТРАЦИЯ"],
   decision: ["HISTORICAL CASE · VISUAL REPLAY", "ИСТОРИЧЕСКИЙ ПРИМЕР · ВИЗУАЛЬНЫЙ ПОВТОР"],
   risk: ["RISK BOUNDARY · MODELED", "ГРАНИЦА РИСКА · РАСЧЁТ"],
   strategy: ["STRATEGY LOGIC · ILLUSTRATIVE", "ЛОГИКА СТРАТЕГИИ · ИЛЛЮСТРАЦИЯ"],
@@ -201,6 +212,7 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
         <circle cx="450" cy="150" r="2.5" />
       </g>
       {kind === "memory" && <MemoryFigure active={active}/>}
+      {kind === "workflow" && <WorkflowFigure active={active}/>}
       {kind === "decision" && <DecisionFigure active={active} candles={candles} support={support}/>}
       {kind === "risk" && <RiskFigure ratio={riskRatio} state={state}/>}
       {kind === "strategy" && <StrategyFigure active={active}/>}
