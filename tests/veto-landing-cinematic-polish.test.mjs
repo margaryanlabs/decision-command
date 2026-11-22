@@ -104,3 +104,31 @@ test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile
   assert.match(nexusStyles, /scroll-snap-type: x proximity/);
   assert.doesNotMatch(nexusStyles, /^(?:html|body|\:root)\s*\{/m);
 });
+
+
+const premiumRenderer = source("src/components/charts/veto-helix-nexus-premium-3d.tsx");
+const premiumStyles = source("src/components/charts/veto-helix-nexus-premium.css");
+test("Nexus cinematic v2 replaces line-only plot with real lit 3D geometry", () => {
+  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\}\/>/);
+  assert.doesNotMatch(nexus, /function HelixWebGL/);
+  assert.match(nexus, /veto-helix-nexus-premium\.css/);
+  assert.match(premiumRenderer, /function tube\(/);
+  assert.match(premiumRenderer, /function sphere\(/);
+  assert.match(premiumRenderer, /MESH_VS/);
+  assert.match(premiumRenderer, /MESH_FS/);
+  assert.match(premiumRenderer, /max\(dot\(reflect\(/);
+  assert.match(premiumRenderer, /ctx\.TRIANGLES/);
+  assert.match(premiumRenderer, /ctx\.DEPTH_TEST/);
+});
+test("Nexus v2 uses existing official exchange assets without live-connectivity claims", () => {
+  for (const venue of ["binance", "bybit", "okx", "hyperliquid"]) {
+    assert.match(nexus, new RegExp("/assets/exchanges/" + venue + "\\.svg"));
+  }
+  assert.match(nexus, /ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /PROCESS ILLUSTRATION · NOT A TRADING SIGNAL/);
+  assert.doesNotMatch(premiumRenderer, /\bfetch\s*\(|\bWebSocket\s*\(|\bplaceOrder\b|\bsupabase\b/);
+  assert.match(premiumStyles, /@media\(max-width:700px\)/);
+  assert.match(premiumStyles, /@media\(max-width:390px\)/);
+  assert.match(premiumRenderer, /new IntersectionObserver/);
+  assert.match(premiumRenderer, /prefers-reduced-motion: reduce/);
+});
