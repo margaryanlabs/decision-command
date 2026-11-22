@@ -239,13 +239,20 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
  const canvas=useRef<HTMLCanvasElement>(null);
  const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
  const paint=useRef<(()=>void)|null>(null);
+ const resume=useRef<(()=>void)|null>(null);
+ const halt=useRef<(()=>void)|null>(null);
  useEffect(()=>{mode.current=step;paint.current?.();},[step]);
- useEffect(()=>{active.current=running;paint.current?.();},[running]);
+ useEffect(()=>{
+   active.current=running;
+   if (!running) halt.current?.();
+   paint.current?.();
+   if (running) resume.current?.();
+ },[running]);
  useEffect(()=>{
    const el=canvas.current;
    if(!el)return;
    let gl:GL|null=null;
-   try{gl=el.getContext("webgl2",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,powerPreference:"high-performance"});}
+   try{gl=el.getContext("webgl2",{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,powerPreference:window.matchMedia("(max-width: 700px)").matches?"low-power":"high-performance"});}
    catch{return;}
    if(!gl)return;
    const ctx=gl;
@@ -292,7 +299,7 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
      ctx.uniform1f(ctx.getUniformLocation(prog,"uAspect"),w/h);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerX"),pointer.current[0]);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uPointerY"),pointer.current[1]);
-     ctx.uniform1f(ctx.getUniformLocation(prog,"uFrame"),mobile?.86:1.11);
+     ctx.uniform1f(ctx.getUniformLocation(prog,"uFrame"),mobile?1.18:1.11);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uAlpha"),alpha);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uStage"),mode.current);
      ctx.uniform1f(ctx.getUniformLocation(prog,"uLayer"),layer);
@@ -344,18 +351,20 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
    }
    paint.current=draw;
    function loop(now:number){
-     if(!visible||document.hidden||!valid){frame=0;return;}
+     if(!visible||document.hidden||!valid||!active.current||reduced){frame=0;return;}
      frame=requestAnimationFrame(loop);
      if(now-last<1000/fps)return;
      const dt=last?Math.min((now-last)/1000,.06):0;last=now;
-     if(active.current&&!reduced)time+=dt;
+     time+=dt;
      draw();
    }
    function start(){
      if(document.hidden||!visible||!valid)return;
      last=0;draw();
-     if(!reduced&&!frame)frame=requestAnimationFrame(loop);
+     if(!reduced&&active.current&&!frame)frame=requestAnimationFrame(loop);
    }
+   function stop(){cancelAnimationFrame(frame);frame=0;}
+   resume.current=start;halt.current=stop;
    observer=new IntersectionObserver(([entry])=>{visible=Boolean(entry?.isIntersecting);if(visible)start();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:"100px 0px"});
    observer.observe(el);
    resizeObserver=new ResizeObserver(resize);resizeObserver.observe(el);
@@ -369,7 +378,7 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
      cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();
      document.removeEventListener("visibilitychange",visibility);
      el.removeEventListener("webglcontextlost",lose);
-     paint.current=null;
+     paint.current=null;resume.current=null;halt.current=null;
      meshes.forEach(m=>{if(m.buffer)ctx.deleteBuffer(m.buffer);});
      if(streamBuffer)ctx.deleteBuffer(streamBuffer);
      for(const obj of [meshProgram,particleProgram]){ctx.deleteProgram(obj.prog);obj.shaders.forEach(s=>ctx.deleteShader(s));}
@@ -380,5 +389,6 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
      if(e.pointerType!=="mouse")return;
      const r=e.currentTarget.getBoundingClientRect();
      pointer.current=[((e.clientX-r.left)/r.width-.5)*2,((e.clientY-r.top)/r.height-.5)*2,0];
-   }} onPointerLeave={()=>{pointer.current=[0,0,0];}}/>;
+     if(!active.current)paint.current?.();
+   }} onPointerLeave={()=>{pointer.current=[0,0,0];if(!active.current)paint.current?.();}}/>;
 }
