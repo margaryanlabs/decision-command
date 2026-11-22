@@ -39,6 +39,17 @@ test("OTP returnTo never accepts foreign, unexpected, or ambiguous destinations"
  assert.equal(routes.safeAuthReturn("/account","?view=journal"),"/account?view=journal");
 });
 
+test("only known Paper strategies survive the post-auth destination",()=>{
+ for(const strategy of routes.PAPER_STRATEGIES){
+  const target=routes.accountHref("bots",null,"paper",strategy);
+  assert.equal(routes.readAccountPaperStrategy(target.split("?")[1]),strategy);
+  assert.equal(routes.safeAuthReturn("/login","?returnTo="+encodeURIComponent(target)),target);
+ }
+ for(const query of ["view=bots&strategy=HELIX","view=bots&strategy=MOMENTUM&strategy=BREAKOUT",
+  "view=bots&strategy=MOMENTUM&mode=live","view=bots&strategy=MOMENTUM&run=a","view=exchange&strategy=MOMENTUM"])
+  assert.equal(routes.readAccountPaperStrategy(query),null);
+});
+
 test("an exact invoice can survive login without allowing URL injection or annual HELIX",()=>{
  const order="vc_helix_monthly_11111111-1111-4111-8111-111111111111";
  const target="/billing?orderId="+order;

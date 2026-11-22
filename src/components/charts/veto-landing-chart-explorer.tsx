@@ -7,19 +7,21 @@ import {
   LANDING_INTERVALS, LANDING_MARKETS, landingSnapshotIsDelayed, prepareLandingSnapshot,
   type LandingChartMode, type LandingMarket, type LandingSnapshot,
 } from "@/domain/veto-landing-market";
+import { landingBtcArchive } from "@/domain/veto-landing-btc-archive";
 import type { Frame } from "@/domain/veto-charts-v87-demo-candles";
 import { VetoV87MotionChart } from "./veto-charts-v87-motion-chart";
 
 const modes = ["clean", "smart", "pro"] as const;
 type Load = { key: string; snapshot: LandingSnapshot | null };
+const { rows: archiveRows, observedAt: archiveObservedAt } = landingBtcArchive();
+const archive = prepareLandingSnapshot("BTC", "4H", archiveRows, archiveObservedAt, "archive");
 
 export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
-  const [source, chooseSource] = useState<"replay" | "market" | "archive">("replay");
+  const [source, chooseSource] = useState<"replay" | "market" | "archive">("archive");
   const [market, chooseMarket] = useState<LandingMarket>("BTC");
   const [frame, chooseFrame] = useState<Frame>("4H");
   const [mode, chooseMode] = useState<LandingChartMode>("smart");
   const [attempt, retry] = useState(0);
-  const [archive, setArchive] = useState<LandingSnapshot | null>(null);
   const [load, setLoad] = useState<Load | null>(null);
   const key = [market, frame, attempt].join(":");
   const current = load?.key === key ? load : null;
@@ -51,17 +53,6 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
       clearTimeout(timeout);
     };
   }, [source, market, frame, key]);
-
-  useEffect(() => {
-    if (source !== "archive" || archive) return;
-    let active = true;
-    void import("@/domain/veto-landing-btc-archive").then(({ landingBtcArchive }) => {
-      if (!active) return;
-      const { rows, observedAt } = landingBtcArchive();
-      setArchive(prepareLandingSnapshot("BTC", "4H", rows, observedAt, "archive"));
-    }).catch(() => { if (active) chooseSource("replay"); });
-    return () => { active = false; };
-  }, [source, archive]);
 
   const delayed = snapshot?.kind === "recent" && landingSnapshotIsDelayed(snapshot, Date.now());
   const direction = snapshot?.analysis.direction;
@@ -97,11 +88,7 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         </button>)}
       </div>}
     </div>
-    <div hidden={source !== "replay"}>
-      <VetoV87MotionChart ru={ru}/>
-    </div>
-    {source !== "replay" && <>
-      {source === "market" && <div className="vl-market-filters">
+    {source === "market" && <div className="vl-market-filters">
         <label>{ru ? "Инструмент" : "Instrument"}
           <select value={market} onChange={event => chooseMarket(event.target.value as LandingMarket)}>
             {LANDING_MARKETS.map(item => <option key={item}>{item}</option>)}
@@ -115,17 +102,21 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         <button type="button" className="vl-outline" onClick={() => retry(value => value + 1)} disabled={!current}>
           {ru ? "Обновить" : "Refresh"}
         </button>
-      </div>}
-      {snapshot ? <VetoV87MotionChart key={source === "archive" ? "archive" : key} ru={ru} snapshot={snapshot} mode={mode} terminalHref={terminal}/>
-        : <div className="vl-chart-empty" role="status">
+    </div>}
+    <div className="vl-chart-stage">
+      {source === "replay" || snapshot
+        ? <VetoV87MotionChart key={source + ":" + (source === "market" ? key : "")}
+            ru={ru} {...(snapshot ? { snapshot } : {})} mode={mode} terminalHref={terminal}/>
+        : <div className="vl-chart-empty" role="status" data-loading={source === "market" && !current}>
           <strong>{chartMarket} · {chartFrame} · Hyperliquid</strong>
-          <p>{!current || source === "archive" ? (ru ? "Запрашиваем закрытые свечи…" : "Loading closed candles…")
+          <p>{source === "market" && !current ? (ru ? "Запрашиваем закрытые свечи…" : "Loading closed candles…")
             : (ru ? "Свечи источника недоступны. Можно открыть учебный повтор или повторить запрос."
               : "Source candles unavailable. You can open the guided replay or retry the request.")}</p>
           {current && source === "market" && <button type="button" className="vl-outline" onClick={() => chooseSource("archive")}>
             {ru ? "Открыть архив BTC 4H" : "Open BTC 4H archive"}
           </button>}
         </div>}
+    </div>
       {delayed && <p className="vl-note" role="status">{ru
         ? "Свечи поступили с задержкой. Сверьте время закрытия перед анализом."
         : "The candle snapshot is delayed. Check the closing time before using it."}</p>}
@@ -144,6 +135,5 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
         <a className="vl-text-link" href="#veto-risk">{ru ? "Проверить гипотетический риск" : "Test a hypothetical risk budget"} <ArrowUpRight size={16}/></a>
         <a className="vl-text-link" href={evidenceHref}>{ru ? "Открыть этот рынок в терминале" : "Open this market in the terminal"} <ArrowUpRight size={16}/></a>
       </details>}
-    </>}
   </div>;
 }

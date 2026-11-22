@@ -487,7 +487,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   {section==="connections"||!sandbox?<>
    <section className="vc-ex-connections" aria-label="Mainnet · Read only">
     <div className="vc-ex-heading"><div><h3>Mainnet · {t(ru,"Только чтение","Read only")}</h3>
-     <p>{t(ru,"Подключение реального счёта для проверки доступа.","Connect a real exchange account to verify access.")}</p></div></div>
+     <p>{t(ru,"Подключите реальный счёт для просмотра баланса и позиций.","Connect a real exchange account to read balances and positions.")}</p></div></div>
     {listState==="unavailable"&&<p className="vc-ex-notice" role="status">
      {t(ru,"Подключение биржи сейчас недоступно.","Exchange connections are currently unavailable.")}
     </p>}
@@ -502,7 +502,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
         mandate?.status==="STOPPED"?t(ru,"Автоторговля остановлена","Automation stopped"):
         connection?.status==="LIVE_PENDING"?t(ru,"Ключ проверен · только чтение","Key verified · read only"):
         connection?t(ru,"Подключение требует сверки","Connection requires review"):
-        t(ru,"Проверка реального счёта","Real account verification")}</small>
+        t(ru,"Счёт не подключён","Account not connected")}</small>
       </div>
       <div className="vc-ex-account-actions">
        {mandate?.status==="CONSENT_RECORDED"&&<button type="button" disabled={busy}

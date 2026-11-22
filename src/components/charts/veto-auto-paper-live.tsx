@@ -1,3 +1,4 @@
+import {PAPER_STRATEGIES,type PaperStrategy} from "@/domain/veto-charts-account-route";
 import { VetoPaperEquityPlot } from "./veto-paper-equity-plot";
 /**
  * VETO Charts · real prospective server Paper Bot.
@@ -46,7 +47,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:PaperNumeric;fees:PaperNumeric;equity:PaperNumeric;high_water:PaperNumeric;last_price:PaperNumeric|null;
  last_observed_at:string|null;last_decision?:string|null;last_reason?:string|null;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;chartReview?:ChartPaperReviewReceipt|null;membershipPlan?:string};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;initialStrategy?:PaperStrategy|null;chartReview?:ChartPaperReviewReceipt|null;membershipPlan?:string};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -60,7 +61,7 @@ const clock=(v:string|null|undefined,ru:boolean)=>v?
 // Only well-formed server-run records enter the chart and Paper ledger.
 // Malformed nested rows must never render as an apparently verified feed.
 const valid=(v:unknown):v is BotRun=>isPaperTransportRun(v);
-const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
+const stOptions=PAPER_STRATEGIES;
 const riskOptions=["conservative","balanced","aggressive"] as const;
 const strategies:Record<string,string>={
  VETO_GUARDED:"Guarded Fusion",MOMENTUM:"Velocity 5/20",
@@ -164,7 +165,7 @@ function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
  </svg>;
 }
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null,membershipPlan}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,initialStrategy=null,chartReview=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  // The public observer RPC can fail independently of the owner's dashboard.
  const [observerUnavailable,setObserverUnavailable]=useState(false);
@@ -176,11 +177,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const [owner,setOwner]=useState<string|null>(null);
  const [selected,setSelected]=useState("observer");
  const [symbol,setSymbol]=useState<"BTC"|"ETH"|"SOL">(initialSymbol==="ETH"?"ETH":initialSymbol==="SOL"?"SOL":"BTC");
- const [strategy,setStrategy]=useState<(typeof stOptions)[number]>("VETO_GUARDED");
+ const [strategy,setStrategy]=useState<PaperStrategy>(initialStrategy??"VETO_GUARDED");
  const [risk,setRisk]=useState<(typeof riskOptions)[number]>("balanced");
  const [capital,setCapital]=useState("1000");
  const [bars,setBars]=useState<Candle[]>([]);
- const [settings,setSettings]=useState(false);
+ const [settings,setSettings]=useState(initialStrategy!==null);
  const [authDialog,setAuthDialog]=useState(false);
  const [mail,setMail]=useState("");
  const [mailSent,setMailSent]=useState(false);

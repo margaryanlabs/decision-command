@@ -9,7 +9,7 @@ test("HELIX risk JSX both locales have legal commas between unsaved and invalid 
   assert.match(ui,/illustrationNote:"Capital[^\n]+",\n\s+invalid:/);
   assert.match(ui,/getUser\(\)/);
   assert.match(ui,/status:"DRAFT",server_enforced:false/);
-  assert.doesNotMatch(ui,/\.rpc\(|placeOrder|vc_helix_paper_qa_pilot_start\(/);
+  assert.doesNotMatch(ui,/\.rpc\((?!"vc_helix_has_paper_access"\))|placeOrder|vc_helix_paper_qa_pilot_start\(/);
 });
 test("HELIX thin-book stop priority is ahead of all entry liquidity vetoes",()=>{
   const simulator=file("src/domain/veto-helix-paper-simulator.ts");

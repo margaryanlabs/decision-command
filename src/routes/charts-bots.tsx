@@ -57,11 +57,17 @@ function VetoBotModesPage() {
       {mode === "live" && <VetoLiveWorkspace ru={ru} helix={helix}/>}
       {mode === "paper" && !helix && <section className="vi-panel">
         <h2>{ru ? "Стратегии VETO" : "VETO strategies"}</h2>
-        <p>{vetoStrategies.map(bot => bot.label).join(" · ")}</p>
         <p>{ru ? "Выберите стратегию и виртуальный капитал. Запуски, комиссии, исполнения и причины WAIT доступны в журнале симуляции при наличии доступа."
           : "Choose a strategy and virtual capital. Runs, costs, fills and WAIT reasons appear in your simulation ledger when access is available."}</p>
-        <div className="vi-actions"><a className="vi-action vi-action--primary" href={accountHref("bots", null, mode)}>
-          {ru ? "Открыть Paper Trading" : "Open Paper Trading"} <ArrowRight size={16}/>
+        <div className="vi-mode vi-bot-options">
+          {vetoStrategies.map(bot => <a key={bot.id} className="vi-action"
+            href={accountHref("bots", null, "paper", bot.protocol)}>
+            <strong>{bot.label}</strong>
+            <span>{ru ? "Настроить Paper-бота" : "Set up Paper bot"} <ArrowRight size={14} aria-hidden="true"/></span>
+          </a>)}
+        </div>
+        <div className="vi-actions"><a className="vi-action" href={accountHref("exchange")}>
+          {ru ? "Подключения бирж" : "Exchange Hub"} <ArrowRight size={16} aria-hidden="true"/>
         </a></div>
       </section>}
       <section className="vi-panel vi-bots-secondary">

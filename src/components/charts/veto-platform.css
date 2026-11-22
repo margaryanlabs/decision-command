@@ -144,7 +144,7 @@
   border: 0;
 }
 .vi-bot-picker legend { margin-block-end: 8px; font-weight: 650; }
-.vi-bot-picker .vi-bot-options {
+.vi-bot-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 8px;
@@ -162,7 +162,7 @@
   text-align: start;
 }
 .vi-bot-options strong { display: flex; align-items: center; gap: 6px; }
-.vi-bot-options span { font-size: .82rem; line-height: 1.4; }
+.vi-bot-options span { display: flex; align-items: center; gap: 6px; font-size: .82rem; line-height: 1.4; }
 .vi-mode [aria-pressed="true"] { background: var(--vi-accent); color: #fff; border-color: var(--vi-accent); }
 .vi-layout { display: grid; grid-template-columns: minmax(160px, 202px) minmax(0, 1fr); gap: clamp(10px, 2vw, 25px); }
 .vi-side { display: grid; gap: 4px; align-content: start; }

@@ -1,3 +1,4 @@
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ClipboardCheck, Crosshair, GitBranch, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
@@ -20,8 +21,7 @@ type Props = {
   chartShowingHistorical: boolean;
   onReturnToLatest: () => void;
 };
-const price = (n: number) =>
-  new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(n);
+const price = formatVetoPrice;
 
 /** Read-only bridge between the exact selected scenario revision and chart.
  * Does not start a Watch, place an order, or synthesize a new condition. */

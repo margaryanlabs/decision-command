@@ -7,6 +7,7 @@ import {buildV87DemoCandles}
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
 const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+const explorer=read("src/components/charts/veto-landing-chart-explorer.tsx");
 const style=read("src/components/charts/veto-charts-v87-motion-chart.css");
 
 test("V87 storyboard is deterministic, bounded, and never asserts fabricated live prices",()=>{
@@ -27,8 +28,10 @@ test("V87 storyboard is deterministic, bounded, and never asserts fabricated liv
 });
 
 test("V87 has real interactions rather than a decorative raster image",()=>{
-  assert.match(landing,/import \{\s*VetoV87MotionChart\s*\}/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.equal(landing.match(/<VetoLandingChartExplorer\b/g)?.length,1);
+  assert.doesNotMatch(landing,/<VetoV87MotionChart/);
+  assert.equal(explorer.match(/<VetoV87MotionChart\b/g)?.length,1);
+  assert.match(explorer,/source === "replay" \|\| snapshot/);
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(source,/onPointerEnter=\{event=>\{if\(event.pointerType==="mouse"\)setHovered\(i\);\}\}/);

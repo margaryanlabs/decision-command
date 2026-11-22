@@ -5,7 +5,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {AlertTriangle,Activity,LockKeyhole,Shield,SlidersHorizontal} from "lucide-react";
 import {
-  assessHelixRiskMandate,createHelixRiskSelection,HELIX_RISK_PRESETS,
+  assessHelixRiskMandate,createHelixRiskSelection,HELIX_RISK_PRESETS,HELIX_RISK_HARD_CEILINGS,
   type HelixRiskMode,type HelixPaperSymbol,type HelixRiskSelection,
   type HelixDirectionFilter,
 } from "@/domain/veto-helix-risk-mandate";
@@ -28,7 +28,7 @@ const copy={
     },
     risk:"Риск на сделку",daily:"Дневной лимит потерь",
     exposure:"Предельная экспозиция",capital:"Виртуальный капитал, USD",
-    stop:"Расстояние до стопа",markets:"Разрешённые активы",
+    stop:"Расстояние до стопа, %",markets:"Разрешённые активы",
     direction:"Направление",side:{BOTH:"Авто",LONG_ONLY:"Только LONG",SHORT_ONLY:"Только SHORT"},
     preview:"Расчёт риск-бюджета",budget:"Бюджет риска на сделку",
     notional:"Максимальный размер позиции",estimated:"Расчётная потеря у стопа",
@@ -41,6 +41,8 @@ const copy={
     saved:"Сохранено в аккаунте",unsaved:"Черновик не сохранён",
     modified:"Несохранённые изменения",checking:"Проверяем доступ к хранилищу",
     signIn:"Войди в VETO Charts, чтобы сохранить настройки",
+    accessRequired:"Для сохранения нужен активный доступ HELIX Private",membership:"Проверить подписку",
+    executionCosts:"Модель учитывает торговые издержки за вход и выход",
     unavailable:"Хранилище HELIX пока недоступно в этой версии сайта",
     failed:"Ошибка сохранения — параметры остались на экране",
     noApply:"Сохранённый черновик не активирует бот и не меняет запущенный Paper.",
@@ -56,7 +58,7 @@ const copy={
     },
     risk:"Risk per trade",daily:"Daily loss limit",
     exposure:"Maximum exposure",capital:"Virtual capital, USD",
-    stop:"Planned stop distance",markets:"Allowed markets",
+    stop:"Planned stop distance, %",markets:"Allowed markets",
     direction:"Direction",side:{BOTH:"Auto",LONG_ONLY:"LONG only",SHORT_ONLY:"SHORT only"},
     preview:"Illustrative risk budget",budget:"Per-trade risk allowance",
     notional:"Maximum modeled position",estimated:"Estimated loss at stop",
@@ -69,12 +71,14 @@ const copy={
     saved:"Saved to account",unsaved:"Draft not saved",
     modified:"Unsaved changes",checking:"Checking secure storage",
     signIn:"Sign in to VETO Charts to save settings",
+    accessRequired:"Saving requires an active HELIX Private membership",membership:"Check membership",
+    executionCosts:"The model includes round-trip execution costs",
     unavailable:"HELIX storage is not available on this site version",
     failed:"Save failed — settings remain on screen only",
     noApply:"A saved draft never activates the bot or modifies an existing Paper run.",
   },
 } as const;
-type DraftState="CHECKING"|"SIGNED_OUT"|"UNAVAILABLE"|"UNSAVED"|"MODIFIED"|"SAVING"|"SAVED"|"FAILED";
+type DraftState="CHECKING"|"SIGNED_OUT"|"ACCESS_REQUIRED"|"UNAVAILABLE"|"UNSAVED"|"MODIFIED"|"SAVING"|"SAVED"|"FAILED";
 function decodeDraft(value:unknown):HelixRiskSelection|null{
   if(!value||typeof value!=="object"||Array.isArray(value))return null;
   const x=value as Record<string,unknown>;
@@ -117,6 +121,10 @@ export function VetoHelixRiskMandate({ru}:Props){
         if(auth.error||!uid){
           if(active){setDraftStatus("SIGNED_OUT");setOwnerId(null);}return;
         }
+        const access=await db.rpc("vc_helix_has_paper_access");
+        if(!active)return;
+        if(access.error){setDraftStatus("UNAVAILABLE");return;}
+        if(access.data!==true){setDraftStatus("ACCESS_REQUIRED");return;}
         const found=await db.from("vc_helix_paper_risk_drafts")
           .select("owner_user_id,protocol_version,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,symbols,direction,status,server_enforced")
           .eq("owner_user_id",uid).maybeSingle();
@@ -137,11 +145,11 @@ export function VetoHelixRiskMandate({ru}:Props){
   const changed=()=>{
     edits.current++;
     setDraftStatus(s=>
-      s==="CHECKING"||s==="UNAVAILABLE"||s==="SIGNED_OUT"?s:"MODIFIED");
+      s==="CHECKING"||s==="UNAVAILABLE"||s==="ACCESS_REQUIRED"||s==="SIGNED_OUT"?s:"MODIFIED");
   };
   const saveDraft=async()=>{
     if(!ownerId||!result.accepted||
-      ["CHECKING","SAVING","UNAVAILABLE","SIGNED_OUT"].includes(draftStatus))return;
+      ["CHECKING","SAVING","UNAVAILABLE","ACCESS_REQUIRED","SIGNED_OUT"].includes(draftStatus))return;
     const revision=edits.current;
     setDraftStatus("SAVING");
     try{
@@ -159,6 +167,10 @@ export function VetoHelixRiskMandate({ru}:Props){
         symbols:[...selection.symbols],direction:selection.direction,
         status:"DRAFT",server_enforced:false,
       },{onConflict:"owner_user_id"}).select("owner_user_id,status,server_enforced").single();
+      if(saved.error?.code==="42501"){
+        const access=await db.rpc("vc_helix_has_paper_access");
+        if(!access.error&&access.data!==true){setDraftStatus("ACCESS_REQUIRED");return;}
+      }
       if(saved.error||!saved.data||saved.data.owner_user_id!==ownerId||
          saved.data.status!=="DRAFT"||saved.data.server_enforced!==false){
         setDraftStatus("FAILED");return;
@@ -232,6 +244,7 @@ export function VetoHelixRiskMandate({ru}:Props){
           <span>{preset.maxHoldingHours}H HOLD</span>
           <span>{preset.maxSpreadBps} BPS SPREAD</span>
         </div></>:<p className="vhr-invalid" role="alert">{t.invalid}</p>}
+        <p>{t.executionCosts} · {(HELIX_RISK_HARD_CEILINGS.modeledRoundTripExecutionBps/100).toFixed(2)}%</p>
         <p className="vhr-warning"><AlertTriangle size={16}/>{t.warning}</p>
       </aside>
     </div>
@@ -239,12 +252,13 @@ export function VetoHelixRiskMandate({ru}:Props){
       <span role="status" className="vhr-draft-status">
         {draftStatus==="SAVED"?t.saved:draftStatus==="MODIFIED"?t.modified:
          draftStatus==="CHECKING"?t.checking:draftStatus==="SIGNED_OUT"?t.signIn:
-         draftStatus==="UNAVAILABLE"?t.unavailable:draftStatus==="FAILED"?t.failed:
+         draftStatus==="ACCESS_REQUIRED"?t.accessRequired:draftStatus==="UNAVAILABLE"?t.unavailable:draftStatus==="FAILED"?t.failed:
          draftStatus==="SAVING"?t.saving:t.unsaved}
       </span>
+      {draftStatus==="ACCESS_REQUIRED"&&<a className="vhr-save" href="/account?view=membership">{t.membership}</a>}
       <button className="vhr-save" type="button"
         disabled={!result.accepted||!ownerId||
-          ["CHECKING","SAVING","UNAVAILABLE","SIGNED_OUT","SAVED"].includes(draftStatus)}
+          ["CHECKING","SAVING","UNAVAILABLE","ACCESS_REQUIRED","SIGNED_OUT","SAVED"].includes(draftStatus)}
         onClick={()=>void saveDraft()}>
         <LockKeyhole size={14}/>{draftStatus==="SAVING"?t.saving:t.save}
       </button>

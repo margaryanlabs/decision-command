@@ -1,3 +1,4 @@
+import { accountHref } from "@/domain/veto-charts-account-route";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, ShieldCheck } from "lucide-react";
 import { HELIX_BOT_CATALOG } from "@/domain/veto-helix-catalog";
@@ -120,7 +121,11 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
   const [stage, select] = useState(0);
   const copy = ru ? 1 : 0;
   const step = helix[stage]!;
-  return <section id="veto-helix" className="vl-section vl-helix">
+  const { ref, visible } = useVisiblePanel();
+  const flow = [["Market", "Рынок"], ["Strategy", "Стратегия"], ["Risk Firewall", "Risk Firewall"],
+    ["Paper journal", "Журнал Paper"]] as const;
+  const activeStep = [0, 1, 1, 2, 2, 3][stage] ?? 0;
+  return <section id="veto-helix" ref={ref} data-scene-visible={visible} className="vl-section vl-helix">
     <div className="vl-helix-intro">
       <SceneHeading product="HELIX PRIVATE" title={ru ? "Торговая логика под мандатом риска." : "Trading intelligence governed by a risk mandate."}>
         {ru ? "Отдельное членство с Command Center, мандатом риска и журналом Paper." : "A separate membership with its own Command Center, Risk Mandate and Paper ledger."}
@@ -135,7 +140,12 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
       </div>
     </div>
     <div className="vl-helix-console">
-      <div className="vl-helix-art"><VetoProductArt kind="helix"/></div>
+      <ol className="vl-helix-flow" aria-label={ru ? "Путь решения HELIX" : "HELIX decision path"}>
+        {flow.map((label, index) => <li key={label[0]} data-reached={index <= activeStep}
+          aria-current={index === activeStep ? "step" : undefined}>
+          <span aria-hidden="true"/>{label[copy]}
+        </li>)}
+      </ol>
       <div className="vl-console-main">
         <p className="vl-kicker">{ru ? "COMMAND CENTER / УЧЕБНЫЙ СЦЕНАРИЙ" : "COMMAND CENTER / ILLUSTRATIVE SCENARIO"}</p>
         <div className="vl-controls" role="group" aria-label={ru ? "Этапы HELIX" : "HELIX stages"}>
@@ -189,6 +199,9 @@ export function VetoLandingDecision({ ru }: LocaleProps) {
       <div className="vl-controls" role="group" aria-label={ru ? "Этапы исторического разбора" : "Historical replay stages"}>
         {historical.map((phase, i) => <button type="button" key={phase.label[0]} aria-pressed={stage === i}
           aria-controls="vl-historical-detail" onClick={() => select(i)}>{phase.label[copy]}</button>)}
+      </div>
+      <div className="vl-scene-progress" aria-hidden="true">
+        {historical.map((phase, i) => <span key={phase.label[0]} data-reached={i <= stage}/>)}
       </div>
       <div id="vl-historical-detail" key={stage} className="vl-reading">
         {item.time && <time dateTime={`2026-10-28T${item.time}:00Z`}>{item.time} UTC</time>}
@@ -352,6 +365,9 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
           {info && <div><dt>{ru ? "Пример условия WAIT" : "Example WAIT condition"}</dt><dd>{info.wait[copy]}</dd></div>}
           <div><dt>{ru ? "Режим" : "Mode"}</dt><dd>{ru ? "Paper · виртуальный капитал" : "Paper · virtual capital"}</dd></div>
         </dl>
+        <a className="vl-outline" href={accountHref("bots", null, "paper", item.protocol)}>
+          {ru ? "Настроить Paper-бота" : "Set up Paper bot"}
+        </a>
       </div>
       <details className="vl-paper-sample">
         <summary>{ru ? "Публичное наблюдение Paper Research" : "Public Paper Research observation"}</summary>

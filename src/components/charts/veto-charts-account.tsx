@@ -4,7 +4,7 @@ import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
-import {readAccountTab,readAccountRun,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
+import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard,LifeBuoy,ChevronDown} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
@@ -148,6 +148,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   // URL selects only; server-side owner checks remain mandatory.
   return readAccountRun(window.location.search);
  });
+ const [paperStrategy,setPaperStrategy]=useState(()=>typeof window==="undefined"?null:readAccountPaperStrategy(window.location.search));
  // Account sections keep stable deep links. Back/Forward restores the section.
  const setTab=(next:AccountTab)=>{
   if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname)){
@@ -155,7 +156,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
    if(href!==window.location.pathname+window.location.search)
     window.history.pushState(window.history.state,"",href);
   }
-  if(next!=="bots")setSelectedBotRunId(null);
+  if(next!=="bots"){setSelectedBotRunId(null);setPaperStrategy(null);}
   setTabState(next);
  };
  useEffect(()=>{
@@ -163,13 +164,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
    setTabState(readAccountTab(window.location.search));
    setBotMode(readBotMode(window.location.search));
    setSelectedBotRunId(readAccountRun(window.location.search));
+   setPaperStrategy(readAccountPaperStrategy(window.location.search));
   };
   window.addEventListener("popstate",onPop);
   return()=>window.removeEventListener("popstate",onPop);
  },[]);
   const selectBotMode=(next:ChartsBotMode)=>{
     if(next===botMode)return;
-    setBotMode(next);setSelectedBotRunId(null);
+    setBotMode(next);setSelectedBotRunId(null);setPaperStrategy(null);
     if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname))
       window.history.pushState(window.history.state,"",accountHref("bots",null,next));
   };
@@ -804,7 +806,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     <p className="vc210-bot-note">{!ru?"Paper executions are virtual only.":"Paper Trading использует виртуальный капитал и отдельный журнал."}</p>
     <div id="vc-helix-existing-paper">
       {member?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загрузка Paper Trading…":"Loading Paper Trading…"}</p>}>
-        <VetoAutoPaperLive key={member.user.id} ru={ru} embedded
+        <VetoAutoPaperLive key={member.user.id+":"+paperStrategy} ru={ru} initialStrategy={paperStrategy} embedded
           initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
       </Suspense>:<p className="vc111-empty-hint">{ru?"Для Paper Trading войдите по email.":"Sign in by email to use Paper Trading."}</p>}
     </div>

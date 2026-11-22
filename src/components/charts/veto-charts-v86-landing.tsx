@@ -7,7 +7,6 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
-import { VetoV87MotionChart } from "./veto-charts-v87-motion-chart";
 import { VetoProductArt } from "./veto-product-art";
 import { VetoLandingChartExplorer } from "./veto-landing-chart-explorer";
 import {
@@ -170,21 +169,13 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           </div>
           <a className="vl-text-link vl-hero-demo" href="#capabilities" onClick={() => track("chart_demo")}>{t.replay} <ArrowRight size={15} aria-hidden="true"/></a>
         </div>
-        <div className="vl-hero-visual">
-          <VetoV87MotionChart ru={ru} compact/>
+        <div id="capabilities" className="vl-hero-visual vl-charts"
+          aria-label={ru ? "Интерактивный график VETO" : "Interactive VETO chart"}>
+          <VetoLandingChartExplorer ru={ru}/>
         </div>
       </section>
 
       <VetoLandingWorkflow ru={ru}/>
-      <section id="capabilities" className="vl-section vl-charts">
-        <header className="vl-scene-head">
-          <p className="vl-kicker">VETO CHARTS</p>
-          <h2>{ru ? "Изучите график до входа в терминал." : "Hands on the chart."}</h2>
-          <p>{ru ? "Воспроизведите учебный сценарий или откройте закрытые свечи BTC, ETH и SOL с Hyperliquid."
-            : "Walk through a guided replay or inspect closed BTC, ETH and SOL candles from Hyperliquid."}</p>
-        </header>
-        <VetoLandingChartExplorer ru={ru}/>
-      </section>
 
       <VetoLandingHelix ru={ru} href={helixHref} active={helixActive} purchase={helixCheckout !== null} salesKnown={availability !== null}/>
       <VetoLandingDecision ru={ru}/>

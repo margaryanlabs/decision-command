@@ -23,7 +23,7 @@ const candleData=readFileSync(root+"tests/fixtures/charts-hyperliquid-btc-4h.jso
 const candleRows=JSON.parse(candleData);
 const outputDir=new URL("../docs/charts-v204-qa/screenshots/",import.meta.url);
 const receiptPath=new URL("../docs/charts-v204-qa/browser-results.json",import.meta.url);
-const widths=[320,390,430,700,701,1440];
+const widths=[320,390,430,700,701,820,1440];
 const outcomes=[];
 const server=spawn(process.execPath,[
   root+"node_modules/vite/bin/vite.js","preview",
@@ -106,7 +106,11 @@ try {
       }
       if(policy!=="FIXTURE_ONLY"){
         const url=new URL(requestUrl);
-        blockedExternal.push({host:url.hostname,method:requestMethod});
+        const knownPresentationAsset=requestMethod==="GET"&&(
+          url.href==="https://telegram.org/js/telegram-web-app.js"||
+          (url.origin==="https://api.iconify.design"&&url.pathname.startsWith("/cryptocurrency-color/"))
+        );
+        if(!knownPresentationAsset)blockedExternal.push({host:url.hostname,method:requestMethod});
         return route.abort("blockedbyclient");
       }
       let request;
@@ -152,13 +156,17 @@ try {
       const chartBox=await chart.boundingBox();
       assert.ok(chartBox && chartBox.width>170 && chartBox.x>=-3 &&
         chartBox.x+chartBox.width<=width+3,"chart fits phone without lateral clipping");
-      const ohlc=await page.locator(".v10-ohlcv").boundingBox();
+      const ohlc=await page.locator(".v10-ohlcv:not(.v10-forming-ohlcv)").boundingBox();
       const lensBox=await page.locator(".v17-lens-trigger").boundingBox();
       const hudBox=await page.locator(".v137-chart-hud > summary").boundingBox();
       assert.ok(ohlc&&lensBox&&hudBox);
       assert.ok(lensBox.y+lensBox.height<=ohlc.y+1 && hudBox.y+hudBox.height<=ohlc.y+1,
         "chart controls must leave the OHLC row fully visible");
       if(width===700||width===701){
+        assert.equal(await page.locator(".v17-decision-layout").isVisible(),false,
+          "the unfolded narrow viewport keeps the chart and decision stacked");
+      }
+      if(width===820){
         const layout=page.locator(".v17-decision-layout");
         await layout.click();
         const canvas=await page.locator(".v17-price-canvas").boundingBox();

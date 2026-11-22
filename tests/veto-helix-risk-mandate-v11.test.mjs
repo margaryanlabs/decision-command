@@ -98,9 +98,11 @@ test("HELIX premium settings UI persists owner-scoped DRAFT but never applies li
   assert.match(ui,/vc_helix_paper_risk_drafts/);
   assert.match(ui,/\.upsert\(/);
   assert.match(ui,/getUser\(/);
+  assert.match(ui,/db\.rpc\("vc_helix_has_paper_access"\)/);
+  assert.match(ui,/access\.data!==true.*ACCESS_REQUIRED/);
   assert.match(ui,/status:"DRAFT",server_enforced:false/);
   assert.match(ui,/riskDraftState|draftStatus/);
-  assert.doesNotMatch(ui,/\.rpc\(|placeOrder|apiSecret|localStorage|vc_helix_paper_qa_pilot_start/);
+  assert.doesNotMatch(ui,/\.rpc\((?!"vc_helix_has_paper_access"\))|placeOrder|apiSecret|localStorage|vc_helix_paper_qa_pilot_start/);
   assert.match(workspace,/VetoHelixRiskMandate/);
   assert.match(workspace,/<RiskMandate ru=\{ru\}\/>/);
   const css=readFileSync("src/components/charts/veto-helix-risk-mandate.css","utf8");

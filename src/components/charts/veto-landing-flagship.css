@@ -50,7 +50,7 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 .vl-hero {
   min-height: min(690px, 84svh);
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
   align-items: center;
   column-gap: clamp(26px, 5vw, 80px);
   padding-block: clamp(46px, 6vw, 104px);
@@ -58,6 +58,7 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 }
 .vl-hero-content, .vl-hero-visual, .vl-split > * { min-width: 0; }
 .vl-hero-visual { position: relative; isolation: isolate; }
+.vl-hero-visual .vl-chart-explorer { margin-top: 0; }
 .vl-hero-visual::after {
   content: "";
   position: absolute;
@@ -263,8 +264,9 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   font-variant-numeric: tabular-nums;
 }
 .vl-market-filters select { min-width: 82px !important; }
+.vl-chart-stage { min-width: 0; min-height: clamp(350px, 44vw, 660px); display: grid; align-items: start; }
 .vl-chart-empty {
-  min-height: clamp(170px, 28vw, 345px);
+  min-height: inherit;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -276,6 +278,15 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   border-radius: 10px;
 }
 .vl-chart-empty p { color: var(--vl-muted); }
+.vl-chart-empty[data-loading="true"] { background: linear-gradient(125deg, var(--vl-bg), var(--vl-panel)); }
+.vl-chart-empty[data-loading="true"]::after {
+  content: "";
+  width: min(100%, 180px);
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--vl-accent), var(--vl-line));
+  transform-origin: left;
+}
 .vl-chart-context { padding: 12px 8px 0; }
 .vl-chart-context summary { color: var(--vl-accent-ink); padding-block: 9px; font-weight: 680; }
 .vl-chart-clock { font: 600 11px/1.4 ui-monospace, monospace; }
@@ -338,10 +349,42 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   padding: clamp(17px, 4vw, 49px);
   align-items: center;
 }
-.vl-helix-art { min-width: 0; }
-.vl-helix-art .vi-product-art { max-height: 300px; }
 .vl-console-main .vl-controls { margin-block: 12px 17px; }
 .vl-helix-reading { min-height: 155px; }
+.vl-helix-flow {
+  list-style: none;
+  margin: 0;
+  padding: clamp(12px, 3vw, 32px);
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  min-width: 0;
+}
+.vl-helix-flow li {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 8px;
+  color: var(--vl-muted);
+}
+.vl-helix-flow li > span { flex: none; width: 11px; height: 11px; border: 1px solid currentColor; border-radius: 50%; }
+.vl-helix-flow li[data-reached="true"] { color: var(--vl-ink); }
+.vl-helix-flow li[data-reached="true"] > span { background: var(--vl-accent-ink); }
+.vl-helix-flow li[aria-current="step"] { background: var(--vl-selected); border-color: var(--vl-accent-ink); }
+.vl-scene-progress { display: flex; gap: 5px; margin-block: 12px; }
+.vl-scene-progress > span {
+  flex: 1;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--vl-line);
+  overflow: clip;
+}
+.vl-scene-progress > span::before { content: ""; display: block; height: 100%; background: var(--vl-accent-ink); transform: scaleX(0); transform-origin: left; }
+.vl-scene-progress > span[data-reached="true"]::before { transform: scaleX(1); }
 
 .vl-case .vl-reading, .vl-strategy .vl-reading, .vl-eye-panel .vl-reading { margin-top: 17px; }
 .vl-case .vl-reading { min-height: 130px; }
@@ -419,12 +462,13 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 .vl-plan-list > li > a { justify-self: start; }
 .vl-final { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
 
-@media (max-width: 850px) {
+@media (max-width: 1024px) {
   .vl-hero { grid-template-columns: minmax(0,1fr); row-gap: 24px; min-height: auto; }
   .vl-flagship .vl-hero h1 { font-size: clamp(34px, 6.3vw, 59px); }
-  .vl-hero-visual { width: min(100%, 670px); }
+  .vl-hero-visual { width: 100%; }
+}
+@media (max-width: 850px) {
   .vl-split, .vl-helix-console { grid-template-columns: minmax(0, 1fr); }
-  .vl-helix-art .vi-product-art { max-height: 170px; }
   .vl-eye-art { display: none; }
 }
 
@@ -453,11 +497,22 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 
 @media (prefers-reduced-motion: no-preference) {
   .vl-hero-visual { animation: vl-chart-arrive .55s cubic-bezier(.18,.7,.33,1) both; }
+  .vl-hero h1 > span { animation: vl-title-arrive .52s cubic-bezier(.18,.7,.33,1) both; }
+  .vl-hero h1 > span:nth-child(2) { animation-delay: .08s; }
+  .vl-hero h1 > span:nth-child(3) { animation-delay: .16s; }
+  .vl-scene-progress > span::before { transition: transform .45s cubic-bezier(.18,.7,.33,1); }
+  .vl-helix[data-scene-visible="true"] .vl-helix-flow li { animation: vl-flow-arrive .55s ease-out both; }
+  .vl-helix[data-scene-visible="true"] .vl-helix-flow li:nth-child(2) { animation-delay: .10s; }
+  .vl-helix[data-scene-visible="true"] .vl-helix-flow li:nth-child(3) { animation-delay: .20s; }
+  .vl-helix[data-scene-visible="true"] .vl-helix-flow li:nth-child(4) { animation-delay: .30s; }
+  .vl-helix-flow li { transition: background-color .25s ease-out, border-color .25s ease-out; }
+  @keyframes vl-flow-arrive { from { transform: translateX(-9px); opacity: .6; } }
+  .vl-chart-empty[data-loading="true"]::after { animation: vl-loading-in .55s ease-out both; }
+  @keyframes vl-title-arrive { from { transform: translateY(.2em); opacity: .55; } }
+  @keyframes vl-loading-in { from { transform: scaleX(.15); } }
   .vl-reading { animation: vl-reading-arrive .23s ease-out both; }
-  .vl-helix-art .vi-product-art { animation: vl-helix-arrive .65s ease-out both; }
   @keyframes vl-chart-arrive { from { transform: translateY(9px); } }
   @keyframes vl-reading-arrive { from { opacity: .7; transform: translateY(4px); } }
-  @keyframes vl-helix-arrive { from { opacity: .65; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .vl-flagship *, .vl-flagship *::before, .vl-flagship *::after {
@@ -484,15 +539,6 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
 .vl-helix-capture figcaption { color: var(--vl-muted); font-size: 12px; margin-top: 7px; }
 
 .vl-flagship .vc87-bottom-row a { color: var(--vl-accent-ink) !important; }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .vl-helix-art .vi-product-art {
-      animation: vl-helix-arrive 1s ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 29%;
-    }
-  }
-}
 
 .vl-review-nav, .vl-review-nav nav {
   display: flex;
@@ -513,12 +559,3 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   font-weight: 650;
 }
 .vl-review-nav button { color: inherit; background: transparent; border: 0; }
-
-/* Keep the full interactive chart in the document for anchors and keyboard
-   navigation, while skipping its initial layout far below the hero. */
-@supports (content-visibility: auto) {
-  .vl-flagship .vl-charts {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 720px;
-  }
-}

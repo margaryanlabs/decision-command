@@ -346,7 +346,11 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
     </div>
     {label?<div className="vhc-state" role="status"><FlaskConical size={30}/>
       <strong>{phase==="EMPTY"?t.data:phase==="LOADING"?"HELIX RESEARCH":"RESEARCH ACCESS"}</strong>
-      <p>{label}</p></div>:null}
+      <p>{label}</p>
+      {phase==="EMPTY"&&!chartMarket&&<>
+        <p>{ru?"Начните с мандата риска. Подтверждённый запуск появится здесь после записи в журнале Paper.":"Start with the Risk Mandate. A confirmed run will appear here once recorded in the Paper ledger."}</p>
+        <a className="vi-action" href="/helix-private?view=risk">{ru?"Настроить мандат риска":"Configure Risk Mandate"}</a>
+      </>}</div>:null}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
       {["BTC","ETH","BTCUSDT","ETHUSDT"].includes(run.symbol) &&
         <SynapseEntry context={synapseContext(ru,run.symbol.replace(/USDT$/,""),"4h","paper")}

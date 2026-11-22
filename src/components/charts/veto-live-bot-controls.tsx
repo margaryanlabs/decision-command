@@ -184,22 +184,32 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
   const [host,setHost]=useState<Record<Market,boolean>>({spot:false,futures:false});
   const [accountId,setAccount]=useState("");
   const [market,setMarket]=useState<Market>("spot");
-  const [load,setLoad]=useState<"loading"|"ready"|"error">("loading");
+  const [load,setLoad]=useState<"loading"|"ready"|"error"|"bot-error">("loading");
   const refresh = useCallback(async (signal:AbortSignal)=>{
-    const [accountReply,botReply] = await Promise.all([api("",undefined,signal,owner),api("?view=bots",undefined,signal,owner)]);
+    const accountReply=await api("",undefined,signal,owner);
     if (signal.aborted) return;
     const list=(accountReply.accounts??[]).filter(a=>a.mode==="live"&&a.status!=="REVOKED");
     setAccounts(list);
     setAccount(x=>list.some(a=>a.id===x)?x:list[0]?.id??"");
-    setRuns(botReply.runs??[]);
-    setHost(botReply.hostDispatch??{spot:false,futures:false});
-    setLoad("ready");
+    if(list.length===0){
+      setRuns([]);setHost({spot:false,futures:false});setLoad("ready");return;
+    }
+    try{
+      const botReply=await api("?view=bots",undefined,signal,owner);
+      if(signal.aborted)return;
+      setRuns(botReply.runs??[]);
+      setHost(botReply.hostDispatch??{spot:false,futures:false});
+      setLoad("ready");
+    }catch{
+      if(!signal.aborted){setRuns([]);setHost({spot:false,futures:false});setLoad("bot-error");}
+    }
   },[owner]);
   const request=useRef<AbortController|null>(null);
   const reload=useCallback(()=>{
     request.current?.abort();
     const pending=new AbortController();
     request.current=pending;
+    setLoad("loading");
     void refresh(pending.signal).catch(()=>{if(!pending.signal.aborted)setLoad("error");});
   },[refresh]);
   useEffect(()=>{reload();return ()=>request.current?.abort();},[reload]);
@@ -210,9 +220,10 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
       <button type="button" className="vi-action" onClick={reload}><RefreshCw size={14}/>{label(ru,"Обновить","Refresh")}</button>
     </div>
     {load==="loading"&&<p role="status">{label(ru,"Загружаем аккаунты и запуски…","Loading accounts and runs…")}</p>}
-    {load==="error"&&<p role="alert">{label(ru,"Сервер управления ботами недоступен.","The bot control service is unavailable.")}</p>}
-    {load==="ready"&&accounts.length===0&&<p>{label(ru,"Подключи свой счёт Mainnet через Exchange Command.","Connect your Mainnet account through Exchange Command.")}</p>}
-    <a className="vi-action" href="/account?view=exchange">Exchange Command <ArrowUpRight size={14}/></a>
+    {load==="error"&&<p role="alert">{label(ru,"Не удалось загрузить биржевые подключения.","Could not load exchange connections.")}</p>}
+    {load==="bot-error"&&<p role="alert">{label(ru,"Подключения загружены. Статус Live-ботов пока недоступен.","Exchange connections loaded. Live bot status is currently unavailable.")}</p>}
+    {load==="ready"&&accounts.length===0&&<p>{label(ru,"Чтобы проверить готовность счёта Mainnet, откройте Exchange Hub.","Open Exchange Hub to check Mainnet account readiness.")}</p>}
+    <a className="vi-action" href="/account?view=exchange">Exchange Hub <ArrowUpRight size={14}/></a>
     {load==="ready"&&accounts.length>0&&<>
       <div className="vi-bot-form-grid">
         <label>{label(ru,"Биржа и счёт","Exchange account")}

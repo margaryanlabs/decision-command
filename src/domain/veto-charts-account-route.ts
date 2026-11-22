@@ -5,6 +5,8 @@ import {readChartsInvoiceId} from "./veto-charts-billing-availability.ts";
  * These are navigation hints only: Paper run and membership ownership are
  * still enforced by their server-side read/ledger APIs.
  */
+export const PAPER_STRATEGIES=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
+export type PaperStrategy=(typeof PAPER_STRATEGIES)[number];
 export type ChartsBotMode="paper"|"live";
 export type ChartsAccountTab="overview"|"bots"|"watch"|"profile"|
   "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk";
@@ -40,10 +42,18 @@ export function readBotMode(search:string):ChartsBotMode{
  return readAccountTab(search)==="bots"&&values.length===1&&values[0]==="live"
   ?"live":"paper";
 }
-export function accountHref(view:ChartsAccountTab,run?:string|null,botMode:ChartsBotMode="paper"):string{
+export function readAccountPaperStrategy(search:string):PaperStrategy|null{
+ const strategies=new URLSearchParams(search).getAll("strategy");
+ return readAccountTab(search)==="bots"&&readBotMode(search)==="paper"&&
+  !readAccountRun(search)&&strategies.length===1
+  ?PAPER_STRATEGIES.find(strategy=>strategy===strategies[0])??null:null;
+}
+export function accountHref(view:ChartsAccountTab,run?:string|null,botMode:ChartsBotMode="paper",strategy?:string|null):string{
  const query=new URLSearchParams();
  if(view!=="overview")query.set("view",view);
  if(view==="bots"&&run&&RUN_ID.test(run)&&botMode==="paper")query.set("run",run);
+ if(view==="bots"&&botMode==="paper"&&!query.has("run")&&strategy&&PAPER_STRATEGIES.some(value=>value===strategy))
+  query.set("strategy",strategy);
  if(view==="bots"&&botMode==="live")query.set("mode","live");
  return "/account"+(query.size?"?"+query.toString():"");
 }
@@ -60,7 +70,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
-     return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search));
+     return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search),readAccountPaperStrategy(target.search));
     if (target.pathname === "/telegram" && target.search === "?view=link") return "/telegram?view=link";
     if (target.pathname === "/support" && target.search === "?view=requests") return "/support?view=requests";
     if(target.pathname==="/billing"){
@@ -79,6 +89,6 @@ export function safeAuthReturn(pathname:string,search:string):string{
   }
  }
  return isChartsAccountPath(pathname)
-  ?accountHref(readAccountTab(search),readAccountRun(search),readBotMode(search))
+  ?accountHref(readAccountTab(search),readAccountRun(search),readBotMode(search),readAccountPaperStrategy(search))
   :"/account";
 }

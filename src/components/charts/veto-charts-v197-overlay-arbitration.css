@@ -34,10 +34,10 @@
     background:var(--v19-panel);color:var(--v19-text);cursor:pointer;
   }
 }
-@media (max-width:679px) {
+@media (max-width:819px) {
   .v10-workspace[data-theme] .v17-decision-layout {display:none}
 }
-@media (min-width:680px) and (max-width:900px) {
+@media (min-width:820px) and (max-width:900px) {
   .v10-workspace[data-theme] .v17-decision-layout[aria-pressed="true"] {
     background:var(--v19-elevated);border-color:var(--v19-accent);
   }
@@ -52,6 +52,7 @@
   .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-now-cell + .v30-now-cell {
     border-left:0;border-top:1px solid var(--v19-line);
   }
+  .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-condition-chart {overflow-wrap:normal;white-space:normal}
   .v10-workspace[data-theme] [data-veto-decision-layout="beside"] .v30-now-bottom {display:flex;flex-direction:column;align-items:stretch}
 }
 @media(min-width:701px) {
