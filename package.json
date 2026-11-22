@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npm run test:charts-ux-staging && npm run test:helix && npm run test:charts-live-spot && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts && npm run test:charts-memory && npm run test:charts-commerce && npm run test:charts-multiasset-v151 && npm run test:charts-binance-v152 && npm run test:charts-binance-context-v153",
+    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:charts-languages && npm run typecheck:charts && npm run test:charts-ux-staging && npm run test:helix && npm run test:charts-live-spot && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts && npm run test:charts-memory && npm run test:charts-commerce && npm run test:charts-multiasset-v151 && npm run test:charts-binance-v152 && npm run test:charts-binance-context-v153",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
@@ -180,7 +180,8 @@
     "test:charts-v204-browser": "node tests/veto-charts-v204-integrated-browser.mjs",
     "qa:charts-v204-staging": "npm run test:charts-ux-staging && npm run typecheck:charts && npm run build:charts-review && npm run test:charts-v204-browser",
     "test:telegram": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/veto-telegram.test.mjs",
-    "qa:telegram-browser": "node scripts/veto-telegram-browser-smoke.mjs"
+    "qa:telegram-browser": "node scripts/veto-telegram-browser-smoke.mjs",
+    "test:charts-languages": "node --test tests/veto-charts-language-contract.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
