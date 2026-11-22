@@ -186,7 +186,7 @@ function HelixWebGL({ step, running }: { step: SceneStep; running: boolean }) {
   useEffect(() => { runningRef.current = running; }, [running]);
 
   useEffect(() => {
-    const element = canvas.current;
+    const element = canvas.current!;
     if (!element) return;
     let gl: WebGL2RenderingContext | null = null;
     try { gl = element.getContext("webgl2", { alpha: true, antialias: true, depth: false, powerPreference: "low-power" }); }
@@ -318,7 +318,7 @@ function HelixWebGL({ step, running }: { step: SceneStep; running: boolean }) {
       else start();
     };
     document.addEventListener("visibilitychange", visibility);
-    element.dataset.webgl = "ready";
+    element.dataset["webgl"] = "ready";
     resize();
     return () => {
       cancelAnimationFrame(raf); intersection.disconnect(); observer.disconnect();
