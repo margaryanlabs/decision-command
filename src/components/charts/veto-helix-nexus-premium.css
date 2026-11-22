@@ -678,3 +678,13 @@
   .vl-flagship .vn-nexus .vn-header-tools { margin-left: auto; }
   .vl-flagship .vn-nexus .vn-xray-switch { min-width: 44px; min-height: 44px; }
 }
+
+/* The GPU and GPU-free paths both reveal architecture rather than snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  .vl-flagship .vn-nexus .vn-fb-sculpture,
+  .vl-flagship .vn-nexus .vn-fb-xray { transition: opacity .55s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vn-nexus .vn-fb-sculpture,
+  .vl-flagship .vn-nexus .vn-fb-xray { transition: none !important; }
+}
