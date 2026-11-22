@@ -5,6 +5,7 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { VetoHelixIntelligenceNexus } from "../../src/components/charts/veto-helix-intelligence-nexus";
+import { runHelixQaSelfTest } from "./selftest";
 import "./preview.css";
 
 function Preview() {
@@ -34,8 +35,14 @@ function Preview() {
 }
 createRoot(document.getElementById("root")!).render(<Preview/>);
 if (new URLSearchParams(window.location.search).get("selftest") === "1") {
-  window.setTimeout(() => {
-    void import("./selftest").then(({ runHelixQaSelfTest }) => runHelixQaSelfTest());
-  }, 800);
+  // Run as soon as React commits the component, before content-extraction
+  // browsers snapshot the initial client-rendered DOM.
+  const root=document.getElementById("root")!;
+  const observer=new MutationObserver(() => {
+    if (!document.getElementById("inside-helix")) return;
+    observer.disconnect();
+    void runHelixQaSelfTest();
+  });
+  observer.observe(root,{childList:true,subtree:true});
 }
 
