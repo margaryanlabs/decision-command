@@ -251,16 +251,11 @@
   .vl-flagship .hkg-section *::after{animation:none!important;transition:none!important}
 }
 
-/* HELIX Kinetic · final owner-reviewed control treatment.
-   Disciplined, editorial risk-case selectors instead of nested generic buttons.
-   All selectors remain local to the HELIX showcase. */
-.vl-flagship .hkg-section button{
-  -webkit-tap-highlight-color:transparent;
-  touch-action:manipulation
-}
-.vl-flagship .hkg-top-controls{
-  display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,1.5vw,22px);min-width:0
-}
+/* HELIX / FINAL COMPACT RISK CONTROL
+   Minimal two-state selector; the evidence architecture remains the visual focus.
+   All modifications scoped to this one landing section. */
+.vl-flagship .hkg-section button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vl-flagship .hkg-top-controls{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,1.5vw,22px);min-width:0}
 .vl-flagship .hkg-replay{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:44px;padding:8px 9px;border:0;border-bottom:1px solid rgba(245,245,246,.25);
@@ -272,10 +267,7 @@
 .vl-flagship .hkg-replay:hover{border-color:#ba8496;color:#f5f5f6}
 .vl-flagship .hkg-replay span{font:400 21px/1 ui-sans-serif,system-ui,sans-serif;color:#d3a4b2}
 .vl-flagship .hkg-tabs{gap:0;background:#0e0e12}
-.vl-flagship .hkg-tabs button{
-  min-height:78px;justify-content:flex-start;
-  transition:background-color .2s ease,color .2s ease;
-}
+.vl-flagship .hkg-tabs button{min-height:78px;justify-content:flex-start;transition:background-color .2s ease,color .2s ease}
 .vl-flagship .hkg-tabs button:hover{background:#171419}
 .vl-flagship .hkg-tabs button[aria-selected=true]{background:#191318}
 .vl-flagship .hkg-tab-index{font-size:11px;color:#b5a0a9}
@@ -287,76 +279,48 @@
 .vl-flagship .hkg-tabs button[aria-selected=true] i{background:#b67f90}
 .vl-flagship .hkg-tabs button[aria-selected=true] .hkg-tab-index{color:#e2b2bf}
 .vl-flagship .hkg-theatre-bottom{
-  display:grid;gap:14px;padding:clamp(18px,2.4vw,28px) clamp(17px,3.7vw,54px) 17px;
-  background:#0d0d11
+  display:grid;gap:8px;padding:12px clamp(17px,3.7vw,54px) 12px;background:#0d0d11
 }
 .vl-flagship .hkg-scenario-panel{
-  display:grid;grid-template-columns:minmax(170px,.33fr) minmax(0,1fr);
-  align-items:center;gap:clamp(14px,2.8vw,42px);min-width:0
-}
-.vl-flagship .hkg-scenario-heading{
-  display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;min-width:0
 }
 .vl-flagship .hkg-scenario-kicker{
-  color:#b48d9b;font:700 10px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
-  letter-spacing:.11em
+  color:#b48d9b;white-space:nowrap;
+  font:710 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em
 }
-.vl-flagship .hkg-scenario-heading strong{
-  color:#e9e5e9;font:680 clamp(14px,1.45vw,19px)/1.25 ui-sans-serif,system-ui,sans-serif;
-  letter-spacing:-.02em
-}
+.vl-flagship .hkg-scenario-kicker span{margin-inline:2px;color:#66535f}
 .vl-flagship .hkg-scenarios{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:stretch;gap:9px;min-width:0;flex-wrap:nowrap;
-  margin:0;padding:0;border:0;border-radius:0;background:transparent
+  display:inline-flex;flex-wrap:nowrap;align-items:stretch;
+  flex:0 1 auto;min-width:0;gap:2px;margin:0;padding:3px;
+  border:1px solid rgba(245,245,246,.15);border-radius:8px;background:#141317
 }
 .vl-flagship .hkg-scenarios .hkg-case{
-  display:grid;grid-template-columns:minmax(0,1fr) 34px;
-  grid-template-rows:auto auto auto;align-content:center;
-  align-items:center;column-gap:10px;row-gap:7px;text-align:left;
-  min-width:0;min-height:101px;max-width:none;
-  margin:0;padding:14px 16px;border:1px solid #323039;
-  border-radius:9px;background:#111115;color:#f5f5f6;
-  cursor:pointer;box-shadow:inset 0 1px 0 rgba(245,245,246,.018);
-  transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:0;max-width:none;min-height:40px;padding:8px 14px;
+  color:#a8a5ae;white-space:nowrap;cursor:pointer;
+  border:1px solid transparent;border-radius:5px;background:transparent;
+  font:670 12px/1.3 ui-sans-serif,system-ui,sans-serif;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease
 }
-.vl-flagship .hkg-scenarios .hkg-case:hover{
-  background:#17151a;border-color:#65505a
+.vl-flagship .hkg-scenarios .hkg-case:hover:not([aria-pressed=true]){
+  color:#f5f5f6;background:#201b21
 }
 .vl-flagship .hkg-scenarios .hkg-case[aria-pressed=true]{
-  background:#20171e;border-color:#885869;
-  box-shadow:inset 0 2px 0 #966778,0 7px 24px rgba(0,0,0,.12)
+  color:#f5f5f6;border-color:#65414f;background:#291d24
 }
-.vl-flagship .hkg-case-number{
-  grid-column:1;grid-row:1;color:#b0a1a9;
-  font:700 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em
+.vl-flagship .hkg-scenario-result{
+  display:inline-flex;align-items:center;gap:7px;min-width:0;
+  color:#a0cbb9;white-space:nowrap;
+  font:700 10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.05em
 }
-.vl-flagship .hkg-case-title{
-  grid-column:1;grid-row:2;color:#e7e3e7;
-  font:680 clamp(13px,1.25vw,16px)/1.24 ui-sans-serif,system-ui,sans-serif;
-  letter-spacing:-.018em
+.vl-flagship .hkg-scenario-result-dot{
+  flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#80c6a3
 }
-.vl-flagship .hkg-case-status{
-  grid-column:1;grid-row:3;
-  font:690 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
-  letter-spacing:.035em
-}
-.vl-flagship .hkg-case-pass .hkg-case-status{color:#99cdb6}
-.vl-flagship .hkg-case-shock .hkg-case-status{color:#d4a4ae}
-.vl-flagship .hkg-case-icon{
-  grid-column:2;grid-row:1 / span 3;
-  display:grid;place-items:center;
-  width:30px;height:30px;border:1px solid #47434b;border-radius:50%;
-  color:#98929a;font:450 17px/1 ui-sans-serif,system-ui,sans-serif
-}
-.vl-flagship .hkg-case-pass[aria-pressed=true] .hkg-case-icon{
-  color:#98c7b3;border-color:rgba(135,188,163,.65);background:rgba(85,144,111,.06)
-}
-.vl-flagship .hkg-case-shock[aria-pressed=true] .hkg-case-icon{
-  color:#d6a1ac;border-color:rgba(180,111,134,.65);background:rgba(160,74,104,.06)
-}
+.vl-flagship .hkg-scenario-panel[data-scenario=shock] .hkg-scenario-result{color:#d8a3ad}
+.vl-flagship .hkg-scenario-panel[data-scenario=shock] .hkg-scenario-result-dot{background:#bf7f91}
 .vl-flagship .hkg-caveat{
-  margin:0;color:#8c8b94;font:600 10px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
+  margin:0;color:#89858f;font:600 10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace
 }
 .vl-flagship .hkg-risk-explain{
   display:flex;align-items:center;gap:9px;margin-top:14px!important;
@@ -377,45 +341,30 @@
   }
   @keyframes hkg-guided-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 }
-@media (max-width:850px){
-  .vl-flagship .hkg-scenario-panel{grid-template-columns:1fr;gap:13px}
-  .vl-flagship .hkg-scenario-heading{
-    flex-direction:row;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap
-  }
-  .vl-flagship .hkg-scenario-heading strong{font-size:14px}
-}
 @media (max-width:700px){
   .vl-flagship .hkg-theatre-top{gap:8px}
   .vl-flagship .hkg-theatre-kind{display:none}
-  .vl-flagship .hkg-replay{font-size:10px;min-height:44px}
-  .vl-flagship .hkg-tabs button{
-    min-height:75px;justify-content:center;padding:8px 2px 13px;
-    gap:6px
-  }
+  .vl-flagship .hkg-replay{min-height:44px;font-size:10px}
+  .vl-flagship .hkg-tabs button{min-height:75px;justify-content:center;padding:8px 2px 13px;gap:6px}
   .vl-flagship .hkg-tab-index{font-size:10px}
   .vl-flagship .hkg-tab-name{font-size:11.5px;line-height:1.2;font-weight:700}
   .vl-flagship .hkg-tabs button i{left:4px;right:4px}
-  .vl-flagship .hkg-theatre-bottom{padding:20px 15px 17px;gap:12px}
-  .vl-flagship .hkg-scenario-heading strong{font-size:13px}
-  .vl-flagship .hkg-scenario-kicker{font-size:9px}
-  .vl-flagship .hkg-scenarios{
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0
+  .vl-flagship .hkg-theatre-bottom{padding:11px 12px 12px;gap:8px}
+  .vl-flagship .hkg-scenario-panel{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;gap:7px 8px
   }
+  .vl-flagship .hkg-scenario-kicker{grid-column:1;grid-row:1;font-size:9px}
+  .vl-flagship .hkg-scenario-result{grid-column:2;grid-row:1;justify-self:end;font-size:9px}
+  .vl-flagship .hkg-scenarios{grid-column:1 / -1;grid-row:2;display:flex;justify-self:start;max-width:100%;padding:3px}
   .vl-flagship .hkg-scenarios .hkg-case{
-    display:grid;grid-template-columns:minmax(0,1fr) 23px;
-    grid-template-rows:auto auto auto;gap:5px 5px;
-    align-content:center;min-height:108px;padding:12px 10px;
-    border-radius:8px;font-size:initial
+    flex:0 1 auto;min-height:42px;padding:9px clamp(9px,3.2vw,15px);font-size:11.5px
   }
-  .vl-flagship .hkg-case-number{font-size:9px}
-  .vl-flagship .hkg-case-title{font-size:13px;line-height:1.3}
-  .vl-flagship .hkg-case-status{font-size:9px;line-height:1.3}
-  .vl-flagship .hkg-case-icon{width:22px;height:22px;font-size:14px}
-  .vl-flagship .hkg-caveat{font-size:9px;line-height:1.5}
+  .vl-flagship .hkg-caveat{font-size:9px;line-height:1.4}
   .vl-flagship .hkg-risk-explain{font-size:9px!important;line-height:1.55!important}
 }
 @media (max-width:360px){
-  .vl-flagship .hkg-scenarios .hkg-case{min-height:113px;padding:11px 8px}
-  .vl-flagship .hkg-case-title{font-size:12px}
-  .vl-flagship .hkg-case-status{font-size:8.6px}
+  .vl-flagship .hkg-scenario-kicker{font-size:8.5px}
+  .vl-flagship .hkg-scenario-result{font-size:8.5px}
+  .vl-flagship .hkg-scenarios .hkg-case{font-size:11px;padding-inline:9px}
 }
