@@ -42,6 +42,12 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
   const el=viewer.current;if(!el)return;
   const handle=()=>{
    setLoaded(true);
+   // Portable GLB now contains actual Blender-keyed gyro animation.
+   const clips=(el as Viewer & {availableAnimations?:string[]}).availableAnimations??[];
+   if(clips.length){
+     el.setAttribute("animation-name",clips[0]!);
+     el.setAttribute("autoplay","");
+   }
    const list=el.model?.materials??[];
    for(const mat of list){
     const factor=mat.pbrMetallicRoughness?.baseColorFactor;
@@ -54,7 +60,7 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  useEffect(()=>{
   const el=viewer.current;if(!el)return;
   el.setAttribute("camera-orbit",active.orbit);
-  el.jumpCameraToGoal?.();
+  // model-viewer eases the camera orbit to its new, stage-specific angle.
  },[stage,active.orbit]);
  useEffect(()=>{
   const el=viewer.current;if(!el||!loaded)return;
@@ -71,6 +77,7 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  },[xray,loaded]);
  useEffect(()=>{
   if(!playing)return;
+  if(loaded)viewer.current?.setAttribute("autoplay","");
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   if(media.matches)return;
   const observer=new IntersectionObserver(([entry])=>{
@@ -82,10 +89,11 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
   });
   const el=viewer.current;if(el)observer.observe(el);
   return()=>observer.disconnect();
- },[playing]);
+ },[playing,loaded]);
  useEffect(()=>{
   if(playing)return;
   viewer.current?.removeAttribute("auto-rotate");
+  viewer.current?.removeAttribute("autoplay");
  },[playing]);
  const caption=useMemo(()=>chapters.map(c=>c.caption[locale]),[locale]);
  const inc=(v:number)=>setStage(v);
@@ -115,13 +123,13 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
            ref:viewer,src:"/assets/helix-engine.glb",poster:"/assets/helix-engine-preview.png",
            alt:"Interactive original HELIX mechanical decision reactor",
            "camera-controls":"", "interaction-prompt":"none",
-           "auto-rotate":"", "rotation-per-second":"9deg",
+           "auto-rotate":"", "rotation-per-second":"6deg",
            "camera-orbit":active.orbit,
            "min-camera-orbit":"auto 30deg 3.5m",
            "max-camera-orbit":"auto 145deg 9m",
            "environment-image":"neutral",
            "shadow-intensity":"0.5",
-           exposure:"1.45",
+           exposure:"1.30",
            style:{display:"block",width:"100%",height:"100%",background:"transparent"}
          })}
          {!loaded&&<img className="vb-poster" src="/assets/helix-engine-preview.png" alt="HELIX reactor render" />}
