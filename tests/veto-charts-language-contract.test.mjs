@@ -48,3 +48,21 @@ test("account offers EN as well as RU for primary profile, backup, and access te
   assert.match(account, /Sign in with email to view your membership/);
   assert.match(account, /ADD MARKET/);
 });
+
+test("English is the default without a prior explicit locale, independent of browser language", () => {
+  const source = read("src/lib/i18n.tsx");
+  assert.match(source, /export const DEFAULT_LOCALE: Locale = "en"/);
+  assert.match(source, /isLocale\(stored\) \? stored : DEFAULT_LOCALE/);
+  assert.doesNotMatch(source, /inferBrowserLocale/);
+  assert.match(source, /if \(!urlLocale && preferred !== DEFAULT_LOCALE\) onLocaleChange\?\.\(preferred\)/);
+});
+
+test("language picker shows recognizable flags, native names and keyboard-accessible select", () => {
+  const dictionary = read("src/lib/i18n.tsx");
+  const picker = read("src/components/charts/veto-language-switcher.tsx");
+  for (const flag of ["🇬🇧","🇷🇺","🇪🇸","🇩🇪","🇫🇷","🇵🇹","🇹🇷","🇸🇦","🇨🇳","🇯🇵","🇰🇷","🇺🇦","🇮🇳","🇮🇩","🇮🇹","🇻🇳"]) assert.ok(dictionary.includes(flag));
+  assert.match(picker, /selected\?\.flag/);
+  assert.match(picker, /option\.flag/);
+  assert.match(picker, /<select/);
+  assert.match(read("src/components/public/public-nav.tsx"), /item\.flag/);
+});
