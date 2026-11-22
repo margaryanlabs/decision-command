@@ -78,14 +78,14 @@
 .vl-flagship .vn-nexus .vn-fb-risk { transition: opacity .45s ease; }
 @media(max-width:700px) {
   .vl-flagship .vn-nexus .vn-core-fallback {
-    height:75%; top:0; bottom:auto;
-    transform:translateY(45px) scale(1.82);
-    transform-origin:center 45%;
+    height:70%; top:32px; bottom:auto;
+    transform:scale(1.5);
+    transform-origin:center center;
   }
 }
 @media(max-width:390px) {
   .vl-flagship .vn-nexus .vn-core-fallback {
-    transform:translateY(43px) scale(1.95);
+    transform:scale(1.55);
   }
 }
 .vl-flagship .vn-nexus .vn-core-premium[data-webgl="ready"] + .vn-core-fallback {
