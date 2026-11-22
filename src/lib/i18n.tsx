@@ -188,6 +188,14 @@ export function I18nProvider({ children, urlLocale, documentLocale, onLocaleChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    // Explicit shared URLs are authoritative and become the user's choice
+    // for later internal links. Academy's special Armenian mode stays scoped.
+    if (!urlLocale || documentLocale === "hy") return;
+    setLocaleState(urlLocale);
+    try { window.localStorage.setItem("veto-locale", urlLocale); }
+    catch { /* Continue without persistence when storage is blocked. */ }
+  }, [urlLocale, documentLocale]);
+  useEffect(() => {
     document.documentElement.lang = htmlLocale;
     document.documentElement.dir = localeDirection(locale);
   }, [htmlLocale, locale]);
