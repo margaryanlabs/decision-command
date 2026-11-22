@@ -226,7 +226,7 @@
   }
   .vl-flagship .vn-nexus .vn-venue,
   .vl-flagship .vn-nexus .vn-venue:nth-child(n) {
-    position:static;min-width:0;min-height:36px;
+    position:static;min-width:0;min-height:44px;
     padding:8px 10px;transform:none;
     background:#15181edc;
     border:1px solid #ffffff26;
@@ -259,7 +259,7 @@
   .vl-flagship .vn-nexus .vn-theatre {min-height:470px}
   .vl-flagship .vn-nexus .vn-venues {bottom:55px;gap:5px}
   .vl-flagship .vn-nexus .vn-venue,
-  .vl-flagship .vn-nexus .vn-venue:nth-child(n) {font-size:10px;min-height:34px}
+  .vl-flagship .vn-nexus .vn-venue:nth-child(n) {font-size:10px;min-height:44px}
   .vl-flagship .vn-nexus .vn-focus-label {bottom:183px}
   .vl-flagship .vn-nexus .vn-stage-state {font-size:7px}
 }
@@ -429,4 +429,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .vl-flagship .vn-nexus .vn-venue { transition: none !important; }
+}
+
+/* Preserve 44px minimum touch area in the isolated mobile control row. */
+@media (max-width: 700px) {
+  .vl-flagship .vn-nexus .vn-play { min-width:44px; min-height:44px; }
 }
