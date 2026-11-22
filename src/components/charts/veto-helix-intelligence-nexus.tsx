@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BrainCircuit, Database, Eye, Pause, Play, ShieldCheck, Workflow } from "lucide-react";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import { VetoHelixPremium3D } from "./veto-helix-nexus-premium-3d";
+import { VetoHelixVectorFallback } from "./veto-helix-vector-fallback";
 import "./veto-helix-intelligence-nexus.css";
 import "./veto-helix-nexus-premium.css";
 
@@ -75,11 +76,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
         <div className="vn-theatre-geometry" aria-hidden="true">
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
           <VetoHelixPremium3D step={step} running={playing && visible}/>
-          <svg className="vn-core-fallback" viewBox="0 0 620 480" aria-hidden="true">
-            <circle cx="310" cy="240" r="145"/><circle cx="310" cy="240" r="192"/>
-            <ellipse cx="310" cy="240" rx="236" ry="94" transform="rotate(-18 310 240)"/>
-            <path d="M310 75 C462 116 186 181 310 240 S462 366 310 406 M310 75 C158 116 434 181 310 240 S158 366 310 406"/>
-          </svg>
+          <VetoHelixVectorFallback stage={step}/>
         </div>
         <div className="vn-venues" aria-label={ru ? "Примеры рыночных источников" : "Example market sources"}>
           {[
