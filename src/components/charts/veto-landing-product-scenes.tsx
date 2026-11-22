@@ -11,14 +11,16 @@ import {
 } from "@/domain/eye-lite-market";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { useI18n } from "@/lib/i18n";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 
 type LocaleProps = { ru: boolean };
 type Copy = readonly [en: string, ru: string];
 
-function TextLink({ href, ru, children }: LocaleProps & { href: string; children: ReactNode }) {
-  return <a className="vl-text-link" href={localizedPublicHref(href, ru ? "ru" : "en")}>
+function TextLink({ href, children }: LocaleProps & { href: string; children: ReactNode }) {
+  const { locale } = useI18n();
+  return <a className="vl-text-link" href={localizedPublicHref(href, locale)}>
     {children} <ArrowUpRight size={16} aria-hidden="true"/>
   </a>;
 }
