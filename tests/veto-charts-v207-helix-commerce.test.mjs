@@ -5,7 +5,7 @@ import {CHARTS_PLANS,chartsPriceUsd,canPurchaseChartsPlan} from "../src/domain/v
 import {chartsFixedPriceCents,verifyChartsProviderReceipt,maySettleChartsPayment}
  from "../src/domain/veto-charts-payment-protocol.ts";
 import {resolveChartsOwnerTier} from "../src/domain/veto-charts-tier-access.ts";
-import {resolveHelixPrivateAccess} from "../src/domain/veto-helix-paid-access.ts";
+import {resolveHelixPrivateAccess,exactOwnerHelixPilotAccess} from "../src/domain/veto-helix-paid-access.ts";
 import {HELIX_MEMBERSHIP_PROPOSAL} from "../src/domain/veto-helix-catalog.ts";
 const source=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 const id="11111111-1111-4111-8111-111111111111";
@@ -60,6 +60,24 @@ test("server-only HELIX gate filters exact owner and errors fail closed",()=>{
  assert.match(server,/if\(error\)return "UNAVAILABLE"/);
  assert.doesNotMatch(server,/localStorage|customClaims|raw_user_meta_data/);
 });
+test("owner-only HELIX pilot requires exact authenticated owner and two server flags",()=>{
+ const env={
+  VETO_CHARTS_HELIX_OWNER_PILOT_APPROVED:"true",
+  VETO_CHARTS_HELIX_OWNER_PILOT_OWNER_ID:id,
+ };
+ assert.equal(exactOwnerHelixPilotAccess(id,env),true);
+ assert.equal(exactOwnerHelixPilotAccess(other,env),false);
+ assert.equal(exactOwnerHelixPilotAccess("not-an-owner",env),false);
+ assert.equal(exactOwnerHelixPilotAccess(id,{...env,VETO_CHARTS_HELIX_OWNER_PILOT_APPROVED:"false"}),false);
+ assert.equal(exactOwnerHelixPilotAccess(id,{...env,VETO_CHARTS_HELIX_OWNER_PILOT_APPROVED:undefined}),false);
+ assert.equal(exactOwnerHelixPilotAccess(id,{...env,VETO_CHARTS_HELIX_OWNER_PILOT_OWNER_ID:undefined}),false);
+ // Founder pilot is NOT a paid billing entitlement, merchant receipt, or live order authorization.
+ assert.equal(resolveHelixPrivateAccess(id,null,now),"MEMBERSHIP_REQUIRED");
+ const server=source("../src/lib/veto-helix-paid-access.server.ts");
+ assert.match(server,/exactOwnerHelixPilotAccess\(ownerId,process\.env\)/);
+ assert.match(server,/if\(!UUID\.test\(ownerId\)\|\|!chartsServiceReady\(\)\)return "UNAVAILABLE"/);
+});
+
 test("HELIX cannot be charged from general Charts merchant alone",()=>{
  const bill=source("../src/lib/veto-charts-billing.server.ts");
  const route=source("../src/routes/api.vc-billing.checkout.ts");

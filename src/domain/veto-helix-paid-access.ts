@@ -5,6 +5,17 @@
  */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type HelixPaidAccess="GRANTED"|"MEMBERSHIP_REQUIRED";
+
+/** A specifically named operator-owned HELIX trial can be granted without
+ * a self-payment. This is NOT a market release, verified exchange connection,
+ * payment receipt, or a trading-risk override. Both flags must be server-side. */
+export function exactOwnerHelixPilotAccess(
+ ownerId:string,env:Readonly<Record<string,string|undefined>>,
+):boolean{
+ return UUID.test(ownerId)&&
+  env["VETO_CHARTS_HELIX_OWNER_PILOT_APPROVED"]==="true"&&
+  env["VETO_CHARTS_HELIX_OWNER_PILOT_OWNER_ID"]===ownerId;
+}
 export function resolveHelixPrivateAccess(
  ownerId:string, membership:unknown, nowMs=Date.now(),
 ):HelixPaidAccess{
