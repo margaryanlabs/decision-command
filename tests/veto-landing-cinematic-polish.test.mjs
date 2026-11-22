@@ -33,7 +33,7 @@ test("landing preserves account, checkout gating and accurate product navigation
   assert.match(landing, /parseChartsCheckoutAvailability/);
   assert.match(landing, /verifiedChartsRenewalHref/);
   assert.match(landing, /helixHref = helixActive/);
-  assert.match(landing, /className="vl-final-helix"/);
+  assert.match(landing, /className="vl-outline vl-final-helix"/);
   assert.match(landing, /veto-landing-cinematic-polish\.css/);
 });
 
