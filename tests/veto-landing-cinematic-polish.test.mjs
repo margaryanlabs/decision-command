@@ -112,7 +112,7 @@ test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile
 
 
 test("Nexus cinematic v2 replaces line-only plot with real lit 3D geometry", () => {
-  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\}\/>/);
+  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\} selectedSource=\{sourceIndex\}\/>/);
   assert.doesNotMatch(nexus, /function HelixWebGL/);
   assert.match(nexus, /veto-helix-nexus-premium\.css/);
   assert.match(premiumRenderer, /function tube\(/);
@@ -182,6 +182,9 @@ test("All cosmetic animation stops with Pause and when section leaves the viewpo
 test("source badges are keyboard-operable, have visible selection and do not imply connectivity", () => {
   assert.match(nexus, /data-nexus-source=\{sourceIndex === null \? "all" : String\(sourceIndex\)\}/);
   assert.match(nexus, /aria-pressed=\{sourceIndex === i\}/);
+  assert.match(nexus, /selectedSource=\{sourceIndex\}/);
+  assert.match(premiumRenderer, /selected\.current!==null && i!==selected\.current/);
+  assert.match(premiumRenderer, /selected\.current=selectedSource/);
   assert.match(nexus, /role="group" aria-label=\{ru/);
   assert.match(nexus, /onClick=\{\(\) => setSourceIndex\(prev => prev === i \? null : i\)\}/);
   assert.match(nexus, /TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS/);
