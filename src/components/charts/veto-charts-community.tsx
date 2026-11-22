@@ -1052,7 +1052,7 @@ export function VetoChartsCommunity() {
     {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)closeIdea();}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
-        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
+        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(locale)}</p>
         {selected.researchTags.length>0&&<div className="vcom-idea-tags vcom-detail-tags">
           {selected.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag"><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
         </div>}
