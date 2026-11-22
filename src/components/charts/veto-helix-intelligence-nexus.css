@@ -94,7 +94,7 @@
   fill: none; stroke: #7e7a88; stroke-width: .65; opacity: .65;
   transition: opacity .4s ease;
 }
-.vn-nexus .vn-core-fallback path { stroke: #b55c72; stroke-width: 2; }
+/* The fallback owns its own surface, gradient and highlight colors. */
 .vn-nexus .vn-core-webgl[data-webgl="ready"] + .vn-core-fallback { opacity: 0; }
 .vn-nexus .vn-telemetry {
   position: absolute; z-index: 2; top: 50%; transform: translateY(-50%);
