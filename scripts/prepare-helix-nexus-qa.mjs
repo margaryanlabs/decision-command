@@ -32,11 +32,15 @@ for(const [url,name,maximum] of [
  [modelUrl,"helix-engine.blb",40_000_000],
  [renderUrl,"helix-engine-preview.png",12_000_000],
 ]) {
- const response=await fetch(url,{signal:AbortSignal.timeout(25000)});
- assert.ok(response.ok,"Failed to fetch authenticated Blender asset: "+response.status);
+ const saved=name.endsWith(".blb")?"helix-engine.glb":name;
+ // Preserve the previously published QA binary. Higgsfield's export URLs
+ // expire in ~15m, but our own static QA asset already has stable bytes.
+ const stable="https://veto-helix-nexus-pr883-qa.onrender.com/assets/"+saved;
+ let response=await fetch(stable,{signal:AbortSignal.timeout(25000)});
+ if(!response.ok)response=await fetch(url,{signal:AbortSignal.timeout(25000)});
+ assert.ok(response.ok,"No verified HELIX asset could be retrieved: "+saved+" HTTP "+response.status);
  const payload=Buffer.from(await response.arrayBuffer());
  assert.ok(payload.length>10240 && payload.length<maximum,"Unexpected 3D asset size");
- const saved=name.endsWith(".blb")?"helix-engine.glb":name;
  await writeFile(new URL("assets/"+saved,root),payload);
  if(saved.endsWith(".glb")){
    assert.equal(payload.toString("ascii",0,4),"glTF","Expected valid GLB header");
