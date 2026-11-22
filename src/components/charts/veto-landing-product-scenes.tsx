@@ -145,7 +145,7 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
     return () => clearTimeout(timer);
   }, [visible, pageVisible, reducedMotion, playing, stage]);
   const running = playing && stage < helix.length - 1;
-  return <section id="veto-helix" data-scene-visible={visible} className="vl-section vl-helix">
+  return <section id="veto-helix" ref={ref} data-scene-visible={visible} className="vl-section vl-helix">
     <div className="vl-helix-lead">
       <div className="vl-helix-intro">
         <SceneHeading product="HELIX PRIVATE" title={ru ? "Интеллект. Стратегия. Контроль." : "Intelligence. Strategy. Control."}>
@@ -168,7 +168,7 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
         <div className="vl-helix-mark-signature" aria-hidden="true"><strong>HELIX</strong><span>PRIVATE · HΞ/001</span></div>
       </div>
     </div>
-    <section className="vl-helix-console" ref={ref} data-helix-stage={stage}
+    <section className="vl-helix-console" data-helix-stage={stage}
       aria-label={ru ? "Интерактивный сценарий решений HELIX" : "Interactive HELIX decision walkthrough"}>
       <ol className="vl-helix-flow" aria-label={ru ? "Путь решения HELIX" : "HELIX decision path"}>
         {helix.map(({ label, icon: Icon }, index) => <li key={label[0]} data-reached={index <= stage}>
