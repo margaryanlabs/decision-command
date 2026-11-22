@@ -23,12 +23,16 @@ services:
     rootDir: services/helix_execution
     autoDeploy: false
     buildCommand: pip install --requirement requirements.txt
-    startCommand: python -m helix_execution.spot
+    # The bootstrap installs only the two HELIX migrations, then execs
+    # the worker as a restricted login, removing admin credentials from env.
+    startCommand: python -m helix_execution.bootstrap
     envVars:
-      # Least-privileged DSN from a dedicated LOGIN role. NEVER use DB owner DSN
-      # or reuse the acceptance worker / VETO Intelligence database.
-      - key: VETO_HELIX_EXECUTION_DATABASE_URL
-        sync: false
+      - key: VETO_HELIX_DATABASE_ADMIN_URL
+        fromDatabase:
+          name: veto-helix-execution-production
+          property: connectionString
+      - key: VETO_HELIX_WORKER_PASSWORD
+        generateValue: true
       - key: VETO_HELIX_SPOT_GATEWAY_ORIGIN
         value: https://vetointelligence.com
       # Match the token configured on the Charts SSR service.
