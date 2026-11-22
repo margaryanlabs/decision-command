@@ -22,6 +22,7 @@ export function VetoChartPositionPlan({
   last,
   market,
   quote,
+  derivative,
   ru,
 }: {
   prices: ChartPlanPrices;
@@ -31,6 +32,7 @@ export function VetoChartPositionPlan({
   last: number | null;
   market: string;
   quote: string;
+  derivative: boolean;
   ru: boolean;
 }) {
   const [side, setSide] = useState<"LONG" | "SHORT">("LONG");
@@ -38,6 +40,7 @@ export function VetoChartPositionPlan({
   const [riskPct, setRiskPct] = useState("1");
   const [notional, setNotional] = useState("");
   const [cost, setCost] = useState("");
+  const [leverage, setLeverage] = useState("");
   const entry = numeric(prices.entry);
   const stop = numeric(prices.stop);
   const target = numeric(prices.target);
@@ -66,6 +69,7 @@ export function VetoChartPositionPlan({
         positionUsd,
         accountEquityUsd,
         maxAccountRiskPct,
+        ...(derivative && leverage.trim() ? { leverage: numeric(leverage) } : {}),
         ...costs,
       })
     : null;
@@ -176,6 +180,11 @@ export function VetoChartPositionPlan({
                 onChange={(event) => setNotional(event.target.value)}
               />
             </label>
+            {derivative && <label>
+              {ru ? "Плечо для расчёта" : "Assumed leverage"}
+              <input type="number" min="1" max="125" step="any" value={leverage} inputMode="decimal"
+                onChange={event => setLeverage(event.target.value)} />
+            </label>}
             <label>
               {ru ? "Издержки, %" : "Round-trip costs, %"}
               <input
@@ -194,8 +203,8 @@ export function VetoChartPositionPlan({
               <strong>
                 {preview.assessment === "REVIEW_RISK_LIMIT_OR_MARGIN"
                   ? ru
-                    ? "REVIEW · превышен лимит риска"
-                    : "REVIEW · risk limit exceeded"
+                    ? "REVIEW · проверьте лимит риска и маржу"
+                    : "REVIEW · check risk limit and margin"
                   : "REVIEW"}
               </strong>
               {" · "}
@@ -213,6 +222,12 @@ export function VetoChartPositionPlan({
               {formatVetoPrice(preview.inputs.positionUsd / entry)}
               {" · R:R "}
               {preview.netRiskRewardRatio ?? preview.riskRewardRatio ?? "—"}
+              {preview.estimatedRoundTripCostUsd !== null && <>
+                {" · "}{ru ? "Издержки" : "Assumed costs"}{" "}{units(preview.estimatedRoundTripCostUsd)}
+              </>}
+              {preview.estimatedInitialMarginUsd !== null && <>
+                {" · "}{ru ? "Модельная маржа" : "Estimated initial margin"}{" "}{units(preview.estimatedInitialMarginUsd)}
+              </>}
             </p>
           ) : (
             <p role="status">

@@ -187,7 +187,7 @@ test("unrecognized server protocol and risk profile remain unverified, not force
  assert.match(paper,/Server risk profile not verified/);
  // User-selected creation defaults are still explicit inputs to the server,
  // not a replacement for unknown persisted research identity.
- assert.match(paper,/useState<\(typeof stOptions\)\[number\]>\("VETO_GUARDED"\)/);
+ assert.match(paper,/useState<PaperStrategy>\(initialStrategy\?\?"VETO_GUARDED"\)/);
  assert.match(paper,/useState<\(typeof riskOptions\)\[number\]>\("balanced"\)/);
 });
 
@@ -541,7 +541,7 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
 
 test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio,!portfolio\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\|\|risk,!portfolio&&!risk\)/);
  assert.match(pulse,/r\.last_decision\?\.trim\(\)&&<span className="vc128-bot-decision"/);
  assert.match(pulse,/r\.last_decision\?\.trim\(\)&&r\.last_reason\?\.trim\(\)&&<details/);
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
@@ -553,7 +553,7 @@ test("overview Paper pulse keeps same-owner token refresh and redacts backend de
  assert.match(pulse,/reason:ownerChanged\?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"/);
  assert.doesNotMatch(pulse,/reason:e instanceof Error\?e\.message/);
  assert.doesNotMatch(pulse,/\{state\.reason\}/);
- assert.match(pulse,/\[userId,retryRevision,portfolio\]/);
+ assert.match(pulse,/\[userId,retryRevision,portfolio,risk\]/);
  assert.match(pulse,/setRetryRevision\(current=>current\+1\)/);
  assert.match(pulse,/className="vc125-pulse-retry"/);
  const workspace=source("src/components/charts/veto-charts-v172-account-workspace.css");
@@ -615,7 +615,7 @@ test("slow Paper polls are single-flight and explicit owner rechecks stay possib
  assert.match(load,/if\(activeRequest===request\)activeRequest=null/);
  assert.match(pulse,/version\+\+;\s*activeRequest=null;\s*setState\(\{kind:"loading",runs:\[\]\}\)/);
  assert.match(pulse,/onClick=\{\(\)=>setRetryRevision\(current=>current\+1\)\}/);
- assert.match(pulse,/\[userId,retryRevision,portfolio\]/);
+ assert.match(pulse,/\[userId,retryRevision,portfolio,risk\]/);
 });
 
 
@@ -774,7 +774,7 @@ test("release-browser Paper fixtures obey the same strict RPC contracts as produ
  assert.match(browser,/Повторить проверку/);
  assert.match(browser,/\[data-v125-pulse="ready"\]/);
  assert.match(paper,/hasUniquePaperRunIds\(values\)/);
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio,!portfolio\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\|\|risk,!portfolio&&!risk\)/);
  // Historical V109 fixture had an invalid private envelope and omitted the
  // modeled fill's market price, so it could not validate the current app.
  assert.doesNotMatch(browser,/body:JSON\.stringify\(\{runs:\[qaRun,qaPublic\]\}\)/);

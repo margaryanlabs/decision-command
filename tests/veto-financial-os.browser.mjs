@@ -213,11 +213,11 @@ try {
 
   await page.goto(base + "/");
   const caseStudy = page.locator("#veto-decision");
-  const landingCompare = caseStudy.getByRole("link", {name: "Compare recent BTC 4H closes"});
-  assert.equal(await landingCompare.getAttribute("href"), "/veto-charts?market=BTC&interval=4h&view=changes");
-  await landingCompare.click();
-  await delta.locator(".v4-delta-snapshots").waitFor();
-  await market(page, "BTC", "4h");
+  const landingReplay = caseStudy.getByRole("link", {name: "See the chart replay"});
+  assert.equal(await landingReplay.getAttribute("href"), "#capabilities");
+  await landingReplay.click();
+  await page.waitForURL(url => url.hash === "#capabilities");
+  await page.locator("#capabilities").waitFor();
 
   await page.goto(base + "/veto-charts?market=%40107&interval=1h");
   await page.locator("[data-v43-market-picker] summary").filter({hasText: "HYPE"}).waitFor();
@@ -260,7 +260,7 @@ try {
   console.log(JSON.stringify({ combinations, scenarios: [
     "no review flag: exact ETH 4H", "fallback blocks unknown market", "Hyperliquid spot preserves @107",
     "Eye Lite timestamps quote and volatility, labels cached data, then opens ETH 1H comparison", "comparison changes to 12 bars",
-    "public Paper Research opens SOL 5M comparison", "landing case study opens BTC 4H comparison",
+    "public Paper Research opens SOL 5M comparison", "landing case study links to the interactive replay",
     "decision replay is available with no candle feed, hides later observations, withholds invalid clocks",
     "bounded viewport and touch target",
   ] }, null, 2));

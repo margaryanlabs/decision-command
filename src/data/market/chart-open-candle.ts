@@ -57,3 +57,42 @@ export function formingCandleCanFollow(previous: Candle, next: Candle): boolean 
     (next.trades !== previous.trades || next.volume !== previous.volume ||
       (next.close === previous.close && next.high === previous.high && next.low === previous.low));
 }
+
+function sameCandle(left: Candle, right: Candle): boolean {
+  return left.open === right.open && left.high === right.high && left.low === right.low &&
+    left.close === right.close && left.volume === right.volume && left.trades === right.trades;
+}
+
+/** Keep previously observed final bars through a partial snapshot. Require an
+ * independent second REST observation before adopting a provider revision. */
+export function reconcileClosedCandles(
+  previous: readonly Candle[], incoming: readonly Candle[], pending: ReadonlyMap<number, Candle>,
+  interval: AutoChartInterval,
+) {
+  const newest = incoming.at(-1);
+  const previousNewest = previous.at(-1);
+  if (!newest || (previousNewest && newest.openTime < previousNewest.openTime)) {
+    return { rows: previous, pending: new Map<number, Candle>(), accepted: false };
+  }
+  const span = AUTO_CHART_INTERVALS[interval];
+  const keepFrom = newest.openTime - 239 * span;
+  const rows = new Map(previous.filter(bar => bar.openTime >= keepFrom).map(bar => [bar.openTime, bar]));
+  const nextPending = new Map<number, Candle>();
+  for (const bar of incoming) {
+    if (bar.openTime < keepFrom) continue;
+    const old = rows.get(bar.openTime);
+    if (old && !sameCandle(old, bar)) {
+      const proposed = pending.get(bar.openTime);
+      if (!proposed || !sameCandle(proposed, bar)) {
+        nextPending.set(bar.openTime, bar);
+        continue;
+      }
+    }
+    rows.set(bar.openTime, bar);
+  }
+  return {
+    rows: [...rows.values()].sort((a, b) => a.openTime - b.openTime),
+    pending: nextPending,
+    accepted: nextPending.size === 0,
+  };
+}

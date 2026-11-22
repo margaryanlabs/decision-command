@@ -31,7 +31,9 @@ test("V204 source data are recorded bars, MID outage is disclosed, never fabrica
 
 test("V204 real React test visits phone, 700px breakpoint and desktop",()=>{
   const browser=src("tests/veto-charts-v204-integrated-browser.mjs");
-  assert.match(browser,/const widths=\[320,390,430,700,701,1440\]/);
+  const widths = browser.match(/const widths=\[([\d,]+)\]/)?.[1]?.split(",").map(Number) ?? [];
+  for (const required of [320, 390, 430, 700, 701, 820, 1440])
+    assert.ok(widths.includes(required), "missing Chromium viewport " + required);
   assert.match(browser,/await lensTrigger\.tap\(\)/);
   assert.match(browser,/await modeTrigger\.tap\(\)/);
   assert.match(browser,/await moreTrigger\.tap\(\)/);

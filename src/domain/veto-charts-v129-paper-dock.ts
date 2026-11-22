@@ -4,7 +4,7 @@ export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
   last_decision:string|null;last_reason:string|null;
-  portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;
+  portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;lastPrice?:number|null;
     ticks:{slot:string;observed_at:string;equity_usd:number}[]};
   activity?:{
     ticks:{slot:string;observed_at:string;recorded_at:string;decision:string}[];

@@ -30,11 +30,13 @@ import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
-import {chartLinkForSavedMarket,chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
+import {chartLinkForSavedMarket,chartLinkForSavedWatch,readRequestedChartMarket,readRequestedChartInterval} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
   VETO_EMAIL_OTP_RETRY_MS,VETO_EMAIL_OTP_LENGTH,normalizeVetoEmailOtp,isValidVetoEmailOtp,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
 
+const VetoAccountAssetContext=lazy(()=>import("./veto-account-asset-context")
+  .then(x=>({default:x.VetoAccountAssetContext})));
 const VetoChartsExchangeReadOnly=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsExchangeReadOnly})));
 const VetoChartsLiveTradingLab=lazy(()=>import("./veto-charts-live-trading-lab")
@@ -52,6 +54,7 @@ const workspaceSections = [
   {id:"overview", en:"Overview", ru:"Обзор", Icon:LayoutDashboard},
   {id:"bots", en:"My Bots", ru:"Мои боты", Icon:Bot},
   {id:"portfolio", en:"Portfolio & Performance", ru:"Портфель и результаты", Icon:ChartCandlestick},
+  {id:"asset", en:"Asset intelligence", ru:"Анализ рынка", Icon:Globe2},
   {id:"exchange", en:"Exchanges", ru:"Биржи", Icon:Wallet},
   {id:"journal", en:"Decisions & Journal", ru:"Решения и журнал", Icon:BookOpen},
   {id:"risk", en:"Risk Center", ru:"Контроль риска", Icon:ShieldCheck},
@@ -142,6 +145,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   if(typeof window==="undefined")return "overview";
   return readAccountTab(window.location.search);
  });
+ const [assetSearch,setAssetSearch]=useState(()=>typeof window==="undefined"?"":window.location.search);
+ useEffect(()=>setAssetSearch(window.location.search),[]);
+ const assetSymbol=readRequestedChartMarket(assetSearch);
+ const assetInterval=readRequestedChartInterval(assetSearch);
  const [botMode,setBotMode]=useState<ChartsBotMode>(()=>typeof window==="undefined"?"paper":readBotMode(window.location.search));
  const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
   if(typeof window==="undefined")return null;
@@ -162,6 +169,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
  useEffect(()=>{
   const onPop=()=>{
    setTabState(readAccountTab(window.location.search));
+   setAssetSearch(window.location.search);
    setBotMode(readBotMode(window.location.search));
    setSelectedBotRunId(readAccountRun(window.location.search));
    setPaperStrategy(readAccountPaperStrategy(window.location.search));
@@ -763,6 +771,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                        window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
                 </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
               </VetoChartsMemberCommand>
+            </div>:tab==="asset"?<div className="vi-workspace">
+              <header className="vi-heading"><h2>{ru?"Анализ рынка":"Asset intelligence"}</h2></header>
+              {assetSymbol && assetInterval ? <Suspense fallback={<p role="status">{ru?"Загрузка…":"Loading…"}</p>}>
+                <VetoAccountAssetContext key={assetSymbol + ":" + assetInterval} symbol={assetSymbol} interval={assetInterval} ru={ru}/>
+              </Suspense> : <div className="vi-panel">
+                <p>{ru?"Выберите рынок в терминале и откройте анализ из меню «Ещё» или меню исследования.":"Choose a market in the terminal and open Asset intelligence from More or Research tools."}</p>
+                <a className="vi-action" href="/veto-charts">{ru?"Открыть графики":"Open Charts"}</a>
+              </div>}
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
                 <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
@@ -777,6 +793,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
+              {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
+                <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
+                  risk onOpenBots={()=>setTab("bots")}/>
+              </Suspense>}
               <div className="vi-panel"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
                 <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
                   "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>

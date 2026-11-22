@@ -1,12 +1,15 @@
+import { useState } from "react";
+import { VetoAccountAssetContext } from "./veto-account-asset-context";
 import { ArrowUpRight } from "lucide-react";
 import { accountHref } from "@/domain/veto-charts-account-route";
-import { eyeMarketObservationLabel, eyeMarketObservationState, eyePrice } from "@/domain/eye-lite-market";
+import { eyeMarketObservationLabel, eyeMarketObservationState, eyePrice, eyeUsdCompact } from "@/domain/eye-lite-market";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import { useEyeLiteMarketReport } from "./veto-eye-market-lens";
 
 export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly string[]; ru: boolean }) {
   // Only the existing public market snapshot is requested. Saved symbols are
   // matched in this component and are never sent to the market endpoint.
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const { report, state, reload } = useEyeLiteMarketReport();
   const observation = eyeMarketObservationState(report, state, Date.now());
   const marketsBySymbol = new Map(report.markets.map(market => [market.symbol, market]));
@@ -15,6 +18,7 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
     const href = market && chartLinkForMarketContext(symbol, "1h", "changes");
     return market && href ? [{ market, href }] : [];
   }).slice(0, 5);
+  const selectedMarket = selected.find(({ market }) => market.symbol === selectedSymbol)?.market;
   const time = report.observedAt > 0 ? new Date(report.observedAt) : null;
   const timeFormat = new Intl.DateTimeFormat(ru ? "ru-RU" : "en-GB", {
     month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
@@ -35,6 +39,7 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
               </span>
               <span className="ve-market-brief-price">
                 <strong>{eyePrice(market.markPx, ru)} USD</strong>
+                <span>{ru ? "Маркировочная цена" : "Mark price"}</span>
                 <span>{market.change24hPct > 0 ? "+" : ""}{market.change24hPct.toFixed(2)}% · 24 {ru ? "ч" : "h"}</span>
               </span>
               <ArrowUpRight size={15} aria-hidden="true"/>
@@ -44,6 +49,20 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
       : state === "ready" && <p>{ru
         ? "В этом снимке нет данных по сохранённым рынкам."
         : "This snapshot has no observations for your saved markets."}</p>}
+    {selected.length > 0 && <>
+      <label>
+        {ru ? "Сравнить закрытые свечи" : "Compare closed candles"}{" "}
+        <select value={selectedMarket?.symbol ?? ""} onChange={event => setSelectedSymbol(event.target.value || null)}>
+          <option value="">{ru ? "Выбрать рынок" : "Choose a market"}</option>
+          {selected.map(({ market }) => <option key={market.symbol}>{market.symbol}</option>)}
+        </select>
+      </label>
+      {selectedMarket && <div>
+        <p>Hyperliquid · Perpetual · {ru ? "Фандинг" : "Funding"} {(selectedMarket.fundingRate * 100).toFixed(4)}%
+          {" · "}{ru ? "Открытый интерес" : "Open interest"} {eyeUsdCompact(selectedMarket.openInterestUsd, ru)}</p>
+        <VetoAccountAssetContext key={selectedMarket.symbol} symbol={selectedMarket.symbol} interval="1h" catalogVerified ru={ru}/>
+      </div>}
+    </>}
     {observation === "offline" || observation === "cached" || observation === "stale"
       ? <button className="vi-action" type="button" onClick={reload}>{ru ? "Обновить снимок" : "Refresh snapshot"}</button>
       : null}

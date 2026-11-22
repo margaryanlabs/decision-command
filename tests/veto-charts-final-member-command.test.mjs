@@ -17,10 +17,11 @@ test("authenticated overview is a member command, not the old promotional hero",
  assert.match(command,/VETO Command Center/);
 });
 
-test("overview and portfolio share the same verified private Paper widget",()=>{
+test("overview, portfolio and risk share the same verified private Paper widget",()=>{
  assert.match(account,/tab==="overview"\?[\s\S]+<VetoChartsMemberCommand[\s\S]+<VetoChartsPaperPulse/);
  assert.match(account,/tab==="portfolio"\?[\s\S]+<VetoChartsPaperPulse[\s\S]+portfolio onOpenBots/);
- assert.equal((account.match(/<VetoChartsPaperPulse\b/g)??[]).length,2);
+ assert.match(account,/tab==="risk"\?[\s\S]+<VetoChartsPaperPulse[\s\S]+risk onOpenBots/);
+ assert.equal((account.match(/<VetoChartsPaperPulse\b/g)??[]).length,3);
  assert.match(account,/key=\{member\.user\.id\} userId=\{member\.user\.id\}/);
  assert.match(pulse,/client\.rpc\("veto_chart_paper_dashboard"\)/);
  assert.match(pulse,/second\.data\.user\?\.id!==userId/);
