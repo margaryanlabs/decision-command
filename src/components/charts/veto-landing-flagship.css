@@ -841,3 +841,29 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
     transition: none;
   }
 }
+
+
+/* Preserve the separate HELIX tier's existing brand emphasis. */
+.vl-flagship .vl-plan-list [data-plan="HELIX"] .vl-price strong {
+  color: var(--vl-accent-ink);
+}
+/* Evidence section: more deliberate spacing and typography, no decorative chart. */
+.vl-flagship .vl-proof-list > div {
+  padding-block: clamp(16px, 2vw, 24px);
+  align-items: start;
+}
+.vl-flagship .vl-proof-list dt {
+  position: relative;
+  font-size: clamp(14px, 1.4vw, 17px);
+  font-weight: 710;
+  letter-spacing: -.025em;
+}
+.vl-flagship .vl-proof-list dd {
+  max-width: 60ch;
+  line-height: 1.65;
+}
+.vl-flagship .vl-proof-list a:focus-visible {
+  outline: 2px solid var(--vl-accent-ink);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
