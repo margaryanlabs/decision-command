@@ -50,7 +50,6 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const [step, setStep] = useState<SceneStep>(0);
   const [playing, setPlaying] = useState(true);
   const [manual, setManual] = useState(false);
-  const [sourceIndex, setSourceIndex] = useState<number | null>(null);
   const [xray, setXray] = useState(false);
   const [xrayLayer, setXrayLayer] = useState<0 | 1 | 2 | 3>(0);
   const [scrollStory, setScrollStory] = useState(false);
@@ -119,7 +118,6 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   return <section ref={section} id="inside-helix" className="vn-nexus vl-section"
     aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id}
     data-nexus-playing={playing && visible}
-    data-nexus-source={sourceIndex === null ? "all" : String(sourceIndex)}
     data-nexus-xray={xray ? "open" : "closed"}>
     <div className="vn-intro">
       <div>
@@ -150,7 +148,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
       <div className="vn-theatre">
         <div className="vn-theatre-geometry" aria-hidden="true">
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
-          <VetoHelixPremium3D step={step} running={playing && visible} selectedSource={sourceIndex} xray={xray} xrayLayer={xrayLayer}/>
+          <VetoHelixPremium3D step={step} running={playing && visible} selectedSource={null} xray={xray} xrayLayer={xrayLayer}/>
           <VetoHelixVectorFallback stage={step} xray={xray} xrayLayer={xrayLayer}/>
           <svg className="vn-pipeline-traces" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -188,19 +186,19 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
               <i/>
             </div>)}
         </div>
-        <div className="vn-venues" role="group" aria-label={ru ? "Примеры рыночных источников" : "Example market sources"}>
-          {[
-            ["Binance", "/assets/exchanges/binance.svg"],
-            ["Bybit", "/assets/exchanges/bybit.svg"],
-            ["OKX", "/assets/exchanges/okx.svg"],
-            ["Hyperliquid", "/assets/exchanges/hyperliquid.svg"],
-          ].map(([name, src], i) => <button key={name} type="button"
-            className="vn-venue" aria-pressed={sourceIndex === i}
-            aria-label={(ru ? "Выделить источник " : "Highlight source: ") + name}
-            onClick={() => setSourceIndex(prev => prev === i ? null : i)}>
-            <img src={src} alt="" loading="lazy" width={18} height={18}/><strong>{name}</strong>
-          </button>)}
-          <small>{ru ? "НАЖМИТЕ НА ИСТОЧНИК · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
+        <div className="vn-origin-ledger" aria-label={ru ? "Примеры источников рыночных данных" : "Example market data sources"}>
+          <span>{ru ? "ИСТОЧНИКИ ДАННЫХ" : "MARKET INPUTS"}</span>
+          <div className="vn-origin-marks" aria-hidden="true">
+            {[
+              ["Binance", "/assets/exchanges/binance.svg"],
+              ["Bybit", "/assets/exchanges/bybit.svg"],
+              ["OKX", "/assets/exchanges/okx.svg"],
+              ["Hyperliquid", "/assets/exchanges/hyperliquid.svg"],
+            ].map(([name, src]) => <span key={name}>
+              <img src={src} alt="" loading="lazy" width={15} height={15}/>{name}
+            </span>)}
+          </div>
+          <small>{ru ? "ИСТОЧНИКИ ПОКАЗАНЫ СХЕМАТИЧНО" : "ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS"}</small>
         </div>
         <div className="vn-telemetry vn-telemetry-left">
           <span>01 / INGESTION</span><strong>MARKET DATA</strong><small>{ru ? "Биржи · цена · объём" : "Venues · price · volume"}</small>
@@ -216,13 +214,6 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
         <div className="vn-focus-label"><span className="vn-focus-line"/><span>{chapter.trace[index]}</span></div>
         <div className="vn-theatre-footer"><span><i/> {ru ? "ИЛЛЮСТРАЦИЯ ПРОЦЕССА · НЕ ТОРГОВЫЙ СИГНАЛ" : "PROCESS ILLUSTRATION · NOT A TRADING SIGNAL"}</span><span>VETO / 01—05</span></div>
       </div>
-      <div className="vn-source-feedback" aria-live="polite">
-          {sourceIndex === null
-            ? (ru ? "Выберите источник, чтобы увидеть путь данных" : "Select a venue to trace its data path")
-            : (ru ? "Выделен путь " : "Tracing ") +
-              ["Binance", "Bybit", "OKX", "Hyperliquid"][sourceIndex] +
-              (ru ? " · демонстрация" : " · illustrative")}
-        </div>
       <div className="vn-xray-detail" id="vn-xray-detail" aria-hidden={!xray}>
         <div className="vn-xray-summary">
           <div><span>{ru ? "HELIX / АНАТОМИЯ ЯДРА" : "HELIX / CORE ANATOMY"}</span>
@@ -251,7 +242,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
           <span style={{ width: (scrollStory ? storyProgress * 100 : ((step + 1) / 5) * 100) + "%" }}/>
         </div>
         <span className="vn-story-caption"><MousePointer2 size={13} aria-hidden="true"/>
-          {ru ? "Коснитесь источника или выберите этап" : "Tap a source or select a stage"}
+          {ru ? "Выберите этап или раскройте ядро" : "Select a stage or inspect the core"}
         </span>
       </div>
       <div className="vn-control">
