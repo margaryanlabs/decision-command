@@ -647,3 +647,27 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Source feedback is a dedicated ribbon outside the sculpture viewport,
+   so it cannot collide with the 320px Fold source grid or stage pill. */
+.vl-flagship .vn-nexus .vn-source-feedback {
+  position: static; inset: auto; transform: none;
+  max-width: none; width: 100%; margin: 0;
+  padding: 11px clamp(15px,2.7vw,34px);
+  background: #101319;
+  border-top: 1px solid #ffffff18;
+  color: #a8c4cf; text-align: center;
+  white-space: normal; overflow-wrap: anywhere;
+  font: 650 10px/1.45 ui-monospace,Menlo,monospace;
+  letter-spacing: .035em; text-shadow: none;
+}
+.vl-flagship .vn-nexus[data-nexus-source]:not([data-nexus-source="all"]) .vn-source-feedback {
+  background: #142027;
+  color: #d0edf4;
+}
+@media (max-width: 390px) {
+  .vl-flagship .vn-nexus .vn-source-feedback {
+    padding: 9px 12px; font-size: 9px;
+  }
+}
