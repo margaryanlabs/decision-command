@@ -33,6 +33,7 @@ await load("supabase/migrations/20261108174000_veto_chart_forward_paper_agents.s
 await load("supabase/migrations/20261108190000_veto_chart_paper_hypothesis_gate.sql");
 await load("supabase/migrations/20261122001000_veto_charts_price_alerts.sql");
 await load("supabase/migrations/20261122002000_veto_charts_price_alert_management.sql");
+await load("supabase/charts-migrations/20261122204500_vc_chart_notification_inbox.sql");
 await load("docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql");
 await load("supabase/charts-migrations/20261122003000_vc_decision_paper_links.sql");
 async function decision(id, active) {
@@ -83,6 +84,33 @@ test("owner can pause and resume; alerts queue once and delivery reads are scope
   await db.exec("update public.vc_telegram_jobs set state='completed',result_code='DELIVERED'");
   await owner(a);
   assert.equal(await scalar("select status from public.vc_chart_alert_delivery()"), "DELIVERED");
+});
+test("owner inbox preserves alert receipts, applies read filters and never exposes Telegram identities", async () => {
+  await owner(b);
+  assert.equal(await scalar("select count(*)::int from public.vc_chart_notifications()"), 0);
+  assert.equal(await scalar("select public.vc_chart_notification_read($1,true)", alert), false);
+  await assert.rejects(db.query("select * from public.vc_chart_notification_inbox"), /permission denied/);
+  await owner(a);
+  const { rows: [receipt] } = await db.query("select * from public.vc_chart_notifications(true)");
+  assert.deepEqual(Object.keys(receipt).sort(), [
+    "close_ms", "direction", "id", "level", "market", "price", "read_at", "telegram_status", "timeframe",
+  ]);
+  assert.equal(receipt.id, alert);
+  assert.equal(receipt.telegram_status, "DELIVERED");
+  assert.equal(Number(receipt.price), 101);
+  assert.equal(await scalar("select public.vc_chart_notification_read($1,true)", alert), true);
+  assert.equal(await scalar("select count(*)::int from public.vc_chart_notifications(true)"), 0);
+  assert.equal(await scalar("select public.vc_chart_notification_read($1,false)", alert), true);
+  assert.equal(await scalar("select count(*)::int from public.vc_chart_notifications(true)"), 1);
+  assert.equal(await scalar("select count(*)::int from public.vc_chart_notifications(false,$1,$2)", receipt.close_ms, alert), 0);
+  await db.query("delete from public.vc_chart_price_alerts where id=$1", [alert]);
+  assert.equal(await scalar("select id from public.vc_chart_notifications()"), alert);
+  await privileged();
+  await db.exec("alter table public.vc_telegram_jobs rename to vc_test_telegram_jobs");
+  await owner(a);
+  assert.equal(await scalar("select telegram_status from public.vc_chart_notifications()"), "UNKNOWN");
+  await privileged();
+  await db.exec("alter table public.vc_test_telegram_jobs rename to vc_telegram_jobs");
 });
 test("only the owning eligible decision can start one Paper run; retry returns the same outcome", async () => {
   await privileged();

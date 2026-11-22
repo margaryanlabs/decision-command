@@ -5,6 +5,8 @@ import { chromium } from "playwright";
 const base = process.env.VETO_QA_BASE ?? "http://127.0.0.1:4822";
 const baseline = process.env.VETO_QA_BASELINE;
 const screens = process.env.VETO_QA_SCREEN_DIR;
+const notificationId = "10000000-0000-4000-8000-000000000001";
+const notificationClose = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 1;
 const browser = await chromium.launch({
   executablePath: process.env.VETO_QA_CHROMIUM,
   args: ["--no-sandbox", "--disable-dev-shm-usage"],
@@ -60,6 +62,7 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
   const requests = [];
   let archiveReads = 0;
   let corruptArchive = false;
+  let notificationRead = false;
   await context.route("**/*", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -118,6 +121,23 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
       if (account && url.pathname === "/rest/v1/vc_watchlist") return json([]);
       if (account && url.pathname === "/rest/v1/vc_entitlements") return json(null);
       if (account && url.pathname === "/rest/v1/vc_billing_memberships") return json(null);
+      if (account && url.pathname === "/rest/v1/rpc/vc_chart_notifications") {
+        assert.match(request.headers().authorization ?? "", /^Bearer /);
+        const input = request.postDataJSON();
+        return json(input.p_unread && notificationRead ? [] : [{
+          id: notificationId, market:"ETH", timeframe:"1h", direction:"ABOVE", level:2000, price:2050,
+          close_ms:notificationClose, read_at:notificationRead ? new Date(now).toISOString() : null,
+          telegram_status:"UNCERTAIN",
+        }]);
+      }
+      if (account && url.pathname === "/rest/v1/rpc/vc_chart_notification_read") {
+        assert.match(request.headers().authorization ?? "", /^Bearer /);
+        const input = request.postDataJSON();
+        assert.equal(input.p_id, notificationId);
+        assert.equal(typeof input.p_read, "boolean");
+        notificationRead = input.p_read;
+        return json(true);
+      }
       if (account && url.pathname === "/rest/v1/rpc/veto_chart_paper_dashboard") {
         const time = Math.floor(now / 60_000) * 60_000 - 60_000;
         const runs = ["ETH", "BTC"].map((symbol, i) => ({
@@ -306,6 +326,24 @@ try {
   const portfolio=account.page.locator("[data-synchronized-paper-portfolio]");
   await portfolio.getByText("Strategy contribution in this window", {exact:true}).waitFor();
   assert.match(await portfolio.innerText(), /2,100\.00/);
+  if (process.env.VETO_QA_NOTIFICATIONS === "1") {
+    await account.page.goto(base + "/account?view=watch");
+    const inbox = account.page.locator("[data-account-notifications]");
+    const chartLink = inbox.getByRole("link", {name:"ETH · 1H",exact:true});
+    await chartLink.waitFor();
+    assert.equal(await chartLink.getAttribute("href"), "/veto-charts?market=ETH&interval=1h&at=" + notificationClose);
+    await inbox.getByText("Telegram · Delivery uncertain", {exact:true}).waitFor();
+    await inbox.getByRole("button", {name:"Mark read",exact:true}).click();
+    await inbox.getByRole("button", {name:"Mark unread",exact:true}).waitFor();
+    await inbox.getByRole("button", {name:"Unread",exact:true}).click();
+    await inbox.getByText("No unread notifications.", {exact:true}).waitFor();
+    await inbox.getByRole("button", {name:"All",exact:true}).click();
+    await inbox.getByRole("button", {name:"Mark unread",exact:true}).click();
+    await inbox.getByRole("button", {name:"Mark read",exact:true}).waitFor();
+    await checkWidth(account.page);
+    if (screens) await inbox.screenshot({path:screens + "/notification-inbox-fixture.png", animations:"disabled"});
+    console.log("Notification history, exact replay link, delivery state and read/unread passed.");
+  }
   assert.deepEqual(account.errors, []);
   await account.context.close();
   console.log(JSON.stringify({ combinations, scenarios: [

@@ -1,4 +1,5 @@
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
+import { VetoAccountNotificationInbox } from "./veto-account-notification-inbox";
 import {readVerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-readout";
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
@@ -842,6 +843,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p className="vc111-empty-hint">Подписка доступна после входа по email.</p>}
               <Link className="vc172-pricing-link" to="/pricing">{ru?"Сравнить тарифы":"Compare plans"} <ArrowRight size={16}/></Link>
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
+              {chartsWorkstationCloudReady && member && <VetoAccountNotificationInbox key={member.user.id} ru={ru}/>}
               {chartsWorkstationCloudReady && <VetoChartPriceAlerts key={member?.user.id ?? "guest"} signedIn={Boolean(member)} ru={ru}/>}
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем торговый дневник…</p>}>

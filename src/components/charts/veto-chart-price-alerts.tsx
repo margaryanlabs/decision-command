@@ -12,7 +12,7 @@ type PriceAlert = {
 };
 const fields = "id,market,timeframe,direction,level,telegram,paused_at,fired_close_ms,fired_price";
 
-const deliveryLabels: Record<string, [string, string]> = {
+export const chartAlertDeliveryLabels: Record<string, [string, string]> = {
   NOT_QUEUED: ["Не поставлен в очередь", "Not queued"],
   PENDING: ["В очереди", "Queued"],
   DELIVERED: ["Отправлен", "Sent"],
@@ -164,8 +164,8 @@ export function VetoChartPriceAlerts({ symbol, interval, verified, signedIn, ru 
           <span>{waiting ? row.paused_at ? (ru ? "Пауза" : "Paused") : (ru ? "Ожидает" : "Waiting") :
             (ru ? "Сработал" : "Triggered") + " · " + formatVetoPrice(Number(row.fired_price)) + " · " +
             new Date(Number(row.fired_close_ms) + 1).toISOString().slice(0, 16).replace("T", " ") + " UTC"}</span>
-          {!waiting && row.telegram && <small>Telegram · {(deliveryLabels[delivery[row.id] ?? "UNKNOWN"] ??
-            deliveryLabels["UNKNOWN"])?.[ru ? 0 : 1]}</small>}
+          {!waiting && row.telegram && <small>Telegram · {(chartAlertDeliveryLabels[delivery[row.id] ?? "UNKNOWN"] ??
+            chartAlertDeliveryLabels["UNKNOWN"])?.[ru ? 0 : 1]}</small>}
           {waiting && <button type="button" disabled={busy || !loaded} onClick={() =>
             void mutate({ kind: row.paused_at ? "resume" : "pause", id: row.id })}>
             {row.paused_at ? (ru ? "Возобновить" : "Resume") : (ru ? "На паузу" : "Pause")}
