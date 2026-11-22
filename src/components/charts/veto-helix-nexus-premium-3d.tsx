@@ -188,7 +188,7 @@ uniform float uTime,uAspect,uPointerX,uPointerY,uFrame,uStage,uLayer,uXray;
 out vec3 vNormal,vColor,vPosition;
 void main(){
  vec3 p=aPosition,n=aNormal;
- if(uXray>.5 && uLayer<2.5){p.xz*=1.35;}
+ if(uLayer<2.5){p.xz*=1.0+.35*uXray;}
  float angle=uTime*.075+uPointerX*.17;
  float reasoning=clamp(1.0-abs(uStage-1.0),0.0,1.0);
  float remembering=clamp(uStage-3.0,0.0,1.0);
@@ -289,6 +289,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
  const mode=useRef(step),active=useRef(running),pointer=useRef<V3>([0,0,0]);
  const selected=useRef<number|null>(selectedSource);
  const inspect=useRef(xray),inspectLayer=useRef(xrayLayer);
+ const reveal=useRef(xray ? 1 : 0);
  const phase=useRef({from:step,to:step,t:1});
  const paint=useRef<(()=>void)|null>(null);
  const resume=useRef<(()=>void)|null>(null);
@@ -300,7 +301,14 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
    paint.current?.();
  },[step]);
  useEffect(()=>{selected.current=selectedSource;paint.current?.();},[selectedSource]);
- useEffect(()=>{inspect.current=xray;inspectLayer.current=xrayLayer;paint.current?.();},[xray,xrayLayer]);
+ useEffect(()=>{
+   inspect.current=xray;
+   inspectLayer.current=xrayLayer;
+   if(!active.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+     reveal.current=xray?1:0;
+   }
+   paint.current?.();
+ },[xray,xrayLayer]);
  useEffect(()=>{
    active.current=running;
    if (!running) halt.current?.();
@@ -379,7 +387,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      set("uAlpha",alpha);
      set("uStage",stageBlend);
      set("uLayer",layer);
-     set("uXray",inspect.current?1:0);
+     set("uXray",reveal.current);
      set("uEmissive",emissive);
      set("uPoints",points);
      set("uPointSize",mobile?7.0:9.5);
@@ -398,10 +406,10 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
        orbits:stage===1?.43:stage===2?.44:.26,
        shield:stage===2?.88:.07,execution:stage===3?.77:.035,
        memories:stage===4?.90:.05,
-       innerSignal:inspect.current?(inspectLayer.current===0?1:.18):0,
-       innerReason:inspect.current?(inspectLayer.current===1?1:.18):0,
-       innerRisk:inspect.current?(inspectLayer.current===2?1:.18):0,
-       innerMemory:inspect.current?(inspectLayer.current===3?1:.18):0,
+       innerSignal:reveal.current*(inspectLayer.current===0?1:.18),
+       innerReason:reveal.current*(inspectLayer.current===1?1:.18),
+       innerRisk:reveal.current*(inspectLayer.current===2?1:.18),
+       innerMemory:reveal.current*(inspectLayer.current===3?1:.18),
        globe:stage===0?.09:.018,
        links:stage===0?.09:stage===4?.07:.025,stars:.26
      });
@@ -430,8 +438,8 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
        const shell=["chrome","burgundy","rungs"].includes(name);
        // In X-ray, the shell becomes translucent AND stops obscuring the core
        // in the depth buffer; active internal layers become independently visible.
-       ctx.depthMask(!(inspect.current && (shell || (innerIndex>=0 && innerIndex!==inspectLayer.current))));
-       const alpha=inspect.current && shell?weight[name]*.20:weight[name];
+       ctx.depthMask(!(reveal.current>.01 && (shell || (innerIndex>=0 && innerIndex!==inspectLayer.current))));
+       const alpha=shell?weight[name]*(1-.8*reveal.current):weight[name];
        const emission=innerIndex>=0 && inspectLayer.current===innerIndex?.65:
          name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:
          name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
@@ -470,6 +478,9 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      const dt=last?Math.min((now-last)/1000,.06):0;last=now;
      time+=dt;
      phase.current.t=Math.min(1,phase.current.t+dt/.78);
+     const desired=inspect.current?1:0;
+     reveal.current+=(desired-reveal.current)*Math.min(1,dt*6.2);
+     if(Math.abs(reveal.current-desired)<.001)reveal.current=desired;
      draw();
    }
    function start(){
