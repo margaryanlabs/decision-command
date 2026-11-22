@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
-type GroupName = "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "execution" | "memories" | "innerSignal" | "innerReason" | "innerRisk" | "innerMemory" | "globe" | "links" | "stars";
+type GroupName = "reactor" | "armor" | "blades" | "precision" | "chrome" | "burgundy" | "rungs" | "orbits" | "shield" | "execution" | "memories" | "innerSignal" | "innerReason" | "innerRisk" | "innerMemory" | "globe" | "links" | "stars";
 type Mesh = { name: GroupName; values: number[]; buffer: WebGLBuffer | null; count: number; primitive: number };
 type GL = WebGL2RenderingContext;
 
@@ -96,7 +96,86 @@ function bezier(source:V3,u:number):V3{
   return add(add(a,b),add(c,scale([0,0,.45],u*u*u)));
 }
 function buildGeometry(){
-  const result: Record<GroupName,number[]> = {chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],execution:[],memories:[],innerSignal:[],innerReason:[],innerRisk:[],innerMemory:[],globe:[],links:[],stars:[]};
+  const result: Record<GroupName,number[]> = {reactor:[],armor:[],blades:[],precision:[],chrome:[],burgundy:[],rungs:[],orbits:[],shield:[],execution:[],memories:[],innerSignal:[],innerReason:[],innerRisk:[],innerMemory:[],globe:[],links:[],stars:[]};
+  // V4 / HELIX ARCHITECTURAL REACTOR.
+  // Heavily engineered precision-metal geometry replaces the thin DNA
+  // as the dominant visual silhouette. All parts are genuine lit triangle meshes.
+  // Each layer has its own vertex normals; no fake 2D illustration.
+  const darkMetal:RGB=[.11,.16,.21];
+  const gunmetal:RGB=[.24,.30,.35];
+  const platinum:RGB=[.80,.85,.91];
+  const enamel:RGB=[.49,.09,.18];
+  const face=(out:number[],a:V3,b:V3,c:V3,col:RGB)=>{
+    const normal=normalize(cross(sub(b,a),sub(c,a)));
+    tri(out,a,b,c,normal,col);
+  };
+  const plate=(out:number[],a:V3,b:V3,c:V3,d:V3,col:RGB)=>{
+    face(out,a,b,c,col);face(out,a,c,d,col);
+    face(out,c,b,a,col);face(out,d,c,a,col);
+  };
+  // Carbon/ceramic armored core and concentric machined internal bearing.
+  sphere(result.reactor,[0,0,.46],.76,darkMetal);
+  sphere(result.reactor,[0,0,.83],.40,[.21,.27,.33]);
+  sphere(result.reactor,[0,0,1.00],.21,platinum);
+  // A real axial shaft, collar rings and visible CNC fasteners.
+  tube(result.precision,u=>[0,(u-.5)*2.7,.46],12,.11,gunmetal,0,1,14);
+  for(const y of [-1.23,-.83,-.39,.39,.83,1.23]){
+    tube(result.precision,u=>[.48*Math.cos(u*Math.PI*2),y,.46+.48*Math.sin(u*Math.PI*2)],120,.033,platinum,0,1,10);
+    for(let bolt=0;bolt<8;bolt++){
+      const t=bolt*Math.PI/4;
+      sphere(result.precision,[Math.cos(t)*.49,y,Math.sin(t)*.49+.46],.035,bolt%2?gunmetal:platinum);
+    }
+  }
+  // Thirty-two rigid armor plates with a three-dimensional taper.
+  // These have actual beveled depth rather than merely colored lines.
+  for(const y of [-.99,-.32,.35,1.02]){
+    for(let k=0;k<12;k++){
+      const center=k*Math.PI*2/12+(y+.99)*.14;
+      const t0=center-.19,t1=center+.19;
+      const point=(t:number,r:number,dy:number):V3=>[
+        Math.cos(t)*r,y+dy,Math.sin(t)*r+.46];
+      const backL=point(t0,.72,-.13),backR=point(t1,.72,-.13);
+      const frontL=point(t0,.95,.13),frontR=point(t1,.95,.13);
+      plate(result.armor,backL,backR,frontR,frontL,k%4===0?enamel:k%3===0?gunmetal:darkMetal);
+      tube(result.precision,u=>point(t0+u*(t1-t0),.96,.13),3,.014,platinum,0,1,6);
+    }
+  }
+  // Five semi-open architectural gimbals with machined polygonal staves:
+  // more recognizable as a precision instrument than a generic DNA coil.
+  for(let k=0;k<5;k++){
+    const tilt=-.87+k*.39;
+    const rad=1.23+k*.13;
+    tube(result.blades,u=>orbit(u,rad,tilt),156,k===2?.072:.048,
+      k===2?enamel:k%2?platinum:gunmetal,0,1,14);
+    for(let pin=0;pin<10;pin++){
+      const a=pin/10+k*.035;
+      const p=orbit(a,rad,tilt);
+      sphere(result.precision,p,.043,k%3===0?ruby:platinum);
+    }
+  }
+  // Wide sweeping helical metal shrouds, machined as ribbon surfaces.
+  // Two opposing flanges capture the core without a cartoon DNA appearance.
+  for(let side=0;side<2;side++){
+    for(let i=0;i<168;i++){
+      const one=i/168,two=(i+1)/168;
+      const at=(u:number,z:number):V3=>{
+        const angle=u*Math.PI*3.4+side*Math.PI;
+        const r=1.31+.08*Math.sin(3*u*Math.PI);
+        return [Math.cos(angle)*r,(u-.5)*2.95+z,
+                .46+Math.sin(angle)*r];
+      };
+      plate(result.blades,at(one,-.092),at(two,-.092),
+        at(two,.092),at(one,.092),side===0?enamel:gunmetal);
+    }
+  }
+  // Real concentric luminous channels on the hull: finely milled steel
+  // in the idle stage, stage-specific glow inside shader illumination.
+  for(let k=0;k<7;k++){
+    const rad=.64+k*.135;
+    tube(result.precision,u=>orbit(u,rad,-.2+k*.21),
+      94,.009,k%3===0?ice:steel,0,1,7);
+  }
+
   // An actual tubular, two-strand mechanical HELIX with lit 3D surfaces.
   tube(result.chrome,u=>strand(u,0),220,.088,frost);
   tube(result.burgundy,u=>strand(u,Math.PI),220,.093,wine);
@@ -347,7 +426,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      });
    }
    const groups=buildGeometry();
-   const names:GroupName[]=["globe","chrome","burgundy","rungs","orbits","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory","links","stars"];
+   const names:GroupName[]=["globe","reactor","armor","blades","precision","chrome","burgundy","rungs","orbits","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory","links","stars"];
    const meshes:Mesh[]=names.map(name=>{
      const values=groups[name],buffer=ctx.createBuffer();
      const isMesh=!["globe","links","stars"].includes(name);
@@ -421,7 +500,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
      const blend=currentPhase.t*currentPhase.t*(3-2*currentPhase.t);
      stageBlend=currentPhase.from+(currentPhase.to-currentPhase.from)*blend;
      const strength=(stage:number): Record<GroupName,number>=>({
-       chrome:1,burgundy:1,rungs:.42,
+       reactor:1,armor:.94,blades:.95,precision:.68,chrome:.14,burgundy:.10,rungs:.08,
        orbits:stage===1?.43:stage===2?.44:.26,
        shield:stage===2?.88:.07,execution:stage===3?.77:.035,
        memories:stage===4?.90:.05,
@@ -450,11 +529,11 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
 
      ctx.depthMask(true);
      ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
-     for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[]){
+     for(const name of ["reactor","armor","blades","precision","orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
        const innerIndex=["innerSignal","innerReason","innerRisk","innerMemory"].indexOf(name);
-       const shell=["chrome","burgundy","rungs"].includes(name);
+       const shell=["reactor","armor","blades","precision","chrome","burgundy","rungs"].includes(name);
        // In X-ray, the shell becomes translucent AND stops obscuring the core
        // in the depth buffer; active internal layers become independently visible.
        ctx.depthMask(!(reveal.current>.01 && (shell || (innerIndex>=0 && innerIndex!==inspectLayer.current))));
@@ -463,7 +542,7 @@ export function VetoHelixPremium3D({step,running,selectedSource,xray,xrayLayer}:
          name==="shield"&&focus===2?.32:name==="execution"&&focus===3?.27:
          name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
        uniforms(readyMesh.prog,alpha,emission,0,
-         name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:
+         name==="chrome"||name==="reactor"||name==="armor"||name==="blades"||name==="precision"?0:name==="burgundy"?1:name==="rungs"?2:
          name==="orbits"?3:name==="shield"?4:name==="execution"?6:
          innerIndex>=0?7+innerIndex:5);
        ctx.drawArrays(m.primitive,0,m.count);
