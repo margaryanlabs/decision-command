@@ -12,6 +12,7 @@ import {
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { useI18n } from "@/lib/i18n";
+import { VETO_LANDING_SCENES } from "@/lib/veto-landing-scene-copy";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
 
@@ -80,12 +81,14 @@ const workflow: { label: Copy; title: Copy; detail: Copy; href: string; link: Co
 ];
 
 export function VetoLandingWorkflow({ ru }: LocaleProps) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const [index, select] = useState(0);
   const copy = ru ? 1 : 0;
   const stage = workflow[index]!;
   return <section id="workflow" className="vl-section vl-workflow">
-    <SceneHeading title={ru ? "Одно решение. Весь путь." : "One decision. The whole process."}>
-      {ru ? "Проследите путь от рыночных данных до разбора результата." : "Follow the evidence from the first candle to the outcome review."}
+    <SceneHeading title={story.workflowTitle}>
+      {story.workflowBody}
     </SceneHeading>
     <div className="vl-workflow-rail" role="group" aria-label={ru ? "Этапы решения" : "Decision stages"}>
       {workflow.map((item, i) => <button type="button" key={item.label[0]} aria-pressed={index === i}
@@ -121,6 +124,8 @@ const helix = [
 export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: LocaleProps & {
   href: string; purchase: boolean; active: boolean; salesKnown: boolean;
 }) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const [stage, select] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -150,16 +155,13 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
   return <section id="veto-helix" ref={ref} data-scene-visible={visible} className="vl-section vl-helix">
     <div className="vl-helix-lead">
       <div className="vl-helix-intro">
-        <SceneHeading product="HELIX PRIVATE" title={ru ? "Интеллект. Стратегия. Контроль." : "Intelligence. Strategy. Control."}>
-          {ru ? "Отдельная интеллектуальная торговая система: Command Center, биржевые подключения и Risk Mandate. Ниже — проверяемый Paper-сценарий."
-            : "A dedicated intelligent trading system with its own Command Center, exchange connections and Risk Mandate. Explore a documented Paper scenario below."}
+        <SceneHeading product="HELIX PRIVATE" title={story.helixTitle}>
+          {story.helixBody}
         </SceneHeading>
         <div className="vl-helix-access">
-          <span><strong>${chartsPriceUsd("HELIX", "monthly")}</strong> / {ru ? "мес." : "month"}</span>
+          <span><strong>${chartsPriceUsd("HELIX", "monthly")}</strong> / {story.month}</span>
           <a className="vl-primary" href={href}>
-            {active ? (ru ? "Открыть HELIX" : "Open HELIX")
-              : purchase ? (ru ? "Оформить HELIX" : "Get HELIX Private")
-              : (ru ? "Изучить HELIX" : "Explore HELIX Private")}
+            {active ? story.openHelix : purchase ? story.getHelix : story.discoverHelix}
             <ArrowUpRight size={17} aria-hidden="true"/>
           </a>
         </div>
@@ -225,6 +227,8 @@ const historical = [
 ] as const;
 
 export function VetoLandingDecision({ ru }: LocaleProps) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const [stage, select] = useState(0);
   const { ref, visible } = useVisiblePanel();
   const copy = ru ? 1 : 0;
@@ -234,10 +238,10 @@ export function VetoLandingDecision({ ru }: LocaleProps) {
   return <section id="veto-decision" className="vl-section vl-split" ref={ref} data-scene-visible={visible}>
     <div>
       <SceneHeading product={ru ? "РАЗБОР РЕШЕНИЯ" : "DECISION IN ACTION"}
-        title={ru ? "Свеча пробила уровень. Почему VETO ждёт?" : "A candle broke support. Why did VETO wait?"}>
-        {ru ? "Проследите три реальных закрытия BTC и проверьте правило входа." : "Follow three actual BTC closes and test the entry rule."}
+        title={story.decisionTitle}>
+        {story.decisionBody}
       </SceneHeading>
-      <TextLink ru={ru} href="#capabilities">{ru ? "К графику повтора" : "See the chart replay"}</TextLink>
+      <TextLink ru={ru} href="#capabilities">{story.inspectChart}</TextLink>
     </div>
     <div className="vl-panel vl-case" data-wait-step={stage}>
       <div className="vl-panel-bar">
@@ -265,7 +269,7 @@ export function VetoLandingDecision({ ru }: LocaleProps) {
         <button type="button" className="vl-outline" aria-pressed={review} onClick={() => select(historical.length)}>
           {ru ? "Почему WAIT?" : "Why WAIT?"}
         </button>
-        <a className="vl-text-link" href="#veto-risk">{ru ? "Испытать лимит риска" : "Test a risk limit"} <ArrowRight size={16} aria-hidden="true"/></a>
+        <a className="vl-text-link" href="#veto-risk">{story.challengeRisk} <ArrowRight size={16} aria-hidden="true"/></a>
       </div>
     </div>
   </section>;
@@ -284,11 +288,13 @@ type RiskField = typeof riskFields[number]["key"];
 const initialRisk = Object.fromEntries(riskFields.map(field => [field.key, field.value])) as Record<RiskField, string>;
 
 export function VetoLandingRisk({ ru }: LocaleProps) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const [fields, setFields] = useState(initialRisk);
   const { ref, visible } = useVisiblePanel();
   const [side, setSide] = useState<"LONG" | "SHORT">("LONG");
   const copy = ru ? 1 : 0;
-  const money = new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { style: "currency", currency: "USD" });
+  const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
   const number = (key: RiskField) => fields[key].trim() ? Number(fields[key]) : NaN;
   const position = number("position");
   const limit = number("limit");
@@ -314,8 +320,8 @@ export function VetoLandingRisk({ ru }: LocaleProps) {
   const setPosition = (value: string) => setFields(values => ({ ...values, position: value }));
   return <section id="veto-risk" className="vl-section vl-risk" ref={ref} data-scene-visible={visible}>
     <SceneHeading product={ru ? "RISK FIREWALL / УЧЕБНЫЙ РАСЧЁТ" : "RISK FIREWALL / EDUCATIONAL CALCULATOR"}
-      title={ru ? "Сначала посчитайте убыток." : "Know what the stop could cost."}>
-      {ru ? "Измените позицию или стоп и сравните расчётный убыток с бюджетом риска." : "Move the stop or resize the position. See whether it fits the stated risk budget."}
+      title={story.riskTitle}>
+      {story.riskBody}
     </SceneHeading>
     <div className="vl-panel vl-risk-layout">
       <div className="vl-risk-controls">
@@ -413,6 +419,8 @@ function publicPaperObservation(input: unknown): PaperObservation | null {
 }
 
 export function VetoLandingPaper({ ru }: LocaleProps) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const { ref, visible } = useVisiblePanel();
   const [observation, setObservation] = useState<PaperObservation | null | undefined>(undefined);
   const [index, select] = useState(0);
@@ -433,8 +441,8 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
   const copy = ru ? 1 : 0;
   return <section id="veto-paper-helix" className="vl-section vl-split" ref={ref} data-scene-visible={visible}>
     <SceneHeading product="VETO BOTS / STRATEGY LAB"
-      title={ru ? "Проверьте стратегию на Paper." : "Put the strategy through Paper."}>
-      {ru ? "Сравните логику стратегий, запустите симуляцию и вернитесь к решениям в журнале." : "Compare strategy logic, run a simulation and review the record in your journal."}
+      title={story.paperTitle}>
+      {story.paperBody}
     </SceneHeading>
     <div className="vl-panel vl-strategy">
       <div className="vl-controls" role="group" aria-label={ru ? "Стратегии VETO Bots" : "VETO Bots strategies"}>
@@ -450,7 +458,7 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
             <strong>WAIT</strong><p>{info?.wait[copy]}</p></div>
         </div>
         <a className="vl-outline" href={accountHref("bots", null, "paper", item.protocol)}>
-          {ru ? "Настроить Paper-бота" : "Set up Paper bot"}
+          {story.configurePaper}
         </a>
       </div>
       <details className="vl-paper-sample">
@@ -497,6 +505,8 @@ function utcTime(time: number) {
 }
 
 export function VetoLandingEye({ ru }: LocaleProps) {
+  const { locale } = useI18n();
+  const story = VETO_LANDING_SCENES[locale];
   const { ref, visible } = useVisiblePanel();
   const [symbol, select] = useState("BTC");
   const [observations, setObservations] = useState<{ report: EyeMarketReport | null; news: Headline[] } | null>(null);
@@ -527,10 +537,10 @@ export function VetoLandingEye({ ru }: LocaleProps) {
   const headline = headlines.find(item => item.language === preferredLanguage) ?? headlines[0];
   return <section id="veto-eye" className="vl-section vl-split vl-eye" ref={ref} data-scene-visible={visible}>
     <div>
-      <SceneHeading product="EYE LITE" title={ru ? "Рынок в контексте." : "See the market in context."}>
-        {ru ? "Сопоставляйте наблюдения Hyperliquid с новостями и временем публикации." : "Read Hyperliquid observations alongside source-linked headlines and publication times."}
+      <SceneHeading product="EYE LITE" title={story.eyeTitle}>
+        {story.eyeBody}
       </SceneHeading>
-      <TextLink ru={ru} href="/eye-lite">{ru ? "Открыть Eye Lite" : "Open Eye Lite"}</TextLink>
+      <TextLink ru={ru} href="/eye-lite">{story.openEye}</TextLink>
     </div>
     <div className="vl-panel vl-eye-panel">
       <div className="vl-panel-bar"><span>HYPERLIQUID · MARK</span><span role="status">{eyeMarketObservationLabel(state, ru)}</span></div>
