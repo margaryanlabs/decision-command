@@ -70,6 +70,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const [frame,setFrame]=useState<Frame>("4H");
   const [replayCount,setVisibleCount]=useState(archiveCase ? initialArchiveCount : compact?40:11);
   const [playing,setPlaying]=useState(!compact&&(!snapshot||!!archiveCase));
+  const [filmRewinding,setFilmRewinding]=useState(false);
   const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
   const [playbackSpeed,setPlaybackSpeed]=useState<V89ReplaySpeed>(1);
@@ -94,16 +95,16 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     : requestedMode;
   const filmStage=visibleCount>=total?3:visibleCount>=34?2:visibleCount>=27?1:0;
   const filmTitle=[
-    ru?"Рынок в движении":"The market moves",
-    ru?"Структура подтверждена":"Structure, not noise",
-    ru?"Проверка сценария":"Challenge the setup",
-    ru?"WAIT / НЕТ СДЕЛКИ":"WAIT / NO TRADE",
+    ru?"Наблюдай движение":"Observe the movement",
+    ru?"Раскрой структуру":"Reveal the structure",
+    ru?"Проверь гипотезу":"Challenge the thesis",
+    ru?"Нет подтверждения для входа":"Evidence over impulse",
   ][filmStage];
   const filmDetail=[
-    ru?"Исторические закрытые свечи. Без прогнозов будущих цен.":"Recorded closed candles. No imagined future prices.",
-    ru?"Экстремумы появляются лишь после подтверждения последующими закрытиями.":"Swings appear only after the required confirming closes.",
-    ru?"Возврат к известному уровню сам по себе не подтверждает вход.":"A level test alone does not confirm an entry.",
-    ru?"В архивном эпизоде пробой не получил устойчивого подтверждения.":"In this recorded case, the break did not sustain confirmation.",
+    ru?"Цена становится контекстом.":"Price becomes context, one close at a time.",
+    ru?"Только подтверждённые экстремумы.":"Only verified market swings emerge.",
+    ru?"Касание уровня ещё не подтверждает вход.":"A level touch is not a trade confirmation.",
+    ru?"Пробой не получил устойчивого подтверждения.":"The recorded break failed to sustain confirmation.",
   ][filmStage];
   const activeBar=snapshot?.rows[visibleCount-1];
   const caseClose = archiveCase && activeBar ? archiveCase.closes.findIndex(row => row.closeTime === activeBar.closeTime) : -1;
@@ -125,6 +126,14 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const fastEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,8):"";
   const slowEma=mode==="pro"&&snapshot?landingEmaPath(candles,visibleCount,21):"";
   const lastConfirmedPivots=snapshot&&mode!=="clean"?pivots.slice(landingFilm?-2:-5):[];
+  // Prior to the historical WAIT event, reveal only previously confirmed
+  // price pivots: never expose the archive's future support/resistance.
+  const filmKnownZones=landingFilm&&filmStage>=1
+    ? (["low","high"] as const).flatMap(kind=>{
+        const pivot=[...pivots].reverse().find(p=>p.kind===kind&&p.confirmedAt<visibleCount);
+        return pivot?[{kind:kind==="low"?"support" as const:"resistance" as const,price:pivot.value}]:[];
+      })
+    : [];
   const highTrend=mode==="pro"?pivots.filter(p=>p.kind==="high").slice(-2):[];
   const lowTrend=mode==="pro"?pivots.filter(p=>p.kind==="low").slice(-2):[];
 
@@ -203,15 +212,21 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
 
   useEffect(()=>{
     if(!landingFilm||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
-    // Let viewers read the recorded WAIT conclusion before starting over.
-    const timer=window.setTimeout(()=>{
+    // Visually dissolve the final frame before rewinding the historical data.
+    const fade=window.setTimeout(()=>setFilmRewinding(true),4400);
+    const rewind=window.setTimeout(()=>{
       setHovered(null);
       setPinned(null);
       setVisibleCount(initialArchiveCount);
       setPlaying(true);
-    },5200);
-    return()=>window.clearTimeout(timer);
+    },5050);
+    return()=>{window.clearTimeout(fade);window.clearTimeout(rewind);};
   },[landingFilm,reducedMotion,inView,pageVisible,visibleCount,total]);
+  useEffect(()=>{
+    if(!filmRewinding||visibleCount!==initialArchiveCount||!inView||!pageVisible)return;
+    const reveal=window.setTimeout(()=>setFilmRewinding(false),160);
+    return()=>window.clearTimeout(reveal);
+  },[filmRewinding,visibleCount,inView,pageVisible]);
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -241,7 +256,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const lastIndex=Math.max(0,visibleCount-1);
   const marketZones=enableMarketOverlays&&projection&&snapshot
     ? (archiveCase
-      ? caseClose>=0 ? [archiveCase.support,archiveCase.resistance] : []
+      ? caseClose>=0 ? [archiveCase.support,archiveCase.resistance] : filmKnownZones
       : [snapshot.analysis.supports[0],snapshot.analysis.resistances[0]])
       .filter(zone=>zone!==undefined).filter(zone=>zone.price>projection.floor&&zone.price<projection.ceiling)
     : [];
@@ -282,7 +297,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   return <div ref={hostRef} className="vc87-terminal"
     onPointerMove={event=>{
       // Move visual-only spotlight without triggering React renders or touching price data.
-      if(event.pointerType!=="mouse")return;
+      if(landingFilm||event.pointerType!=="mouse")return;
       const rect=event.currentTarget.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
       event.currentTarget.style.setProperty("--vc91-pointer-x",
@@ -296,6 +311,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     }}
     data-v87-motion-chart="true" data-frame={snapshot?.frame??frame} data-landing-mode={snapshot?mode:undefined} data-landing-compact={compact||undefined}
     data-landing-film={landingFilm||undefined} data-film-stage={landingFilm?filmStage:undefined}
+    data-film-rewinding={landingFilm?filmRewinding:undefined}
     data-archive-playing={archiveCase ? playing : undefined} data-archive-stage={archiveCase ? caseClose : undefined}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     data-v106-research-chart="confirmed-zones"
@@ -513,9 +529,14 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
             fill={`url(#${svgId}-vc87Scan)`}/>
           <line y1={PLOT.top} y2={PLOT.volumeBottom}/>
         </g>}
-        {archiveCase&&caseClose>=0&&mode!=="clean"&&<circle key={caseClose}
+        {archiveCase&&caseClose>=0&&mode!=="clean"&&!landingFilm&&<circle key={caseClose}
           className="vl-close-pulse" cx={latestX} cy={toY(candles[lastIndex]!.close)}
           r="11" fill="none" aria-hidden="true"/>}
+        {landingFilm&&archiveCase&&caseClose>=0&&<g className="vl-film-precision-focus" aria-hidden="true">
+          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7" fill="none"
+            stroke="#DED9DD" strokeWidth=".8" strokeOpacity=".55"/>
+          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="2.3" fill="#F5F5F6"/>
+        </g>}
         {!snapshot&&visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
           <rect x={latestX-11} y="35" width="22" height="288" fill={`url(#${svgId}-vc87Scan)`} opacity=".32"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
