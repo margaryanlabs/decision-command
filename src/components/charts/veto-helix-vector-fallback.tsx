@@ -11,7 +11,7 @@ function strand(u: number, side: number): Pt {
   return { x: 400 + Math.cos(theta) * 97, y: 103 + u * 433, depth: Math.sin(theta) };
 }
 
-export function VetoHelixVectorFallback({ stage }: { stage: number }) {
+export function VetoHelixVectorFallback({ stage, xray, xrayLayer }: { stage: number; xray: boolean; xrayLayer: number }) {
   // Join hundreds of points into broad, smooth, depth-sorted sections.
   // Per-segment shadow strokes produced striped bands in the previous preview.
   const curves = useMemo(() => {
@@ -109,7 +109,7 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
         </g>;
       })}
     </g>
-    <g className="vn-fb-sculpture">
+    <g className="vn-fb-sculpture" opacity={xray ? .26 : 1}>
       <ellipse cx="400" cy="310" rx="106" ry="240" fill="#bc4968"
         opacity=".27" filter="url(#vnfb-blur)"/>
       {bars.map(({a,b},i)=><line key={i}
@@ -125,6 +125,22 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
           strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" opacity=".13" fill="none"/>:null}
       </g>)}
       <circle cx="400" cy="313" r="40" fill={glow} opacity=".22" filter="url(#vnfb-blur)"/>
+    </g>
+    <g className="vn-fb-xray" opacity={xray ? 1 : 0} pointerEvents="none">
+      {[
+        { r: 38, color:"#78c4d7", tilt:-18 },
+        { r: 58, color:"#e4e8ed", tilt:32 },
+        { r: 81, color:"#e6ad67", tilt:-46 },
+        { r: 101, color:"#b75f7a", tilt:60 },
+      ].map((layer,i) => <g key={i} opacity={xrayLayer === i ? 1 : .23}>
+        <ellipse cx="400" cy="313" rx={layer.r} ry={layer.r * .49}
+          fill="none" stroke={layer.color} strokeWidth={xrayLayer === i ? 5 : 2.5}
+          transform={"rotate("+layer.tilt+" 400 313)"} />
+        <circle cx={400+layer.r} cy="313" r={xrayLayer===i?6:3}
+          fill={layer.color} />
+      </g>)}
+      <circle cx="400" cy="313" r="12" fill="#d4eaf1"/>
+      <circle cx="400" cy="313" r="25" fill="#93c9d9" opacity=".15"/>
     </g>
   </svg>;
 }
