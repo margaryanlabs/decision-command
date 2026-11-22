@@ -1,7 +1,14 @@
 import { readFile, mkdir, copyFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+const typecheck=spawnSync("npm",["run","typecheck:charts"],{
+  encoding:"utf8",timeout:180000,maxBuffer:600000,
+});
+if(typecheck.stdout)process.stdout.write(typecheck.stdout.slice(-6000));
+if(typecheck.stderr)process.stderr.write(typecheck.stderr.slice(-2500));
+assert.equal(typecheck.status,0,"QA preview branch must pass Charts TypeScript typecheck");
 const root=new URL("../dist/helix-nexus-qa/",import.meta.url);
 const markup=await readFile(new URL("index.html",root),"utf8");
 assert.match(markup,/\/assets\/index-[\w-]+\.js/,"JS bundle required");
