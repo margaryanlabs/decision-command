@@ -489,3 +489,156 @@
     to { stroke-opacity: 1; fill-opacity: 1; }
   }
 }
+
+
+/* V3 finish: a deliberately restrained visual hierarchy, not additional decoration.
+   Only asset logos use their original brand fills. */
+.vl-flagship .vl-kinetic {
+  --vl-stroke-primary: color-mix(in srgb, var(--vl-ink) 95%, transparent);
+  --vl-stroke-secondary: color-mix(in srgb, var(--vl-ink) 54%, transparent);
+  --vl-stroke-ambient: color-mix(in srgb, var(--vl-ink) 22%, transparent);
+}
+.vl-flagship .vl-kinetic__grid {
+  stroke: var(--vl-stroke-ambient);
+  stroke-width: 1;
+  opacity: .52;
+}
+.vl-flagship .vl-kinetic__scaffold {
+  stroke: var(--vl-stroke-ambient);
+  stroke-width: 1;
+  opacity: .26;
+}
+.vl-flagship .vl-kinetic__contour {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.35;
+  opacity: .57;
+}
+.vl-flagship .vl-kinetic__trace,
+.vl-flagship .vl-kinetic__flow-line {
+  stroke: var(--vl-stroke-primary);
+  stroke-width: 2.25;
+}
+.vl-flagship .vl-kinetic__strategy-trace {
+  stroke-width: 2.9;
+}
+.vl-flagship .vl-kinetic__process-roof {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.55;
+}
+.vl-flagship .vl-kinetic__process-face {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.35;
+}
+.vl-flagship .vl-kinetic__process-node.is-active .vl-kinetic__process-face {
+  stroke: var(--vl-stroke-primary);
+  stroke-width: 2.3;
+}
+.vl-flagship .vl-kinetic__process-node.is-active .vl-kinetic__process-index {
+  font-weight: 780;
+}
+.vl-flagship .vl-kinetic__boundary.vl-kinetic__support-line {
+  stroke: var(--vl-stroke-primary);
+  stroke-width: 2.25;
+  opacity: .95;
+}
+.vl-flagship .vl-kinetic__candle {
+  stroke-width: 2;
+}
+.vl-flagship .vl-kinetic__wick { stroke-width: 2; }
+.vl-flagship .vl-kinetic__globe-surface {
+  fill: color-mix(in srgb, var(--vl-panel) 56%, var(--vl-bg));
+  stroke: none;
+}
+.vl-flagship .vl-kinetic__globe-outline {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 2;
+  opacity: .85;
+}
+.vl-flagship .vl-kinetic__globe-latitude {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.25;
+  opacity: .38;
+}
+.vl-flagship .vl-kinetic__globe-axis {
+  opacity: .28;
+}
+.vl-flagship .vl-kinetic__eye-orbit-primary {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.85;
+  opacity: .79;
+}
+.vl-flagship .vl-kinetic__eye-orbit-secondary {
+  stroke: var(--vl-stroke-ambient);
+  stroke-width: 1.1;
+  opacity: .48;
+}
+.vl-flagship .vl-kinetic__eye-centre-halo {
+  fill: color-mix(in srgb, var(--vl-accent) 8%, var(--vl-panel));
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.7;
+}
+.vl-flagship .vl-kinetic__eye-centre-face {
+  fill: var(--vl-bg);
+  stroke: color-mix(in srgb, var(--vl-accent-ink) 72%, var(--vl-ink));
+  stroke-width: 1.8;
+}
+.vl-flagship .vl-kinetic__eye-asset-mark {
+  image-rendering: auto;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.vl-flagship .vl-kinetic__eye-satellite-halo {
+  fill: color-mix(in srgb, var(--vl-accent) 16%, var(--vl-panel));
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 1.5;
+}
+.vl-flagship .vl-kinetic__eye-satellite {
+  fill: var(--vl-ink);
+}
+.vl-flagship .vl-kinetic__source-link {
+  stroke: var(--vl-stroke-secondary);
+  stroke-width: 2;
+}
+.vl-flagship .vl-kinetic__source-link circle {
+  stroke: var(--vl-stroke-primary);
+  stroke-width: 1.5;
+}
+.vl-flagship .vl-kinetic--eye .vl-kinetic__topline {
+  gap: 12px;
+}
+.vl-flagship .vl-kinetic--eye .vl-kinetic__legend-step:nth-child(2) {
+  color: var(--vl-ink);
+  border-color: var(--vl-accent-ink);
+}
+@media (max-width: 700px) {
+  .vl-flagship .vl-kinetic--eye svg { max-height: 215px; }
+  .vl-flagship .vl-kinetic--memory svg,
+  .vl-flagship .vl-kinetic--workflow svg { max-height: 185px; }
+  .vl-flagship .vl-kinetic--decision .vl-kinetic__support-line { stroke-width: 2.1; }
+  .vl-flagship .vl-kinetic__legend-step { font-weight: 620; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vl-flagship .vl-kinetic[data-in-view="true"] .vl-kinetic__eye-orbit-rotor {
+    transform-box: view-box;
+    transform-origin: 455px 150px;
+    animation: vl-premium-eye-orbit 34s linear infinite;
+  }
+  .vl-flagship .vl-kinetic[data-in-view="false"] .vl-kinetic__eye-orbit-rotor {
+    animation-play-state: paused;
+  }
+  .vl-flagship .vl-kinetic[data-in-view="true"] .vl-kinetic__eye-asset-mark {
+    animation: vl-premium-asset-reveal .55s cubic-bezier(.15,.7,.2,1) both;
+  }
+  @keyframes vl-premium-eye-orbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes vl-premium-asset-reveal {
+    from { opacity: .55; transform: scale(.87); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vl-kinetic__eye-orbit-rotor,
+  .vl-flagship .vl-kinetic__eye-asset-mark { animation: none !important; }
+}
