@@ -66,7 +66,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const index = ru ? 1 : 0;
   const select = (value: SceneStep) => { setStep(value); setManual(true); };
   return <section ref={section} id="inside-helix" className="vn-nexus vl-section"
-    aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id}>
+    aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id} data-nexus-playing={playing && visible}>
     <div className="vn-intro">
       <div>
         <p className="vn-eyebrow"><span className="vn-eyebrow-dot"/> VETO / HELIX PRIVATE <span className="vn-divider">/</span> INTELLIGENCE ARCHITECTURE</p>
