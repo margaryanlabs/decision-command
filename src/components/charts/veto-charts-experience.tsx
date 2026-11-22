@@ -144,6 +144,8 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
+import { VETO_TERMINAL_SHELL } from "@/lib/veto-terminal-shell-copy";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
@@ -286,6 +288,7 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 export function VetoChartsExperience() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const labels = VETO_TERMINAL_SHELL[locale];
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
@@ -1731,32 +1734,28 @@ export function VetoChartsExperience() {
       <VetoTerminalHeader actions={<>
         {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/community" className="v151-community-entry"
-          aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}>
-          <MessageSquare size={16}/><span>{ru?"Сообщество":"Community"}</span>
+          aria-label={labels.openCommunity}>
+          <MessageSquare size={16}/><span>{labels.community}</span>
         </Link>
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
-          title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
+          title={labels.academyTitle}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
         {memberExperienceEnabled && !researchOnlySelected && <Link to="/charts-bots" className="v74-auto-trade-entry"
-          aria-label={ru ? "Открыть ботов: Paper и Live Trading" : "Open Bots: Paper and Live Trading"}
+          aria-label={labels.openBots}
           data-v74-auto-trade-entry>
-          <Bot size={15}/><span>{ru?"БОТЫ":"BOTS"}</span><ArrowUpRight size={13}/>
+          <Bot size={15}/><span>{labels.bots}</span><ArrowUpRight size={13}/>
         </Link>}
         <button type="button" className="v26-quick-trigger"
-          aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
+          aria-label={labels.quickNav}
           aria-keyshortcuts="Control+K Meta+K"
           onClick={() => setQuickOpen(true)}>
-          <Search size={15}/><span>{ru ? "Поиск" : "Search"}</span><kbd>⌘K</kbd>
+          <Search size={15}/><span>{labels.search}</span><kbd>⌘K</kbd>
         </button>
         <button type="button" className="v43-theme-toggle" data-v43-theme-toggle={terminalTheme}
-          aria-label={terminalTheme === "dark"
-            ? (ru ? "Включить светлую тему" : "Switch to light theme")
-            : (ru ? "Включить тёмную тему" : "Switch to dark theme")}
-          title={terminalTheme === "dark"
-            ? (ru ? "Светлая тема" : "Light theme")
-            : (ru ? "Тёмная тема" : "Dark theme")}
+          aria-label={terminalTheme === "dark" ? labels.switchLight : labels.switchDark}
+          title={terminalTheme === "dark" ? labels.lightTheme : labels.darkTheme}
           onClick={() => chooseTerminalTheme(terminalTheme === "dark" ? "light" : "dark")}>
           <span className="v43-theme-orb" aria-hidden="true">
             <Sun className="v43-theme-sun" size={18}/>
@@ -1764,10 +1763,10 @@ export function VetoChartsExperience() {
           </span>
         </button>
         <details className="v18-research-menu">
-          <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
+          <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
             <a className="vcom-chart-share-idea"
-              href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}
+              href={localizedPublicHref(`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`,locale)}
               onClick={async event=>{
                 event.preventDefault();
                 const url=event.currentTarget.href;
@@ -1784,7 +1783,7 @@ export function VetoChartsExperience() {
                   window.location.assign(url+"&capture_error=1");
                 }
               }}>
-              <MessageSquare size={15}/>{ru?"Идея со снимком графика":"Share chart research idea"}<ArrowUpRight size={13}/>
+              <MessageSquare size={15}/>{labels.shareIdea}<ArrowUpRight size={13}/>
             </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
@@ -1798,7 +1797,7 @@ export function VetoChartsExperience() {
           </div>
         </details>
         <button ref={inspectorToggleRef} type="button" className="v11-inspector-toggle"
-          aria-label={ru ? "Inspector анализа" : "Intelligence Inspector"}
+          aria-label={labels.inspector}
           aria-expanded={!inspectorCollapsed && !focus}
           aria-controls="v11-intelligence-inspector"
           onClick={() => {
@@ -1812,12 +1811,12 @@ export function VetoChartsExperience() {
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
           to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-v73-account-link
-          aria-label={memberSignedIn?(ru?"Мой кабинет VETO":"My VETO account"):(ru?"Регистрация или вход в VETO Charts":"Create account or sign in")}>
+          aria-label={memberSignedIn ? labels.myAccount : labels.accessAccount}>
           <UserRound size={16}/>
-          <span className="vc86-signup-desktop">{memberSignedIn?(ru?"Кабинет":"My account"):existingUserOnly?(ru?"Войти":"Sign in"):(ru?"Регистрация":"Sign up")}</span>
-          <span className="vc86-signup-mobile">{memberSignedIn?(ru?"Кабинет":"Account"):(ru?"Войти":"Login")}</span>
+          <span className="vc86-signup-desktop">{memberSignedIn ? labels.myAccount : existingUserOnly ? labels.signIn : labels.signUp}</span>
+          <span className="vc86-signup-mobile">{memberSignedIn ? labels.myAccount : labels.signIn}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
-          {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
+          {labels.signIn}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
       <main className="v10-main">
@@ -1837,19 +1836,17 @@ export function VetoChartsExperience() {
           onFocus={() => void toggleFocus()} focus={focus}
         />
         {storageReady&&requestedSavedMarket&&<div className="v74-market-link-note" role="status">
-          {ru?"Проверяем рынок по ссылке":"Verifying linked market"} · {requestedSavedMarket}
+          {labels.linkedMarket} · {requestedSavedMarket}
           {requestedSavedInterval&&" · "+requestedSavedInterval.toUpperCase()}
         </div>}
         {savedMarketLinkError && <div className="v74-market-link-note" role="status">
-          <span>{ru
-            ? "Биржевой каталог не подтвердил рынок по ссылке. Выберите доступный инструмент."
-            : "The exchange catalog could not verify the linked market. Choose a listed instrument."}</span>
-          <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
+          <span>{labels.linkedMarketFailed}</span>
+          <button type="button" aria-label={labels.dismiss}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
         </div>}
         {replay && <div className="vc-chart-replay-banner" role="status">
-          <span><Clock3 size={15} aria-hidden="true"/><strong>{ru ? "Исторический срез" : "Historical replay"}</strong> · {date(result.lastCloseTime, ru)}</span>
-          <button type="button" onClick={returnToCurrent}>{ru ? "Вернуться к текущему графику" : "Return to current chart"}</button>
+          <span><Clock3 size={15} aria-hidden="true"/><strong>{labels.historicalReplay}</strong> · {date(result.lastCloseTime, ru)}</span>
+          <button type="button" onClick={returnToCurrent}>{labels.backToLive}</button>
         </div>}
         <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
