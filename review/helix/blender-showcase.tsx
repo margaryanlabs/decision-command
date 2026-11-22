@@ -69,22 +69,26 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  },[stage,active.orbit,mobile]);
  useEffect(()=>{
   const el=viewer.current;if(!el||!loaded)return;
+  const focusMaterials=["MAT_Ice_Data","MAT_Satin_Titanium","MAT_VETO_Burgundy","MAT_Core_Oxblood_Emission"];
+  const materialFocus=focusMaterials[inspectedLayer];
   for(const mat of el.model?.materials??[]){
    const saved=original.current.get(mat.name);
    if(!saved)continue;
-   const isShell=/Obsidian|Dark_Burgundy|VETO_Burgundy|Satin_Titanium/.test(mat.name);
-   const alpha=xray&&isShell?.19:saved.base[3]??1;
-   if(isShell){
-    mat.setAlphaMode?.(xray?"BLEND":saved.alpha as "OPAQUE"|"BLEND"|"MASK");
-    mat.pbrMetallicRoughness?.setBaseColorFactor?.([...saved.base.slice(0,3),alpha]);
-   }
+   const shell=/Obsidian|Dark_Burgundy|VETO_Burgundy|Satin_Titanium/.test(mat.name);
+   const selected=xray&&mat.name===materialFocus;
+   const alpha=xray&&shell&&!selected?.23:(saved.base[3]??1);
+   const color=selected
+     ? saved.base.slice(0,3).map(channel=>Math.min(1,channel*1.2+.08))
+     : saved.base.slice(0,3);
+   mat.setAlphaMode?.(xray&&shell&&!selected?"BLEND":saved.alpha as "OPAQUE"|"BLEND"|"MASK");
+   mat.pbrMetallicRoughness?.setBaseColorFactor?.([...color,alpha]);
   }
- },[xray,loaded]);
+ },[xray,loaded,inspectedLayer]);
  useEffect(()=>{
   if(!playing)return;
-  if(loaded)viewer.current?.play?.();
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-  if(media.matches)return;
+  if(media.matches){viewer.current?.pause?.();return;}
+  if(loaded)viewer.current?.play?.();
   const observer=new IntersectionObserver(([entry])=>{
    if(entry?.isIntersecting){
     viewer.current?.play?.();
