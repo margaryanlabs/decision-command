@@ -86,3 +86,28 @@ test("explicit language URLs persist for navigation, while Armenian Academy rema
   assert.match(provider, /if \(!urlLocale \|\| documentLocale === "hy"\) return/);
   assert.match(provider, /localStorage\.setItem\("veto-locale", urlLocale\)/);
 });
+
+test("all sixteen languages have complete product-details and evidence sections on the landing", () => {
+  const landing = read("src/components/charts/veto-charts-v86-landing.tsx");
+  const locales = ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"];
+  for (const group of ["detailTranslations", "proofTranslations"]) {
+    const start = landing.indexOf("const " + group + ": Record<Locale,");
+    const end = landing.indexOf("\n};", start);
+    assert.ok(start >= 0 && end > start, group + " must be a typed dictionary");
+    const block = landing.slice(start, end);
+    for (const locale of locales) {
+      assert.match(block, new RegExp("^  " + locale + ": \\{", "m"), group + " is missing " + locale);
+    }
+  }
+  for (const value of [
+    "detail.ecosystemTitle", "detail.pricingBody", "detail.renewal", "detail.continueCheckout",
+    "proof.marketData", "proof.marketDataBody", "proof.evidenceLab", "proof.riskDisclosure",
+  ]) assert.ok(landing.includes(value), "translated UI surface not used: " + value);
+});
+
+test("Arabic uses RTL for copy but not for chart axes or native language picker", () => {
+  const styles = read("src/components/charts/veto-language-switcher.css");
+  assert.match(styles, /html\[dir="rtl"\]\[data-veto-charts-glass="true"\] \.v10-chart-column/);
+  assert.match(styles, /direction: ltr/);
+  assert.match(styles, /unicode-bidi: isolate/);
+});
