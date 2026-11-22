@@ -2,7 +2,7 @@ import {readVerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-re
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
-import {useI18n, translate, type Locale} from "@/lib/i18n";
+import {useI18n, translate, translateDocument, type Locale} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
@@ -264,7 +264,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setMember({user:owner,displayName:"",locale:"ru",favorites:[],
         plan:"FREE",activeUntil:null,helix:false});
       setName("");
-      setNotice("Вход подтверждён. Дополнительные данные кабинета временно недоступны.");
+      setNotice(translateDocument("accountAuthFallback"));
     }
   },[]);
 
@@ -387,9 +387,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setBusy(true);setError("");setNotice("");
     try{
       const emailValue=normalizeVetoMemberEmail(email);
-      if(!emailValue)throw Error("Укажите корректный email.");
+      if(!emailValue)throw Error(translateDocument("accountEmailRequired"));
       if(otpRetrySeconds(otpRetryAt,Date.now())>0)
-        throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
+        throw Error(translateDocument("accountOtpWait"));
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{
           shouldCreateUser:!existingUserOnly&&mode==="register",
@@ -412,14 +412,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
-      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите полный код из письма — 6 или 8 цифр.");
+      if(!isValidVetoEmailOtp(code.trim()))throw Error(translateDocument("accountOtpIncomplete"));
       const {data,error:authError}=await client.auth.verifyOtp({
         email,token:code.trim(),type:"email",
       });
       if(authError)throw authError;
-      if(!data.user)throw Error("Не удалось подтвердить пользователя.");
+      if(!data.user)throw Error(translateDocument("accountVerifyFailed"));
       await loadMember(data.user);
-       setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
+       setNotice(translateDocument("accountWelcome"));
        setCode("");
        const destination=safeAuthReturn(window.location.pathname,window.location.search);
        if(destination!==window.location.pathname+window.location.search){
@@ -454,13 +454,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setBusy(true);setError("");setNotice("");
     try{
       const displayName=name.trim();
-      if(displayName.length>48)throw Error("Максимум 48 символов.");
+      if(displayName.length>48)throw Error(translateDocument("accountNameLimit"));
       const {error:e}=await client.from("vc_profiles").update({
         display_name:displayName,
       }).eq("user_id",member.user.id);
       if(e)throw e;
       setMember({...member,displayName});
-      setNotice("Профиль сохранён.");
+      setNotice(translateDocument("accountProfileSaved"));
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
@@ -514,13 +514,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         if(op==="add"){
           const check=watchlistPrecheck(next,member.favorites);
           if(check==="UNSUPPORTED_SYMBOL")
-            throw Error("Этот формат рынка пока не поддерживается в персональном кабинете.");
+            throw Error(translateDocument("accountWatchUnsupported"));
           if(check==="ALREADY_SAVED"){
-            setNotice("Рынок уже добавлен в избранное.");
+            setNotice(translateDocument("accountWatchSaved"));
             return;
           }
           if(check==="LIMIT_REACHED")
-            throw Error("Для одного аккаунта доступно до 30 избранных рынков.");
+            throw Error(translateDocument("accountWatchLimit"));
           // Verify the actual exchange market listing before persisting a ticker.
           // A user-provided symbol is not evidence that a market exists.
           const controller=new AbortController();
@@ -528,9 +528,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           try{
             let catalog;
             try{catalog=await fetchChartMarkets(controller.signal);}
-            catch{throw Error("Не удалось проверить каталог биржи. Повторите попытку при восстановлении соединения.");}
+            catch{throw Error(translateDocument("accountWatchUnavailable"));}
             if(!isVerifiedWatchlistMarket(next,catalog.markets,catalog.perpOk,catalog.spotOk))
-              throw Error("Инструмент не подтверждён текущим каталогом Hyperliquid. Выберите доступный рынок.");
+              throw Error(translateDocument("accountWatchNotFound"));
           }finally{window.clearTimeout(timeout);}
           // The member role intentionally has INSERT/SELECT/DELETE, not UPDATE.
           // An upsert would require UPDATE and fail on the real Supabase RLS setup.
@@ -579,7 +579,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         const {error:e}=await client.auth.signOut();
         if(e)throw e;
       }
-      setNotice("Вы вышли из аккаунта. Сессия завершена.");
+      setNotice(translateDocument("accountSignedOut"));
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
