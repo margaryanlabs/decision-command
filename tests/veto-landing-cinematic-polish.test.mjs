@@ -156,7 +156,7 @@ test("Nexus visuals follow the five product stages without invented metrics", ()
   assert.match(premiumRenderer, /uStage/);
   assert.match(premiumRenderer, /uLayer/);
   assert.match(premiumRenderer, /focus===3\?green/);
-  assert.doesNotMatch(nexus, /[0-9]+(?:\.[0-9]+)?\s*%/);
+  assert.doesNotMatch(nexus.replace(/rootMargin:\s*"[^"]+"/g, ""), /[0-9]+(?:\.[0-9]+)?\s*%/);
 });
 
 test("GPU animation actually pauses, respects motion, and never burns cycles offscreen", () => {
@@ -195,8 +195,8 @@ test("source badges are keyboard-operable, have visible selection and do not imp
 test("GPU renderer caches uniform lookups, avoids shader leaks and keeps the fallback", () => {
   assert.match(premiumRenderer, /const cachedUniforms=new WeakMap/);
   assert.match(premiumRenderer, /cachedUniforms\.get\(prog\)/);
-  assert.match(premiumRenderer, /ctx\.deleteShader\(a\)/);
-  assert.match(premiumRenderer, /ctx\.deleteShader\(b\)/);
+  assert.match(premiumRenderer, /gl\.deleteShader\(a\)/);
+  assert.match(premiumRenderer, /gl\.deleteShader\(b\)/);
   assert.match(premiumRenderer, /Rich vector illustration remains visible/);
   assert.match(premiumRenderer, /document\.hidden/);
   assert.match(premiumRenderer, /if\(!visible\|\|document\.hidden/);
