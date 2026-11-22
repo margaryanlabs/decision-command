@@ -313,3 +313,81 @@
 @media(max-width:390px) {
   .vl-flagship .vn-nexus .vn-signal-tile > strong {font-size:7px;letter-spacing:0}
 }
+
+
+/* Connected source routes, visible only as a subtle contextual storytelling layer. */
+.vl-flagship .vn-nexus .vn-pipeline-traces {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  opacity: .43;
+  transition: opacity .45s ease;
+}
+.vl-flagship .vn-nexus .vn-trace-lines path {
+  stroke: url(#vn-trace-source);
+  stroke-width: 1.15;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 4 13;
+}
+.vl-flagship .vn-nexus .vn-trace-nodes circle {
+  fill: #b8e0ed;
+  opacity: .75;
+}
+.vl-flagship .vn-nexus[data-nexus-stage="observe"] .vn-pipeline-traces { opacity: .86; }
+.vl-flagship .vn-nexus[data-nexus-stage="reason"] .vn-pipeline-traces { opacity: .33; }
+.vl-flagship .vn-nexus[data-nexus-stage="protect"] .vn-pipeline-traces { opacity: .17; }
+.vl-flagship .vn-nexus[data-nexus-stage="act"] .vn-pipeline-traces { opacity: .62; }
+.vl-flagship .vn-nexus[data-nexus-stage="remember"] .vn-pipeline-traces { opacity: .24; }
+@media (prefers-reduced-motion: no-preference) {
+  .vl-flagship .vn-nexus[data-nexus-playing="true"] .vn-trace-lines path {
+    animation: vn-trace-flow 3s linear infinite;
+  }
+  .vl-flagship .vn-nexus[data-nexus-playing="true"][data-nexus-stage="act"] .vn-trace-lines path {
+    animation-direction: reverse;
+  }
+  @keyframes vn-trace-flow { to { stroke-dashoffset: -68; } }
+}
+/* The source identities sit at the ends of their routes, below readouts. */
+@media (max-width: 700px) {
+  .vl-flagship .vn-nexus .vn-pipeline-traces { display: none; }
+  .vl-flagship .vn-nexus .vn-core-premium {
+    top: 36px; bottom: auto; height: 69%;
+  }
+  .vl-flagship .vn-nexus .vn-signal-readout { top: 10px; }
+  .vl-flagship .vn-nexus .vn-signal-tile {
+    min-height: 64px;
+    padding: 9px 7px 11px;
+  }
+  .vl-flagship .vn-nexus .vn-signal-tile > span {
+    font-size: 8px;
+    letter-spacing: .02em;
+  }
+  .vl-flagship .vn-nexus .vn-signal-tile > strong {
+    font-size: 9px;
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  .vl-flagship .vn-nexus .vn-venue,
+  .vl-flagship .vn-nexus .vn-venue:nth-child(n) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    gap: 8px;
+  }
+  .vl-flagship .vn-nexus .vn-venue strong { min-width: 0; }
+}
+@media (max-width: 390px) {
+  .vl-flagship .vn-nexus .vn-core-premium {
+    top: 38px;
+    height: 68%;
+  }
+  .vl-flagship .vn-nexus .vn-signal-tile > strong { font-size: 8.5px; }
+  .vl-flagship .vn-nexus .vn-signal-tile > span { font-size: 7.5px; }
+  .vl-flagship .vn-nexus .vn-signal-tile { min-height: 71px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vn-nexus .vn-trace-lines path { animation: none !important; }
+}
