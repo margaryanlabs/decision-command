@@ -194,6 +194,7 @@ try {
     ? []
     : [
         [320, 720],
+        [344, 760],
         [360, 780],
         [375, 812],
         [390, 844],
@@ -201,6 +202,7 @@ try {
         [600, 780],
         [700, 780],
         [820, 1000],
+        [882, 760],
         [1024, 768],
         [1440, 960],
         [884, 344],
@@ -304,9 +306,14 @@ try {
   await page.locator(".veto-chart-studies").first().locator("select").first().selectOption("rsi");
   await page.locator(".veto-chart-studies").first().getByRole("button", { name: /Add|Добавить/ }).click();
   await page.locator('[data-chart-study-pane="rsi"] path[d^="M"]').waitFor();
-  await page.locator("[data-chart-price-alerts] summary").click();
-  await page.locator("[data-chart-price-alerts]").getByRole("link", {name:"Sign in to create an alert"}).waitFor();
-  await page.locator("[data-chart-price-alerts] summary").click();
+  const priceAlerts = page.locator("[data-chart-price-alerts]");
+  if (process.env.VITE_VETO_CHARTS_WORKSTATION_CLOUD_READY === "true") {
+    await priceAlerts.locator("summary").click();
+    await priceAlerts.getByRole("link", {name:"Sign in to create an alert"}).waitFor();
+    await priceAlerts.locator("summary").click();
+  } else {
+    assert.equal(await priceAlerts.count(), 0, "Disabled chart alerts must not render in the workstation");
+  }
   const planner = page.locator(".veto-chart-position-plan");
   await planner.locator("summary").click();
   await planner
