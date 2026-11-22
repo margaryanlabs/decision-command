@@ -12,7 +12,7 @@ type Props = {
   active?: number;
   state?: "within" | "rejected" | "incomplete";
   riskRatio?: number;
-  closes?: readonly number[];
+  candles?: ReadonlyArray<{ open: number; high: number; low: number; close: number }>;
   support?: number;
 };
 
@@ -65,32 +65,44 @@ function MemoryFigure({ active }: { active: number }) {
   </>;
 }
 
-function DecisionFigure({ active, closes, support }: { active: number; closes?: readonly number[]; support?: number }) {
-  const prices = (closes ?? []).filter(Number.isFinite).slice(0, 3);
-  const valid = prices.length === 3 && typeof support === "number" && Number.isFinite(support);
-  const values = valid ? [...prices, support] : [101, 99, 102, 100];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const band = Math.max(1, max - min);
-  const y = (price: number) => 224 - ((price - min) / band) * 141;
+function DecisionFigure({
+  active, candles, support,
+}: { active: number; candles?: Props["candles"]; support?: number }) {
+  const all = candles ?? [];
+  const valid = all.length === 3 && typeof support === "number" && Number.isFinite(support) &&
+    all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
+  if (!valid || support == null) return null;
+
+  // The chart never reveals a candle before its selected historical step.
+  const step = Math.max(0, Math.min(2, active));
+  const bars = all.slice(0, step + 1);
+  const visibleValues = [support, ...bars.flatMap(c => [c.open, c.high, c.low, c.close])];
+  const min = Math.min(...visibleValues);
+  const band = Math.max(1, Math.max(...visibleValues) - min);
+  const y = (price: number) => 231 - ((price - min) / band) * 160;
   const xs = [217, 450, 683];
-  const baseline = y(values[3]!);
-  const ticks = xs.map((x, index) => ({ x, y: y(values[index]!) }));
-  const activePoint = Math.max(0, Math.min(2, active));
+  const closePoints = bars.map((c, index) => ({ x: xs[index]!, y: y(c.close) }));
   return <>
     <g className="vl-kinetic__grid">
       {[94, 142, 190, 238].map(yGrid => <path key={yGrid} d={"M113 " + yGrid + " H787"} />)}
       {xs.map(x => <path key={x} d={"M" + x + " 54 V252"} />)}
     </g>
-    <g transform="translate(0 14)">
-      <path d={"M111 " + baseline + " H789"} className="vl-kinetic__boundary" strokeDasharray="7 8" />
-      <path d={"M" + ticks.map(({x,y:py}) => x + " " + py).join(" L")} className="vl-kinetic__trace vl-kinetic__price-trace" pathLength={1} />
-      {ticks.map(({x,y:py}, index) => <g key={index} className={index === activePoint ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-        <line x1={x} x2={x} y1={py - 31} y2={py + 26} className="vl-kinetic__wick" />
-        <rect x={x - 10} y={py - 13} width="20" height="26" rx="2" className="vl-kinetic__candle" />
-        <circle cx={x} cy={py} r={index === activePoint ? 19 : 4} className="vl-kinetic__node-halo"/>
-        <circle cx={x} cy={py} r="4" className="vl-kinetic__node-core"/>
-      </g>)}
+    <g transform="translate(0 5)">
+      <path d={"M111 " + y(support) + " H789"} className="vl-kinetic__boundary" strokeDasharray="7 8" />
+      <path key={step} d={"M" + closePoints.map(({x,y:py}) => x + " " + py).join(" L")}
+        className="vl-kinetic__trace vl-kinetic__price-trace" pathLength={1}/>
+      {bars.map((c, index) => {
+        const x = xs[index]!;
+        const top = Math.min(y(c.open), y(c.close));
+        const height = Math.max(2, Math.abs(y(c.open) - y(c.close)));
+        return <g key={index} className={index === step ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
+          <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} className="vl-kinetic__wick" />
+          <rect x={x - 12} y={top} width="24" height={height} rx="1.5"
+            className="vl-kinetic__candle" data-direction={c.close >= c.open ? "up" : "down"}/>
+          <circle cx={x} cy={y(c.close)} r={index === step ? 13 : 6} className="vl-kinetic__node-halo"/>
+          <circle cx={x} cy={y(c.close)} r="3" className="vl-kinetic__node-core"/>
+        </g>;
+      })}
     </g>
   </>;
 }
@@ -178,7 +190,7 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
         <circle cx="450" cy="150" r="2.5" />
       </g>
       {kind === "memory" && <MemoryFigure active={active}/>}
-      {kind === "decision" && <DecisionFigure active={active} closes={closes} support={support}/>}
+      {kind === "decision" && <DecisionFigure active={active} candles={candles} support={support}/>}
       {kind === "risk" && <RiskFigure ratio={riskRatio} state={state}/>}
       {kind === "strategy" && <StrategyFigure active={active}/>}
       {kind === "eye" && <EyeFigure active={active}/>}
