@@ -204,25 +204,41 @@ function StrategyFigure({ active }: { active: number }) {
   </>;
 }
 
+const eyeAssetVisuals = [
+  { symbol: "BTC", mark: "/assets/marks/btc.svg" },
+  { symbol: "ETH", mark: "/assets/marks/eth.svg" },
+  { symbol: "SOL", mark: "/assets/marks/sol.svg" },
+] as const;
+
 function EyeFigure({ active }: { active: number }) {
-  const symbol = ["BTC", "ETH", "SOL"][sceneIndex(active, 3)]!;
+  const asset = eyeAssetVisuals[sceneIndex(active, eyeAssetVisuals.length)]!;
   return <>
     <g className="vl-kinetic__globe">
-      <ellipse cx="455" cy="150" rx="141" ry="124" className="vl-kinetic__globe-outline"/>
-      <ellipse cx="455" cy="150" rx="52" ry="124" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="110" ry="124" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="141" ry="43" className="vl-kinetic__contour"/>
-      <path d="M314 150 H596 M455 26 V274" className="vl-kinetic__contour"/>
-      <ellipse cx="455" cy="150" rx="266" ry="76" className="vl-kinetic__outer-orbit" transform="rotate(-16 455 150)"/>
-      <circle cx="455" cy="150" r="40" className="vl-kinetic__core-ring"/>
-      <text x="455" y="158" textAnchor="middle" className="vl-kinetic__asset-label">{symbol}</text>
+      <ellipse cx="455" cy="150" rx="149" ry="129" className="vl-kinetic__globe-surface"/>
+      <ellipse cx="455" cy="150" rx="149" ry="129" className="vl-kinetic__globe-outline"/>
+      <ellipse cx="455" cy="150" rx="55" ry="129" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <ellipse cx="455" cy="150" rx="113" ry="129" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <ellipse cx="455" cy="150" rx="149" ry="48" className="vl-kinetic__contour vl-kinetic__globe-latitude"/>
+      <path d="M306 150 H604 M455 21 V279" className="vl-kinetic__contour vl-kinetic__globe-axis"/>
+      <g className="vl-kinetic__eye-orbit-rotor">
+        <ellipse cx="455" cy="150" rx="276" ry="82" transform="rotate(-16 455 150)"
+          className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-primary"/>
+        <circle cx="718" cy="111" r="7" className="vl-kinetic__eye-satellite-halo"/>
+        <circle cx="718" cy="111" r="3.1" className="vl-kinetic__eye-satellite"/>
+      </g>
+      <ellipse cx="455" cy="150" rx="244" ry="57" transform="rotate(24 455 150)"
+        className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-secondary"/>
+      <circle cx="455" cy="150" r="55" className="vl-kinetic__eye-centre-halo"/>
+      <circle cx="455" cy="150" r="45" className="vl-kinetic__eye-centre-face"/>
+      <image key={asset.symbol} href={asset.mark} x="423" y="118" width="64" height="64"
+        className="vl-kinetic__eye-asset-mark" preserveAspectRatio="xMidYMid meet"/>
     </g>
     <g className="vl-kinetic__source-link">
-      <path d="M320 125 Q272 98 215 98 H130 M590 170 Q633 203 684 203 H770" />
-      <circle cx="320" cy="125" r="6"/><circle cx="590" cy="170" r="6"/>
+      <path d="M305 118 Q266 93 219 93 H128 M604 178 Q640 207 681 207 H779"/>
+      <circle cx="305" cy="118" r="5"/><circle cx="604" cy="178" r="5"/>
     </g>
-    <text x="132" y="83" className="vl-kinetic__chart-label">SOURCE</text>
-    <text x="684" y="189" className="vl-kinetic__chart-label">CONTEXT</text>
+    <text x="132" y="77" className="vl-kinetic__chart-label">SOURCE</text>
+    <text x="681" y="194" className="vl-kinetic__chart-label">CONTEXT</text>
   </>;
 }
 
