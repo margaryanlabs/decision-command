@@ -135,7 +135,7 @@ export function parseChartsLocale(locale: unknown): ChartsUrlLocale | undefined 
   return typeof locale === "string" && isLocale(locale) ? locale : locale === "hy" ? "hy" : undefined;
 }
 
-export function publicLocale(pathname: string, lang: unknown): ChartsUrlLocale {
+export function publicLocale(pathname: string, lang: unknown): PublicLocale | "hy" {
   if (lang === "hy" && (pathname === "/academy" || pathname.startsWith("/academy/"))) return "hy";
   return lang === "ru" ? "ru" : "en";
 }
