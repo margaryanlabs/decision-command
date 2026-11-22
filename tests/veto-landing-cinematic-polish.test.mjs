@@ -168,3 +168,12 @@ test("GPU animation actually pauses, respects motion, and never burns cycles off
   assert.match(premiumRenderer, /powerPreference:window\.matchMedia/);
   assert.match(premiumStyles, /@media\(max-width:700px\)/);
 });
+
+
+test("All cosmetic animation stops with Pause and when section leaves the viewport", () => {
+  assert.match(nexus, /data-nexus-playing=\{playing && visible\}/);
+  assert.match(nexusStyles, /data-nexus-playing="true"/);
+  assert.match(premiumStyles, /data-nexus-playing="true"/);
+  assert.doesNotMatch(premiumStyles, /\.vn-nexus \.vn-venue \{animation:vn-source-float/);
+  assert.match(premiumRenderer, /if \(!running\) halt\.current\?\.\(\)/);
+});
