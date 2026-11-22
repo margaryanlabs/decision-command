@@ -26,6 +26,25 @@ function authorized(request:Request,inspect=false){
     !secureTransport(request))return false;
  return timingSafeEqual(Buffer.from(secret),Buffer.from(token));
 }
+/** Render's Request adapter can expose an empty readable stream for a
+ * zero-length POST. Never accept a non-empty body or chunked encoding;
+ * authenticate the worker BEFORE reading even an empty stream. */
+async function strictlyEmptyPayload(request:Request):Promise<boolean>{
+ if(request.headers.has("transfer-encoding"))return false;
+ const length=request.headers.get("content-length");
+ if(length!==null&&length!=="0")return false;
+ if(request.body===null)return true;
+ if(length!=="0")return false;
+ try{
+  const reader=request.body.getReader();
+  const first=await reader.read();
+  if(!first.done){
+   await reader.cancel();
+   return false;
+  }
+  return first.value===undefined;
+ }catch{return false;}
+}
 export const Route=createFileRoute("/api/charts-perpetual-worker")({
  server:{handlers:{
   GET:async({request})=>{
@@ -37,7 +56,7 @@ export const Route=createFileRoute("/api/charts-perpetual-worker")({
    }
   },
   POST:async({request})=>{
-   if(!authorized(request)||request.body!==null)return Response.json({ok:false},{status:404,headers});
+   if(!authorized(request)||!(await strictlyEmptyPayload(request)))return Response.json({ok:false},{status:404,headers});
    try{
     const state=await tickChartsPerpetualWorker();
     return Response.json({ok:true,state},{headers});
