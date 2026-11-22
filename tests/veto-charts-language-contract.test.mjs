@@ -277,3 +277,19 @@ test("chart drawing controls, per-object actions and layers are available in eve
   assert.match(chart, /VETO_DRAWING_COPY\[locale\]/);
   assert.match(chart, /commitDrawingHistory\(/);
 });
+
+test("all nine drawing kinds use the selected locale without mutating their stored kind IDs", () => {
+  const labels = read("src/lib/veto-terminal-shell-copy.ts");
+  const terminal = read("src/components/charts/veto-charts-experience.tsx");
+  const start = labels.indexOf("export const VETO_DRAWING_KIND_LABELS:");
+  assert.ok(start >= 0);
+  const block = labels.slice(start);
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    assert.match(block, new RegExp("^  " + code + ": \\{", "m"));
+  }
+  for (const kind of ["horizontal","trendline","vertical","horizontal-ray","ray","extended","rectangle","price-range","fibonacci"])
+    assert.ok(block.includes('"' + kind + '":'), kind);
+  assert.match(terminal, /kindLabels\[kind as DrawingKind\]/);
+  assert.match(terminal, /kindLabels\[drawing\.kind\]/);
+  assert.match(terminal, /isDrawingKind\(value\)/);
+});
