@@ -220,7 +220,7 @@ test("GPU-tested scene stays in frame and uses smooth tube normals with restrain
   assert.match(premiumRenderer, /globe:focus===0\?\.09:\.018/);
   assert.match(premiumRenderer, /rungs:\.42/);
   const behind = premiumRenderer.indexOf('for(const name of ["globe","links","stars"] as GroupName[])');
-  const core = premiumRenderer.indexOf('for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories"] as GroupName[])');
+  const core = premiumRenderer.indexOf('for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[])');
   assert.ok(behind > 0 && core > behind, "context lines must be behind the HELIX metal");
   assert.match(premiumRenderer, /ctx\.depthMask\(true\)/);
 });
@@ -243,8 +243,9 @@ test("X-ray inspection opens the real decision-core geometry and changes distinc
   assert.match(nexus, /data-nexus-xray=\{xray \? "open" : "closed"\}/);
   assert.match(premiumRenderer, /const internals: Array/);
   for (const name of ["innerSignal", "innerReason", "innerRisk", "innerMemory"]) {
-    assert.match(premiumRenderer, new RegExp("result\\."+name));
+    assert.match(premiumRenderer, new RegExp('name:"'+name+'"'));
   }
+  assert.match(premiumRenderer, /result\[layer\.name\]/);
   assert.match(premiumRenderer, /uXray/);
   assert.match(premiumRenderer, /ctx\.depthMask\(!\(inspect\.current && shell\)\)/);
   assert.match(vectorFallback, /className="vn-fb-xray"/);
