@@ -80,6 +80,11 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+.vl-flagship .vl-kinetic__module-path {
+  opacity: .36;
+  stroke: var(--vl-ink);
+  stroke-width: 1.7;
+}
 .vl-flagship .vl-kinetic__strategy-trace,
 .vl-flagship .vl-kinetic__price-trace {
   stroke: var(--vl-ink);
@@ -116,6 +121,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.vl-flagship .vl-kinetic__core-mark--blocked { stroke: var(--vl-negative); }
 .vl-flagship .vl-kinetic__boundary {
   fill: none;
   stroke: var(--vl-accent-ink);
@@ -146,6 +152,9 @@
   stroke: var(--vl-accent-ink);
   stroke-width: 1.8;
 }
+/* Green/red only for actual historical market direction, not ornamental accents. */
+.vl-flagship .vl-kinetic__candle[data-direction="up"] { fill: var(--vl-positive); stroke: var(--vl-positive); }
+.vl-flagship .vl-kinetic__candle[data-direction="down"] { fill: var(--vl-negative); stroke: var(--vl-negative); }
 .vl-flagship .vl-kinetic__globe-outline,
 .vl-flagship .vl-kinetic__outer-orbit {
   fill: none;
@@ -192,6 +201,14 @@
 .vl-flagship .vl-module-panel > .vl-reading h3 { max-width: 18ch; }
 .vl-flagship .vl-case > .vl-kinetic { margin: 6px 0 21px; }
 .vl-flagship .vl-risk-results > .vl-kinetic { margin-bottom: 16px; }
+.vl-flagship .vl-risk-track { height: 5px; border-radius: 999px; }
+.vl-flagship .vl-risk-track > i { top: -3px; bottom: -3px; }
+.vl-flagship .vl-risk-status[data-risk-state="rejected"] {
+  background: transparent;
+  border-color: var(--vl-line);
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-risk-status[data-risk-state="rejected"] svg { color: var(--vl-negative); }
 .vl-flagship .vl-strategy > .vl-kinetic { margin: 17px 0 18px; }
 .vl-flagship .vl-eye-panel > .vl-kinetic { margin: 10px 0 19px; }
 .vl-flagship .vl-eye-panel .vl-kinetic svg { max-height: 218px; }
