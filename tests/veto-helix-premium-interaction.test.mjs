@@ -33,22 +33,36 @@ test("manual interaction wins over autoplay; risk demo remains nontrading", () =
   assert.doesNotMatch(component, /WebSocket|fetch\(|placeOrder|createOrder/);
 });
 
-test("compact risk control keeps mobile touch targets and semantic choices", () => {
+test("risk control lives in the stage header, not in a wasted full-width footer", () => {
+  assert.match(component, /className="hkg-stage-utility"/);
+  assert.match(component, /className="hkg-scenario-panel" data-scenario=\{scenario\}/);
+  const util=component.indexOf('className="hkg-stage-utility"');
+  const heading=component.indexOf('<h3>{current[2]}</h3>');
+  const footer=component.indexOf('className="hkg-theatre-bottom"');
+  assert.ok(util>0 && util<heading && heading<footer);
+  const footerBody=component.slice(footer,component.indexOf("</section>",footer));
+  assert.doesNotMatch(footerBody,/hkg-scenarios|hkg-scenario-panel/);
+  assert.match(footerBody,/hkg-caveat/);
+  assert.match(styles,/\.hkg-stage-utility/);
+  assert.match(styles,/\.hkg-stage-description \.hkg-stage-copy/);
+  assert.match(styles,/\.hkg-theatre-bottom \.hkg-caveat/);
+});
+
+test("compact mobile PASS and VETO controls are accessible, readable and nontrading", () => {
   assert.match(styles, /-webkit-tap-highlight-color:transparent/);
-  assert.match(styles, /\.hkg-scenario-panel\{/);
-  assert.match(styles, /\.hkg-scenarios \.hkg-case\{/);
-  assert.match(styles, /min-height:42px/);
-  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) auto/);
-  assert.match(styles, /\.hkg-scenarios \.hkg-case\[aria-pressed=true\]/);
+  assert.match(styles, /min-height:38px/);
+  assert.match(styles, /\.hkg-case-short/);
+  assert.match(styles, /max-width:700px/);
   assert.match(styles, /prefers-reduced-motion:no-preference/);
   assert.match(styles, /\.vl-flagship \.hkg-section/);
   assert.match(component, /aria-pressed=\{scenario==="pass"\}/);
   assert.match(component, /aria-pressed=\{scenario==="shock"\}/);
-  assert.match(component, /aria-selected=\{stage===i\}/);
-  assert.match(component, /className="hkg-scenario-panel" data-scenario=\{scenario\}/);
+  assert.match(component, /aria-label=\{ru\?"Риск пройден":"Risk passed"\}/);
+  assert.match(component, /aria-label=\{ru\?"Шок волатильности":"Volatility shock"\}/);
   assert.match(component, /className="hkg-scenario-result" aria-live="polite"/);
   assert.match(component, /PAPER PATH OPEN/);
   assert.match(component, /WAIT \/ NO TRADE/);
+  assert.match(component, /aria-selected=\{stage===i\}/);
   assert.doesNotMatch(component, /hkg-case-icon|hkg-case-number|hkg-case-title/);
   assert.match(component, /ArrowLeft/);
 });

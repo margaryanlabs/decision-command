@@ -212,8 +212,25 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
           </button>)}
         </div>
         <div className="hkg-stage-description" id="hkg-details" role="tabpanel" aria-labelledby={"hkg-step-"+stage}>
-          <div className="hkg-stage-copy" key={lang+"-"+stage}>
+          <div className="hkg-stage-utility">
             <p className="hkg-stage-eyebrow">{current[1]}</p>
+            <div className="hkg-scenario-panel" data-scenario={scenario}>
+              <span className="hkg-scenario-kicker">RISK <span aria-hidden="true">/</span> {ru?"ДЕМО":"DEMO"}</span>
+              <div className="hkg-scenarios" role="group" aria-label={ru?"Сценарий проверки Risk Firewall":"Risk Firewall example"}>
+                <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} aria-label={ru?"Риск пройден":"Risk passed"} onClick={()=>chooseScenario("pass")}>
+                  <span className="hkg-case-long">{ru?"Риск пройден":"Risk passed"}</span><span className="hkg-case-short" aria-hidden="true">PASS</span>
+                </button>
+                <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} aria-label={ru?"Шок волатильности":"Volatility shock"} onClick={()=>chooseScenario("shock")}>
+                  <span className="hkg-case-long">{ru?"Шок волатильности":"Volatility shock"}</span><span className="hkg-case-short" aria-hidden="true">VETO</span>
+                </button>
+              </div>
+              <output className="hkg-scenario-result" aria-live="polite" aria-atomic="true">
+                <span className="hkg-scenario-result-dot" aria-hidden="true"/>
+                {blocked?"WAIT / NO TRADE":ru?"PAPER ДОСТУПЕН":"PAPER PATH OPEN"}
+              </output>
+            </div>
+          </div>
+          <div className="hkg-stage-copy" key={lang+"-"+stage}>
             <h3>{current[2]}</h3><p>{current[3]}</p>
             {(stage===2||stage===3)&&<p className={"hkg-risk-explain "+(blocked?"hkg-risk-explain-veto":"hkg-risk-explain-pass")}>
               <span aria-hidden="true" className="hkg-risk-explain-dot"/>
@@ -230,17 +247,6 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
           </div>
         </div>
         <div className="hkg-theatre-bottom">
-          <div className="hkg-scenario-panel" data-scenario={scenario}>
-            <span className="hkg-scenario-kicker">RISK FIREWALL <span aria-hidden="true">/</span> {ru?"ДЕМО":"DEMO"}</span>
-            <div className="hkg-scenarios" role="group" aria-label={ru?"Сценарий проверки Risk Firewall":"Risk Firewall example"}>
-              <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} onClick={()=>chooseScenario("pass")}>{ru?"Риск пройден":"Risk passed"}</button>
-              <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} onClick={()=>chooseScenario("shock")}>{ru?"Шок волатильности":"Volatility shock"}</button>
-            </div>
-            <output className="hkg-scenario-result" aria-live="polite" aria-atomic="true">
-              <span className="hkg-scenario-result-dot" aria-hidden="true"/>
-              {blocked?"WAIT / NO TRADE":ru?"PAPER ДОСТУПЕН":"PAPER PATH OPEN"}
-            </output>
-          </div>
           <p className="hkg-caveat">{ru?"Иллюстрация архитектуры · без реальных котировок и ордеров":"Architecture illustration · no live quotes or orders"}</p>
         </div>
       </div>

@@ -368,3 +368,87 @@
   .vl-flagship .hkg-scenario-result{font-size:8.5px}
   .vl-flagship .hkg-scenarios .hkg-case{font-size:11px;padding-inline:9px}
 }
+
+/* HELIX compact integrated scenario control — owner-approved production alignment.
+   Use space in the narrative header, not a separate full-width control footer. */
+.vl-flagship .hkg-stage-description{
+  grid-template-rows:auto auto;row-gap:clamp(14px,2vw,22px)
+}
+.vl-flagship .hkg-stage-utility{
+  grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;
+  gap:12px 18px;min-width:0
+}
+.vl-flagship .hkg-stage-utility .hkg-stage-eyebrow{
+  margin:0;flex:none;white-space:nowrap
+}
+.vl-flagship .hkg-stage-utility .hkg-scenario-panel{
+  display:inline-flex;align-items:center;justify-content:flex-end;
+  flex:0 1 auto;gap:9px 12px;min-width:0
+}
+.vl-flagship .hkg-stage-utility .hkg-scenario-kicker{
+  font-size:9px;letter-spacing:.08em
+}
+.vl-flagship .hkg-stage-utility .hkg-scenarios{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:none;width:auto;min-width:0;padding:2px;gap:2px;border-radius:7px
+}
+.vl-flagship .hkg-stage-utility .hkg-scenarios .hkg-case{
+  min-width:0;min-height:36px;padding:7px 12px;font-size:11px;white-space:nowrap;
+}
+.vl-flagship .hkg-case-short{display:none}
+.vl-flagship .hkg-stage-utility .hkg-scenario-result{
+  font-size:9px;letter-spacing:.025em;white-space:nowrap
+}
+.vl-flagship .hkg-stage-description .hkg-stage-copy{grid-column:1;grid-row:2;min-width:0}
+.vl-flagship .hkg-stage-description .hkg-stage-result{grid-column:2;grid-row:2}
+.vl-flagship .hkg-theatre-bottom{
+  display:block;padding:8px clamp(20px,3.7vw,54px);background:#0c0c10
+}
+.vl-flagship .hkg-theatre-bottom .hkg-caveat{margin:0}
+@media (max-width:850px){
+  .vl-flagship .hkg-stage-utility{align-items:flex-start;gap:8px}
+  .vl-flagship .hkg-stage-utility .hkg-scenario-panel{
+    display:grid;grid-template-columns:auto;justify-items:end;gap:4px
+  }
+  .vl-flagship .hkg-stage-utility .hkg-scenario-kicker{display:none}
+  .vl-flagship .hkg-stage-utility .hkg-scenario-result{grid-column:1}
+  .vl-flagship .hkg-case-long{display:none}
+  .vl-flagship .hkg-case-short{display:inline}
+}
+@media (max-width:700px){
+  .vl-flagship .hkg-stage-description{
+    display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+    padding:17px 16px 15px
+  }
+  .vl-flagship .hkg-stage-utility{
+    grid-column:1;grid-row:1;min-width:0;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:0 0 13px
+  }
+  .vl-flagship .hkg-stage-utility .hkg-stage-eyebrow{font-size:9px;margin:0}
+  .vl-flagship .hkg-stage-utility .hkg-scenario-panel{gap:3px}
+  .vl-flagship .hkg-stage-utility .hkg-scenarios{
+    display:inline-flex;grid-column:auto;grid-row:auto;justify-self:end;
+    gap:2px;padding:2px;min-width:0;border-radius:6px
+  }
+  .vl-flagship .hkg-stage-utility .hkg-scenarios .hkg-case{
+    min-height:38px;padding:7px 11px;font-size:10px;line-height:1.2
+  }
+  .vl-flagship .hkg-stage-utility .hkg-scenario-result{
+    display:inline-flex;grid-column:auto;grid-row:auto;justify-self:end;
+    font-size:8px;letter-spacing:.02em;line-height:1.2
+  }
+  .vl-flagship .hkg-stage-description .hkg-stage-copy{
+    grid-column:1;grid-row:2;min-width:0
+  }
+  .vl-flagship .hkg-stage-description .hkg-stage-result{
+    grid-column:1;grid-row:3;margin-top:18px
+  }
+  .vl-flagship .hkg-theatre-bottom{padding:8px 16px 10px}
+  .vl-flagship .hkg-theatre-bottom .hkg-caveat{margin:0;font-size:8px}
+}
+@media (max-width:360px){
+  .vl-flagship .hkg-stage-description{padding-inline:12px}
+  .vl-flagship .hkg-stage-utility .hkg-scenarios .hkg-case{padding-inline:9px}
+  .vl-flagship .hkg-stage-utility .hkg-scenario-result{font-size:7.8px}
+}
