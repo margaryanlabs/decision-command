@@ -8,6 +8,7 @@ import {
   Sparkles, Swords, Tag, Flame, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
 import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,uploadCommunityChartSnapshot,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
@@ -231,7 +232,7 @@ function DirectionTag({ direction, labels }: { direction: Direction; labels: { b
 }
 
 export function VetoChartsCommunity() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
   const language = ru ? "ru" : "en";
   const t = copy[language];
@@ -683,10 +684,7 @@ export function VetoChartsCommunity() {
           <span className="vcom-global-active"><Network size={16}/>{t.community}</span>
         </nav>
         <div className="vcom-header-right">
-          <div className="vcom-lang" aria-label="Language">
-            <button type="button" aria-pressed={ru} onClick={()=>setLocale("ru")}>RU</button>
-            <button type="button" aria-pressed={!ru} onClick={()=>setLocale("en")}>EN</button>
-          </div>
+          <div className="vcom-lang"><VetoLanguageSwitcher mode="compact" /></div>
           <Link className="vcom-account" to={community.user?"/account":"/login"}><UserRound size={16}/><span>{community.user?(ru?"Кабинет":"Account"):t.login}</span></Link>
         </div>
       </div>
