@@ -230,25 +230,16 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
           </div>
         </div>
         <div className="hkg-theatre-bottom">
-          <div className="hkg-scenario-panel">
-            <div className="hkg-scenario-heading">
-              <span className="hkg-scenario-kicker">RISK FIREWALL / {ru?"ДЕМО":"DEMO"}</span>
-              <strong>{ru?"Два возможных исхода":"Compare outcomes"}</strong>
-            </div>
+          <div className="hkg-scenario-panel" data-scenario={scenario}>
+            <span className="hkg-scenario-kicker">RISK FIREWALL <span aria-hidden="true">/</span> {ru?"ДЕМО":"DEMO"}</span>
             <div className="hkg-scenarios" role="group" aria-label={ru?"Сценарий проверки Risk Firewall":"Risk Firewall example"}>
-              <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} onClick={()=>chooseScenario("pass")}>
-                <span className="hkg-case-number">01 / PASS</span>
-                <span className="hkg-case-title">{ru?"Риск пройден":"Risk passed"}</span>
-                <span className="hkg-case-status">{ru?"PAPER ДОСТУПЕН":"PAPER PATH OPEN"}</span>
-                <span className="hkg-case-icon" aria-hidden="true">✓</span>
-              </button>
-              <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} onClick={()=>chooseScenario("shock")}>
-                <span className="hkg-case-number">02 / VETO</span>
-                <span className="hkg-case-title">{ru?"Шок волатильности":"Volatility shock"}</span>
-                <span className="hkg-case-status">WAIT / NO TRADE</span>
-                <span className="hkg-case-icon" aria-hidden="true">×</span>
-              </button>
+              <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} onClick={()=>chooseScenario("pass")}>{ru?"Риск пройден":"Risk passed"}</button>
+              <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} onClick={()=>chooseScenario("shock")}>{ru?"Шок волатильности":"Volatility shock"}</button>
             </div>
+            <output className="hkg-scenario-result" aria-live="polite" aria-atomic="true">
+              <span className="hkg-scenario-result-dot" aria-hidden="true"/>
+              {blocked?"WAIT / NO TRADE":ru?"PAPER ДОСТУПЕН":"PAPER PATH OPEN"}
+            </output>
           </div>
           <p className="hkg-caveat">{ru?"Иллюстрация архитектуры · без реальных котировок и ордеров":"Architecture illustration · no live quotes or orders"}</p>
         </div>
