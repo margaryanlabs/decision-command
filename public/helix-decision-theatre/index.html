@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0A0A0C"/>
+<meta name="description" content="HELIX Decision Theatre — an interactive architectural walkthrough of evidence, reasoning, risk and memory."/>
+<title>HELIX — Decision Theatre | VETO Intelligence</title>
+<style>
+:root {color-scheme:dark;--bg:#0a0a0c;--surface:#101217;--panel:#14171d;--border:#2d3139;--text:#f5f5f6;--muted:#a0a7b4;--wine:#681a2b;--rose:#c87e95;--cyan:#80d8ed;--amber:#eebd79;--green:#76d6ae;--red:#f18b8b;--ink:#090b10;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace;--sans:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box} html{background:var(--bg);scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}button:focus-visible{outline:2px solid #e7b2c3;outline-offset:3px}button:disabled{opacity:.5;cursor:not-allowed}
+.app{max-width:1540px;margin:auto;padding:clamp(20px,4vw,64px) clamp(14px,4vw,72px) 70px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:clamp(26px,4vw,52px);color:#c4b6be;font:700 10px/1.6 var(--mono);letter-spacing:.12em}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}.brandmark{position:relative;display:grid;place-items:center;width:35px;height:35px;border:1px solid #8b5666;border-radius:9px;background:linear-gradient(145deg,#22151c,#111217)}.brandmark:before,.brandmark:after{content:'';position:absolute;width:6px;height:19px;background:#f0e5ea;transform:rotate(-27deg);border-radius:2px}.brandmark:before{left:12px;top:6px}.brandmark:after{height:14px;left:20px;top:12px;background:#aa475f;transform:rotate(29deg)}.brand strong{color:white;letter-spacing:.22em;font-size:15px}.brand span{font-size:9px;opacity:.66;letter-spacing:.10em}.backlink{font:700 10px var(--mono);letter-spacing:.1em;color:#9098a5;text-align:right}
+.heading{display:grid;grid-template-columns:1.48fr .52fr;gap:20px;align-items:end;margin:0 0 clamp(25px,4vw,50px)}.kicker{display:flex;align-items:center;gap:10px;color:#c6a4b0;text-transform:uppercase;font:720 11px var(--mono);letter-spacing:.17em}.kicker i{width:18px;height:1px;background:#ab526a;box-shadow:0 0 15px #ae4b68}.heading h1{font-weight:650;letter-spacing:-.073em;line-height:1.015;font-size:clamp(41px,6vw,88px);margin:12px 0 0}.heading h1 em{font-style:normal;color:#b88f9e}.heading p{font-size:clamp(13px,1.25vw,17px);line-height:1.8;color:#acb2bb;margin:0 0 5px;max-width:445px}
+.frame{border:1px solid #5d414a;border-radius:18px;overflow:hidden;background:#0e0f13;box-shadow:0 28px 120px #000b,0 0 68px #681a2b17}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:67px;padding:12px clamp(14px,2.4vw,32px);background:#111217;border-bottom:1px solid #393036}.toolbar-id{display:flex;gap:14px;align-items:center;min-width:0}.indicator{width:11px;height:11px;border:2px solid #ae6579;border-radius:50%;box-shadow:0 0 20px #be6885,inset 0 0 8px #b45b76;flex-shrink:0}.toolbar-id strong{font:800 12px var(--mono);letter-spacing:.23em;white-space:nowrap}.toolbar-id small{font:670 10px var(--mono);color:#aab1bb;letter-spacing:.08em;white-space:nowrap}.toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.lang{display:flex;gap:1px;padding:3px;border:1px solid #39323a;background:#19191f;border-radius:8px}.lang button{cursor:pointer;background:transparent;border:0;border-radius:5px;padding:7px 9px;color:#aaa6ad;font:750 10px var(--mono)}.lang button[aria-pressed=true]{background:#643046;color:#fff}
+.select-scenario{display:flex;align-items:center;gap:9px;padding:5px 6px 5px 12px;border:1px solid #3a353d;border-radius:8px;background:#191a20}.select-scenario label{font:730 10px var(--mono);color:#a3aab3;letter-spacing:.05em}.select-scenario select{appearance:none;outline:none;color:#eff1f3;padding:7px 22px 7px 10px;border:1px solid #64525d;border-radius:5px;font:720 11px var(--mono);background:#312631 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f0dce3' stroke-width='1.5' d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 7px center/11px;cursor:pointer}
+.theatre{position:relative;isolation:isolate;height:clamp(505px,43vw,650px);background:radial-gradient(ellipse 45% 62% at 49% 46%,#4b1a292b,transparent 85%),radial-gradient(ellipse 50% 65% at 45% 62%,#1b354226,transparent 90%),linear-gradient(#0b0f16,#0a0c11);overflow:hidden}
+.theatre:before{content:'';position:absolute;inset:0;z-index:0;background-image:linear-gradient(#c8d9e30a 1px,transparent 1px),linear-gradient(90deg,#c8d9e30a 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);pointer-events:none}
+.theatre:after{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#0a0c11a6,transparent 10%,transparent 90%,#0a0c11a6);pointer-events:none}
+#flow{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+.scene-head{z-index:8;position:absolute;inset:18px 23px auto;display:flex;align-items:center;justify-content:space-between;gap:10px;font:750 10px var(--mono);letter-spacing:.12em;color:#9aa6b4}.scene-head .scene-phase{display:flex;align-items:center;gap:9px}.scene-phase .pulse{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 13px currentColor}.scene-tag{font-size:9px;color:#b7b1ba;border:1px solid #514750;padding:6px 9px;background:#15151cbf;border-radius:5px}
+.station{position:absolute;z-index:4;transition:opacity .45s,filter .45s,transform .45s;min-width:0}
+.station .tiny{display:block;color:#9fa9b5;font:730 9px var(--mono);letter-spacing:.115em}.station .main{color:#f5f5f6;font-weight:720}.stations .divider{height:1px;background:#ffffff12;margin:10px 0}
+.inputs{top:28%;left:4%;width:21%;padding:16px 15px;border:1px solid #5064717a;border-radius:11px;background:linear-gradient(130deg,#17202af2,#10141ad9);box-shadow:0 11px 36px #0006}.inputs .main{display:block;font-size:18px;margin:5px 0 9px;letter-spacing:-.03em}.input-list{display:grid;gap:9px}.input-row{display:flex;align-items:center;gap:8px;color:#cbd7df;font:680 10px var(--mono)}.input-row i{width:6px;height:6px;border:1px solid var(--cyan);border-radius:50%;background:#265268;box-shadow:0 0 9px #6ac5e665}.input-row:nth-child(2) i{opacity:.8}.input-row:nth-child(3) i{opacity:.6}.input-row:nth-child(4) i{opacity:.5}
+.core{top:27%;left:34%;width:29%;min-height:255px;padding:16px 17px 18px;text-align:center;border:1px solid #7c596a;border-radius:17px;background:radial-gradient(circle at 50% -15%,#66334755,transparent 60%),linear-gradient(140deg,#1c1b24f3,#10131af0);box-shadow:inset 0 1px #ffffff0f,0 23px 65px #000a,0 0 48px #75324725;overflow:visible}
+.core:before,.core:after{content:'';position:absolute;pointer-events:none;inset:-10px;border:1px solid #9e56724d;border-radius:22px;transform:scale(.98);opacity:.55}.core:after{inset:-17px;border-color:#a8c8d01b;border-radius:28px;transform:scale(.95)}.core .tiny{color:#c58ba0}.core-label{display:block;font:800 10px var(--mono);letter-spacing:.18em;color:#f5f0f3;margin:0 0 8px}.core-visual{height:109px;display:grid;place-items:center;position:relative;margin:4px auto 10px;width:145px}.core-visual .ring{position:absolute;inset:7px 25px;border:1px solid #a4cddf87;border-radius:17px;transform:rotate(45deg);box-shadow:inset 0 0 14px #68bfe420,0 0 18px #4e9ac625}.core-visual .ring:nth-child(2){inset:16px 35px;border-color:#b66b85c7;transform:rotate(-45deg);border-radius:13px}.core-visual .ring:nth-child(3){inset:30px 50px;border-color:#aec0d0a1;transform:rotate(45deg);border-radius:11px}.core-visual .signal{width:27px;height:27px;border-radius:8px;background:radial-gradient(circle at 30% 20%,#f4fafc,#7eb9ca 37%,#722e46 70%,#231a28 100%);transform:rotate(45deg);box-shadow:0 0 30px #bc587e5e,0 0 50px #70d1ea25;z-index:2}.core-state{display:block;color:#f4d7e2;font:760 11px var(--mono);letter-spacing:.065em;min-height:18px}.core-sub{display:block;color:#9ca5b1;font:610 10px var(--mono);margin:7px auto 0;max-width:220px}
+.gate{top:31%;left:69%;width:12%;min-width:104px;min-height:209px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;border:1px solid #55596694;border-radius:12px;background:#15181fee;box-shadow:0 12px 28px #0007}.gate .shield{display:grid;place-items:center;width:66px;height:77px;position:relative;color:#adb9c5}.gate .shield svg{width:64px;height:75px;stroke:currentColor;fill:#111923;stroke-width:1.5;filter:drop-shadow(0 0 10px #a3bac92b)}.gate .shield b{position:absolute;font:800 15px var(--mono);color:#dfe7eb}.gate .main{font:800 11px var(--mono);line-height:1.3}.gate-state{color:#a6b6c2;font:700 9px var(--mono);line-height:1.4;max-width:130px}.gate .tiny{font-size:8px;color:#a2aab3}
+.result{top:36%;left:85%;width:11%;min-width:89px;min-height:155px;padding:13px 9px;text-align:center;border:1px solid #3e454d;border-radius:9px;background:#12161cf5;display:flex;align-items:center;justify-content:center;gap:8px;flex-direction:column}.result-symbol{font:850 21px var(--mono);letter-spacing:-.05em;color:#9ca8b5}.result .main{font:800 12px var(--mono)}.result-state{font:720 9px var(--mono);color:#adb5bd;line-height:1.5}.result .tiny{font-size:8px}
+.branch{position:absolute;z-index:5;left:52%;width:19%;min-width:168px;padding:12px;background:#131922f7;border:1px solid #597282;border-radius:10px;opacity:0;pointer-events:none;transform:translateY(12px) scale(.96);transition:all .38s}.branch.primary{top:13%}.branch.alternative{top:69%;border-color:#845268}.branch .tiny{font-size:8px}.branch strong{display:block;font-size:12px;margin:5px 0 0}.branch span:last-child{display:block;font:600 9px var(--mono);margin-top:6px;color:#a9b7c1}.branch.alternative span:last-child{color:#c79cab}
+.memory{position:absolute;z-index:5;top:11%;left:75%;width:21%;min-width:178px;padding:14px;background:#131922f8;border:1px solid #668596;border-radius:11px;opacity:0;transform:translateX(15px);pointer-events:none;transition:all .4s}.memory .tiny{font-size:8px;color:#9ecbd8}.memory strong{display:block;font-size:14px;letter-spacing:-.02em;margin:5px 0 12px}.memory-line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #ffffff15;color:#aebac4;font:660 9px var(--mono)}.memory-line b{color:#d1e6ef;font-weight:700}
+.float-status{position:absolute;z-index:6;left:50%;top:14%;transform:translateX(-50%);padding:7px 12px;border:1px solid #ab7181a1;background:#291924eb;color:#f6d9e0;border-radius:50px;white-space:nowrap;text-align:center;font:770 10px var(--mono);letter-spacing:.08em;opacity:0;transition:opacity .3s}
+.scene-foot{z-index:8;position:absolute;left:22px;right:22px;bottom:17px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#929da9;font:650 9px var(--mono);letter-spacing:.07em}.scene-foot span:first-child{max-width:70%}.scene-foot .dots{width:5px;height:5px;border-radius:50%;background:#77cada;display:inline-block;vertical-align:middle;margin-right:6px}
+.theatre[data-stage='observe'] .inputs{border-color:#7bcadd;box-shadow:0 0 31px #55cbe02b,0 12px 35px #0009}.theatre[data-stage='observe'] .core .ring{border-color:#91d7ea}.theatre[data-stage='observe'] .gate,.theatre[data-stage='observe'] .result{opacity:.28;filter:grayscale(.3)}
+.theatre[data-stage='reason'] .inputs{opacity:.40}.theatre[data-stage='reason'] .core{transform:translateX(-8%);border-color:#a7bacf;box-shadow:0 0 44px #9fbcd125,0 25px 55px #0008}.theatre[data-stage='reason'] .gate,.theatre[data-stage='reason'] .result{opacity:.18}.theatre[data-stage='reason'] .branch{opacity:1;transform:none}.theatre[data-stage='reason'] .float-status{opacity:1;border-color:#5b839a;background:#1b2833;color:#c5e7f6}
+.theatre[data-stage='protect'] .inputs,.theatre[data-stage='protect'] .core{opacity:.53}.theatre[data-stage='protect'] .gate{transform:scale(1.13);border-color:#e2ad72;box-shadow:0 0 42px #d7a2603d,0 18px 30px #0008}.theatre[data-stage='protect'] .gate .shield{color:var(--amber)}.theatre[data-stage='protect'] .result{opacity:.22}.theatre[data-stage='protect'] .float-status{opacity:1;top:13%;border-color:#c59d69;background:#31251b;color:#f3d3a2}
+.theatre[data-stage='act'] .inputs{opacity:.24}.theatre[data-stage='act'] .core{opacity:.70}.theatre[data-stage='act'] .result{border-color:#72c8a6;box-shadow:0 0 38px #67b99434}.theatre[data-stage='act'] .gate{border-color:#75c09c}.theatre[data-stage='act'] .gate .shield{color:var(--green)}.theatre[data-stage='act'] .result-symbol{color:var(--green)}
+.theatre[data-stage='remember'] .inputs,.theatre[data-stage='remember'] .core,.theatre[data-stage='remember'] .gate{opacity:.26}.theatre[data-stage='remember'] .result{opacity:0}.theatre[data-stage='remember'] .memory{opacity:1;transform:none}.theatre[data-stage='remember'] .float-status{opacity:1;border-color:#6796aa;background:#142632;color:#b8e5ef}
+.theatre[data-mode='shock'][data-stage='protect'] .gate{border-color:#f18b8b;box-shadow:0 0 51px #f18b8b35}.theatre[data-mode='shock'][data-stage='protect'] .gate .shield{color:var(--red)}.theatre[data-mode='shock'][data-stage='act'] .gate{border-color:#f18b8b}.theatre[data-mode='shock'][data-stage='act'] .gate .shield{color:var(--red)}.theatre[data-mode='shock'][data-stage='act'] .result{border-color:#8b5560;box-shadow:none}.theatre[data-mode='shock'][data-stage='act'] .result-symbol{color:var(--red)}
+/* Clear narrative, no fake prices or live account status. */
+.narrative{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,.48fr);gap:28px;align-items:center;padding:clamp(20px,2.6vw,34px) clamp(17px,3vw,40px) 16px;background:#111116;border-top:1px solid #37343c}.narrative-kicker{font:760 10px var(--mono);color:#c795a7;letter-spacing:.12em}.narrative h2{font-size:clamp(25px,3.2vw,44px);letter-spacing:-.047em;line-height:1.13;margin:5px 0 9px;font-weight:650}.narrative p{max-width:800px;color:#b5b6c0;font-size:clamp(12px,1.2vw,15px);line-height:1.65;margin:0}.evidence-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}.evidence-list li{display:flex;align-items:center;gap:9px;font:660 11px var(--mono);color:#c3cdd5}.evidence-list li:before{content:'';height:5px;width:5px;flex:0 0 5px;border-radius:50%;background:#9aa3af;box-shadow:0 0 8px #9dabb45e}
+.chapterbar{display:flex;align-items:center;gap:12px;padding:17px clamp(13px,3vw,40px) 23px;background:#111116}.chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:1;gap:9px;min-width:0}.chapter{cursor:pointer;min-height:81px;text-align:left;padding:13px 14px;background:#191a20;border:1px solid #31313b;border-radius:9px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden;transition:border-color .2s,background .2s,transform .2s}.chapter .num{font:680 9px var(--mono);color:#9a9fac}.chapter strong{font:730 clamp(10px,1vw,13px) var(--sans)}.chapter:before{content:'';position:absolute;inset:0 auto auto 0;height:2px;width:0;background:#cb8aa3;transition:width .35s}.chapter[aria-pressed=true]{border-color:#a16a7e;background:linear-gradient(130deg,#41232f,#1e1b23)}.chapter[aria-pressed=true]:before{width:100%}.chapter:hover{border-color:#a77b8a}.chapter .chapter-desc{font:600 9px var(--mono);color:#a4aab3}.player{flex-shrink:0;width:50px;height:50px;display:grid;place-items:center;border-radius:50%;background:#30222b;border:1px solid #83616d;cursor:pointer;color:#f4e9eb;box-shadow:inset 0 0 14px #9c3f6120}.player svg{width:19px;height:19px}
+.subbar{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:15px clamp(15px,3vw,40px) 18px;border-top:1px solid #272630;background:#0d0f13}.story-info{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.story-info .caption{font:700 9px var(--mono);color:#8d96a4;letter-spacing:.075em}.progress{width:160px;height:3px;background:#353038;border-radius:10px;overflow:hidden}.progress span{display:block;background:#bd8197;width:0%;height:100%;transition:width .14s linear}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.control{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border:1px solid #5a505c;border-radius:6px;background:#1a1b21;color:#d2d1d5;font:710 10px var(--mono);cursor:pointer;min-height:40px}.control[aria-pressed=true]{color:#fff;background:#492735;border-color:#a1677e}.control:hover{border-color:#bb8699}.control svg{width:14px;height:14px}
+.inspector{display:none;padding:18px clamp(17px,3vw,40px);border-top:1px solid #463743;background:#181920}.inspector[data-open=true]{display:block}.inspector h3{font-size:15px;margin:0 0 11px;letter-spacing:-.02em}.inspect-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.inspect-card{border:1px solid #49454d;padding:12px;border-radius:9px;background:#101319;min-height:75px}.inspect-card b{display:block;font:680 10px var(--mono);color:#c8a2b0}.inspect-card span{display:block;margin-top:6px;font-size:12px;color:#cad2dc}
+.footer-note{margin:16px auto 0;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#888f9b;font:670 10px var(--mono)}.footer-note strong{color:#ae9da6;font-weight:700}
+@media(max-width:1150px){.heading{grid-template-columns:1fr}.heading p{max-width:800px}.toolbar-id small{display:none}.branch{left:48%;width:22%}.memory{left:73%;width:24%}.input-row{font-size:9px}.scene-foot{font-size:8px}}
+@media(max-width:760px){.app{padding:18px 12px 58px}.meta{margin-bottom:25px}.brand strong{font-size:12px}.brand span{font-size:8px}.heading{gap:13px;margin-bottom:22px}.heading h1{font-size:clamp(35px,9vw,55px)}.heading p{font-size:13px}.frame{border-radius:12px}.toolbar{padding:11px 12px;flex-wrap:wrap;min-height:58px}.toolbar-id strong{font-size:10px}.toolbar-actions{gap:7px}.select-scenario label{display:none}.select-scenario{padding:3px}.select-scenario select{font-size:9px;padding:8px 20px 8px 7px}.theatre{height:480px}.inputs{top:20%;left:4%;width:29%;padding:11px 9px}.inputs .main{font-size:14px}.inputs .tiny{font-size:8px}.input-list{gap:8px}.input-row{font-size:8px;gap:6px}.core{left:37%;width:36%;top:21%;min-height:200px;padding:11px 6px}.core-visual{height:80px;width:105px}.core-visual .ring{inset:8px 20px}.core-visual .ring:nth-child(2){inset:14px 29px}.core-visual .ring:nth-child(3){inset:24px 40px}.core-label{font-size:8px}.core-state{font-size:9px}.core-sub{font-size:8px}.gate{left:70%;top:59%;min-height:135px;min-width:95px;padding:6px 7px;gap:4px}.gate .shield{width:38px;height:43px}.gate .shield svg{width:38px;height:43px}.gate .shield b{font-size:10px}.gate .main{font-size:9px}.gate-state{font-size:7px}.gate .tiny{font-size:7px}.result{left:33%;top:69%;width:31%;min-height:83px;padding:7px;gap:4px}.result-symbol{font-size:15px}.result .main{font-size:9px}.result-state{font-size:8px}.result .tiny{font-size:7px}.scene-head{inset:11px 11px auto;font-size:9px}.scene-tag{font-size:7px;padding:5px 6px}.scene-foot{left:11px;right:11px;bottom:8px;font-size:7px}.scene-foot span:first-child{max-width:88%}.branch{left:6%;width:38%;min-width:0;padding:9px}.branch.primary{top:59%}.branch.alternative{top:74%}.branch strong{font-size:10px}.branch .tiny,.branch span:last-child{font-size:7px}.memory{left:4%;top:67%;width:59%;min-width:0;padding:10px}.memory strong{font-size:11px;margin:4px 0 5px}.memory-line{font-size:8px;padding:5px 0}.float-status{top:13%;font-size:8px;white-space:normal;max-width:85%}.theatre[data-stage='reason'] .core{transform:none}.narrative{grid-template-columns:1fr;gap:12px;padding:17px 14px 12px}.narrative h2{font-size:27px}.narrative p{font-size:12px}.evidence-list{grid-template-columns:1fr 1fr;gap:7px}.evidence-list li{font-size:9px}.chapterbar{padding:12px 10px 17px;gap:7px}.chapters{gap:4px}.chapter{min-height:65px;padding:8px 6px;border-radius:6px}.chapter .chapter-desc{display:none}.chapter .num{font-size:9px}.chapter strong{font-size:9px;line-height:1.2;overflow-wrap:anywhere}.player{width:41px;height:41px}.subbar{padding:12px;gap:9px;flex-wrap:wrap}.story-info{flex:1}.progress{width:90px}.controls{width:100%;justify-content:space-between}.control{min-height:42px;font-size:9px}.inspect-grid{grid-template-columns:repeat(2,1fr)}.footer-note{font-size:8px}}
+@media(max-width:390px){.theatre{height:465px}.inputs{width:31%;left:3%;top:19%}.core{left:36%;width:37%;top:21%}.gate{left:70%;top:60%;min-width:91px}.result{left:33%;top:73%}.chapter strong{font-size:8.5px}.scene-foot span:last-child{display:none}.narrative p{line-height:1.55}.evidence-list li{font-size:8.5px}.branch.primary{top:59%}.branch.alternative{top:75%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important;animation:none!important}}
+
+/* Final QA layout: on small screens the process flows top-to-bottom and then left-to-right. */
+.branch{visibility:hidden;transition:opacity .25s ease,transform .25s ease}.theatre[data-stage='reason'] .branch{visibility:visible}
+.memory{visibility:hidden;transition:opacity .25s ease,transform .25s ease}.theatre[data-stage='remember'] .memory{visibility:visible}
+.float-status{visibility:hidden}.theatre[data-stage='reason'] .float-status,.theatre[data-stage='protect'] .float-status,.theatre[data-stage='remember'] .float-status{visibility:visible}
+@media(max-width:760px){
+ .core{top:21%;}
+ .gate{top:65%;left:35%;width:27%;}
+ .result{top:68%;left:70%;width:25%;min-width:74px;}
+ .theatre[data-stage='reason'] .gate,.theatre[data-stage='reason'] .result{visibility:hidden}
+ .theatre[data-stage='reason'] .branch.primary{top:68%;left:4%;width:43%;}
+ .theatre[data-stage='reason'] .branch.alternative{top:68%;left:51%;width:43%;}
+ .theatre[data-stage='reason'] .branch{padding:11px 9px;min-height:78px;}
+ .theatre[data-stage='reason'] .branch strong{font-size:11px;}
+ .theatre[data-stage='protect'] .result{opacity:.15}
+ .theatre[data-stage='remember'] .gate,.theatre[data-stage='remember'] .result{visibility:hidden}
+ .theatre[data-stage='remember'] .memory{left:5%;top:64%;width:90%;}
+ .float-status{max-width:87%;font-size:8px;top:11%;}
+ .scene-head{font-size:8px}
+}
+@media(max-width:390px){
+ .gate{top:66%;left:35%;}
+ .result{top:70%;left:70%;min-width:72px;}
+ .theatre[data-stage='reason'] .branch.primary,.theatre[data-stage='reason'] .branch.alternative{top:69%}
+ .theatre[data-stage='remember'] .memory{top:64%}
+ .chapter strong{font-size:8.5px;letter-spacing:-.03em}
+}
+
+@media(max-width:390px){
+ .core-label{letter-spacing:.075em;font-size:9px}
+ .chapter{padding:7px 3px;align-items:flex-start}
+ .chapter strong{display:none}
+ .chapter:after{content:attr(data-short);font-size:9px;line-height:1.25;font-weight:750;white-space:nowrap;letter-spacing:-.025em}
+}
+
+/* HELIX V1.1 polish — upgraded center mark, stronger states, cleaner rhythm */
+.core{background:radial-gradient(circle at 50% -10%,rgba(104,26,43,.42),transparent 55%),linear-gradient(150deg,rgba(27,24,34,.98),rgba(13,16,22,.98));box-shadow:inset 0 1px rgba(255,255,255,.08),0 22px 70px rgba(0,0,0,.65),0 0 70px rgba(104,26,43,.18)}
+.core .tiny{letter-spacing:.22em}
+.core[data-badge]:after{content:attr(data-badge);position:absolute;right:14px;top:13px;padding:4px 8px;border:1px solid rgba(128,216,237,.18);border-radius:999px;background:rgba(13,17,23,.72);font:700 9px var(--mono);letter-spacing:.08em;color:#b9d7df}
+.core-visual{height:118px;width:152px;display:grid;place-items:center;position:relative;isolation:isolate;filter:drop-shadow(0 0 12px rgba(128,216,237,.18))}
+.core-visual .ring,.core-visual .signal{display:none}
+.helix-frame,.helix-v,.helix-node,.helix-core-pulse{position:absolute;display:block}
+.helix-frame{inset:12px 27px;border:1px solid rgba(132,214,232,.56);border-radius:18px;transform:rotate(45deg);box-shadow:0 0 20px rgba(128,216,237,.16),inset 0 0 16px rgba(128,216,237,.08);transition:all .45s ease}
+.helix-frame-b{inset:21px 37px;border-color:rgba(198,127,150,.72);border-radius:15px;transform:rotate(-45deg)}
+.helix-frame-c{inset:31px 47px;border-color:rgba(207,221,232,.56);border-radius:12px;opacity:.92}
+.helix-v{width:8px;height:42px;top:36px;border-radius:999px;background:linear-gradient(180deg,#d8f6fb,#86d7ea 45%,#afdce6 100%);box-shadow:0 0 14px rgba(128,216,237,.35);transform-origin:center center;transition:all .45s ease}
+.helix-v-left{left:61px;transform:rotate(28deg)}
+.helix-v-right{right:61px;background:linear-gradient(180deg,#ffd8e4,#d97290 45%,#b54367 100%);box-shadow:0 0 14px rgba(200,126,149,.32);transform:rotate(-28deg)}
+.helix-node{width:12px;height:12px;border-radius:50%;background:#edf7fb;box-shadow:0 0 0 4px rgba(128,216,237,.12),0 0 16px rgba(128,216,237,.35)}
+.helix-node-top{top:28px;left:calc(50% - 6px)}
+.helix-node-bottom{bottom:23px;left:calc(50% - 6px);background:#ffdfe9;box-shadow:0 0 0 4px rgba(200,126,149,.12),0 0 16px rgba(200,126,149,.35)}
+.helix-core-pulse{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#dceef5 18%,#c1768e 40%,rgba(104,26,43,.26) 70%,transparent 72%);box-shadow:0 0 18px rgba(199,127,149,.45),0 0 38px rgba(128,216,237,.22);animation:coreBreath 2.8s ease-in-out infinite}
+@keyframes coreBreath{0%,100%{transform:scale(.94);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+.theatre:before{opacity:.8}
+.theatre:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 49% 44%,rgba(160,50,87,.08),transparent 22%),radial-gradient(circle at 49% 44%,rgba(116,196,218,.08),transparent 36%);pointer-events:none;z-index:0}
+.scene-head,.station,.narrative,.chapterbar,.subbar,.inspector{position:relative;z-index:1}
+.station{transition:border-color .34s ease,box-shadow .34s ease,transform .34s ease,opacity .34s ease}
+.station.inputs{opacity:.82}
+.station.result,.station.memory{opacity:.74}
+.theatre[data-stage="observe"] .inputs{border-color:rgba(128,216,237,.55);box-shadow:0 0 0 1px rgba(128,216,237,.12),0 0 26px rgba(128,216,237,.12)}
+.theatre[data-stage="observe"] .core{border-color:rgba(128,216,237,.5)}
+.theatre[data-stage="reason"] .core{border-color:rgba(200,126,149,.65);box-shadow:0 0 0 1px rgba(200,126,149,.16),0 0 34px rgba(104,26,43,.24)}
+.theatre[data-stage="reason"] .helix-frame-a{transform:rotate(45deg) scale(1.02)}
+.theatre[data-stage="reason"] .helix-v-left{left:55px;transform:rotate(20deg)}
+.theatre[data-stage="reason"] .helix-v-right{right:55px;transform:rotate(-20deg)}
+.theatre[data-stage="protect"] .gate{border-color:rgba(238,189,121,.78);box-shadow:0 0 0 1px rgba(238,189,121,.18),0 0 40px rgba(238,189,121,.12)}
+.theatre[data-stage="protect"] .core{transform:translateY(-2px)}
+.theatre[data-stage="protect"] .helix-frame-b{border-color:rgba(238,189,121,.75);box-shadow:0 0 24px rgba(238,189,121,.22),inset 0 0 12px rgba(238,189,121,.08)}
+.theatre[data-stage="act"] .result{opacity:1;border-color:rgba(118,214,174,.72);box-shadow:0 0 0 1px rgba(118,214,174,.18),0 0 40px rgba(118,214,174,.14)}
+.theatre[data-stage="act"] .helix-core-pulse{box-shadow:0 0 18px rgba(118,214,174,.4),0 0 40px rgba(128,216,237,.22)}
+.theatre[data-stage="remember"] .memory{opacity:1;border-color:rgba(128,216,237,.58);box-shadow:0 0 0 1px rgba(128,216,237,.16),0 0 36px rgba(128,216,237,.14)}
+.theatre[data-mode="shock"][data-stage="protect"] .gate,.theatre[data-mode="shock"][data-stage="act"] .gate{border-color:rgba(241,139,139,.8);box-shadow:0 0 0 1px rgba(241,139,139,.18),0 0 42px rgba(241,139,139,.16)}
+.theatre[data-mode="shock"] .result{border-color:rgba(241,139,139,.36)}
+.gate .shield{transition:transform .35s ease,filter .35s ease}
+.theatre[data-stage="protect"] .gate .shield{transform:scale(1.05);filter:drop-shadow(0 0 12px rgba(238,189,121,.22))}
+.theatre[data-mode="shock"][data-stage="protect"] .gate .shield{filter:drop-shadow(0 0 15px rgba(241,139,139,.24))}
+.result,.memory{background:linear-gradient(160deg,rgba(21,24,31,.98),rgba(11,13,18,.96))}
+.memory .passport{position:relative}
+.memory .passport:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(128,216,237,.06),transparent);transform:translateX(-120%);animation:passportScan 5.6s linear infinite}
+@keyframes passportScan{0%{transform:translateX(-120%)}45%,100%{transform:translateX(120%)}}
+.chapter{transition:border-color .3s ease,background .3s ease,transform .3s ease,box-shadow .3s ease}
+.chapter[aria-current="step"]{box-shadow:0 0 0 1px rgba(200,126,149,.18),0 8px 26px rgba(104,26,43,.18);background:linear-gradient(180deg,rgba(104,26,43,.28),rgba(24,18,24,.98))}
+.chapter:hover{transform:translateY(-2px)}
+@media (max-width:760px){
+  .core-visual{height:108px;width:138px}
+  .helix-frame{inset:12px 22px}.helix-frame-b{inset:20px 31px}.helix-frame-c{inset:29px 40px}
+  .helix-v-left{left:53px}.helix-v-right{right:53px}
+}
+
+
+/* Fix V1.1 regression: decorative polish had overridden absolute theatre station positions. */
+.theatre .station{position:absolute;z-index:3}
+.theatre .scene-head{position:absolute;z-index:5}
+/* HELIX Decision Theatre V1.2 — production-grade scope, official mark & Fold QA */
+.core .tiny{position:relative;z-index:2;letter-spacing:.13em}
+.core .core-label{position:relative;z-index:2}
+.core[data-badge]:after{top:auto;bottom:-12px;right:50%;transform:translateX(50%);padding:5px 10px;white-space:nowrap;background:rgba(14,19,26,.95);border-color:rgba(128,216,237,.32);box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:8px;z-index:6}
+.core-visual{isolation:isolate;width:148px;height:112px;margin:10px auto 10px;overflow:visible}
+.core-visual .helix-emblem{position:absolute;z-index:4;top:5%;height:92%;width:42%;left:29%;overflow:visible;filter:drop-shadow(0 0 14px rgba(238,220,225,.22));transition:filter .45s ease,transform .45s ease}
+.helix-emblem-halo{position:absolute;inset:13% 20%;border-radius:50%;background:radial-gradient(circle,rgba(162,55,84,.21),transparent 67%);filter:blur(12px);z-index:0;animation:helixHalo 4.2s ease-in-out infinite}
+.helix-emblem-red,.helix-emblem-white{transition:stroke .5s ease,stroke-width .5s ease;stroke-dasharray:500;stroke-dashoffset:0}
+@keyframes helixHalo{0%,100%{transform:scale(.94);opacity:.72}50%{transform:scale(1.1);opacity:1}}
+.theatre[data-stage='observe'] .helix-emblem-red{stroke:#8f2a47}
+.theatre[data-stage='observe'] .helix-emblem-white{stroke:#e5f2f6}
+.theatre[data-stage='reason'] .helix-emblem-red{stroke:#b24864;stroke-width:11}
+.theatre[data-stage='reason'] .helix-emblem-white{stroke:#d3e6f0;stroke-width:11}
+.theatre[data-stage='protect'] .helix-emblem{filter:drop-shadow(0 0 15px rgba(239,187,118,.38))}
+.theatre[data-stage='protect'] .helix-emblem-red{stroke:#b77756}
+.theatre[data-stage='act'] .helix-emblem{filter:drop-shadow(0 0 17px rgba(117,215,173,.36))}
+.theatre[data-stage='act'] .helix-emblem-red{stroke:#75b99c}
+.theatre[data-stage='remember'] .helix-emblem{filter:drop-shadow(0 0 19px rgba(126,213,234,.38))}
+.theatre[data-mode='shock'][data-stage='protect'] .helix-emblem-red,.theatre[data-mode='shock'][data-stage='act'] .helix-emblem-red{stroke:#e78885}
+.theatre[data-mode='shock'][data-stage='protect'] .helix-emblem,.theatre[data-mode='shock'][data-stage='act'] .helix-emblem{filter:drop-shadow(0 0 18px rgba(240,126,122,.46))}
+.core-visual .helix-frame,.core-visual .helix-v,.core-visual .helix-node,.core-visual .helix-core-pulse{display:none!important}
+.theatre[data-stage='remember'] .memory-line{opacity:0;transform:translateY(5px);animation:memoryEvidence .32s ease forwards}
+.theatre[data-stage='remember'] .memory-line:nth-of-type(2){animation-delay:.18s}
+.theatre[data-stage='remember'] .memory-line:nth-of-type(3){animation-delay:.36s}
+.theatre[data-stage='remember'] .memory-line:nth-of-type(4){animation-delay:.54s}
+.theatre[data-stage='remember'] .memory-line:nth-of-type(5){animation-delay:.72s}
+@keyframes memoryEvidence{to{opacity:1;transform:translateY(0)}}
+.chapter[aria-pressed=true]{box-shadow:inset 0 1px rgba(255,255,255,.06),0 0 0 1px rgba(200,126,149,.14),0 8px 30px rgba(104,26,43,.23)}
+.station:not(.core){backdrop-filter:blur(8px)}
+.scene-tag{max-width:50%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+/* The Fold-closed layout is a real stage composition, not scaled-down desktop. */
+@media(max-width:760px){
+ .theatre{height:650px;min-height:650px}
+ .scene-head{inset:12px 12px auto}
+ .inputs{top:17%;left:4%;width:41%;min-width:0;padding:11px 10px}
+ .inputs .main{font-size:14px}.input-row{font-size:9px}
+ .core{left:48%;width:48%;top:29%;min-height:211px;padding:12px 9px 17px}
+ .core-visual{height:100px;width:120px;margin:6px auto 12px}
+ .core-visual .helix-emblem{height:96%;top:1%}
+ .core .core-label{font-size:9px}
+ .core .tiny{font-size:8px}
+ .core-state{font-size:10px;line-height:1.3}
+ .core-sub{font-size:9px;line-height:1.4}
+ .core[data-badge]:after{bottom:-10px;font-size:7px;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+ .gate{left:5%;width:43%;top:66%;min-width:0;min-height:139px;padding:10px 6px}
+ .gate .main{font-size:10px}
+ .result{left:55%;width:41%;top:70%;min-height:113px;padding:10px 7px}
+ .result .main{font-size:10px}
+ .branch{left:5%;width:42%;min-width:0}
+ .branch.primary{top:60%}.branch.alternative{top:78%}
+ .branch strong{font-size:11px}
+ .memory{left:5%;top:60%;width:86%;min-width:0;padding:14px}
+ .memory-line{font-size:10px;padding:6px 2px}
+ .float-status{top:11%;max-width:82%;font-size:8px}
+ .scene-foot{bottom:9px}
+ .core:before,.core:after{display:none}
+}
+@media(max-width:390px){
+ .theatre{height:638px;min-height:638px}
+ .inputs{left:3%;width:44%;top:17%}
+ .core{left:47%;width:50%;top:30%;min-height:212px}
+ .gate{left:4%;width:45%;top:68%}
+ .result{left:55%;top:73%;width:42%}
+ .branch{left:3%;width:44%}
+ .branch.primary{top:60%}.branch.alternative{top:79%}
+ .memory{left:4%;top:60%;width:92%}
+ .scene-tag{max-width:46%;font-size:7px}
+}
+@media(max-width:350px){
+ .theatre{height:670px;min-height:670px}
+ .inputs{width:44%;padding:9px 7px}.input-row{font-size:8px}
+ .core{left:46%;width:51%;padding:10px 7px;top:30%}
+ .core-visual{height:94px;width:108px}
+ .branch.alternative{top:79%}
+ .gate{min-height:137px}.result{top:74%;min-height:105px}
+}
+@media(prefers-reduced-motion:reduce){.helix-emblem-halo{animation:none!important}.theatre[data-stage='remember'] .memory-line{animation:none!important;opacity:1;transform:none}}
+/* Inside VETO landing: keep only this existing interactive module visible. */
+body.helix-embedded{margin:0;padding:0;background:transparent}
+body.helix-embedded .app{max-width:none;padding:0;margin:0}
+body.helix-embedded .meta,body.helix-embedded .heading,body.helix-embedded .footer-note{display:none!important}
+body.helix-embedded .frame{border-radius:clamp(12px,1.7vw,20px);margin:0}
+body.helix-embedded .toolbar-id small{display:none}
+
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="meta"><div class="brand"><span class="brandmark" aria-hidden="true"></span><strong>VETO</strong><span>INTELLIGENCE / HELIX PRIVATE</span></div><div class="backlink">SYSTEM WALKTHROUGH <span aria-hidden="true">·</span> CONCEPT</div></div>
+  <div class="heading"><div><div class="kicker"><i></i><span id="kicker">HOW HELIX MAKES A DECISION</span></div><h1 id="headline">A decision has<br/><em>to earn its way through.</em></h1></div><p id="intro">Watch market evidence enter the system, challenge a hypothesis, pass a separate risk mandate — or get stopped before any action.</p></div>
+  <section class="frame" aria-label="HELIX interactive decision walkthrough">
+    <div class="toolbar"><div class="toolbar-id"><span class="indicator" aria-hidden="true"></span><strong>HELIX / DECISION THEATRE</strong><small>05-STEP ARCHITECTURE</small></div><div class="toolbar-actions"><div class="select-scenario"><label for="scenario" id="scenario-label">SCENARIO</label><select id="scenario" aria-label="Demonstration scenario"><option value="clear">Normal market / passes</option><option value="shock">Volatility shock / WAIT</option></select></div><div class="lang" role="group" aria-label="Language"><button id="en" aria-pressed="true" type="button">EN</button><button id="ru" aria-pressed="false" type="button">RU</button></div></div></div>
+    <div class="theatre" id="theatre" data-stage="observe" data-mode="clear">
+      <canvas id="flow" aria-hidden="true"></canvas>
+      <div class="scene-head"><div class="scene-phase"><i class="pulse" aria-hidden="true"></i><span id="scene-phase">01 / INPUT COLLECTION</span></div><span class="scene-tag" id="scene-tag">ILLUSTRATIVE · NOT LIVE DATA</span></div>
+      <div class="station inputs" id="inputs"><span class="tiny" id="input-kicker">MARKET INPUTS</span><strong class="main" id="input-title">Evidence sources</strong><div class="divider"></div><div class="input-list"><div class="input-row"><i></i><span id="source-a">Price & structure</span></div><div class="input-row"><i></i><span id="source-b">Volume & liquidity</span></div><div class="input-row"><i></i><span id="source-c">Volatility regime</span></div><div class="input-row"><i></i><span id="source-d">News / context</span></div></div></div>
+      <div class="station core" id="core"><span class="tiny" id="core-kicker">EVIDENCE PASSPORT</span><strong class="core-label">HELIX / CORE</strong><div class="core-visual" aria-hidden="true">
+  <div class="helix-emblem-halo"></div>
+  <svg class="helix-emblem" viewBox="0 0 245 410" focusable="false" aria-hidden="true">
+    <g class="helix-emblem-rungs" stroke="#77717a" stroke-width="1.7" opacity=".45">
+      <path d="M84 59 H168 M75 70 H179 M68 82 H185 M72 147 H179 M67 158 H185 M65 170 H181 M71 235 H182 M64 246 H185 M65 258 H181 M71 322 H181 M66 335 H185 M69 348 H178" />
+    </g>
+    <path class="helix-emblem-red" d="M124 20 C207 47 216 73 180 93 C137 118 56 130 52 161 C48 191 113 207 161 228 C212 249 210 278 176 296 C135 318 55 327 52 353 C49 377 95 391 108 399" fill="none" stroke="#801E34" stroke-width="10" stroke-linecap="round"/>
+    <path class="helix-emblem-white" d="M124 20 C47 46 28 75 65 97 C105 121 192 137 191 163 C190 190 126 209 79 230 C34 252 38 278 72 296 C114 318 187 327 190 351 C192 377 152 391 140 399" fill="none" stroke="#F5F5F6" stroke-width="10" stroke-linecap="round"/>
+  </svg>
+</div><strong class="core-state" id="core-state">ASSEMBLING CONTEXT</strong><small class="core-sub" id="core-sub">Data → common reference</small></div>
+      <div class="station gate" id="gate"><span class="tiny" id="gate-kicker">INDEPENDENT</span><div class="shield"><svg viewBox="0 0 64 75" aria-hidden="true"><path d="M32 4 57 15v19c0 18-10 28-25 37C17 62 7 52 7 34V15Z"/></svg><b id="gate-icon">·</b></div><strong class="main">RISK<br/>FIREWALL</strong><span class="gate-state" id="gate-state">MANDATE IDLE</span></div>
+      <div class="station result" id="result"><span class="tiny" id="output-kicker">DECISION PATH</span><span class="result-symbol" id="result-symbol">↗</span><strong class="main" id="result-title">PAPER</strong><span class="result-state" id="result-state">NOT EVALUATED</span></div>
+      <div class="branch primary" id="branch-primary"><span class="tiny" id="primary-kicker">HYPOTHESIS / A</span><strong id="primary-title">PRIMARY THESIS</strong><span id="primary-detail">Structure aligns with the regime</span></div>
+      <div class="branch alternative" id="branch-alternative"><span class="tiny" id="alt-kicker">HYPOTHESIS / B</span><strong id="alt-title">ALTERNATIVE</strong><span id="alt-detail">Failure / invalidation path</span></div>
+      <div class="memory" id="memory"><span class="tiny" id="memory-kicker">EVIDENCE PASSPORT</span><strong id="memory-title">Decision recorded</strong><div class="memory-line"><span id="mem-label-a">Source</span><b id="mem-value-a">Attached</b></div><div class="memory-line"><span id="mem-label-b">Hypothesis</span><b id="mem-value-b">Evaluated</b></div><div class="memory-line"><span id="mem-label-c">Risk verdict</span><b id="mem-value-c">PASS</b></div><div class="memory-line"><span id="mem-label-d">Outcome</span><b id="mem-value-d">Pending / paper</b></div></div>
+      <div class="float-status" id="float-status">HYPOTHESIS CHALLENGE ACTIVE</div>
+      <div class="scene-foot"><span><i class="dots"></i><span id="disclaimer">EXPLAINER SIMULATION · NO MARKET ORDERS OR PRICES</span></span><span>VETO / 01—05</span></div>
+    </div>
+    <div class="narrative" aria-live="polite"><div><span class="narrative-kicker" id="chapter-kicker">01 / OBSERVE</span><h2 id="chapter-title">Evidence enters the system.</h2><p id="chapter-description">Price, volume, volatility and context arrive as separate inputs; HELIX checks their provenance before analysis.</p></div><ul class="evidence-list" id="bullets"><li>Identify market inputs</li><li>Check source integrity</li><li>Build shared context</li></ul></div>
+    <div class="chapterbar"><nav class="chapters" aria-label="Stages of HELIX decision process" id="chapters"></nav><button class="player" id="play" type="button" aria-label="Pause walkthrough" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg></button></div>
+    <div class="subbar"><div class="story-info"><span class="caption" id="play-label">AUTO WALKTHROUGH · 35 SEC</span><span class="progress"><span id="progress"></span></span></div><div class="controls"><button type="button" class="control" id="replay" aria-label="Replay walkthrough">↻ <span id="replay-label">REPLAY</span></button><button type="button" class="control" id="inspect" aria-pressed="false" aria-controls="inspector" aria-expanded="false">◇ <span id="inspect-label">INSPECT LAYERS</span></button><span class="caption" id="branch-caption">SCENARIO: RISK PASSES</span></div></div>
+    <div class="inspector" id="inspector" data-open="false"><h3 id="inspect-title">What is inside the HELIX decision pipeline?</h3><div class="inspect-grid" id="inspect-grid"></div></div>
+  </section>
+  <div class="footer-note"><span id="footer">CONCEPT DEMONSTRATION · NOT REAL-TIME MARKET DATA OR PROOF OF LIVE EXECUTION</span><strong>VETO INTELLIGENCE © 2026</strong></div>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const scene=$('theatre'),canvas=$('flow'),ctx=canvas.getContext('2d',{alpha:true});
+const stageKeys=['observe','reason','protect','act','remember'];
+const stages={
+ en:[
+  {tab:'Observe',sub:'INPUT',phase:'01 / INPUT COLLECTION',head:'Evidence enters the system.',body:'Price, volume, volatility and context arrive separately. HELIX checks provenance before treating them as evidence.',bullets:['Identify market inputs','Check source integrity','Build common context'],core:'ASSEMBLING CONTEXT',coreSub:'Data → validated reference',gate:'MANDATE IDLE',result:'NOT EVALUATED',float:''},
+  {tab:'Reason',sub:'CHALLENGE',phase:'02 / COMPETING THESES',head:'Every thesis must survive a challenge.',body:'The evidence branches into a primary thesis and a counter-scenario. An invalidation condition makes the reasoning testable.',bullets:['Primary hypothesis','Alternative scenario','Defined invalidation'],core:'CHALLENGE ENGINE',coreSub:'Main thesis ≠ certainty',gate:'STANDBY',result:'NOT EVALUATED',float:'HYPOTHESIS CHALLENGE ACTIVE'},
+  {tab:'Protect',sub:'VETO',phase:'03 / INDEPENDENT RISK GATE',head:'No action before risk permission.',body:'A separate mandate checks the decision. If conditions exceed risk limits, the route must stop at WAIT — even if the thesis looks attractive.',bullets:['Independent risk verdict','WAIT is a valid outcome','No bypass around the gate'],core:'CANDIDATE DECISION',coreSub:'Awaiting risk verdict',gate:'MANDATE PASS',result:'GATE PENDING',float:'RISK GATE PROCESSING'},
+  {tab:'Act',sub:'PAPER',phase:'04 / CONDITIONAL ACTION',head:'One permitted path. No shortcuts.',body:'Only a passed risk mandate opens a paper-trading path. Live execution, where supported, requires separate user authorization.',bullets:['Risk mandate required','Paper route illustrated','No live order in this demo'],core:'DECISION VALIDATED',coreSub:'A risk-approved example',gate:'PASS / ALLOWED',result:'PAPER READY',float:''},
+  {tab:'Remember',sub:'EVIDENCE',phase:'05 / DECISION MEMORY',head:'A decision leaves a trace.',body:'HELIX links the evidence, thesis, mandate and observed outcome into an inspectable record for later review.',bullets:['Store evidence and thesis','Link risk verdict','Review outcome later'],core:'DECISION ARCHIVED',coreSub:'Reason → result → review',gate:'RECORDED',result:'ARCHIVED',float:'EVIDENCE PASSPORT CREATED'}
+ ],
+ ru:[
+  {tab:'Наблюдение',sub:'ДАННЫЕ',phase:'01 / СБОР ДАННЫХ',head:'Данные становятся доказательствами.',body:'Цена, объём, волатильность и контекст поступают отдельно. HELIX сначала проверяет источники, а затем формирует общий контекст.',bullets:['Определить рыночные данные','Проверить достоверность','Сформировать контекст'],core:'СБОР КОНТЕКСТА',coreSub:'Данные → проверяемая основа',gate:'ОЖИДАНИЕ',result:'НЕ ПРОВЕРЕНО',float:''},
+  {tab:'Анализ',sub:'ГИПОТЕЗЫ',phase:'02 / ПРОВЕРКА ГИПОТЕЗ',head:'Каждая гипотеза проходит проверку.',body:'Формируются основная и альтернативная версии. Условия отмены делают анализ проверяемым, а не просто уверенным прогнозом.',bullets:['Основная гипотеза','Альтернативный сценарий','Условие отмены'],core:'ПРОВЕРКА ГИПОТЕЗ',coreSub:'Гипотеза ≠ уверенность',gate:'ОЖИДАНИЕ',result:'НЕ ПРОВЕРЕНО',float:'ПРОВЕРКА ГИПОТЕЗ'},
+  {tab:'Защита',sub:'РИСК',phase:'03 / НЕЗАВИСИМЫЙ ФИЛЬТР',head:'Риск решает, можно ли действовать.',body:'Независимые ограничения проверяют решение. Если риск превышает допустимые значения, система обязана остановиться на WAIT.',bullets:['Отдельная проверка риска','WAIT — допустимое решение','Нельзя обойти защиту'],core:'РЕШЕНИЕ НА ПРОВЕРКЕ',coreSub:'Ожидает разрешения риска',gate:'РИСК ПРОЙДЕН',result:'РЕШЕНИЕ ОЖИДАЕТ',float:'ПРОВЕРКА РИСКА'},
+  {tab:'Действие',sub:'PAPER',phase:'04 / РАЗРЕШЁННЫЙ ПУТЬ',head:'Действие только после разрешения.',body:'После прохождения риска открывается демонстрационный маршрут Paper. Реальная торговля требует отдельного разрешения пользователя.',bullets:['Нужно разрешение риска','Показан маршрут Paper','Реальных ордеров нет'],core:'РЕШЕНИЕ ПРОВЕРЕНО',coreSub:'Пример прошёл фильтр',gate:'ПРОЙДЕНО',result:'PAPER ГОТОВ',float:''},
+  {tab:'Память',sub:'АРХИВ',phase:'05 / ПАМЯТЬ РЕШЕНИЙ',head:'Каждое решение оставляет след.',body:'Система сохраняет данные, гипотезу, проверку риска и результат, чтобы их можно было изучить и сопоставить позже.',bullets:['Сохранить аргументы','Связать вердикт риска','Оценить результат позже'],core:'РЕШЕНИЕ СОХРАНЕНО',coreSub:'Контекст → исход → анализ',gate:'СОХРАНЕНО',result:'АРХИВ',float:'ПАСПОРТ РЕШЕНИЯ СОЗДАН'}
+ ]
+};
+const copy={en:{kicker:'HOW HELIX MAKES A DECISION',headline:'A decision has<br/><em>to earn its way through.</em>',intro:'Watch market evidence enter the system, challenge a hypothesis, pass a separate risk mandate — or get stopped before any action.',scenario:'SCENARIO',options:['Normal market / passes','Volatility shock / WAIT'],sceneTag:'ILLUSTRATIVE · NOT LIVE DATA',inputKicker:'MARKET INPUTS',inputTitle:'Evidence sources',source:['Price & structure','Volume & liquidity','Volatility regime','News / context'],coreKicker:'EVIDENCE PASSPORT',gateKicker:'INDEPENDENT',outputKicker:'DECISION PATH',primary:['HYPOTHESIS / A','PRIMARY THESIS','Structure aligns with regime'],alternative:['HYPOTHESIS / B','ALTERNATIVE','Invalidation path'],memoryKicker:'EVIDENCE PASSPORT',memoryTitle:'Decision recorded',memoryLabels:['Source','Hypothesis','Risk verdict','Outcome'],memoryValues:['Attached','Evaluated','PASS','Pending / paper'],disclaimer:'EXPLAINER SIMULATION · NO MARKET ORDERS OR PRICES',player:'AUTO WALKTHROUGH · 35 SEC',replay:'REPLAY',inspect:'INSPECT LAYERS',branch:['SCENARIO: RISK PASSES','SCENARIO: VOLATILITY SHOCK'],inspector:'Inside the HELIX pipeline',layers:[['SIGNAL QUALITY','Sources, integrity and timing'],['REASONING','Primary vs. alternative'],['RISK FIREWALL','Independent mandate'],['DECISION MEMORY','Evidence and outcome']],footer:'CONCEPT DEMONSTRATION · NOT REAL-TIME MARKET DATA OR PROOF OF LIVE EXECUTION',shockBody:'Volatility exceeds the illustrative risk mandate. The order path is stopped, WAIT is stored as the decision.',shockBullets:['Risk condition not satisfied','Decision: WAIT / NO TRADE','No action dispatched'],shockGate:'LIMIT BREACH',shockResult:'HALTED / WAIT',shockTitle:'Risk veto. No action is sent.',shockMemory:'VETO / WAIT',shockMemoryOutcome:'No order sent'},
+ru:{kicker:'КАК HELIX ПРИНИМАЕТ РЕШЕНИЕ',headline:'Решение должно<br/><em>заслужить право на действие.</em>',intro:'Посмотри, как рыночные данные проходят проверку гипотез, независимый контроль риска и становятся решением — или останавливаются до сделки.',scenario:'СЦЕНАРИЙ',options:['Обычный рынок / пройден','Шок волатильности / WAIT'],sceneTag:'ДЕМОНСТРАЦИЯ · НЕ РЕАЛЬНЫЕ ДАННЫЕ',inputKicker:'ДАННЫЕ РЫНКА',inputTitle:'Источники информации',source:['Цена и структура','Объём и ликвидность','Режим волатильности','Новости / контекст'],coreKicker:'ПАСПОРТ ДАННЫХ',gateKicker:'НЕЗАВИСИМЫЙ',outputKicker:'ПУТЬ РЕШЕНИЯ',primary:['ГИПОТЕЗА / A','ОСНОВНАЯ ВЕРСИЯ','Структура согласована с режимом'],alternative:['ГИПОТЕЗА / B','АЛЬТЕРНАТИВА','Вариант отмены'],memoryKicker:'ПАСПОРТ РЕШЕНИЯ',memoryTitle:'Решение сохранено',memoryLabels:['Источник','Гипотеза','Вердикт риска','Результат'],memoryValues:['Приложен','Проверена','ПРОЙДЕНО','Ожидание / Paper'],disclaimer:'СИМУЛЯЦИЯ · БЕЗ РЕАЛЬНЫХ ЦЕН И ОРДЕРОВ',player:'АВТОПОКАЗ · 35 СЕК',replay:'ПОВТОР',inspect:'СЛОИ ЯДРА',branch:['СЦЕНАРИЙ: РИСК ПРОЙДЕН','СЦЕНАРИЙ: ШОК ВОЛАТИЛЬНОСТИ'],inspector:'Внутренняя архитектура HELIX',layers:[['КАЧЕСТВО ДАННЫХ','Источники, целостность и время'],['АНАЛИЗ','Основной и альтернативный варианты'],['РИСК','Независимые ограничения'],['ПАМЯТЬ РЕШЕНИЙ','Доказательства и исход']],footer:'СХЕМА РАБОТЫ · НЕ РЕАЛЬНЫЕ РЫНОЧНЫЕ ДАННЫЕ И НЕ ПОДТВЕРЖДЕНИЕ ТОРГОВЛИ',shockBody:'Волатильность нарушает демонстрационное ограничение риска. Маршрут сделки заблокирован, результат WAIT сохраняется.',shockBullets:['Риск не прошёл проверку','Решение: WAIT / NO TRADE','Действие не отправлено'],shockGate:'ПРЕВЫШЕН ЛИМИТ',shockResult:'ОСТАНОВЛЕНО / WAIT',shockTitle:'Риск запретил действие.',shockMemory:'ОТКАЗ / WAIT',shockMemoryOutcome:'Ордер не отправлен'}};
+let state={stage:0,mode:'clear',lang:'en',playing:true,progress:0,shown:true,last:0,rendering:false};
+const DURATION=7000, view={width:0,height:0,dpr:1}, paths={};
+function txt(id,str){$(id).textContent=str}
+function update(){const c=copy[state.lang],s=stages[state.lang][state.stage],blocked=state.mode==='shock';scene.dataset.stage=stageKeys[state.stage];scene.dataset.mode=state.mode;document.documentElement.lang=state.lang;
+ txt('kicker',c.kicker);$('headline').innerHTML=c.headline;txt('intro',c.intro);txt('scenario-label',c.scenario);$('scenario').options[0].textContent=c.options[0];$('scenario').options[1].textContent=c.options[1];txt('scene-tag',c.sceneTag);txt('input-kicker',c.inputKicker);txt('input-title',c.inputTitle);['source-a','source-b','source-c','source-d'].forEach((id,i)=>txt(id,c.source[i]));txt('core-kicker',c.coreKicker);txt('core-state',s.core);txt('core-sub',s.coreSub);txt('gate-kicker',c.gateKicker);txt('output-kicker',c.outputKicker);
+ const gateStatus=blocked && state.stage>=2 ?c.shockGate:s.gate;txt('gate-state',gateStatus);txt('gate-icon',state.stage>=2?(blocked?'×':'✓'):'·');txt('result-symbol',state.stage===4?'▦':blocked&&state.stage>=2?'×':'↗');txt('result-title',state.stage===4?(blocked?'WAIT':'MEMORY'):blocked&&state.stage>=2?'STOP':'PAPER');txt('result-state',blocked&&state.stage>=2?c.shockResult:s.result);const badge = state.stage===0?'SIGNAL INTAKE':state.stage===1?'THESIS SPLIT':state.stage===2?(blocked?'RISK VETO':'RISK CHECK'):state.stage===3?(blocked?'HALTED':'ROUTE OPEN'):'TRACE LOCKED'; $('core').setAttribute('data-badge',badge);txt('primary-kicker',c.primary[0]);txt('primary-title',c.primary[1]);txt('primary-detail',c.primary[2]);txt('alt-kicker',c.alternative[0]);txt('alt-title',c.alternative[1]);txt('alt-detail',c.alternative[2]);txt('memory-kicker',c.memoryKicker);txt('memory-title',c.memoryTitle);
+ ['a','b','c','d'].forEach((x,i)=>{txt('mem-label-'+x,c.memoryLabels[i]);txt('mem-value-'+x,c.memoryValues[i])});if(blocked){txt('mem-value-c',c.shockMemory);txt('mem-value-d',c.shockMemoryOutcome)}
+ txt('scene-phase',s.phase);txt('float-status',blocked&&state.stage===2?'WAIT / NO TRADE':s.float);txt('disclaimer',c.disclaimer);txt('chapter-kicker',String(state.stage+1).padStart(2,'0')+' / '+s.tab.toUpperCase());txt('chapter-title',blocked&&state.stage===3?c.shockTitle:s.head);txt('chapter-description',blocked&&state.stage>=2&&state.stage<=3?c.shockBody:s.body);$('bullets').replaceChildren(...(blocked&&state.stage>=2&&state.stage<=3?c.shockBullets:s.bullets).map(x=>{const li=document.createElement('li');li.textContent=x;return li}));txt('play-label',state.playing?c.player:(state.lang==='ru'?'ПАУЗА · ВЫБЕРИ ЭТАП':'PAUSED · SELECT A STAGE'));txt('replay-label',c.replay);txt('inspect-label',c.inspect);txt('branch-caption',c.branch[blocked?1:0]);txt('inspect-title',c.inspector);txt('footer',c.footer);
+ $('chapters').replaceChildren(...stages[state.lang].map((s,i)=>{const b=document.createElement('button');b.type='button';b.className='chapter';b.dataset.stage=stageKeys[i];b.dataset.short=(state.lang==='ru'?['Данные','Анализ','Риск','Paper','Память'][i]:['Input','Think','Risk','Act','Memory'][i]);b.setAttribute('aria-pressed',String(i===state.stage));b.setAttribute('aria-label',(i+1)+'. '+s.tab);const num=document.createElement('span');num.className='num';num.textContent='0'+(i+1);const strong=document.createElement('strong');strong.textContent=s.tab;const sub=document.createElement('span');sub.className='chapter-desc';sub.textContent=s.sub;b.append(num,strong,sub);b.onclick=()=>setStage(i,true);return b}));
+ $('inspect-grid').replaceChildren(...c.layers.map((x,i)=>{const card=document.createElement('div');card.className='inspect-card';const a=document.createElement('b');a.textContent='0'+(i+1)+' / '+x[0];const b=document.createElement('span');b.textContent=x[1];card.append(a,b);return card}));
+ $('progress').style.width=(state.progress*100).toFixed(1)+'%';
+ draw(performance.now()/1000);}
+function setStage(n,manual=false){state.stage=Math.min(4,Math.max(0,n));state.progress=0;if(manual)state.playing=false;state.last=0;syncPlayback();update()}
+function syncPlayback(){const b=$('play');b.setAttribute('aria-pressed',String(state.playing));b.setAttribute('aria-label',state.playing?'Pause walkthrough':'Play walkthrough');b.innerHTML=state.playing?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m7 4 13 8-13 8Z"/></svg>';if(state.playing){state.last=0;startLoop()}}
+function measure(){const b=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);if(b.width===view.width&&b.height===view.height&&dpr===view.dpr)return;view.width=b.width;view.height=b.height;view.dpr=dpr;canvas.width=Math.max(1,Math.round(b.width*dpr));canvas.height=Math.max(1,Math.round(b.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function center(id,side='center'){const sceneRect=scene.getBoundingClientRect(),el=$(id).getBoundingClientRect();let x=el.left-sceneRect.left+el.width/2,y=el.top-sceneRect.top+el.height/2;if(side==='left')x=el.left-sceneRect.left;if(side==='right')x=el.right-sceneRect.left;if(side==='top')y=el.top-sceneRect.top;if(side==='bottom')y=el.bottom-sceneRect.top;return{x,y}}
+function cubic(a,b,c,d,t){const u=1-t;return{x:a.x*u*u*u+3*b.x*u*u*t+3*c.x*u*t*t+d.x*t*t*t,y:a.y*u*u*u+3*b.y*u*u*t+3*c.y*u*t*t+d.y*t*t*t}}
+function curve(from,to,bend=0){const dx=to.x-from.x;return[from,{x:from.x+dx*.42,y:from.y+bend},{x:to.x-dx*.42,y:to.y+bend},to]}
+function strokePath(arr,color,alpha=1,width=2,glow=0){if(!arr)return;ctx.beginPath();ctx.moveTo(arr[0].x,arr[0].y);ctx.bezierCurveTo(arr[1].x,arr[1].y,arr[2].x,arr[2].y,arr[3].x,arr[3].y);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.shadowColor=color;ctx.shadowBlur=glow;ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1}
+function packet(path,p,color,size=3){const pt=cubic(...path,p);ctx.beginPath();ctx.arc(pt.x,pt.y,size,0,Math.PI*2);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;return pt}
+function renderPackets(path,time,count,color,speed=.25,size=3){if(!path)return;for(let i=0;i<count;i++){const p=((time*speed+i/count)%1+1)%1;packet(path,p,color,size*(.73+.27*Math.sin(p*Math.PI)))}}
+function draw(time=0){if(!ctx)return;measure();const w=view.width,h=view.height;if(!w||!h)return;ctx.clearRect(0,0,w,h);const src=center('inputs','right'),coreL=center('core','left'),coreR=center('core','right'),gateL=center('gate','left'),gateR=center('gate','right'),resultL=center('result','left'),memL=center('memory','left');const stage=state.stage,shock=state.mode==='shock',mobile=w<760;
+ // All paths are spatially anchored to real DOM cards so mobile never has detached trajectories.
+ const pIn=curve(src,coreL,0),pGate=mobile?curve(center('core','bottom'),center('gate','top'),0):curve(coreR,gateL),pOut=curve(gateR,resultL);
+ let dim=.14;strokePath(pIn,'#7fa9b6',dim,1.1);if(stage!==1 && stage!==4){strokePath(pGate,'#aa8ca2',dim,1.1);strokePath(pOut,'#b1bbc6',dim,1.1)}
+ if(stage===0){strokePath(pIn,'#81d8ec',.86,2.9,19);renderPackets(pIn,time,7,'#b5eafb',.24,3.5);const c=center('core');const rad=26+5*Math.sin(time*2);ctx.strokeStyle='#85dcec';ctx.lineWidth=1.3;ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(c.x,c.y,rad,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(stage===1){strokePath(pIn,'#89bacc',.42,1.5,8);const pa=curve({x:coreR.x,y:coreR.y-19},center('branch-primary','left'),-34);const pb=curve({x:coreR.x,y:coreR.y+19},center('branch-alternative','left'),35);strokePath(pa,'#9cdcf0',.95,2.8,22);strokePath(pb,'#be7d95',.66,2,13);renderPackets(pa,time,4,'#bff1fe',.28,3);renderPackets(pb,time,3,'#e7a9bb',.19,2.7);}
+ if(stage===2){strokePath(pGate,shock?'#ff9a8e':'#e9bd82',.94,3,19);if(shock){const hit=cubic(...pGate,.96);for(let i=0;i<9;i++){const a=i*Math.PI*2/9+time*.24,dist=7+6*Math.sin(time*2+i);ctx.fillStyle='#f39c91';ctx.globalAlpha=.5+.5*(i%2);ctx.fillRect(hit.x+dist*Math.cos(a),hit.y+dist*Math.sin(a),2.2,2.2)}ctx.globalAlpha=1;renderPackets(pGate,time,6,'#f1af89',.15,3.6)}else{renderPackets(pGate,time,5,'#f7d3a3',.23,3);strokePath(pOut,'#81cba9',.22,1.5)}}
+ if(stage===3){if(shock){strokePath(pGate,'#ed8c8c',.53,2,12);const hit=cubic(...pGate,.9);packet(pGate,.94,'#ffb8a2',4);ctx.beginPath();ctx.moveTo(hit.x-7,hit.y-7);ctx.lineTo(hit.x+7,hit.y+7);ctx.moveTo(hit.x+7,hit.y-7);ctx.lineTo(hit.x-7,hit.y+7);ctx.strokeStyle='#ffb5aa';ctx.lineWidth=2;ctx.stroke()}else{strokePath(pGate,'#83d5b1',.87,2.7,16);strokePath(pOut,'#80d4ad',.94,4,25);renderPackets(pOut,time,8,'#c0f6df',.33,3.6)}}
+ if(stage===4){const to=mobile?center('memory','right'):memL;const start=coreR;const p=curve(start,to,mobile?42:-44);strokePath(p,shock?'#dda9aa':'#8cd3e4',.85,2.8,19);renderPackets(p,time,6,shock?'#e6a5ac':'#b6e8f3',.24,3);for(let i=0;i<6;i++){const x=to.x+(Math.sin(i*2.1)*20),y=to.y+Math.cos(i*1.7)*23;ctx.beginPath();ctx.arc(x,y,2.1,0,6.29);ctx.fillStyle=shock?'#d69aa7':'#a9deed';ctx.globalAlpha=.4+((i%3)*.18);ctx.fill()}ctx.globalAlpha=1;}
+}
+let raf=0, lastFrame=0;
+function loop(ms){raf=0;if(!state.shown||!state.playing||document.hidden)return;const dt=state.last?Math.min(80,ms-state.last):0;state.last=ms;if(ms-lastFrame>=27){lastFrame=ms;state.progress+=dt/DURATION;if(state.progress>=1){if(state.stage===4){state.playing=false;state.progress=1;syncPlayback();}else{state.stage++;state.progress=0;update();}}$('progress').style.width=(state.progress*100).toFixed(1)+'%';draw(ms/1000)}if(state.playing)startLoop()}
+function startLoop(){if(raf||!state.shown||!state.playing||document.hidden)return;raf=requestAnimationFrame(loop)}
+$('scenario').addEventListener('change',e=>{state.mode=e.target.value;state.progress=0;state.last=0;update()});
+$('en').addEventListener('click',()=>{state.lang='en';$('en').setAttribute('aria-pressed','true');$('ru').setAttribute('aria-pressed','false');update()});
+$('ru').addEventListener('click',()=>{state.lang='ru';$('ru').setAttribute('aria-pressed','true');$('en').setAttribute('aria-pressed','false');update()});
+$('play').addEventListener('click',()=>{if(state.stage===4&&state.progress>=1){state.stage=0;state.progress=0}state.playing=!state.playing;syncPlayback();update()});
+$('replay').addEventListener('click',()=>{state.stage=0;state.progress=0;state.playing=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;syncPlayback();update()});
+$('inspect').addEventListener('click',()=>{const open=$('inspector').dataset.open!=='true';$('inspector').dataset.open=String(open);$('inspect').setAttribute('aria-pressed',String(open));$('inspect').setAttribute('aria-expanded',String(open));if(open)state.playing=false;syncPlayback()});
+window.addEventListener('resize',()=>{view.width=-1;draw(performance.now()/1000)},{passive:true});
+document.addEventListener('visibilitychange',()=>{state.last=0;if(!document.hidden){draw(performance.now()/1000);startLoop()}});
+if(typeof IntersectionObserver==='function'){const io=new IntersectionObserver(([entry])=>{state.shown=entry.isIntersecting;state.last=0;if(state.shown){draw(performance.now()/1000);startLoop()}},{threshold:.01});io.observe(scene)}
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)state.playing=false;
+syncPlayback();update();draw(0);
+window.__HELIX_QA__={getState:()=>({...state}),setStage,selectScenario:(s)=>{state.mode=s;$('scenario').value=s;update()}};
+})();
+</script>
+
+<script>
+(function(){
+  'use strict';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('embed') !== '1') return;
+  document.body.classList.add('helix-embedded');
+  if(params.get('lang') === 'ru') document.getElementById('ru')?.click();
+  const send = () => {
+    const frame=document.querySelector('.frame');
+    if(!frame)return;
+    const height=Math.max(350,Math.ceil(frame.getBoundingClientRect().height));
+    if(window.parent!==window)window.parent.postMessage({type:'VETO_HELIX_THEATRE_HEIGHT',height},'*');
+  };
+  let frame=0;
+  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;send()})};
+  if(typeof ResizeObserver!=='undefined'){
+    const ro=new ResizeObserver(schedule);ro.observe(document.querySelector('.frame'));
+  }
+  window.addEventListener('resize',schedule,{passive:true});
+  document.querySelectorAll('button,select').forEach(el=>el.addEventListener('click',schedule));
+  schedule();setTimeout(schedule,300);setTimeout(schedule,900);
+})();
+</script>
+</body></html>

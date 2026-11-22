@@ -67,40 +67,46 @@ test("motion respects reduced motion and brand contrast", () => {
 });
 
 
-const nexus = source("src/components/charts/veto-helix-intelligence-nexus.tsx");
-const nexusStyles = source("src/components/charts/veto-helix-intelligence-nexus.css");
 
-test("HELIX Intelligence Nexus is inserted once directly after the existing chart hero", () => {
-  assert.match(landing, /import \{ VetoHelixIntelligenceNexus \} from "\.\/veto-helix-intelligence-nexus"/);
-  assert.equal((landing.match(/<VetoHelixIntelligenceNexus ru=\{ru\}\/>/g) ?? []).length, 1);
-  const endHero = landing.indexOf("</section>", landing.indexOf('<section className="vl-hero"'));
-  const nexusAt = landing.indexOf("<VetoHelixIntelligenceNexus ru={ru}/>");
+const theatreComponent = source("src/components/charts/veto-helix-decision-theatre.tsx");
+const theatreStyles = source("src/components/charts/veto-helix-decision-theatre.css");
+const theatreHtml = source("public/helix-decision-theatre/index.html");
+
+test("Decision Theatre is mounted exactly once after the chart and before the Decision scene", () => {
+  assert.ok(landing.includes('import { VetoHelixDecisionTheatre } from "./veto-helix-decision-theatre";'));
+  assert.equal(landing.split("<VetoHelixDecisionTheatre ru={ru}/>").length - 1, 1);
+  const heroEnd = landing.indexOf("</section>",landing.indexOf('<section className="vl-hero"'));
+  const theatreAt = landing.indexOf("<VetoHelixDecisionTheatre ru={ru}/>");
   const decisionAt = landing.indexOf("<VetoLandingDecision ru={ru}/>");
-  assert.ok(endHero !== -1 && nexusAt > endHero && nexusAt < decisionAt);
+  assert.ok(heroEnd > -1 && theatreAt > heroEnd && decisionAt > theatreAt);
+  assert.ok(!landing.includes("<VetoHelixIntelligenceNexus"));
 });
 
-test("Nexus has five truthful and accessible, independent processing stages", () => {
-  assert.match(nexus, /const chapters = \[/);
-  for (const stage of ["observe", "reason", "protect", "act", "remember"]) {
-    assert.match(nexus, new RegExp('id: "' + stage + '"'));
-  }
-  assert.match(nexus, /aria-pressed=\{i === step\}/);
-  assert.match(nexus, /aria-controls="vn-nexus-detail"/);
-  assert.match(nexus, /PROCESS ILLUSTRATION · NOT A TRADING SIGNAL/);
-  assert.match(nexus, /WAIT \/ NO TRADE/);
-  assert.doesNotMatch(nexus, /\bfetch\s*\(|\bWebSocket\s*\(|\bsupabase\b|\bplaceOrder\b/);
+test("Original mark, sandboxed iframe, verified messages and mobile CSS", () => {
+  for(const claim of [
+    "VetoHelixOriginalMark", 'sandbox="allow-scripts"',
+    "event.source !== frameRef.current?.contentWindow",
+    "VETO_HELIX_THEATRE_HEIGHT", "Math.max(500, Math.min(2400",
+    'id="inside-helix"', "helix-decision-theatre/index.html"
+  ]) assert.ok(theatreComponent.includes(claim),claim);
+  assert.ok(theatreStyles.includes("@media(max-width:760px)"));
+  assert.ok(theatreStyles.includes("prefers-reduced-motion:reduce"));
 });
 
-test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile constraints", () => {
-  assert.match(nexus, /getContext\("webgl2"/);
-  assert.match(nexus, /new IntersectionObserver/);
-  assert.match(nexus, /new ResizeObserver/);
-  assert.match(nexus, /prefers-reduced-motion: reduce/);
-  assert.match(nexus, /requestAnimationFrame/);
-  assert.match(nexus, /vn-core-fallback/);
-  assert.match(nexusStyles, /max-width: 700px/);
-  assert.match(nexusStyles, /max-width: 390px/);
-  assert.match(nexusStyles, /prefers-reduced-motion: reduce/);
-  assert.match(nexusStyles, /scroll-snap-type: x proximity/);
-  assert.doesNotMatch(nexusStyles, /^(?:html|body|\:root)\s*\{/m);
+test("Five independent illustrative stages, WAIT veto, Paper only after pass", () => {
+  for(const claim of [
+    "observe","reason","protect","act","remember","WAIT / NO TRADE",
+    "HALTED / WAIT","PASS / ALLOWED","window.__HELIX_QA__",
+    "getContext('2d'","helix-emblem-red","helix-emblem-white",
+    "VETO_HELIX_THEATRE_HEIGHT"
+  ]) assert.ok(theatreHtml.includes(claim),claim);
+  for(const forbidden of ["fetch(","WebSocket(","supabase","placeOrder("])
+    assert.ok(!theatreHtml.includes(forbidden),forbidden);
+});
+
+test("Embed hides duplicate chrome, adapts iframe and does not hide a mobile cutoff", () => {
+  for(const claim of [
+    "body.helix-embedded .meta","ResizeObserver","postMessage",
+    "memoryEvidence","@media(max-width:350px)","position:absolute"
+  ]) assert.ok(theatreHtml.includes(claim),claim);
 });
