@@ -40,7 +40,8 @@ test("film autoplay is visibility-aware, loops only in view, and respects reduce
   assert.match(chart, /if\(!landingFilm\|\|reducedMotion\|\|!inView\|\|!pageVisible\|\|visibleCount<total\)return/);
   assert.match(chart, /window\.setTimeout\(\(\)=>\{/);
   assert.match(chart, /setVisibleCount\(initialArchiveCount\)/);
-  assert.match(chart, /window\.clearTimeout\(timer\)/);
+  assert.match(chart, /window\.clearTimeout\(fade\)/);
+  assert.match(chart, /window\.clearTimeout\(rewind\)/);
   assert.match(chart, /IntersectionObserver/);
   assert.match(chart, /document\.visibilityState/);
   assert.match(chart, /media\.matches/);
