@@ -47,11 +47,11 @@ export async function runHelixNativeQA(){
    });
    const doc=frame.contentDocument;
    await sleep(65);
-   const widthReal=doc?.documentElement.clientWidth??-1;
+   const widthReal=frame.contentWindow?.innerWidth??-1;
    const overflow=(doc?.documentElement.scrollWidth??9999)>widthReal+2;
-   const svgDisplay=doc?.querySelector(".hds-map")?getComputedStyle(doc.querySelector(".hds-map")!).display:"not found";
+   const svgDisplay=doc?.querySelector(".hds-map")?frame.contentWindow!.getComputedStyle(doc.querySelector(".hds-map")!).display:"not found";
    const mobileMap=doc?.querySelector(".hds-mobile-diagram");
-   const mobileDisplay=mobileMap?getComputedStyle(mobileMap).display:"not found";
+   const mobileDisplay=mobileMap?frame.contentWindow!.getComputedStyle(mobileMap).display:"not found";
    const core=doc?.querySelector(".hds-core-emblem")?.getBoundingClientRect();
    const source=doc?.querySelector(".hds-mobile-source")?.getBoundingClientRect();
    const output=doc?.querySelector(".hds-mobile-output")?.getBoundingClientRect();
