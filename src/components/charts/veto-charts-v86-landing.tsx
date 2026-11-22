@@ -329,6 +329,26 @@ const detailTranslations: Record<Locale, LandingDetailCopy> = {
   vi: { ecosystemTitle: "Từ biểu đồ đến nhật ký giao dịch.", ecosystemBody: "Charts là không gian phân tích thị trường. HELIX là gói thành viên riêng. Chọn bước tiếp theo.", openWorkspace: "Mở không gian làm việc", proofTitle: "Kiểm tra nguồn và phương pháp.", pricingTitle: "Gói dịch vụ và thành viên.", pricingBody: "Bắt đầu với Free. HELIX là gói thành viên riêng với Charts.", comparePlans: "So sánh gói và điều khoản", renewal: "Thanh toán áp dụng cho thời hạn cố định. Gia hạn thủ công.", month: "tháng", openCharts: "Mở Charts", planDetails: "Chi tiết gói", continueCheckout: "Tiếp tục thanh toán", openHelix: "Mở HELIX" },
 };
 
+type LandingProofCopy = { approach: string; sourceLinked: string; challenge: string; risk: string; interactiveChart: string; marketData: string; marketDataBody: string; sourceStatus: string; research: string; researchBody: string; evidenceLab: string; paperBody: string; riskDisclosure: string };
+const proofTranslations: Record<Locale, LandingProofCopy> = {
+  en: { approach: "VETO approach", sourceLinked: "Source-linked markets", challenge: "Challenge before action", risk: "Risk before execution", interactiveChart: "Interactive VETO chart", marketData: "Market data", marketDataBody: "Venue, instrument, timeframe and candle close time.", sourceStatus: "Source status", research: "Research", researchBody: "Testable rules and reproducible examples.", evidenceLab: "Evidence lab", paperBody: "Virtual capital and disclosed execution assumptions.", riskDisclosure: "Risks and limitations" },
+  ru: { approach: "Подход VETO", sourceLinked: "Источники данных", challenge: "Проверка гипотез", risk: "Контроль риска", interactiveChart: "Интерактивный график VETO", marketData: "Рыночные данные", marketDataBody: "Биржа, инструмент, таймфрейм и время закрытия свечи.", sourceStatus: "Статус источников", research: "Исследования", researchBody: "Проверяемые правила и воспроизводимые примеры.", evidenceLab: "Лаборатория доказательств", paperBody: "Виртуальный капитал и явно указанные допущения симуляции.", riskDisclosure: "Ограничения и риски" },
+  es: { approach: "Enfoque VETO", sourceLinked: "Mercados con fuentes verificables", challenge: "Cuestiona antes de actuar", risk: "Riesgo antes de ejecutar", interactiveChart: "Gráfico interactivo VETO", marketData: "Datos de mercado", marketDataBody: "Mercado, instrumento, intervalo y cierre de vela.", sourceStatus: "Estado de fuentes", research: "Investigación", researchBody: "Reglas comprobables y ejemplos reproducibles.", evidenceLab: "Laboratorio de evidencias", paperBody: "Capital virtual y supuestos de simulación explícitos.", riskDisclosure: "Riesgos y limitaciones" },
+  de: { approach: "VETO-Ansatz", sourceLinked: "Märkte mit belegten Quellen", challenge: "Vor dem Handeln hinterfragen", risk: "Risiko vor Ausführung", interactiveChart: "Interaktiver VETO-Chart", marketData: "Marktdaten", marketDataBody: "Börse, Instrument, Zeitrahmen und Kerzenschluss.", sourceStatus: "Quellenstatus", research: "Research", researchBody: "Prüfbare Regeln und reproduzierbare Beispiele.", evidenceLab: "Evidenz-Labor", paperBody: "Virtuelles Kapital und offengelegte Simulationsannahmen.", riskDisclosure: "Risiken und Einschränkungen" },
+  fr: { approach: "Approche VETO", sourceLinked: "Marchés liés aux sources", challenge: "Questionnez avant d’agir", risk: "Le risque avant l’exécution", interactiveChart: "Graphique VETO interactif", marketData: "Données de marché", marketDataBody: "Place de marché, instrument, unité de temps et clôture de bougie.", sourceStatus: "État des sources", research: "Recherche", researchBody: "Règles vérifiables et exemples reproductibles.", evidenceLab: "Laboratoire de preuves", paperBody: "Capital virtuel et hypothèses de simulation explicites.", riskDisclosure: "Risques et limites" },
+  pt: { approach: "Abordagem VETO", sourceLinked: "Mercados com fontes verificáveis", challenge: "Questione antes de agir", risk: "Risco antes da execução", interactiveChart: "Gráfico VETO interativo", marketData: "Dados de mercado", marketDataBody: "Bolsa, instrumento, período e fechamento da vela.", sourceStatus: "Estado das fontes", research: "Pesquisa", researchBody: "Regras testáveis e exemplos reproduzíveis.", evidenceLab: "Laboratório de evidências", paperBody: "Capital virtual e premissas de simulação divulgadas.", riskDisclosure: "Riscos e limitações" },
+  tr: { approach: "VETO yaklaşımı", sourceLinked: "Kaynağı doğrulanmış piyasalar", challenge: "İşlemden önce sorgula", risk: "İşlemden önce risk", interactiveChart: "Etkileşimli VETO grafiği", marketData: "Piyasa verileri", marketDataBody: "Borsa, enstrüman, zaman aralığı ve mum kapanışı.", sourceStatus: "Kaynak durumu", research: "Araştırma", researchBody: "Test edilebilir kurallar ve tekrarlanabilir örnekler.", evidenceLab: "Kanıt laboratuvarı", paperBody: "Sanal sermaye ve açıkça belirtilen simülasyon varsayımları.", riskDisclosure: "Riskler ve sınırlamalar" },
+  ar: { approach: "منهج VETO", sourceLinked: "أسواق مرتبطة بمصادر البيانات", challenge: "اختبر قبل أن تتصرف", risk: "المخاطر قبل التنفيذ", interactiveChart: "رسم VETO البياني التفاعلي", marketData: "بيانات السوق", marketDataBody: "البورصة والأداة والإطار الزمني ووقت إغلاق الشمعة.", sourceStatus: "حالة المصادر", research: "الأبحاث", researchBody: "قواعد قابلة للاختبار وأمثلة قابلة لإعادة الإنتاج.", evidenceLab: "مختبر الأدلة", paperBody: "رأس مال افتراضي وافتراضات محاكاة معلنة.", riskDisclosure: "المخاطر والقيود" },
+  zh: { approach: "VETO 方法", sourceLinked: "可追溯来源的市场数据", challenge: "行动前先验证", risk: "执行前先评估风险", interactiveChart: "交互式 VETO 图表", marketData: "市场数据", marketDataBody: "交易所、交易品种、时间周期和K线收盘时间。", sourceStatus: "数据源状态", research: "研究", researchBody: "可测试规则与可复现示例。", evidenceLab: "证据实验室", paperBody: "虚拟资金及明确披露的模拟假设。", riskDisclosure: "风险与限制" },
+  ja: { approach: "VETOのアプローチ", sourceLinked: "出典を確認できる市場", challenge: "行動前に検証", risk: "執行前にリスク確認", interactiveChart: "インタラクティブなVETOチャート", marketData: "市場データ", marketDataBody: "取引所、銘柄、時間足、ローソク足の確定時刻。", sourceStatus: "データソースの状態", research: "リサーチ", researchBody: "検証可能なルールと再現可能な事例。", evidenceLab: "エビデンスラボ", paperBody: "仮想資金と明示されたシミュレーションの前提。", riskDisclosure: "リスクと制限" },
+  ko: { approach: "VETO 접근법", sourceLinked: "출처를 확인할 수 있는 시장", challenge: "행동 전에 검증", risk: "실행 전에 위험 확인", interactiveChart: "대화형 VETO 차트", marketData: "시장 데이터", marketDataBody: "거래소, 상품, 시간대와 캔들 마감 시각.", sourceStatus: "데이터 소스 상태", research: "연구", researchBody: "검증 가능한 규칙과 재현 가능한 예시.", evidenceLab: "근거 연구실", paperBody: "가상 자본과 명시된 시뮬레이션 가정.", riskDisclosure: "위험 및 한계" },
+  uk: { approach: "Підхід VETO", sourceLinked: "Ринки з перевіреними джерелами", challenge: "Перевірка до дії", risk: "Ризик до виконання", interactiveChart: "Інтерактивний графік VETO", marketData: "Ринкові дані", marketDataBody: "Біржа, інструмент, таймфрейм та час закриття свічки.", sourceStatus: "Статус джерел", research: "Дослідження", researchBody: "Правила, які можна перевірити, і відтворювані приклади.", evidenceLab: "Лабораторія доказів", paperBody: "Віртуальний капітал і відкриті припущення симуляції.", riskDisclosure: "Ризики й обмеження" },
+  hi: { approach: "VETO का दृष्टिकोण", sourceLinked: "स्रोत से जुड़े बाज़ार", challenge: "कार्रवाई से पहले जाँच", risk: "निष्पादन से पहले जोखिम", interactiveChart: "इंटरैक्टिव VETO चार्ट", marketData: "बाज़ार डेटा", marketDataBody: "एक्सचेंज, इंस्ट्रूमेंट, टाइमफ़्रेम और कैंडल बंद होने का समय।", sourceStatus: "स्रोत की स्थिति", research: "अनुसंधान", researchBody: "जाँच योग्य नियम और दोहराए जा सकने वाले उदाहरण।", evidenceLab: "साक्ष्य प्रयोगशाला", paperBody: "वर्चुअल पूँजी और स्पष्ट सिमुलेशन मान्यताएँ।", riskDisclosure: "जोखिम और सीमाएँ" },
+  id: { approach: "Pendekatan VETO", sourceLinked: "Pasar dengan sumber terverifikasi", challenge: "Uji sebelum bertindak", risk: "Risiko sebelum eksekusi", interactiveChart: "Grafik VETO interaktif", marketData: "Data pasar", marketDataBody: "Bursa, instrumen, kerangka waktu dan waktu penutupan candle.", sourceStatus: "Status sumber", research: "Riset", researchBody: "Aturan yang dapat diuji dan contoh yang dapat direproduksi.", evidenceLab: "Laboratorium bukti", paperBody: "Modal virtual dan asumsi simulasi yang dinyatakan.", riskDisclosure: "Risiko dan batasan" },
+  it: { approach: "Approccio VETO", sourceLinked: "Mercati con fonti verificabili", challenge: "Verifica prima di agire", risk: "Rischio prima dell’esecuzione", interactiveChart: "Grafico VETO interattivo", marketData: "Dati di mercato", marketDataBody: "Borsa, strumento, timeframe e chiusura della candela.", sourceStatus: "Stato delle fonti", research: "Ricerca", researchBody: "Regole verificabili ed esempi riproducibili.", evidenceLab: "Laboratorio delle evidenze", paperBody: "Capitale virtuale e ipotesi di simulazione dichiarate.", riskDisclosure: "Rischi e limitazioni" },
+  vi: { approach: "Phương pháp VETO", sourceLinked: "Thị trường có nguồn dữ liệu rõ ràng", challenge: "Kiểm chứng trước khi hành động", risk: "Rủi ro trước khi khớp lệnh", interactiveChart: "Biểu đồ VETO tương tác", marketData: "Dữ liệu thị trường", marketDataBody: "Sàn giao dịch, công cụ, khung thời gian và lúc đóng nến.", sourceStatus: "Trạng thái nguồn", research: "Nghiên cứu", researchBody: "Quy tắc có thể kiểm tra và ví dụ có thể tái tạo.", evidenceLab: "Phòng nghiên cứu bằng chứng", paperBody: "Vốn ảo và các giả định mô phỏng được công bố.", riskDisclosure: "Rủi ro và giới hạn" },
+};
+
 const plans = [
   { id: "FREE", name: "Free", en: "Public charts and research", ru: "Открытые графики и исследования" },
   { id: "PLUS", name: "Plus", en: "Decision tools, risk budget and journal", ru: "Карточка решения, бюджет риска и журнал" },
@@ -349,6 +369,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
   const ru = locale === "ru";
   const t = translations[locale];
   const detail = detailTranslations[locale];
+  const proof = proofTranslations[locale];
   const local = (href: string) => localizedPublicHref(href, locale);
   const { signedIn, helixActive, availability } = useLandingAccess();
   const account = signedIn ? "/account" : existingUserOnly ? "/login" : "/register";
@@ -390,14 +411,14 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
             <a className="vl-outline" href="#veto-helix" onClick={() => track("helix_showcase")}>{t.helix} <ArrowDown size={16} aria-hidden="true"/></a>
           </div>
           <a className="vl-text-link vl-hero-demo" href="#capabilities" onClick={() => track("chart_demo")}>{t.replay} <ArrowRight size={15} aria-hidden="true"/></a>
-          <div className="vl-hero-proof" aria-label={ru ? "Подход VETO" : "VETO approach"}>
-            <span>{ru ? "Источники данных" : "Source-linked markets"}</span>
-            <span>{ru ? "Проверка гипотез" : "Challenge before action"}</span>
-            <span>{ru ? "Контроль риска" : "Risk before execution"}</span>
+          <div className="vl-hero-proof" aria-label={proof.approach}>
+            <span>{proof.sourceLinked}</span>
+            <span>{proof.challenge}</span>
+            <span>{proof.risk}</span>
           </div>
         </div>
         <div id="capabilities" className="vl-hero-visual vl-charts"
-          aria-label={ru ? "Интерактивный график VETO" : "Interactive VETO chart"}>
+          aria-label={proof.interactiveChart}>
           <VetoLandingChartExplorer ru={ru}/>
         </div>
       </section>
@@ -441,9 +462,9 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           <h2>{detail.proofTitle}</h2>
         </header>
         <dl className="vl-proof-list">
-          <div><dt>{ru ? "Рыночные данные" : "Market data"}</dt><dd>{ru ? "Биржа, инструмент, таймфрейм и время закрытия свечи." : "Venue, instrument, timeframe and candle close time."} <a href={local("/system-status")}>{ru ? "Статус источников" : "Source status"} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
-          <div><dt>{ru ? "Исследования" : "Research"}</dt><dd>{ru ? "Проверяемые правила и воспроизводимые примеры." : "Testable rules and reproducible examples."} <a href={local("/academy/evidence")}>{ru ? "Лаборатория доказательств" : "Evidence lab"} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
-          <div><dt>Paper Trading</dt><dd>{ru ? "Виртуальный капитал и явно указанные допущения симуляции." : "Virtual capital and disclosed execution assumptions."} <a href={local("/risk-disclosure")}>{ru ? "Ограничения и риски" : "Risks and limitations"} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
+          <div><dt>{proof.marketData}</dt><dd>{proof.marketDataBody} <a href={local("/system-status")}>{proof.sourceStatus} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
+          <div><dt>{proof.research}</dt><dd>{proof.researchBody} <a href={local("/academy/evidence")}>{proof.evidenceLab} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
+          <div><dt>Paper Trading</dt><dd>{proof.paperBody} <a href={local("/risk-disclosure")}>{proof.riskDisclosure} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
         </dl>
       </section>
 
