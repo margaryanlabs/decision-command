@@ -65,3 +65,42 @@ test("motion respects reduced motion and brand contrast", () => {
   assert.match(responsive, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(styles, /#[a-f0-9]{3,8}(?:[;,\s]|$)/i); // follow existing theme tokens
 });
+
+
+const nexus = source("src/components/charts/veto-helix-intelligence-nexus.tsx");
+const nexusStyles = source("src/components/charts/veto-helix-intelligence-nexus.css");
+
+test("HELIX Intelligence Nexus is inserted once directly after the existing chart hero", () => {
+  assert.match(landing, /import \{ VetoHelixIntelligenceNexus \} from "\.\/veto-helix-intelligence-nexus"/);
+  assert.equal((landing.match(/<VetoHelixIntelligenceNexus ru=\{ru\}\/>/g) ?? []).length, 1);
+  const endHero = landing.indexOf("</section>", landing.indexOf('<section className="vl-hero"'));
+  const nexusAt = landing.indexOf("<VetoHelixIntelligenceNexus ru={ru}/>");
+  const decisionAt = landing.indexOf("<VetoLandingDecision ru={ru}/>");
+  assert.ok(endHero !== -1 && nexusAt > endHero && nexusAt < decisionAt);
+});
+
+test("Nexus has five truthful and accessible, independent processing stages", () => {
+  assert.match(nexus, /const chapters = \[/);
+  for (const stage of ["observe", "reason", "protect", "act", "remember"]) {
+    assert.match(nexus, new RegExp('id: "' + stage + '"'));
+  }
+  assert.match(nexus, /aria-pressed=\{i === step\}/);
+  assert.match(nexus, /aria-controls="vn-nexus-detail"/);
+  assert.match(nexus, /PROCESS ILLUSTRATION · NOT A TRADING SIGNAL/);
+  assert.match(nexus, /WAIT \/ NO TRADE/);
+  assert.doesNotMatch(nexus, /\bfetch\s*\(|\bWebSocket\s*\(|\bsupabase\b|\bplaceOrder\b/);
+});
+
+test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile constraints", () => {
+  assert.match(nexus, /getContext\("webgl2"/);
+  assert.match(nexus, /new IntersectionObserver/);
+  assert.match(nexus, /new ResizeObserver/);
+  assert.match(nexus, /prefers-reduced-motion: reduce/);
+  assert.match(nexus, /requestAnimationFrame/);
+  assert.match(nexus, /vn-core-fallback/);
+  assert.match(nexusStyles, /max-width: 700px/);
+  assert.match(nexusStyles, /max-width: 390px/);
+  assert.match(nexusStyles, /prefers-reduced-motion: reduce/);
+  assert.match(nexusStyles, /scroll-snap-type: x proximity/);
+  assert.doesNotMatch(nexusStyles, /^(?:html|body|\:root)\s*\{/m);
+});
