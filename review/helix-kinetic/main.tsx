@@ -22,3 +22,12 @@ if(qp.get("capture")==="1"){
  });
  obs.observe(document.getElementById("root")!,{subtree:true,childList:true});
 }
+
+if(qp.get("fullcapture")==="1"){
+ const observer=new MutationObserver(()=>{
+  if(!document.getElementById("inside-helix"))return;
+  observer.disconnect();
+  void import("./fullcapture").then(x=>x.captureFullHelix());
+ });
+ observer.observe(document.getElementById("root")!,{childList:true,subtree:true});
+}
