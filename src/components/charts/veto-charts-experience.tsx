@@ -286,7 +286,7 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 }
 
 export function VetoChartsExperience() {
-  const { locale } = useI18n();
+  const { locale, t: translate } = useI18n();
   const ru = locale === "ru";
   const labels = VETO_TERMINAL_SHELL[locale];
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
@@ -1814,7 +1814,7 @@ export function VetoChartsExperience() {
           aria-label={memberSignedIn ? labels.myAccount : labels.accessAccount}>
           <UserRound size={16}/>
           <span className="vc86-signup-desktop">{memberSignedIn ? labels.myAccount : existingUserOnly ? labels.signIn : labels.signUp}</span>
-          <span className="vc86-signup-mobile">{memberSignedIn ? labels.myAccount : labels.signIn}</span>
+          <span className="vc86-signup-mobile">{memberSignedIn ? translate("chartNavAccount") : labels.signIn}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {labels.signIn}<ArrowUpRight size={13}/>
         </a>}
