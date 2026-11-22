@@ -94,7 +94,7 @@
   fill: none; stroke: #7e7a88; stroke-width: .65; opacity: .65;
   transition: opacity .4s ease;
 }
-.vn-nexus .vn-core-fallback path { stroke: #b55c72; stroke-width: 2; }
+/* The fallback owns its own surface, gradient and highlight colors. */
 .vn-nexus .vn-core-webgl[data-webgl="ready"] + .vn-core-fallback { opacity: 0; }
 .vn-nexus .vn-telemetry {
   position: absolute; z-index: 2; top: 50%; transform: translateY(-50%);
@@ -219,11 +219,11 @@
 .vn-nexus[data-nexus-stage="remember"] .vn-telemetry-right { border-color: rgba(120,196,215,.35); }
 .vn-nexus[data-nexus-stage="reason"] .vn-aura-one { opacity: .9; }
 @media (prefers-reduced-motion: no-preference) {
-  .vn-nexus .vn-pulse { animation: vn-beacon 2.3s ease-in-out infinite; }
-  .vn-nexus .vn-meter i { animation: vn-meter 2.1s ease-in-out infinite alternate; }
-  .vn-nexus .vn-meter i:nth-child(2n) { animation-delay: -.9s; }
-  .vn-nexus .vn-meter i:nth-child(3n) { animation-delay: -1.6s; }
-  .vn-nexus .vn-aura-one { animation: vn-breathe 9s ease-in-out infinite alternate; }
+  .vn-nexus[data-nexus-playing="true"] .vn-pulse { animation: vn-beacon 2.3s ease-in-out infinite; }
+  .vn-nexus[data-nexus-playing="true"] .vn-meter i { animation: vn-meter 2.1s ease-in-out infinite alternate; }
+  .vn-nexus[data-nexus-playing="true"] .vn-meter i:nth-child(2n) { animation-delay: -.9s; }
+  .vn-nexus[data-nexus-playing="true"] .vn-meter i:nth-child(3n) { animation-delay: -1.6s; }
+  .vn-nexus[data-nexus-playing="true"] .vn-aura-one { animation: vn-breathe 9s ease-in-out infinite alternate; }
   @keyframes vn-beacon { 50% { opacity: .45; box-shadow: 0 0 4px #77bfaf; } }
   @keyframes vn-meter { 50% { transform: scaleY(.4); opacity: .6; } }
   @keyframes vn-breathe { to { opacity: .57; transform: scale(1.03); } }
