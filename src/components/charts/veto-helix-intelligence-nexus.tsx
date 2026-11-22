@@ -198,13 +198,6 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
           </button>)}
           <small>{ru ? "НАЖМИТЕ НА ИСТОЧНИК · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
         </div>
-        <div className="vn-source-feedback" aria-live="polite">
-          {sourceIndex === null
-            ? (ru ? "Выберите источник, чтобы увидеть путь данных" : "Select a venue to trace its data path")
-            : (ru ? "Выделен путь " : "Tracing ") +
-              ["Binance", "Bybit", "OKX", "Hyperliquid"][sourceIndex] +
-              (ru ? " · демонстрация" : " · illustrative")}
-        </div>
         <div className="vn-telemetry vn-telemetry-left">
           <span>01 / INGESTION</span><strong>MARKET DATA</strong><small>{ru ? "Биржи · цена · объём" : "Venues · price · volume"}</small>
           <div className="vn-meter"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div>
@@ -219,6 +212,13 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
         <div className="vn-focus-label"><span className="vn-focus-line"/><span>{chapter.trace[index]}</span></div>
         <div className="vn-theatre-footer"><span><i/> {ru ? "ИЛЛЮСТРАЦИЯ ПРОЦЕССА · НЕ ТОРГОВЫЙ СИГНАЛ" : "PROCESS ILLUSTRATION · NOT A TRADING SIGNAL"}</span><span>VETO / 01—05</span></div>
       </div>
+      <div className="vn-source-feedback" aria-live="polite">
+          {sourceIndex === null
+            ? (ru ? "Выберите источник, чтобы увидеть путь данных" : "Select a venue to trace its data path")
+            : (ru ? "Выделен путь " : "Tracing ") +
+              ["Binance", "Bybit", "OKX", "Hyperliquid"][sourceIndex] +
+              (ru ? " · демонстрация" : " · illustrative")}
+        </div>
       <div className="vn-xray-detail" id="vn-xray-detail" aria-hidden={!xray}>
         <div className="vn-xray-summary">
           <div><span>HELIX / CORE ANATOMY</span>
