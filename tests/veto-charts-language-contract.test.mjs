@@ -190,3 +190,26 @@ test("HELIX kinetic story copy follows all sixteen languages without altering si
   assert.match(view, /key=\{lang\+"-"\+stage\} lang=\{lang\}/);
   assert.match(view, /const blocked=scenario==="shock"/);
 });
+
+test("Eye Lite shell offers 16-language market/map navigation while preserving live-source calculations", () => {
+  const dict = read("src/lib/veto-eye-lite-copy.ts");
+  const view = read("src/components/charts/veto-eye-lite.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dict, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["skip","kicker","description","sources","back","market","impact","news","map",
+    "loading","load","mapGuide","mapInfo","openTerminal","account"]) assert.ok(view.includes("eye."+key), key);
+  assert.match(view, /useEyeLiteMarketReport\(selectedMarket\)/);
+  assert.match(view, /useVetoEyeLiveContext\(\)/);
+});
+
+test("Community discovery interface offers 16-language introductions, navigation and preview safety text", () => {
+  const dict = read("src/lib/veto-community-shell-copy.ts");
+  const view = read("src/components/charts/veto-charts-community.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dict, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["intro","preview","previewCompact","previewText","newIdea",
+    "search","sidebarTop","yourSpace","saved","profile","feedTitle","feedSub","curated"])
+    assert.ok(view.includes("shell."+key), key);
+  assert.match(view, /shell\[key\]/);
+  assert.match(view, /useChartsCommunity\(language\)/);
+});
