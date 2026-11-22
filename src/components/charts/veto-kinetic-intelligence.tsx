@@ -223,8 +223,8 @@ function EyeFigure({ active }: { active: number }) {
       <g className="vl-kinetic__eye-orbit-rotor">
         <ellipse cx="455" cy="150" rx="276" ry="82" transform="rotate(-16 455 150)"
           className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-primary"/>
-        <circle cx="718" cy="111" r="7" className="vl-kinetic__eye-satellite-halo"/>
-        <circle cx="718" cy="111" r="3.1" className="vl-kinetic__eye-satellite"/>
+        <circle cx="720" cy="74" r="7" className="vl-kinetic__eye-satellite-halo"/>
+        <circle cx="720" cy="74" r="3.1" className="vl-kinetic__eye-satellite"/>
       </g>
       <ellipse cx="455" cy="150" rx="244" ry="57" transform="rotate(24 455 150)"
         className="vl-kinetic__outer-orbit vl-kinetic__eye-orbit-secondary"/>
@@ -292,7 +292,8 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
         : kind === "workflow" ? workflowStages[sceneIndex(active, 7)]!.name[ru ? 1 : 0] + " · " + captions[kind][ru ? 1 : 0]
         : captions[kind][ru ? 1 : 0]}</span>
     </div>
-    <svg viewBox="0 0 900 300" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={kind === "eye" ? "115 0 680 300" : kind === "memory" || kind === "workflow" ? "85 39 730 224" : "0 0 900 300"}
+      role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
       <g className="vl-kinetic__scaffold">
         <path d="M71 249 H829 M127 50 H773" />
         <path d="M71 249 L188 211 M829 249 L712 211 M127 50 L226 87 M773 50 L674 87" />
