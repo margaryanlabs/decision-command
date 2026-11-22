@@ -213,11 +213,11 @@ try {
 
   await page.goto(base + "/");
   const caseStudy = page.locator("#veto-decision");
-  const landingCompare = caseStudy.getByRole("link", {name: "Compare recent BTC 4H closes"});
-  assert.equal(await landingCompare.getAttribute("href"), "/veto-charts?market=BTC&interval=4h&view=changes");
-  await landingCompare.click();
-  await delta.locator(".v4-delta-snapshots").waitFor();
-  await market(page, "BTC", "4h");
+  const landingReplay = caseStudy.getByRole("link", {name: "See the chart replay"});
+  assert.equal(await landingReplay.getAttribute("href"), "#capabilities");
+  await landingReplay.click();
+  await page.waitForURL(url => url.hash === "#capabilities");
+  await page.locator("#capabilities").waitFor();
 
   await page.goto(base + "/veto-charts?market=%40107&interval=1h");
   await page.locator("[data-v43-market-picker] summary").filter({hasText: "HYPE"}).waitFor();

@@ -86,6 +86,7 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
       for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.qaLayoutShift += entry.value;
     }).observe({ type: "layout-shift", buffered: true });
   });
+  await context.routeWebSocket("**/*", socket => socket.close());
   await context.route("**/*", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -108,6 +109,25 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
         return route.abort();
       }
       return route.continue();
+    }
+    if (url.origin === "https://api.hyperliquid.xyz" && savedSymbols.includes("ETH")) {
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      const data = request.postDataJSON();
+      if (data?.type === "meta") return route.fulfill({ json: { universe: [{ name: "ETH" }] }, headers });
+      if (data?.type === "spotMeta") return route.fulfill({ json: { tokens: [], universe: [] }, headers });
+      if (data?.type === "perpDexs") return route.fulfill({ json: [], headers });
+      if (data?.type === "candleSnapshot" && data.req.coin === "ETH" && data.req.interval === "1h") {
+        const span = 3_600_000;
+        const first = Math.ceil(data.req.startTime / span) * span;
+        const last = Math.floor(data.req.endTime / span) * span;
+        const json = [];
+        for (let t = first; t <= last; t += span) {
+          const c = 2000 + (t / span) % 500;
+          json.push({ s: "ETH", i: "1h", t, T: t + span - 1, o: String(c),
+            c: String(c), h: String(c + 1), l: String(c - 1), v: "10", n: 5 });
+        }
+        return route.fulfill({ json, headers });
+      }
     }
     if (url.hostname !== "zomtqhwbkzvgbaxfzxvs.supabase.co") return route.abort();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
@@ -259,6 +279,28 @@ try {
   assert.equal(await saved.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
   assert.equal(saved.marketReads(), 2);
   assert.equal(saved.writes(), 0);
+  await brief.getByLabel("Compare closed candles").selectOption("ETH");
+  const asset = saved.page.getByRole("region", {name: "Asset intelligence"});
+  await asset.getByText("Comparable closes", {exact: true}).waitFor();
+  const dailyReplay = await asset.getByRole("link", {name: "Replay comparison candle"}).getAttribute("href");
+  await asset.getByRole("button", {name: "7d"}).click();
+  const replay = asset.getByRole("link", {name: "Replay comparison candle"});
+  const weeklyReplay = await replay.getAttribute("href");
+  assert.notEqual(weeklyReplay, dailyReplay);
+  assert.match(weeklyReplay, /^\/veto-charts\?market=ETH&interval=1h&at=\d+$/);
+  if (screens) await asset.screenshot({path: screens + "/market-comparison-7d.png", animations: "disabled"});
+  await replay.click();
+  await saved.page.getByText("Historical replay", {exact: true}).first().waitFor();
+  const expected = new URL(weeklyReplay, base).searchParams.get("at");
+  assert.equal(await saved.page.locator("svg[data-bars][data-end]").getAttribute("data-end"), expected);
+  assert.equal(await saved.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  await saved.page.getByRole("button", {name: "Return to current chart"}).click();
+  await saved.page.locator(".v10-mobile-dock").getByRole("button", {name: "More", exact: true}).click();
+  const navAsset = saved.page.getByRole("link", {name: "Asset intelligence"});
+  assert.equal(await navAsset.getAttribute("href"), "/account?view=asset&market=ETH&interval=1h");
+  await navAsset.click();
+  await saved.page.getByRole("region", {name: "Asset intelligence"}).getByText("Comparable closes").waitFor();
+  assert.equal(await saved.page.getByRole("link", {name: "Open chart", exact: true}).getAttribute("href"), "/veto-charts?market=ETH&interval=1h");
   await saved.context.close();
 
   const scenario = await visit(base, 360, 820, { locale: "en", theme: "light", motion: "reduce", withData: true });
@@ -362,7 +404,7 @@ try {
   console.log(JSON.stringify({ combinations, axe: Boolean(axe), scenarios: [
     "empty account", "generic chart link", "exact chart resume", "keyboard disclosure", "back navigation",
     "Paper windows and run link", "recorded equity and timestamp", "HELIX filters and timestamps",
-    "public observer rejection", "generic error and retry", "owner mismatch",
+    "public observer rejection", "generic error and retry", "owner mismatch", "saved ETH → 7D → exact Replay → More → Asset",
   ], receipts }, null, 2));
 } finally {
   await browser.close();

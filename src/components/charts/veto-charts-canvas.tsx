@@ -152,7 +152,7 @@ export function VetoChartsCanvas({
   linkedTimeCursor = null,
 }: {
   result: AutoChartResult;
-  openCandle: ReturnType<typeof useChartOpenCandle>;
+  openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
   liveMidPrice: number | null;
   interval: AutoChartInterval;
   objects: ChartIntelligenceObject[];
@@ -514,7 +514,7 @@ export function VetoChartsCanvas({
         : [],
     [g, ema, result.ema20, result.ema50],
   );
-  const studySeries = useMemo(() => (studies ?? []).map(study => ({
+  const studySeries = useMemo(() => (studies ?? []).filter(study => !study.hidden).map(study => ({
     study,
     values: calculateChartStudy(result.rows, AUTO_CHART_INTERVALS[interval], study, pinnedCloseTime),
   })), [studies, result.rows, interval, pinnedCloseTime]);
@@ -523,7 +523,7 @@ export function VetoChartsCanvas({
       data-study-period={study.period} pointerEvents="none">
       {values.map((series, index) => (
         <path key={index} d={studyPath(series, g.start, g.end, g.x, g.y)} fill="none"
-          stroke={study.color} strokeWidth={index ? 1 : 1.5}
+          stroke={study.color} strokeWidth={study.width ?? (index ? 1 : 1.5)}
           strokeDasharray={study.dashed ? "4 3" : undefined} opacity={index ? .7 : 1} />
       ))}
     </g>
@@ -2557,19 +2557,20 @@ export function VetoChartsCanvas({
       {g && studySeries.filter(({ study }) => isPaneStudy(study.id)).map(({ study, values }) => {
         const plotted = values.flatMap(series => series.slice(g.start, g.end + 1))
           .filter((value): value is number => value !== null && Number.isFinite(value));
-        const low = study.id === "rsi" ? 0 : Math.min(0, ...plotted);
-        const top = study.id === "rsi" ? 100 : Math.max(0, ...plotted);
+        const oscillator = study.id === "rsi" || study.id === "stoch-rsi" || study.id === "adx";
+        const low = oscillator ? 0 : Math.min(0, ...plotted);
+        const top = oscillator ? 100 : Math.max(0, ...plotted);
         const y = (value: number) => 53 - 42 * (value - low) / Math.max(top - low, 1e-12);
         const cursor = hover?.index ?? (linkedIndex >= 0 ? linkedIndex : g.end);
         const close = values[0]?.[cursor];
         return <section key={study.id + study.period} className="vc-chart-study-pane" data-chart-study-pane={study.id}>
-          <span>{CHART_STUDIES.find(item => item.id === study.id)?.name} {study.period} · {close == null ? "—" : f(close)}</span>
+          <span>{CHART_STUDIES.find(item => item.id === study.id)?.name} {study.period} · {close == null ? (ru ? "Недостаточно данных для свечи" : "No value at this candle") : f(close)}</span>
           <svg viewBox={`0 0 ${width} 61`} role="img" aria-label={study.id.toUpperCase()} preserveAspectRatio="none">
-            {(study.id === "rsi" ? [30, 70] : [0]).map(level => <line key={level} x1={g.left} x2={g.right}
+            {(study.id === "rsi" ? [30, 70] : study.id === "stoch-rsi" ? [20, 80] : study.id === "adx" ? [25] : [0]).map(level => <line key={level} x1={g.left} x2={g.right}
               y1={y(level)} y2={y(level)} stroke={CHART_INK.hoverText} strokeOpacity=".3" strokeDasharray="3 4" />)}
             {values.map((series, index) => <path key={index} d={studyPath(series, g.start, g.end, g.x, y)}
-              fill="none" stroke={index ? CHART_INK.emaSlow : study.color} strokeWidth="1.3"
-              strokeDasharray={study.dashed || index ? "4 3" : undefined} />)}
+              fill="none" stroke={index ? CHART_INK.emaSlow : study.color} strokeWidth={study.width ?? 1.3}
+              strokeDasharray={index === 2 ? "2 3" : study.dashed || index ? "4 3" : undefined} />)}
             {cursor >= g.start && cursor <= g.end && <line x1={g.x(cursor)} x2={g.x(cursor)} y1="0" y2="61"
               stroke={CHART_INK.hoverText} strokeOpacity=".35" strokeDasharray="3 4" />}
           </svg>

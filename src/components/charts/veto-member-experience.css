@@ -348,3 +348,13 @@
   .ve-member :is(.vi-action, .ve-account-link) { transition: background-color var(--ve-motion-fast) ease-out; }
   @keyframes ve-mark-enter { from { opacity: .72; transform: translateY(2px); } }
 }
+
+.ve-asset-context dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem 1.25rem;
+  margin: .65rem 0;
+}
+.ve-asset-context dt { color: var(--vi-muted); font-size: .78rem; }
+.ve-asset-context dd { margin: .2rem 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ve-asset-context button[aria-pressed="true"] { border-color: var(--vi-accent, #681A2B); }

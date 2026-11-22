@@ -4,6 +4,7 @@ import {
   connectVetoLiveMarket, emptyVetoLiveMarket,
   type VetoLiveMarketState,
 } from "@/data/market/veto-live-market-stream";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import type { VetoLiveEvent } from "@/domain/veto-live-market";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
@@ -102,6 +103,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     state.tradesAt!==null && state.bookAt!==null &&
     state.tradesAt<=sourceClock+5_000 && state.bookAt<=sourceClock+5_000 &&
     sourceClock-state.tradesAt<=15_000 && sourceClock-state.bookAt<=15_000;
+  const lastTrade = enabled && state.tradesCurrent ? state.trades[0] : null;
+  const currentTrade = lastTrade?.symbol === symbol && lastTrade.time <= sourceClock + 5_000 &&
+    sourceClock - lastTrade.time <= 15_000 ? lastTrade : null;
   const seenEvent=enabled && state.latestEvent &&
     sourceClock-state.latestEvent.observedAt>=0 && sourceClock-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
   const total=state.buyQuote+state.sellQuote;
@@ -213,6 +217,12 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         </span>
         <span className="v55-source-venue">Hyperliquid</span>
       </div>
+      {currentTrade && <p>
+        {ru ? "Последняя наблюдаемая сделка" : "Last observed trade"} · {formatVetoPrice(currentTrade.price)} {quote}
+        {" · "}<time dateTime={new Date(currentTrade.time).toISOString()}>
+          {new Date(currentTrade.time).toISOString().slice(11, 19)} UTC
+        </time>
+      </p>}
       {view==="flow" && <div className="v54-flow">
         <div className="v54-flow-head"><span>{ru?"Исполненные сделки · окно до 60 с":"Executed trades · up to 60s"}</span>
           <b>{total>0?amount(total,quote):"—"}</b></div>

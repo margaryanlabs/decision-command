@@ -1,3 +1,4 @@
+import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
@@ -28,6 +29,7 @@ import {
   Clock3,
   Crosshair,
   Download,
+  Globe2,
   Layers3,
   MessageSquare,
   Maximize2,
@@ -55,7 +57,7 @@ import {
   fetchCandles, fetchChartMarkets, type Candle, type ChartMarketCatalog,
 } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {readRequestedChartMarket,readRequestedChartInterval,requestsChartComparison,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
+import {readRequestedChartMarket,readRequestedChartInterval,readRequestedChartClose,requestsChartComparison,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
@@ -148,6 +150,7 @@ import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { useChartMidQuote } from "./veto-live-mid-quote";
 import { useChartOpenCandle } from "./use-chart-open-candle";
+import { reconcileClosedCandles } from "@/data/market/chart-open-candle";
 import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
@@ -334,6 +337,10 @@ export function VetoChartsExperience() {
   const [requestedSavedInterval]=useState<AutoChartInterval|null>(()=>
     typeof window!=="undefined"
       ?readRequestedChartInterval(window.location.search):null);
+  const [requestedClose, setRequestedClose] = useState(() =>
+    typeof window === "undefined" ? null : readRequestedChartClose(window.location.search));
+  const [linkedReplayClose, setLinkedReplayClose] = useState<number | null>(null);
+  const [linkedReplayError, setLinkedReplayError] = useState(false);
   const [requestedComparison]=useState(()=>
     typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
@@ -821,6 +828,7 @@ export function VetoChartsExperience() {
     if(verified){
       setSymbol(verified);
       if(requestedSavedInterval)setIntervalValue(requestedSavedInterval);
+      if (requestedClose !== null) setLinkedReplayClose(requestedClose);
       // The comparison is implemented in the native Hyperliquid inspector.
       // Venue-specific research has its own layout and keeps the chart open.
       if(requestedComparison&&!verified.includes(":")){
@@ -833,13 +841,22 @@ export function VetoChartsExperience() {
       setSavedMarketLinkError(true);
     }
     setRequestedSavedMarket(null);
-  },[storageReady,requestedSavedMarket,requestedSavedInterval,requestedComparison,
+    setRequestedClose(null);
+  },[storageReady,requestedSavedMarket,requestedSavedInterval,requestedComparison,requestedClose,
     catalogStatus,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk]);
+  const requestRestRecovery = useRef<(() => void) | null>(null);
+  const candleReconciliation = useRef<{ key: string; rows: readonly Candle[] } | null>(null);
+  const onSocketRecovery = useCallback(() => requestRestRecovery.current?.(), []);
   useEffect(() => {
     // Wait for the catalog decision before polling the restored/default chart.
     if (requestedSavedMarket) return;
     let cancelled = false,
       busy = false;
+    let confirmed: readonly Candle[] = candleReconciliation.current?.key === key
+      ? candleReconciliation.current.rows : [];
+    let proposed = new Map<number, Candle>();
+    let recoverAfterRequest = false;
+    let backoffUntil = 0;
     let controller: AbortController | null = null;
     let timer: number | undefined;
     const run = async () => {
@@ -888,21 +905,26 @@ export function VetoChartsExperience() {
           latest.closeTime >= requestStartedAt ? latest : null;
         if (!cancelled) {
           const now = Date.now();
-          setSource(old => {
-            const previousClose = old.key === key ? old.rows.at(-1)?.closeTime : undefined;
-            // An empty or regressed exchange response cannot erase a known
-            // closed bar or renew the last successful receipt.
-            if (previousClose != null && (lastCloseTime == null || lastCloseTime < previousClose))
-              return { ...old, pending: false, failed: true };
-            return {
-              key, rows: observedClosedRows, openSnapshot,
-              fetchedAt: now, pending: false, failed: false,
-            };
-          });
+          const merged = reconcileClosedCandles(confirmed, observedClosedRows, proposed, interval);
+          confirmed = merged.rows;
+          proposed = merged.pending;
+          if (merged.accepted) candleReconciliation.current = { key, rows: confirmed };
+          failed = !merged.accepted;
+          setSource(old => ({
+            key,
+            rows: merged.accepted ? [...merged.rows] : old.key === key ? old.rows : [],
+            openSnapshot: merged.accepted ? openSnapshot : old.key === key ? old.openSnapshot : null,
+            fetchedAt: merged.accepted ? now : old.key === key ? old.fetchedAt : 0,
+            pending: false,
+            failed: !merged.accepted,
+          }));
           setClock(now);
         }
-      } catch {
+      } catch (error) {
         failed = true;
+        proposed.clear();
+        const upstreamCode = error instanceof Error ? error.message.match(/(?:HTTP_|info )(429|451)$/)?.[1] : undefined;
+        if (upstreamCode) backoffUntil = Date.now() + (upstreamCode === "429" ? 120_000 : 300_000);
         if (!cancelled)
           setSource((old) => ({
             key,
@@ -916,8 +938,10 @@ export function VetoChartsExperience() {
         if (timeout !== undefined) window.clearTimeout(timeout);
         busy = false;
         if (!cancelled) {
-          const delay = nextChartCandlePollDelay(interval, Date.now(), lastCloseTime, failed);
-          timer = window.setTimeout(() => void run(), delay);
+          const now = Date.now();
+          const delay = recoverAfterRequest ? 0 : nextChartCandlePollDelay(interval, now, lastCloseTime, failed);
+          recoverAfterRequest = false;
+          timer = window.setTimeout(() => void run(), Math.max(delay, backoffUntil - now));
         }
       }
     };
@@ -936,17 +960,34 @@ export function VetoChartsExperience() {
       setSource({ ...EMPTY, key, pending, failed: !pending });
       return;
     }
+    const recover = () => {
+      if (cancelled || document.hidden || !navigator.onLine || Date.now() < backoffUntil) return;
+      if (busy) {
+        recoverAfterRequest = true;
+        return;
+      }
+      if (timer !== undefined) window.clearTimeout(timer);
+      void run();
+    };
+    requestRestRecovery.current = recover;
+    window.addEventListener("online", recover);
+    document.addEventListener("visibilitychange", recover);
     void run();
     return () => {
       cancelled = true;
+      requestRestRecovery.current = null;
+      window.removeEventListener("online", recover);
+      document.removeEventListener("visibilitychange", recover);
       controller?.abort();
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);
   const current = source.key === key ? source : EMPTY;
   const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
-  const openCandle = useChartOpenCandle(symbol, interval, !replay && selectedIdentityReady,
-    current.openSnapshot, current.fetchedAt, clock);
+  const { candle: openCandle, phase: candleStreamPhase } = useChartOpenCandle(
+    symbol, interval, !replay && selectedIdentityReady,
+    current.openSnapshot, current.fetchedAt, clock, onSocketRecovery,
+  );
   const closed = useMemo(
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
     [current.rows, current.fetchedAt, interval],
@@ -1216,6 +1257,8 @@ export function VetoChartsExperience() {
           s, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
         ) || !INTERVALS.includes(tf)) return;
     setRequestedSavedMarket(null);
+    setLinkedReplayClose(null);
+    setLinkedReplayError(false);
     setSavedMarketLinkError(false);
     if (s === symbol && tf === interval) return;
     setSymbol(s);
@@ -1293,6 +1336,16 @@ export function VetoChartsExperience() {
     setView({ selectedId: null, viewport: { ...view.viewport, endTime: null } });
     setPanelOpen(false);
   }
+  useEffect(() => {
+    if (linkedReplayClose === null || !selectedIdentityReady || current.pending || current.failed) return;
+    const index = closed.findIndex(bar => bar.closeTime === linkedReplayClose);
+    if (canReplay && index >= replayMin) startReplay(linkedReplayClose);
+    else setLinkedReplayError(true);
+    setLinkedReplayClose(null);
+    // Resolve once against the exact market's accepted REST snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedReplayClose, selectedIdentityReady, current, closed, canReplay, replayMin]);
+
   function runAction(action: ChartUIAction) {
     if (!isCurrentChartAction(action, context)) return;
     if (action.type === "highlight") inspect(action.objectId);
@@ -1786,6 +1839,10 @@ export function VetoChartsExperience() {
               }}>
               <MessageSquare size={15}/>{ru?"Идея со снимком графика":"Share chart research idea"}<ArrowUpRight size={13}/>
             </a>
+            {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
+              href={accountAssetHref(symbol, interval) ?? "/account"}>
+              <Globe2 size={15} aria-hidden="true"/>{ru ? "Анализ рынка" : "Asset intelligence"}<ArrowUpRight size={13}/>
+            </a>}
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
               ["research", "Research Lab"],
@@ -1848,6 +1905,11 @@ export function VetoChartsExperience() {
             : "The exchange catalog could not verify the linked market. Choose a listed instrument."}</span>
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
+        </div>}
+        {linkedReplayError && <div className="v74-market-link-note" role="status">
+          <span>{ru ? "Нет подтверждённой истории для свечи по ссылке." : "Verified history for the linked candle is unavailable."}</span>
+          <button type="button" aria-label={ru ? "Закрыть сообщение" : "Dismiss message"}
+            onClick={() => setLinkedReplayError(false)}><X size={15}/></button>
         </div>}
         {replay && <div className="vc-chart-replay-banner" role="status">
           <span><Clock3 size={15} aria-hidden="true"/><strong>{ru ? "Исторический срез" : "Historical replay"}</strong> · {date(result.lastCloseTime, ru)}</span>
@@ -1978,7 +2040,7 @@ export function VetoChartsExperience() {
                 verified={selectedIdentityReady} signedIn={memberSignedIn} />}
               <VetoChartPositionPlan key={"plan:" + key} prices={planPrices} onPrice={setPlanPrice}
                 ready={planReady} last={result.rows.at(-1)?.close ?? null} ru={ru} market={symbol}
-                quote={selectedVerifiedMarket?.quote ?? "USD"}
+                quote={selectedVerifiedMarket?.quote ?? "USD"} derivative={selectedVerifiedMarket?.kind === "perp"}
                 onOpen={open => setPositionPlanKey(open ? key : null)} />
               <details className="veto-chart-studies" onToggle={event => {
                 setHelixPanelOpen(event.currentTarget.open);
@@ -2388,6 +2450,13 @@ export function VetoChartsExperience() {
                   </button>
                 )}
               </div>
+            )}
+            {!replay && candleStreamPhase === "reconnecting" && (
+              <p className="v10-integrity-banner" role="status">
+                {ru
+                  ? "Восстанавливаем поток свечей · закрытия сверяются по REST"
+                  : "Reconnecting candle stream · checking closed bars via REST"}
+              </p>
             )}
             {!replay &&
               result.status === "READY" &&
@@ -3456,6 +3525,10 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
+          {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="v45-more-legal"
+            href={accountAssetHref(symbol, interval) ?? "/account"}>
+            <Globe2 size={17} aria-hidden="true"/>{ru ? "Анализ рынка в кабинете" : "Asset intelligence"}
+          </a>}
           {memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
             <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}

@@ -16,11 +16,12 @@ export function VetoChartStudies({
   const [period, setPeriod] = useState("21");
   const [color, setColor] = useState<string>(CHART_STUDIES[1].color);
   const [dashed, setDashed] = useState(false);
+  const [width, setWidth] = useState(1.5);
   const available = CHART_STUDIES.filter((study) =>
     study.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const spec = available.find((study) => study.id === id) ?? available[0];
-  const hasPeriod = spec && spec.id !== "vwap" && spec.id !== "anchored-vwap";
+  const hasPeriod = spec && spec.id !== "vwap" && spec.id !== "anchored-vwap" && spec.id !== "obv";
   const length = hasPeriod
     ? spec.id === id
       ? Number(period)
@@ -47,7 +48,7 @@ export function VetoChartStudies({
           if (canAdd)
             onChange([
               ...studies,
-              { id: spec.id, period: length, color: activeColor, dashed },
+              { id: spec.id, period: length, color: activeColor, dashed, width },
             ]);
         }}
       >
@@ -114,6 +115,12 @@ export function VetoChartStudies({
             }}
           />
         </label>
+        <label>
+          {ru ? "Толщина" : "Line width"}
+          <select value={width} onChange={event => setWidth(Number(event.target.value))}>
+            {[1, 1.5, 2, 3, 4].map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
         <label className="veto-chart-study-dashed">
           <input
             type="checkbox"
@@ -140,7 +147,14 @@ export function VetoChartStudies({
                   style={{ backgroundColor: study.color }}
                   aria-hidden="true"
                 />
-                {label}
+                <span>{label}</span>
+                <button type="button"
+                  aria-label={(study.hidden ? (ru ? "Показать " : "Show ") : (ru ? "Скрыть " : "Hide ")) + label}
+                  aria-pressed={study.hidden !== true}
+                  onClick={() => onChange(studies.map((item, position) =>
+                    position === index ? { ...item, hidden: !item.hidden } : item))}>
+                  {study.hidden ? (ru ? "Показать" : "Show") : (ru ? "Скрыть" : "Hide")}
+                </button>
                 <button
                   type="button"
                   aria-label={(ru ? "Удалить " : "Remove ") + label}
