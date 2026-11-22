@@ -135,4 +135,37 @@ if (process.env.RENDER_SERVICE_ID === "srv-dbqctpl6e07s73eri20g") {
     } catch { return { venue, market, http: null, verified: false }; }
   }));
   console.log("VETO_CHARTS_RENDER_PUBLIC_VENUE_PROBE " + JSON.stringify(results));
+
+  const hour = 3_600_000;
+  const klines = new URLSearchParams({symbol:"BTCUSDT", interval:"1h", limit:"3"});
+  const endpoints = [
+    ["Binance Spot", "https://data-api.binance.vision/api/v3/klines?" + klines],
+    ["Binance USD-M", "https://fapi.binance.com/fapi/v1/klines?" + klines],
+  ];
+  const candles = await Promise.all(endpoints.map(async ([venue, url]) => {
+    try {
+      const response = await fetch(url, {
+        headers:{Accept:"application/json"}, redirect:"error", signal:AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        return {venue, http:response.status, verified:false};
+      }
+      const rows = await response.json();
+      const currentOpen = Math.floor(Date.now() / hour) * hour;
+      const verified = Array.isArray(rows) && rows.length === 3 && rows.every((row, index) => {
+        if (!Array.isArray(row) || row.length < 7 ||
+            !Number.isSafeInteger(row[0]) || row[0] % hour !== 0 ||
+            row[6] !== row[0] + hour - 1) return false;
+        const [open, high, low, close, volume] = row.slice(1, 6).map(Number);
+        return [open, high, low, close, volume].every(Number.isFinite) &&
+          low > 0 && high >= Math.max(open, close) && low <= Math.min(open, close) &&
+          volume >= 0 && (index === 0 || row[0] === rows[index - 1][0] + hour);
+      }) && [currentOpen - hour, currentOpen].includes(rows.at(-1)[0]);
+      return {venue, http:response.status, verified};
+    } catch {
+      return {venue, http:null, verified:false};
+    }
+  }));
+  console.log("VETO_CHARTS_RENDER_PUBLIC_CANDLE_PROBE " + JSON.stringify(candles));
 }

@@ -9,6 +9,8 @@ const config=verifiedVetoChartsPublicConfig(
   import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL,
   import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY,
 );
+export const chartsWorkstationCloudReady =
+  import.meta.env["VITE_VETO_CHARTS_WORKSTATION_CLOUD_READY"] === "true";
 let singleton:SupabaseClient|null=null;
 export function vetoChartsSupabase():SupabaseClient|null {
   if (!config) return null;

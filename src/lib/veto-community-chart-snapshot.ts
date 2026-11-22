@@ -1,3 +1,4 @@
+import { serializeChartPlot } from "./chart-plot-export";
 /**
  * Browser-only chart evidence: rasterize the actual VETO SVG currently on screen.
  * No synthetic candles, no market data fabrication, and no server upload before
@@ -112,27 +113,7 @@ export async function captureVisibleVetoChart(args:{
   const scale=Math.min(1,1320/rect.width,850/rect.height);
   const width=Math.round(rect.width*scale),chartHeight=Math.round(rect.height*scale);
   const height=chartHeight+82;
-  const clone=original.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
-  clone.setAttribute("width",String(rect.width));
-  clone.setAttribute("height",String(rect.height));
-  const origNodes=[original,...Array.from(original.querySelectorAll("*"))];
-  const cloneNodes=[clone,...Array.from(clone.querySelectorAll("*"))];
-  const svgProperties=["fill","stroke","stroke-width","stroke-dasharray",
-    "stroke-linecap","stroke-linejoin","opacity","fill-opacity","stroke-opacity",
-    "font-family","font-size","font-weight","letter-spacing","text-anchor",
-    "dominant-baseline","paint-order"];
-  for(let i=0;i<origNodes.length;i++){
-    const source=origNodes[i],target=cloneNodes[i];
-    if(!(source instanceof SVGElement)||!(target instanceof SVGElement))continue;
-    const computed=getComputedStyle(source);
-    for(const property of svgProperties){
-      const val=computed.getPropertyValue(property);
-      if(val)target.style.setProperty(property,val);
-    }
-  }
-  const svgBlob=new Blob([new XMLSerializer().serializeToString(clone)],{type:"image/svg+xml;charset=utf-8"});
-  const blobUrl=URL.createObjectURL(svgBlob);
+  const blobUrl=URL.createObjectURL(serializeChartPlot(original));
   try{
     const img=new Image();
     img.src=blobUrl;

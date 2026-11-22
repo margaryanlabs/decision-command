@@ -59,12 +59,12 @@ test("V83 anchor release uses only verified observed candle timestamps",()=>{
 test("V83 updates final anchor coordinate before one-commit Undo, but rejects future-slot taps",()=>{
   const canvas=read("src/components/charts/veto-charts-canvas.tsx");
   assert.match(canvas,/v83IsObservedCandlePointer\(p,observedPlotBounds!\)/);
-  assert.match(canvas,/const point=v83ObservedDrawingPoint\(p,observedPlotBounds!/);
+  assert.match(canvas,/const point\s*=\s*v83ObservedDrawingPoint\(p,\s*observedPlotBounds!/);
   assert.match(canvas,/if\(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying\)/);
   assert.match(canvas,/result\.rows\[g\.index\(bounded\.x\)\]\?\.closeTime/);
   assert.match(canvas,/moveManualDrawingAnchor\(original,active\.anchorIndex,next,loadedCloseTimes\)/);
   assert.match(canvas,/onMoveDrawingAnchor\(active\.drawingId, active\.anchorIndex, active\.current\)/);
-  assert.match(canvas,/onCreateDrawing\("horizontal", \[point\]\)/);
-  assert.match(canvas,/onCreateDrawing\("trendline", \[draft, point\]\)/);
+  assert.match(canvas,/onCreateDrawing\(drawingTool, \[point\]\)/);
+  assert.match(canvas,/onCreateDrawing\(drawingTool, \[draft, point\]\)/);
   assert.doesNotMatch(canvas,/fabricatedCandle|syntheticPrice|fakeOHLCV/);
 });

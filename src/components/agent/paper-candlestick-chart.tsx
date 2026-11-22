@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { BarChart3, CandlestickChart, ChartNoAxesCombined, CircleHelp, Expand, Minimize2, MoveLeft, MoveRight, Plus, Minus, RefreshCw, ShieldCheck, Waves } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { visiblePaperLevels, type PaperPositionView } from "@/domain/paper-position-view";
 
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
@@ -21,31 +22,13 @@ export function verifiedPaperCandles(rows: readonly Candle[], now: number, inter
   const period = SPAN[interval];
   const valid = rows.filter(c => Number.isFinite(c.openTime) && Number.isFinite(c.closeTime) &&
     c.openTime >= now - period * 501 && c.openTime < now &&
-    c.closeTime >= c.openTime && c.closeTime <= now &&
+    c.openTime % period === 0 && c.closeTime === c.openTime + period - 1 && c.closeTime < now &&
     [c.open, c.high, c.low, c.close].every(v => Number.isFinite(v) && v > 0) &&
     c.low <= Math.min(c.open, c.close) && c.high >= Math.max(c.open, c.close) &&
     c.high >= c.low && Number.isFinite(c.volume) && c.volume >= 0);
   const indexed = new Map<number, Candle>();
   valid.sort((a,b) => a.openTime - b.openTime).forEach(c => indexed.set(c.openTime,c));
   return Array.from(indexed.values()).slice(-180);
-}
-
-/** Leave gaps and pre-warmup periods unplotted; no invented EMA points. */
-function ema(rows: readonly Candle[], period: number, intervalMs: number): Array<number | null> {
-  const result: Array<number | null> = [];
-  let previous: number | null = null;
-  let count = 0;
-  let seed = 0;
-  for (let i = 0; i < rows.length; i++) {
-    if (i > 0 && rows[i]!.openTime - rows[i - 1]!.openTime !== intervalMs) {previous = null; count = 0; seed = 0;}
-    const close = rows[i]!.close;
-    count++;
-    if (count < period) {seed += close; result.push(null); continue;}
-    if (count === period) {previous = (seed + close) / period; result.push(previous); continue;}
-    previous = previous! + (2 / (period + 1)) * (close - previous!);
-    result.push(previous);
-  }
-  return result;
 }
 
 export function PaperCandlestickChart({ symbol, fills = [], position = null, draftStopPrice=null, draftTargetPrice=null, onDraftPrice, ru }: {
@@ -70,8 +53,9 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
     let cancelled = false;
     const load = async () => {
       try {
+        const requestedAt = Date.now();
         const rows = await fetchCandles(symbol, interval, 181);
-        if (!cancelled) setSource({symbol, interval, rows: verifiedPaperCandles(rows, Date.now(), interval), fetchedAt: Date.now(), error:false});
+        if (!cancelled) setSource({symbol, interval, rows: verifiedPaperCandles(rows, requestedAt, interval), fetchedAt: Date.now(), error:false});
       } catch {
         if (!cancelled) setSource({symbol, interval, rows:[], fetchedAt:Date.now(), error:true});
       }
@@ -88,7 +72,12 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
   // Pan and zoom only viewport the actual observed candles, never synthesize missing history.
   const first = Math.max(0, history.length-rightOffset-barCount);
   const lastExclusive = Math.max(0,history.length-rightOffset);
-  const rows = history.slice(first,lastExclusive);
+  const rows = useMemo(() => history.slice(first, lastExclusive), [history, first, lastExclusive]);
+  const studies = useMemo(() => ({
+    ema20: calculateChartStudy(history, SPAN[interval], { id: "ema", period: 20 })[0]!,
+    ema50: calculateChartStudy(history, SPAN[interval], { id: "ema", period: 50 })[0]!,
+    bollinger: calculateChartStudy(history, SPAN[interval], { id: "bollinger", period: 20 }),
+  }), [history, interval]);
   const ready = rows.length >= 8;
   useEffect(()=>{
     if(!focus)return;
@@ -114,31 +103,14 @@ export function PaperCandlestickChart({ symbol, fills = [], position = null, dra
     const x = (i: number) => 30 + (i+.5)*956/rows.length;
     const width = Math.max(2.2,Math.min(12,956/rows.length*.62));
     const maxVolume = Math.max(...rows.map(c => c.volume),1);
-    const moving20 = ema(rows,20,SPAN[interval]);
-    const moving50 = ema(rows,50,SPAN[interval]);
-    // Source-close Bollinger(20), no interpolation across missing exchange bars.
-    const upper: Array<number|null> = [], lower: Array<number|null> = [];
-    for(let i=0;i<rows.length;i++){
-      if(i<19 || rows[i]!.openTime-rows[i-19]!.openTime!==19*SPAN[interval]){
-        upper.push(null);lower.push(null);continue;
-      }
-      const window=rows.slice(i-19,i+1).map(c=>c.close);
-      const mean=window.reduce((sum,n)=>sum+n,0)/20;
-      const sigma=Math.sqrt(window.reduce((sum,n)=>sum+(n-mean)**2,0)/20);
-      upper.push(mean+2*sigma);lower.push(Math.max(0,mean-2*sigma));
-    }
-    const buildPath = (values: Array<number|null>) => {
-      let result = "";
-      for(let i=0;i<values.length;i++) {
-        const value=values[i];
-        if(value == null){continue;}
-        const starts=i===0||values[i-1]===null;
-        result += (starts ? "M" : "L") + x(i).toFixed(2) + " " + priceY(value).toFixed(2) + " ";
-      }
-      return result;
+    const path = (values: readonly (number | null)[]) =>
+      studyPath(values, first, lastExclusive - 1, index => x(index - first), priceY);
+    return {
+      min, max, priceY, x, width, maxVolume,
+      ma20: path(studies.ema20), ma50: path(studies.ema50),
+      bbUp: path(studies.bollinger[1]!), bbLow: path(studies.bollinger[2]!),
     };
-    return {min,max,priceY,x,width,maxVolume,ma20:buildPath(moving20),ma50:buildPath(moving50),bbUp:buildPath(upper),bbLow:buildPath(lower)};
-  },[rows,interval]);
+  }, [rows, studies, first, lastExclusive]);
 
   // Only overlay the live open SERVER paper position on the newest candle window.
   // A historical pan cannot turn today's triggers into old exchange orders.

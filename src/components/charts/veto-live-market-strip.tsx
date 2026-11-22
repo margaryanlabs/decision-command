@@ -18,6 +18,7 @@ import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
 const VetoDerivativesPanel = lazy(() => import("./veto-derivatives-panel").then(m => ({ default: m.VetoDerivativesPanel })));
+const VetoChartFlowDetail = lazy(() => import("./veto-chart-flow-detail").then(m => ({ default: m.VetoChartFlowDetail })));
 const VetoLevelBenchmarkPanel = lazy(() => import("./veto-level-benchmark-panel").then(m => ({ default: m.VetoLevelBenchmarkPanel })));
 
 const number = (n: number, digits=2) =>
@@ -78,7 +79,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       document.removeEventListener("visibilitychange",tick);
       window.removeEventListener("offline",tick);};
   },[]);
-  const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives"|"research">("flow");
+  const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives"|"research"|"volume">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
   const audioRef=useRef<AudioContext|null>(null);
@@ -174,6 +175,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           {([
             ["flow",ru?"Поток":"Flow"],["trades",ru?"Сделки":"Trades"],
             ["book",ru?"Стакан":"Book"],
+            ["volume",ru?"Объём по цене":"Volume at price"],
             ["decision",ru?"Контекст":"Context"],
             ["derivatives",ru?"Деривативы":"Derivatives"],
             ["research",ru?"Проверка":"Research"],
@@ -282,6 +284,10 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
         <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>
       </Suspense>}
+      {view==="volume" && <Suspense fallback={<p className="v54-empty">{ru?"Загрузка…":"Loading…"}</p>}>
+        <VetoChartFlowDetail symbol={symbol} trades={state.flowPrints} books={state.depthFrames}
+          tradesCurrent={enabled && state.tradesCurrent} bookCurrent={enabled && state.bookCurrent} now={sourceClock} ru={ru}/>
+      </Suspense>}
       {view==="trades" && <div className="v54-table" data-v54-trades>
         <div className="v54-table-head"><span>{ru?"Время UTC":"UTC time"}</span>
           <span>{ru?"Цена":"Price"}</span><span>{ru?"Количество":"Size"}</span></div>
@@ -297,7 +303,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           {ru?"Нет актуального снимка L2-стакана.":"No current L2 book snapshot."}
         </p> : <>
           <div className="v54-book-grid">
-            {([["A",currentBook.asks.slice(0,5)],["B",currentBook.bids.slice(0,5)]] as const).map(([side,levels])=>
+            {([["A",currentBook.asks.slice(0,10)],["B",currentBook.bids.slice(0,10)]] as const).map(([side,levels])=>
               <div className="v54-book-side" key={side}>
                 <strong>{side==="B"?"BIDS":"ASKS"}</strong>
                 {levels.map(l=><div key={l.price} className="v54-book-row">

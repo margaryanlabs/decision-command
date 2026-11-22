@@ -1,0 +1,61 @@
+.vc-chart-workspace-options, .vc-chart-comparison-pane header, .vc-chart-comparison-pane footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.vc-chart-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  padding: .5rem;
+}
+.vc-chart-comparison-grid[data-chart-workspace-size="2"] { grid-template-columns: minmax(0, 1fr); }
+.vc-chart-comparison-pane {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  padding: .625rem;
+  border: 1px solid var(--v19-grid, #3f4249);
+  border-radius: 8px;
+  font-size: .75rem;
+}
+.vc-chart-workspace-options :is(select, button), .vc-chart-comparison-pane :is(select, button) {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: .25rem .5rem;
+  border: 1px solid var(--v19-grid, #3f4249);
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+}
+.vc-chart-comparison-pane select { max-width: 15rem; }
+.vc-chart-comparison-pane svg { display: block; width: 100%; max-height: 145px; }
+.vc-chart-comparison-source { overflow-wrap: anywhere; }
+@media (max-width: 1050px) {
+  .vc-chart-comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .vc-chart-comparison-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.vc-chart-flow-detail { display: grid; gap: .5rem; }
+.vc-chart-flow-footprint { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; }
+.vc-chart-flow-footprint > div { min-width: 0; }
+.vc-chart-flow-profile { width: 100%; font-size: .75rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.vc-chart-flow-profile :is(td, th) { padding: .24rem .3rem; text-align: end; border-bottom: 1px solid var(--v19-grid, #3f4249); }
+.vc-chart-flow-profile td:last-child { position: relative; isolation: isolate; }
+.vc-chart-flow-bar { position: absolute; inset: 2px 0 2px auto; z-index: -1; opacity: .24; background: #8cb8d4; }
+.vc-chart-depth-plot { width: 100%; min-height: 100px; color: inherit; }
+@media (max-width: 900px) {
+  .vc-chart-flow-footprint { grid-template-columns: minmax(0, 1fr); }
+}
+.vc-chart-study-pane {
+  display: grid;
+  gap: .15rem;
+  padding: .3rem 0;
+  border-top: 1px solid var(--v19-grid, #3f4249);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+.vc-chart-study-pane > span { padding-inline: .75rem; }
+.vc-chart-study-pane svg { display: block; width: 100%; height: 52px; }

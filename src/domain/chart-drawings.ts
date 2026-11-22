@@ -1,10 +1,33 @@
+import { isChartMarketCoin } from "./veto-market-catalog.ts";
+
+export const DRAWING_TOOLS = {
+  horizontal: { en: "Level", ru: "Уровень", anchors: 1 },
+  trendline: { en: "Trendline", ru: "Трендовая", anchors: 2 },
+  vertical: { en: "Vertical line", ru: "Вертикальная линия", anchors: 1 },
+  "horizontal-ray": { en: "Horizontal ray", ru: "Горизонтальный луч", anchors: 1 },
+  ray: { en: "Ray", ru: "Луч", anchors: 2 },
+  extended: { en: "Extended line", ru: "Продлённая линия", anchors: 2 },
+  rectangle: { en: "Rectangle", ru: "Прямоугольник", anchors: 2 },
+  "price-range": { en: "Price and time range", ru: "Диапазон цены и времени", anchors: 2 },
+  fibonacci: { en: "Fibonacci retracement", ru: "Коррекция Фибоначчи", anchors: 2 },
+} as const;
+
+export type DrawingKind = keyof typeof DRAWING_TOOLS;
+export type DrawingTool = "cursor" | DrawingKind;
+
+export function isDrawingKind(value: unknown): value is DrawingKind {
+  return typeof value === "string" && Object.hasOwn(DRAWING_TOOLS, value);
+}
+
 export type DrawingPoint = { time: number; price: number };
 export type ManualChartDrawing = {
   id: string;
   origin: "USER";
   symbol: string;
   interval: string;
-  kind: "horizontal" | "trendline";
+  kind: DrawingKind;
+  locked?: boolean;
+  hidden?: boolean;
   points: DrawingPoint[];
 };
 /** A manual anchor's timestamp is NOT evidence that the drawing existed then. 
@@ -25,10 +48,10 @@ export function renderableManualDrawings(
   loadedCloseTimes: ReadonlySet<number>,
 ): ManualChartDrawing[] {
   if (replaying) return [];
-  return drawings.filter((drawing) =>
+  return drawings.filter((drawing) => !drawing.hidden && (
     drawing.kind === "horizontal" ||
     drawing.points.every((point) => loadedCloseTimes.has(point.time))
-  );
+  ));
 }
 
 /**
@@ -44,6 +67,7 @@ export function moveManualDrawingAnchor(
   loadedCloseTimes: ReadonlySet<number>,
 ): ManualChartDrawing | null {
   if (
+    drawing.locked ||
     !Number.isInteger(anchorIndex) ||
     anchorIndex < 0 ||
     anchorIndex >= drawing.points.length ||
@@ -131,12 +155,11 @@ export function restoreDrawingHistories(input: unknown): DrawingHistories {
 
 export function flattenDrawingHistories(histories: DrawingHistories): ManualChartDrawing[] {
   // Persist the previous array format for existing installations and rollbacks.
-  // Fifteen supported instrument/timeframe pairs, each capped at 100.
+  // New additions are capped independently of venue or timeframe.
   // Never drop drawings from another market merely because a different market
   // was edited later or happened to be last in Object.values() order.
   return Object.values(histories)
-    .flatMap((history) => history.present)
-    .slice(-MAX_DRAWINGS_TOTAL);
+    .flatMap((history) => history.present);
 }
 
 export function updateMarketDrawingHistory(
@@ -156,14 +179,70 @@ export function isManualChartDrawing(value: unknown): value is ManualChartDrawin
     d.origin === "USER" &&
     typeof d.id === "string" &&
     d.id.length > 0 && d.id.length < 150 &&
-    ["BTC", "ETH", "SOL"].includes(d.symbol ?? "") &&
+    isChartMarketCoin(d.symbol) &&
     ["5m", "15m", "1h", "4h", "1d"].includes(d.interval ?? "") &&
-    (d.kind === "horizontal" || d.kind === "trendline") &&
+    isDrawingKind(d.kind) &&
+    (d.locked === undefined || typeof d.locked === "boolean") &&
+    (d.hidden === undefined || typeof d.hidden === "boolean") &&
     Array.isArray(d.points) &&
-    d.points.length === (d.kind === "horizontal" ? 1 : 2) &&
+    d.points.length === DRAWING_TOOLS[d.kind].anchors &&
     d.points.every(
-      (p) => p && Number.isFinite(p.time) && p.time > 0 && Number.isFinite(p.price) && p.price > 0,
+      (p) => p && Number.isSafeInteger(p.time) && p.time > 0 && Number.isFinite(p.price) && p.price > 0,
     ) &&
     (d.points.length === 1 || d.points[0]!.time !== d.points[1]!.time)
   );
+}
+
+/** All geometry is derived from persisted price/time anchors and the current plot. */
+export function drawingSegments(
+  kind: DrawingKind, points: readonly DrawingPoint[],
+  plot: { left: number; right: number; top: number; bottom: number;
+    x: (time: number) => number; y: (price: number) => number },
+): Array<{ x1: number; x2: number; y1: number; y2: number; label?: string }> {
+  const a = points[0]!;
+  const x1 = plot.x(a.time);
+  const y1 = plot.y(a.price);
+  if (kind === "horizontal") return [{ x1: plot.left, x2: plot.right, y1, y2: y1 }];
+  if (kind === "horizontal-ray") return [{ x1, x2: plot.right, y1, y2: y1 }];
+  if (kind === "vertical") return [{ x1, x2: x1, y1: plot.top, y2: plot.bottom }];
+  const b = points[1]!;
+  const x2 = plot.x(b.time);
+  const y2 = plot.y(b.price);
+  if (kind === "rectangle" || kind === "price-range") return [
+    { x1, x2, y1, y2: y1 }, { x1, x2, y1: y2, y2 },
+    { x1, x2: x1, y1, y2 }, { x1: x2, x2, y1, y2 },
+  ];
+  if (kind === "fibonacci") return [0, .236, .382, .5, .618, .786, 1].map(ratio => {
+    const y = plot.y(b.price + (a.price - b.price) * ratio);
+    return { x1: Math.min(x1, x2), x2: Math.max(x1, x2), y1: y, y2: y, label: ratio * 100 + "%" };
+  });
+  const slope = (y2 - y1) / (x2 - x1);
+  if (kind === "ray" && Number.isFinite(slope)) {
+    const end = x2 >= x1 ? plot.right : plot.left;
+    return [{ x1, x2: end, y1, y2: y1 + slope * (end - x1) }];
+  }
+  if (kind === "extended" && Number.isFinite(slope))
+    return [{ x1: plot.left, x2: plot.right,
+      y1: y1 + slope * (plot.left - x1), y2: y1 + slope * (plot.right - x1) }];
+  return [{ x1, x2, y1, y2 }];
+}
+
+export const DEVICE_DRAWING_KEY = "veto-charts-user-drawings-v10";
+
+export function mergeDrawingBackup(local: unknown, remote: unknown): ManualChartDrawing[] | null {
+  if (!isSupportedManualDrawingStore(local) || !isSupportedManualDrawingStore(remote)) return null;
+  const key = (drawing: ManualChartDrawing) => drawingHistoryKey(drawing.symbol, drawing.interval) + ":" + drawing.id;
+  const drawings = new Map(local.map(drawing => [key(drawing), drawing]));
+  for (const drawing of remote) {
+    const id = key(drawing);
+    const existing = drawings.get(id);
+    if (!existing) drawings.set(id, drawing);
+    else if (existing.kind !== drawing.kind || !!existing.locked !== !!drawing.locked ||
+      !!existing.hidden !== !!drawing.hidden || existing.points.some((point, index) => {
+        const saved = drawing.points[index];
+        return point.time !== saved?.time || point.price !== saved.price;
+      })) return null;
+  }
+  const merged = [...drawings.values()];
+  return isSupportedManualDrawingStore(merged) ? merged : null;
 }

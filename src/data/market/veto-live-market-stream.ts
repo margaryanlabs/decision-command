@@ -1,3 +1,4 @@
+import { CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS } from "../../domain/chart-order-flow.ts";
 import {
   parseVetoLiveBook, parseVetoLiveTrades, vetoLiveEventForTrade,
   vetoLiveEventForBook, vetoBookImbalance,
@@ -11,6 +12,8 @@ export type VetoLiveMarketState = {
   trades: VetoLiveTrade[]; book: VetoLiveBook | null;
   /** Last 3 exact valid exchange L2 snapshots in this connection only. */
   bookHistory: VetoLiveBook[];
+  flowPrints: VetoLiveTrade[];
+  depthFrames: VetoLiveBook[];
   buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
   /** Only uninterrupted observed, non-snapshot executions. Reconnect resets. */
   session: { startedAt:number|null; buyQuote:number; sellQuote:number; tradeCount:number };
@@ -18,7 +21,7 @@ export type VetoLiveMarketState = {
 };
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
-  tradesAt:null,bookAt:null,trades:[],book:null,bookHistory:[],buyQuote:0,sellQuote:0,
+  tradesAt:null,bookAt:null,trades:[],book:null,bookHistory:[],flowPrints:[],depthFrames:[],buyQuote:0,sellQuote:0,
   quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
@@ -38,6 +41,8 @@ export function connectVetoLiveMarket(
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
   let openedAt=0, lastFrameAt=0, pingAt:number|null=null;
   let book:VetoLiveBook|null=null, bookHistory:VetoLiveBook[]=[], newest:VetoLiveTrade[]=[];
+  let flowPrints:VetoLiveTrade[]=[];
+  let depthFrames:VetoLiveBook[]=[];
   let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let sessionStartedAt:number|null=null,sessionBuy=0,sessionSell=0,sessionCount=0;
@@ -54,7 +59,7 @@ export function connectVetoLiveMarket(
     old.close();
   };
   const resetFlow=()=>{
-    tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];
+    tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];flowPrints=[];depthFrames=[];
     bookSide=null;bookStreak=0;lastEvent=null;
     resetSession();
   };
@@ -81,9 +86,12 @@ export function connectVetoLiveMarket(
     const status:VetoLiveMarketState["status"]= !visible?"PAUSED":
       !connected?"CONNECTING":bookCurrent && tradesCurrent?"LIVE":
       bookCurrent || tradesCurrent || now-openedAt>=15_000?"DEGRADED":"CONNECTING";
+    flowPrints=flowPrints.filter(trade=>trade.time>=now-CHART_FLOW_WINDOW_MS).slice(-CHART_MAX_PRINTS);
+    depthFrames=depthFrames.filter(frame=>frame.observedAt>=now-CHART_FLOW_WINDOW_MS);
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:[...newest],book:bookCurrent?book:null,
       bookHistory:bookCurrent?[...bookHistory]:[],
+      flowPrints:tradesCurrent?[...flowPrints]:[],depthFrames:bookCurrent?[...depthFrames]:[],
       buyQuote,sellQuote,tradeCount,quote,
       session:{startedAt:sessionStartedAt,buyQuote:sessionBuy,sellQuote:sessionSell,tradeCount:sessionCount},
       latestEvent:lastEvent,history:[...history]});
@@ -103,6 +111,8 @@ export function connectVetoLiveMarket(
       for(const trade of incoming){
         if(seen.has(trade.id))continue;
         seen.add(trade.id);seenQueue.push(trade.id);
+        flowPrints.push(trade);
+        if(flowPrints.length>CHART_MAX_PRINTS)flowPrints.splice(0,flowPrints.length-CHART_MAX_PRINTS);
         if(seenQueue.length>2_000)seen.delete(seenQueue.shift()!);
         // SOURCE event time, not receipt time: delayed frames cannot renew freshness.
         tradesAt=Math.max(tradesAt??0,trade.time);
@@ -123,6 +133,10 @@ export function connectVetoLiveMarket(
         book=nextBook;bookAt=nextBook.observedAt;
         // Snapshot history belongs to this uninterrupted socket, never to Replay.
         bookHistory=[...bookHistory,nextBook].slice(-3);
+        const lastDepthFrame=depthFrames.at(-1);
+        if(lastDepthFrame && Math.floor(lastDepthFrame.observedAt/CHART_DEPTH_SPACING_MS)===
+           Math.floor(nextBook.observedAt/CHART_DEPTH_SPACING_MS)) depthFrames[depthFrames.length-1]=nextBook;
+        else depthFrames=[...depthFrames,nextBook].slice(-CHART_MAX_BOOKS);
         const ratio=vetoBookImbalance(nextBook).buyShare;
         const side=ratio>.7?"B":ratio<.3?"A":null;
         bookStreak=side && side===bookSide?bookStreak+1:side?1:0;

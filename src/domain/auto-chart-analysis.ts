@@ -1,3 +1,4 @@
+import { calculateChartStudy } from "./chart-studies.ts";
 import type { Candle } from "@/data/market/market-intelligence";
 
 /**
@@ -148,25 +149,6 @@ export function closedAutoChartCandles(
   return sorted.slice(Math.max(0, start)).slice(-240);
 }
 
-function movingEma(rows: readonly Candle[], period: number): Array<number | null> {
-  const out: Array<number | null> = [];
-  let previous = 0;
-  let total = 0;
-  for (let i = 0; i < rows.length; i++) {
-    const value = rows[i]!.close;
-    if (i < period - 1) {
-      total += value;
-      out.push(null);
-    } else if (i === period - 1) {
-      previous = (total + value) / period;
-      out.push(previous);
-    } else {
-      previous += (2 / (period + 1)) * (value - previous);
-      out.push(previous);
-    }
-  }
-  return out;
-}
 function averageTrueRange(rows: readonly Candle[], period = 14): number | null {
   if (rows.length < period + 1) return null;
   let total = 0;
@@ -276,8 +258,9 @@ export function analyzeAutoChart(
     swing: null,
   };
   if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
-  const ema20 = movingEma(rows, 20),
-    ema50 = movingEma(rows, 50);
+  const span = AUTO_CHART_INTERVALS[interval];
+  const ema20 = calculateChartStudy(rows, span, { id: "ema", period: 20 })[0]!,
+    ema50 = calculateChartStudy(rows, span, { id: "ema", period: 50 })[0]!;
   const atr14 = averageTrueRange(rows);
   const rsi14 = rsiWilder(rows);
   const ref = rows[rows.length - 21]!.close;

@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readChartWorkspace, workspaceBarAt, workspaceWindow } from "../src/domain/chart-workspace.ts";
+import { chartDepthHistory, deriveChartTradeFlow } from "../src/domain/chart-order-flow.ts";
+import { chartPriceCrossing, chartAlertMarket } from "../src/domain/chart-price-alert.ts";
+import { replayPositionResult } from "../src/domain/chart-replay-position.ts";
+import { calculateChartStudy } from "../src/domain/chart-studies.ts";
+
+const base = 1_800_000_000_000;
+const step = 300_000;
+const bar = (i, open, close, low = Math.min(open, close), high = Math.max(open, close)) => ({
+  openTime: base + i * step, closeTime: base + (i + 1) * step - 1,
+  open, close, low, high, volume: 100, trades: 5,
+});
+const kind = "5m";
+
+test("read-only layouts preserve independent exact venue IDs and reject malformed storage", () => {
+  const defaultWorkspace = readChartWorkspace(null);
+  assert.equal(defaultWorkspace.size, 1);
+  const workspace = readChartWorkspace({ size: 4, linked: false, layouts: { 4: [
+    { market: "BINANCE:USDM:ETHUSDT", interval: "4h" },
+    { market: "../wrong", interval: "2m" },
+    { market: "ETH", interval: "1h" },
+    { market: "BTC", interval: "5m" },
+  ] } });
+  assert.deepEqual(workspace.layouts[4], [
+    { market: "BINANCE:USDM:ETHUSDT", interval: "4h" },
+    { market: null, interval: "1h" },
+    { market: "ETH", interval: "1h" },
+  ]);
+  assert.equal(workspace.linked, false);
+  assert.equal(workspace.layouts[2].length, 1);
+});
+
+test("linked cursors ignore gaps, and historical viewport excludes future closes", () => {
+  const candles = [bar(0, 2, 3), bar(2, 5, 6), bar(3, 6, 7)];
+  assert.equal(workspaceBarAt(candles, base + step), -1);
+  assert.equal(workspaceBarAt(candles, base + 2 * step), 1);
+  assert.deepEqual(workspaceWindow(candles, candles[1].closeTime - 1, 40), candles.slice(0, 1));
+  assert.deepEqual(workspaceWindow(candles, candles[1].closeTime, 40), candles.slice(0, 2));
+});
+
+test("footprint uses executions, deduplicates ID and does not combine venue symbols", () => {
+  const trade = { id: "t1", symbol: "BTC", time: base + 1, size: 2, price: 50, side: "B" };
+  const flow = deriveChartTradeFlow([
+    trade, trade, { ...trade, id: "t2", side: "A", size: 1 },
+    { ...trade, id: "t3", time: base + 50_000, price: 51, size: .2 },
+    { ...trade, id: "other", symbol: "ETH", size: 900 },
+    { ...trade, id: "too-old", time: base - 301_000 },
+  ], "BTC", base + 90_000, 60_000);
+  assert.deepEqual(flow.profile, [
+    { price: 51, buy: .2, sell: 0, count: 1 },
+    { price: 50, buy: 2, sell: 1, count: 2 },
+  ]);
+  assert.equal(flow.footprint.length, 1);
+  assert.ok(Math.abs(flow.footprint[0].delta - 1.2) < 1e-12);
+});
+
+test("depth keeps source times, gaps and latest snapshot in each bucket", () => {
+  const book = { symbol: "BTC", observedAt: base, bids: [], asks: [] };
+  const selected = chartDepthHistory([
+    book, { ...book, observedAt: base + 3_000 },
+    { ...book, observedAt: base + 11_000 },
+    { ...book, observedAt: base + 12_000, symbol: "ETH" },
+    { ...book, observedAt: base + 20_000 },
+  ], "BTC", base + 15_000);
+  assert.deepEqual(selected.map(book => book.observedAt), [base + 3_000, base + 11_000]);
+});
+
+test("alerts require a completed contiguous crossing after the rule existed", () => {
+  const rows = [bar(0, 90, 92), bar(1, 92, 101), bar(2, 101, 102), bar(3, 102, 82)];
+  const input = { interval: kind, createdAt: base + step, requestedAt: base + 3 * step + 3_000, direction: "ABOVE", level: 100 };
+  assert.equal(chartPriceCrossing(rows, input).closeTime, rows[1].closeTime);
+  assert.equal(chartPriceCrossing(rows, { ...input, direction: "BELOW" }), null);
+  assert.equal(chartPriceCrossing([rows[0], rows[2]], input), null);
+  assert.equal(chartPriceCrossing(rows, { ...input, createdAt: rows[1].closeTime + 1 }), null);
+  assert.equal(chartPriceCrossing(rows, { ...input, requestedAt: base + 8 * step }), null);
+  assert.equal(chartAlertMarket("BINANCE:SPOT:BTCUSDT"), true);
+  assert.equal(chartAlertMarket("BINANCE:SPOT:../"), false);
+});
+
+test("replay fills only from the visible prefix and resolves ambiguous bars conservatively", () => {
+  const rows = [bar(0, 98, 100), bar(1, 99, 106, 94, 111), bar(2, 106, 108)];
+  const draft = { after: rows[0].closeTime, side: "LONG", stop: 95, target: 110, quoteNotional: 990, feeBps: 10 };
+  assert.deepEqual(replayPositionResult(rows.slice(0, 1), kind, draft), { state: "WAITING" });
+  const result = replayPositionResult(rows, kind, draft);
+  assert.equal(result.outcome, "STOP");
+  assert.equal(result.entry, 99);
+  assert.equal(result.exit, 95);
+  assert.equal(result.pnl, -41.94);
+  assert.deepEqual(replayPositionResult([rows[0], rows[2]], kind, draft), { state: "GAP" });
+  const gapThroughStop = replayPositionResult([rows[0], bar(1, 99, 99), bar(2, 90, 93, 88, 112)], kind, draft);
+  assert.equal(gapThroughStop.exit, 90);
+});
+
+test("oscillator warmup and gap behavior follow known closed candle prefixes", () => {
+  const rows = [bar(0, 90, 91), bar(1, 91, 92), bar(2, 92, 93), bar(4, 93, 92), bar(5, 92, 91), bar(6, 91, 90)];
+  assert.deepEqual(calculateChartStudy(rows, step, { id: "rsi", period: 2 })[0], [null,null,100,null,null,0]);
+  assert.deepEqual(calculateChartStudy(rows, step, { id: "atr", period: 2 })[0], [null,null,1,null,null,1]);
+  const trend = Array.from({ length: 50 }, (_, i) => bar(i, 99 + i, 100 + i));
+  const [macd, signal] = calculateChartStudy(trend, step, { id: "macd", period: 9 });
+  assert.equal(macd[24], null);
+  assert.equal(macd[25], 7);
+  assert.equal(signal[32], null);
+  assert.equal(signal[33], 7);
+});

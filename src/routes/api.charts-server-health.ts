@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { vetoChartsPublicServerConfig,vetoChartsOwnerStorageConfig } from "@/lib/veto-charts-auth.server";
+import { chartPriceAlertsEnabled } from "@/lib/chart-price-alerts.server";
 
 const headers={
  "Cache-Control":"no-store",
@@ -20,6 +21,7 @@ export const Route=createFileRoute("/api/charts-server-health")({
      deployment:/^[0-9a-f]{40}$/.test(process.env["RENDER_GIT_COMMIT"] ?? "")
        ? process.env["RENDER_GIT_COMMIT"] : null,
      chartsIdentity:"CHARTS_ONLY",
+     priceAlertsEnabled:chartPriceAlertsEnabled(),
      memoryStore:vetoChartsOwnerStorageConfig()?"CONFIGURED_UNVERIFIED":"NOT_CONFIGURED",
      prospectiveWritesEnabled:process.env["VETO_CHART_MEMORY_WRITE_ENABLED"]==="true",
      institutionalPrivateLink:"NOT_CONNECTED",
