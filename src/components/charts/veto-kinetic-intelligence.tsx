@@ -236,13 +236,39 @@ const memoryCaptions: ReadonlyArray<readonly [string, string]> = [
   ["DECISION NETWORK · ILLUSTRATIVE", "СЕТЬ РЕШЕНИЙ · ИЛЛЮСТРАЦИЯ"],
 ];
 
+
+const strategyStages = [
+  [["Momentum", "Импульс"], ["Trend", "Тренд"], ["Confirm", "Подтвердить"]],
+  [["Range", "Диапазон"], ["Break", "Пробой"], ["Confirm", "Подтвердить"]],
+  [["Deviation", "Отклонение"], ["Mean", "Средняя"], ["Return", "Возврат"]],
+  [["Signals", "Сигналы"], ["Risk gate", "Риск-фильтр"], ["WAIT", "WAIT"]],
+] as const;
+const decisionStages = [["Above", "Выше"], ["One below", "Одно ниже"], ["Recovered", "Возврат"]] as const;
+const eyeStages = [["Source", "Источник"], ["Market", "Рынок"], ["Context", "Контекст"]] as const;
+
+function sceneGuides(kind: Kind, active: number, state: Props["state"]): ReadonlyArray<readonly [string, string]> {
+  if (kind === "workflow") return workflowStages[sceneIndex(active, workflowStages.length)]!.stages;
+  if (kind === "memory") return memoryStages[sceneIndex(active, memoryStages.length)]!.stages;
+  if (kind === "strategy") return strategyStages[sceneIndex(active, strategyStages.length)]!;
+  if (kind === "decision") return decisionStages;
+  if (kind === "eye") return eyeStages;
+  return state === "within"
+    ? [["Exposure", "Позиция"], ["Within budget", "В лимите"], ["Review", "Проверка"]]
+    : state === "rejected"
+      ? [["Exposure", "Позиция"], ["Limit breached", "Превышение"], ["Reduce risk", "Снизить риск"]]
+      : [["Exposure", "Позиция"], ["Set inputs", "Введите данные"], ["Verify", "Проверка"]];
+}
+
 export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio, candles, support }: Props) {
   const { ref, visible } = useSceneVisibility();
+  const guides = sceneGuides(kind, active, state);
   return <div ref={ref} className={"vl-kinetic vl-kinetic--" + kind}
     data-in-view={visible} data-state={state || "idle"} aria-hidden="true">
     <div className="vl-kinetic__topline">
       <span>VETO / INTELLIGENCE</span>
-      <span>{kind === "memory" ? memoryCaptions[((active % 4) + 4) % 4]![ru ? 1 : 0] : captions[kind][ru ? 1 : 0]}</span>
+      <span>{kind === "memory" ? memoryCaptions[sceneIndex(active, 4)]![ru ? 1 : 0]
+        : kind === "workflow" ? workflowStages[sceneIndex(active, 7)]!.name[ru ? 1 : 0] + " · " + captions[kind][ru ? 1 : 0]
+        : captions[kind][ru ? 1 : 0]}</span>
     </div>
     <svg viewBox="0 0 900 300" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
       <g className="vl-kinetic__scaffold">
@@ -257,6 +283,12 @@ export function VetoKineticIntelligence({ kind, ru, active = 0, state, riskRatio
       {kind === "strategy" && <StrategyFigure active={active}/>}
       {kind === "eye" && <EyeFigure active={active}/>}
     </svg>
+    <div className="vl-kinetic__legend" data-kind={kind}>
+      {guides.map((step, index) => <div key={index} className="vl-kinetic__legend-step">
+        <span className="vl-kinetic__legend-num">0{index + 1}</span>
+        <span>{step[ru ? 1 : 0]}</span>
+      </div>)}
+    </div>
     <div className="vl-kinetic__baseline" aria-hidden="true"><span/><i/><span/></div>
   </div>;
 }
