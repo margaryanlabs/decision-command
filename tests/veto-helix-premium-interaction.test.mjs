@@ -35,11 +35,18 @@ test("manual interaction wins over autoplay; risk demo remains nontrading", () =
 
 test("quiet premium controls are touch accessible and scoped to HELIX", () => {
   assert.match(styles, /-webkit-tap-highlight-color:transparent/);
-  assert.match(styles, /min-height:48px/);
+  assert.match(styles, /min-height:108px/);
+  assert.match(styles, /\.hkg-scenario-panel/);
+  assert.match(styles, /\.hkg-case\[aria-pressed=true\]/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(styles, /hkg-scenarios button\[aria-pressed=true\]/);
   assert.match(styles, /prefers-reduced-motion:no-preference/);
   assert.match(styles, /\.vl-flagship \.hkg-section/);
   assert.match(component, /aria-pressed=\{scenario==="pass"\}/);
   assert.match(component, /aria-selected=\{stage===i\}/);
+  assert.match(component, /hkg-case-title/);
+  assert.match(component, /PAPER PATH OPEN/);
+  assert.match(component, /WAIT \/ NO TRADE/);
+  assert.match(component, /className="hkg-scenario-panel"/);
   assert.match(component, /ArrowLeft/);
 });
