@@ -112,7 +112,7 @@ test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile
 
 
 test("Nexus cinematic v2 replaces line-only plot with real lit 3D geometry", () => {
-  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\} selectedSource=\{sourceIndex\} xray=\{xray\} xrayLayer=\{xrayLayer\}\/>/);
+  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\} selectedSource=\{null\} xray=\{xray\} xrayLayer=\{xrayLayer\}\/>/);
   assert.doesNotMatch(nexus, /function HelixWebGL/);
   assert.match(nexus, /veto-helix-nexus-premium\.css/);
   assert.match(premiumRenderer, /function tube\(/);
@@ -179,20 +179,13 @@ test("All cosmetic animation stops with Pause and when section leaves the viewpo
 });
 
 
-test("source badges are keyboard-operable, have visible selection and do not imply connectivity", () => {
-  assert.match(nexus, /data-nexus-source=\{sourceIndex === null \? "all" : String\(sourceIndex\)\}/);
-  assert.match(nexus, /aria-pressed=\{sourceIndex === i\}/);
-  assert.match(nexus, /selectedSource=\{sourceIndex\}/);
-  assert.match(premiumRenderer, /selected\.current!==null && i!==selected\.current/);
-  assert.match(premiumRenderer, /selected\.current=selectedSource/);
-  assert.match(nexus, /role="group" aria-label=\{ru/);
-  assert.match(nexus, /onClick=\{\(\) => setSourceIndex\(prev => prev === i \? null : i\)\}/);
-  assert.match(nexus, /TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS/);
-  assert.match(nexus, /className="vn-pipeline-traces"/);
-  assert.match(premiumStyles, /data-nexus-source="0"/);
-  assert.match(premiumStyles, /data-nexus-source="3"/);
-  assert.match(premiumStyles, /\.vn-venue:focus-visible/);
-  assert.match(premiumStyles, /min-height:44px/);
+test("Source origins are visually integrated, not fake exchange-connect buttons", () => {
+  assert.match(nexus, /className="vn-origin-ledger"/);
+  assert.match(nexus, /className="vn-origin-marks"/);
+  assert.match(nexus, /ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS/);
+  assert.doesNotMatch(nexus, /className="vn-venue"/);
+  assert.doesNotMatch(nexus, /onClick=\{\(\) => setSourceIndex/);
+  assert.match(premiumStyles, /\.vn-origin-ledger/);
 });
 
 test("GPU renderer caches uniform lookups, avoids shader leaks and keeps the fallback", () => {
@@ -218,9 +211,9 @@ test("GPU-tested scene stays in frame and uses smooth tube normals with restrain
   assert.match(premiumRenderer, /Math\.min\(end,t\+epsilon\)/);
   assert.match(premiumRenderer, /set\("uFrame",mobile\?\.88:\.73\)/);
   assert.match(premiumRenderer, /globe:stage===0\?\.09:\.018/);
-  assert.match(premiumRenderer, /rungs:\.42/);
+  assert.match(premiumRenderer, /rungs:\.08/);
   const behind = premiumRenderer.indexOf('for(const name of ["globe","links","stars"] as GroupName[])');
-  const core = premiumRenderer.indexOf('for(const name of ["orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[])');
+  const core = premiumRenderer.indexOf('for(const name of ["reactor","armor","blades","precision","orbits","chrome","burgundy","rungs","shield","execution","memories","innerSignal","innerReason","innerRisk","innerMemory"] as GroupName[])');
   assert.ok(behind > 0 && core > behind, "context lines must be behind the HELIX metal");
   assert.match(premiumRenderer, /ctx\.depthMask\(true\)/);
 });
@@ -286,16 +279,12 @@ test("Cinematic stage changes interpolate geometry and light instead of snapping
   assert.match(premiumRenderer, /weight\[key\]=from\[key\]\+\(to\[key\]-from\[key\]\)\*blend/);
 });
 
-test("Source selection feedback is outside the 3D theatre and remains readable at 320px", () => {
-  const theatreEnd = nexus.indexOf('      <div className="vn-xray-detail"');
-  const feedbackAt = nexus.indexOf('className="vn-source-feedback"');
-  const theatreFooter = nexus.indexOf('className="vn-theatre-footer"');
-  assert.ok(feedbackAt > theatreFooter && feedbackAt < theatreEnd);
-  assert.match(premiumStyles, /Source feedback is a dedicated ribbon outside/);
-  assert.match(premiumStyles, /position: static; inset: auto; transform: none/);
-  assert.match(nexus, /aria-live="polite"/);
+test("Subdued market-origin ledger stays inside scene without faux-connect affordance", () => {
+  assert.match(nexus, /vn-origin-ledger/);
+  assert.match(nexus, /ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS/);
+  assert.match(premiumStyles, /position:absolute;z-index:4/);
+  assert.match(premiumStyles, /@media\(max-width:390px\)/);
 });
-
 
 test("Opening X-ray uses smooth GPU blending and reduced-motion bypass", () => {
   assert.match(premiumRenderer, /const reveal=useRef\(xray \? 1 : 0\)/);
@@ -304,4 +293,17 @@ test("Opening X-ray uses smooth GPU blending and reduced-motion bypass", () => {
   assert.match(premiumRenderer, /const alpha=shell\?weight\[name\]\*\(1-\.8\*reveal\.current\)/);
   assert.match(premiumRenderer, /if\(!active\.current \|\| window\.matchMedia/);
   assert.match(premiumStyles, /\.vn-fb-xray \{ transition: opacity \.55s ease/);
+});
+
+
+test("Architectural V4 reactor uses actual armored three-dimensional CNC geometry", () => {
+  for (const group of ["reactor","armor","blades","precision"]) {
+    assert.match(premiumRenderer,new RegExp(group+":\\[\\]"));
+  }
+  assert.match(premiumRenderer, /Thirty-two rigid armor plates/);
+  assert.match(premiumRenderer, /Wide sweeping helical metal shrouds/);
+  assert.match(premiumRenderer, /tube\(result\.blades/);
+  assert.match(premiumRenderer, /sphere\(result\.reactor/);
+  assert.match(premiumRenderer, /plate\(result\.armor/);
+  assert.match(premiumRenderer, /chrome:\.14,burgundy:\.10,rungs:\.08/);
 });
