@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readChartWorkspace, workspaceBarAt, workspaceWindow } from "../src/domain/chart-workspace.ts";
+import { readChartWorkspace, workspaceBarAt, workspaceWindow, workspacePaneWindow } from "../src/domain/chart-workspace.ts";
 import { chartDepthHistory, deriveChartTradeFlow } from "../src/domain/chart-order-flow.ts";
 import { chartPriceCrossing, chartAlertMarket } from "../src/domain/chart-price-alert.ts";
 import { replayPositionResult } from "../src/domain/chart-replay-position.ts";
@@ -103,4 +103,20 @@ test("oscillator warmup and gap behavior follow known closed candle prefixes", (
   assert.equal(macd[25], 7);
   assert.equal(signal[32], null);
   assert.equal(signal[33], 7);
+});
+
+test("an independent workspace pane restores validated study, range and anchored close", () => {
+  const end = 1_799_999;
+  const state = readChartWorkspace({ size: 4, layouts: { 4: [
+    { market: "HYPE", interval: "5m", bars: 18, study: "ema20", end },
+    { market: "BTC", interval: "5m", bars: -1, study: "other", end: end + 1 },
+  ] } });
+  assert.deepEqual(state.layouts[4][0], { market: "HYPE", interval: "5m", bars: 18, study: "ema20", end });
+  assert.deepEqual(state.layouts[4][1], { market: "BTC", interval: "5m" });
+  const rows = Array.from({ length: 12 }, (_, index) => ({
+    openTime: index * 300_000, closeTime: (index + 1) * 300_000 - 1, close: index + 1,
+  }));
+  assert.equal(workspacePaneWindow(rows, state.layouts[4][0], null).visible.at(-1).closeTime, end);
+  assert.equal(workspacePaneWindow(rows, state.layouts[4][0], 899_999).visible.at(-1).closeTime, 899_999);
+  assert.equal(workspacePaneWindow(rows, state.layouts[4][1], null).visible.at(-1).closeTime, rows.at(-1).closeTime);
 });

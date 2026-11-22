@@ -4,7 +4,15 @@ import { isChartMarketCoin } from "./veto-market-catalog.ts";
 
 export const WORKSPACE_INTERVALS = ["5m", "15m", "1h", "4h", "1d"] as const satisfies readonly AutoChartInterval[];
 export type WorkspaceSize = 1 | 2 | 4;
-export type WorkspacePane = { market: string | null; interval: AutoChartInterval };
+export const WORKSPACE_PANE_RANGES = [18, 30, 42, 60, 90] as const;
+export const WORKSPACE_PANE_STUDIES = ["ema20", "sma50"] as const;
+export type WorkspacePane = {
+  market: string | null;
+  interval: AutoChartInterval;
+  bars?: (typeof WORKSPACE_PANE_RANGES)[number];
+  study?: (typeof WORKSPACE_PANE_STUDIES)[number] | undefined;
+  end?: number | undefined;
+};
 export type ChartWorkspace = {
   size: WorkspaceSize;
   linked: boolean;
@@ -22,9 +30,17 @@ const defaults: ChartWorkspace = {
 function readPane(value: unknown, fallback: WorkspacePane): WorkspacePane {
   if (!value || typeof value !== "object") return fallback;
   const pane = value as Partial<WorkspacePane>;
+  const interval = WORKSPACE_INTERVALS.find(value => value === pane.interval) ?? fallback.interval;
+  const bars = WORKSPACE_PANE_RANGES.find(value => value === pane.bars);
+  const study = WORKSPACE_PANE_STUDIES.find(value => value === pane.study);
+  const end = pane.end;
   return {
     market: isChartMarketCoin(pane.market) ? pane.market : null,
-    interval: WORKSPACE_INTERVALS.find(interval => interval === pane.interval) ?? fallback.interval,
+    interval,
+    ...(bars ? { bars } : {}),
+    ...(study ? { study } : {}),
+    ...(typeof end === "number" && Number.isSafeInteger(end) && end >= 0 && end < 253402300799999 &&
+       (end + 1) % AUTO_CHART_INTERVALS[interval] === 0 ? { end } : {}),
   };
 }
 
@@ -60,4 +76,14 @@ export function workspaceWindow(rows: readonly Candle[], endTime: number | null,
 export function canReadWorkspaceCandle(bar: Candle, interval: AutoChartInterval, requestedAt: number): boolean {
   return bar.closeTime < requestedAt &&
     bar.closeTime - bar.openTime + 1 === AUTO_CHART_INTERVALS[interval];
+}
+
+
+/** An independent pane can inspect older bars without breaching the shared cut. */
+export function workspacePaneWindow(rows: readonly Candle[], pane: WorkspacePane, sharedEnd: number | null) {
+  const end = Math.min(pane.end ?? Infinity, sharedEnd ?? Infinity);
+  const history = workspaceWindow(rows, Number.isFinite(end) ? end : null, rows.length);
+  const count = pane.bars ?? 42;
+  const start = Math.max(0, history.length - count);
+  return { history, visible: history.slice(start), start, count };
 }
