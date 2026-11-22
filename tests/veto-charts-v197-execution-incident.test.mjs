@@ -62,7 +62,8 @@ test("V197 ambiguous submission always requires reconciliation and no live-money
  assert.match(bridge,/SUBMISSION_UNKNOWN_RECONCILE_FIRST/);
  assert.match(bridge,/INCONSISTENT_TERMINAL_RESULT/);
  assert.match(bridge,/sameSpotExecutionQuantity\(storedFill,status\.executedQuantity\)/);
- assert.match(policy,/VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false/);
+ assert.match(policy,/VETO_CHARTS_REAL_TRADING_ENABLED/);
+  assert.match(policy,/VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED/);
 });
 
 test("V197 stale OPEN/UNKNOWN snapshots use persisted execution truth without false incident",()=>{
