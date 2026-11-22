@@ -468,3 +468,24 @@
   .vl-flagship .vl-kinetic__source-link,
   .vl-flagship .vl-kinetic__process-symbol { animation: none !important; }
 }
+
+
+.vl-flagship .vl-kinetic__risk-percentage {
+  fill: var(--vl-ink);
+  font: 740 35px ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.vl-flagship .vl-kinetic__risk-label {
+  fill: var(--vl-muted);
+  font: 600 14px ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .11em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vl-flagship .vl-kinetic[data-in-view="true"] .vl-kinetic__process-node.is-active .vl-kinetic__process-face {
+    animation: vl-kinetic-stage-focus .65s cubic-bezier(.19,.82,.25,1) both;
+  }
+  @keyframes vl-kinetic-stage-focus {
+    from { stroke-opacity: .3; fill-opacity: .55; }
+    to { stroke-opacity: 1; fill-opacity: 1; }
+  }
+}
