@@ -3,6 +3,8 @@ import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {useI18n, translate, translateDocument, type Locale} from "@/lib/i18n";
+import { VETO_ACCOUNT_SHELL } from "@/lib/veto-account-shell-copy";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
@@ -107,6 +109,7 @@ function telegramError(code:string):string{
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
   const {locale,setLocale}=useI18n();
   const ru=locale==="ru";
+  const shell=VETO_ACCOUNT_SHELL[locale];
    // V132: an explicit QA frontend with a real public Charts key must never
   // *offer* self-signup; only pre-existing Charts accounts can request OTP.
   // This is a UI safety gate, not server enforcement of Supabase signups.
@@ -585,7 +588,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   };
   const authenticated=!!member||!!telegram;
   const accessTitle=authenticated?"VETO Command Center":mode==="register"
-    ?(ru?"Создать аккаунт":"Create account"):(ru?"Вход в VETO":"Sign in to VETO");
+    ?shell.createAccount:shell.signInVeto;
   const favoriteItems=member?.favorites??telegram?.favorites??[];
   return <main className={"vc73-auth vc92-auth vc110-auth vc111-auth"+(authenticated?" vc110-member-mode":"")} data-v73-account data-v92-access="rebuilt">
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
@@ -599,12 +602,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       <div className="vc73-story vi-access-story">
         <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
         <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
-        <h1>{ru?"Личный кабинет":"Your workspace"}</h1>
-        <p>{ru?"Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.":"Your research terminal: verified market data, saved markets and observation history in one workspace."}</p>
+        <h1>{shell.workspaceTitle}</h1>
+        <p>{shell.workspaceIntro}</p>
         <div className="vc73-story-metrics">
-          <span><ShieldCheck size={16}/>{ru?"Проверяемые источники":"Verified sources"}</span>
-          <span><LockKeyhole size={16}/>{ru?"Приватные данные":"Private data"}</span>
-          <span><Star size={16}/>{ru?"Бесплатный старт":"Start free"}</span>
+          <span><ShieldCheck size={16}/>{shell.verifiedSources}</span>
+          <span><LockKeyhole size={16}/>{shell.privateData}</span>
+          <span><Star size={16}/>{shell.startFree}</span>
         </div>
         <div className="vc73-footnote">Evidence first. Execution never implied.</div>
       </div>
@@ -663,10 +666,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           <div className="vc73-modes" role="group" aria-label={ru?"Способ доступа":"Access method"}>
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
-              {ru?"Регистрация":"Register"}</button>}
+              {shell.register}</button>}
             <button type="button" aria-pressed={mode==="login"}
               onClick={()=>{setMode("login");setCodeSent(false);setError("");setNotice("");}}>
-              {ru?"Вход":"Sign in"}</button>
+              {shell.signIn}</button>
           </div>
           <div className="vc73-auth-hint">
             {codeSent
@@ -720,11 +723,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           <div className="vc73-member vc111-shell" data-v111-member-shell>
             <aside className="vc111-sidebar" aria-label="VETO Command Center">
               <div className="vc111-side-caption">VETO COMMAND CENTER</div>
-              <nav className="vc111-side-nav" aria-label={ru?"Разделы кабинета":"Workspace sections"}>
-                {workspaceSections.map(({id, en, ru: label, Icon}) => <button type="button" key={id}
+              <nav className="vc111-side-nav" aria-label={shell.sectionsLabel}>
+                {workspaceSections.map(({id, Icon}) => <button type="button" key={id}
                   data-active={tab===id} aria-current={tab===id?"page":undefined}
-                  onClick={()=>setTab(id)}><Icon size={17}/>{ru?label:en}</button>)}
-                <a className="vc-help-account-link" href="/support?view=requests"><LifeBuoy size={17}/>{ru?"Мои обращения":"My requests"}</a>
+                  onClick={()=>setTab(id)}><Icon size={17}/>{shell.sections[id]}</button>)}
+                <a className="vc-help-account-link" href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={17}/>{shell.myRequests}</a>
               </nav>
             </aside>
             <div className="vc111-content">
@@ -736,17 +739,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 }
               }}>
                 <summary>
-                  <span>{workspaceSections.find(item=>item.id===tab)?.[ru?"ru":"en"]}</span>
+                  <span>{workspaceSections.find(item=>item.id===tab) ? shell.sections[workspaceSections.find(item=>item.id===tab)!.id] : undefined}</span>
                   <ChevronDown size={17} aria-hidden="true"/>
                 </summary>
-                <nav aria-label={ru?"Разделы кабинета":"Workspace sections"}>
-                  {workspaceSections.map(({id,en,ru:label,Icon})=><button type="button" key={id}
+                <nav aria-label={shell.sectionsLabel}>
+                  {workspaceSections.map(({id,Icon})=><button type="button" key={id}
                     aria-current={id===tab?"page":undefined} onClick={event=>{
                       const picker=event.currentTarget.closest("details");
                       if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
                       setTab(id);
-                    }}><Icon size={16} aria-hidden="true"/>{ru?label:en}</button>)}
-                  <a href="/support?view=requests"><LifeBuoy size={16} aria-hidden="true"/>{ru?"Мои обращения":"My requests"}</a>
+                    }}><Icon size={16} aria-hidden="true"/>{shell.sections[id]}</button>)}
+                  <a href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={16} aria-hidden="true"/>{shell.myRequests}</a>
                 </nav>
               </details>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
