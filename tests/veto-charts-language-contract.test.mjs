@@ -66,3 +66,23 @@ test("language picker shows recognizable flags, native names and keyboard-access
   assert.match(picker, /<select/);
   assert.match(read("src/components/public/public-nav.tsx"), /item\.flag/);
 });
+
+test("the terminal no longer forces Russian on the first visit", () => {
+  const terminal = read("src/components/charts/veto-charts-experience.tsx");
+  assert.doesNotMatch(terminal, /if \(!localStorage\.getItem\("veto-locale"\)\) setLocale\("ru"\)/);
+  assert.match(terminal, /<VetoLanguageSwitcher mode="compact" \/>/);
+});
+
+test("community and Eye Lite use the same 16-language picker instead of two-way RU/EN toggles", () => {
+  for (const path of ["src/components/charts/veto-charts-community.tsx", "src/components/charts/veto-eye-lite.tsx"]) {
+    const source = read(path);
+    assert.match(source, /<VetoLanguageSwitcher mode="compact" \/>/);
+    assert.doesNotMatch(source, /setLocale\(ru\?"en":"ru"\)/);
+  }
+});
+
+test("explicit language URLs persist for navigation, while Armenian Academy remains scoped", () => {
+  const provider = read("src/lib/i18n.tsx");
+  assert.match(provider, /if \(!urlLocale \|\| documentLocale === "hy"\) return/);
+  assert.match(provider, /localStorage\.setItem\("veto-locale", urlLocale\)/);
+});
