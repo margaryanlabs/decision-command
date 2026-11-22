@@ -322,9 +322,14 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
       ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
-        <div className="vc87-terminal-mark"><ChartCandlestick size={17}/></div>
-        <div><strong>VETO <em>CHARTS</em></strong><small>{snapshot?"HYPERLIQUID / PERPETUAL":ru?"ИССЛЕДОВАНИЕ / ДЕМО":"RESEARCH STATION / PREVIEW"}</small></div>
+        <div className="vc87-terminal-mark">{landingFilm
+          ? <img src="/veto-mark.svg" alt="" width={33} height={33} loading="eager"/>
+          : <ChartCandlestick size={17}/>}</div>
+        <div>{landingFilm
+          ? <><strong>VETO <em>CHARTS</em></strong><small>{ru?"ИНТЕЛЛЕКТ РЫНОЧНЫХ РЕШЕНИЙ":"DECISION INTELLIGENCE"}</small></>
+          : <><strong>VETO <em>CHARTS</em></strong><small>{snapshot?"HYPERLIQUID / PERPETUAL":ru?"ИССЛЕДОВАНИЕ / ДЕМО":"RESEARCH STATION / PREVIEW"}</small></>}</div>
       </div>
+      {landingFilm&&<span className="vl-film-header-proof"><i aria-hidden="true"/>{ru?"АРХИВНЫЙ ЭПИЗОД":"RECORDED CASE"}</span>}
       {!landingFilm&&<button type="button" className="vc93-expand" onClick={()=>void toggleFullscreen()}
         aria-label={fullscreen?(ru?"Свернуть демонстрацию графика":"Exit full-screen chart")
           :(ru?"Развернуть график на весь экран":"Expand chart to full screen")}
@@ -336,7 +341,10 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     {fullscreenUnavailable&&<div className="vc93-fullscreen-note" role="status">
       {ru?"Полный экран недоступен в этом браузере. График продолжает работать.":"Full screen is not supported here. The chart remains interactive."}
     </div>}
-    <div className="vc87-terminal-toolbar">
+    {landingFilm?<div className="vl-film-compact-market" aria-label={ru?"Исторический рынок Bitcoin":"Historical Bitcoin market"}>
+      <strong>{snapshot?.market??"BTC"}<span> / USD</span></strong>
+      <span>{ru?"ИСТОРИЧЕСКИЙ РЫНОК":"HISTORICAL MARKET"}</span>
+    </div>:<div className="vc87-terminal-toolbar">
       <div className="vc87-market-meta">
         <div className="vc87-demo-name">{snapshot?"HYPERLIQUID":ru?"АНАЛИЗ РЫНКА":"MARKET INTELLIGENCE"}</div>
         <strong>{snapshot?`${snapshot.market} · ${snapshot.frame}`:ru?"Структура рынка":"Market structure"}</strong>
@@ -353,7 +361,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
       {activeBar&&!landingFilm&&<time className="vl-chart-clock" dateTime={new Date(activeBar.closeTime+1).toISOString()}>
         {dateLabel(activeBar.closeTime+1)} UTC
       </time>}
-    </div>
+    </div>}
     <div className="vc87-chart-stage">
       <div className="vc87-stage-halo" aria-hidden="true"/>
       <div className="vc89-chart-atmosphere" aria-hidden="true">
@@ -604,32 +612,38 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
         :<><span>EMA 8 / 21</span><span>{ru?"Объём · линии экстремумов":"Volume · swing trendlines"}</span></>}
     </div>}
     {landingFilm?<div className="vl-film-summary" data-film-chapter={filmStage} role="group"
-       aria-label={ru?"Сценарий исторического рынка":"Historical market narrative"}>
+       aria-label={ru?"История исторического рыночного решения":"Historical market decision story"}>
        <div className="vl-film-track" aria-hidden="true">
          {["OBSERVE","STRUCTURE","CHALLENGE","DECISION"].map((step,index)=>
            <span key={step} data-active={filmStage===index} data-completed={filmStage>index}>
              <i/>{step}
            </span>)}
        </div>
-       <div className="vl-film-decision" key={filmStage}>
-         <div className="vl-film-story">
-           <span className="vl-film-overline">VETO / {ru?"ИСТОРИЧЕСКИЙ АНАЛИЗ":"HISTORICAL INTELLIGENCE"} / 0{filmStage+1}</span>
+       <div className="vl-film-main">
+         <div className="vl-film-story" key={filmStage}>
+           <span className="vl-film-overline">0{filmStage+1} / 04 <span aria-hidden="true">·</span> VETO INTELLIGENCE</span>
            <strong>{filmTitle}</strong>
            <p>{filmDetail}</p>
          </div>
          <div className="vl-film-verdict" data-verdict={filmStage===3?"wait":"review"}>
-           <span>{filmStage===3?"DECISION":"MARKET EVIDENCE"}</span>
-           <strong>{filmStage===3?"WAIT":filmStage===2?"REVIEW":filmStage===1?"CONFIRMED":"OBSERVE"}</strong>
-           <small>{filmStage===3?(ru?"Не торговый сигнал":"No trade signal")
-             :ru?"Оценка закрытых свечей":"Closed-bar review"}</small>
+           <span>{ru?"РЕШЕНИЕ":"DECISION"}</span>
+           <strong>{filmStage===3?"WAIT":ru?"АНАЛИЗ":"ANALYZING"}</strong>
+           <small>{filmStage===3?(ru?"Вход не подтверждён":"No confirmed entry")
+             :ru?"Проверяем данные":"Reviewing evidence"}</small>
          </div>
        </div>
        <div className="vl-film-bottom">
-         <span>{ru?"BTC · 4Ч · Hyperliquid · 28 октября 2026 · архив":"BTC · 4H · Hyperliquid · 28 Oct 2026 · archived"}
-           <em>{ru?"Не live и не прогноз":"Not live · not a forecast"}</em>
-         </span>
+         <div className="vl-film-source">
+           <span><i aria-hidden="true"/>{ru?"Историческое воспроизведение · не live":"Historical playback · not live"}</span>
+           <details className="vl-film-method">
+             <summary>{ru?"Источник и метод":"Source & method"}</summary>
+             <div>{ru
+               ?"Hyperliquid · BTC perpetual · 4Ч · 28 октября 2026. Реальные закрытые свечи. Историческая иллюстрация без прогноза и торгового сигнала."
+               :"Hyperliquid · BTC perpetual · 4H · 28 Oct 2026. Recorded closed candles. Historical illustration, not a forecast or trading signal."}</div>
+           </details>
+         </div>
          <a href={terminalHref??"/veto-charts"}>
-           {ru?"Открыть терминал":"Explore VETO Charts"}<ArrowUpRight size={16} aria-hidden="true"/>
+           {ru?"Исследовать VETO Charts":"Explore VETO Charts"}<ArrowUpRight size={16} aria-hidden="true"/>
          </a>
        </div>
      </div>:snapshot?<div className="vl-snapshot-footer">
