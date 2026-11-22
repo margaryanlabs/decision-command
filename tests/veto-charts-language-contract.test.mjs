@@ -171,3 +171,22 @@ test("landing scene and recorded chart links keep the selected locale", () => {
   assert.match(chart, /chartLinkForMarketContext\("BTC"/);
   assert.doesNotMatch(chart, /ru \? "ru" : "en"/);
 });
+
+test("HELIX kinetic story copy follows all sixteen languages without altering simulation state", () => {
+  const dictionary = read("src/lib/veto-landing-scene-copy.ts");
+  const view = read("src/components/charts/veto-helix-kinetic-story.tsx");
+  const start = dictionary.indexOf("export const VETO_HELIX_MOTION: Record<Locale,");
+  assert.ok(start >= 0, "missing typed motion dictionary");
+  const part = dictionary.slice(start);
+  for (const locale of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"]) {
+    assert.match(part, new RegExp("^  " + locale + ": \\{", "m"), "missing HELIX motion copy " + locale);
+  }
+  for (const key of ["introKicker","introTitle","introBody","diagramLabel","replay","stages",
+    "passed","shock","passResult","blockedResult","caveat"]) {
+    assert.ok(part.includes(key + ":"));
+    assert.ok(view.includes("motionText." + key));
+  }
+  assert.match(view, /const motionText = VETO_HELIX_MOTION\[locale\]/);
+  assert.match(view, /key=\{lang\+"-"\+stage\} lang=\{lang\}/);
+  assert.match(view, /const blocked=scenario==="shock"/);
+});
