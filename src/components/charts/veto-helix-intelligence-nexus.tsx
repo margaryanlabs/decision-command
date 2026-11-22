@@ -91,7 +91,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
       <div className="vn-theatre">
         <div className="vn-theatre-geometry" aria-hidden="true">
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
-          <VetoHelixPremium3D step={step} running={playing && visible}/>
+          <VetoHelixPremium3D step={step} running={playing && visible} selectedSource={sourceIndex}/>
           <VetoHelixVectorFallback stage={step}/>
           <svg className="vn-pipeline-traces" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -129,7 +129,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
             ["Hyperliquid", "/assets/exchanges/hyperliquid.svg"],
           ].map(([name, src], i) => <button key={name} type="button"
             className="vn-venue" aria-pressed={sourceIndex === i}
-            aria-label={(ru ? "Выделить путь источника " : "Highlight source path: ") + name}
+            aria-label={(ru ? "Выделить источник " : "Highlight source: ") + name}
             onClick={() => setSourceIndex(prev => prev === i ? null : i)}>
             <img src={src} alt="" loading="lazy" width={18} height={18}/><strong>{name}</strong>
           </button>)}
