@@ -1,0 +1,20 @@
+import { readFile, mkdir, copyFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+const root=new URL("../dist/helix-nexus-qa/",import.meta.url);
+const markup=await readFile(new URL("index.html",root),"utf8");
+assert.match(markup,/\/assets\/index-[\w-]+\.js/,"JS bundle required");
+const assets=new URL("assets/exchanges/",root);
+await mkdir(assets,{recursive:true});
+for(const venue of ["binance","bybit","okx","hyperliquid"]) {
+  await copyFile(new URL("../public/assets/exchanges/"+venue+".svg",import.meta.url),
+                 new URL(venue+".svg",assets));
+}
+const js=markup.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+assert.ok(js,"Missing client bundle");
+const data=await readFile(new URL("."+js,root),"utf8");
+const tokens=["Inside HELIX Intelligence","X-RAY CORE","Scroll story","Risk Firewall","Binance","Hyperliquid"];
+for(const token of tokens)assert.ok(data.includes(token),"HELIX QA bundle missing "+token);
+console.log("HELIX Nexus isolated review built; no app accounts, trades, billings, tokens or API calls.");
+console.log("Render publishPath=dist/helix-nexus-qa");
