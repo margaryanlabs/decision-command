@@ -4,7 +4,7 @@
  * Market values, trade outcomes and source connectivity are deliberately NOT simulated.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BrainCircuit, Database, Eye, Pause, Play, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, Database, Eye, Pause, Play, ShieldCheck, Workflow, ScanEye, MousePointer2, ScrollText } from "lucide-react";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import { VetoHelixPremium3D } from "./veto-helix-nexus-premium-3d";
 import { VetoHelixVectorFallback } from "./veto-helix-vector-fallback";
@@ -39,11 +39,22 @@ const diagnosticPanels = [
   [["RECORD", "THESIS / CONDITIONS"], ["OUTCOME", "FEES / SLIPPAGE"], ["REVIEW", "MEMORY / CALIBRATION"]],
 ] as const;
 
+const innerLayers = [
+  { title: ["Signal Core", "Ядро сигналов"], hint: ["Source evidence, quality and market structure enter a shared context.", "Источники, качество данных и структура рынка формируют единый контекст."] },
+  { title: ["Reasoning Layer", "Слой анализа"], hint: ["Market regimes, alternate theses and invalidation conditions are compared.", "Сравниваются режимы рынка, альтернативные гипотезы и условия отмены."] },
+  { title: ["Risk Firewall", "Защита риска"], hint: ["An independent mandate can block action or return WAIT.", "Независимые ограничения могут заблокировать действие или вернуть WAIT."] },
+  { title: ["Decision Memory", "Память решений"], hint: ["Evidence and outcomes stay linked for review and calibration.", "Доказательства и результаты сохраняются для проверки и калибровки."] },
+] as const;
+
 export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const [step, setStep] = useState<SceneStep>(0);
   const [playing, setPlaying] = useState(true);
   const [manual, setManual] = useState(false);
   const [sourceIndex, setSourceIndex] = useState<number | null>(null);
+  const [xray, setXray] = useState(false);
+  const [xrayLayer, setXrayLayer] = useState<0 | 1 | 2 | 3>(0);
+  const [scrollStory, setScrollStory] = useState(false);
+  const [storyProgress, setStoryProgress] = useState(0);
   const [visible, setVisible] = useState(false);
   const section = useRef<HTMLElement>(null);
   const reduced = useRef(false);
@@ -61,19 +72,55 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!playing || !visible || manual) return;
+    if (!playing || !visible || manual || scrollStory) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setStep(prev => ((prev + 1) % chapters.length) as SceneStep);
     }, 5300);
     return () => window.clearInterval(timer);
-  }, [playing, visible, manual]);
+  }, [playing, visible, manual, scrollStory]);
+  useEffect(() => {
+    if (!scrollStory || !visible) return;
+    const root = section.current;
+    if (!root) return;
+    let frame = 0;
+    const calculate = () => {
+      frame = 0;
+      const rect = root.getBoundingClientRect();
+      const viewportHeight = Math.max(1, window.innerHeight);
+      const span = Math.max(1, rect.height + viewportHeight * 0.36);
+      const progress = Math.min(1, Math.max(0, (viewportHeight * 0.76 - rect.top) / span));
+      setStoryProgress(progress);
+      setStep(Math.min(4, Math.floor(progress * 5)) as SceneStep);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(calculate);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [scrollStory, visible]);
   const chapter = chapters[step];
   const index = ru ? 1 : 0;
-  const select = (value: SceneStep) => { setStep(value); setManual(true); };
+  const select = (value: SceneStep) => {
+    setStep(value);
+    setManual(true);
+    setScrollStory(false);
+  };
+  const toggleStory = () => {
+    setScrollStory(value => !value);
+    setManual(false);
+    setPlaying(true);
+  };
   return <section ref={section} id="inside-helix" className="vn-nexus vl-section"
     aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id}
     data-nexus-playing={playing && visible}
-    data-nexus-source={sourceIndex === null ? "all" : String(sourceIndex)}>
+    data-nexus-source={sourceIndex === null ? "all" : String(sourceIndex)}
+    data-nexus-xray={xray ? "open" : "closed"}>
     <div className="vn-intro">
       <div>
         <p className="vn-eyebrow"><span className="vn-eyebrow-dot"/> VETO / HELIX PRIVATE <span className="vn-divider">/</span> INTELLIGENCE ARCHITECTURE</p>
@@ -86,13 +133,21 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
     <div className="vn-stage-shell">
       <div className="vn-stage-header">
         <div className="vn-mini-brand"><span className="vn-logo"><VetoHelixOriginalMark/></span><span>H E L I X <small>INTELLIGENCE NEXUS</small></span></div>
-        <div className="vn-stage-state"><span className="vn-pulse"/> {ru ? "СИСТЕМНАЯ ВИЗУАЛИЗАЦИЯ" : "SYSTEM VISUALIZATION"} <span> / 0{step + 1}</span></div>
+        <div className="vn-header-tools">
+          <button className="vn-xray-switch" type="button" aria-pressed={xray}
+            aria-expanded={xray} aria-controls="vn-xray-detail"
+            onClick={() => { setXray(current => !current); setManual(true); setScrollStory(false); }}>
+            <ScanEye size={16} aria-hidden="true"/>
+            <span>{xray ? (ru ? "ЗАКРЫТЬ ЯДРО" : "CLOSE CORE") : (ru ? "ВНУТРИ ЯДРА" : "X-RAY CORE")}</span>
+          </button>
+          <div className="vn-stage-state"><span className="vn-pulse"/> {ru ? "ВИЗУАЛИЗАЦИЯ ПРОЦЕССА" : "PROCESS VISUALIZATION"} <span> / 0{step + 1}</span></div>
+        </div>
       </div>
       <div className="vn-theatre">
         <div className="vn-theatre-geometry" aria-hidden="true">
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
-          <VetoHelixPremium3D step={step} running={playing && visible} selectedSource={sourceIndex}/>
-          <VetoHelixVectorFallback stage={step}/>
+          <VetoHelixPremium3D step={step} running={playing && visible} selectedSource={sourceIndex} xray={xray} xrayLayer={xrayLayer}/>
+          <VetoHelixVectorFallback stage={step} xray={xray} xrayLayer={xrayLayer}/>
           <svg className="vn-pipeline-traces" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="vn-trace-source" x1="0" y1="0" x2="1" y2="0">
@@ -149,6 +204,37 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
         <div className="vn-focus-label"><span className="vn-focus-line"/><span>{chapter.trace[index]}</span></div>
         <div className="vn-theatre-footer"><span><i/> {ru ? "ИЛЛЮСТРАЦИЯ ПРОЦЕССА · НЕ ТОРГОВЫЙ СИГНАЛ" : "PROCESS ILLUSTRATION · NOT A TRADING SIGNAL"}</span><span>VETO / 01—05</span></div>
       </div>
+      <div className="vn-xray-detail" id="vn-xray-detail" aria-hidden={!xray}>
+        <div className="vn-xray-summary">
+          <div><span>HELIX / CORE ANATOMY</span>
+            <strong>{innerLayers[xrayLayer].title[ru ? 1 : 0]}</strong>
+            <p>{innerLayers[xrayLayer].hint[ru ? 1 : 0]}</p>
+          </div>
+          <small>{ru ? "СХЕМА АРХИТЕКТУРЫ · НЕ ТЕЛЕМЕТРИЯ" : "ARCHITECTURE MAP · NOT LIVE TELEMETRY"}</small>
+        </div>
+        <div className="vn-xray-tabs" role="group" aria-label={ru ? "Внутренние слои HELIX" : "HELIX internal layers"}>
+          {innerLayers.map((layer, i) => <button key={i} type="button"
+            tabIndex={xray ? 0 : -1}
+            aria-pressed={xrayLayer === i}
+            onClick={() => setXrayLayer(i as 0 | 1 | 2 | 3)}>
+            <span>0{i + 1}</span><strong>{layer.title[ru ? 1 : 0]}</strong>
+          </button>)}
+        </div>
+      </div>
+      <div className="vn-story-control">
+        <button type="button" className="vn-story-toggle" aria-pressed={scrollStory}
+          onClick={toggleStory}>
+          <ScrollText size={16} aria-hidden="true"/>
+          {scrollStory ? (ru ? "История при прокрутке · вкл." : "Scroll story · on") :
+            (ru ? "Исследовать при прокрутке" : "Explore by scrolling")}
+        </button>
+        <div className="vn-story-track" aria-hidden="true">
+          <span style={{ width: (scrollStory ? storyProgress * 100 : ((step + 1) / 5) * 100) + "%" }}/>
+        </div>
+        <span className="vn-story-caption"><MousePointer2 size={13} aria-hidden="true"/>
+          {ru ? "Коснитесь источника или выберите этап" : "Tap a source or select a stage"}
+        </span>
+      </div>
       <div className="vn-control">
         <div className="vn-control-copy" id="vn-nexus-detail">
           <span>{chapter.eyebrow[index]}</span>
@@ -163,7 +249,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
           </button>)}
         </div>
         <button type="button" className="vn-play" aria-label={playing ? (ru ? "Остановить анимацию" : "Pause animation") : (ru ? "Включить анимацию" : "Play animation")}
-          aria-pressed={playing} onClick={() => { setPlaying(prev => !prev); setManual(false); }}>
+          aria-pressed={playing} onClick={() => { setPlaying(prev => !prev); setManual(false); setScrollStory(false); }}>
           {playing ? <Pause size={16} aria-hidden="true"/> : <Play size={16} aria-hidden="true"/>}
         </button>
       </div>
