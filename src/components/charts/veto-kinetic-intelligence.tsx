@@ -155,43 +155,68 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
 }
 
 function StrategyFigure({ active }: { active: number }) {
-  const path = paths[((active % paths.length) + paths.length) % paths.length]!;
+  const mode = sceneIndex(active, 4);
   return <>
     <g className="vl-kinetic__grid">
-      {[83, 135, 187, 239].map(yGrid => <path key={yGrid} d={"M107 " + yGrid + " H793"} />)}
-      {[182, 314, 446, 578, 710].map(x => <path key={x} d={"M" + x + " 44 V260"} />)}
+      {[78, 132, 186, 240].map(v => <path key={v} d={"M116 " + v + " H784" />)}
+      {[174, 290, 406, 522, 638, 754].map(v => <path key={v} d={"M" + v + " 54 V251"} />)}
     </g>
-    <g className="vl-kinetic__orbit">
-      <ellipse cx="450" cy="150" rx="278" ry="93" className="vl-kinetic__contour" transform="rotate(-16 450 150)" />
-      <ellipse cx="450" cy="150" rx="190" ry="120" className="vl-kinetic__contour" transform="rotate(24 450 150)" />
-    </g>
-    <path key={active} d={path} className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
-    <path d="M112 150 H790" className="vl-kinetic__boundary" strokeDasharray="4 9"/>
-    <circle cx="450" cy="150" r="8" className="vl-kinetic__node-halo" />
-    <circle cx="450" cy="150" r="3" className="vl-kinetic__core-dot" />
+    {mode !== 3 && <path d="M118 164 H782" className="vl-kinetic__boundary" strokeDasharray="5 9"/>}
+    {mode === 0 && <>
+      <path d="M127 219 C207 225 225 185 305 198 S424 155 495 148 S624 82 750 69" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M615 84 L742 69 L709 100" className="vl-kinetic__flow-arrow"/>
+      <circle cx="495" cy="148" r="12" className="vl-kinetic__node-halo"/>
+      <circle cx="495" cy="148" r="3" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 1 && <>
+      <rect x="182" y="125" width="395" height="99" rx="6" className="vl-kinetic__strategy-range"/>
+      <path d="M134 193 L247 184 L349 202 L433 159 L544 171 L631 103 L713 88 L768 109" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M577 125 H778" className="vl-kinetic__strategy-level" strokeDasharray="5 8"/>
+      <circle cx="713" cy="88" r="14" className="vl-kinetic__node-halo"/>
+      <circle cx="713" cy="88" r="3" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 2 && <>
+      <path d="M127 143 H775" className="vl-kinetic__strategy-level"/>
+      <path d="M127 137 C211 124 250 86 334 123 S409 234 494 218 S625 143 759 139" className="vl-kinetic__trace vl-kinetic__strategy-trace" pathLength={1}/>
+      <path d="M334 123 L494 218 L635 146" className="vl-kinetic__process-roof"/>
+      <circle cx="494" cy="218" r="15" className="vl-kinetic__node-halo"/>
+      <circle cx="494" cy="218" r="4" className="vl-kinetic__node-core"/>
+    </>}
+    {mode === 3 && <>
+      {[97,151,207].map((y,index)=><g key={y}>
+        <path d={"M155 " + y + " H350 Q405 " + y + " 444 153 H525"} className="vl-kinetic__trace" pathLength={1}/>
+        <circle cx="155" cy={y} r={index === 1 ? 12 : 8} className="vl-kinetic__node-halo"/>
+        <circle cx="155" cy={y} r="3" className="vl-kinetic__node-core"/>
+      </g>)}
+      <rect x="525" y="112" width="95" height="82" rx="12" className="vl-kinetic__process-face"/>
+      <path d="M547 153 L568 170 L598 133" className="vl-kinetic__core-mark"/>
+      <path d="M620 153 H747" className="vl-kinetic__flow-line"/>
+      <circle cx="748" cy="153" r="14" className="vl-kinetic__node-halo"/>
+      <path d="M743 148 L753 158 M753 148 L743 158" className="vl-kinetic__core-mark--blocked"/>
+    </>}
+    <text x="130" y="46" className="vl-kinetic__chart-label">0{mode + 1} / 04</text>
   </>;
 }
 
 function EyeFigure({ active }: { active: number }) {
-  const sites = [
-    [362, 101], [523, 98], [600, 161], [463, 227], [303, 170], [486, 142],
-  ];
+  const symbol = ["BTC", "ETH", "SOL"][sceneIndex(active, 3)]!;
   return <>
     <g className="vl-kinetic__globe">
-      <circle cx="450" cy="150" r="121" className="vl-kinetic__globe-outline" />
-      <ellipse cx="450" cy="150" rx="51" ry="121" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="95" ry="121" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="121" ry="39" className="vl-kinetic__contour"/>
-      <ellipse cx="450" cy="150" rx="121" ry="83" className="vl-kinetic__contour"/>
-      <path d="M329 150 H571 M450 29 V271" className="vl-kinetic__contour"/>
-      <path d="M362 101 Q446 13 600 161 M303 170 Q425 240 523 98 M362 101 Q489 208 463 227 M486 142 Q384 74 303 170" className="vl-kinetic__trace" pathLength={1}/>
-      {sites.map(([x,y],index) => <g key={index} className={index === active % sites.length ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-        <circle cx={x} cy={y} r={index === active % sites.length ? 13 : 6} className="vl-kinetic__node-halo"/>
-        <circle cx={x} cy={y} r="3" className="vl-kinetic__node-core"/>
-      </g>)}
+      <ellipse cx="455" cy="150" rx="141" ry="124" className="vl-kinetic__globe-outline"/>
+      <ellipse cx="455" cy="150" rx="52" ry="124" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="110" ry="124" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="141" ry="43" className="vl-kinetic__contour"/>
+      <path d="M314 150 H596 M455 26 V274" className="vl-kinetic__contour"/>
+      <ellipse cx="455" cy="150" rx="266" ry="76" className="vl-kinetic__outer-orbit" transform="rotate(-16 455 150)"/>
+      <circle cx="455" cy="150" r="40" className="vl-kinetic__core-ring"/>
+      <text x="455" y="158" textAnchor="middle" className="vl-kinetic__asset-label">{symbol}</text>
     </g>
-    <ellipse cx="450" cy="150" rx="317" ry="68" transform="rotate(-17 450 150)" className="vl-kinetic__outer-orbit"/>
-    <path d="M190 119 L262 119 M636 188 L711 188" className="vl-kinetic__boundary" />
+    <g className="vl-kinetic__source-link">
+      <path d="M320 125 Q272 98 215 98 H130 M590 170 Q633 203 684 203 H770" />
+      <circle cx="320" cy="125" r="6"/><circle cx="590" cy="170" r="6"/>
+    </g>
+    <text x="132" y="83" className="vl-kinetic__chart-label">SOURCE</text>
+    <text x="684" y="189" className="vl-kinetic__chart-label">CONTEXT</text>
   </>;
 }
 
