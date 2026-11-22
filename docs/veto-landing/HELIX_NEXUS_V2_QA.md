@@ -60,6 +60,31 @@ All values in the visual stage are *illustrative labels*, not current exchange m
 - Repository GitHub Actions for this project have previously returned `startup_failure`; do not interpret missing checks as success.
 - This PR is **not** visually certified or deployed. Previous production v1 remains active.
 
+## 22 November 2026 — GPU QA findings and repairs
+
+The actual native WebGL2 vertex/fragment shaders were extracted from the Draft renderer and compiled in a *locally created Mesa OpenGL ES 3.2* software context. **Both mesh shaders compiled and linked. Both particle shaders compiled and linked.** Each of the rendered Observe, Protect, Act and Remember technical frames returned `GL_NO_ERROR`.
+
+This rendering pass discovered **real visual defects invisible to source tests**:
+
+- The old camera scale (`uFrame` = 1.11 desktop / 1.18 mobile) cropped the main sculpture.
+- 39 thick ladder rungs and large metallic beads hid the double-strand silhouette.
+- Drawing the globe/links in a foreground additive pass crossed the sculpture with noisy cyan lines.
+- Adjacent tube segments reused flat normals, producing stripe/ribbing artifacts on metallic material.
+
+Implemented and GPU-reviewed remedies:
+
+- Camera framing reduced to 0.73 desktop and 0.88 mobile. No automatic reliance on a clipped viewport.
+- Endpoint-consistent smooth tube normals; 16 thinner support rungs and six small bead pairs.
+- Globe/source context drawn behind the physical strands; more restrained opacity and stage-specific lighting.
+- Distinct amber risk gate, green *illustrative/authorized* action path and cold-blue memory highlights. No fake market values or live-order status.
+- V2 source badges are now actual keyboard/touch buttons; choosing a named venue highlights its background path and filters the animated particles corresponding to that example source.
+- Continuous, depth-sorted SVG double-strand fallback replaces artifact-heavy per-segment shadow strokes.
+- 44px mobile source targets, pause-aware CSS and GPU frames, 320px and 390px local composition studies.
+
+**Technical limits of this verification:** Mesa GLES 3.2 is a valuable shader/geometry test, not an end-to-end Chromium WebGL2 or physical Samsung Fold 5 test. The desktop GPU studies show only the renderer, without the site's real React layout/CSS. The static browser layouts are illustrative mirrors, not screenshots of the assembled Vite/Nitro build. The 20 source-based regression tests executed successfully against the Draft branch, but no authoritative `npm ci`, TypeScript compile, production Vite build or hosted browser QA has yet been completed on that branch.
+
+This PR **must remain Draft**, and the active Render LABS service must remain on its previous verified commit, until full build, desktop/mobile real-browser interaction, foldable viewport and reduced-motion acceptance are confirmed.
+
 ## Recommended gate
 
 Do not repeat v1's early deployment. Obtain real screenshots or browser/video evidence of the assembled branch at the widths above and inspect the center sculpture and UX, *then* release through the production QA pipeline.
