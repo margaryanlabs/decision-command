@@ -69,7 +69,7 @@ function MemoryFigure({ active }: { active: number }) {
 
 function DecisionFigure({
   active, candles, support,
-}: { active: number; candles?: Props["candles"]; support?: number }) {
+}: { active: number; candles?: Props["candles"] | undefined; support?: number | undefined }) {
   const all = candles ?? [];
   const valid = all.length === 3 && typeof support === "number" && Number.isFinite(support) &&
     all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
@@ -109,7 +109,7 @@ function DecisionFigure({
   </>;
 }
 
-function RiskFigure({ state, ratio }: { state?: Props["state"]; ratio?: number }) {
+function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; ratio?: number | undefined }) {
   const relative = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio!)) : 0;
   return <>
     <g className="vl-kinetic__orbit">
