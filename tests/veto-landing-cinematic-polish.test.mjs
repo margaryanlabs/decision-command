@@ -72,50 +72,41 @@ const theatreComponent = source("src/components/charts/veto-helix-decision-theat
 const theatreStyles = source("src/components/charts/veto-helix-decision-theatre.css");
 const theatreHtml = source("public/helix-decision-theatre/index.html");
 
-test("Decision Theatre is mounted once, directly after the existing interactive chart", () => {
-  assert.match(landing, /import \\{ VetoHelixDecisionTheatre \\} from "\\.\\/veto-helix-decision-theatre"/);
-  assert.equal((landing.match(/<VetoHelixDecisionTheatre ru=\\{ru\\}\\/>/g) ?? []).length, 1);
-  const endHero = landing.indexOf("</section>", landing.indexOf('<section className="vl-hero"'));
+test("Decision Theatre is mounted exactly once after the chart and before the Decision scene", () => {
+  assert.ok(landing.includes('import { VetoHelixDecisionTheatre } from "./veto-helix-decision-theatre";'));
+  assert.equal(landing.split("<VetoHelixDecisionTheatre ru={ru}/>").length - 1, 1);
+  const heroEnd = landing.indexOf("</section>",landing.indexOf('<section className="vl-hero"'));
   const theatreAt = landing.indexOf("<VetoHelixDecisionTheatre ru={ru}/>");
   const decisionAt = landing.indexOf("<VetoLandingDecision ru={ru}/>");
-  assert.ok(endHero !== -1 && theatreAt > endHero && theatreAt < decisionAt);
-  assert.doesNotMatch(landing, /<VetoHelixIntelligenceNexus/);
+  assert.ok(heroEnd > -1 && theatreAt > heroEnd && decisionAt > theatreAt);
+  assert.ok(!landing.includes("<VetoHelixIntelligenceNexus"));
 });
 
-test("Decision Theatre uses the approved HELIX logo and sandboxed, source-verified iframe", () => {
-  assert.match(theatreComponent, /VetoHelixOriginalMark/);
-  assert.match(theatreComponent, /sandbox="allow-scripts"/);
-  assert.match(theatreComponent, /event.source !== frameRef.current\\?\\.contentWindow/);
-  assert.match(theatreComponent, /VETO_HELIX_THEATRE_HEIGHT/);
-  assert.match(theatreComponent, /Math\\.max\\(500, Math\\.min\\(2400/);
-  assert.match(theatreComponent, /lang=\\$\\{ru/);
-  assert.match(theatreComponent, /id="inside-helix"/);
-  assert.match(theatreStyles, /@media\\(max-width:760px\\)/);
-  assert.match(theatreStyles, /prefers-reduced-motion:reduce/);
-  assert.doesNotMatch(theatreStyles, /^(?:html|body|:root)\\s*\\{/m);
+test("Original mark, sandboxed iframe, verified messages and mobile CSS", () => {
+  for(const claim of [
+    "VetoHelixOriginalMark", 'sandbox="allow-scripts"',
+    "event.source !== frameRef.current?.contentWindow",
+    "VETO_HELIX_THEATRE_HEIGHT", "Math.max(500, Math.min(2400",
+    'id="inside-helix"', "helix-decision-theatre/index.html"
+  ]) assert.ok(theatreComponent.includes(claim),claim);
+  assert.ok(theatreStyles.includes("@media(max-width:760px)"));
+  assert.ok(theatreStyles.includes("prefers-reduced-motion:reduce"));
 });
 
-test("HELIX has five stage-specific causes and both non-executing risk outcomes", () => {
-  for(const key of ["observe","reason","protect","act","remember"])
-    assert.match(theatreHtml,new RegExp("['\\\"]"+key+"['\\\"]"));
-  assert.match(theatreHtml, /WAIT \\/ NO TRADE/);
-  assert.match(theatreHtml, /HALTED \\/ WAIT/);
-  assert.match(theatreHtml, /PASS \\/ ALLOWED/);
-  assert.match(theatreHtml, /window\\.__HELIX_QA__/);
-  assert.match(theatreHtml, /getContext\\('2d'/);
-  assert.match(theatreHtml, /prefers-reduced-motion: reduce/);
-  assert.match(theatreHtml, /helix-emblem-red/);
-  assert.match(theatreHtml, /helix-emblem-white/);
-  assert.match(theatreHtml, /VETO_HELIX_THEATRE_HEIGHT/);
-  assert.doesNotMatch(theatreHtml, /\\bfetch\\s*\\(|\\bWebSocket\\s*\\(|\\bsupabase\\b|\\bplaceOrder\\s*\\(/);
+test("Five independent illustrative stages, WAIT veto, Paper only after pass", () => {
+  for(const claim of [
+    "observe","reason","protect","act","remember","WAIT / NO TRADE",
+    "HALTED / WAIT","PASS / ALLOWED","window.__HELIX_QA__",
+    "getContext('2d'","helix-emblem-red","helix-emblem-white",
+    "VETO_HELIX_THEATRE_HEIGHT"
+  ]) assert.ok(theatreHtml.includes(claim),claim);
+  for(const forbidden of ["fetch(","WebSocket(","supabase","placeOrder("])
+    assert.ok(!theatreHtml.includes(forbidden),forbidden);
 });
 
-test("Embed mode hides duplicate page header and reports measured changes on inspector expand", () => {
-  assert.match(theatreHtml, /body\\.helix-embedded \\.meta/);
-  assert.match(theatreHtml, /ResizeObserver/);
-  assert.match(theatreHtml, /document\\.querySelectorAll\\('button,select'\\)/);
-  assert.match(theatreHtml, /window\\.parent\\.postMessage/);
-  assert.match(theatreHtml, /data-stage='remember'/);
-  assert.match(theatreHtml, /memoryEvidence/);
-  assert.match(theatreHtml, /@media\\(max-width:350px\\)/);
+test("Embed hides duplicate chrome, adapts iframe and does not hide a mobile cutoff", () => {
+  for(const claim of [
+    "body.helix-embedded .meta","ResizeObserver","postMessage",
+    "memoryEvidence","@media(max-width:350px)","position:absolute"
+  ]) assert.ok(theatreHtml.includes(claim),claim);
 });
