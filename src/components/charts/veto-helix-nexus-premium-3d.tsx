@@ -365,9 +365,17 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
    }
    function stop(){cancelAnimationFrame(frame);frame=0;}
    resume.current=start;halt.current=stop;
-   observer=new IntersectionObserver(([entry])=>{visible=Boolean(entry?.isIntersecting);if(visible)start();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:"100px 0px"});
-   observer.observe(el);
-   resizeObserver=new ResizeObserver(resize);resizeObserver.observe(el);
+   if(typeof IntersectionObserver !== "undefined"){
+     observer=new IntersectionObserver(([entry])=>{visible=Boolean(entry?.isIntersecting);if(visible)start();else{cancelAnimationFrame(frame);frame=0;}},{rootMargin:"100px 0px"});
+     observer.observe(el);
+   } else {
+     visible=true;
+   }
+   if(typeof ResizeObserver !== "undefined"){
+     resizeObserver=new ResizeObserver(resize);resizeObserver.observe(el);
+   } else {
+     window.addEventListener("resize",resize);
+   }
    const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else start();};
    const lose=(ev:Event)=>{ev.preventDefault();valid=false;cancelAnimationFrame(frame);frame=0;el.dataset["webgl"]="fallback";};
    document.addEventListener("visibilitychange",visibility);
@@ -375,7 +383,8 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
    el.dataset["webgl"]="ready";
    resize();
    return ()=>{
-     cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();
+     cancelAnimationFrame(frame);observer?.disconnect();resizeObserver?.disconnect();
+     window.removeEventListener("resize",resize);
      document.removeEventListener("visibilitychange",visibility);
      el.removeEventListener("webglcontextlost",lose);
      paint.current=null;resume.current=null;halt.current=null;
