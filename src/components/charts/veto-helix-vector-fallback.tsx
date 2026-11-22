@@ -25,7 +25,7 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
     }
     return segments.sort((a,b)=>a.front-b.front);
   }, []);
-  const bars=useMemo(()=>Array.from({length:28},(_,i)=>({a:strand((i+.5)/28,0),b:strand((i+.5)/28,1)})),[]);
+  const bars=useMemo(()=>Array.from({length:18},(_,i)=>({a:strand((i+.5)/18,0),b:strand((i+.5)/18,1)})),[]);
   const glow=stage===2?"#e5ae6f":stage===4?"#9bdeec":"#c46f87";
   return <svg className="vn-core-fallback" viewBox="0 0 800 620"
     preserveAspectRatio="xMidYMid meet" role="presentation" aria-hidden="true">
@@ -33,17 +33,17 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
       <radialGradient id="vnfb-halo"><stop stopColor="#9b2947" stopOpacity=".42"/>
         <stop offset=".54" stopColor="#6e3146" stopOpacity=".16"/>
         <stop offset="1" stopColor="#0a0c12" stopOpacity="0"/></radialGradient>
-      <linearGradient id="vnfb-chrome" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="vnfb-chrome" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="510" y2="0">
         <stop stopColor="#343b46"/><stop offset=".14" stopColor="#9caaba"/>
         <stop offset=".36" stopColor="#fbfdff"/><stop offset=".55" stopColor="#7e8d9f"/>
         <stop offset=".77" stopColor="#e8edf2"/><stop offset="1" stopColor="#4b525e"/>
       </linearGradient>
-      <linearGradient id="vnfb-wine" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="vnfb-wine" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="510" y2="0">
         <stop stopColor="#2d0c17"/><stop offset=".18" stopColor="#6e1b35"/>
         <stop offset=".41" stopColor="#d87b92"/><stop offset=".60" stopColor="#7c2841"/>
         <stop offset=".83" stopColor="#f49cae"/><stop offset="1" stopColor="#3f1424"/>
       </linearGradient>
-      <linearGradient id="vnfb-brace" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id="vnfb-brace" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="510" y2="0">
         <stop stopColor="#36424f"/><stop offset=".5" stopColor="#c9d9e2"/>
         <stop offset="1" stopColor="#3d4b58"/>
       </linearGradient>
@@ -100,9 +100,9 @@ export function VetoHelixVectorFallback({ stage }: { stage: number }) {
         opacity={.3+(.5+.5*Math.sin(i*2.8))*.5}/>)}
       {curves.map((segment,i)=><g key={i} opacity={.48+(segment.front+1)*.26}>
         <path d={segment.d} stroke="#08090d" strokeWidth="20"
-          strokeLinecap="round" fill="none"/>
+          strokeLinecap="butt" fill="none"/>
         <path d={segment.d} stroke={segment.tone} strokeWidth="15"
-          strokeLinecap="round" fill="none"/>
+          strokeLinecap="butt" fill="none"/>
         {segment.front>.13?<path d={segment.d} stroke={segment.highlight}
           strokeWidth="1.7" strokeLinecap="round" opacity=".4" fill="none"/>:null}
       </g>)}
