@@ -14,7 +14,9 @@ export type Locale =
   | "ko"
   | "uk"
   | "hi"
-  | "id";
+  | "id"
+  | "it"
+  | "vi";
 
 export const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; short: string }> = [
   { code: "en", label: "English", short: "EN" },
@@ -31,6 +33,8 @@ export const LOCALE_OPTIONS: ReadonlyArray<{ code: Locale; label: string; short:
   { code: "uk", label: "Українська", short: "UK" },
   { code: "hi", label: "हिन्दी", short: "HI" },
   { code: "id", label: "Bahasa Indonesia", short: "ID" },
+  { code: "it", label: "Italiano", short: "IT" },
+  { code: "vi", label: "Tiếng Việt", short: "VI" },
 ] as const;
 
 const LOCALE_CODES = new Set<Locale>(LOCALE_OPTIONS.map((item) => item.code));
@@ -132,7 +136,18 @@ const DICT: Dict = {
   nextBestAction: { en: "Next best action", ru: "Следующее действие" },
   aiTitle: { en: "VETO AI", ru: "VETO AI" },
   aiSub: { en: "Ask about risk, behavior, portfolio and market context.", ru: "Спросите о риске, поведении, портфеле или контексте рынка." },
-  language: { en: "Language", ru: "Язык", es: "Idioma", de: "Sprache", fr: "Langue", pt: "Idioma", tr: "Dil", ar: "اللغة", zh: "语言", ja: "言語", ko: "언어", uk: "Мова", hi: "भाषा", id: "Bahasa" },
+  chartNavCharts: { en: "Charts", ru: "Графики", es: "Gráficos", de: "Charts", fr: "Graphiques", pt: "Gráficos", tr: "Grafikler", ar: "الرسوم البيانية", zh: "图表", ja: "チャート", ko: "차트", uk: "Графіки", hi: "चार्ट", id: "Grafik", it: "Grafici", vi: "Biểu đồ" },
+  chartNavBots: { en: "Bots", ru: "Боты", es: "Bots", de: "Bots", fr: "Robots", pt: "Bots", tr: "Botlar", ar: "الروبوتات", zh: "交易机器人", ja: "ボット", ko: "봇", uk: "Боти", hi: "बॉट", id: "Bot", it: "Bot", vi: "Bot" },
+  chartNavAcademy: { en: "Academy", ru: "Академия", es: "Academia", de: "Akademie", fr: "Académie", pt: "Academia", tr: "Akademi", ar: "الأكاديمية", zh: "学院", ja: "アカデミー", ko: "아카데미", uk: "Академія", hi: "अकादमी", id: "Akademi", it: "Accademia", vi: "Học viện" },
+  chartNavCommunity: { en: "Community", ru: "Сообщество", es: "Comunidad", de: "Community", fr: "Communauté", pt: "Comunidade", tr: "Topluluk", ar: "المجتمع", zh: "社区", ja: "コミュニティ", ko: "커뮤니티", uk: "Спільнота", hi: "समुदाय", id: "Komunitas", it: "Community", vi: "Cộng đồng" },
+  chartNavHelp: { en: "Help", ru: "Помощь", es: "Ayuda", de: "Hilfe", fr: "Aide", pt: "Ajuda", tr: "Yardım", ar: "المساعدة", zh: "帮助", ja: "ヘルプ", ko: "도움말", uk: "Допомога", hi: "मदद", id: "Bantuan", it: "Aiuto", vi: "Trợ giúp" },
+  chartNavPricing: { en: "Pricing", ru: "Тарифы", es: "Precios", de: "Preise", fr: "Tarifs", pt: "Preços", tr: "Fiyatlar", ar: "الأسعار", zh: "价格", ja: "料金", ko: "요금", uk: "Тарифи", hi: "मूल्य", id: "Harga", it: "Prezzi", vi: "Bảng giá" },
+  chartNavAccount: { en: "Account", ru: "Кабинет", es: "Cuenta", de: "Konto", fr: "Compte", pt: "Conta", tr: "Hesap", ar: "الحساب", zh: "账户", ja: "アカウント", ko: "계정", uk: "Кабінет", hi: "खाता", id: "Akun", it: "Account", vi: "Tài khoản" },
+  chartNavMore: { en: "More", ru: "Ещё", es: "Más", de: "Mehr", fr: "Plus", pt: "Mais", tr: "Diğer", ar: "المزيد", zh: "更多", ja: "もっと見る", ko: "더 보기", uk: "Ще", hi: "और", id: "Lainnya", it: "Altro", vi: "Thêm" },
+  chartNavSections: { en: "Platform navigation", ru: "Разделы платформы", es: "Secciones de la plataforma", de: "Plattform-Navigation", fr: "Navigation de la plateforme", pt: "Navegação da plataforma", tr: "Platform menüsü", ar: "التنقل في المنصة", zh: "平台导航", ja: "プラットフォームナビ", ko: "플랫폼 메뉴", uk: "Розділи платформи", hi: "प्लेटफ़ॉर्म नेविगेशन", id: "Navigasi platform", it: "Navigazione piattaforma", vi: "Điều hướng nền tảng" },
+  chartNavClose: { en: "Close", ru: "Закрыть", es: "Cerrar", de: "Schließen", fr: "Fermer", pt: "Fechar", tr: "Kapat", ar: "إغلاق", zh: "关闭", ja: "閉じる", ko: "닫기", uk: "Закрити", hi: "बंद करें", id: "Tutup", it: "Chiudi", vi: "Đóng" },
+  chartNavMyAccount: { en: "My account", ru: "Личный кабинет", es: "Mi cuenta", de: "Mein Konto", fr: "Mon compte", pt: "Minha conta", tr: "Hesabım", ar: "حسابي", zh: "我的账户", ja: "マイアカウント", ko: "내 계정", uk: "Мій кабінет", hi: "मेरा खाता", id: "Akun saya", it: "Il mio account", vi: "Tài khoản của tôi" },
+  language: { en: "Language", ru: "Язык", es: "Idioma", de: "Sprache", fr: "Langue", pt: "Idioma", tr: "Dil", ar: "اللغة", zh: "语言", ja: "言語", ko: "언어", uk: "Мова", hi: "भाषा", id: "Bahasa", it: "Lingua", vi: "Ngôn ngữ" },
 };
 
 type I18nContextValue = {
@@ -162,7 +177,8 @@ export function I18nProvider({ children, urlLocale, documentLocale, onLocaleChan
   const locale = urlLocale ?? preferredLocale;
   const htmlLocale = documentLocale ?? locale;
   useEffect(() => {
-    const stored = window.localStorage.getItem("veto-locale");
+    let stored: string | null = null;
+    try { stored = window.localStorage.getItem("veto-locale"); } catch { /* Storage can be blocked. */ }
     setLocaleState(isLocale(stored) ? stored : inferBrowserLocale());
   }, []);
   useEffect(() => {

@@ -1,0 +1,47 @@
+/* VETO Charts language control: compact native select, keyboard and touch safe. */
+.vc-lang {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 72px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(245,245,246,.16);
+  border-radius: 9px;
+  background: #101013;
+  color: #f5f5f6;
+  font: 650 12px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  direction: ltr;
+  cursor: pointer;
+}
+.vc-lang:hover { border-color: rgba(245,245,246,.36); background: #19171a; }
+.vc-lang:focus-within { outline: 2px solid #681a2b; outline-offset: 2px; }
+.vc-lang svg { flex: none; color: #c9c5c8; }
+.vc-lang__current { font-variant-numeric: tabular-nums; }
+.vc-lang select {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.vc-lang select:disabled { cursor: not-allowed; }
+.vc-lang:has(select:disabled) { opacity: .5; cursor: not-allowed; }
+.vc-lang--full { min-width: 178px; justify-content: space-between; padding-inline: 13px; }
+.vc-lang--full .vc-lang__current { margin-inline-end: auto; }
+@media (max-width: 390px) {
+  .vi-nav .vc-lang--compact { min-width: 60px; height: 36px; gap: 4px; padding-inline: 7px; }
+}
+html[data-veto-appearance="light"] .vc-lang {
+  background: #f9f8f8;
+  color: #171517;
+  border-color: #c6c2c5;
+}
+html[data-veto-appearance="light"] .vc-lang svg { color: #494347; }

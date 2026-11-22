@@ -1,3 +1,4 @@
+import { isLocale, type Locale } from "@/lib/i18n";
 export const VETO_ORIGIN = "https://vetointelligence.com";
 export const chartsProductSite = import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true";
 
@@ -118,7 +119,7 @@ export const PUBLIC_CHARTS_PAGES = {
 } as const satisfies Record<string, PublicPage>;
 
 export type PublicLocale = "en" | "ru";
-export type ChartsUrlLocale = PublicLocale | "hy";
+export type ChartsUrlLocale = Locale | "hy";
 type PublicPath = keyof typeof PUBLIC_CHARTS_PAGES;
 
 export function normalizePath(pathname: string) {
@@ -131,7 +132,7 @@ export function publicPage(pathname: string): PublicPage | undefined {
 }
 
 export function parseChartsLocale(locale: unknown): ChartsUrlLocale | undefined {
-  return locale === "ru" || locale === "hy" || locale === "en" ? locale : undefined;
+  return typeof locale === "string" && isLocale(locale) ? locale : locale === "hy" ? "hy" : undefined;
 }
 
 export function publicLocale(pathname: string, lang: unknown): ChartsUrlLocale {
@@ -143,7 +144,7 @@ export function localizedPublicHref(href: string, locale: ChartsUrlLocale) {
   if (!href.startsWith("/") || href.startsWith("//")) return href;
   const url = new URL(href, VETO_ORIGIN);
   if (!publicPage(url.pathname)) return href;
-  const language = publicLocale(url.pathname, locale);
+  const language = locale === "hy" ? publicLocale(url.pathname, locale) : locale;
   if (language === "en") url.searchParams.delete("lang");
   else url.searchParams.set("lang", language);
   return url.pathname + url.search + url.hash;
@@ -190,7 +191,12 @@ function structuredData(pathname: string, locale: PublicLocale, page: PublicPage
 export function chartsSeoHead(pathname: string, search: Record<string, unknown>) {
   const path = normalizePath(pathname);
   const page = pathname ? publicPage(path) : undefined;
+  const requestedLocale = parseChartsLocale(search["lang"]);
   const locale = publicLocale(path, search["lang"]);
+  // Until translated SEO copy exists, do not index an English page as a different language.
+  if (requestedLocale && requestedLocale !== "en" && requestedLocale !== "ru" && requestedLocale !== "hy") {
+    return { meta: [{ name: "robots", content: "noindex, follow" }] };
+  }
   if (!page || locale === "hy" || isPrivatePublicVariant(path, { get: key => search[key] })) {
     return { meta: [{ name: "robots", content: "noindex, nofollow" }] };
   }

@@ -2,7 +2,8 @@ import {readVerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-re
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
-import {useI18n} from "@/lib/i18n";
+import {useI18n, type Locale} from "@/lib/i18n";
+import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readAccountPaperStrategy,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
@@ -463,18 +464,27 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
-  const changeLocale=async(locale:"ru"|"en")=>{
-    if(!client||!member||busy||member.locale===locale)return;
+  const changeLocale=async(next:Locale)=>{
+    if(busy)return;
+    // The existing vc_profiles locale constraint is RU/EN; keep additional
+    // locales local until a separately reviewed owner-profile migration.
+    if(next!=="ru"&&next!=="en"){
+      setLocale(next);
+      setNotice("Language preference saved on this device.");
+      return;
+    }
+    if(!client||!member)return;
+    if(member.locale===next){setLocale(next);return;}
     setBusy(true);setError("");setNotice("");
     try{
       // Only the verified Charts user can change their own profile under RLS.
-      const {error:e}=await client.from("vc_profiles").update({locale})
+      const {error:e}=await client.from("vc_profiles").update({locale:next})
         .eq("user_id",member.user.id);
       if(e)throw e;
-      setMember(current=>current?.user.id===member.user.id?{...current,locale}:current);
-      setLocale(locale);
-      try{window.localStorage.setItem("veto.charts.locale",locale);}catch{}
-      setNotice(locale==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
+      setMember(current=>current?.user.id===member.user.id?{...current,locale:next}:current);
+      setLocale(next);
+      try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
+      setNotice(next==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
@@ -853,16 +863,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" className="vc73-secondary" disabled={busy}
                   onClick={()=>void saveName()}>{ru?"Сохранить профиль":"Save profile"}</button>
                 <div className="vc73-profile-language">
-                  <span>{member.locale==="en"?"LANGUAGE PREFERENCE":"ЯЗЫК ИНТЕРФЕЙСА"}</span>
-                  <div role="group" aria-label="VETO Charts / language">
-                    <button type="button" aria-pressed={member.locale==="ru"} disabled={busy}
-                      onClick={()=>void changeLocale("ru")}>Русский</button>
-                    <button type="button" aria-pressed={member.locale==="en"} disabled={busy}
-                      onClick={()=>void changeLocale("en")}>English</button>
-                  </div>
-                  <p>{member.locale==="en"
-                    ?"Language is saved in your VETO Charts profile."
-                    :"Язык сохраняется в профиле VETO Charts."}</p>
+                  <span>{ru ? "ЯЗЫК ИНТЕРФЕЙСА" : "LANGUAGE PREFERENCE"}</span>
+                  <VetoLanguageSwitcher mode="full" disabled={busy} onLocaleChange={next=>void changeLocale(next)} />
+                  <p>{locale==="ru"
+                    ? "Русский и английский сохраняются в профиле. Остальные языки пока сохраняются на этом устройстве."
+                    : "English and Russian sync with your profile. Other languages are currently saved on this device."}</p>
                 </div>
                 <p className="vc111-profile-note"><Cloud size={16}/>Перенос настроек графика доступен в отдельном разделе «Синхронизация».</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.

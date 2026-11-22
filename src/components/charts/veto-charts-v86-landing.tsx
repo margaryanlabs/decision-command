@@ -5,6 +5,7 @@ import {
   parseChartsCheckoutAvailability, verifiedChartsRenewalHref, type EnabledChartsCheckoutPlan,
 } from "@/domain/veto-charts-billing-availability";
 import { useI18n } from "@/lib/i18n";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoKineticIntelligence } from "./veto-kinetic-intelligence";
@@ -128,10 +129,10 @@ const ecosystem = [
 ] as const;
 
 export function VetoChartsLanding({ standalone = false }: { standalone?: boolean }) {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
   const t = translations[ru ? "ru" : "en"];
-  const local = (href: string) => localizedPublicHref(href, ru ? "ru" : "en");
+  const local = (href: string) => localizedPublicHref(href, locale);
   const { signedIn, helixActive, availability } = useLandingAccess();
   const account = signedIn ? "/account" : existingUserOnly ? "/login" : "/register";
   const checkout = (plan: ChartsPlanId) => {
@@ -150,7 +151,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
 
   return <div className="vi-platform-landing vc86-landing vc92-cinematic vl-flagship"
     data-v86-landing="true" data-v106-landing="editorial-rebuild" data-v208-visual="true" data-v209-visual="true"
-    lang={ru ? "ru" : "en"}>
+    lang={locale}>
     {standalone && <header className="vl-review-nav">
       <a href="/" aria-label="VETO Intelligence"><img src="/veto-mark.svg" width={26} height={26} alt=""/></a>
       <nav aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
@@ -158,9 +159,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
         <a href={local("/eye-lite")}>Eye Lite</a>
         <a href={local("/pricing")}>{ru ? "Тарифы" : "Pricing"}</a>
       </nav>
-      <button type="button" lang={ru ? "en" : "ru"} onClick={() => setLocale(ru ? "en" : "ru")}>
-        {ru ? "English" : "Русский"}
-      </button>
+      <VetoLanguageSwitcher mode="compact" />
       <a href={account}>{signedIn ? t.account : t.login}</a>
     </header>}
     <main>
