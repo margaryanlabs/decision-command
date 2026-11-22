@@ -236,21 +236,23 @@ def worker_gateway(origin, token):
     return origin
 
 
-def run_futures_poller(origin, token, stop):
-    """Use the same Render service with an independent Futures credential."""
+def run_futures_poller(origin, token, stop, inspect=False):
+    """Poll the authorized Futures gateway. The shadow credential only reads readiness."""
     url = origin + "/api/charts-perpetual-worker"
     failures = 0
     with httpx.Client(timeout=20, follow_redirects=False) as client:
         while not stop.is_set():
             try:
-                reply = client.post(url, headers={"Authorization": "Bearer " + token})
+                method = "GET" if inspect else "POST"
+                reply = client.request(method, url, headers={"Authorization": "Bearer " + token})
                 reply.raise_for_status()
                 result = reply.json()
                 state = result.get("state")
                 if result.get("ok") is not True or not isinstance(state, str) or not re.fullmatch(r"[A-Z_]{2,64}", state):
                     raise ValueError("invalid worker response")
                 failures = 0
-                LOGGER.info("helix_futures_worker_tick state=%s", state)
+                LOGGER.info("helix_futures_worker_tick mode=%s state=%s",
+                            "read_only" if inspect else "scheduler", state)
             except (httpx.HTTPError, ValueError, AttributeError):
                 failures += 1
                 if failures == 1 or failures % 10 == 0:
@@ -278,6 +280,13 @@ def main():
         if futures_token == token:
             raise RuntimeError("Spot and Futures worker identities must be distinct")
         Thread(target=run_futures_poller, args=(futures_origin, futures_token, stop), daemon=True).start()
+    shadow_origin = os.getenv("VETO_HELIX_SHADOW_ORIGIN", "").rstrip("/")
+    shadow_token = os.getenv("VETO_HELIX_SHADOW_TOKEN", "")
+    if shadow_origin or shadow_token:
+        worker_gateway(shadow_origin, shadow_token)
+        if shadow_origin != "https://vetointelligence.com" or shadow_token in (futures_token, token):
+            raise RuntimeError("Shadow mode requires the Charts host and a distinct worker identity")
+        Thread(target=run_futures_poller, args=(shadow_origin, shadow_token, stop, True), daemon=True).start()
     with httpx.Client(timeout=8,follow_redirects=False) as client:
         while not stop.is_set():
             try:

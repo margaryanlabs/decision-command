@@ -74,6 +74,20 @@ class ResearchArithmetic(unittest.TestCase):
             spot.tick_symbol(client,"","",False,"BTCUSDT",None)
         self.assertEqual(calls,["/api/v3/time","/api/v3/klines"])
 
+    def test_shadow_poller_uses_a_read_only_gateway_request(self):
+        stop = Event()
+        calls = []
+
+        def gateway(request):
+            calls.append((request.method, request.url.path, request.content))
+            stop.set()
+            return httpx.Response(200, json={"ok": True, "state": "READ_ONLY_READY"})
+
+        client = httpx.Client(transport=httpx.MockTransport(gateway))
+        with patch.object(spot.httpx, "Client", return_value=client):
+            spot.run_futures_poller("https://example.test", "a" * 64, stop, inspect=True)
+        self.assertEqual(calls, [("GET", "/api/charts-perpetual-worker", b"")])
+
     def test_spot_dispatch_requires_recovery_enabled(self):
         with patch.dict("os.environ",{"VETO_HELIX_LIVE_DISPATCH_ALLOWED":"true","VETO_HELIX_RECOVERY_ENABLED":"false"}):
             with self.assertRaisesRegex(RuntimeError,"requires reconciliation"):
