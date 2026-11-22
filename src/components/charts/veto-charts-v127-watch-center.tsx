@@ -9,7 +9,7 @@ import {chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
 import {readWatchArchive,VETO_WATCH_STORAGE_KEY,VETO_WATCH_ARCHIVE_LIMIT,
   type WatchArchiveFailure} from "@/domain/veto-watch-archive";
 import type {ScenarioWatch} from "@/domain/veto-charts-scenario-watch";
-import {useI18n, type Locale} from "@/lib/i18n";
+import {useOptionalI18n, type Locale} from "@/lib/i18n";
 import {WATCH_CENTER_COPY} from "@/lib/veto-watch-center-copy";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 
@@ -22,7 +22,7 @@ const format=(n:number,locale:Locale)=>Number.isFinite(n)&&n>0?
   new Intl.NumberFormat(locale,{maximumFractionDigits:n<1?8:4}).format(n):"—";
 
 export function VetoChartsWatchCenter(){
- const {locale}=useI18n();
+ const locale=useOptionalI18n()?.locale??"en";
  const copy=WATCH_CENTER_COPY[locale];
  const [snapshot,setSnapshot]=useState<Snapshot>({kind:"loading",watches:[],checkedAt:0});
  const refresh=useCallback(()=>{
