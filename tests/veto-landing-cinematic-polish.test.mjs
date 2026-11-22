@@ -112,7 +112,7 @@ test("Nexus WebGL honors visibility, reduced motion, context fallback and mobile
 
 
 test("Nexus cinematic v2 replaces line-only plot with real lit 3D geometry", () => {
-  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\} selectedSource=\{sourceIndex\}\/>/);
+  assert.match(nexus, /<VetoHelixPremium3D step=\{step\} running=\{playing && visible\} selectedSource=\{sourceIndex\} xray=\{xray\} xrayLayer=\{xrayLayer\}\/>/);
   assert.doesNotMatch(nexus, /function HelixWebGL/);
   assert.match(nexus, /veto-helix-nexus-premium\.css/);
   assert.match(premiumRenderer, /function tube\(/);
@@ -138,7 +138,7 @@ test("Nexus v2 uses existing official exchange assets without live-connectivity 
 
 
 test("Nexus provides a sculpted SVG scene when WebGL2 cannot initialize", () => {
-  assert.match(nexus, /<VetoHelixVectorFallback stage=\{step\}\/>/);
+  assert.match(nexus, /<VetoHelixVectorFallback stage=\{step\} xray=\{xray\} xrayLayer=\{xrayLayer\}\/>/);
   assert.match(vectorFallback, /linearGradient id="vnfb-chrome"/);
   assert.match(vectorFallback, /linearGradient id="vnfb-wine"/);
   assert.match(vectorFallback, /vn-fb-sculpture/);
@@ -231,4 +231,45 @@ test("Act is an illustrative permission-gated flow distinct from amber risk and 
   assert.match(premiumRenderer, /focus===3\?green/);
   assert.match(nexus, /PAPER \/ AUTHORIZED LIVE/);
   assert.match(nexus, /ILLUSTRATION, NOT CONNECTION STATUS/);
+});
+
+
+test("X-ray inspection opens the real decision-core geometry and changes distinct internal layers", () => {
+  assert.match(nexus, /const \[xray, setXray\] = useState\(false\)/);
+  assert.match(nexus, /const \[xrayLayer, setXrayLayer\]/);
+  assert.match(nexus, /aria-expanded=\{xray\} aria-controls="vn-xray-detail"/);
+  assert.match(nexus, /className="vn-core-hotspot"/);
+  assert.match(nexus, /onClick=\{\(\) => setXrayLayer\(i as 0 \| 1 \| 2 \| 3\)\}/);
+  assert.match(nexus, /data-nexus-xray=\{xray \? "open" : "closed"\}/);
+  assert.match(premiumRenderer, /const internals: Array/);
+  for (const name of ["innerSignal", "innerReason", "innerRisk", "innerMemory"]) {
+    assert.match(premiumRenderer, new RegExp("result\\."+name));
+  }
+  assert.match(premiumRenderer, /uXray/);
+  assert.match(premiumRenderer, /ctx\.depthMask\(!\(inspect\.current && shell\)\)/);
+  assert.match(vectorFallback, /className="vn-fb-xray"/);
+  assert.match(premiumStyles, /data-nexus-xray="open"/);
+});
+
+test("Scroll Story maps physical page progress to five chapters without hijacking scrolling", () => {
+  assert.match(nexus, /const \[scrollStory, setScrollStory\] = useState\(false\)/);
+  assert.match(nexus, /window\.addEventListener\("scroll", schedule, \{ passive: true \}\)/);
+  assert.match(nexus, /window\.cancelAnimationFrame\(frame\)/);
+  assert.match(nexus, /Math\.floor\(progress \* 5\)/);
+  assert.match(nexus, /aria-pressed=\{scrollStory\}/);
+  assert.match(nexus, /setScrollStory\(false\)/);
+  assert.doesNotMatch(nexus, /preventDefault\(\)/);
+  assert.match(premiumStyles, /\.vn-story-track/);
+});
+
+test("X-ray architecture disclosure is accessible, carries no live-data claims, and does not affect other sections", () => {
+  assert.match(nexus, /ARCHITECTURE MAP · NOT LIVE TELEMETRY/);
+  assert.match(nexus, /tabIndex=\{xray \? 0 : -1\}/);
+  assert.match(nexus, /aria-hidden=\{!xray\}/);
+  assert.match(nexus, /Reveal HELIX internal architecture/);
+  assert.match(nexus, /onClick=\{\(\) => \{ setXray\(current => !current\)/);
+  assert.match(premiumStyles, /\.vn-xray-detail/);
+  assert.match(premiumStyles, /@media \(max-width: 700px\)/);
+  assert.match(premiumStyles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.doesNotMatch(nexus, /fetch\(|WebSocket\(|placeOrder\(/);
 });
