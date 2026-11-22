@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Lightweight, deterministic vector sculpture for the public VETO story.
  * It is illustrative artwork, never a substitute for sourced market evidence.
- * No WebGL, tracking loops or invented live telemetry.
+ * No heavyweight rendering context, tracking loops or invented live telemetry.
  */
 type Kind = "memory" | "decision" | "risk" | "strategy" | "eye";
 type Props = {
