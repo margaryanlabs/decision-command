@@ -364,8 +364,45 @@ const ecosystem = [
   { label: "Decision Memory", href: "/account?view=journal", en: "Review decisions and results", ru: "Разбор решений и результатов" },
 ] as const;
 
+const landingPlanDescriptions: Record<Locale, readonly [string, string, string, string]> = {
+  en: ["Public charts and research", "Decision tools, risk budget and journal", "Strategy Lab and Paper Bot", "Separate Command Center and Risk Mandate"],
+  ru: ["Открытые графики и исследования", "Карточка решения, бюджет риска и журнал", "Strategy Lab и Paper Bot", "Отдельный Command Center и мандат риска"],
+  es: ["Gráficos y análisis públicos", "Herramientas de decisión, presupuesto de riesgo y diario", "Laboratorio de estrategias y Paper Bot", "Centro de mando y mandato de riesgo independientes"],
+  de: ["Öffentliche Charts und Research", "Entscheidungstools, Risikobudget und Journal", "Strategy Lab und Paper Bot", "Eigenständige Kommandozentrale mit Risikomandat"],
+  fr: ["Graphiques publics et recherches", "Outils de décision, budget de risque et journal", "Laboratoire de stratégies et Paper Bot", "Centre de commande et mandat de risque distincts"],
+  pt: ["Gráficos públicos e pesquisas", "Ferramentas de decisão, orçamento de risco e diário", "Laboratório de estratégias e Paper Bot", "Centro de comando e mandato de risco separados"],
+  tr: ["Herkese açık grafikler ve araştırma", "Karar araçları, risk bütçesi ve günlük", "Strateji Laboratuvarı ve Paper Bot", "Ayrı Komuta Merkezi ve Risk Yetkisi"],
+  ar: ["رسوم بيانية وأبحاث عامة", "أدوات اتخاذ القرار وميزانية المخاطر وسجل التداول", "مختبر الاستراتيجيات وPaper Bot", "مركز قيادة وتفويض مخاطر منفصلان"],
+  zh: ["公开图表与研究", "决策工具、风险预算与交易日志", "策略实验室与模拟交易机器人", "独立指挥中心与风险授权"],
+  ja: ["公開チャートとリサーチ", "意思決定ツール、リスク予算、取引記録", "戦略ラボとPaper Bot", "独立したコマンドセンターとリスク管理方針"],
+  ko: ["공개 차트와 리서치", "의사결정 도구, 위험 예산 및 거래 일지", "전략 연구실과 Paper Bot", "별도 명령 센터 및 위험 지침"],
+  uk: ["Відкриті графіки та дослідження", "Інструменти рішень, ризик-бюджет і журнал", "Лабораторія стратегій і Paper Bot", "Окремий командний центр і мандат ризику"],
+  hi: ["सार्वजनिक चार्ट और शोध", "निर्णय उपकरण, जोखिम बजट और जर्नल", "रणनीति प्रयोगशाला और Paper Bot", "अलग कमांड सेंटर और जोखिम अधिदेश"],
+  id: ["Grafik publik dan riset", "Alat keputusan, anggaran risiko dan jurnal", "Lab strategi dan Paper Bot", "Pusat komando dan mandat risiko terpisah"],
+  it: ["Grafici pubblici e ricerca", "Strumenti decisionali, budget di rischio e diario", "Laboratorio strategie e Paper Bot", "Centro di comando e mandato di rischio separati"],
+  vi: ["Biểu đồ công khai và nghiên cứu", "Công cụ quyết định, ngân sách rủi ro và nhật ký", "Phòng nghiên cứu chiến lược và Paper Bot", "Trung tâm điều hành và giới hạn rủi ro riêng biệt"],
+};
+const landingModuleDescriptions: Record<Locale, readonly [string, string, string, string]> = {
+  en: ["Market structure and evidence", "Design and test a hypothesis", "Model execution on virtual capital", "Review decisions and results"],
+  ru: ["Структура рынка и доказательства", "Разработка и проверка гипотезы", "Симуляция на виртуальном капитале", "Разбор решений и результатов"],
+  es: ["Estructura de mercado y evidencias", "Diseña y prueba una hipótesis", "Simula operaciones con capital virtual", "Revisa decisiones y resultados"],
+  de: ["Marktstruktur und Evidenz", "Hypothesen entwerfen und prüfen", "Ausführung mit virtuellem Kapital simulieren", "Entscheidungen und Ergebnisse auswerten"],
+  fr: ["Structure de marché et preuves", "Concevoir et tester une hypothèse", "Simuler l’exécution avec un capital virtuel", "Examiner les décisions et résultats"],
+  pt: ["Estrutura de mercado e evidências", "Criar e testar uma hipótese", "Simular a execução com capital virtual", "Rever decisões e resultados"],
+  tr: ["Piyasa yapısı ve kanıtlar", "Bir hipotez tasarla ve test et", "Sanal sermayeyle işlemleri simüle et", "Kararları ve sonuçları incele"],
+  ar: ["هيكل السوق والأدلة", "صمّم فرضية واختبرها", "حاكِ التنفيذ برأس مال افتراضي", "راجع القرارات والنتائج"],
+  zh: ["市场结构与证据", "设计并检验假设", "使用虚拟资金模拟执行", "回顾决策与结果"],
+  ja: ["市場構造と根拠", "仮説を設計して検証", "仮想資金で執行をシミュレーション", "意思決定と結果を振り返る"],
+  ko: ["시장 구조와 근거", "가설 설계 및 검증", "가상 자본으로 거래 실행 모의", "의사결정과 결과 검토"],
+  uk: ["Структура ринку та докази", "Створення й перевірка гіпотези", "Моделювання виконання на віртуальному капіталі", "Аналіз рішень і результатів"],
+  hi: ["बाज़ार संरचना और साक्ष्य", "परिकल्पना बनाएँ और जाँचें", "वर्चुअल पूँजी पर निष्पादन का मॉडल", "निर्णयों और परिणामों की समीक्षा"],
+  id: ["Struktur pasar dan bukti", "Rancang dan uji hipotesis", "Simulasikan eksekusi dengan modal virtual", "Tinjau keputusan dan hasil"],
+  it: ["Struttura di mercato ed evidenze", "Progetta e verifica un’ipotesi", "Simula l’esecuzione con capitale virtuale", "Analizza decisioni e risultati"],
+  vi: ["Cấu trúc thị trường và bằng chứng", "Xây dựng và kiểm định giả thuyết", "Mô phỏng giao dịch bằng vốn ảo", "Xem lại quyết định và kết quả"],
+};
+
 export function VetoChartsLanding({ standalone = false }: { standalone?: boolean }) {
-  const { locale } = useI18n();
+  const { locale, t: tr } = useI18n();
   const ru = locale === "ru";
   const t = translations[locale];
   const detail = detailTranslations[locale];
@@ -395,7 +432,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       <nav aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
         <a href={local("/veto-charts")}>Charts</a>
         <a href={local("/eye-lite")}>Eye Lite</a>
-        <a href={local("/pricing")}>{ru ? "Тарифы" : "Pricing"}</a>
+        <a href={local("/pricing")}>{tr("chartNavPricing")}</a>
       </nav>
       <VetoLanguageSwitcher mode="compact" />
       <a href={account}>{signedIn ? t.account : t.login}</a>
@@ -451,7 +488,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
             </button>)}
           </div>
           <div className="vl-reading" id="vl-module-detail" key={moduleIndex}>
-            <h3>{activeModule.label}</h3><p>{activeModule[ru ? "ru" : "en"]}</p>
+            <h3>{activeModule.label}</h3><p>{landingModuleDescriptions[locale][moduleIndex]}</p>
             <a className="vl-text-link" href={local(activeModule.href)}>{detail.openWorkspace} <ArrowUpRight size={16} aria-hidden="true"/></a>
           </div>
         </div>
@@ -474,14 +511,14 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
           <p>{detail.pricingBody}</p>
         </header>
         <ul className="vl-plan-list">
-          {plans.map(plan => {
+          {plans.map((plan, index) => {
             const active = plan.id === "HELIX" && helixActive;
             const purchasable = plan.id !== "FREE" && availability?.includes(plan.id);
             const action = active ? detail.openHelix
               : purchasable ? detail.continueCheckout
               : plan.id === "FREE" ? detail.openCharts : detail.planDetails;
             return <li key={plan.id} data-plan={plan.id}>
-              <div><strong>{plan.name}</strong><span>{plan[ru ? "ru" : "en"]}</span></div>
+              <div><strong>{plan.name}</strong><span>{landingPlanDescriptions[locale][index]}</span></div>
               <div className="vl-price"><strong>${chartsPriceUsd(plan.id, "monthly")}</strong>{plan.id !== "FREE" && <span> / {detail.month}</span>}</div>
               <a className="vl-text-link" href={destinations[plan.id]} onClick={() => track("plan_" + plan.id)}>{action} <ArrowUpRight size={15} aria-hidden="true"/></a>
             </li>;
@@ -501,9 +538,9 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       </section>
     </main>
     {standalone && <footer className="vl-review-nav">
-      <a href={local("/privacy")}>{ru ? "Конфиденциальность" : "Privacy"}</a>
-      <a href={local("/risk-disclosure")}>{ru ? "Раскрытие рисков" : "Risk disclosure"}</a>
-      <a href={local("/support")}>{ru ? "Поддержка" : "Support"}</a>
+      <a href={local("/privacy")}>{tr("chartFooterPrivacy")}</a>
+      <a href={local("/risk-disclosure")}>{tr("chartFooterRisk")}</a>
+      <a href={local("/support")}>{tr("chartNavHelp")}</a>
     </footer>}
   </div>;
 }
