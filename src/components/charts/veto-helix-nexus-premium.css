@@ -391,3 +391,42 @@
 @media (prefers-reduced-motion: reduce) {
   .vl-flagship .vn-nexus .vn-trace-lines path { animation: none !important; }
 }
+
+
+/* Explicit source exploration: source nodes are buttons, not connectivity status. */
+.vl-flagship .vn-nexus .vn-venues { pointer-events: none; }
+.vl-flagship .vn-nexus .vn-venue {
+  appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+  font-family: inherit;
+  text-align: left;
+  line-height: 1.35;
+  transition: border-color .2s ease, background .2s ease, opacity .2s ease, box-shadow .2s ease;
+}
+.vl-flagship .vn-nexus .vn-venue:hover,
+.vl-flagship .vn-nexus .vn-venue[aria-pressed="true"] {
+  border-color: #9cd8e3;
+  color: #f5f5f6;
+  background: #1c242bdf;
+  box-shadow: 0 0 0 1px #96c8dc35, 0 0 23px #78c4d72b;
+}
+.vl-flagship .vn-nexus .vn-venue:focus-visible {
+  outline: 2px solid #d4dce6;
+  outline-offset: 3px;
+}
+.vl-flagship .vn-nexus:not([data-nexus-source="all"]) .vn-venue[aria-pressed="false"] {
+  opacity: .47;
+}
+.vl-flagship .vn-nexus[data-nexus-source="0"] .vn-trace-lines path:not(:nth-child(1)),
+.vl-flagship .vn-nexus[data-nexus-source="1"] .vn-trace-lines path:not(:nth-child(2)),
+.vl-flagship .vn-nexus[data-nexus-source="2"] .vn-trace-lines path:not(:nth-child(3)),
+.vl-flagship .vn-nexus[data-nexus-source="3"] .vn-trace-lines path:not(:nth-child(4)) {
+  opacity: .07;
+}
+.vl-flagship .vn-nexus:not([data-nexus-source="all"]) .vn-pipeline-traces {
+  opacity: .95;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vn-nexus .vn-venue { transition: none !important; }
+}
