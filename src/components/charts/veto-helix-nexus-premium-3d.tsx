@@ -37,21 +37,33 @@ function line(out:number[],a:V3,b:V3,c:RGB){
   out.push(...a,...c,...b,...c);
 }
 function point(out:number[],a:V3,c:RGB){out.push(...a,...c);}
-function tube(out:number[],path:(u:number)=>V3,steps:number,radius:number,color:RGB,start=0,end=1,facets=10){
+function tube(out:number[],path:(u:number)=>V3,steps:number,radius:number,color:RGB,start=0,end=1,facets=12){
+  // Evaluate the local tangent at both endpoints so adjacent segments share
+  // normals. Flat segment normals caused visible metallic strobing/ribbing.
+  const basis=(t:number)=>{
+    const epsilon=Math.min(.0007,(end-start)/(steps*10));
+    const before=path(Math.max(start,t-epsilon));
+    const after=path(Math.min(end,t+epsilon));
+    const tangent=normalize(sub(after,before));
+    const reference:V3=Math.abs(tangent[1])>.96?[1,0,0]:[0,1,0];
+    const side=normalize(cross(tangent,reference));
+    const up=normalize(cross(tangent,side));
+    return {side,up};
+  };
   for(let i=0;i<steps;i++){
-    const t0=start+(end-start)*i/steps, t1=start+(end-start)*(i+1)/steps;
+    const t0=start+(end-start)*i/steps,t1=start+(end-start)*(i+1)/steps;
     const p0=path(t0),p1=path(t1);
-    const tangent=normalize(sub(p1,p0));
-    const reference:V3=Math.abs(tangent[1])>.92?[1,0,0]:[0,1,0];
-    const side=normalize(cross(tangent,reference)),up=normalize(cross(tangent,side));
+    const b0=basis(t0),b1=basis(t1);
     for(let k=0;k<facets;k++){
       const a=k*Math.PI*2/facets,b=(k+1)*Math.PI*2/facets;
-      const normalA=add(scale(side,Math.cos(a)),scale(up,Math.sin(a)));
-      const normalB=add(scale(side,Math.cos(b)),scale(up,Math.sin(b)));
-      const a0=add(p0,scale(normalA,radius)),b0=add(p0,scale(normalB,radius));
-      const a1=add(p1,scale(normalA,radius)),b1=add(p1,scale(normalB,radius));
-      vertex(out,a0,normalA,color);vertex(out,a1,normalA,color);vertex(out,b0,normalB,color);
-      vertex(out,b0,normalB,color);vertex(out,a1,normalA,color);vertex(out,b1,normalB,color);
+      const nA0=add(scale(b0.side,Math.cos(a)),scale(b0.up,Math.sin(a)));
+      const nB0=add(scale(b0.side,Math.cos(b)),scale(b0.up,Math.sin(b)));
+      const nA1=add(scale(b1.side,Math.cos(a)),scale(b1.up,Math.sin(a)));
+      const nB1=add(scale(b1.side,Math.cos(b)),scale(b1.up,Math.sin(b)));
+      const a0=add(p0,scale(nA0,radius)),b0p=add(p0,scale(nB0,radius));
+      const a1=add(p1,scale(nA1,radius)),b1p=add(p1,scale(nB1,radius));
+      vertex(out,a0,nA0,color);vertex(out,a1,nA1,color);vertex(out,b0p,nB0,color);
+      vertex(out,b0p,nB0,color);vertex(out,a1,nA1,color);vertex(out,b1p,nB1,color);
     }
   }
 }
@@ -88,15 +100,15 @@ function buildGeometry(){
   // An actual tubular, two-strand mechanical HELIX with lit 3D surfaces.
   tube(result.chrome,u=>strand(u,0),220,.088,frost);
   tube(result.burgundy,u=>strand(u,Math.PI),220,.093,wine);
-  for(let i=1;i<40;i++){
-    const u=i/40;
+  for(let i=1;i<17;i++){
+    const u=i/17;
     const a=strand(u,0),b=strand(u,Math.PI),delta=sub(b,a);
-    tube(result.rungs,t=>add(a,scale(delta,t)),1,.024,i%4===0?ice:steel,0,1,7);
+    tube(result.rungs,t=>add(a,scale(delta,t)),1,.012,steel,0,1,7);
   }
-  for(let i=0;i<13;i++){
-    const u=(i+.5)/13;
-    sphere(result.rungs,strand(u,0),.069,steel);
-    sphere(result.rungs,strand(u,Math.PI),.069,ruby);
+  for(let i=0;i<6;i++){
+    const u=(i+.5)/6;
+    sphere(result.rungs,strand(u,0),.036,steel);
+    sphere(result.rungs,strand(u,Math.PI),.036,ruby);
   }
   sphere(result.chrome,[0,0,.5],.22,[.19,.21,.25]);
   // Orbital structure: robust metallic rings, not hairline strokes.
@@ -329,7 +341,7 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      set("uAspect",w/h);
      set("uPointerX",pointer.current[0]);
      set("uPointerY",pointer.current[1]);
-     set("uFrame",mobile?1.18:1.11);
+     set("uFrame",mobile?.88:.73);
      set("uAlpha",alpha);
      set("uStage",mode.current);
      set("uLayer",layer);
@@ -344,16 +356,16 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
      ctx.enable(ctx.BLEND);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
      const focus=mode.current;
      const weight: Record<GroupName,number>={
-       chrome:1,burgundy:1,rungs:.83,
-       orbits:focus===2?.78:.56,shield:focus===2?1:.12,
-       memories:focus===4?1:.09,globe:focus===0?.30:.12,
-       links:focus===0?.38:focus===4?.37:.13,stars:.46
+       chrome:1,burgundy:1,rungs:.42,
+       orbits:focus===2?.44:.26,shield:focus===2?.88:.07,
+       memories:focus===4?.90:.05,globe:focus===0?.09:.018,
+       links:focus===0?.09:focus===4?.07:.025,stars:.26
      };
      // Draw sculptural metal before transparent light scaffolding.
      for(const name of ["chrome","burgundy","rungs","orbits","shield","memories"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
-       const emission=name==="shield"&&focus===2?.45:name==="memories"&&focus===4?.57:name==="burgundy"?.27:.07;
+       const emission=name==="shield"&&focus===2?.32:name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
        uniforms(meshProgram.prog,weight[name],emission,0,
          name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:5);
        ctx.drawArrays(m.primitive,0,m.count);
