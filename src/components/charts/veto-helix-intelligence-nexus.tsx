@@ -30,6 +30,15 @@ const chapters = [
     trace: ["OUTCOME → MEMORY", "РЕЗУЛЬТАТ → ПАМЯТЬ"], Icon: Database },
 ] as const;
 
+
+const diagnosticPanels = [
+  [["SOURCE", "VENUE / INSTRUMENT"], ["QUALITY", "FRESHNESS / DEPTH"], ["EVIDENCE", "STRUCTURE / VOLUME"]],
+  [["REGIME", "TREND / VOLATILITY"], ["THESIS", "PRIMARY / ALTERNATE"], ["CHALLENGE", "INVALIDATION"]],
+  [["GOVERNANCE", "DATA / MANDATE"], ["EXPOSURE", "BUDGET / CORRELATION"], ["DECISION", "PASS / WAIT / REJECT"]],
+  [["AUTHORITY", "PERMISSION FIRST"], ["MODES", "PAPER / AUTHORIZED LIVE"], ["AUDIT", "LIFECYCLE / FILLS"]],
+  [["RECORD", "THESIS / CONDITIONS"], ["OUTCOME", "FEES / SLIPPAGE"], ["REVIEW", "MEMORY / CALIBRATION"]],
+] as const;
+
 export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const [step, setStep] = useState<SceneStep>(0);
   const [playing, setPlaying] = useState(true);
@@ -77,6 +86,14 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
           <div className="vn-aura vn-aura-one"/><div className="vn-aura vn-aura-two"/>
           <VetoHelixPremium3D step={step} running={playing && visible}/>
           <VetoHelixVectorFallback stage={step}/>
+        </div>
+        <div className="vn-signal-readout" aria-hidden="true">
+          {diagnosticPanels[step].map(([caption, value], i) =>
+            <div className="vn-signal-tile" key={caption}>
+              <span>0{i + 1} / {caption}</span>
+              <strong>{value}</strong>
+              <i/>
+            </div>)}
         </div>
         <div className="vn-venues" aria-label={ru ? "Примеры рыночных источников" : "Example market sources"}>
           {[
