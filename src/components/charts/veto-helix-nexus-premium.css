@@ -671,3 +671,10 @@
     padding: 9px 12px; font-size: 9px;
   }
 }
+
+/* Fold 5 closed / 320px: keep the original mark and X-ray trigger inside header. */
+@media (max-width: 390px) {
+  .vl-flagship .vn-nexus .vn-stage-header .vn-stage-state { display: none; }
+  .vl-flagship .vn-nexus .vn-header-tools { margin-left: auto; }
+  .vl-flagship .vn-nexus .vn-xray-switch { min-width: 44px; min-height: 44px; }
+}
