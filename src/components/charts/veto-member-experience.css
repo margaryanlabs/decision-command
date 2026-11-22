@@ -358,3 +358,21 @@
 .ve-asset-context dt { color: var(--vi-muted); font-size: .78rem; }
 .ve-asset-context dd { margin: .2rem 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .ve-asset-context button[aria-pressed="true"] { border-color: var(--vi-accent, #681A2B); }
+
+.ve-asset-assistant, .ve-asset-evidence {
+  min-width: 0;
+  padding-block: .8rem;
+  border-top: 1px solid var(--vc-line, #343238);
+}
+.ve-asset-assistant form { margin-block: .7rem; }
+.ve-asset-assistant input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: .7rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--vc-line, #55515b);
+  border-radius: .4rem;
+}

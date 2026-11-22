@@ -280,14 +280,19 @@ try {
   }
   const { page, context, errors } = await open(1440, 960, false);
   const cockpit = page.locator("[data-decision-cockpit]");
-  await cockpit.locator("summary").click();
+  await cockpit.locator(":scope > details > summary").click();
   await cockpit.getByText("Trade authorization · not requested").waitFor();
   await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
   await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  const historical = cockpit.locator("[data-chart-historical-proof]");
+  await historical.getByRole("button", { name: "Run study" }).click();
+  await historical.getByText("Later cohort", { exact: true }).waitFor();
+  await historical.getByText("Windows and outcomes, UTC", { exact: true }).click();
+  assert.ok(await historical.locator("li").count() > 0);
   assert.doesNotMatch(await cockpit.getAttribute("data-market-state") ?? "", /SETUP/);
   await cockpit.scrollIntoViewIfNeeded();
   await page.screenshot({ path: output + "decision-cockpit-desktop-fixture.png" });
-  await cockpit.locator("summary").click();
+  await cockpit.locator(":scope > details > summary").click();
   await toggleTools(page);
   assert.equal(await page.locator("[data-v60-mode-menu]").isVisible(), false);
   await page.locator(".veto-chart-studies > summary").first().click();
@@ -456,11 +461,11 @@ try {
 
   const mobile = await open(390, 844, true);
   const mobileCockpit = mobile.page.locator("[data-decision-cockpit]");
-  await mobileCockpit.locator("summary").tap();
+  await mobileCockpit.locator(":scope > details > summary").tap();
   await mobileCockpit.getByText("Trade authorization · not requested").waitFor();
   assert.equal(await mobileCockpit.evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
   await mobile.page.screenshot({ path: output + "decision-cockpit-mobile-fixture.png" });
-  await mobileCockpit.locator("summary").tap();
+  await mobileCockpit.locator(":scope > details > summary").tap();
   const touch = await mobile.context.newCDPSession(mobile.page);
   const mobileBox = await boxOf(mobile.page);
   const touchPoint = (x, y, id = 0) => ({
@@ -513,13 +518,13 @@ try {
     const owner = await open(390, 844, true, true, saved);
     const cockpit = owner.page.locator("[data-decision-cockpit]");
     const journal = owner.page.locator("[data-cockpit-journal]");
-    await cockpit.locator("summary").tap();
+    await cockpit.locator(":scope > details > summary").tap();
     await cockpit.getByRole("button", { name: "Track setup", exact: true }).first().tap();
     await journal.getByRole("button", { name: "Save observation" }).tap();
     await journal.getByText("Observation saved to your account.").waitFor();
     assert.equal(saved.length, 1);
     await owner.page.reload();
-    await cockpit.locator("summary").tap();
+    await cockpit.locator(":scope > details > summary").tap();
     await journal.getByRole("button", { name: "Open saved observations" }).tap();
     await journal.getByRole("button", { name: "Restore", exact: true }).tap();
     await cockpit.getByText("Observation started").waitFor();

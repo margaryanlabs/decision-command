@@ -1,5 +1,6 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
 import {useEffect,useRef,useState} from "react";
+import {VetoPaperPortfolioSummary} from "./veto-paper-portfolio-summary";
 import {VetoPaperEquityPlot} from "./veto-paper-equity-plot";
 import {VetoPaperRiskSnapshot} from "./veto-paper-risk-snapshot";
 import {VetoPaperChanges} from "./veto-paper-changes";
@@ -161,6 +162,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
    <div><small>{ru?"ПОСЛЕДНЯЯ ОЦЕНКА КАПИТАЛА":"LATEST PAPER EQUITY"}</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
   {!portfolio&&state.readAt!==undefined&&<VetoPaperChanges runs={state.runs} readAt={state.readAt} ru={ru}/>}
+  {portfolio && <VetoPaperPortfolioSummary runs={state.runs} asOf={state.readAt ?? now} ru={ru}/>}
   {details&&recent&&<div className="vi-workspace vi-portfolio-readout">
    <div className="vi-panel">
     <h3>{recent.symbol} · {ru?"Последний Paper-запуск":"Latest Paper run"}</h3>

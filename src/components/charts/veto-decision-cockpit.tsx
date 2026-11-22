@@ -6,6 +6,7 @@ import { type ChartContext } from "@/domain/chart-intelligence";
 import { type ChartScenario } from "@/domain/chart-scenarios";
 import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
 import { VetoCockpitObservations } from "./veto-cockpit-observations";
 import "./veto-decision-cockpit.css";
 
@@ -161,6 +162,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           </li>)}</ul>}
           {tied && mtfConflict && <p role="status">{pick(["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."])}</p>}
         </div>}
+        {available && !context.replaying && last !== null && <VetoChartHistoricalProof
+          symbol={context.symbol} interval={context.interval} closedAt={last} ru={ru} />}
         <p className="vdc-proof">{pick(["Калиброванной вероятности для этого сценария пока нет.", "Calibrated probability is unavailable for this setup."])}</p>
       </div>
     </details>

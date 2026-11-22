@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
+import { VetoAssetEvidenceAssistant } from "./veto-asset-evidence-assistant";
+import { VetoAccountAssetDetails } from "./veto-account-asset-details";
+import { verifiedBtcReference } from "@/domain/chart-asset-relationships";
+import { cockpitTimeframe } from "@/domain/chart-decision-cockpit";
 import { compareChartMarket } from "@/domain/chart-market-comparison";
 import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
 import { chartLinkForMarketContext, chartLinkForHistoricalCandle } from "@/domain/veto-charts-v74-market-links";
@@ -11,7 +15,7 @@ import "./veto-member-experience.css";
 
 type Observation =
   | { state: "loading" | "unavailable" }
-  | { state: "ready"; rows: Candle[]; requestedAt: number; receivedAt: number; market: VetoMarket | null };
+  | { state: "ready"; rows: Candle[]; requestedAt: number; receivedAt: number; market: VetoMarket | null; reference: VetoMarket | null };
 
 export function VetoAccountAssetContext({
   symbol, interval, catalogVerified = false, ru,
@@ -34,12 +38,16 @@ export function VetoAccountAssetContext({
     setObservation({ state: "loading" });
     async function load() {
       let market: VetoMarket | null = null;
+      let reference: VetoMarket | null = null;
       if (!catalogVerified) {
         const includeBinance = symbol.startsWith("BINANCE:");
         const catalog = await fetchChartMarkets(deadline, { includeBinance });
         market = resolveVerifiedSelectedMarket(symbol, catalog.markets,
           catalog.perpOk, catalog.spotOk, catalog.binanceSpotOk, catalog.binanceUsdmOk);
         if (!market) throw new Error("Unverified market");
+        const candidate = verifiedBtcReference(market, catalog.markets);
+        if (candidate) reference = resolveVerifiedSelectedMarket(candidate.coin, catalog.markets,
+          catalog.perpOk, catalog.spotOk, catalog.binanceSpotOk, catalog.binanceUsdmOk);
       }
       const requestedAt = Date.now();
       const rows = await fetchCandles(symbol, "1h", 180, deadline);
@@ -47,7 +55,7 @@ export function VetoAccountAssetContext({
       if (!abort.signal.aborted) {
         const receivedAt = Date.now();
         setClock(receivedAt);
-        setObservation({ state: "ready", rows, market, requestedAt, receivedAt });
+        setObservation({ state: "ready", rows, market, reference, requestedAt, receivedAt });
       }
     }
     void load().catch(() => {
@@ -59,6 +67,8 @@ export function VetoAccountAssetContext({
   const comparison = observation.state === "ready"
     ? compareChartMarket(observation.rows, observation.requestedAt, hours) : null;
   const stale = observation.state === "ready" && !isChartSourceFetchRecent(observation.receivedAt, clock);
+  const technical = observation.state === "ready" && !catalogVerified
+    ? cockpitTimeframe(observation.rows, "1h", observation.requestedAt) : null;
   const chart = observation.state === "ready" ? chartLinkForMarketContext(symbol, interval) : null;
   const historical = comparison && chartLinkForHistoricalCandle(symbol, "1h", comparison.baseline.closeTime);
   const marketLabel = observation.state === "ready" && observation.market
@@ -95,6 +105,21 @@ export function VetoAccountAssetContext({
       <div><dt>{ru ? "Реализованная волатильность" : "Realized volatility"}</dt><dd>{format.format(comparison.realizedVolPct)}%</dd></div>
       <div><dt>{ru ? "Объём в базовом активе" : "Volume in base asset"}</dt><dd>{format.format(comparison.baseVolume)}</dd></div>
     </dl>}
+    {technical && <dl data-asset-technical>
+      <div><dt>{ru ? "Структура 1H" : "1H structure"}</dt><dd>{
+        technical.direction === "UP" ? ru ? "Восходящая" : "Uptrend" :
+        technical.direction === "DOWN" ? ru ? "Нисходящая" : "Downtrend" : ru ? "Диапазон" : "Range"}
+        {" · "}{visibleUtc(technical.close)}</dd></div>
+      <div><dt>{ru ? "Поддержка / сопротивление" : "Support / resistance"}</dt>
+        <dd>{formatVetoPrice(technical.support)} / {formatVetoPrice(technical.resistance)}</dd></div>
+      <div><dt>ATR 14 · RSI 14</dt><dd>{formatVetoPrice(technical.atr)} · {technical.rsi === null ? "—" : format.format(technical.rsi)}</dd></div>
+    </dl>}
+    {observation.state === "ready" && observation.market && <VetoAccountAssetDetails
+      market={observation.market} reference={observation.reference} rows={observation.rows}
+      asOf={observation.requestedAt} clock={clock} hours={hours} ru={ru}/>}
+    {observation.state === "ready" && observation.market && <VetoAssetEvidenceAssistant
+      rows={observation.rows} asOf={observation.requestedAt} symbol={symbol} source={venue}
+      hours={hours} fresh={!stale && technical !== null} ru={ru}/>}
     <div className="vi-actions">
       {(stale || observation.state === "unavailable") && <button className="vi-action" type="button" onClick={() => setRetry(value => value + 1)}>
         {ru ? "Обновить" : "Refresh"}

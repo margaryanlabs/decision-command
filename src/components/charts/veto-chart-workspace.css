@@ -59,3 +59,6 @@
 }
 .vc-chart-study-pane > span { padding-inline: .75rem; }
 .vc-chart-study-pane svg { display: block; width: 100%; height: 52px; }
+.vc-flow-poc { font-size: .64rem; letter-spacing: .03em; }
+.vc-chart-flow-profile [data-flow-imbalance="buy"] { color: var(--v19-up, #52aa91); font-weight: 600; }
+.vc-chart-flow-profile [data-flow-imbalance="sell"] { color: var(--v19-down, #cf7881); font-weight: 600; }

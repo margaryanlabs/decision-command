@@ -34,7 +34,7 @@ function candles(interval) {
   });
 }
 
-async function open(origin, width, height, locale = "en", theme = "dark", archive = false) {
+async function open(origin, width, height, locale = "en", theme = "dark", archive = false, account = false) {
   const context = await browser.newContext({
     viewport: { width, height }, locale: locale === "ru" ? "ru-RU" : "en-US",
     hasTouch: width < 900, reducedMotion: "reduce", isMobile: width < 600,
@@ -47,7 +47,7 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
   }, {locale, theme});
   const owner = {id: "00000000-0000-4000-8000-000000000001", aud: "authenticated",
     role: "authenticated", email: "decision-replay@example.invalid", user_metadata: {}, app_metadata: {}};
-  if (archive) {
+  if (archive || account) {
     const exp = Math.floor(now / 1000) + 3600;
     const token = "eyJhbGciOiJIUzI1NiJ9." + Buffer.from(JSON.stringify({sub: owner.id, exp})).toString("base64url") + ".fixture";
     await context.addInitScript(({owner, exp, token}) => {
@@ -104,9 +104,29 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
       assert.equal(request.method(), "GET");
       return route.continue();
     }
-    if (archive && url.hostname === "zomtqhwbkzvgbaxfzxvs.supabase.co") {
+    if ((archive || account) && url.hostname === "zomtqhwbkzvgbaxfzxvs.supabase.co") {
       if (request.method() === "OPTIONS") return route.fulfill({status: 204, headers: cors});
       if (url.pathname === "/auth/v1/user") return json(owner);
+      if (account && url.pathname === "/rest/v1/vc_profiles") return request.method() === "POST"
+        ? route.fulfill({ status: 201, headers: cors }) : json({display_name:"QA member",locale:"en"});
+      if (account && url.pathname === "/rest/v1/vc_watchlist") return json([]);
+      if (account && url.pathname === "/rest/v1/vc_entitlements") return json(null);
+      if (account && url.pathname === "/rest/v1/vc_billing_memberships") return json(null);
+      if (account && url.pathname === "/rest/v1/rpc/veto_chart_paper_dashboard") {
+        const time = Math.floor(now / 60_000) * 60_000 - 60_000;
+        const runs = ["ETH", "BTC"].map((symbol, i) => ({
+          id: "qa-run-" + i, public_observer:false, symbol, strategy:i===0?"MOMENTUM":"BREAKOUT",
+          status:"PAUSED", risk_mode:"conservative", created_at:new Date(time-120_000).toISOString(),
+          initial:1000,cash:1050,qty:0,equity:1050,high_water:1100,realized:50,fees:3,last_price:2050,
+          last_observed_at:new Date(time+2000).toISOString(),last_decision:null,last_reason:null,fills:[],
+          ticks:[0, -1].map((minute, n) => ({
+            slot:new Date(time+minute*60_000).toISOString(),observed_at:new Date(time+minute*60_000+2000).toISOString(),
+            recorded_at:new Date(time+minute*60_000+3000).toISOString(),decision:"WAIT",reason:"qa",
+            market_price:2050,equity_usd:n===0?1050:1000,
+          })),
+        }));
+        return json({mode:"FORWARD_PAPER",runs});
+      }
     }
     if (url.hostname === "api.hyperliquid.xyz" && url.pathname === "/info") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -115,6 +135,8 @@ async function open(origin, width, height, locale = "en", theme = "dark", archiv
       if (requestBody?.type === "spotMeta") return json(catalog.spot);
       if (requestBody?.type === "perpDexs") return json([null]);
       if (requestBody?.type === "allMids") return json({});
+      if (requestBody?.type === "metaAndAssetCtxs") return json([catalog.perp,
+        catalog.perp.universe.map(() => ({ markPx:"2050",openInterest:"120",funding:"0.0001" }))]);
       if (requestBody?.type === "candleSnapshot") {
         if (archive) return route.fulfill({status: 503, headers: cors});
         const {coin, interval} = requestBody.req;
@@ -257,12 +279,30 @@ try {
   assert.equal(archive.archiveReads(), 2);
   assert.deepEqual(archive.errors, []);
   await archive.context.close();
+  const account = await open(base, 390, 844, "en", "dark", false, true);
+  await account.page.goto(base + "/account?view=asset&market=ETH&interval=4h");
+  const evidence = account.page.locator("[data-asset-evidence]");
+  await evidence.getByRole("button", {name:"BTC relationship"}).click();
+  await evidence.getByText("Correlation of hourly log returns", {exact:true}).waitFor();
+  await evidence.getByRole("button", {name:"Funding and positioning"}).click();
+  await evidence.getByText(/Hyperliquid\/info:metaAndAssetCtxs/).waitFor();
+  const copilot=account.page.locator("[data-asset-copilot]");
+  await copilot.getByRole("button", {name:"What changed?"}).click();
+  await copilot.getByText(/Hyperliquid \/ candleSnapshot · ETH/).waitFor();
+  await checkWidth(account.page);
+  await account.page.goto(base + "/account?view=portfolio");
+  const portfolio=account.page.locator("[data-synchronized-paper-portfolio]");
+  await portfolio.getByText("Strategy contribution in this window", {exact:true}).waitFor();
+  assert.match(await portfolio.innerText(), /2,100\.00/);
+  assert.deepEqual(account.errors, []);
+  await account.context.close();
   console.log(JSON.stringify({ combinations, scenarios: [
     "no review flag: exact ETH 4H", "fallback blocks unknown market", "Hyperliquid spot preserves @107",
     "Eye Lite timestamps quote and volatility, labels cached data, then opens ETH 1H comparison", "comparison changes to 12 bars",
     "public Paper Research opens SOL 5M comparison", "landing case study links to the interactive replay",
     "decision replay is available with no candle feed, hides later observations, withholds invalid clocks",
     "bounded viewport and touch target",
+    "account asset correlation, exact funding, evidence assistant, matched Paper equity and attribution",
   ] }, null, 2));
 } finally {
   await browser.close();
