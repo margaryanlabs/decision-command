@@ -244,7 +244,7 @@ export function VetoLandingDecision({ ru }: LocaleProps) {
         <span>{ru ? "Поддержка" : "Support"} · {formatVetoPrice(episode.support.price)}</span>
       </div>
       <VetoKineticIntelligence kind="decision" ru={ru} active={Math.min(stage, 2)}
-        closes={episode.closes.map(candle => candle.close)} support={episode.support.price}/>
+        candles={episode.closes} support={episode.support.price}/>
       <ol className="vl-close-sequence" aria-label={ru ? "Три закрытия BTC" : "Three BTC closes"}>
         {historical.map((phase, index) => <li key={phase.label[0]} data-reached={index <= stage}>
           <button type="button" aria-pressed={index === stage} aria-controls="vl-historical-detail"
