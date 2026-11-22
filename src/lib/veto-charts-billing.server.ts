@@ -198,25 +198,31 @@ export async function chartsPublicCheckoutPlans():Promise<PublicChartsPlan[]>{
  if(!chartsBillingEnabled())return [];
  const requested=env("VETO_CHARTS_PUBLIC_SALE_PLANS").split(",");
  if(requested.some(plan=>plan!=="PLUS"&&plan!=="PRO"&&plan!=="HELIX"))return [];
- const orderId=env("VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID");
- const match=/^vc_(plus|pro)_(monthly|annual)_(.+)$/.exec(orderId);
- if(!match||!canonicalUuid.test(match[3]!))return [];
- const proofPlan=match[1]==="plus"?"PLUS":"PRO";
- const proofCycle=match[2]==="monthly"?"monthly":"annual";
+ // Explicit owner-approved first-customer release. The seller's private control
+ // transfer is an operational rehearsal, not proof for any customer's payment.
+ // Seller, buyer markets, account auth, provider verification and database
+ // settlement remain mandatory; HELIX admission is separate.
+ const firstCustomerLaunch=env("VETO_CHARTS_FIRST_CUSTOMER_LAUNCH_APPROVED")==="true";
  try{
   const client=db();
-  const proof=await client.from("vc_billing_orders")
-   .select("provider_payment_id,pay_amount,completed_at,paid_period_from,paid_period_until")
-   .eq("order_id",orderId).eq("status","finished").eq("plan_code",proofPlan)
-   .eq("billing_cycle",proofCycle).eq("price_usd_cents",chartsFixedPriceCents(proofPlan,proofCycle)).maybeSingle();
-  const paymentId=chartsProviderPaymentId(proof.data?.provider_payment_id);
-  if(proof.error||!paymentId||!proof.data?.completed_at||!proof.data.paid_period_from||!proof.data.paid_period_until||
-   chartsCryptoAmount(proof.data.pay_amount)===null)return [];
-  const [storage,events]=await Promise.all([
-   billingStorageReady(),client.from("vc_billing_events").select("state").eq("order_id",orderId)
-    .eq("provider_payment_id",paymentId).eq("state","finished").limit(1),
-  ]);
-  if(!storage||events.error||!events.data?.length)return [];
+  if(!await billingStorageReady())return [];
+  if(!firstCustomerLaunch){
+   const orderId=env("VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID");
+   const match=/^vc_(plus|pro)_(monthly|annual)_(.+)$/.exec(orderId);
+   if(!match||!canonicalUuid.test(match[3]!))return [];
+   const proofPlan=match[1]==="plus"?"PLUS":"PRO";
+   const proofCycle=match[2]==="monthly"?"monthly":"annual";
+   const proof=await client.from("vc_billing_orders")
+    .select("provider_payment_id,pay_amount,completed_at,paid_period_from,paid_period_until")
+    .eq("order_id",orderId).eq("status","finished").eq("plan_code",proofPlan)
+    .eq("billing_cycle",proofCycle).eq("price_usd_cents",chartsFixedPriceCents(proofPlan,proofCycle)).maybeSingle();
+   const paymentId=chartsProviderPaymentId(proof.data?.provider_payment_id);
+   if(proof.error||!paymentId||!proof.data?.completed_at||!proof.data.paid_period_from||!proof.data.paid_period_until||
+    chartsCryptoAmount(proof.data.pay_amount)===null)return [];
+   const events=await client.from("vc_billing_events").select("state").eq("order_id",orderId)
+    .eq("provider_payment_id",paymentId).eq("state","finished").limit(1);
+   if(events.error||!events.data?.length)return [];
+  }
   const plans:PublicChartsPlan[]=[];
   for(const plan of ["PLUS","PRO"] as const){
    if(requested.includes(plan)&&CHARTS_PLANS[plan].available)plans.push(plan);
