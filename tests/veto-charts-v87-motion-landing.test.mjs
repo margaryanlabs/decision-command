@@ -31,8 +31,9 @@ test("V87 has real interactions rather than a decorative raster image",()=>{
   assert.equal(landing.match(/<VetoLandingChartExplorer\b/g)?.length,1);
   assert.doesNotMatch(landing,/<VetoV87MotionChart/);
   assert.equal(explorer.match(/<VetoV87MotionChart\b/g)?.length,1);
-  assert.match(explorer,/source === "archive" \? LANDING_BTC_ARCHIVE/);
-  assert.match(explorer,/snapshot=\{snapshot\}/);
+  assert.match(explorer,/data-landing-chart-source="archive"/);
+  assert.match(explorer,/snapshot=\{LANDING_BTC_ARCHIVE\}/);
+  assert.match(explorer,/landingFilm/);
   assert.doesNotMatch(explorer,/source === "replay"/);
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
