@@ -144,7 +144,7 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
-import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY } from "@/lib/veto-terminal-shell-copy";
+import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
@@ -290,6 +290,7 @@ export function VetoChartsExperience() {
   const ru = locale === "ru";
   const labels = VETO_TERMINAL_SHELL[locale];
   const drawingsText = VETO_DRAWING_COPY[locale];
+  const kindLabels = VETO_DRAWING_KIND_LABELS[locale];
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
@@ -2036,7 +2037,7 @@ export function VetoChartsExperience() {
                   }}>
                   <option value="">{drawingsText.moreDrawings}</option>
                   {Object.entries(DRAWING_TOOLS).filter(([kind]) => kind !== "horizontal" && kind !== "trendline")
-                    .map(([kind, spec]) => <option key={kind} value={kind}>{ru ? spec.ru : spec.en}</option>)}
+                    .map(([kind]) => <option key={kind} value={kind}>{kindLabels[kind as DrawingKind]}</option>)}
                 </select>
                 <button type="button" aria-pressed={magnet} onClick={() => setMagnet(value => !value)}
                   title={drawingsText.snapOhlc}
@@ -2092,7 +2093,7 @@ export function VetoChartsExperience() {
                             }}
                           >
                             <span>
-                              {DRAWING_TOOLS[drawing.kind][ru ? "ru" : "en"]}
+                              {kindLabels[drawing.kind]}
                             </span>
                             <strong>{fmt(drawing.points[0]?.price)}</strong>
                             {!available && !drawing.hidden && (
