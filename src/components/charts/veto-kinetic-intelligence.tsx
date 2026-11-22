@@ -42,6 +42,25 @@ const workflowStages = [
 const sceneIndex = (index: number, length: number) => ((index % length) + length) % length;
 
 /** Three explicit stages, arranged in depth like a precision instrument instead of a decorative knot. */
+function useSceneVisibility() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      entries => setVisible(Boolean(entries[0]?.isIntersecting)),
+      { rootMargin: "90px 0px 90px 0px", threshold: 0 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, visible };
+}
+
 function ProcessFigure({ active, workflow = false }: { active: number; workflow?: boolean }) {
   const stage = sceneIndex(active, workflow ? workflowStages.length : memoryStages.length);
   const centers = [206, 450, 694] as const;
@@ -82,40 +101,35 @@ function DecisionFigure({
 }: { active: number; candles?: Props["candles"] | undefined; support?: number | undefined }) {
   const all = candles ?? [];
   const valid = all.length === 3 && typeof support === "number" && Number.isFinite(support) &&
-    all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
+    support > 0 && all.every(c => [c.open, c.high, c.low, c.close].every(Number.isFinite));
   if (!valid || support == null) return null;
-
-  // The chart never reveals a candle before its selected historical step.
   const step = Math.max(0, Math.min(2, active));
   const bars = all.slice(0, step + 1);
-  const visibleValues = [support, ...bars.flatMap(c => [c.open, c.high, c.low, c.close])];
-  const min = Math.min(...visibleValues);
-  const band = Math.max(1, Math.max(...visibleValues) - min);
-  const y = (price: number) => 231 - ((price - min) / band) * 160;
-  const xs = [217, 450, 683];
-  const closePoints = bars.map((c, index) => ({ x: xs[index]!, y: y(c.close) }));
+
+  // Fixed support-anchored range: no future price or wick can change the historical scale.
+  const y = (price: number) => 225 - ((price - support * .97) / (support * .06)) * 144;
+  const xs = [220, 450, 680];
+  const levelY = y(support);
   return <>
     <g className="vl-kinetic__grid">
-      {[94, 142, 190, 238].map(yGrid => <path key={yGrid} d={"M113 " + yGrid + " H787"} />)}
-      {xs.map(x => <path key={x} d={"M" + x + " 54 V252"} />)}
+      {[91, 141, 191, 241].map(yGrid => <path key={yGrid} d={"M124 " + yGrid + " H778" />)}
+      {xs.map(x => <path key={x} d={"M" + x + " 66 V249"} />)}
     </g>
-    <g transform="translate(0 5)">
-      <path d={"M111 " + y(support) + " H789"} className="vl-kinetic__boundary" strokeDasharray="7 8" />
-      <path key={step} d={"M" + closePoints.map(({x,y:py}) => x + " " + py).join(" L")}
-        className="vl-kinetic__trace vl-kinetic__price-trace" pathLength={1}/>
-      {bars.map((c, index) => {
-        const x = xs[index]!;
-        const top = Math.min(y(c.open), y(c.close));
-        const height = Math.max(2, Math.abs(y(c.open) - y(c.close)));
-        return <g key={index} className={index === step ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
-          <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} className="vl-kinetic__wick" />
-          <rect x={x - 12} y={top} width="24" height={height} rx="1.5"
-            className="vl-kinetic__candle" data-direction={c.close >= c.open ? "up" : "down"}/>
-          <circle cx={x} cy={y(c.close)} r={index === step ? 13 : 6} className="vl-kinetic__node-halo"/>
-          <circle cx={x} cy={y(c.close)} r="3" className="vl-kinetic__node-core"/>
-        </g>;
-      })}
-    </g>
+    <path d={"M116 " + levelY + " H786"} className="vl-kinetic__boundary vl-kinetic__support-line" strokeDasharray="6 9"/>
+    <text x="126" y={levelY - 12} className="vl-kinetic__chart-label">SUPPORT · {support.toLocaleString("en-US", { maximumFractionDigits: 0 })}</text>
+    {bars.map((c, index) => {
+      const x = xs[index]!;
+      const top = Math.min(y(c.open), y(c.close));
+      const height = Math.max(2, Math.abs(y(c.open) - y(c.close)));
+      return <g key={index} className={index === step ? "vl-kinetic__node is-active" : "vl-kinetic__node"}>
+        <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} className="vl-kinetic__wick" />
+        <rect x={x - 15} y={top} width="30" height={height} rx="1.5"
+          className="vl-kinetic__candle" data-direction={c.close >= c.open ? "up" : "down"}/>
+        <circle cx={x} cy={y(c.close)} r={index === step ? 14 : 7} className="vl-kinetic__node-halo"/>
+        <circle cx={x} cy={y(c.close)} r="3.5" className="vl-kinetic__node-core"/>
+        <text x={x} y="272" className="vl-kinetic__chart-tick" textAnchor="middle">0{index + 1}</text>
+      </g>;
+    })}
   </>;
 }
 
