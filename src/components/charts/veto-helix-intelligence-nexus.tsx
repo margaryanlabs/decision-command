@@ -43,6 +43,7 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const [step, setStep] = useState<SceneStep>(0);
   const [playing, setPlaying] = useState(true);
   const [manual, setManual] = useState(false);
+  const [sourceIndex, setSourceIndex] = useState<number | null>(null);
   const [visible, setVisible] = useState(false);
   const section = useRef<HTMLElement>(null);
   const reduced = useRef(false);
@@ -51,6 +52,10 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
     if (reduced.current) setPlaying(false);
     const root = section.current;
     if (!root) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), { rootMargin: "-10% 0px" });
     observer.observe(root);
     return () => observer.disconnect();
@@ -66,7 +71,9 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
   const index = ru ? 1 : 0;
   const select = (value: SceneStep) => { setStep(value); setManual(true); };
   return <section ref={section} id="inside-helix" className="vn-nexus vl-section"
-    aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id} data-nexus-playing={playing && visible}>
+    aria-labelledby="vn-nexus-title" data-nexus-stage={chapter.id}
+    data-nexus-playing={playing && visible}
+    data-nexus-source={sourceIndex === null ? "all" : String(sourceIndex)}>
     <div className="vn-intro">
       <div>
         <p className="vn-eyebrow"><span className="vn-eyebrow-dot"/> VETO / HELIX PRIVATE <span className="vn-divider">/</span> INTELLIGENCE ARCHITECTURE</p>
@@ -120,9 +127,12 @@ export function VetoHelixIntelligenceNexus({ ru }: { ru: boolean }) {
             ["Bybit", "/assets/exchanges/bybit.svg"],
             ["OKX", "/assets/exchanges/okx.svg"],
             ["Hyperliquid", "/assets/exchanges/hyperliquid.svg"],
-          ].map(([name, src]) => <span key={name} className="vn-venue">
+          ].map(([name, src], i) => <button key={name} type="button"
+            className="vn-venue" aria-pressed={sourceIndex === i}
+            aria-label={(ru ? "Выделить путь источника " : "Highlight source path: ") + name}
+            onClick={() => setSourceIndex(prev => prev === i ? null : i)}>
             <img src={src} alt="" loading="lazy" width={18} height={18}/><strong>{name}</strong>
-          </span>)}
+          </button>)}
           <small>{ru ? "ОБЗОР ИСТОЧНИКОВ · СХЕМА, НЕ СТАТУС ПОДКЛЮЧЕНИЯ" : "SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS"}</small>
         </div>
         <div className="vn-telemetry vn-telemetry-left">
