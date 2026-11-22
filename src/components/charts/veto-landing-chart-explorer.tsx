@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
@@ -104,6 +104,13 @@ export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
             ru={ru} snapshot={snapshot} mode={mode} terminalHref={terminal}/>
         : <div className="vl-chart-empty" role="status" data-loading={source === "market" && !current}>
           <strong>{chartMarket} · {chartFrame} · Hyperliquid</strong>
+          {source === "market" && !current && <>
+            <div className="vl-chart-placeholder-graphic" aria-hidden="true">
+              {Array.from({ length: 18 }, (_, i) => <span key={i}
+                style={{ "--vl-skeleton-rank": i % 7 } as CSSProperties}/>)}
+            </div>
+            <span className="vl-chart-placeholder-caption">{ru ? "ИНТЕРФЕЙС ЗАГРУЗКИ · НЕ РЫНОЧНЫЕ ДАННЫЕ" : "LOADING INTERFACE · NOT MARKET DATA"}</span>
+          </>}
           <p>{source === "market" && !current ? (ru ? "Запрашиваем закрытые свечи…" : "Loading closed candles…")
             : (ru ? "Свечи источника недоступны. Можно открыть учебный повтор или повторить запрос."
               : "Source candles unavailable. You can open the guided replay or retry the request.")}</p>
