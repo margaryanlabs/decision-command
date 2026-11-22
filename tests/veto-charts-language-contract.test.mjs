@@ -293,3 +293,52 @@ test("all nine drawing kinds use the selected locale without mutating their stor
   assert.match(terminal, /kindLabels\[drawing\.kind\]/);
   assert.match(terminal, /isDrawingKind\(value\)/);
 });
+
+test("Account Watch Center is localized while retaining device-only non-live safety statements", () => {
+  const dict = read("src/lib/veto-watch-center-copy.ts");
+  const view = read("src/components/charts/veto-charts-v127-watch-center.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dict, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["title","description","openTerminal","warningLead","warningBody","loading",
+    "blocked","blockedDetail","total","watching","confirmed","gaps","emptyTitle","emptyBody",
+    "goChart","above","below","statusWatching","statusConfirmed","statusGap","created",
+    "confirmations","lastConfirmed","review","unavailable","footnote"])
+    assert.ok(view.includes("copy." + key), key);
+  assert.match(view, /WATCH_CENTER_COPY\[locale\]/);
+  assert.match(view, /readWatchArchive\(window.localStorage/);
+  assert.match(view, /localizedPublicHref\(url,locale\)/);
+  assert.match(view, /new Intl\.NumberFormat\(locale/);
+  assert.match(view, /new Date\(n\)\.toLocaleString\(locale/);
+});
+
+test("Decision Surface translates condition and safety labels without changing OHLCV proof or watch controls", () => {
+  const dict = read("src/lib/veto-decision-surface-copy.ts");
+  const view = read("src/components/charts/veto-charts-v125-decision-surface.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dict, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["up","down","range","historical","replay","noBars","above","below","noBoundary",
+    "fromClose","invalidation","surface","regime","volumeCheck","unusual","noFlag","wideLow",
+    "ohlcvOnly","need21","watchHint","watchButton","disclaimer"])
+    assert.ok(view.includes("copy." + key), key);
+  assert.match(view, /buildV125DecisionSurface\(context\)/);
+  assert.match(view, /onWatch\(nearest\)/);
+  assert.match(view, /formatVetoPrice\(scenario\.invalidation\)/);
+});
+
+test("Eye Lite priority board translates relevance without changing original sources or event classification", () => {
+  const dict = read("src/lib/veto-eye-trader-copy.ts");
+  const view = read("src/components/charts/veto-eye-trader-brief.tsx");
+  for (const code of ["en","ru","es","de","fr","pt","tr","ar","zh","ja","ko","uk","hi","id","it","vi"])
+    assert.match(dict, new RegExp("^  " + code + ": \\{", "m"));
+  for (const key of ["region","context","title","intro","disclosure","events","stale","publications",
+    "filter","priority","all","focus","watch","other","official","inspect","why","source",
+    "fewer","more","noPriority","noEvents","waiting","showAll","tagNote","marketCheck",
+    "selectedAsset","markPrice","change24","vol24","needCloses","volume24","openInterest",
+    "snapshotRate","compare","perpetual","how","howBody","topics"])
+    assert.ok(view.includes("copy." + key), key);
+  assert.match(view, /classifyEyePriority\(x,data\.asOf\|\|Date\.now\(\)\)/);
+  assert.match(view, /lang=\{article\.language==="Russian"\?"ru":"en"\}/);
+  assert.match(view, /localizedPublicHref\(comparisonHref,locale\)/);
+  assert.match(view, /clock\(article\.publishedAt,locale\)/);
+  assert.match(view, /article\.url\.startsWith\("https:\/\/"\)/);
+});
