@@ -4,8 +4,9 @@ import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { type ChartScenario } from "@/domain/chart-scenarios";
-import { evaluateChartSetup, chartSetupPlan, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import { VetoCockpitObservations } from "./veto-cockpit-observations";
 import "./veto-decision-cockpit.css";
 
 const intervalSet = ["5m", "15m", "1h", "4h", "1d"] as const;
@@ -21,7 +22,8 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now }: {
+export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner }: {
+  historyOwner: string | null;
   context: ChartContext;
   marketReady: boolean;
   candidates: readonly ChartScenario[];
@@ -42,6 +44,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
   const plan = currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
+  const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
   const primary = candidates.find(item => item.category === "PRIMARY");
   const long = (currentTrack?.scenario ?? primary)?.direction === "ABOVE";
@@ -118,6 +121,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             <p>{pick(["Структура не даёт преимущества одной стороне.", "The measured structure favors neither side."])}</p>
           </article>}
         </div>}
+        {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
+          market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
         {evaluation && currentTrack && <div className="vdc-track">
           <div className="vdc-row"><b>{pick(["Изменения сценария", "Decision evolution"])}</b>
             <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
@@ -125,6 +130,11 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           <p>{formatVetoPrice(currentTrack.scenario.trigger)} · {currentTrack.source} · {currentTrack.scenario.horizonBars} {pick(["свечей", "bars"])}</p>
           <ol>{evaluation.events.map(event => <li key={event.at + ":" + event.reason}><time dateTime={new Date(event.at).toISOString()}>
             {utc(event.at)}</time> {pick(eventLabel[event.reason] as [string, string])}</li>)}</ol>
+          {excursion && <p data-cockpit-excursion>
+            {pick(["Диапазон после подтверждения", "Range after confirmation"])} · {excursion.bars} {pick(["закр. свечей", "closed bars"])} ·
+            {" "}MFE +{excursion.favorable.toFixed(2)}% / MAE −{excursion.adverse.toFixed(2)}% ·
+            {" "}{excursion.terminal ? pick(["окно завершено", "window complete"]) : pick(["окно открыто", "window open"])}
+          </p>}
         </div>}
         {plan && <div className="vdc-plan">
           <b>{pick(["Структурный план", "Structural plan"])}</b>

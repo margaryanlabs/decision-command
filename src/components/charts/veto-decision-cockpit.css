@@ -39,3 +39,5 @@
 .vdc button:focus-visible,.vdc summary:focus-visible { outline: 2px solid #b85365; outline-offset: 2px; }
 .vdc button:disabled { opacity: .58; cursor: wait; }
 .vdc time,.vdc-mtf li small { display: inline-block; margin-inline-end: .4rem; }
+.vdc-journal ul { margin-block: .5rem 0; padding: 0; list-style: none; }
+.vdc-journal li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding-block: .35rem; border-top: 1px solid var(--vdc-line,#34343a); }

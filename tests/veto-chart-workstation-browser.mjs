@@ -25,16 +25,16 @@ const headers = {
   "access-control-allow-headers": "*",
 };
 
-function fixtureCandles(coin, interval) {
+function fixtureCandles(coin, interval, observation = false) {
   const step = span[interval],
     boundary = Math.floor(Date.now() / step) * step;
   const center = coin === "HYPE" ? 38 : 60_000,
     drift = center * 0.03;
   return Array.from({ length: 211 }, (_, index) => {
     const t = boundary - (210 - index) * step;
-    const o = center + Math.cos(index / 8) * drift + (drift * index) / 310;
-    const c =
-      center + Math.cos((index + 1) / 8) * drift + (drift * (index + 1)) / 310;
+    const c = observation ? center + 1.1 * Math.cos(index / 8)
+      : center + Math.cos((index + 1) / 8) * drift + (drift * (index + 1)) / 310;
+    const o = observation ? c - 0.03 : center + Math.cos(index / 8) * drift + (drift * index) / 310;
     return {
       t,
       T: t + step - 1,
@@ -51,7 +51,7 @@ function fixtureCandles(coin, interval) {
 }
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
-async function open(width, height, isMobile, fixture = true) {
+async function open(width, height, isMobile, fixture = true, journal = null) {
   const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
@@ -77,6 +77,15 @@ async function open(width, height, isMobile, fixture = true) {
         JSON.stringify({ symbol: "HYPE", interval: "4h" }),
       );
   }, fixture);
+  const owner = { id: "22000000-0000-4000-8000-000000000022", email: "qa@example.invalid",
+    aud: "authenticated", role: "authenticated", user_metadata: {}, app_metadata: {} };
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const token = "eyJhbGciOiJIUzI1NiJ9." + Buffer.from(JSON.stringify({ sub: owner.id, exp })).toString("base64url") + ".fixture";
+  if (journal) await context.addInitScript(({owner, exp, token}) => {
+    localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token", JSON.stringify({
+      access_token: token, expires_at: exp, token_type: "bearer", refresh_token: "fixture", user: owner,
+    }));
+  }, { owner, exp, token });
   await context.route("**/*", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
@@ -86,6 +95,27 @@ async function open(width, height, isMobile, fixture = true) {
       return route
         .fulfill({ path: dist + url.pathname })
         .catch(() => route.fulfill({ status: 404, body: "" }));
+    }
+    if (journal && url.hostname === "zomtqhwbkzvgbaxfzxvs.supabase.co") {
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204,
+        headers: { ...headers, "access-control-allow-methods": "GET, POST, DELETE, OPTIONS" } });
+      if (url.pathname === "/auth/v1/user") return route.fulfill({ headers, json: owner });
+      if (url.pathname !== "/rest/v1/vc_cockpit_observations") return route.abort();
+      assert.equal(req.headers().authorization, "Bearer " + token);
+      if (req.method() === "POST") {
+        const saved = req.postDataJSON();
+        assert.equal(saved.owner_user_id, owner.id);
+        assert.equal(saved.market, "HYPE");
+        assert.equal(saved.timeframe, "4h");
+        assert.equal(saved.origin_ms, saved.snapshot.origin);
+        journal.push({ id: "11111111-1111-4111-8111-111111111111", snapshot: saved.snapshot });
+        return route.fulfill({ status: 201, headers, body: "" });
+      }
+      assert.equal(url.searchParams.get("owner_user_id"), "eq." + owner.id);
+      assert.equal(url.searchParams.get("market"), "eq.HYPE");
+      assert.equal(url.searchParams.get("timeframe"), "eq.4h");
+      const data = req.method() === "DELETE" ? journal.splice(0) : journal;
+      return route.fulfill({ headers, json: data });
     }
     if (!fixture) {
       if (
@@ -134,7 +164,7 @@ async function open(width, height, isMobile, fixture = true) {
       const { coin, interval, startTime, endTime } = body.req;
       const step = span[interval];
       const start = Math.floor(startTime / step) * step;
-      value = fixtureCandles(coin, interval).filter(({ t }) => t >= start && t <= endTime);
+      value = fixtureCandles(coin, interval, journal !== null).filter(({ t }) => t >= start && t <= endTime);
     }
     if (type === "allMids") value = { BTC: "60001", HYPE: "38" };
     if (type === "l2Book")
@@ -467,6 +497,29 @@ try {
   });
   console.log("Mobile gestures passed");
   await mobile.context.close();
+  if (process.env.VETO_OWNER_JOURNAL_QA === "1") {
+    const saved = [];
+    const owner = await open(390, 844, true, true, saved);
+    const cockpit = owner.page.locator("[data-decision-cockpit]");
+    const journal = owner.page.locator("[data-cockpit-journal]");
+    await cockpit.locator("summary").tap();
+    await cockpit.getByRole("button", { name: "Track setup", exact: true }).first().tap();
+    await journal.getByRole("button", { name: "Save observation" }).tap();
+    await journal.getByText("Observation saved to your account.").waitFor();
+    assert.equal(saved.length, 1);
+    await owner.page.reload();
+    await cockpit.locator("summary").tap();
+    await journal.getByRole("button", { name: "Open saved observations" }).tap();
+    await journal.getByRole("button", { name: "Restore", exact: true }).tap();
+    await cockpit.getByText("Observation started").waitFor();
+    await journal.getByRole("button", { name: /Remove observation/ }).tap();
+    await journal.getByText("Observation removed.").waitFor();
+    assert.equal(saved.length, 0);
+    assert.deepEqual(owner.errors, []);
+    await owner.context.close();
+    fixtureReceipt.push({ name: "owner journal REST fixture: save, reload, restore, remove", status: "PASS" });
+    console.log("Owner journal browser passed");
+  }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
     await market.page

@@ -127,3 +127,30 @@ export function cockpitTimeframe(rows: readonly Candle[], interval: AutoChartInt
         resistance: result.resistances[0]?.price ?? null, atr: result.atr14, rsi: result.rsi14 }
     : null;
 }
+
+/** Observed price excursion from the confirmation close, on subsequent settled bars. */
+export function chartSetupExcursion(track: TrackedChartSetup, evaluation: Evaluation, context: ChartContext) {
+  const confirmation = evaluation.confirmed;
+  if (!confirmation || evaluation.evidenceIssue || context.symbol !== track.symbol ||
+      context.interval !== track.interval || context.replaying) return null;
+  const span = AUTO_CHART_INTERVALS[track.interval];
+  const finalEvent = evaluation.events.at(-1);
+  const terminal = finalEvent?.state === "INVALIDATED" || finalEvent?.state === "EXPIRED";
+  const end = Math.min(context.asOf - 1, context.result.lastCloseTime ?? 0,
+    terminal ? finalEvent.at - 1 : track.origin + track.scenario.horizonBars * span);
+  const bars = new Map(context.result.rows.map(bar => [bar.closeTime, bar]));
+  let favorable = 0;
+  let adverse = 0;
+  let count = 0;
+  const long = track.scenario.direction === "ABOVE";
+  const base = confirmation.close;
+  if (!(base > 0 && Number.isFinite(base))) return null;
+  for (let closeTime = confirmation.closeTime + span; closeTime <= end; closeTime += span) {
+    const bar = bars.get(closeTime);
+    if (!bar || !Number.isFinite(bar.high) || !Number.isFinite(bar.low)) return null;
+    favorable = Math.max(favorable, 100 * (long ? bar.high - base : base - bar.low) / base);
+    adverse = Math.max(adverse, 100 * (long ? base - bar.low : bar.high - base) / base);
+    count++;
+  }
+  return count ? { bars: count, favorable, adverse, terminal } : null;
+}

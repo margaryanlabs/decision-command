@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateChartSetup, chartSetupPlan, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup } from "../src/domain/chart-decision-cockpit.ts";
+
+import { restoreCockpitObservation, serializeCockpitObservation } from "../src/domain/chart-cockpit-observations.ts";
 
 const span = 900_000;
 const clock = Date.UTC(2026, 10, 21, 10);
@@ -23,7 +25,9 @@ const context = (rows, properties = {}) => ({
 });
 const candidate = {
   id: "case", contextKey: "slice", createdAt: origin.closeTime + 1,
-  state: "CONDITIONAL", direction: "ABOVE", trigger: 101, invalidation: 95,
+  state: "CONDITIONAL", category: "PRIMARY", source: "RECONSTRUCTED_CANDLE_SLICE",
+  algorithmVersion: "veto-conditional-scenarios/10.1", confirmation: "TWO_FUTURE_CONSECUTIVE_CLOSES",
+  historicalOutcome: null, direction: "ABOVE", trigger: 101, invalidation: 95,
   evidenceObjectId: "r", opposingEvidenceObjectId: "s", horizonBars: 12,
 };
 const tracked = trackChartSetup(context([origin]), candidate, "slice");
@@ -64,4 +68,28 @@ test("a watched setup expires and stale or incomplete MTF data remains unavailab
   assert.ok(cockpitTimeframe(rows, "15m", time));
   assert.equal(cockpitTimeframe(rows, "15m", time + span * 5), null);
   assert.equal(cockpitTimeframe(rows.slice(-7), "15m", time), null);
+});
+
+test("the journal restores a versioned snapshot for the exact market without trusting a stored outcome", () => {
+  const saved = serializeCockpitObservation(tracked);
+  assert.ok(saved);
+  assert.deepEqual(restoreCockpitObservation(JSON.parse(JSON.stringify(saved)), "BTC", "15m"), tracked);
+  assert.equal(restoreCockpitObservation(saved, "ETH", "15m"), null);
+  assert.equal(restoreCockpitObservation(saved, "BTC", "4h"), null);
+  assert.equal(restoreCockpitObservation({...saved, version: 2}, "BTC", "15m"), null);
+  assert.equal(restoreCockpitObservation({...saved, frozen: [...saved.frozen, ...saved.frozen]}, "BTC", "15m"), null);
+  const restored = restoreCockpitObservation({...saved, outcome: "CONFIRMED"}, "BTC", "15m");
+  assert.equal(evaluateChartSetup(restored, context([origin]), true).state, "WATCHING");
+});
+
+test("excursion starts after confirmation and stops on the invalidation close", () => {
+  const source = [origin, bar(1, 104), bar(2, 105)];
+  const first = context(source);
+  assert.equal(chartSetupExcursion(tracked, evaluateChartSetup(tracked, first, true), first), null);
+  const slice = context([...source, bar(3, 110), bar(4, 94), bar(5, 207)]);
+  const receipt = chartSetupExcursion(tracked, evaluateChartSetup(tracked, slice, true), slice);
+  assert.equal(receipt.bars, 2);
+  assert.equal(receipt.favorable, (112 - 105) * 100 / 105);
+  assert.equal(receipt.adverse, (105 - 92) * 100 / 105);
+  assert.equal(receipt.terminal, true);
 });

@@ -2716,7 +2716,8 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               </div>
-            {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key}
+            {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
+              historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
