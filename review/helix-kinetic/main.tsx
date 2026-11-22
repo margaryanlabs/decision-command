@@ -13,3 +13,5 @@ if(qp.get("selftest")==="1"){
  });
  obs.observe(document.getElementById("root")!,{subtree:true,childList:true});
 }
+
+if(qp.get("capture")==="1"){setTimeout(()=>{void import("./capture").then(x=>x.captureHelixGeometry())},800)}
