@@ -86,3 +86,25 @@ test("original scope and high-impact CTA stay intact on small screens", () => {
   assert.match(landing, /VetoHelixKineticStory/);
   assert.match(landing, /VetoLandingChartExplorer/);
 });
+
+
+test("fold-width VETO landing keeps decision, Eye and Risk panels full-width rather than squeezing twin desktop columns", () => {
+  assert.match(css, /@media \(max-width: 900px\)/);
+  for (const selector of [
+    ".vl-flagship .vl-risk-layout",
+    ".vl-flagship .vl-workflow-detail",
+    ".vl-flagship .vl-eye-brief",
+    ".vl-flagship .vl-paper-path",
+  ]) {
+    assert.ok(css.includes(selector), "responsive " + selector);
+  }
+  assert.match(css, /overflow-x: auto/);
+  assert.match(css, /grid-template-columns: minmax\(0, 1fr\)/);
+});
+
+test("BTC support annotation is separated from actual closed candle bodies", () => {
+  assert.match(kinetic, /x="766" y="75" textAnchor="end" className="vl-kinetic__chart-label vl-kinetic__support-label"/);
+  assert.doesNotMatch(kinetic, /<text x="126" y=\{levelY - 12\}/);
+  assert.match(kinetic, /const bars = all\.slice\(0, step \+ 1\)/);
+  assert.match(kinetic, /const y = \(price: number\) => 225/);
+});
