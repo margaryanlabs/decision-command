@@ -4,15 +4,15 @@ import "./blender-showcase.css";
 
 const chapters = [
  { k:"observe", title:["Observe","Наблюдение"], caption:["From market signals to trustworthy evidence","От рыночных сигналов к проверяемым данным"],
-   detail:["Venue, instrument and source freshness are inspected before a hypothesis exists.","Источник, инструмент и свежесть данных проверяются до появления гипотезы."], Icon:Eye, orbit:"45deg 75deg 5.6m" },
+   detail:["Venue, instrument and source freshness are inspected before a hypothesis exists.","Источник, инструмент и свежесть данных проверяются до появления гипотезы."], Icon:Eye, orbit:"42deg 73deg 3.85m" },
  { k:"reason", title:["Reason","Анализ"],caption:["Question the obvious","Проверяй очевидное"],
-   detail:["Regimes, competing hypotheses and invalidation conditions are evaluated together.","Режимы, альтернативные гипотезы и условия отмены оцениваются вместе."],Icon:BrainCircuit,orbit:"120deg 69deg 5.5m" },
+   detail:["Regimes, competing hypotheses and invalidation conditions are evaluated together.","Режимы, альтернативные гипотезы и условия отмены оцениваются вместе."],Icon:BrainCircuit,orbit:"112deg 72deg 3.9m" },
  { k:"protect",title:["Protect","Защита"],caption:["The system knows when to refuse","Система умеет отказывать"],
-   detail:["Risk Firewall enforces mandates, exposure limits and a valid WAIT / NO TRADE outcome.","Risk Firewall проверяет лимиты, риски и право принять решение WAIT / NO TRADE."],Icon:ShieldCheck,orbit:"195deg 75deg 5.5m"},
+   detail:["Risk Firewall enforces mandates, exposure limits and a valid WAIT / NO TRADE outcome.","Risk Firewall проверяет лимиты, риски и право принять решение WAIT / NO TRADE."],Icon:ShieldCheck,orbit:"191deg 76deg 3.85m"},
  { k:"act",title:["Act","Действие"],caption:["Permission before action","Сначала разрешение, затем действие"],
-   detail:["Paper research and separately authorized execution never share a shortcut.","Paper-исследование и отдельно разрешённое исполнение не смешиваются."],Icon:Workflow,orbit:"285deg 74deg 5.7m"},
+   detail:["Paper research and separately authorized execution never share a shortcut.","Paper-исследование и отдельно разрешённое исполнение не смешиваются."],Icon:Workflow,orbit:"277deg 71deg 3.9m"},
  { k:"remember",title:["Remember","Память"],caption:["A decision leaves evidence","Каждое решение оставляет след"],
-   detail:["Every thesis, veto, event and measured outcome stays linked for review.","Каждая гипотеза, отказ и измеренный результат остаются связаны в памяти."],Icon:Database,orbit:"390deg 69deg 5.6m"},
+   detail:["Every thesis, veto, event and measured outcome stays linked for review.","Каждая гипотеза, отказ и измеренный результат остаются связаны в памяти."],Icon:Database,orbit:"340deg 70deg 3.85m"},
 ] as const;
 
 type Viewer = HTMLElement & {
@@ -25,6 +25,8 @@ type Viewer = HTMLElement & {
    setBaseColorFactor?:(factor:number[])=>void;
   };
  }>};
+ play?:()=>void;
+ pause?:()=>void;
  jumpCameraToGoal?:()=>void;
 };
 type MaterialState = { alpha:string; base:number[] };
@@ -32,8 +34,10 @@ type MaterialState = { alpha:string; base:number[] };
 export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  const [stage,setStage]=useState(0);
  const [xray,setXray]=useState(false);
+ const [inspectedLayer,setInspectedLayer]=useState(0);
  const [playing,setPlaying]=useState(true);
  const [loaded,setLoaded]=useState(false);
+ const [mobile,setMobile]=useState(false);
  const viewer=useRef<Viewer|null>(null);
  const original=useRef<Map<string,MaterialState>>(new Map());
  const active=chapters[stage];
@@ -42,11 +46,12 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
   const el=viewer.current;if(!el)return;
   const handle=()=>{
    setLoaded(true);
+   if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)el.play?.();
    // Portable GLB now contains actual Blender-keyed gyro animation.
    const clips=(el as Viewer & {availableAnimations?:string[]}).availableAnimations??[];
    if(clips.length){
      el.setAttribute("animation-name",clips[0]!);
-     el.setAttribute("autoplay","");
+     if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)el.play?.();
    }
    const list=el.model?.materials??[];
    for(const mat of list){
@@ -59,9 +64,9 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  },[]);
  useEffect(()=>{
   const el=viewer.current;if(!el)return;
-  el.setAttribute("camera-orbit",active.orbit);
+  el.setAttribute("camera-orbit",window.matchMedia("(max-width: 700px)").matches?active.orbit:active.orbit.replace(/3\.(85|9)m/g,"4.45m"));
   // model-viewer eases the camera orbit to its new, stage-specific angle.
- },[stage,active.orbit]);
+ },[stage,active.orbit,mobile]);
  useEffect(()=>{
   const el=viewer.current;if(!el||!loaded)return;
   for(const mat of el.model?.materials??[]){
@@ -77,14 +82,14 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  },[xray,loaded]);
  useEffect(()=>{
   if(!playing)return;
-  if(loaded)viewer.current?.setAttribute("autoplay","");
+  if(loaded)viewer.current?.play?.();
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   if(media.matches)return;
   const observer=new IntersectionObserver(([entry])=>{
    if(entry?.isIntersecting){
-    viewer.current?.setAttribute("auto-rotate","");
+    viewer.current?.play?.();
    }else{
-    viewer.current?.removeAttribute("auto-rotate");
+    viewer.current?.pause?.();
    }
   });
   const el=viewer.current;if(el)observer.observe(el);
@@ -92,10 +97,28 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
  },[playing,loaded]);
  useEffect(()=>{
   if(playing)return;
-  viewer.current?.removeAttribute("auto-rotate");
-  viewer.current?.removeAttribute("autoplay");
+  viewer.current?.pause?.();
  },[playing]);
- const caption=useMemo(()=>chapters.map(c=>c.caption[locale]),[locale]);
+ useEffect(()=>{
+   const query=window.matchMedia("(max-width: 700px)");
+   const update=()=>setMobile(query.matches);
+   update();query.addEventListener("change",update);
+   return()=>query.removeEventListener("change",update);
+ },[]);
+ const layers=[
+   {id:"signal",name:["SIGNAL","СИГНАЛ"],sub:["Source integrity · normalization","Источник · нормализация"]},
+   {id:"reason",name:["REASON","ЛОГИКА"],sub:["Regime · alternate thesis","Режим · альтернативная гипотеза"]},
+   {id:"risk",name:["RISK","РИСК"],sub:["Mandate · rejection · WAIT","Мандат · отказ · WAIT"]},
+   {id:"memory",name:["MEMORY","ПАМЯТЬ"],sub:["Evidence · decision outcome","Доказательства · результат"]},
+ ] as const;
+ const stageStreams=[
+   [["MARKET INPUT","РЫНОЧНЫЕ ДАННЫЕ"],["SOURCE VERIFIED","ИСТОЧНИК ПРОВЕРЕН"]],
+   [["COMPETING THESES","ГИПОТЕЗЫ"],["CHALLENGE ENGINE","ПРОВЕРКА ГИПОТЕЗ"]],
+   [["RISK LIMITS","ЛИМИТЫ РИСКА"],["VETO / WAIT","ЗАПРЕТ / WAIT"]],
+   [["PERMISSION GATE","КОНТРОЛЬ ДОПУСКА"],["PAPER / AUTHORIZED","PAPER / РАЗРЕШЕНО"]],
+   [["TRACE & OUTCOME","ИСТОРИЯ РЕШЕНИЯ"],["DECISION MEMORY","ПАМЯТЬ РЕШЕНИЙ"]],
+ ] as const;
+  const caption=useMemo(()=>chapters.map(c=>c.caption[locale]),[locale]);
  const inc=(v:number)=>setStage(v);
  return <section id="inside-helix" className="vb-section" data-step={active.k} data-open={xray}>
    <div className="vb-head">
@@ -118,24 +141,50 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
          <p>{active.detail[locale]}</p>
          <span className="vb-hud-sub">EVIDENCE FIRST / {xray?"INTERIOR EXPOSED":"PROTECTED MODEL"}</span>
        </div>
-       <div className="vb-hero-3d">
+       <div className="vb-hero-3d" data-inspection={inspectedLayer}>
          {React.createElement("model-viewer",{
            ref:viewer,src:"/assets/helix-engine.glb",poster:"/assets/helix-engine-preview.png",
            alt:"Interactive original HELIX mechanical decision reactor",
            "camera-controls":"", "interaction-prompt":"none",
-           "auto-rotate":"", "rotation-per-second":"6deg",
-           "camera-orbit":active.orbit,
-           "min-camera-orbit":"auto 30deg 3.5m",
-           "max-camera-orbit":"auto 145deg 9m",
+           "disable-zoom":"", "touch-action":"pan-y",
+           "orbit-sensitivity":"0.72",
+           "camera-orbit":mobile?active.orbit:active.orbit.replace(/3\.(85|9)m/g,"4.45m"),
+           "field-of-view":"39deg",
+           "min-field-of-view":"39deg",
+           "max-field-of-view":"39deg",
+           "min-camera-orbit":"auto 30deg 3.45m",
+           "max-camera-orbit":"auto 145deg 4.8m",
            "environment-image":"neutral",
            "shadow-intensity":"0.5",
            exposure:"1.30",
            style:{display:"block",width:"100%",height:"100%",background:"transparent"}
          })}
          {!loaded&&<img className="vb-poster" src="/assets/helix-engine-preview.png" alt="HELIX reactor render" />}
-         <div className="vb-focus-orbit" aria-hidden="true"><span/><span/><span/></div>
+
+         <div className="vb-signal-path" aria-hidden="true">
+           <div className="vb-signal-endpoint"><span className="vb-dot" />{stageStreams[stage][0][locale]}</div>
+           <div className="vb-signal-track"><i/><i/><i/></div>
+           <div className="vb-signal-endpoint vb-signal-destination">{stageStreams[stage][1][locale]}</div>
+         </div>
+         <div className="vb-stage-indicator" aria-live="polite">
+           <b>0{stage+1} / 05</b><span>{active.caption[locale]}</span>
+         </div>
+                  <div className="vb-focus-orbit" aria-hidden="true"><span/><span/><span/></div>
          <span className="vb-core-label">{xray?"CORE / X-RAY MODE":"DRAG TO INSPECT · TAP EXPLORE CORE"}</span>
        </div>
+         {xray && <div className="vb-anatomy" aria-label={ru?"Слои HELIX":"HELIX inspection layers"}>
+           <div className="vb-anatomy-head">
+             <span>{ru?"ИНТЕРАКТИВНАЯ СХЕМА":"INTERACTIVE ANATOMY"}</span>
+             <small>{ru?"Не реальные показатели":"Conceptual architecture"}</small>
+           </div>
+           <div className="vb-anatomy-choices">
+             {layers.map((layer,i)=><button type="button" key={layer.id} aria-pressed={inspectedLayer===i}
+               onClick={()=>setInspectedLayer(i)}>
+               <span className="vb-anatomy-dot"/><b>0{i+1}</b>{layer.name[locale]}
+             </button>)}
+           </div>
+           <p><strong>{layers[inspectedLayer].name[locale]}</strong> — {layers[inspectedLayer].sub[locale]}</p>
+         </div>}
        <div className="vb-hud vb-hud-right">
          <span>DATA CONFIDENCE</span><div className="vb-hud-meter"><i/><i/><i/><i/><i/><i/><i/></div>
          <span>RISK FIREWALL</span><strong className="vb-decision">{stage===2?"WAIT / NO TRADE":"EVIDENCE GATE"}</strong>
@@ -156,7 +205,7 @@ export function VetoBlenderShowcase({ ru }:{ru:boolean}){
        </button>
      </div>
      <div className="vb-lower">
-       <div><span>LIVE SYSTEM EXPLANATION</span><strong>{caption[stage]}</strong></div>
+       <div><span>SYSTEM ARCHITECTURE / ILLUSTRATIVE</span><strong>{caption[stage]}</strong></div>
        <span className="vb-data-sources">EXAMPLE SOURCES&nbsp; · &nbsp;BINANCE / BYBIT / OKX / HYPERLIQUID</span>
        <a href="https://vetointelligence.com/#veto-helix">HELIX PRIVATE <ArrowUpRight size={15}/></a>
      </div>
