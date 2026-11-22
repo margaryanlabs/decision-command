@@ -867,3 +867,56 @@ html[data-veto-appearance="light"] .vi-platform-landing.vl-flagship {
   outline-offset: 3px;
   border-radius: 3px;
 }
+
+
+/* Galaxy Fold unfolded and narrow tablets: never squeeze instruments into two
+   equal desktop columns. The portrait screenshots exposed illegible mini-panels. */
+@media (max-width: 900px) {
+  .vl-flagship .vl-risk-layout,
+  .vl-flagship .vl-workflow-detail,
+  .vl-flagship .vl-eye-brief,
+  .vl-flagship .vl-paper-path {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-flagship .vl-risk-layout {
+    gap: 22px;
+  }
+  .vl-flagship .vl-risk-results,
+  .vl-flagship .vl-risk-controls,
+  .vl-flagship .vl-workflow-detail > * {
+    min-width: 0;
+    width: 100%;
+  }
+  .vl-flagship .vl-workflow-detail {
+    gap: 17px;
+  }
+  .vl-flagship .vl-workflow-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 7px;
+  }
+  .vl-flagship .vl-workflow-rail button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .vl-flagship .vl-eye-signal h3 {
+    font-size: clamp(24px, 5vw, 34px);
+  }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .vl-flagship .vl-workflow-detail .vl-kinetic {
+    max-width: 700px;
+    width: 100%;
+  }
+  .vl-flagship .vl-risk-results .vl-kinetic {
+    max-width: 720px;
+  }
+  .vl-flagship .vl-eye-panel .vl-kinetic {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+}
