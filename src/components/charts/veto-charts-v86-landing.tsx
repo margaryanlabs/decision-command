@@ -20,6 +20,7 @@ import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
 import "./veto-landing-editorial.css";
 import "./veto-landing-flagship.css";
+import "./veto-landing-cinematic-polish.css";
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"] === "true";
@@ -168,6 +169,11 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
             <a className="vl-outline" href="#veto-helix" onClick={() => track("helix_showcase")}>{t.helix} <ArrowDown size={16} aria-hidden="true"/></a>
           </div>
           <a className="vl-text-link vl-hero-demo" href="#capabilities" onClick={() => track("chart_demo")}>{t.replay} <ArrowRight size={15} aria-hidden="true"/></a>
+          <div className="vl-hero-proof" aria-label={ru ? "Подход VETO" : "VETO approach"}>
+            <span>{ru ? "Источники данных" : "Source-linked markets"}</span>
+            <span>{ru ? "Проверка гипотез" : "Challenge before action"}</span>
+            <span>{ru ? "Контроль риска" : "Risk before execution"}</span>
+          </div>
         </div>
         <div id="capabilities" className="vl-hero-visual vl-charts"
           aria-label={ru ? "Интерактивный график VETO" : "Interactive VETO chart"}>
@@ -247,6 +253,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
         <div><h2>{t.final}</h2><p>{t.finalBody}</p></div>
         <div className="vl-actions">
           <a className="vl-primary" href={local("/veto-charts")} onClick={() => track("terminal")}>{t.charts} <ArrowUpRight size={18} aria-hidden="true"/></a>
+          <a className="vl-outline vl-final-helix" href={helixHref} onClick={() => track("helix_final")}>{t.helix} <ArrowUpRight size={18} aria-hidden="true"/></a>
           <a className="vl-outline" href={account} onClick={() => track(signedIn ? "account" : existingUserOnly ? "sign_in" : "register")}>{signedIn ? t.account : existingUserOnly ? t.login : t.register} <ArrowRight size={18} aria-hidden="true"/></a>
         </div>
       </section>
