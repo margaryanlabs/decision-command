@@ -270,7 +270,7 @@ export function VetoHelixPremium3D({step,running}:{step:number;running:boolean})
    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
    const mobile=window.matchMedia("(max-width: 700px)").matches;
    const fps=mobile?28:45;
-   let observer:IntersectionObserver,resizeObserver:ResizeObserver;
+   let observer:IntersectionObserver|undefined,resizeObserver:ResizeObserver|undefined;
    let frame=0,last=0,time=0,visible=false,valid=true;
    let w=1,h=1;
    function resize(){
