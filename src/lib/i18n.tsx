@@ -149,6 +149,20 @@ const DICT: Dict = {
   chartNavSections: { en: "Platform navigation", ru: "Разделы платформы", es: "Secciones de la plataforma", de: "Plattform-Navigation", fr: "Navigation de la plateforme", pt: "Navegação da plataforma", tr: "Platform menüsü", ar: "التنقل في المنصة", zh: "平台导航", ja: "プラットフォームナビ", ko: "플랫폼 메뉴", uk: "Розділи платформи", hi: "प्लेटफ़ॉर्म नेविगेशन", id: "Navigasi platform", it: "Navigazione piattaforma", vi: "Điều hướng nền tảng" },
   chartNavClose: { en: "Close", ru: "Закрыть", es: "Cerrar", de: "Schließen", fr: "Fermer", pt: "Fechar", tr: "Kapat", ar: "إغلاق", zh: "关闭", ja: "閉じる", ko: "닫기", uk: "Закрити", hi: "बंद करें", id: "Tutup", it: "Chiudi", vi: "Đóng" },
   chartNavMyAccount: { en: "My account", ru: "Личный кабинет", es: "Mi cuenta", de: "Mein Konto", fr: "Mon compte", pt: "Minha conta", tr: "Hesabım", ar: "حسابي", zh: "我的账户", ja: "マイアカウント", ko: "내 계정", uk: "Мій кабінет", hi: "मेरा खाता", id: "Akun saya", it: "Il mio account", vi: "Tài khoản của tôi" },
+  accountAuthFallback: { en: "Sign-in verified. Additional account data is temporarily unavailable.", ru: "Вход подтверждён. Дополнительные данные кабинета временно недоступны." },
+  accountEmailRequired: { en: "Enter a valid email address.", ru: "Укажите корректный email." },
+  accountOtpWait: { en: "Another email cannot be sent yet. Wait until the timer ends.", ru: "Повторная отправка пока недоступна. Дождитесь окончания таймера." },
+  accountOtpIncomplete: { en: "Enter the complete 6- or 8-digit code from the email.", ru: "Введите полный код из письма — 6 или 8 цифр." },
+  accountVerifyFailed: { en: "Unable to verify this user.", ru: "Не удалось подтвердить пользователя." },
+  accountWelcome: { en: "Email confirmed. Welcome to your VETO account.", ru: "Email подтверждён. Добро пожаловать в личный кабинет VETO." },
+  accountNameLimit: { en: "Display name must be 48 characters or fewer.", ru: "Максимум 48 символов." },
+  accountProfileSaved: { en: "Profile saved.", ru: "Профиль сохранён." },
+  accountWatchUnsupported: { en: "This market format is not yet supported in your account.", ru: "Этот формат рынка пока не поддерживается в персональном кабинете." },
+  accountWatchSaved: { en: "This market is already in your watchlist.", ru: "Рынок уже добавлен в избранное." },
+  accountWatchLimit: { en: "Up to 30 watchlist markets are supported per account.", ru: "Для одного аккаунта доступно до 30 избранных рынков." },
+  accountWatchUnavailable: { en: "Unable to verify the exchange catalog. Try again after reconnecting.", ru: "Не удалось проверить каталог биржи. Повторите попытку при восстановлении соединения." },
+  accountWatchNotFound: { en: "The instrument is not in the current Hyperliquid catalog. Choose an available market.", ru: "Инструмент не подтверждён текущим каталогом Hyperliquid. Выберите доступный рынок." },
+  accountSignedOut: { en: "You signed out. Your session has ended.", ru: "Вы вышли из аккаунта. Сессия завершена." },
   chartFooterQuickStart: { en: "Quick start", ru: "Быстрый старт", es: "Inicio rápido", de: "Schnellstart", fr: "Démarrage rapide", pt: "Início rápido", tr: "Hızlı başlangıç", ar: "بدء سريع", zh: "快速入门", ja: "クイックスタート", ko: "빠른 시작", uk: "Швидкий старт", hi: "त्वरित शुरुआत", id: "Mulai cepat", it: "Guida rapida", vi: "Bắt đầu nhanh" },
   chartFooterFAQ: { en: "FAQ", ru: "Частые вопросы", es: "Preguntas frecuentes", de: "Häufige Fragen", fr: "Questions fréquentes", pt: "Perguntas frequentes", tr: "Sık sorulan sorular", ar: "الأسئلة الشائعة", zh: "常见问题", ja: "よくある質問", ko: "자주 묻는 질문", uk: "Поширені запитання", hi: "अक्सर पूछे जाने वाले प्रश्न", id: "Pertanyaan umum", it: "Domande frequenti", vi: "Câu hỏi thường gặp" },
   chartFooterStatus: { en: "System status", ru: "Состояние сервиса", es: "Estado del sistema", de: "Systemstatus", fr: "État du système", pt: "Estado do sistema", tr: "Sistem durumu", ar: "حالة النظام", zh: "系统状态", ja: "システム状況", ko: "시스템 상태", uk: "Стан системи", hi: "सिस्टम की स्थिति", id: "Status sistem", it: "Stato del sistema", vi: "Trạng thái hệ thống" },
@@ -164,6 +178,12 @@ const DICT: Dict = {
 
 export function translate(key: string, locale: Locale): string {
   return DICT[key]?.[locale] ?? DICT[key]?.en ?? key;
+}
+
+/** Use current document language for async callbacks without coupling them to profile refetches. */
+export function translateDocument(key: string): string {
+  const current = typeof document !== "undefined" ? document.documentElement.lang : DEFAULT_LOCALE;
+  return translate(key, isLocale(current) ? current : DEFAULT_LOCALE);
 }
 
 type I18nContextValue = {
