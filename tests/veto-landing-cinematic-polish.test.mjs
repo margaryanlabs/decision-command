@@ -127,7 +127,7 @@ test("Nexus v2 uses existing official exchange assets without live-connectivity 
   for (const venue of ["binance", "bybit", "okx", "hyperliquid"]) {
     assert.match(nexus, new RegExp("/assets/exchanges/" + venue + "\\.svg"));
   }
-  assert.match(nexus, /ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS/);
   assert.match(nexus, /PROCESS ILLUSTRATION · NOT A TRADING SIGNAL/);
   assert.doesNotMatch(premiumRenderer, /\bfetch\s*\(|\bWebSocket\s*\(|\bplaceOrder\b|\bsupabase\b/);
   assert.match(premiumStyles, /@media\(max-width:700px\)/);
@@ -152,7 +152,7 @@ test("Nexus provides a sculpted SVG scene when WebGL2 cannot initialize", () => 
 test("Nexus visuals follow the five product stages without invented metrics", () => {
   assert.match(nexus, /const diagnosticPanels = \[/);
   assert.match(nexus, /diagnosticPanels\[step\]/);
-  assert.match(nexus, /TAP A SOURCE · ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS/);
   assert.match(premiumRenderer, /uStage/);
   assert.match(premiumRenderer, /uLayer/);
   assert.match(premiumRenderer, /focus===3\?green/);
@@ -223,7 +223,7 @@ test("Act is an illustrative permission-gated flow distinct from amber risk and 
   assert.match(premiumRenderer, /result\.execution/);
   assert.match(premiumRenderer, /focus===3\?green/);
   assert.match(nexus, /PAPER \/ AUTHORIZED LIVE/);
-  assert.match(nexus, /ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /ILLUSTRATIVE SOURCES · NOT ACCOUNT CONNECTIONS/);
 });
 
 
