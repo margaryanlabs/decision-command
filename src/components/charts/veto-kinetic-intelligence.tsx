@@ -118,7 +118,7 @@ function DecisionFigure({
   const levelY = y(support);
   return <>
     <g className="vl-kinetic__grid">
-      {[91, 141, 191, 241].map(yGrid => <path key={yGrid} d={"M124 " + yGrid + " H778" />)}
+      {[91, 141, 191, 241].map(yGrid => <path key={yGrid} d={"M124 " + yGrid + " H778"} />)}
       {xs.map(x => <path key={x} d={"M" + x + " 66 V249"} />)}
     </g>
     <path d={"M116 " + levelY + " H786"} className="vl-kinetic__boundary vl-kinetic__support-line" strokeDasharray="6 9"/>
@@ -164,7 +164,7 @@ function StrategyFigure({ active }: { active: number }) {
   const mode = sceneIndex(active, 4);
   return <>
     <g className="vl-kinetic__grid">
-      {[78, 132, 186, 240].map(v => <path key={v} d={"M116 " + v + " H784" />)}
+      {[78, 132, 186, 240].map(v => <path key={v} d={"M116 " + v + " H784"} />)}
       {[174, 290, 406, 522, 638, 754].map(v => <path key={v} d={"M" + v + " 54 V251"} />)}
     </g>
     {mode !== 3 && <path d="M118 164 H782" className="vl-kinetic__boundary" strokeDasharray="5 9"/>}
