@@ -156,7 +156,6 @@ function RiskFigure({ state, ratio }: { state?: Props["state"] | undefined; rati
       <text x="450" y="176" textAnchor="middle" className="vl-kinetic__risk-label">OF BUDGET</text>
     </g>
     <path d="M168 150 H330 M570 150 H732" className="vl-kinetic__trace" pathLength={1} />
-    <circle cx="450" cy="150" r="5" className="vl-kinetic__core-dot" />
     {state === "rejected" && <circle cx="450" cy="150" r="84" className="vl-kinetic__outer-warning"/>}
   </>;
 }
