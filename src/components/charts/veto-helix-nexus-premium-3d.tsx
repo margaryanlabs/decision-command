@@ -361,8 +361,20 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
        memories:focus===4?.90:.05,globe:focus===0?.09:.018,
        links:focus===0?.09:focus===4?.07:.025,stars:.26
      };
-     // Draw sculptural metal before transparent light scaffolding.
-     for(const name of ["chrome","burgundy","rungs","orbits","shield","memories"] as GroupName[]){
+     // Contextual globe and source data stay behind the physical HELIX core.
+     // The previous additive foreground pass obscured the central sculpture.
+     ctx.depthMask(false);
+     ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE);
+     for(const name of ["globe","links","stars"] as GroupName[]){
+       const m=meshes.find(g=>g.name===name)!;
+       if(!bindMesh(m))continue;
+       uniforms(particleProgram.prog,weight[name],0,name==="stars"?1:0);
+       ctx.drawArrays(m.primitive,0,m.count);
+     }
+
+     ctx.depthMask(true);
+     ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE_MINUS_SRC_ALPHA);
+     for(const name of ["orbits","chrome","burgundy","rungs","shield","memories"] as GroupName[]){
        const m=meshes.find(g=>g.name===name)!;
        if(!bindMesh(m))continue;
        const emission=name==="shield"&&focus===2?.32:name==="memories"&&focus===4?.40:name==="burgundy"?.18:.05;
@@ -370,13 +382,8 @@ export function VetoHelixPremium3D({step,running,selectedSource}:{
          name==="chrome"?0:name==="burgundy"?1:name==="rungs"?2:name==="orbits"?3:name==="shield"?4:5);
        ctx.drawArrays(m.primitive,0,m.count);
      }
-     ctx.depthMask(false);ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE);
-     for(const name of ["globe","links","stars"] as GroupName[]){
-       const m=meshes.find(g=>g.name===name)!;
-       if(!bindMesh(m))continue;
-       uniforms(particleProgram.prog,weight[name],0,name==="stars"?1:0);
-       ctx.drawArrays(m.primitive,0,m.count);
-     }
+     ctx.depthMask(false);
+     ctx.blendFunc(ctx.SRC_ALPHA,ctx.ONE);
      if(streamBuffer){
        const moving:number[]=[];
        for(let i=0;i<sources.length;i++)for(let k=0;k<(mobile?5:12);k++){
