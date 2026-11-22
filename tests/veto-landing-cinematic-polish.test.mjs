@@ -177,3 +177,33 @@ test("All cosmetic animation stops with Pause and when section leaves the viewpo
   assert.doesNotMatch(premiumStyles, /\.vn-nexus \.vn-venue \{animation:vn-source-float/);
   assert.match(premiumRenderer, /if \(!running\) halt\.current\?\.\(\)/);
 });
+
+
+test("source badges are keyboard-operable, have visible selection and do not imply connectivity", () => {
+  assert.match(nexus, /data-nexus-source=\{sourceIndex === null \? "all" : String\(sourceIndex\)\}/);
+  assert.match(nexus, /aria-pressed=\{sourceIndex === i\}/);
+  assert.match(nexus, /onClick=\{\(\) => setSourceIndex\(prev => prev === i \? null : i\)\}/);
+  assert.match(nexus, /SOURCE MAP · ILLUSTRATION, NOT CONNECTION STATUS/);
+  assert.match(nexus, /className="vn-pipeline-traces"/);
+  assert.match(premiumStyles, /data-nexus-source="0"/);
+  assert.match(premiumStyles, /data-nexus-source="3"/);
+  assert.match(premiumStyles, /\.vn-venue:focus-visible/);
+  assert.match(premiumStyles, /min-height:44px/);
+});
+
+test("GPU renderer caches uniform lookups, avoids shader leaks and keeps the fallback", () => {
+  assert.match(premiumRenderer, /const cachedUniforms=new WeakMap/);
+  assert.match(premiumRenderer, /cachedUniforms\.get\(prog\)/);
+  assert.match(premiumRenderer, /ctx\.deleteShader\(a\)/);
+  assert.match(premiumRenderer, /ctx\.deleteShader\(b\)/);
+  assert.match(premiumRenderer, /Rich vector illustration remains visible/);
+  assert.match(premiumRenderer, /document\.hidden/);
+  assert.match(premiumRenderer, /if\(!visible\|\|document\.hidden/);
+});
+
+test("fallback is smoothly depth-sorted rather than repeated black-stroke bands", () => {
+  assert.match(vectorFallback, /pieces\.sort\(\(a,b\) => Number\(a\.near\)-Number\(b\.near\)\)/);
+  assert.match(vectorFallback, /length:181|i<=600/);
+  assert.doesNotMatch(vectorFallback, /segment\.front/);
+  assert.match(vectorFallback, /piece\.near\?1:\.52/);
+});
