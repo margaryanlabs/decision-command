@@ -31,6 +31,20 @@ export async function runHelixQaSelfTest() {
   const fallback=section.querySelector<SVGSVGElement>(".vn-core-fallback");
   const rootRect=section.getBoundingClientRect();
   const canvasRect=frame?.getBoundingClientRect();
+  const layoutClasses=[
+    ".vn-intro",".vn-stage-shell",".vn-stage-header",".vn-theatre",
+    ".vn-venues",".vn-core-webgl",".vn-core-fallback",".vn-xray-detail",
+    ".vn-story-control",".vn-control",".vn-outro"
+  ];
+  const layoutMetrics=layoutClasses.map(selector=>{
+    const node=section.querySelector<HTMLElement>(selector);
+    const rect=node?.getBoundingClientRect();
+    const style=node?getComputedStyle(node):null;
+    return {selector,top:Math.round(rect?.top??0),height:Math.round(rect?.height??0),
+      width:Math.round(rect?.width??0),display:style?.display,
+      position:style?.position,opacity:style?.opacity};
+  });
+  check("layout heights measured",true,JSON.stringify(layoutMetrics));
   check("mounted in viewport",rootRect.width>200 && rootRect.height>300,
     "section "+Math.round(rootRect.width)+"×"+Math.round(rootRect.height));
   check("canvas has dimensions",Boolean(frame&&canvasRect&&canvasRect.width>90&&canvasRect.height>100),
