@@ -209,7 +209,7 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
     {!active && !purchase && salesKnown && <p className="vl-note">
       {ru ? "HELIX доступен для ознакомления. Покупка сейчас не активирована."
         : "HELIX preview is available. Paid enrollment is not yet active."}
-    </p>
+    </p>}
   </section>;
 }
 
