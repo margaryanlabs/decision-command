@@ -4,10 +4,10 @@
  */
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VetoHelixIntelligenceNexus } from "../../src/components/charts/veto-helix-intelligence-nexus";
+import { VetoBlenderShowcase } from "./blender-showcase";
 import { runHelixQaSelfTest } from "./selftest";
-import baseStyles from "../../src/components/charts/veto-helix-intelligence-nexus.css?inline";
-import premiumStyles from "../../src/components/charts/veto-helix-nexus-premium.css?inline";
+import baseStyles from "./blender-showcase.css?inline";
+import premiumStyles from "./preview.css?inline";
 import previewStyles from "./preview.css?inline";
 import "./preview.css";
 
@@ -37,7 +37,7 @@ function Preview() {
       <span>01 / EXISTING CHART SECTION (NOT MODIFIED)</span>
       <p>The production chart stays above HELIX. This area is only a placement reference in the isolated QA.</p>
     </section>
-    <VetoHelixIntelligenceNexus ru={ru}/>
+    <VetoBlenderShowcase ru={ru}/>
     <section className="vn-review-context" aria-label="Existing decision section placement">
       <span>03 / EXISTING PRODUCT SECTIONS (NOT MODIFIED)</span>
       <p>Other landing sections remain unchanged in the real site.</p>
