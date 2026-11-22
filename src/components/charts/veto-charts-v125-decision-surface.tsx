@@ -5,14 +5,14 @@ import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
 import {VetoChartsV125RiskLens} from "./veto-charts-v125-risk-lens";
 import {formatVetoPrice} from "@/domain/veto-price-format";
-import {useI18n} from "@/lib/i18n";
+import {useOptionalI18n} from "@/lib/i18n";
 import {DECISION_SURFACE_COPY} from "@/lib/veto-decision-surface-copy";
 
 export function VetoChartsV125DecisionSurface({context,ru,onScenario,onWatch}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  onWatch:(scenario:ChartScenario)=>void;
 }){
- const {locale}=useI18n();
+ const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
  const copy=DECISION_SURFACE_COPY[locale];
  const data=buildV125DecisionSurface(context);
  const regime=data.regime==="UP"?copy.up:
