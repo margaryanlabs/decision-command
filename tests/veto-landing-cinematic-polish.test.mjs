@@ -70,62 +70,89 @@ test("motion respects reduced motion and brand contrast", () => {
 
 
 
-const theatreComponent = source("src/components/charts/veto-helix-decision-theatre.tsx");
-const theatreStyles = source("src/components/charts/veto-helix-decision-theatre.css");
 
-test("Decision Theatre remains mounted exactly once after chart and before Decision", () => {
-  assert.match(landing, /import \{ VetoHelixDecisionTheatre \} from "\.\/veto-helix-decision-theatre"/);
-  assert.equal((landing.match(/<VetoHelixDecisionTheatre ru=\{ru\}\/>/g)??[]).length,1);
-  const heroEnd=landing.indexOf("</section>",landing.indexOf('<section className="vl-hero"'));
-  const theatreAt=landing.indexOf("<VetoHelixDecisionTheatre ru={ru}/>");
-  const decisionAt=landing.indexOf("<VetoLandingDecision ru={ru}/>");
-  assert.ok(heroEnd>0 && theatreAt>heroEnd && decisionAt>theatreAt);
+const kineticStory = source("src/components/charts/veto-helix-kinetic-story.tsx");
+const kineticCss = source("src/components/charts/veto-helix-kinetic-story.css");
+const kineticBase = source("src/components/charts/veto-kinetic-intelligence.tsx");
+
+test("HELIX kinetic story replaces previous theatre exactly once between chart and decision", () => {
+  assert.match(landing,/import \{ VetoHelixKineticStory \} from "\.\/veto-helix-kinetic-story"/);
+  assert.equal((landing.match(/<VetoHelixKineticStory ru=\{ru\}\/>/g)||[]).length,1);
+  assert.doesNotMatch(landing,/<VetoHelixDecisionTheatre ru=/);
+  const visual = landing.indexOf('<VetoLandingChartExplorer ru={ru}/>');
+  const kinetic = landing.indexOf('<VetoHelixKineticStory ru={ru}/>');
+  const decision = landing.indexOf('<VetoLandingDecision ru={ru}/>');
+  assert.ok(visual>=0 && kinetic>visual && decision>kinetic);
 });
 
-test("HELIX uses native React and original approved identity, no iframe player", () => {
-  assert.match(theatreComponent,/function VetoHelixDecisionTheatre/);
-  assert.match(theatreComponent,/<VetoHelixOriginalMark\/>/);
-  assert.match(theatreComponent,/<TheatreArtwork step=\{step\}/);
-  assert.match(theatreComponent,/id="inside-helix"/);
-  for(const forbidden of ["iframe","postMessage","helix-decision-theatre/index.html","Pause","Replay","35 SEC","countdown","setInterval"])
-    assert.ok(!theatreComponent.includes(forbidden),"Native theatre must not include "+forbidden);
+test("HELIX matches the existing SVG kinetic language without disturbing its shared component", () => {
+  assert.match(kineticBase,/function MemoryFigure/);
+  assert.match(kineticBase,/useSceneVisibility/);
+  assert.match(kineticStory,/function KineticGeometry/);
+  assert.match(kineticStory,/<VetoHelixOriginalMark\/>/);
+  assert.match(kineticStory,/hkg-kinetic-contours/);
+  assert.match(kineticStory,/hkg-kinetic-memory-diamond/);
+  assert.match(kineticCss,/hkg-kinetic-draw/);
+  assert.match(kineticCss,/hkg-kinetic-breathe/);
+  assert.match(kineticCss,/hkg-kinetic-node-pulse/);
 });
 
-test("Five stages have independent semantic artwork, not only text or opacity changes", () => {
-  for(const stage of [0,1,2,3,4]) assert.match(theatreComponent,new RegExp("step==="+stage+" && <g"));
-  for(const claim of ["THESIS A","THESIS B","RISK FIREWALL","WAIT / NO TRADE","PAPER","DECISION","MEMORY","source"])
-    assert.ok(theatreComponent.toLowerCase().includes(claim.toLowerCase()),"Missing "+claim);
+test("HELIX includes five truly distinct SVG states rather than text-only transitions", () => {
+  for(let i=0;i<5;i++)assert.match(kineticStory,new RegExp("stage==="+i+" && <g"));
+  for(const name of ["hkg-kinetic-observe","hkg-kinetic-reason","hkg-kinetic-protect","hkg-kinetic-act","hkg-kinetic-remember"])
+    assert.ok(kineticStory.includes(name));
+  assert.match(kineticStory,/PRIMARY THESIS/);
+  assert.match(kineticStory,/ALTERNATIVE/);
+  assert.match(kineticStory,/RISK FIREWALL/);
+  assert.match(kineticStory,/DECISION MEMORY/);
 });
 
-test("Risk shock veto blocks Paper execution path and shows WAIT in Act", () => {
-  assert.match(theatreComponent,/const blocked=scenario==="shock"/);
-  assert.match(theatreComponent,/step===3 && <g/);
-  assert.match(theatreComponent,/!blocked \? <>/);
-  assert.match(theatreComponent,/ROUTE CLOSED/);
-  assert.match(theatreComponent,/WAIT \/ NO TRADE/);
-  assert.match(theatreComponent,/NOT A LIVE ORDER/);
+test("Risk veto closes outbound route and cannot show a Paper execution", () => {
+  assert.match(kineticStory,/const blocked=scenario==="shock"/);
+  assert.match(kineticStory,/stage===3 && <g/);
+  assert.match(kineticStory,/blocked\?<g>/);
+  assert.match(kineticStory,/NO ORDER/);
+  assert.match(kineticStory,/WAIT \/ NO TRADE/);
+  assert.match(kineticStory,/PAPER \/ SIMULATION/);
+  assert.match(kineticStory,/hkg-kinetic-blocked/);
+  assert.match(kineticStory,/hkg-kinetic-pass/);
 });
 
-test("Clean localized scenarios, no fake accounts, live data or execution effects", () => {
-  assert.match(theatreComponent,/ru\?"Шок волатильности":"Volatility shock"/);
-  assert.match(theatreComponent,/ru\?"Риск пройден":"Risk passed"/);
-  assert.match(theatreComponent,/АРХИТЕКТУРЫ|ARCHITECTURE/);
-  assert.match(theatreComponent,/No real order|Реальных ордеров|no live quotes/);
-  for(const forbidden of ["fetch(","WebSocket(","supabase","placeOrder(","checkout","NOWPayments","binance.svg"])
-    assert.ok(!theatreComponent.includes(forbidden),"Unexpected external effect "+forbidden);
+test("No player, fake exchange connectivity, live quotes, account calls or order placement", () => {
+  assert.match(kineticStory,/id="inside-helix"/);
+  assert.match(kineticStory,/Architecture illustration/);
+  for(const forbidden of ["iframe","postMessage","setInterval","countdown","Pause","Replay","fetch(","WebSocket(","supabase","checkout","placeOrder(","Binance","Bybit","NOWPayments"])
+    assert.ok(!kineticStory.includes(forbidden),"Forbidden kinetic dependency: "+forbidden);
 });
 
-test("Mobile uses a dedicated legible composition, not shrunken SVG text", () => {
-  assert.match(theatreComponent,/hds-mobile-diagram/);
-  assert.match(theatreComponent,/hds-mobile-output-veto/);
-  assert.match(theatreStyles, /@media\(max-width:700px\)/);
-  assert.match(theatreStyles,/\.hds-artwork>\.hds-map\{display:none\}/);
-  assert.match(theatreStyles, /\.hds-mobile-diagram\{display:block/);
-  assert.match(theatreStyles, /@media\(max-width:365px\)/);
+test("Mobile has genuinely separately drawn SVG geometry without tiny stage labels", () => {
+  assert.match(kineticStory,/compact=\{false\}/);
+  assert.match(kineticStory,/compact=\{true\}/);
+  assert.match(kineticCss,/\.hkg-geometry-desktop\{display:none\}/);
+  assert.match(kineticCss,/\.hkg-geometry-mobile\{display:block/);
+  assert.match(kineticCss,/@media\(max-width:700px\)/);
+  assert.match(kineticCss,/@media\(max-width:360px\)/);
 });
 
-test("Theatre style cannot affect document-level or unrelated landing sections", () => {
-  assert.match(theatreStyles,/prefers-reduced-motion:reduce/);
-  assert.doesNotMatch(theatreStyles,/^(?:html|body|:root)\s*\{/m);
-  assert.match(theatreStyles,/\.hds-section/);
+test("Motion pauses out of view and on hidden pages and supports reduced-motion", () => {
+  assert.match(kineticStory,/IntersectionObserver/);
+  assert.match(kineticStory,/document.visibilityState/);
+  assert.match(kineticStory,/prefers-reduced-motion: reduce/);
+  assert.match(kineticCss,/@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(kineticStory,/<animateMotion/);
+});
+
+test("Native stage controls have keyboard and screenreader support in RU and EN", () => {
+  assert.match(kineticStory,/role="tablist"/);
+  assert.match(kineticStory,/aria-selected=\{stage===i\}/);
+  assert.match(kineticStory,/ArrowRight/);
+  assert.match(kineticStory,/Home/);
+  assert.match(kineticStory,/End/);
+  assert.match(kineticStory,/ru\?"Шок волатильности":"Volatility shock"/);
+});
+
+test("Kinetic styles stay namespaced within VETO landing", () => {
+  assert.match(kineticCss,/\.vl-flagship \.hkg-section/);
+  assert.doesNotMatch(kineticCss,/^(?:html|body|:root)\s*\{/m);
+  assert.doesNotMatch(kineticCss,/#(?:f0f|ff0|f80|f0a)/i);
 });
