@@ -247,7 +247,7 @@ test("X-ray inspection opens the real decision-core geometry and changes distinc
   }
   assert.match(premiumRenderer, /result\[layer\.name\]/);
   assert.match(premiumRenderer, /uXray/);
-  assert.match(premiumRenderer, /ctx\.depthMask\(!\(inspect\.current && shell\)\)/);
+  assert.match(premiumRenderer, /ctx\.depthMask\(!\(inspect\.current && \(shell \|\| \(innerIndex>=0/);
   assert.match(vectorFallback, /className="vn-fb-xray"/);
   assert.match(premiumStyles, /data-nexus-xray="open"/);
 });
@@ -273,4 +273,25 @@ test("X-ray architecture disclosure is accessible, carries no live-data claims, 
   assert.match(premiumStyles, /@media \(max-width: 700px\)/);
   assert.match(premiumStyles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.doesNotMatch(nexus, /fetch\(|WebSocket\(|placeOrder\(/);
+});
+
+
+test("Cinematic stage changes interpolate geometry and light instead of snapping", () => {
+  assert.match(premiumRenderer, /const phase=useRef\(\{from:step,to:step,t:1\}\)/);
+  assert.match(premiumRenderer, /phase\.current=\{from:previous,to:step,t:active\.current \? 0 : 1\}/);
+  assert.match(premiumRenderer, /stageBlend=currentPhase\.from\+\(currentPhase\.to-currentPhase\.from\)\*blend/);
+  assert.match(premiumRenderer, /phase\.current\.t=Math\.min\(1,phase\.current\.t\+dt\/\.78\)/);
+  assert.match(premiumRenderer, /float reasoning=clamp/);
+  assert.match(premiumRenderer, /float remembering=clamp/);
+  assert.match(premiumRenderer, /weight\[key\]=from\[key\]\+\(to\[key\]-from\[key\]\)\*blend/);
+});
+
+test("Source selection feedback is outside the 3D theatre and remains readable at 320px", () => {
+  const theatreEnd = nexus.indexOf('      <div className="vn-xray-detail"');
+  const feedbackAt = nexus.indexOf('className="vn-source-feedback"');
+  const theatreFooter = nexus.indexOf('className="vn-theatre-footer"');
+  assert.ok(feedbackAt > theatreFooter && feedbackAt < theatreEnd);
+  assert.match(premiumStyles, /non-overlapping accessible source-feedback ribbon/);
+  assert.match(premiumStyles, /position: static; inset: auto; transform: none/);
+  assert.match(nexus, /aria-live="polite"/);
 });
