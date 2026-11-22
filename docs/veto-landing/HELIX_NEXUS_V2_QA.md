@@ -85,6 +85,29 @@ Implemented and GPU-reviewed remedies:
 
 This PR **must remain Draft**, and the active Render LABS service must remain on its previous verified commit, until full build, desktop/mobile real-browser interaction, foldable viewport and reduced-motion acceptance are confirmed.
 
+
+## Next interaction pass — Interactive Decision Core
+
+Additional user-approved interactive behavior has now been implemented in this same Draft PR:
+
+- **Tap the core:** a keyboard-operable hotspot and a second header switch open/close an X-ray reveal.
+- **Four anatomical layers:** Signal, Reasoning, Risk and Decision Memory have their own WebGL surface groups with selected-layer shading; the non-WebGL SVG alternative exposes equivalent distinct rings.
+- **Animated reveal:** shell opacity and core expansion smoothly interpolate; reduced-motion and paused scenes use an immediate static state instead of background GPU work.
+- **Physical stage transitions:** Observe / Reason / Protect / Act / Remember blend geometry and layer intensities over ~780 ms rather than changing text with a static object.
+- **Opt-in Scroll Story:** the user may enable ordinary passive-scroll progress mapping; the code never calls preventDefault or traps wheel/touch scrolling. Clicking a stage restores manual priority.
+- **Source exploration:** the four existing official venue badges are touch/keyboard controls that visibly focus diagram routes and the corresponding renderer particles, with an explicit *illustrative, not connected* label.
+- **Mobile:** 44px minimum source targets; source feedback is rendered in a separate ribbon below the theatre so it cannot collide with stage pills; narrow Fold header retains a separately announced X-ray button.
+- **No privileged actions:** no added API calls, keys, payments, subscriptions, order execution, exchange connections or synthetic market quotes. All interactions remain product storytelling.
+
+### Verification status for this pass
+
+- **26/26 source-regression contracts passed** using the branch’s actual test file against its latest GitHub files. These were executed as source-level assertions and do not imply that the React/Vite bundle compiled.
+- A local Mesa OpenGL ES 3.2 technical harness compiled and linked the X-ray mesh and particle programs; the first Risk-anatomy GPU frame returned \`GL_NO_ERROR\`. This is a renderer-level technical test, not a screenshot from the website or a certified browser interaction.
+- Rendering/asset work remains scoped to seven files within the HELIX Nexus component, its own CSS, visual QA documentation and existing landing regression tests. Existing landing sections stay unchanged.
+- **Still required before release:** actual TypeScript/Vite/Nitro build on the branch, interactive browser captures at desktop/320–430px/Fold, WebGL context-loss test, keyboard navigation, long-task/GPU performance, EN/RU verification, and owner visual acceptance. GitHub Actions for recent commits show \`startup_failure\`, and Render LABS has PR previews disabled. Do not mislabel static tests or Mesa frames as a browser signoff.
+- **Production remains the previous deployed SHA** until those gates pass; do not merge Draft PR #883 only to cause an automatic release.
+
+
 ## Recommended gate
 
 Do not repeat v1's early deployment. Obtain real screenshots or browser/video evidence of the assembled branch at the widths above and inspect the center sculpture and UX, *then* release through the production QA pipeline.
