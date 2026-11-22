@@ -266,3 +266,50 @@
 @media(prefers-reduced-motion:reduce){
   .vl-flagship .vn-nexus .vn-venue {animation:none!important}
 }
+
+
+/* Structured status readouts are descriptions of the decision pipeline, NOT live metrics. */
+.vl-flagship .vn-nexus .vn-signal-readout {
+  position:absolute;z-index:3;pointer-events:none;
+  top:clamp(13px,2.3vw,28px);left:50%;transform:translateX(-50%);
+  width:min(54%,660px);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+}
+.vl-flagship .vn-nexus .vn-signal-tile {
+  position:relative;overflow:hidden;min-width:0;
+  display:grid;align-content:start;gap:7px;
+  padding:12px 13px 14px;
+  border-radius:7px;border:1px solid #a3b1c127;
+  background:linear-gradient(132deg,#1a1d22c9,#111319a8);
+  box-shadow:0 7px 21px #0004;
+  backdrop-filter:blur(7px);
+}
+.vl-flagship .vn-nexus .vn-signal-tile > span {
+  font:700 9px/1.4 ui-monospace,Menlo,monospace;
+  letter-spacing:.10em;color:#a6b1bb;
+}
+.vl-flagship .vn-nexus .vn-signal-tile > strong {
+  font:710 10px/1.55 ui-monospace,Menlo,monospace;
+  letter-spacing:.025em;color:#e0e7eb;overflow-wrap:anywhere;
+}
+.vl-flagship .vn-nexus .vn-signal-tile > i {
+  position:absolute;bottom:0;left:0;width:42%;height:2px;
+  background:linear-gradient(90deg,#822c43,#b29baf,#73a9b9);
+  box-shadow:0 0 7px #c77a9457;
+}
+.vl-flagship .vn-nexus[data-nexus-stage="protect"] .vn-signal-tile > i { background:#e0ae65; }
+.vl-flagship .vn-nexus[data-nexus-stage="remember"] .vn-signal-tile > i { background:#74bac8; }
+@media(max-width:1100px) {
+  .vl-flagship .vn-nexus .vn-signal-readout {width:min(72%,660px)}
+}
+@media(max-width:700px) {
+  .vl-flagship .vn-nexus .vn-signal-readout {
+    top:11px;left:11px;right:11px;width:auto;transform:none;gap:4px;
+  }
+  .vl-flagship .vn-nexus .vn-signal-tile {padding:8px 6px 10px;min-height:51px;gap:3px}
+  .vl-flagship .vn-nexus .vn-signal-tile > span {font-size:7px;letter-spacing:.015em}
+  .vl-flagship .vn-nexus .vn-signal-tile > strong {font-size:8px;line-height:1.25}
+}
+@media(max-width:390px) {
+  .vl-flagship .vn-nexus .vn-signal-tile > strong {font-size:7px;letter-spacing:0}
+}
