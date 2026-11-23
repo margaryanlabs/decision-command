@@ -47,6 +47,7 @@ export function VetoEyeImpactGraph({
   const [selectedEvent,setSelectedEvent]=useState<string|null>(null);
   const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
     [pulse,marketSymbols,studies,relations,headlines]);
+  const timeline=[...graph.paths].sort((a,b)=>a.sourceAt-b.sourceAt);
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
@@ -98,6 +99,31 @@ export function VetoEyeImpactGraph({
         <span data-kind="HYPOTHESIS">{ru?"Гипотеза":"Hypothesis"}</span>
         <span data-kind="MEASUREMENT">{ru?"Измерение":"Measurement"}</span>
       </div>
+      {timeline.length>0?<div className="vel-impact-timeline"
+        aria-label={ru?"Временная шкала публикаций":"Source event timeline"}>
+        <div className="vel-impact-timeline-top">
+          <strong><Clock3 size={14} aria-hidden="true"/>{ru?"Последовательность событий":"Event timeline"}</strong>
+          <small>{ru?"Хронологический порядок, не масштаб расстояний по времени":"Chronological order, not to time scale"}</small>
+        </div>
+        <div className="vel-impact-timeline-track">
+          {timeline.map(path=>{
+            const node=graph.nodes.find(item=>item.id===path.eventNodeId);
+            const focused=active?.eventId===path.eventId;
+            return <button type="button" key={path.eventNodeId}
+              onClick={()=>{setFilter("ALL");setSelectedEvent(path.eventId);}}
+              aria-pressed={focused} className="vel-impact-timeline-marker">
+              <time dateTime={new Date(path.sourceAt).toISOString()}>
+                {stamp(path.sourceAt,ru)}
+              </time>
+              <span className="vel-impact-timeline-dot" aria-hidden="true"/>
+              <strong>{node?.label??path.topic}</strong>
+              <small>{path.sourceTimeBasis==="INDEX_FIRST_SEEN"
+                ?(ru?"Время индексации":"Index first-seen")
+                :(ru?"Время источника":"Source time")}</small>
+            </button>;
+          })}
+        </div>
+      </div>:null}
       <div className="vel-impact-path-list">
         {shown.map(path=>{
           const eventNode=graph.nodes.find(node=>node.id===path.eventNodeId);
