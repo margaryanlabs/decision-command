@@ -33,7 +33,9 @@ test("live is HELIX default, and research mode stays explicitly selectable",()=>
   assert.match(route,/mode: search\["mode"\] === "live" \|\| search\["mode"\] === "paper"/);
   assert.match(route,/mode: "paper" \}\s*\}\)\}>/);
   assert.match(route,/search=\{\{ view: id === "overview" \? undefined : id, mode \}\}/);
-  assert.match(route,/view === "intelligence" && <div className="vi-panel"><HelixResearchScale ru=\{ru\}/);
+  assert.doesNotMatch(route,/view === "intelligence" && <div className="vi-panel"><HelixResearchScale/);
+  assert.equal((route.match(/<HelixResearchScale ru=\\{ru\\}\\/>/g)||[]).length,1,
+    "Historical dataset counter must occur only in Discover");
   assert.match(route,/HelixResearchScale ru=\{ru\}/);
   assert.match(route,/HelixResearchEvidence ru=\{ru\}/);
   assert.match(route,/VetoLiveWorkspace ru=\{ru\} helix/);
