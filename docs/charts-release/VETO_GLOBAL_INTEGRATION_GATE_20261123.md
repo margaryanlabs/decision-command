@@ -9,7 +9,7 @@
 3. [#920](https://github.com/margaryanlabs/decision-command/pull/920) adds annual SEC statements, DCF and reverse DCF.
 4. [#921](https://github.com/margaryanlabs/decision-command/pull/921) adds source-backed Scalp DOM, executions, flow metrics and in-session replay.
 5. [#922](https://github.com/margaryanlabs/decision-command/pull/922) adds an isolated allocation and stress editor.
-6. [#923](https://github.com/margaryanlabs/decision-command/pull/923) adds the SEC registration-filing radar and a shared bounded SEC client.
+6. [#924](https://github.com/margaryanlabs/decision-command/pull/924) adds the SEC registration-filing radar and a shared bounded SEC client.
 
 The common ancestor was `c92025711cd465c2ad50cdaf48a227d0bace455a`. GitHub diff comparison found 41 delivery paths and nine separate production-release paths with zero overlaps. The integration commit preserves both histories. Each changed source was reviewed on its owning draft before assembling the combined tree. Generated route types were recreated by the normal build.
 
@@ -31,6 +31,7 @@ The common ancestor was `c92025711cd465c2ad50cdaf48a227d0bace455a`. GitHub diff 
 | 22-23 Nov Fold, phone, tablet and locale requirements | #908 and #909 merged. New UI verified EN/RU and desktop/mobile widths with English public defaults. | Physical Fold and professional new-screen translations beyond EN/RU. |
 | 23 Nov macro and cross-asset evidence, historical comparisons and counterhypotheses | #910 stayed open and advanced to `3c955cfd2ce845ee11b0650e3bd5b59f2661cd60`. Its Render QA deployment was `e0eaee0e188af7c5ece9100758f4646931cb3c4b` and returned the official macro endpoint successfully. | The two SHAs differ. Verify the current combined Eye diff before release and keep historical comparator and source limits explicit. |
 | HELIX and exchanges must reflect actual authorization, venue and fills | #913 and #915 remain separate drafts. Both touch the live-trading lab and all three parallel drafts use shared package scripts. | Merge the script changes deliberately and review the shared exchange-lab diff together. Verify real per-account entitlements on approved accounts. |
+| Proprietary VETO AI research and independent model validation | The parallel #923 adds the governed model lab and operator registry with an isolated research-service diff. | Review the #923 tests and exact independent benchmark evidence before recording model promotion or trading readiness. |
 | Readiness must reflect current evidence | GitHub, Render, the supplied blueprint, and retrieved dated chat excerpts were used. Some historical claims referred to superseded releases. | The complete private transcripts of all related work were unavailable. |
 
 ## Remaining scope and gate ownership
