@@ -170,7 +170,7 @@ function MarketsPage() {
         <a href="#veto-markets-radar"><span>02</span>{ru ? "Все активы" : "All assets"}</a>
         <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
         <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
-        {["BTC", "ETH", "SOL"].includes(selected) && <Link to="/scalp" search={{ symbol: selected }}>
+        {["BTC", "ETH", "SOL"].includes(selected) && <Link to="/scalp" search={{ symbol: selected, venue: "hyperliquid" }}>
           {ru ? "Поток сделок" : "Order flow"} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>}
       </nav>
