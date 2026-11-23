@@ -1,9 +1,10 @@
-import {useMemo} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {buildEyeMarketPulse} from "@/domain/eye-market-pulse";
+import {verifyEyeAutopsySnapshot,type EyeAutopsySnapshot} from "@/domain/eye-market-autopsy";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {useOptionalI18n} from "@/lib/i18n";
@@ -22,6 +23,35 @@ export function VetoEyeMarketPulse({
   onInspect:(id:string)=>void;
 }){
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
+  const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
+  useEffect(()=>{
+    let active=true;
+    let controller:AbortController|null=null;
+    setAutopsy(null);
+    const load=async()=>{
+      controller?.abort();
+      const request=new AbortController();
+      controller=request;
+      try{
+        const response=await fetch("/api/eye-market-autopsy?symbol="+encodeURIComponent(selectedMarket),{
+          cache:"no-store",signal:AbortSignal.any([request.signal,AbortSignal.timeout(8500)])
+        });
+        if(!response.ok)throw Error("AUTOPSY_UNAVAILABLE");
+        const raw:unknown=await response.json();
+        const result=verifyEyeAutopsySnapshot(raw,selectedMarket,Date.now());
+        if(active&&!request.signal.aborted)
+          setAutopsy(result&&result.status!=="UNAVAILABLE"?result:null);
+      }catch{
+        if(active&&!request.signal.aborted)setAutopsy(null);
+      }
+    };
+    void load();
+    const timer=window.setInterval(()=>{
+      if(document.visibilityState==="visible")void load();
+    },120000);
+    return()=>{active=false;controller?.abort();window.clearInterval(timer);};
+  },[selectedMarket]);
+
   const pulse=useMemo(()=>buildEyeMarketPulse(
     market,marketState,data,snapshotState,selectedMarket,Date.now()
   ),[market,marketState,data,snapshotState,selectedMarket]);
@@ -64,6 +94,38 @@ export function VetoEyeMarketPulse({
           <div><span>Open Interest</span><strong>{current?eyeUsdCompact(current.openInterestUsd,ru):"—"}</strong></div>
           <div><span>Funding</span><strong>{current?(current.fundingRate*100).toFixed(4)+"%":"—"}</strong></div>
           <div><span>{ru?"Реализ. волатильность 24 ч":"24h realized vol."}</span><strong>{current?.realizedVol24hPct!=null?current.realizedVol24hPct.toFixed(2)+"%":"—"}</strong></div>
+        </div>
+        <div className="vel-pulse-autopsy" aria-label={ru?"Измеренные движения закрытых свечей":"Measured closed-candle movements"}>
+          <div className="vel-pulse-autopsy-top">
+            <strong><Activity size={13} aria-hidden="true"/>{ru?"Движение по закрытым свечам":"Closed-candle movement"}</strong>
+            <span>{autopsy?.lastClosedCandleAt?asUTC(autopsy.lastClosedCandleAt,ru):ru?"Нет данных":"Unavailable"}</span>
+          </div>
+          <div className="vel-pulse-autopsy-windows">
+            {(["1h","4h","24h"] as const).map(h=>{
+              const item=autopsy?.windows[h];
+              const measured=item?.status==="OBSERVED"&&item.changePct!==null;
+              return <div key={h}>
+                <span>{h.toUpperCase()}</span>
+                <strong data-direction={measured?(item.changePct!>=0?"up":"down"):"unknown"}>
+                  {measured?signed(item.changePct!):"—"}
+                </strong>
+              </div>;
+            })}
+          </div>
+          {autopsy?.range24h?<span className="vel-pulse-range">
+            {ru?"Диапазон закрытых свечей 24 ч":"24h closed-bar range"} ·
+            {" $"+eyePrice(autopsy.range24h.low,ru)+" — $"+eyePrice(autopsy.range24h.high,ru)}
+          </span>:null}
+          {autopsy?.windows["4h"].status==="OBSERVED"&&
+            autopsy.windows["24h"].status==="OBSERVED"&&
+            autopsy.windows["4h"].changePct!==null&&autopsy.windows["24h"].changePct!==null&&
+            Math.abs(autopsy.windows["4h"].changePct!)>=0.25&&
+            Math.abs(autopsy.windows["24h"].changePct!)>=0.25&&
+            Math.sign(autopsy.windows["4h"].changePct!)!==Math.sign(autopsy.windows["24h"].changePct!)
+            ?<span className="vel-pulse-horizon-note">
+              {ru?"Горизонты расходятся: 4H и 24H движутся в разные стороны. Это не прогноз разворота.":"Timeframes diverge: 4H and 24H have opposite directions. This is not a reversal forecast."}
+            </span>:null}
+          <small>{ru?"Hyperliquid perpetual · последовательные закрытые свечи 1 ч · без прогнозов":"Hyperliquid perpetual · consecutive closed 1h candles · no forecast"}</small>
         </div>
         <div className="vel-pulse-provenance"><Clock3 size={13} aria-hidden="true"/>
           {pulse.asOf?asUTC(pulse.asOf,ru):ru?"Нет свежего снимка":"No recent snapshot"}
