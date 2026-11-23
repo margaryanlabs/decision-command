@@ -1,0 +1,86 @@
+/* Market scanner: at Fold widths all four observed market values remain
+ * readable as labeled rows. No source values are modified or hidden.
+ */
+.vel-shell .vel-market-browser[hidden] {display:none!important}
+.vel-shell :is(.vel-main,.vi-eye-section,.vel-observatory-layout,
+  .vel-world-frame,.vel-desk,.vel-desk-stream,.vel-market-browser,
+  .vel-market-directory,.vel-market-directory-row,.vel-market-select,
+  .vel-trader-grid,.vel-market-filters) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+.vel-shell :is(.vel-intro,.vel-copy,.vel-desk,.vel-research-footer,
+  .vel-market-browser-trigger) :is(h1,h2,h3,p,strong,small,span) {
+  overflow-wrap:anywhere;
+}
+.vel-shell .vel-market-directory-row :is(button,span,strong){min-inline-size:0}
+.vel-shell .vel-market-favorite {min-block-size:44px;min-inline-size:41px}
+.vel-shell .vel-market-filters input,
+.vel-shell .vel-market-filters select {min-inline-size:0;max-inline-size:100%}
+.vel-shell .vel-mkt-assets {overscroll-behavior-inline:contain}
+.vel-shell .vel-mkt-assets>button {scroll-snap-align:start}
+@media(max-width:680px) {
+  .vel-shell .vel-market-filters {flex-wrap:wrap;gap:7px}
+  .vel-shell .vel-market-filters label {flex:1 1 160px;min-block-size:44px}
+  .vel-shell .vel-market-filters select {flex:1 1 120px;max-inline-size:none;min-block-size:44px}
+  .vel-shell .vel-market-browser-trigger {flex-wrap:wrap;gap:7px}
+  .vel-shell .vel-market-browser-trigger>button {min-block-size:44px;white-space:normal;overflow-wrap:anywhere}
+  .vel-shell .vel-market-directory-row {min-block-size:52px}
+  .vel-shell .vel-market-select {min-block-size:52px}
+  .vel-shell .vel-market-favorite {flex-basis:44px}
+}
+@media(max-width:430px) {
+  /* Long tickers, prices and volumes are a data-integrity issue: avoid ellipsis. */
+  .vel-shell .vel-market-directory-head {display:none}
+  .vel-shell .vel-market-directory {
+    max-block-size:min(55dvh,440px);
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+  }
+  .vel-shell .vel-market-directory-row {align-items:stretch;min-block-size:78px}
+  .vel-shell .vel-market-select {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    column-gap:8px;
+    row-gap:5px;
+    align-content:center;
+    min-block-size:78px;
+    padding:10px 10px 10px 2px;
+  }
+  .vel-shell .vel-market-select>strong {
+    grid-column:1/-1;
+    text-align:start;
+    white-space:normal;
+    overflow:visible;
+    font-size:12px;
+    overflow-wrap:anywhere;
+  }
+  .vel-shell .vel-market-select>span {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    text-align:start;
+    min-inline-size:0;
+    white-space:normal;
+    overflow:visible;
+    overflow-wrap:anywhere;
+    line-height:1.35;
+    font-size:10px;
+  }
+  .vel-shell .vel-market-select>span::before {
+    content:attr(data-label);
+    font:650 9px/1.2 system-ui,sans-serif;
+    color:#A9A1A7;
+  }
+  .vel-shell .vel-market-favorite {flex:0 0 44px}
+  .vel-shell .vel-market-browser {padding:10px}
+  .vel-shell .vel-market-browser-trigger {align-items:flex-start}
+  .vel-shell .vel-market-browser-trigger>span {min-inline-size:0}
+  .vel-shell .vel-market-browser-trigger>button {width:100%;justify-content:center}
+}
+@media(max-width:350px) {
+  .vel-shell .vel-market-select {column-gap:5px;padding-inline-end:7px}
+  .vel-shell .vel-market-select>span {font-size:9px}
+  .vel-shell .vel-mkt-assets>button {flex-basis:142px}
+}

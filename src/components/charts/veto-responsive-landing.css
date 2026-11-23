@@ -1,0 +1,50 @@
+/* Premium landing: long translated headlines/actions and dense demo annotations
+ * must reflow without altering the market-film scene or its motion.
+ */
+.vl-flagship :is(.vl-hero,.vl-hero-content,.vl-hero-visual,.vl-charts,
+  .vl-scene-head,.vl-split,.vl-panel,.vl-reading,.vl-controls,
+  .vl-proof-list,.vl-plan-list,.vl-plan-list>li,.vl-final,.vl-actions,
+  .vl-risk-layout,.vl-workflow-detail,.vl-eye-brief,.vl-paper-path) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+.vl-flagship :is(.vl-hero-content,.vl-scene-head,.vl-reading,.vl-plan-list,
+  .vl-proof-list,.vl-final) :is(h1,h2,h3,p,strong,small,a,button) {
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+.vl-flagship .vl-actions :is(a,button),
+.vl-flagship .vl-controls button,
+.vl-flagship .vl-plan-list .vl-text-link {
+  max-inline-size:100%;
+  min-inline-size:0;
+  white-space:normal;
+  text-align:center;
+}
+.vl-flagship .vl-hero-visual :is(svg,canvas) {max-inline-size:100%}
+.vl-flagship .vl-plan-list>li>div:first-child {min-inline-size:0}
+.vl-flagship .vl-price {min-inline-size:0}
+@media(max-width:700px) {
+  .vl-flagship .vl-hero-content {min-inline-size:0}
+  .vl-flagship .vl-actions {align-items:stretch}
+  .vl-flagship .vl-actions :is(a,button) {justify-content:center;min-block-size:44px}
+  .vl-flagship .vl-related {flex-wrap:wrap;gap:8px}
+  .vl-flagship .vl-controls {max-inline-size:100%}
+  .vl-flagship .vl-reading {max-inline-size:100%}
+}
+@media(max-width:430px) {
+  .vl-flagship .vl-plan-list>li {gap:8px}
+  .vl-flagship .vl-plan-list>li>div:first-child {overflow-wrap:anywhere}
+  .vl-flagship .vl-final .vl-actions {inline-size:100%}
+}
+@media(max-width:360px) {
+  .vl-flagship .vl-hero .vl-actions,
+  .vl-flagship .vl-final .vl-actions {display:grid;grid-template-columns:minmax(0,1fr)}
+  .vl-flagship .vl-hero .vl-actions :is(a,button),
+  .vl-flagship .vl-final .vl-actions :is(a,button) {inline-size:100%}
+  .vl-flagship .vl-scene-head h2 {font-size:clamp(24px,7.2vw,32px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .vl-flagship .vl-actions :is(a,button):hover {transform:none}
+}

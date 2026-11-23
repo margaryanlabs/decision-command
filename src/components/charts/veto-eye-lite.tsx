@@ -17,6 +17,7 @@ import "./veto-eye-v6.css";
 import "./veto-eye-market-directory.css";
 import "./veto-eye-carbon.css";
 import "./veto-eye-v161-neutral.css";
+import "./veto-responsive-eye.css";
 
 const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then(module => ({ default: module.VetoWorldEye })));
 

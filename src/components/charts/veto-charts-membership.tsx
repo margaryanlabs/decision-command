@@ -10,6 +10,7 @@ import {useI18n} from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
+import "./veto-responsive-commerce.css";
 
 type PlanView={id:ChartsPlanId;name:string;description:string;features:string[];status:string};
 type Copy={
