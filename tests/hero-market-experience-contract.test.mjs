@@ -69,3 +69,14 @@ test("immersive scene uses DPR-aware Canvas, verified OHLC and frame-budgeted an
   assert.match(hero, /setZoom/);
   assert.match(styles, /veto-hero-experience__camera/);
 });
+
+test("camera jumps to real reset frame and the axis uses verified timestamps", () => {
+  assert.match(theatre, /target < previousShownRef\.current/);
+  assert.match(theatre, /playheadRef\.current = target/);
+  assert.match(theatre, /observation\.completedAt/);
+  assert.match(theatre, /getUTCHours/);
+  assert.match(theatre, /getUTCMinutes/);
+  assert.match(theatre, /contextRef\.current = canvas\.getContext/);
+  assert.match(hero, /data-holding=\{holding\}/);
+  assert.match(hero, /PRESS & HOLD/);
+});
