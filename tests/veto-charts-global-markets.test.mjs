@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSET_CATALOG} from "../src/domain/asset-catalog.ts";
+import {ASSETS, ASSET_CATALOG} from "../src/domain/asset-catalog.ts";
 import {analyzeMultiAssetSeries,ecbCrossRate,isEcbReferencePair} from "../src/domain/veto-multi-asset-research.ts";
+import { matchesResearchAsset, matchesTwelveDataInstrument, researchAssetClass, researchInstrument } from "../src/domain/veto-global-instrument-registry.ts";
 const read = path => readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("global research catalog covers Forex, indices, actual shares, ETFs and commodities",()=>{
@@ -91,4 +92,89 @@ test("the only multi-asset endpoint is read-only and licensed feeds never expose
  assert.match(ui,/No automated orders/);
  assert.match(markets,/<VetoGlobalMarketResearchDesk ru=\{ru\}/);
  assert.match(asset,/<VetoMultiAssetResearch asset=\{asset\} ru=\{ru\}/);
+});
+
+test("market search distinguishes instrument kind and matches listing and underlying", () => {
+  assert.ok(matchesResearchAsset(ASSETS.AAPL, "apple nasdaq USD"));
+  assert.ok(matchesResearchAsset(ASSETS.AAPL, "AAPL XNAS"));
+  assert.ok(matchesResearchAsset(ASSETS.TSM, "semiconductors tw xnys"));
+  assert.ok(matchesResearchAsset(ASSETS.EURUSD, "EUR/USD OTC"));
+  assert.ok(matchesResearchAsset(ASSETS.SPY, "ETF SPX"));
+  assert.ok(matchesResearchAsset(ASSETS.GLD, "gold ARCX"));
+  assert.ok(!matchesResearchAsset(ASSETS.AAPL, "AAPL NYSE"));
+  assert.ok(!matchesResearchAsset(ASSETS.SPX, "ETF SPX"));
+  assert.ok(!matchesResearchAsset(ASSETS.AAPL, "AAPLUSDT"));
+  assert.equal(researchAssetClass(ASSETS.SPY), "etfs");
+  assert.equal(researchAssetClass(ASSETS.AAPL), "stocks");
+});
+
+test("listing identities are distinct across shares, funds, cash indices and reference assets", () => {
+  const entries = ["AAPL", "TSM", "SPY", "SPX", "GLD", "XAU", "WTI", "USO", "EURUSD", "USDJPY"]
+    .map(symbol => researchInstrument(ASSETS[symbol]));
+  assert.ok(entries.every(Boolean));
+  assert.equal(new Set(entries.map(i => i.id)).size, entries.length);
+  assert.equal(entries[0].id, "equity:XNAS:AAPL");
+  assert.equal(entries[1].kind, "depositary_receipt");
+  assert.equal(entries[2].id, "etf:ARCX:SPY");
+  assert.equal(entries[3].kind, "cash_index");
+  assert.equal(entries[4].kind, "exchange_traded_product");
+  assert.equal(entries[5].kind, "spot_reference");
+  assert.equal(researchInstrument({...ASSETS.AAPL, assetClass:"crypto", symbol:"AAPLUSDT"}), null);
+  assert.equal(researchInstrument(ASSETS.BTC), null);
+  for (const i of [entries[3], entries[5], entries[6]]) assert.equal(i.twelveSymbol, null);
+});
+
+test("Twelve Data listing validation requires exact MIC, currency, type, timezone and interval", () => {
+  const instrument = researchInstrument(ASSETS.AAPL);
+  const meta = {
+    symbol: "AAPL", type: "Common Stock", interval: "1day", currency: "USD",
+    exchange_timezone: "America/New_York", mic_code: "XNGS",
+  };
+  assert.ok(matchesTwelveDataInstrument(instrument, "1day", meta));
+  for (const [field, values] of [
+    ["symbol", ["AAPLUSDT", "AAPL.MX", "AAP-L", undefined]],
+    ["type", ["ETF", "Digital Currency", "Common Stock CFD", undefined]],
+    ["currency", ["MXN", "USDT", undefined]],
+    ["mic_code", ["XNAS", "XNMS", "XNYS", "ARCX", "XMEX", undefined]],
+    ["exchange_timezone", ["UTC", "America/Chicago", null]],
+    ["interval", ["1h", "1week", null]],
+  ]) {
+    for (const value of values) {
+      assert.equal(matchesTwelveDataInstrument(instrument, "1day", {...meta, [field]:value}), false, field);
+    }
+  }
+  const fund = researchInstrument(ASSETS.SPY);
+  const fundMeta = {...meta, symbol:"SPY", type:"ETF", mic_code:"ARCX"};
+  assert.ok(matchesTwelveDataInstrument(fund, "1day", fundMeta));
+  const qqq = researchInstrument(ASSETS.QQQ);
+  assert.equal(qqq.mic, "XNAS");
+  assert.equal(qqq.twelveMic, "XNMS");
+  assert.ok(matchesTwelveDataInstrument(qqq, "1day", {...fundMeta,symbol:"QQQ",mic_code:"XNMS"}));
+  assert.ok(!matchesTwelveDataInstrument(fund,"1day",{...fundMeta,type:"Index"}));
+  assert.ok(!matchesTwelveDataInstrument(fund,"1day",{...fundMeta,symbol:"SPX"}));
+});
+
+test("Twelve Data OTC metadata requires the observed pair direction and physical currency type", () => {
+  const instrument = researchInstrument(ASSETS.EURUSD);
+  const meta = {
+    symbol: "EUR/USD", interval: "1h", type: "Physical Currency",
+    currency_base: "Euro", currency_quote: "US Dollar",
+  };
+  assert.ok(matchesTwelveDataInstrument(instrument, "1h", meta));
+  assert.ok(matchesTwelveDataInstrument(instrument, "1h", {...meta,currency_base:"EUR",currency_quote:"USD"}));
+  for (const altered of [
+    {...meta, symbol:"USD/EUR"},
+    {...meta, currency_base:"US Dollar", currency_quote:"Euro"},
+    {...meta, currency_quote:"USDT"},
+    {...meta, type:"Digital Currency"},
+    {...meta, type:"Physical Currency CFD"},
+    {...meta, currency_base:null},
+  ]) assert.equal(matchesTwelveDataInstrument(instrument, "1h", altered), false);
+});
+
+test("realized volatility uses exactly 20 observation returns and reports insufficient history", () => {
+  const prices = [100, ...Array.from({length:20}, (_, i) => i % 2 ? 100 : 110)];
+  const readout = analyzeMultiAssetSeries(series("REFERENCE_CLOSE", prices));
+  assert.ok(Math.abs(readout.realizedVolatility20Pct - Math.log(1.1) * 100) < 1e-12);
+  assert.equal(analyzeMultiAssetSeries(series("REFERENCE_CLOSE", prices.slice(1))).realizedVolatility20Pct, null);
 });
