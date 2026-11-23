@@ -48,11 +48,16 @@ test("LIVE / BLS API V1 latest public CPI/jobs values normalize",options,async()
 });
 test("LIVE / official BLS CPI RSS remains source recognized",options,async()=>{
   const raw=await fetchText("https://www.bls.gov/feed/cpi.rss");
-  assert.match(raw,/<(?:rss|rdf:RDF)\b/i);
-  const articles=normalizeEyeRss(raw,"BLS_CPI",Date.now());
-  assert.ok(Array.isArray(articles));
+  assert.match(raw,/<(?:rss|rdf:RDF|feed)\b/i);
+  // Official CPI Atom may have no new entry for >7 days. Probe the actual
+  // latest publisher timestamp as the study clock, not today's news freshness.
+  const dated=raw.match(/<published>([^<]+)<\/published>/i)?.[1];
+  assert.ok(dated&&Number.isFinite(Date.parse(dated)));
+  const studyAsOf=Math.min(Date.now(),Date.parse(dated)+2*86400000);
+  const articles=normalizeEyeRss(raw,"BLS_CPI",studyAsOf);
+  assert.ok(articles.length>=1);
   assert.ok(articles.every(a=>a.source.startsWith("US Bureau of Labor Statistics")));
-  console.log("BLS_RSS_LIVE_OK",articles.length);
+  console.log("BLS_ATOM_LIVE_OK",articles.length);
 });
 test("LIVE / public Hyperliquid closed BTC hourly candles",options,async()=>{
   const now=Date.now(),hour=3_600_000;
