@@ -11,10 +11,11 @@ import "./veto-helix-runtime-pulse.css";
 
 type Account = {id:string;venue:string;mode:string;status:string};
 type BotRun = {id:string;strategy:string;market:string;state:string;accountId:string};
-type Reply = {ok?:boolean; accounts?:Account[]; runs?:BotRun[];
+type LedgerEvent = {id:string;strategy:string;instrument:string;state:string;side:string;action:string;filled:string;orderId:string|null};
+type Reply = {ok?:boolean; accounts?:Account[]; runs?:BotRun[]; executions?:unknown[];
   hostDispatch?:{spot?:boolean;futures?:boolean}};
 type PulseData = {accounts:Account[];runs:BotRun[];hostDispatch:Reply["hostDispatch"];
-  checkedAt:number; botAvailable:boolean};
+  checkedAt:number; botAvailable:boolean;ledgerAvailable:boolean;recent:LedgerEvent[];ledgerCount:number};
 type Phase = "loading" | "ready" | "error" | "signed-out";
 
 const client = vetoChartsSupabase();
@@ -49,22 +50,42 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
       let botAvailable=false;
       let botRuns:BotRun[]=[];
       let hostDispatch:Reply["hostDispatch"]=undefined;
-      try{
-        const bots=await request("?view=bots");
-        if(!Array.isArray(bots.runs))throw Error("BOT_STATUS_UNAVAILABLE");
-        botRuns=bots.runs.filter((r):r is BotRun=>
+      let ledgerAvailable=false;
+      let recent:LedgerEvent[]=[];
+      let ledgerCount=0;
+      const checks=await Promise.allSettled([
+        request("?view=bots"),request("?view=futures-ledger"),
+      ]);
+      if(signal.aborted)return;
+      const botResult=checks[0];
+      if(botResult?.status==="fulfilled"&&Array.isArray(botResult.value.runs)){
+        botRuns=botResult.value.runs.filter((r):r is BotRun=>
           !!r&&typeof r==="object"&&typeof r.strategy==="string"&&
           typeof r.state==="string"&&typeof r.market==="string"&&
           typeof r.accountId==="string"&&typeof r.id==="string");
-        hostDispatch=bots.hostDispatch&&
-          typeof bots.hostDispatch.spot==="boolean"&&
-          typeof bots.hostDispatch.futures==="boolean"
-          ? bots.hostDispatch : undefined;
+        const host=botResult.value.hostDispatch;
+        hostDispatch=host&&typeof host.spot==="boolean"&&
+          typeof host.futures==="boolean"?host:undefined;
         botAvailable=true;
-      }catch{if(signal.aborted)return;}
+      }
+      const ledgerResult=checks[1];
+      if(ledgerResult?.status==="fulfilled"&&Array.isArray(ledgerResult.value.executions)){
+        ledgerAvailable=true;
+        const entries=ledgerResult.value.executions.filter((row):row is LedgerEvent=>{
+          if(!row||typeof row!=="object")return false;
+          const event=row as Record<string,unknown>;
+          return event["strategy"]==="HELIX"&&typeof event["id"]==="string"&&
+            typeof event["instrument"]==="string"&&typeof event["action"]==="string"&&
+            typeof event["side"]==="string"&&typeof event["state"]==="string"&&
+            typeof event["filled"]==="string"&&
+            (event["orderId"]===null||typeof event["orderId"]==="string");
+        });
+        ledgerCount=entries.length;
+        recent=entries.slice(0,3);
+      }
       if(signal.aborted)return;
-      setData({accounts:confirmedAccounts,runs:botRuns,
-        hostDispatch,botAvailable,checkedAt:Date.now()});
+      setData({accounts:confirmedAccounts,runs:botRuns,hostDispatch,
+        botAvailable,ledgerAvailable,ledgerCount,recent,checkedAt:Date.now()});
       setPhase("ready");
     }catch{if(!signal.aborted){setData(null);setPhase("error");}}
   },[]);
@@ -124,6 +145,24 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
           <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
         </div>
       </div>
+      <section className="vhp-pulse-ledger" aria-label={ru?"Последние исполнения HELIX":"Recent HELIX futures order records"}>
+        <div className="vhp-pulse-ledger-head">
+          <strong>{ru?"Последняя активность HELIX · Futures":"Recent HELIX futures activity"}</strong>
+          <small>{data.ledgerAvailable
+            ? (ru?"Записей в журнале: ":"Ledger rows: ")+data.ledgerCount
+            : (ru?"Журнал недоступен":"Ledger unavailable")}</small>
+        </div>
+        {data.ledgerAvailable&&data.recent.length===0&&
+          <p>{ru?"Подтверждённых записей HELIX Futures пока нет.":"No HELIX futures ledger entries returned."}</p>}
+        {data.recent.map(entry=><div className="vhp-pulse-ledger-row" key={entry.id}>
+          <span>{entry.instrument} · {entry.action} {entry.side}</span>
+          <strong>{entry.state.replaceAll("_"," ")}</strong>
+          <small>{ru?"Исполненный объём":"Reported filled quantity"}: {entry.filled}</small>
+        </div>)}
+        <p>{ru
+          ? "Записи журнала не доказывают чистую доходность. Spot-ордеры отображаются отдельно в Exchange Hub."
+          : "Ledger records do not prove net trading performance. Spot orders are shown separately in Exchange Hub."}</p>
+      </section>
       <div className="vhp-pulse-foot"><ShieldCheck size={14} aria-hidden="true"/>
         <span>{ru?"Получено с сервера Charts":"Read from Charts server"} · {time} ·
           {ru?"Статус конфигурации не означает исполненную сделку.":"A configured run is not an executed order."}</span>
