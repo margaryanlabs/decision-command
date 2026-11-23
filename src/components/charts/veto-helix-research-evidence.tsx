@@ -107,18 +107,14 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
       </div>
       <div className="vhe-evidence-corner"><Database size={16} aria-hidden="true"/><span>RESEARCH<br/>DOSSIER</span></div>
     </header>
-    <details className="vhe-samples">
-      <summary><span>{ru?"Детализация отдельных исследований":"Individual study sample details"}</span>
-        <small>{ru?"4 380 свечей и другие архивы — не общий объём данных":"4,380 candles and other archives — not the total research data volume"}</small></summary>
-      <div className="vhe-evidence-grid" aria-label={ru?"Архивные наборы данных":"Historical datasets"}>
-        {snapshots.map(s=><article className="vhe-evidence-item" key={s.id+"-"+s.count}>
-          <span className="vhe-evidence-id">{s.id}</span>
-          <strong className="vhe-evidence-count">{s.count}</strong>
-          <span className="vhe-evidence-title">{ru?s.ru:s.en}</span>
-          <small>{ru?s.contextRu:s.contextEn}</small>
-        </article>)}
-      </div>
-    </details>
+    <div className="vhe-evidence-grid" aria-label={ru?"Архивные наборы данных":"Historical datasets"}>
+      {snapshots.map(s=><article className="vhe-evidence-item" key={s.id+"-"+s.count}>
+        <span className="vhe-evidence-id">{s.id}</span>
+        <strong className="vhe-evidence-count">{s.count}</strong>
+        <span className="vhe-evidence-title">{ru?s.ru:s.en}</span>
+        <small>{ru?s.contextRu:s.contextEn}</small>
+      </article>)}
+    </div>
     <section className="vhe-protocol" aria-labelledby="vhe-protocol-title">
       <div className="vhe-protocol-heading">
         <span className="vhe-eyebrow">HELIX / INTELLIGENCE PROCESS</span>

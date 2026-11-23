@@ -26,12 +26,6 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
         : (ru ? "Для запуска нужны подтверждённое подключение биржи, разрешение на торговлю и проверенные лимиты риска."
           : "Starting Live requires a verified exchange connection, trading permission and confirmed risk limits.")}</p>
       {helix && <VetoHelixRuntimePulse ru={ru}/>}
-      {helix && <div className="vhp-execution-sequence" aria-label={ru?"Этапы контроля реального исполнения":"Live execution control sequence"}>
-        <div><span>01 / CONNECT</span><strong>{ru?"Биржевой счёт":"Exchange account"}</strong></div>
-        <div><span>02 / VALIDATE</span><strong>{ru?"Допуск и риск":"Authority & risk"}</strong></div>
-        <div><span>03 / EXECUTE</span><strong>{ru?"Заявки и исполнения":"Orders & fills"}</strong></div>
-        <div><span>04 / RECONCILE</span><strong>{ru?"Позиции и результат":"Positions & outcome"}</strong></div>
-      </div>}
 
       <div className="vi-actions">
         <a className="vi-action" href={helix ? "/helix-private?view=exchanges&mode=live" : "/account?view=exchange"}>

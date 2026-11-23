@@ -46,7 +46,7 @@ const errors:Record<string,readonly [string,string]> = {
   INVALID_BOT_TERMS:["Проверь размеры лимитов и порядок риск-ограничений.","Check the amounts and the order of the risk limits."],
 };
 const states:Record<string,readonly [string,string]> = {
-  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Цикл активен · проверь исполнения","Automation running · verify fills"],
+  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Допуск сохранён","Armed"],
   PAUSED:["На паузе","Paused"],STOPPED:["Остановлен","Stopped"],EMERGENCY:["Аварийная остановка","Emergency stop"],
   ACCOUNT_CHANGED:["Подключение изменилось","Connection changed"],
   AWAITING_RISK_EVIDENCE:["Ожидает данных риска","Awaiting risk evidence"],
@@ -162,29 +162,19 @@ function FuturesPosition({owner,accountId,base,ru}:{owner:string;accountId:strin
       </button>
     </div>
     {error&&<p role="alert">{label(ru,"Binance не подтвердил данные для этого счёта.","Binance did not verify data for this account.")}</p>}
-    {snapshot&&<div className="vhp-live-position-snapshot">
-      {snapshot.positions.length?<div className="vhp-live-position-grid">
-        {snapshot.positions.map(p=><article className="vhp-live-position-card" key={p.side}>
-          <div className="vhp-live-position-head"><span>{label(ru,"Биржевая позиция","Exchange position")}</span><strong>{p.side}</strong></div>
-          <div className="vhp-live-position-amount"><strong>{p.quantity}</strong><small>{base}USDT</small></div>
-          <dl className="vhp-live-position-facts">
-            <div><dt>{label(ru,"Вход","Entry")}</dt><dd>{p.entry}</dd></div>
-            <div><dt>Mark</dt><dd>{p.mark}</dd></div>
-            <div><dt>{label(ru,"Нереализованный PnL","Unrealized PnL")}</dt>
-              <dd className={Number(p.unrealized)>0?"is-positive":Number(p.unrealized)<0?"is-negative":undefined}>{p.unrealized} USDT</dd></div>
-          </dl>
-        </article>)}
-      </div>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
-      <dl className="vhp-live-position-meta">
-        <div><dt>{label(ru,"Условные заявки на бирже","Exchange conditional orders")}</dt><dd>{
-          snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
-          (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</dd></div>
-        <div><dt>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")}</dt><dd>{
-          snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
-          snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</dd></div>
-      </dl>
-      <small className="vhp-live-position-observed">{label(ru,"Сверка биржевого состояния","Exchange state observed")}: <time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
-    </div>}
+    {snapshot&&<>
+      {snapshot.positions.length? <ul>
+        {snapshot.positions.map(p=><li key={p.side}>{p.side} · {p.quantity} · {label(ru,"Вход","Entry")} {p.entry}
+          {" · Mark "}{p.mark} · {label(ru,"Нереализованный PnL","Unrealized PnL")} {p.unrealized} USDT</li>)}
+      </ul>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
+      <p>{label(ru,"Условные заявки на бирже","Exchange conditional orders")} · {
+        snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
+        (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</p>
+      <p>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")} · {
+        snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
+        snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</p>
+      <small><time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
+    </>}
   </div>;
 }
 
@@ -333,11 +323,6 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
       {run&&state!=="EMERGENCY"&&<button className="vi-action vi-bot-emergency" type="button"
         onClick={()=>void act("bot-emergency",{},true)}><ShieldAlert size={15}/>{label(ru,"Аварийная остановка","Emergency stop")}</button>}
     </div>
-    {run&&["RUNNING","PAUSED","STOPPED","EMERGENCY"].includes(state)&&<p className="vhp-position-caution" role="note">
-      <ShieldAlert size={15} aria-hidden="true"/>
-      {label(ru,"Пауза и остановка алгоритма не подтверждают закрытие биржевой позиции. Перед новым запуском проверь открытые позиции, защитные заявки и исполнения на бирже.",
-        "Pausing or stopping automation is not proof that the exchange position is closed. Verify open positions, protective orders and fills before restarting.")}
-    </p>}
     {run&&["DRAFT","PAUSED","STOPPED"].includes(state)&&<>
       <label>{label(ru,"Допуск версии стратегии","Strategy release")}
         <select value={releaseId} onChange={e=>{setRelease(e.target.value);setConsent(false);}}>

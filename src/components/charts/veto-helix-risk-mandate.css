@@ -1,84 +1,84 @@
-/* HELIX PRIVATE — owner-facing risk mandate; obsidian / graphite / titanium / platinum */
+/* HELIX PRIVATE — owner-facing risk mandate; charcoal / steel / oxblood only */
 .vhr-root{display:grid;gap:20px;padding:clamp(17px,2.4vw,30px);border-radius:14px;
- color:#e3e7eb;background:#111418;border:1px solid #353d46;min-width:0}
+ color:#eeeaea;background:#0d0e10;border:1px solid #48393c;min-width:0}
 .vhr-root *{box-sizing:border-box;min-width:0}
 .vhr-root button,.vhr-root input{font:inherit}
 .vhr-root button:focus-visible,.vhr-root input:focus-visible{
- outline:2px solid #99a4af;outline-offset:3px}
+ outline:2px solid #d5a0a5;outline-offset:3px}
 .vhr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
-.vhr-overline{display:flex;align-items:center;gap:8px;color:#99a4af;
+.vhr-overline{display:flex;align-items:center;gap:8px;color:#c99ca1;
  letter-spacing:.14em;font:700 10px/1.5 ui-monospace,Consolas,monospace}
 .vhr-head h3{font-size:clamp(21px,2.5vw,31px);font-weight:760;
  letter-spacing:-.035em;margin:12px 0 8px;line-height:1.14}
-.vhr-head p{font-size:12px;line-height:1.64;max-width:650px;margin:0;color:#99a4af}
+.vhr-head p{font-size:12px;line-height:1.64;max-width:650px;margin:0;color:#aaa3a6}
 .vhr-badge{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;
- border:1px solid #434d58;border-radius:4px;color:#99a4af;background:#20252c;
+ border:1px solid #654549;border-radius:4px;color:#c6a1a6;background:#261b1f;
  font:690 9px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.07em}
 .vhr-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .vhr-preset{display:flex;flex-direction:column;align-items:flex-start;gap:8px;
  text-align:left;cursor:pointer;padding:18px 16px;min-height:152px;border-radius:9px;
- background:#191d23;color:#e3e7eb;border:1px solid #353d46;transition:border-color .16s,background .16s}
-.vhr-preset:hover{border-color:#65717d}
-.vhr-preset.is-selected{border-color:#65717d;background:#20252c}
-.vhr-code{font:700 9px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.09em;color:#808d99}
+ background:#151619;color:#efe9ea;border:1px solid #383539;transition:border-color .16s,background .16s}
+.vhr-preset:hover{border-color:#8f646a}
+.vhr-preset.is-selected{border-color:#ab747d;background:#291c21}
+.vhr-code{font:700 9px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.09em;color:#a78c92}
 .vhr-preset strong{font-size:15px;font-weight:730;letter-spacing:-.018em}
-.vhr-preset small{font-size:11px;color:#99a4af;line-height:1.52}
-.vhr-preset-foot{margin-top:auto;color:#abb5bf;font:700 10px/1.5 ui-monospace,Consolas,monospace}
+.vhr-preset small{font-size:11px;color:#a9a2a7;line-height:1.52}
+.vhr-preset-foot{margin-top:auto;color:#d0b3b7;font:700 10px/1.5 ui-monospace,Consolas,monospace}
 .vhr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.88fr);gap:13px}
-.vhr-controls,.vhr-outcome{padding:21px;border:1px solid #353d46;border-radius:10px;background:#191d23}
+.vhr-controls,.vhr-outcome{padding:21px;border:1px solid #3a383b;border-radius:10px;background:#171719}
 .vhr-section-label{display:flex;align-items:center;gap:9px;font:700 10px/1.4 ui-monospace,Consolas,monospace;
- color:#abb5bf;letter-spacing:.09em;margin-bottom:17px}
-.vhr-section-label svg{color:#808d99}
+ color:#d1b9bd;letter-spacing:.09em;margin-bottom:17px}
+.vhr-section-label svg{color:#bb8b93}
 .vhr-slider{display:grid;gap:9px;margin:0 0 18px}
 .vhr-slider>span{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.vhr-slider>span>span{color:#abb5bf;font-size:12px}
-.vhr-slider strong{font:740 15px/1.5 ui-monospace,Consolas,monospace;color:#f5f6f7}
-.vhr-slider input{width:100%;height:7px;accent-color:#65717d;cursor:pointer}
-.vhr-slider small{color:#808d99;font:650 9px/1.35 ui-monospace,Consolas,monospace}
+.vhr-slider>span>span{color:#b9b3b6;font-size:12px}
+.vhr-slider strong{font:740 15px/1.5 ui-monospace,Consolas,monospace;color:#faf2f2}
+.vhr-slider input{width:100%;height:7px;accent-color:#a5626e;cursor:pointer}
+.vhr-slider small{color:#888288;font:650 9px/1.35 ui-monospace,Consolas,monospace}
 .vhr-inputs{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:20px 0}
-.vhr-inputs label{display:grid;gap:8px;color:#99a4af;font-size:11px}
-.vhr-inputs input{width:100%;border:1px solid #434d58;background:#111418;border-radius:5px;
- color:#e3e7eb;padding:10px 12px;min-height:41px;font:680 12px/1.4 ui-monospace,Consolas,monospace}
+.vhr-inputs label{display:grid;gap:8px;color:#aaa4aa;font-size:11px}
+.vhr-inputs input{width:100%;border:1px solid #474147;background:#101113;border-radius:5px;
+ color:#eee8ea;padding:10px 12px;min-height:41px;font:680 12px/1.4 ui-monospace,Consolas,monospace}
 .vhr-picker{display:grid;gap:9px;margin-top:16px}
-.vhr-picker>span{color:#99a4af;font-size:11px}
+.vhr-picker>span{color:#aaa4aa;font-size:11px}
 .vhr-picker>div{display:flex;flex-wrap:wrap;gap:7px}
-.vhr-picker button{padding:8px 10px;border:1px solid #353d46;border-radius:5px;
- background:#191d23;color:#99a4af;cursor:pointer;font-size:11px;line-height:1.35}
-.vhr-picker button[aria-pressed="true"]{background:#292f36;border-color:#53606b;color:#e3e7eb}
-.vhr-picker button:hover{border-color:#65717d}
+.vhr-picker button{padding:8px 10px;border:1px solid #414044;border-radius:5px;
+ background:#111215;color:#9e969d;cursor:pointer;font-size:11px;line-height:1.35}
+.vhr-picker button[aria-pressed="true"]{background:#37262b;border-color:#8b6169;color:#f1d9dc}
+.vhr-picker button:hover{border-color:#9b6870}
 .vhr-outcome{display:flex;flex-direction:column}
-.vhr-hero{padding:20px 0 17px;border-bottom:1px solid #353d46}
-.vhr-hero small{display:block;color:#99a4af;font-size:11px;margin-bottom:7px}
-.vhr-hero strong{color:#f5f6f7;font-size:clamp(24px,3.15vw,37px);font-weight:780;letter-spacing:-.04em}
+.vhr-hero{padding:20px 0 17px;border-bottom:1px solid #39363a}
+.vhr-hero small{display:block;color:#a9a0a5;font-size:11px;margin-bottom:7px}
+.vhr-hero strong{color:#f4eef0;font-size:clamp(24px,3.15vw,37px);font-weight:780;letter-spacing:-.04em}
 .vhr-facts{margin:7px 0 15px}
 .vhr-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
- padding:13px 0;border-bottom:1px solid #292f36}
-.vhr-facts dt{font-size:11px;color:#99a4af}
-.vhr-facts dd{font:730 12px/1.35 ui-monospace,Consolas,monospace;color:#e3e7eb;
+ padding:13px 0;border-bottom:1px solid #302f32}
+.vhr-facts dt{font-size:11px;color:#aba3a8}
+.vhr-facts dd{font:730 12px/1.35 ui-monospace,Consolas,monospace;color:#eadfe1;
  text-align:right;margin:0}
 .vhr-meta{display:flex;flex-wrap:wrap;gap:7px;margin:1px 0 17px}
-.vhr-meta span{padding:5px 8px;background:#20252c;color:#abb5bf;border-radius:3px;
+.vhr-meta span{padding:5px 8px;background:#222023;color:#bcafb3;border-radius:3px;
  font:670 9px/1.5 ui-monospace,Consolas,monospace}
-.vhr-invalid{padding:15px 0;color:#abb5bf;font-size:12px}
+.vhr-invalid{padding:15px 0;color:#d6a4aa;font-size:12px}
 .vhr-warning{display:flex;align-items:flex-start;gap:9px;margin:auto 0 0;
- color:#99a4af;font-size:10px;line-height:1.64}
-.vhr-warning svg{flex:none;color:#808d99}
+ color:#b2a4a7;font-size:10px;line-height:1.64}
+.vhr-warning svg{flex:none;color:#bc8c96}
 .vhr-draft-controls{display:flex;align-items:center;justify-content:space-between;
- gap:14px;flex-wrap:wrap;padding:12px 15px;border:1px solid #353d46;
- border-radius:7px;background:#191d23}
-.vhr-draft-status{color:#abb5bf;font-size:11px;line-height:1.5}
+ gap:14px;flex-wrap:wrap;padding:12px 15px;border:1px solid #453b3f;
+ border-radius:7px;background:#161317}
+.vhr-draft-status{color:#c8b6bb;font-size:11px;line-height:1.5}
 .vhr-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;
- min-height:37px;padding:8px 15px;border:1px solid #65717d;border-radius:5px;
- background:#353d46;color:#f5f6f7;cursor:pointer;font-size:11px;font-weight:750}
-.vhr-save:hover:not(:disabled){background:#434d58;border-color:#99a4af}
+ min-height:37px;padding:8px 15px;border:1px solid #a2747b;border-radius:5px;
+ background:#60353e;color:#fff0f2;cursor:pointer;font-size:11px;font-weight:750}
+.vhr-save:hover:not(:disabled){background:#73404b;border-color:#d09fa7}
 .vhr-save:disabled{cursor:not-allowed;opacity:.42}
-.vhr-draft-note{margin:-12px 0 0;color:#808d99;font-size:10px;line-height:1.6}
+.vhr-draft-note{margin:-12px 0 0;color:#988d91;font-size:10px;line-height:1.6}
 .vhr-foot{display:flex;align-items:flex-start;gap:11px;padding-top:16px;
- border-top:1px solid #353d46}
-.vhr-foot svg{flex:none;color:#808d99}
-.vhr-foot p{margin:0;color:#99a4af;font-size:11px;line-height:1.65;flex:1}
-.vhr-foot strong{color:#c3cbd3;font-weight:680}
-.vhr-foot>span{flex:none;color:#808d99;
+ border-top:1px solid #393437}
+.vhr-foot svg{flex:none;color:#bc8a92}
+.vhr-foot p{margin:0;color:#b6a8ac;font-size:11px;line-height:1.65;flex:1}
+.vhr-foot strong{color:#e0c5c9;font-weight:680}
+.vhr-foot>span{flex:none;color:#9c8f94;
  font:650 9px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.08em}
 @media(max-width:980px){.vhr-layout{grid-template-columns:1fr}}
 @media(max-width:680px){
@@ -95,26 +95,3 @@
  .vhr-root{padding:13px}
 }
 @media(prefers-reduced-motion:reduce){.vhr-root *{transition:none!important}}
-
-/* V231 engineered titanium risk tracks — no native accent/pink thumb. */
-.vhr-slider input[type="range"]{
-  display:block;appearance:none;-webkit-appearance:none;
-  width:100%;height:5px;border:0;border-radius:999px;
-  cursor:pointer;touch-action:pan-y;
-  background:linear-gradient(to right,#aeb8c2 0%,#aeb8c2 var(--vhr-fill,0%),#343b44 var(--vhr-fill,0%),#343b44 100%);
-}
-.vhr-slider input[type="range"]::-webkit-slider-thumb{
-  appearance:none;-webkit-appearance:none;width:17px;height:17px;
-  border-radius:50%;border:3px solid #14191e;background:#d8e0e8;
-  box-shadow:0 0 0 1px #87929d;transition:box-shadow .17s,transform .17s;
-}
-.vhr-slider input[type="range"]::-moz-range-thumb{
-  width:11px;height:11px;border-radius:50%;border:3px solid #14191e;
-  background:#d8e0e8;box-shadow:0 0 0 1px #87929d;
-}
-.vhr-slider input[type="range"]:hover::-webkit-slider-thumb{box-shadow:0 0 0 3px #3c4752}
-.vhr-slider input[type="range"]:focus-visible{outline:2px solid #c4ced8;outline-offset:8px}
-.vhr-slider input[type="range"]:disabled{opacity:.5;cursor:not-allowed}
-@media(prefers-reduced-motion:reduce){
-  .vhr-slider input[type="range"]::-webkit-slider-thumb{transition:none}
-}
