@@ -1,7 +1,7 @@
-import {normalizeEyeMacroCalendar,emptyEyeMacroCalendar} from "@/domain/eye-macro-calendar";
+import {normalizeEyeMacroCalendar,emptyEyeMacroCalendar,type EyeMacroCalendar} from "@/domain/eye-macro-calendar";
 import type {EyeOfficialMacroDesk} from "@/domain/eye-official-macro";
 import {normalizeEyeMacroStatistics,emptyEyeMacroStatistics,
-  EYE_MACRO_SERIES_IDS} from "@/domain/eye-macro-statistics";
+  EYE_MACRO_SERIES_IDS,type EyeMacroStatistics} from "@/domain/eye-macro-statistics";
 
 /** Read-only public BLS adapter. No API keys, order execution or stored market consensus.
  * BLS current data may include revisions and are NOT first-release vintages.
