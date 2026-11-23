@@ -65,3 +65,12 @@ test("automation RUNNING is not misrepresented as merely armed; STOP does not im
  assert.match(source,/Pausing or stopping automation is not proof that the exchange position is closed/);
  assert.match(source,/vhp-position-caution/);
 });
+
+
+test("Paper empty state never silently routes into Live risk setup",()=>{
+ const journal=read("src/components/charts/veto-helix-command-center.tsx");
+ assert.match(journal,/HELIX Research Ledger/);
+ assert.match(journal,/href="\/helix-private\?view=risk&mode=paper"/);
+ assert.match(journal,/href="\/helix-private\?mode=live"/);
+ assert.match(journal,/No Paper runs does not imply no live exchange executions/);
+});
