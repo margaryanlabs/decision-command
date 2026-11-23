@@ -207,17 +207,21 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       {selected&&<section className="vhp-universe-details" aria-label={ru?"Правила инструмента":"Instrument contract rules"}>
         <strong>{selected.symbol} <small>{ru?"Биржевые параметры":"Exchange metadata"}</small></strong>
         <div className="vhp-universe-certification">
-          <span>{ru?"Реальная торговля HELIX":"HELIX live execution"}</span>
-          <strong>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
-            ? (ru?"Есть серверный путь · допуск не подтверждён":"Server path available · NOT authorized")
-            : (ru?"Только исследование · исполнение не включено":"Research only · execution not enabled")}</strong>
-          <small>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
-            ? (ru
-              ? "Для реальных сделок потребуются действующая подписка, ключ биржи, проверенный аккаунт, допуск стратегии, Risk Firewall и разрешение исполняющего сервера."
-              : "Live orders require active membership, approved exchange credentials, verified account, strategy release, Risk Firewall and server execution permission.")
-            : (ru
-              ? "Этот инструмент пока доступен для изучения рыночных данных, но не для запуска торгового HELIX."
-              : "This instrument is discoverable for market research, but does not have a certified HELIX managed-bot order path.")}</small>
+          <span>HELIX / INSTRUMENT INTELLIGENCE</span>
+          <strong>{ru?"Рыночные параметры и сценарии":"Market context & instrument research"}</strong>
+          <details className="vh248-market-eligibility">
+            <summary>{ru?"Возможности торговли этим инструментом":"Trading capabilities for this instrument"}</summary>
+            <strong>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+              ? (ru?"Проверка подключения":"Server path available · NOT authorized")
+              : (ru?"Для исследования":"Research only · execution not enabled")}</strong>
+            <small>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+              ? (ru
+                ?"Перед исполнением необходимо подтвердить конкретный счёт, торговый режим, стратегию и параметры риска."
+                :"Live orders require confirmed account permissions, venue support, strategy release and risk checks.")
+              : (ru
+                ?"Этот инструмент доступен для изучения рыночных условий. Отдельного торгового маршрута HELIX сейчас нет."
+                :"Research only. No confirmed HELIX managed-order route is currently available for this instrument.")}</small>
+          </details>
         </div>
         <dl>
           {(ru?[
@@ -230,9 +234,6 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
             ["Minimum notional",selected.minNotional??"—"],["Contract size",selected.contractSize??"—"],
           ]).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        <p>{ru
-          ? "Это справочные биржевые параметры, не подтверждение разрешения реальных сделок HELIX."
-          : "Public contract metadata only; not an authorization for HELIX live orders."}</p>
       </section>}
       {result.total===0&&<div className="vh248-market-empty" role="status">
         <Search size={20} aria-hidden="true"/>
