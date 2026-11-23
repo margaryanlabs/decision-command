@@ -35,14 +35,14 @@ const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] 
 const translations = {
   en: {
     lead: "Understand the market.", challenge: "Challenge the decision.", control: "Control the execution.",
-    description: "Chart digital asset markets, test your thesis against the evidence and define the risk before you execute.",
+    description: "Analyze digital asset markets with AutoCharts, assess LONG/SHORT/WAIT scenarios, manage risk, and explore automated strategies and exchange connectivity.",
     charts: "Explore VETO Charts", helix: "Discover HELIX Private", replay: "Explore the chart demo",
     final: "Start with the market.", finalBody: "Open the terminal. Save your workspace when you’re ready.",
     account: "Open my account", login: "Sign in", register: "Create an account",
   },
   ru: {
     lead: "Пойми рынок.", challenge: "Проверь решение.", control: "Контролируй исполнение.",
-    description: "Изучайте графики цифровых активов, проверяйте гипотезы по рыночным данным и оценивайте риск до исполнения.",
+    description: "Анализируйте рынки через AutoCharts, оценивайте LONG/SHORT/WAIT, контролируйте риск, изучайте автоматизацию стратегий и подключение бирж.",
     charts: "Открыть VETO Charts", helix: "Узнать о HELIX Private", replay: "Попробовать график",
     final: "Начните с рынка.", finalBody: "Откройте терминал. Когда будете готовы, сохраните рабочее пространство в аккаунте.",
     account: "Открыть кабинет", login: "Войти", register: "Создать аккаунт",
@@ -312,8 +312,8 @@ function useLandingAccess() {
 
 type LandingDetailCopy = { ecosystemTitle: string; ecosystemBody: string; openWorkspace: string; proofTitle: string; pricingTitle: string; pricingBody: string; comparePlans: string; renewal: string; month: string; openCharts: string; planDetails: string; continueCheckout: string; openHelix: string };
 const detailTranslations: Record<Locale, LandingDetailCopy> = {
-  en: { ecosystemTitle: "From the chart to the journal.", ecosystemBody: "Charts is the market workspace. HELIX is a separate membership. Choose where to take the decision next.", openWorkspace: "Open workspace", proofTitle: "Check the source. Check the method.", pricingTitle: "Plans and membership.", pricingBody: "Start with Free. HELIX membership is separate from the Charts plans.", comparePlans: "Compare plans and terms", renewal: "Web checkout covers a fixed term. Renew manually.", month: "month", openCharts: "Open Charts", planDetails: "Plan details", continueCheckout: "Continue to checkout", openHelix: "Open HELIX" },
-  ru: { ecosystemTitle: "От графика до журнала.", ecosystemBody: "Charts — рабочий терминал, HELIX — отдельное членство. Выберите следующий шаг по сценарию.", openWorkspace: "Открыть модуль", proofTitle: "Проверяйте источник и метод.", pricingTitle: "Тарифы и членство.", pricingBody: "Начните с Free. Членство HELIX оформляется отдельно от тарифов Charts.", comparePlans: "Сравнить тарифы и условия", renewal: "Оплата на сайте оформляется на выбранный срок. Продление вручную.", month: "мес.", openCharts: "Открыть графики", planDetails: "Подробнее", continueCheckout: "К оформлению", openHelix: "В HELIX" },
+  en: { ecosystemTitle: "From market evidence to trading decisions.", ecosystemBody: "Analyze markets in Charts, explore VETO Bots automation and HELIX Private, and connect exchanges through the dedicated workspace.", openWorkspace: "Open workspace", proofTitle: "Check the source. Check the method.", pricingTitle: "Plans and membership.", pricingBody: "Start with Free. HELIX membership is separate from the Charts plans.", comparePlans: "Compare plans and terms", renewal: "Web checkout covers a fixed term. Renew manually.", month: "month", openCharts: "Open Charts", planDetails: "Plan details", continueCheckout: "Continue to checkout", openHelix: "Open HELIX" },
+  ru: { ecosystemTitle: "От рыночного анализа к торговому решению.", ecosystemBody: "Изучайте рынки в Charts, автоматизацию VETO Bots, отдельный HELIX Private и подключение бирж.", openWorkspace: "Открыть модуль", proofTitle: "Проверяйте источник и метод.", pricingTitle: "Тарифы и членство.", pricingBody: "Начните с Free. Членство HELIX оформляется отдельно от тарифов Charts.", comparePlans: "Сравнить тарифы и условия", renewal: "Оплата на сайте оформляется на выбранный срок. Продление вручную.", month: "мес.", openCharts: "Открыть графики", planDetails: "Подробнее", continueCheckout: "К оформлению", openHelix: "В HELIX" },
   es: { ecosystemTitle: "Del gráfico al diario.", ecosystemBody: "Charts es tu espacio de análisis. HELIX es una membresía independiente. Elige el siguiente paso.", openWorkspace: "Abrir espacio", proofTitle: "Comprueba la fuente y el método.", pricingTitle: "Planes y membresías.", pricingBody: "Empieza con Free. HELIX se contrata por separado de los planes Charts.", comparePlans: "Comparar planes y condiciones", renewal: "El pago cubre un período fijo. Renueva manualmente.", month: "mes", openCharts: "Abrir gráficos", planDetails: "Detalles del plan", continueCheckout: "Continuar al pago", openHelix: "Abrir HELIX" },
   de: { ecosystemTitle: "Vom Chart zum Journal.", ecosystemBody: "Charts ist dein Markt-Arbeitsbereich. HELIX ist eine separate Mitgliedschaft. Wähle den nächsten Schritt.", openWorkspace: "Arbeitsbereich öffnen", proofTitle: "Prüfe Quelle und Methode.", pricingTitle: "Tarife und Mitgliedschaft.", pricingBody: "Starte mit Free. Die HELIX-Mitgliedschaft ist unabhängig von Charts.", comparePlans: "Tarife und Bedingungen vergleichen", renewal: "Die Zahlung gilt für einen festen Zeitraum. Manuell verlängern.", month: "Monat", openCharts: "Charts öffnen", planDetails: "Tarifdetails", continueCheckout: "Weiter zur Zahlung", openHelix: "HELIX öffnen" },
   fr: { ecosystemTitle: "Du graphique au journal.", ecosystemBody: "Charts est votre espace de marché. HELIX est un abonnement distinct. Choisissez la prochaine étape.", openWorkspace: "Ouvrir l’espace", proofTitle: "Vérifiez la source et la méthode.", pricingTitle: "Offres et abonnements.", pricingBody: "Commencez avec Free. HELIX est un abonnement distinct des offres Charts.", comparePlans: "Comparer les offres et conditions", renewal: "Le paiement couvre une durée fixe. Renouvellement manuel.", month: "mois", openCharts: "Ouvrir Charts", planDetails: "Détails de l’offre", continueCheckout: "Passer au paiement", openHelix: "Ouvrir HELIX" },
@@ -353,7 +353,7 @@ const proofTranslations: Record<Locale, LandingProofCopy> = {
 const plans = [
   { id: "FREE", name: "Free", en: "Public charts and research", ru: "Открытые графики и исследования" },
   { id: "PLUS", name: "Plus", en: "Decision tools, risk budget and journal", ru: "Карточка решения, бюджет риска и журнал" },
-  { id: "PRO", name: "Pro", en: "Strategy Lab and Paper Bot", ru: "Strategy Lab и Paper Bot" },
+  { id: "PRO", name: "Pro", en: "Strategy Lab and VETO Bots", ru: "Strategy Lab и VETO Bots" },
   { id: "HELIX", name: "HELIX Private", en: "Separate Command Center and Risk Mandate", ru: "Отдельный Command Center и мандат риска" },
 ] as const;
 type LandingPlan = typeof plans[number]["id"];
@@ -361,13 +361,13 @@ type LandingPlan = typeof plans[number]["id"];
 const ecosystem = [
   { label: "VETO Charts", href: "/veto-charts", en: "Market structure and evidence", ru: "Структура рынка и доказательства" },
   { label: "Strategy Lab", href: "/account?view=quant", en: "Design and test a hypothesis", ru: "Разработка и проверка гипотезы" },
-  { label: "Paper Trading", href: "/charts-bots", en: "Model execution on virtual capital", ru: "Симуляция на виртуальном капитале" },
+  { label: "Strategy Validation", href: "/charts-bots", en: "Forward-test strategies with virtual capital", ru: "Форвардная проверка стратегий на виртуальном капитале" },
   { label: "Decision Memory", href: "/account?view=journal", en: "Review decisions and results", ru: "Разбор решений и результатов" },
 ] as const;
 
 const landingPlanDescriptions: Record<Locale, readonly [string, string, string, string]> = {
-  en: ["Public charts and research", "Decision tools, risk budget and journal", "Strategy Lab and Paper Bot", "Separate Command Center and Risk Mandate"],
-  ru: ["Открытые графики и исследования", "Карточка решения, бюджет риска и журнал", "Strategy Lab и Paper Bot", "Отдельный Command Center и мандат риска"],
+  en: ["Public charts and research", "Decision tools, risk budget and journal", "Strategy Lab and VETO Bots", "Separate Command Center and Risk Mandate"],
+  ru: ["Открытые графики и исследования", "Карточка решения, бюджет риска и журнал", "Strategy Lab и VETO Bots", "Отдельный Command Center и мандат риска"],
   es: ["Gráficos y análisis públicos", "Herramientas de decisión, presupuesto de riesgo y diario", "Laboratorio de estrategias y Paper Bot", "Centro de mando y mandato de riesgo independientes"],
   de: ["Öffentliche Charts und Research", "Entscheidungstools, Risikobudget und Journal", "Strategy Lab und Paper Bot", "Eigenständige Kommandozentrale mit Risikomandat"],
   fr: ["Graphiques publics et recherches", "Outils de décision, budget de risque et journal", "Laboratoire de stratégies et Paper Bot", "Centre de commande et mandat de risque distincts"],
