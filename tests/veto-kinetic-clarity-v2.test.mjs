@@ -13,7 +13,7 @@ test("seven workflow steps map to one labelled process graphic, not unrelated ge
   assert.match(scenes, /<VetoKineticIntelligence kind="workflow" ru=\{ru\} active=\{index\}\/>/);
   assert.match(art, /function WorkflowFigure/);
   assert.match(art, /const workflowStages = \[/);
-  for (const step of ["Market", "Evidence", "Decision", "Risk", "Paper", "Outcome", "Memory"]) {
+  for (const step of ["Market", "Evidence", "Decision", "Risk", "Strategy Test", "Outcome", "Memory"]) {
     assert.ok(art.includes('name: ["' + step + '"'), step);
   }
   assert.match(art, /vl-kinetic__legend/);
