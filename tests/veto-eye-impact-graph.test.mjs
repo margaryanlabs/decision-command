@@ -161,6 +161,8 @@ test("Graph component renders source links, research filters and detailed eviden
   const pulse=read("src/components/charts/veto-eye-market-pulse.tsx");
   assert.match(pulse,/VetoEyeImpactGraph/);
   assert.match(ui,/onInvestigate\(active\.eventId\)/);
+  assert.match(ui,/onExploreHistory/);
+  assert.match(pulse,/exploreHistoricalFromGraph/);
   assert.match(ui,/vel-impact-timeline-track/);
   assert.match(ui,/setSelectedEvent\(path\.eventId\)/);
   assert.match(pulse,/headlines=\{data\.news\}/);
