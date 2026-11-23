@@ -189,7 +189,8 @@ export function VetoGlobalMarketResearchDesk({ru=false}:{ru?:boolean}){
     <h2>{ru?"Все рынки. Одна система анализа.":"Every market. One research system."}</h2>
     <p>{ru?"Крипто, Forex, индексы, акции, ETF и металлы — с раздельными источниками, датами и границами достоверности.":"Crypto, FX, indices, stocks, ETFs and metals — with separate sources, timestamps and evidence limits."}</p>
    </div>
-   <a href="#veto-markets-radar">{ru?"Все инструменты":"Full instrument catalog"}</a>
+   <div className="vgm-world-navigation"><a href="/world-macro">{ru?"Мировая макроэкономика · страны":"World Macro · countries"}</a>
+   <a href="#veto-markets-radar">{ru?"Все инструменты":"Full instrument catalog"}</a></div>
   </div>
   <div className="vgm-spot-controls">
     <label>{ru?"Спотовая биржа":"Spot exchange"}
