@@ -5,6 +5,7 @@
  * Research: docs/veto-mainnet-release/HELIX_PROJECT_QUANTUM.md on PR #853;
  * VETO ZERO separate archive: PR #691, 3 x 798 hourly bars.
  */
+import { useState } from "react";
 import { BookOpen, Database, Fingerprint, ShieldCheck } from "lucide-react";
 import "./veto-helix-research-evidence.css";
 
@@ -15,18 +16,17 @@ type Evidence = {
   ru: string;
   contextEn: string;
   contextRu: string;
-  width: string;
 };
 
 const snapshots: readonly Evidence[] = [
   { id: "HELIX Q-002", count: "4,380", en: "Closed 4h BTC / ETH candles", ru: "Закрытые свечи BTC / ETH · 4ч",
-    contextEn: "Binance USD-M · 2025", contextRu: "Binance USD-M · 2025", width: "100%" },
+    contextEn: "Binance USD-M · 2025", contextRu: "Binance USD-M · 2025" },
   { id: "HELIX Q-002", count: "2,190", en: "Historical funding records", ru: "Исторические записи funding",
-    contextEn: "Binance USD-M · 2025", contextRu: "Binance USD-M · 2025", width: "50%" },
+    contextEn: "Binance USD-M · 2025", contextRu: "Binance USD-M · 2025" },
   { id: "HELIX Q-001", count: "240", en: "Recorded BTC perpetual 4h candles", ru: "Свечи BTC perpetual · 4ч",
-    contextEn: "Hyperliquid · Sep–Nov 2026", contextRu: "Hyperliquid · сен–ноя 2026", width: "5.5%" },
+    contextEn: "Hyperliquid · Sep–Nov 2026", contextRu: "Hyperliquid · сен–ноя 2026" },
   { id: "VETO ZERO", count: "2,394", en: "Frozen 1h BTC / ETH / SOL candles", ru: "Архивные свечи BTC / ETH / SOL · 1ч",
-    contextEn: "Separate Decision Command study · 2026", contextRu: "Отдельное исследование Decision Command · 2026", width: "54.7%" },
+    contextEn: "Separate Decision Command study · 2026", contextRu: "Отдельное исследование Decision Command · 2026" },
 ];
 
 /**
@@ -80,7 +80,24 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
   </section>;
 }
 
+const researchStages = [
+  {id:"observe",en:"Observe",ru:"Наблюдение",
+    enBody:"Time-stamped market context, with genuine exchange observations separated from derived research records.",
+    ruBody:"Рыночный контекст с временными метками; биржевые наблюдения отделены от производных аналитических записей."},
+  {id:"research",en:"Research",ru:"Исследование",
+    enBody:"Falsifiable hypotheses evaluated on chronological data windows, accounting for costs and reproducible methods.",
+    ruBody:"Проверяем опровержимые гипотезы на хронологических периодах с учётом издержек и воспроизводимой методики."},
+  {id:"challenge",en:"Challenge",ru:"Проверка",
+    enBody:"Challenge signals against data quality, market regimes, adverse scenarios and risk budgets.",
+    ruBody:"Проверяем сигналы по качеству данных, рыночным режимам, неблагоприятным сценариям и риск-бюджету."},
+  {id:"decide",en:"Decide",ru:"Решение",
+    enBody:"An explainable LONG / SHORT / WAIT decision. Real execution requires separate account-specific authorization.",
+    ruBody:"Объяснимое решение LONG / SHORT / WAIT. Реальное исполнение требует отдельного допуска конкретного счёта."},
+] as const;
+
 export function HelixResearchEvidence({ru}:{ru:boolean}) {
+  const [stage,setStage]=useState<(typeof researchStages)[number]["id"]>("observe");
+  const focused=researchStages.find(entry=>entry.id===stage)??researchStages[0];
   return <section className="vhe-evidence" aria-labelledby="vhe-title" data-helix-research-evidence>
     <header className="vhe-evidence-head">
       <div className="vhe-evidence-intro">
@@ -97,10 +114,27 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
         <span className="vhe-evidence-id">{s.id}</span>
         <strong className="vhe-evidence-count">{s.count}</strong>
         <span className="vhe-evidence-title">{ru?s.ru:s.en}</span>
-        <div className="vhe-evidence-track" aria-hidden="true"><span style={{width:s.width}}/></div>
         <small>{ru?s.contextRu:s.contextEn}</small>
       </article>)}
     </div>
+    <section className="vhe-protocol" aria-labelledby="vhe-protocol-title">
+      <div className="vhe-protocol-heading">
+        <span className="vhe-eyebrow">HELIX / INTELLIGENCE PROCESS</span>
+        <h3 id="vhe-protocol-title">{ru?"От наблюдения к решению":"From observation to decision"}</h3>
+      </div>
+      <div className="vhe-protocol-steps" role="group" aria-label={ru?"Этапы исследовательского подхода":"Research process stages"}>
+        {researchStages.map((item,index)=><button key={item.id} type="button"
+          aria-pressed={stage===item.id} onClick={()=>setStage(item.id)}>
+          <span className="vhe-protocol-index">0{index+1}</span>
+          <strong>{ru?item.ru:item.en}</strong>
+          <span className="vhe-protocol-mark" aria-hidden="true"/>
+        </button>)}
+      </div>
+      <div className="vhe-protocol-detail" role="status" aria-live="polite">
+        <strong>{ru?focused.ru:focused.en}</strong>
+        <p>{ru?focused.ruBody:focused.enBody}</p>
+      </div>
+    </section>
     <details className="vhe-method">
       <summary><BookOpen size={16} aria-hidden="true"/>{ru?"Методология и ограничения исследований":"Study methodology and limitations"}</summary>
       <div className="vhe-method-body">
@@ -108,8 +142,8 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
           ? "HELIX Q-001 изучал 240 закрытых четырёхчасовых свечей Hyperliquid. HELIX Q-002 исследовал BTC/ETH на Binance USD-M в 2025 году с историческим funding и расчётными издержками. В последнем периоде кандидаты Q-002 не прошли критерий продвижения. Стратегическая прибыльность не подтверждена."
           : "HELIX Q-001 screened 240 closed Hyperliquid 4h candles. HELIX Q-002 studied Binance USD-M BTC/ETH in 2025 with historical funding and modeled costs. Q-002 candidates were not promoted after the final window. A profitable trading edge has not been verified."}</p>
         <p>{ru
-          ? "VETO ZERO — отдельная исследовательская программа Decision Command: 798 архивных часовых свечей на каждый из трёх активов. Её нельзя автоматически выдавать за текущую историю исполнений HELIX. Масштабный исторический архив ClickHouse будет отображаться только после повторной проверки физического хранения."
-          : "VETO ZERO is a separate Decision Command research program with 798 archived hourly candles for each of three assets. Its inputs are not HELIX live execution history. The much larger historical ClickHouse archive will appear here only after renewed physical storage verification."}</p>
+          ? "VETO ZERO — отдельная исследовательская программа Decision Command: 798 архивных часовых свечей на каждый из трёх активов. Её нельзя автоматически выдавать за текущую историю исполнений HELIX. Показатель крупного исторического архива теперь расположен выше с пояснением происхождения; текущее физическое наличие записей ещё не подтверждено."
+          : "VETO ZERO is a separate Decision Command research program with 798 archived hourly candles for each of three assets. Its inputs are not HELIX live execution history. The historical research metric appears above with its provenance note; current physical retention is not yet verified."}</p>
       </div>
     </details>
     <div className="vhe-evidence-note"><ShieldCheck size={15} aria-hidden="true"/>
