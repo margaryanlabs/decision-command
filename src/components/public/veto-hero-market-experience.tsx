@@ -53,9 +53,18 @@ export function VetoHeroMarketExperience() {
   const [revision, setRevision] = useState(0);
   const [holding, setHolding] = useState(false);
   const [shown, setShown] = useState(0);
+  const [compact, setCompact] = useState(false);
   const [market, setMarket] = useState<MarketState>({
     symbol: "BTC", status: "LOADING", candles: [], checkedAt: null,
   });
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px)");
+    const sync = () => setCompact(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,13 +92,16 @@ export function VetoHeroMarketExperience() {
 
   const candles = market.symbol === symbol && market.status === "OBSERVED" ? market.candles : [];
   const end = Math.min(shown, candles.length);
-  const start = Math.max(0, end - WINDOW_SIZE);
+  const windowSize = compact ? 30 : WINDOW_SIZE;
+  const chartWidth = compact ? 510 : VIEW_WIDTH;
+  const plotEnd = compact ? 465 : 950;
+  const start = Math.max(0, end - windowSize);
   const visible = candles.slice(start, end);
   const complete = candles.length > 0 && end >= candles.length;
   const replayStart = candles.length ? Math.max(24, candles.length - REVEAL_RESERVE) : 0;
   const reference = candles[replayStart - 1]?.close ?? null;
   const last = candles[end - 1] ?? null;
-  const movement = reference && last ? ((last.close / reference) - 1) * 100 : null;
+  const movement = reference && last && end > replayStart ? ((last.close / reference) - 1) * 100 : null;
   const lastDate = last?.completedAt
     ? new Date(last.completedAt).toLocaleString(ru ? "ru-RU" : "en-GB", {
         timeZone: "UTC", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
@@ -132,10 +144,10 @@ export function VetoHeroMarketExperience() {
     const min = rawMin - range * 0.15;
     const max = rawMax + range * 0.15;
     const y = (price: number) => 36 + (max - price) / (max - min) * 299;
-    const pitch = 915 / WINDOW_SIZE;
+    const pitch = (plotEnd - 35) / windowSize;
     const bodyWidth = Math.max(5, pitch * 0.58);
     const bars = visible.map((c, index) => {
-      const x = 30 + (WINDOW_SIZE - visible.length + index) * pitch;
+      const x = 30 + (windowSize - visible.length + index) * pitch;
       return {
         x, wickTop: y(c.high), wickBottom: y(c.low),
         bodyTop: y(Math.max(c.open, c.close)),
@@ -157,7 +169,7 @@ export function VetoHeroMarketExperience() {
       markerY: last ? y(last.close) : 0,
       markerX: bars.at(-1)?.x ?? 0,
     };
-  }, [visible, candles, start, last]);
+  }, [visible, candles, start, last, plotEnd, windowSize]);
 
   const status = market.status === "LOADING"
     ? (ru ? "ЗАГРУЗКА НАБЛЮДЕНИЙ" : "LOADING OBSERVATIONS")
@@ -168,6 +180,13 @@ export function VetoHeroMarketExperience() {
     ? (ru ? "Конец доступного исторического ряда" : "End of available historical sequence")
     : (ru ? "Удерживайте, чтобы раскрывать следующие свечи" : "Press and hold to reveal the next candles");
   const result = movement === null ? "—" : (movement >= 0 ? "+" : "") + movement.toFixed(2) + "%";
+  const hypothesisNote = view === "WAIT"
+    ? (ru ? "Наблюдение без позиции" : "Observation without a position")
+    : movement === null
+      ? (ru ? "Раскройте следующие свечи" : "Reveal the next candles")
+      : (view === "LONG" ? movement >= 0 : movement <= 0)
+        ? (ru ? "Направление совпало с движением" : "Direction aligned with the observed move")
+        : (ru ? "Направление против движения" : "Direction opposed the observed move");
 
   return <section className="veto-hero-experience" aria-label={ru ? "Интерактивный график исторических наблюдений VETO" : "VETO interactive historical market replay"}>
     <div className="veto-hero-experience__toolbar">
@@ -192,7 +211,7 @@ export function VetoHeroMarketExperience() {
           <strong data-direction={movement !== null && movement < 0 ? "down" : "neutral"}>{result}</strong>
         </div>
       </div>
-      {geometry ? <svg className="veto-hero-experience__chart" viewBox={"0 0 " + VIEW_WIDTH + " " + VIEW_HEIGHT}
+      {geometry ? <svg className="veto-hero-experience__chart" viewBox={"0 0 " + chartWidth + " " + VIEW_HEIGHT}
         role="img" aria-label={ru ? "Подтверждённые исторические свечи " + symbol + ", " + visible.length + " отображено"
           : "Verified closed " + symbol + " candles, " + visible.length + " displayed"}
         preserveAspectRatio="none">
@@ -202,10 +221,10 @@ export function VetoHeroMarketExperience() {
             <stop offset="1" stopColor="#681A2B" stopOpacity="0"/>
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#veto-hero-stage-shade)"/>
+        <rect x="0" y="0" width={chartWidth} height={VIEW_HEIGHT} fill="url(#veto-hero-stage-shade)"/>
         {geometry.lines.map((line, index) => <g key={index}>
-          <line x1="0" y1={line.y} x2="950" y2={line.y} stroke="#FFFFFF" strokeOpacity=".075" strokeDasharray="3 7"/>
-          <text x="963" y={line.y + 4} fill="#93959A" fontSize="11" fontFamily="monospace">{currency(line.price)}</text>
+          <line x1="0" y1={line.y} x2={plotEnd} y2={line.y} stroke="#FFFFFF" strokeOpacity=".075" strokeDasharray="3 7"/>
+          <text x={plotEnd + 10} y={line.y + 4} fill="#93959A" fontSize="11" fontFamily="monospace">{currency(line.price)}</text>
         </g>)}
         {geometry.bars.map((bar, index) => <g key={visible[index]!.at}>
           <line x1={bar.x} y1={bar.wickTop} x2={bar.x} y2={bar.wickBottom}
@@ -218,7 +237,7 @@ export function VetoHeroMarketExperience() {
         </g>)}
         {geometry.average && <path d={geometry.average} stroke="#A5A8B0" strokeWidth="1.75"
           fill="none" opacity=".72" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>}
-        <line x1="0" x2="950" y1={geometry.markerY} y2={geometry.markerY}
+        <line x1="0" x2={plotEnd} y1={geometry.markerY} y2={geometry.markerY}
           stroke="#F5F5F6" strokeOpacity=".28" strokeDasharray="5 7"/>
         <circle cx={geometry.markerX} cy={geometry.markerY} r="4.4" fill="#F5F5F6" stroke="#0A0A0C" strokeWidth="2"/>
         <text x="26" y="429" fontSize="10" letterSpacing="2" fill="#85878D">VETO / OBSERVED MARKET HISTORY</text>
@@ -242,6 +261,7 @@ export function VetoHeroMarketExperience() {
           {(["LONG", "WAIT", "SHORT"] as View[]).map(choice => <button key={choice}
             type="button" aria-pressed={view === choice} onClick={() => setView(choice)}>{choice}</button>)}
         </div>
+        <small className="veto-hero-experience__hypothesis-note">{hypothesisNote}</small>
       </div>
       <div className="veto-hero-experience__advance">
         <button className="veto-hero-experience__hold" type="button" disabled={candles.length === 0 || complete}
