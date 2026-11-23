@@ -2,7 +2,7 @@
  * HELIX Private Command Center — V211 presentation refinement.
  * Isolated to this route. No server authority, order submission, entitlement,
  * session handling or financial calculation is changed.
- * Obsidian / graphite / #681A2B / white. Exchange logos retain source colors.
+ * Obsidian / graphite / titanium / platinum. No burgundy. Venue logos retain source colors.
  */
 [data-veto-helix-workspace] {
   --vhp-bg: #0a0a0c;
@@ -11,8 +11,8 @@
   --vhp-line: #333338;
   --vhp-muted: #a1a1a9;
   --vhp-text: #f5f5f6;
-  --vhp-accent: #681a2b;
-  --vhp-selection: #24171b;
+  --vhp-accent: #616b76;
+  --vhp-selection: #20252a;
   color: var(--vhp-text);
   min-width: 0;
 }
@@ -167,7 +167,7 @@
   border-bottom: 2px solid var(--vhp-accent);
 }
 [data-veto-helix-workspace] :is(.vi-side a, .vhp-step):focus-visible {
-  outline: 2px solid #a66c7a;
+  outline: 2px solid #aeb7c2;
   outline-offset: 2px;
 }
 [data-veto-helix-workspace] .vi-tabs-page {
@@ -238,7 +238,7 @@
   color: var(--vhp-muted);
 }
 [data-veto-helix-workspace] .vhp-step:hover {
-  border-color: #8a5765;
+  border-color: #89939d;
 }
 [data-veto-helix-workspace] .vhc-desk {
   background: var(--vhp-panel);
@@ -321,7 +321,7 @@
 }
 [data-veto-helix-workspace] .vhr-preset.is-selected {
   background: var(--vhp-selection);
-  border-color: #87505d;
+  border-color: #858e98;
 }
 [data-veto-helix-workspace] .vhr-overline,
 [data-veto-helix-workspace] .vhr-section-label,
@@ -341,7 +341,7 @@
 }
 [data-veto-helix-workspace] .vhr-save:not(:disabled) {
   background: var(--vhp-accent);
-  border-color: #87505d;
+  border-color: #858e98;
   color: #fff;
 }
 [data-veto-helix-workspace] .vc-exchange-hub {
@@ -370,7 +370,7 @@
   --vhp-line: #cbcbd0;
   --vhp-muted: #55565c;
   --vhp-text: #18191d;
-  --vhp-selection: #f4e8eb;
+  --vhp-selection: #e7e9ec;
 }
 :root[data-veto-appearance="light"] [data-veto-helix-workspace] .vi-helix-operational .vi-action[aria-pressed="true"],
 :root[data-veto-appearance="light"] [data-veto-helix-workspace] .vi-helix-operational .vi-action[data-mode="preview"][aria-pressed="true"] {
@@ -456,3 +456,30 @@
   font-size: 11px;
   line-height: 1.5;
 }
+
+/* TITANIUM command palette, no burgundy/pink decorative controls. */
+[data-veto-helix-workspace] :is(.vhc-overline,.vhc-panel-title svg,.vhc-event-index,.vhc-net,.vhc-no-position svg,.vhc-foot svg,.vhc-state>svg,.vhr-preset-foot,.vhr-badge,.vhr-section-label svg,.vhr-foot svg) {
+  color: var(--vhp-muted);
+}
+[data-veto-helix-workspace] :is(.vhr-badge,.vhr-picker button[aria-pressed="true"],.vhc-run-picker button[aria-pressed="true"]) {
+  background: var(--vhp-selection);
+  border-color: var(--vhp-accent);
+  color: var(--vhp-text);
+}
+[data-veto-helix-workspace] :is(.vhc-refresh:hover,.vhr-save:hover:not(:disabled)) {
+  background: #303740;
+  border-color: #89939d;
+  color: #fff;
+}
+[data-veto-helix-workspace] .vc-ex-bot-bridge {
+  background: var(--vhp-raised);
+  border-color: var(--vhp-line);
+}
+[data-veto-helix-workspace] .vc-ex-bot-bridge-icon {
+  background: #20252a; color: #c3cbd3; border-color: var(--vhp-line);
+}
+[data-veto-helix-workspace] .vc-ex-workspace-state,
+[data-veto-helix-workspace] .vc-ex-notice {
+  background: #20252a; color: #c3cbd3; border-color: var(--vhp-line);
+}
+[data-veto-helix-workspace] .vhr-root input[type="range"] { accent-color: #616b76; }
