@@ -18,6 +18,7 @@ import {
  type PaidChartsPlan,type StoredChartsOrderIdentity,
 } from "../domain/veto-charts-payment-protocol.ts";
 import {resolveChartsOwnerTier} from "../domain/veto-charts-tier-access.ts";
+import {resolveHelixPaidDelivery} from "../domain/veto-helix-paid-delivery.ts";
 import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
 
 export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
@@ -32,6 +33,7 @@ export type ChartsOrder= {
  pay_address:string|null;pay_amount:string|null;pay_extra_id:string|null;
  status:string;created_at:string;completed_at:string|null;
  last_reconciled_at:string|null;
+ paid_period_from?:string|null;paid_period_until?:string|null;
 };
 export type ChartsMembership={
  user_id:string;plan_code:ChartsBillablePlan;billing_cycle:ChartsBillingCycle;
@@ -323,6 +325,25 @@ async function getOwnOrder(userId:string,orderId:string){
  if(q.error)throw Error("ORDER_READ_FAILED");
  return q.data as ChartsOrder|null;
 }
+/**
+ * V252 paid HELIX delivery receipt. Never infer a paid entitlement from a
+ * browser status, legacy PRO mirror, or pilot flag. The owner must own an
+ * actual finished HELIX invoice with a recorded, bounded paid period AND a
+ * current exact HELIX membership in the Charts database.
+ *
+ * A verified order whose period is over is not current access. A missing or
+ * malformed paid interval is a server error, not a grant.
+ */
+export async function chartsHelixPaidDelivery(userId:string,orderId:string){
+ const order=await getOwnOrder(userId,orderId);
+ if(!order)return null;
+ if(order.plan_code!=="HELIX")throw Error("INVALID_PLAN_SELECTION");
+ const membership=order.status==="finished"?await activeMembership(db(),userId):null;
+ const delivery=resolveHelixPaidDelivery(userId,order,membership);
+ if(!delivery.integrityOk)throw Error("HELIX_DELIVERY_UNVERIFIED");
+ return {paid:delivery.paid,paidTermActive:delivery.paidTermActive,
+  accessGranted:delivery.accessGranted};
+}
 export async function chartsOwnerOrder(userId:string,orderId:string){
  const order=await getOwnOrder(userId,orderId);
  if(!order)return null;
@@ -479,6 +500,15 @@ async function reconcileVerifiedReceipt(order:ChartsOrder){
   p_state:verification.state,p_digest:digest,
  });
  if(saved.error)throw Error("ATOMIC_SETTLEMENT_UNAVAILABLE");
+ // The SQL RPC writes order=finished + membership + legacy mirror atomically.
+ // Check that the exact HELIX paid entitlement is readable before ACKing a
+ // confirmed payment. If storage is unavailable the IPN returns 503 for retry;
+ // it must never declare success without entitlement verification.
+ if(order.plan_code==="HELIX"&&verification.state==="finished"){
+  const delivery=await chartsHelixPaidDelivery(order.user_id,order.order_id);
+  if(!delivery?.paid||delivery.paidTermActive&&!delivery.accessGranted)
+   throw Error("HELIX_DELIVERY_UNVERIFIED");
+ }
  return saved.data as {status:string;activated:boolean;revoked:boolean};
 }
 export async function verifiedChartsIpn(payload:unknown,signature:string|null){
@@ -503,7 +533,15 @@ export async function manuallyReconcileCharts(userId:string,orderId:string){
  if(!order)throw Error("ORDER_NOT_FOUND");
  if(!chartsReconciliationEnabled())throw Error("CHARTS_BILLING_DISABLED");
  if(!order.provider_payment_id)throw Error("ORDER_NOT_BOUND");
- if(!pending.includes(order.status))return {status:order.status,activated:false,revoked:false};
+ if(!pending.includes(order.status)){
+  if(order.plan_code==="HELIX"&&order.status==="finished"){
+   const delivery=await chartsHelixPaidDelivery(userId,orderId);
+   if(!delivery?.paid||delivery.paidTermActive&&!delivery.accessGranted)
+    throw Error("HELIX_DELIVERY_UNVERIFIED");
+   return {status:order.status,activated:false,revoked:false,accessGranted:delivery.accessGranted};
+  }
+  return {status:order.status,activated:false,revoked:false};
+ }
  const lock=await db().rpc("vc_billing_claim_reconcile",{p_order_id:orderId});
  if(lock.error)throw Error("RECONCILIATION_RATE_LIMIT_UNAVAILABLE");
  if(lock.data!==true)throw Error("RECONCILIATION_TOO_SOON");
