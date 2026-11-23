@@ -1,0 +1,112 @@
+/**
+ * VETO EYE browser acceptance — isolated QA only.
+ * Starts the built local Nitro server. No login, private keys, order actions,
+ * financial operations, account mutations or production endpoints.
+ * Run after "npx vite build && npx playwright install chromium --only-shell".
+ */
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdir} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import {chromium} from "playwright";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const PORT="44981",base="http://127.0.0.1:"+PORT;
+const server=spawn(process.execPath,[".output/server/index.mjs"],{
+  cwd:root,env:{...process.env,PORT,HOST:"127.0.0.1",NODE_ENV:"production"},
+  stdio:["ignore","pipe","pipe"]
+});
+const lines=[];
+server.stdout.on("data",b=>lines.push(String(b).slice(0,1000)));
+server.stderr.on("data",b=>lines.push(String(b).slice(0,1000)));
+let browser;
+try{
+  let ready=false;
+  for(let i=0;i<100;i++){
+    if(server.exitCode!==null)break;
+    try{
+      const response=await fetch(base+"/eye-lite",{signal:AbortSignal.timeout(1100)});
+      if(response.ok){ready=true;break;}
+    }catch{}
+    await new Promise(resolve=>setTimeout(resolve,150));
+  }
+  assert.ok(ready,"Built local SSR did not start: "+lines.slice(-8).join(" "));
+  browser=await chromium.launch({headless:true,
+    args:["--no-sandbox","--disable-dev-shm-usage","--no-zygote"]});
+  await mkdir(root+"dist/eye-browser-evidence/",{recursive:true});
+
+  const summary=[];
+  for(const width of [320,360,390,430,820,1440]){
+    const context=await browser.newContext({
+      viewport:{width,height:900},isMobile:width<=430,hasTouch:width<=430,
+      reducedMotion:"reduce",deviceScaleFactor:1
+    });
+    await context.addInitScript(()=>{
+      localStorage.setItem("veto-locale","en");
+    });
+    const page=await context.newPage();
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message.slice(0,200)));
+    const res=await page.goto(base+"/eye-lite",{
+      waitUntil:"domcontentloaded",timeout:20000
+    });
+    assert.equal(res?.ok(),true,"EYE Lite SSR must respond 200 at "+width);
+    const button=page.locator(".vel-macro-toggle");
+    await button.waitFor({state:"visible",timeout:20000});
+    assert.equal(await button.getAttribute("aria-expanded"),"false");
+    await button.click({timeout:12000});
+    assert.equal(await button.getAttribute("aria-expanded"),"true");
+    const panel=page.locator(".vel-macro-body");
+    await panel.waitFor({state:"visible",timeout:12000});
+    await page.waitForFunction(()=>{
+      const root=document.querySelector(".vel-macro-root");
+      return Boolean(root)&&!root.querySelector(".vel-macro-state")?.textContent?.includes("Checking official");
+    },{},{timeout:16000});
+    const read=await page.evaluate(()=>{
+      const panel=document.querySelector(".vel-macro-root");
+      const body=document.documentElement;
+      const sourcebar=panel?.querySelector(".vel-macro-sourcebar");
+      const consensus=panel?.querySelector(".vel-macro-consensus");
+      return {
+        panelWidth:panel?.clientWidth??0,
+        panelScrollWidth:panel?.scrollWidth??0,
+        pageWidth:body.clientWidth,
+        pageScrollWidth:body.scrollWidth,
+        hasSource:Boolean(sourcebar),
+        hasConsensus:Boolean(consensus),
+        metricCards:panel?.querySelectorAll(".vel-macro-metric").length??0,
+        unavailable:panel?.textContent?.includes("Calendar unavailable")??false,
+        hasUnverifiedText:panel?.textContent?.includes("NOT VERIFIED")??false,
+        hasError:panel?.textContent?.includes("Unable to verify")??false,
+        officialLinks:[...(panel?.querySelectorAll("a[href]")??[])]
+          .map(a=>a.getAttribute("href"))
+          .filter(Boolean).slice(0,12)
+      };
+    });
+    assert.ok(read.panelWidth>0,"Macro Desk panel must mount");
+    assert.ok(read.panelScrollWidth<=read.panelWidth+5,
+      "Macro Desk horizontal overflow at "+width+"px: "+JSON.stringify(read));
+    assert.ok(read.hasSource&&read.hasConsensus&&read.hasUnverifiedText,
+      "Macro Desk must visibly distinguish official source from absent consensus");
+    assert.ok(read.metricCards>=2,
+      "Official statistics unavailable on browser at "+width+"px: "+JSON.stringify(read));
+    assert.ok(read.officialLinks.every(url=>{
+      try{return new URL(url,base).protocol==="https:";}catch{return false;}
+    }),"Official macro source links must use HTTPS");
+    assert.equal(errors.length,0,
+      "Unhandled browser JavaScript error at "+width+": "+errors.join("; "));
+    if(width===390||width===1440)
+      await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
+        animations:"disabled",fullPage:false});
+    summary.push({width,macroOverflow:read.panelScrollWidth-read.panelWidth,
+      pageOverflow:read.pageScrollWidth-read.pageWidth,
+      metrics:read.metricCards,calendarUnavailable:read.unavailable,
+      javascriptErrors:errors.length});
+    await context.close();
+  }
+  console.log("VETO_EYE_BROWSER_ACCEPTANCE",JSON.stringify(summary));
+  assert.ok(summary.every(x=>x.macroOverflow<=5));
+}finally{
+  if(browser)await browser.close();
+  server.kill("SIGTERM");
+}
