@@ -57,7 +57,7 @@ export function VetoEyeLitePage() {
       </Link>
       <nav className="vel-nav" aria-label={ru?"Продукты VETO":"VETO products"}>
         <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>
-        <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO AI</Link>
+        <Link to="/veto-ai" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO AI</Link>
       </nav>
       <div className="vel-top-actions">
         <div className="vel-language"><VetoLanguageSwitcher mode="compact" /></div>
