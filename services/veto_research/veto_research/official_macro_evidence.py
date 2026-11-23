@@ -147,6 +147,11 @@ def _observations_bls(raw: bytes) -> list[dict[str, Any]]:
         if not isinstance(period, str) or not re.fullmatch(r"M(0[1-9]|1[0-2])", period):
             continue  # annual M13 is NOT a monthly CPI observation
         date_key = f"{row['year']}-{period[1:]}"
+        # Live official BLS responses can include a missing-value sentinel.
+        # An absent observation is not a zero, a valid index, or an error
+        # in already available historical observations.
+        if row.get("value") in ("", "-", ".", None):
+            continue
         amount = _decimal(row.get("value"), "CPI index",
                           low=Decimal("1"), high=Decimal("10000"))
         if date_key in observed and observed[date_key] != amount:
@@ -172,6 +177,10 @@ def _observations_ecb(raw: bytes, currency: str) -> list[dict[str, Any]]:
                 row.get("EXR_TYPE"),row.get("EXR_SUFFIX")) != ("D",currency,"EUR","SP00","A"):
             raise ValueError("ECB series identity mismatch")
         stamp=_day(row.get("TIME_PERIOD")).isoformat()
+        # SDMX CSV includes rows with a missing reference observation; these
+        # must never be converted to 0 or used as real financial price points.
+        if row.get("OBS_VALUE") in ("", "-", ".", None):
+            continue
         value=_decimal(row.get("OBS_VALUE"),"ECB FX reference",low=Decimal("0.000001"),
                        high=Decimal("1000000"))
         if stamp in observed and observed[stamp]!=value:
