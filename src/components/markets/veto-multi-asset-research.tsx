@@ -6,8 +6,10 @@ import type {ResearchInterval,ResearchReadout,ResearchSeries} from "@/domain/vet
 import "./veto-multi-asset-research.css";
 
 type Result = {ok:true;series:ResearchSeries;readout:ResearchReadout}|{ok:false;code:string};
-const SHOWCASE = ["EURUSD","GBPUSD","USDJPY","XAU","XAG","SPX","NDX","AAPL","NVDA","SPY","QQQ","WTI"] as const;
+const SHOWCASE = ["BTC","ETH","SOL","EURUSD","GBPUSD","USDJPY","XAU","XAG","SPX","NDX","AAPL","NVDA","SPY","QQQ","WTI"] as const;
 const FACTORS:Record<string,{en:string;ru:string}>={
+ crypto:{en:"Spot venue flow · liquidity · derivatives basis · macro context · cross-exchange spread",
+         ru:"Спотовые биржи · ликвидность · базис деривативов · макроконтекст · межбиржевой спред"},
  fx:{en:"Central-bank divergence · macro releases · London/New York sessions · rate spreads · carry",
      ru:"Дивергенция центробанков · макростатистика · сессии Лондон/Нью-Йорк · разница ставок · carry"},
  indices:{en:"Index breadth · sector leadership · earnings cycle · real yields · volatility",
@@ -18,6 +20,9 @@ const FACTORS:Record<string,{en:string;ru:string}>={
               ru:"Доллар и реальные ставки · спрос/предложение · запасы · фьючерсная кривая · геополитика"},
 };
 const ERRORS:Record<string,{en:string;ru:string}>={
+ VENUE_PAIR_MISMATCH:{en:"The venue returned a different pair; no substitute was used.",ru:"Биржа вернула другую пару. Подмена данных запрещена."},
+ VENUE_HISTORY_STALE:{en:"This venue has no sufficiently recent completed spot bars.",ru:"Нет достаточно свежих закрытых спотовых свечей на этой бирже."},
+ VENUE_RATE_LIMIT:{en:"Public venue request limit reached. Please retry shortly.",ru:"Достигнут лимит запросов биржи. Повторите позже."},
  LICENSED_FEED_NOT_CONFIGURED:{
    en:"Licensed intraday / stock / index feed is not connected yet. Research metadata is available, but no prices will be invented.",
    ru:"Лицензированный источник для внутридневных, фондовых и индексных данных пока не подключён. Карточка инструмента доступна, цены не выдумываются."},
@@ -49,12 +54,15 @@ function chartPath(points:ResearchSeries["points"]):string {
 
 export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;ru?:boolean}){
  const [interval,setInterval]=useState<ResearchInterval>("1day");
+ const [venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
  const [data,setData]=useState<Result|null>(null);
  const [loading,setLoading]=useState(true);
  useEffect(()=>{
    const controller=new AbortController();
    setLoading(true);setData(null);
-   const url="/api/charts-multi-asset?"+new URLSearchParams({symbol:asset.symbol,interval});
+   const crypto=asset.assetClass==="crypto";
+   const url=(crypto?"/api/charts-public-crypto?":"/api/charts-multi-asset?")+
+     new URLSearchParams(crypto?{symbol:asset.symbol,interval,venue}:{symbol:asset.symbol,interval});
    void fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}})
      .then(async(response)=>{
        const value:unknown=await response.json();
@@ -63,7 +71,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
      }).then(value=>{if(!controller.signal.aborted){setData(value);setLoading(false);}})
      .catch(()=>{if(!controller.signal.aborted){setData({ok:false,code:"RESEARCH_SOURCE_UNAVAILABLE"});setLoading(false);}});
    return()=>controller.abort();
- },[asset.symbol,interval]);
+ },[asset.symbol,interval,venue]);
  const series=data?.ok?data.series:null;
  const stats=data?.ok?data.readout:null;
  const sourceIsReference=series?.kind==="REFERENCE_CLOSE";
@@ -76,7 +84,13 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
     <small>VETO / GLOBAL MARKET RESEARCH</small>
     <h3>{asset.name} <span>{asset.symbol}</span></h3>
     {instrument && <p>{researchInstrumentLabel(instrument,ru)}</p>}
+    {!instrument&&series?.instrument&&<p>{series.instrument.venue} · USD spot</p>}
    </div>
+   {asset.assetClass==="crypto"&&<div className="vgm-intervals" role="group" aria-label={ru?"Биржа":"Spot venue"}>
+     {(["kraken","coinbase"] as const).map(item=><button key={item} type="button" aria-pressed={venue===item} onClick={()=>setVenue(item)}>
+       {item==="kraken"?"Kraken":"Coinbase"}
+     </button>)}
+   </div>}
    <div className="vgm-intervals" role="group" aria-label={ru?"Интервал исследования":"Research interval"}>
     {(["1day","4h","1h"] as ResearchInterval[]).map(value=><button type="button" key={value} aria-pressed={interval===value} onClick={()=>setInterval(value)}>
       {value==="1day"?"1D":value.toUpperCase()}</button>)}
@@ -89,7 +103,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
     <small>{ru?"Торговый сигнал и виртуальная цена не создаются.":"No synthetic price or trading signal is generated."}</small>
    </div>:<>
     <div className="vgm-source" data-source={series.source}>
-     <span>{sourceIsReference?"ECB / DAILY REFERENCE":"TWELVE DATA / VERIFIED OHLC"}</span>
+     <span>{sourceIsReference?"ECB / DAILY REFERENCE":series.source==="KRAKEN_PUBLIC"?"KRAKEN / USD SPOT":series.source==="COINBASE_PUBLIC"?"COINBASE / USD SPOT":"TWELVE DATA / VERIFIED OHLC"}</span>
      <span>{series.providerSymbol} · {series.interval.toUpperCase()}</span>
      <span>{ru?"Последнее наблюдение":"Last observation"}: {stats.latestDate}</span>
     </div>
@@ -132,13 +146,13 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
 }
 
 export function VetoGlobalMarketResearchDesk({ru=false}:{ru?:boolean}){
- const [symbol,setSymbol]=useState<string>("EURUSD");
+ const [symbol,setSymbol]=useState<string>("BTC");
  const asset=ASSETS[symbol]!;
  return <section className="vgm-desk" id="veto-global-research" aria-label={ru?"Глобальные рынки":"Global market research desk"}>
   <div className="vgm-desk-intro">
    <div><small>VETO / MULTI-ASSET INTELLIGENCE</small>
     <h2>{ru?"Все рынки. Одна система анализа.":"Every market. One research system."}</h2>
-    <p>{ru?"Forex, индексы, акции, ETF и металлы — с раздельными источниками, датами и границами достоверности.":"FX, indices, stocks, ETFs and metals — with separate sources, timestamps and evidence limits."}</p>
+    <p>{ru?"Крипто, Forex, индексы, акции, ETF и металлы — с раздельными источниками, датами и границами достоверности.":"Crypto, FX, indices, stocks, ETFs and metals — with separate sources, timestamps and evidence limits."}</p>
    </div>
    <a href="#veto-markets-radar">{ru?"Все инструменты":"Full instrument catalog"}</a>
   </div>
