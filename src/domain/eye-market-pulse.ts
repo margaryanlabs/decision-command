@@ -94,7 +94,8 @@ export function buildEyeMarketPulse(
   symbol:string,
   now:number,
 ):EyePulse {
-  const status=validMarket(report,marketState,now);
+  const status=report.markets.some(item=>item.symbol===symbol)
+    ?validMarket(report,marketState,now):"UNAVAILABLE";
   const snapshot=status==="OBSERVED"||status==="PARTIAL"
     ? report.markets.find(item=>item.symbol===symbol)??null : null;
   const newsAvailable=contextState==="ready" &&
