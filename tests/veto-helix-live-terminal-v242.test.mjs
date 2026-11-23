@@ -56,6 +56,10 @@ test("discovery filters exchanges and markets without a three-coin whitelist",()
     ["BINANCE:SPOT:ETHUSDT"]);
   assert.deepEqual(filterHelixChartMarkets(markets,{venue:"all",kind:"all",query:"NVDA"}).map(x=>x.coin),
     ["xyz:NVDA"]);
+  assert.deepEqual(filterHelixChartMarkets(markets,{venue:"all",kind:"all",assetClass:"equity",query:""}).map(x=>x.coin),
+    ["xyz:NVDA"]);
+  assert.deepEqual(filterHelixChartMarkets(markets,{venue:"all",kind:"all",assetClass:"commodity",query:""}).map(x=>x.coin),
+    []);
   assert.deepEqual(filterHelixChartMarkets(markets,{venue:"Hyperliquid",kind:"spot",query:"PURR"}).map(x=>x.coin),
     ["@107"]);
   assert.deepEqual(filterHelixChartMarkets([...markets,hlBtc],{venue:"all",kind:"all",query:""}).map(x=>x.coin),
@@ -68,6 +72,7 @@ test("HELIX chart is real observed closed-candle research, never a mock PnL or e
     'fetchCandles(market!.coin,interval,120,controller.signal)',
     'filterHelixChartMarkets(catalog?.markets??[]',
     'helixChartSource(market)',
+    'assetClass,query:filter',
     'analyzeAutoChart(rows,interval,now)',
     'buildChartSourceReceipt({',
     'nextChartCandlePollDelay(interval,Date.now(),lastClose,failed)',
@@ -78,6 +83,7 @@ test("HELIX chart is real observed closed-candle research, never a mock PnL or e
   ]) assert.ok(terminal.includes(marker),"Missing terminal source contract: "+marker);
   assert.doesNotMatch(terminal,/Math\.random|mockPnL|fakeOrder|execute-mainnet-pilot|bot-start|submitChartsSpotIntent|method:\s*"POST"/);
   assert.match(terminal,/Last closed candle, not a streaming quote/);
+  assert.match(terminal,/HIP-3 · listed derivative, not the underlying stock or commodity/);
   assert.match(terminal,/Bar closed/);
   assert.match(terminal,/No verified bars received/);
 });
