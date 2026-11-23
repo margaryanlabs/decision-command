@@ -151,7 +151,7 @@ const copy={
     fundingSource:"Модель по опубликованным ставкам; НЕ зачисление биржи",
     noPosition:"Нет открытой позиции",noEvents:"Событий ещё нет",
     sources:"Источники и подключения",provenance:"Хеш-последовательность записей, а не независимая биржевая аттестация.",
-    data:"Нет подтверждённых данных",history:"Виртуальный журнал",
+    data:"Журнал Paper пока пуст",history:"Виртуальный журнал",
     caution:"Сведения Paper, не исполнение на бирже. Результаты не подтверждают прибыльность и не являются инвестиционным советом.",
   },
   en:{
@@ -175,7 +175,7 @@ const copy={
     noPosition:"No open position",
     noEvents:"No events recorded",sources:"Sources & connections",
     provenance:"Hash-linked journal receipts, not independent exchange attestation.",
-    data:"No verified data",history:"Paper journal",
+    data:"No Paper runs recorded",history:"Paper journal",
     caution:"Paper model, not exchange executions. No confirmed profitability or financial advice.",
   }
 };
@@ -338,7 +338,7 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
     </header>
     <div className="vhc-statusline">
       <span className="vhc-workmode"><LockKeyhole size={13}/>{t.paper}</span>
-      <span className="vhc-funding-gate"><ShieldAlert size={13}/>{t.fundingGate}</span>
+      {phase==="LOADED"&&run&&<span className="vhc-funding-gate"><ShieldAlert size={13}/>{t.fundingGate}</span>}
       <span className="vhc-source"><Activity size={13}/>{phase==="LOADED"&&run
         ?t.lastStatus+" · "+run.symbol+" / "+run.status
         :phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>

@@ -33,7 +33,10 @@ test("HELIX read-only cockpit is reachable through VETO Bots",()=>{
   assert.match(account,/charts-bots\?engine=helix/);
   assert.match(account,/<VetoAutoPaperLive/);
   assert.match(workspace,/view === "exchanges"/);
-  assert.match(workspace,/href="\/billing\?plan=HELIX"/);
+  const gate=code("src/components/charts/veto-helix-member-gate.tsx");
+  assert.match(workspace,/VetoHelixMemberGate/);
+  assert.match(gate,/href="\/billing\?plan=HELIX"/);
+  assert.match(gate,/fetch\("\/api\/helix-access"/);
 });
 test("HELIX new UI is isolated, responsive and uses no purple, neon or gold",()=>{
   for(const file of ["src/components/charts/veto-helix-command-center.css",

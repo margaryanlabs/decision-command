@@ -45,5 +45,8 @@ test("V202 HELIX adversarial review is rollback-only and all funding gates stay 
  assert.match(adversarial,/V12_NULL_MODE_UNEXPECTEDLY_ACCEPTED/);
  assert.match(adversarial,/V12_NULL_PROTOCOL_UNEXPECTEDLY_ACCEPTED/);
  assert.match(worker,/HELIX_FUNDING_LEDGER_VERIFIED=false as const/);
- assert.match(live,/VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false/);
+ assert.match(live,/managedLiveTradingHostEnabled\(market:/);
+ assert.match(live,/VETO_CHARTS_REAL_TRADING_ENABLED/);
+ assert.match(live,/VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED/);
+ assert.match(live,/VETO_CHARTS_FUTURES_AUTOMATION_ENABLED/);
 });
