@@ -81,9 +81,9 @@ function recentTime(t:number,now:number,limit:number):boolean {
   return Number.isSafeInteger(t)&&t>0&&now-t>=-MINUTE&&now-t<=limit;
 }
 function validMarket(report:EyeMarketReport,state:EyeMarketLoadState,now:number):EyePulseStatus {
-  if(state!=="ready"||!report.markets.length||!recentTime(report.observedAt,now,3*MINUTE))
-    return "UNAVAILABLE";
+  if(state!=="ready"||!report.markets.length)return "UNAVAILABLE";
   if(report.upstreamStatus==="LAST_GOOD_UPSTREAM_UNAVAILABLE")return "CACHED";
+  if(!recentTime(report.observedAt,now,3*MINUTE))return "STALE";
   return report.status==="READY"?"OBSERVED":"PARTIAL";
 }
 export function buildEyeMarketPulse(
