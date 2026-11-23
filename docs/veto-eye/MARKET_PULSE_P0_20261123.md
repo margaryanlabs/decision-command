@@ -187,3 +187,20 @@ This implements historical market-pattern similarity for a confirmed Hyperliquid
 - The existing standard design-system gate is extended by two new test files; total 10 EYE regression files.
 - Full native TypeScript compilation, complete Node regression, live BLS API and ICS responses in Render, browser/mobile/Fold QA and security/performance verification still require confirmation.
 - PR #910 remains Draft and NOT production-ready; no release, live HELIX order, billing or Supabase changes.
+## P3 QA addendum — actual Render LABS source checks and native build
+
+### Strict compiler and inherited test suite
+- Isolated Render QA service `srv-dc1refnf3r2c73dhscog` compiled commit `4233a79` with native `npm run typecheck` and `npm run typecheck:charts`; native TypeScript exposed five actual defects in `eye-impact-graph.ts`, `eye-macro-calendar.ts` and `eye-official-macro.server.ts`. They were corrected in the EYE feature branch.
+- Subsequent full `test:design-system` passed both native TypeScript checks but did not complete: four legacy globe/satellite style/navigation assertion tests fail against the current baseline, unrelated to new official macro data. Failure cases: `Touch and safe-area safeguards load after every visual layer`, `VETO Eye has a standalone public route`, `Globe event observations are source-driven` and `satellite assets use exactly two pinned official NASA imagery endpoints`. Do not silently rewrite production globe or Vercel mappings to pass obsolete regexes.
+
+### Source-format corrections from actual Render LIVE HTTP probes
+- BLS `.ics` uses `DTSTART;TZID=US-Eastern:YYYYMMDDTHHMMSS`. Added explicit source timezone support; schedule is never treated as proof of original publication.
+- BLS `/feed/cpi.rss` is actually an Atom 1.0 feed (namespaced `<feed>`, `<entry>`, self-closing `<link href>` and ISO 8601 `<published>`); source-host pinned Atom parsing added alongside ordinary RSS.
+- The public BLS current CPI-U series contains official unavailable months (`value: "-"`), including October 2025 from the lapse in appropriations. `-` is missing, NEVER zero. When the most recent YoY denominator is unavailable, report the latest actually comparable month instead of fabricating a recent YoY. In live QA the latest comparable CPI YoY period was September 2026.
+- Added regression cases for all three source-format situations and a separately registered opt-in `tests/veto-eye-live-providers.test.mjs`; public-source tests execute only when `VETO_EYE_LIVE_PROVIDER_QA=1`, preventing flaky normal test jobs.
+
+### Verified targeted QA — Render static compile gate
+- Service `srv-dc1riulg1s2s73e6j3gg`, commit `5737bf4`: **npm run typecheck PASS**, **npm run typecheck:charts PASS**, **npm run test:eye-intelligence PASS 124/124**, **Vite/Nitro full client+SSR build PASS**.
+- All four actual live-provider probes PASSED: `BLS_ICS_LIVE_OK 4`, `BLS_V1_LIVE_OK` (CPI September 2026, payroll and unemployment October 2026), `BLS_ATOM_LIVE_OK 1`, `HYPERLIQUID_1H_LIVE_OK 96` closed hourly BTC candles.
+- Static Render QA is a compiler/build gate only: Nitro SSR API/public routes require a running web service. A free SSR QA service is being checked separately. This is NOT evidence of mobile browser or live endpoint acceptance yet.
+- The release stays Draft until the inherited baseline regression failures are reconciled and actual SSR/browser/responsive QA clears. Production Render LABS and HELIX live execution remain unchanged.
