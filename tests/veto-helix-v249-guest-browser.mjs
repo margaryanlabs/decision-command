@@ -53,6 +53,8 @@ try{
     "Live terminal must not appear in guest view: "+width);
   assert.equal(await page.locator("[data-helix-execution-evidence]").count(),0);
   assert.equal(await page.locator(".vh249-chapter").count(),5);
+  assert.equal(await page.locator("[data-helix-visual-story]").count(),1);
+  assert.equal(await page.locator(".vh250-layer-index button").count(),4);
   const overflow=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0)-document.documentElement.clientWidth);
   assert.ok(overflow<=8,"HELIX guest overflow at "+width+"px: "+overflow);
   if(width===390||width===1440)await page.screenshot({path:"qa-artifact/helix-v249-guest-"+width+".png",fullPage:true});
@@ -62,12 +64,31 @@ try{
  assert.match(await hero.innerText(),/Intelligence\s+before execution/);
  assert.equal(await page.locator('.vh249-cta[href="#vh249-process"]').count(),1);
  assert.equal(await page.locator('.vh249-offer a[href="/billing?plan=HELIX"]').count(),1);
+ // Each selectable stage must mount its OWN illustration, not move a dot
+ // on a single decorative graph. The last stage retains its real-venue gate story.
+ const ids=["observe","research","challenge","control","execute"];
+ for(let i=0;i<ids.length;i++){
+  await page.locator(".vh249-chapter").nth(i).click();
+  assert.equal(await page.locator('.vh249-chapter[aria-pressed="true"]').count(),1);
+  assert.equal(await page.locator('[data-helix-visual-story="'+ids[i]+'"]').count(),1);
+ }
  await page.locator(".vh249-chapter").nth(3).click();
- assert.equal(await page.locator('.vh249-chapter[aria-pressed="true"]').count(),1);
- assert.equal(await page.locator('.vh249-theatre[data-scene="control"]').count(),1);
  await page.locator(".vh249-next").click();
- assert.equal(await page.locator('.vh249-theatre[data-scene="execute"]').count(),1);
- console.log("PASS guest decision interaction, access CTA and protected workspace boundaries");
+ assert.equal(await page.locator('[data-helix-visual-story="execute"]').count(),1);
+ await page.locator(".vh250-layer-index button").nth(2).click();
+ assert.equal(await page.locator(".vh249-inside-art[data-layer-active='2']").count(),1);
+ assert.equal(await page.locator(".vh250-layer-index button[aria-pressed='true']").count(),1);
+ assert.match(await page.locator(".vh250-layer-caption").innerText(),/Risk Mandate/);
+ // V248's original spinning orbit must NOT bleed into the guest's hero.
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ const motion=await page.evaluate(()=>({
+  orbital:getComputedStyle(document.querySelector(".vh249-hero-visual .vh248-orbit-motion")).animationName,
+  sceneDuration:getComputedStyle(document.querySelector(".vh250-wire")).animationIterationCount,
+ }));
+ assert.equal(motion.orbital,"none","Legacy perpetual orbit leaked into HELIX guest hero");
+ assert.equal(motion.sceneDuration,"1","Guest diagram should animate only once per stage selection");
+ await page.emulateMedia({reducedMotion:"reduce"});
+ console.log("PASS five unique decision scenes, four product layers, finite animation and protected workspace boundaries");
  // Language persistence uses the existing VETO locale contract, never mocked translation props.
  await page.evaluate(()=>localStorage.setItem("veto-locale","ru"));
  await page.reload({waitUntil:"domcontentloaded"});
@@ -75,7 +96,8 @@ try{
  await page.getByRole("heading",{name:/Интеллект до\s+исполнения/}).waitFor({state:"visible"});
  await page.locator(".vh249-chapter").nth(2).click();
  assert.equal(await page.locator('.vh249-theatre[data-scene="challenge"]').count(),1);
- assert.equal((await page.locator(".vh249-flow > span").nth(1).locator("small").innerText()).trim(),"ПРОВЕРКА");
+ assert.ok((await page.locator(".vh250-legend").innerText()).includes("Альтернатива"));
+ assert.ok((await page.locator(".vh250-scene-note").innerText()).includes("не реальный торговый сигнал"));
  await page.setViewportSize({width:390,height:844});
 await page.screenshot({path:"qa-artifact/helix-v249-guest-ru-390.png",fullPage:true});
  assert.deepEqual(errors,[],"Unexpected page JS exception(s)");
