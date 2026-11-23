@@ -10,6 +10,7 @@ const css={
   eye:read(root+"veto-responsive-eye.css"),
   community:read(root+"veto-responsive-community.css"),
   landing:read(root+"veto-responsive-landing.css"),
+  commerce:read(root+"veto-responsive-commerce.css"),
 };
 const wired={
   global:"veto-charts-global-nav.tsx",
@@ -103,4 +104,43 @@ test("no app-wide overflow masking, style scope escape or forbidden accent is in
     assert.doesNotMatch(source,/(?:#f0f|#ff0|#f80|#f0a)/i,name);
     assert.ok(!/!important\s*;?\s*\n?\s*\.?v17-price-canvas/.test(source),name);
   }
+});
+
+test("Pricing and billing wire content-safe commerce stylesheet after existing rules",()=>{
+  for(const file of ["veto-charts-membership.tsx","veto-charts-billing-checkout.tsx"]){
+    const imports=read(root+file).split("\n").filter(line=>/^import "\.\/.*\.css";$/.test(line));
+    assert.equal(imports.at(-1),'import "./veto-responsive-commerce.css";');
+  }
+  assert.match(css.commerce,/\.vc-money-table-wrap/);
+  assert.match(css.commerce,/overflow-x:auto/);
+  assert.match(css.commerce,/\.vc-billing-address code/);
+  assert.match(css.commerce,/word-break:break-word/);
+  assert.match(css.commerce,/\.vc-billing-segments \{display:grid/);
+  assert.match(css.commerce,/\.vc-billing-card \{padding:16px 13px;overflow:visible/);
+  assert.match(css.commerce,/\.vc-billing-address button \{min-inline-size:44px;min-block-size:44px/);
+});
+
+test("Exchange modal fits Fold landscape with focusable close, inputs and actions intact",()=>{
+  const source=read(root+"veto-charts-live-trading-lab.tsx");
+  assert.match(source,/className="vc-ex-modal-backdrop"/);
+  assert.match(source,/className="vc-ex-modal" role="dialog" aria-modal="true"/);
+  assert.match(source,/clearSensitive\(\)/);
+  assert.match(css.account,/max-height:500px/);
+  assert.match(css.account,/\.vc-ex-modal \{max-block-size:calc\(100dvh - 12px\)/);
+  assert.match(css.account,/\.vc-ex-modal>header>button \{min-inline-size:44px;min-block-size:44px\}/);
+  assert.match(css.account,/\.vc-ex-modal-actions button \{min-block-size:44px/);
+  assert.match(css.account,/overscroll-behavior:contain/);
+});
+
+test("real browser matrix tests 16 routes and interactive critical controls",()=>{
+  const source=read("tests/veto-charts-responsive-browser.mjs");
+  for(const path of ["/","/veto-charts","/account","/eye-lite","/community","/pricing",
+    "/billing","/risk-check","/academy","/academy/book","/academy/foundation",
+    "/academy/professional","/academy/quantitative","/support","/login","/register"])
+    assert.ok(source.includes('path:"'+path+'"'),path);
+  assert.match(source,/page\.keyboard\.press\("Escape"\)/);
+  assert.match(source,/modal\.waitFor\(\{state:"hidden"/);
+  assert.match(source,/\.vel-market-select>span\[data-label\]/);
+  assert.match(source,/picker\.selectOption\("ja"\)/);
+  assert.match(source,/route\.abort\("blockedbyclient"\)/);
 });
