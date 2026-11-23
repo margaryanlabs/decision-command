@@ -1,0 +1,68 @@
+{
+  "protocol": "veto-zero-independent-readonly-js-market-archive-repeat-20261101",
+  "phase": "Research reproducibility only",
+  "source": "Existing frozen Binance USD-M BTC/ETH/SOL 1h archives in this GitHub branch",
+  "candles_per_instrument": 798,
+  "source_github_git_blob_sha1": {
+    "BTC": "80c55b8ff2e3bc30efda5b2b5910a9d9801cd8b3",
+    "ETH": "1fd0c15a8bbdcbe02206e1b947cf75c34c1989dc",
+    "SOL": "cf50ddd9626925fea184d2a2a9e85e805eed5be8"
+  },
+  "run_context": "Independent read-only V8 connector computation against raw saved GitHub source bytes, not Python, no external market/API access during compute",
+  "compared_to": "walkforward_js_crosscheck.json",
+  "numerical_tolerance_absolute": 1e-7,
+  "source_blob_identity_match": true,
+  "archived_reference_match": true,
+  "reference_errors": [],
+  "model": "E2A-style 4 OHLCV features pooled logistic; 550 fixed gradient epochs; no newly tuned parameters",
+  "baselines": [
+    "training-only constant-event-rate",
+    "training-only range-only regularized logistic"
+  ],
+  "outcome": "abs(next_hour_log_return) > 1.5 * trailing_24h_RMS",
+  "split": "four expanding strictly past-training folds, disjoint 96h test windows each, 3 assets",
+  "pooled_test_asset_hours": 1152,
+  "pooled_large_move_labels": 154,
+  "pooled_brier": {
+    "constant": 0.11580246893911103,
+    "range_only": 0.10772304483394649,
+    "four_features": 0.10768946498391567
+  },
+  "four_minus_range_brier": -0.00003357985003081543,
+  "four_better_than_range_folds": 2,
+  "folds": [
+    {
+      "number": 1,
+      "events": 51,
+      "model_brier": 0.1371559364566146,
+      "range_brier": 0.1339973405853692
+    },
+    {
+      "number": 2,
+      "events": 36,
+      "model_brier": 0.097415519103495,
+      "range_brier": 0.0975861603019612
+    },
+    {
+      "number": 3,
+      "events": 39,
+      "model_brier": 0.1099893916549652,
+      "range_brier": 0.1099848445332051
+    },
+    {
+      "number": 4,
+      "events": 28,
+      "model_brier": 0.08619701272058758,
+      "range_brier": 0.08932383391525045
+    }
+  ],
+  "conclusion": "NO_STABLE_INCREMENTAL_EDGE_DEMONSTRATED",
+  "scientific_validation": false,
+  "independent_market_replication": false,
+  "full_real_source_python_replay_performed": false,
+  "prospective_market_forecast_evidence": false,
+  "execution_costs_evaluated": false,
+  "production_admission": "DENIED",
+  "trading_enabled": false,
+  "caveat": "Separate in-memory V8 reproduction and an on-repo Node reproduction script; Node script exact real-data run remains to be independently executed in full Github/Node environment. Results are retrospective and based on same-venue correlated crypto instruments."
+}

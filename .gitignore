@@ -24,6 +24,9 @@ __pycache__/
 .ruff_cache/
 .venv/
 
+# VETO ZERO local evidence and source snapshots — never commit private research data
+.veto-zero/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
