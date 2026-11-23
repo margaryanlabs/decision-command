@@ -52,12 +52,16 @@ try{
     return route.abort("blockedbyclient");
   });
 
-  for(const width of [320,360,390,430,820,1440]){
+  for(const width of [320,344,360,375,390,430,600,700,733,768,820,1024,1440]){
     await page.setViewportSize({width,height:width<=430?840:900});
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
     await page.locator('[data-veto-helix-workspace]').waitFor({state:"visible"});
     await page.getByRole("heading",{name:"HELIX Private",exact:true}).waitFor({state:"visible"});
+    // Public market context remains accessible without exposing any user trading authority.
+    await page.locator('[data-helix-live-terminal]').waitFor({state:"visible",timeout:16000});
+    assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0,
+      "Private account execution evidence must not appear without an authenticated selected account");
     const nav=page.locator('nav.vi-side');
     await nav.waitFor({state:"visible"});
     const labels=await nav.innerText();
