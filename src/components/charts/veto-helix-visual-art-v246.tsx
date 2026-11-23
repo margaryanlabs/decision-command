@@ -42,16 +42,16 @@ export function VetoHelixMeshArt({compact=false}:{compact?:boolean}){
       </pattern>
       <clipPath id="vh246-orb-clip"><circle cx="455" cy="103" r="53"/></clipPath>
     </defs>
-    <g fill="none" stroke="#D4D4D8" strokeWidth=".75" opacity=".23">
+    <g className="vh248-orbit-motion" fill="none" stroke="#D4D4D8" strokeWidth=".75" opacity=".23">
       <circle cx="449" cy="112" r="118" strokeDasharray="3 7"/>
       <circle cx="449" cy="112" r="155" stroke="#681A2B" opacity=".8"/>
       <path d="M 261 184 A 159 159 0 0 1 562 176" strokeDasharray="3 8"/>
       <path d="M 370 16 V 30 M 363 23 H 377 M 584 96 V 110 M 577 103 H 591"/>
     </g>
-    <circle cx="455" cy="103" r="53" fill="url(#vh246-mesh-orb)" stroke="#A9A9AF" strokeWidth=".8"/>
-    <rect x="400" y="48" width="110" height="110" fill="url(#vh246-orb-dots)"
+    <circle className="vh248-sphere" cx="455" cy="103" r="53" fill="url(#vh246-mesh-orb)" stroke="#A9A9AF" strokeWidth=".8"/>
+    <rect className="vh248-sphere-dots" x="400" y="48" width="110" height="110" fill="url(#vh246-orb-dots)"
       opacity=".25" clipPath="url(#vh246-orb-clip)"/>
-    <g fill="none" stroke="url(#vh246-mesh-ink)" strokeWidth=".83">
+    <g className="vh248-mesh-light" fill="none" stroke="url(#vh246-mesh-ink)" strokeWidth=".83">
       {longitudinal.map((d,i)=><path d={d} key={"l"+i} opacity={.42+i*.028}/>)}
       {transversal.map((d,i)=><path d={d} key={"t"+i} opacity={.35+(i%4)*.11}/>)}
     </g>
