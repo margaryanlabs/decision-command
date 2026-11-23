@@ -50,12 +50,13 @@ function MatchCard({match,ru,index}:{match:EyeHistoricalMatch;ru:boolean;index:n
   </article>;
 }
 export function VetoEyeHistoricalAnalogs({
-  ru,symbol,available
-}:{ru:boolean;symbol:string;available:boolean}){
+  ru,symbol,available,exploreRevision=0
+}:{ru:boolean;symbol:string;available:boolean;exploreRevision?:number}){
   const [expanded,setExpanded]=useState(false);
   const [revision,setRevision]=useState(0);
   const [load,setLoad]=useState<Load>("idle");
   const [report,setReport]=useState<EyeHistoricalAnalogReport|null>(null);
+  useEffect(()=>{if(exploreRevision>0)setExpanded(true);},[exploreRevision]);
   useEffect(()=>{
     if(!expanded||!available){
       setLoad("idle");setReport(null);
@@ -87,7 +88,7 @@ export function VetoEyeHistoricalAnalogs({
   const confirmed=report?.symbol===symbol?report:null;
   const observed=confirmed?.status==="OBSERVED"?confirmed:null;
   const current=confirmed?.current;
-  return <section className="vel-historical-root"
+  return <section id="eye-historical-analogs" className="vel-historical-root"
     aria-label={ru?"Исторические рыночные аналоги":"Historical market-pattern analogues"}>
     <header className="vel-historical-header">
       <div>
