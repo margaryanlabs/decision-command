@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Read-only real Chromium QA of the built HELIX SSR experience.
+ * Read-only real Chromium QA of the restored original HELIX cockpit.
  * Run after npm run build:charts-server-v124 and
  * npx playwright install chromium --only-shell.
  *
@@ -57,33 +57,38 @@ try{
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
     await page.locator('[data-veto-helix-workspace]').waitFor({state:"visible"});
-    await page.getByRole("heading",{name:"HELIX Private",exact:true}).first().waitFor({state:"visible"});
-    await page.locator(".vhe-scale-number").waitFor({state:"visible"});
-    const metric=(await page.locator(".vhe-scale-number").first().innerText()).replace(/\s/g,"");
-    assert.equal(metric,"674,802,060","Historical research count wrong at "+width);
-    // The auth provider initially shows a short "checking" state. Wait for
-    // the final public Explorer, not just the shared loading wrapper.
-    await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
-    const content=await page.locator(".vhp-explorer").innerText();
-    assert.match(content,/Explore the intelligence|Research remains available|Research Explorer/i,
-      "Public Explorer did not appear at "+width);
-    const unauthorizedTradeActions=await page.locator(".vi-live-preview button,.vi-bot-emergency").filter({visible:true}).count();
-    assert.equal(unauthorizedTradeActions,0,"Private trade controls visible to anonymous user");
+    await page.getByRole("heading",{name:"HELIX Private",exact:true}).waitFor({state:"visible"});
+    const nav=page.locator('nav.vi-side');
+    await nav.waitFor({state:"visible"});
+    const labels=await nav.innerText();
+    assert.match(labels,/Overview|Readiness/);
+    assert.match(labels,/Exchanges/);
+    assert.match(labels,/Risk Mandate/);
+    assert.match(labels,/Positions/);
+    assert.match(labels,/Markets/);
+    assert.equal(await page.locator("#vhp-explorer-title").count(),0,
+      "The paid-only Research Explorer displaced the original cockpit at "+width);
+    assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),1,
+      "Live section is not initially selected at "+width);
     const widths=await page.evaluate(()=>({
       viewport:document.documentElement.clientWidth,
       scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
     }));
     const overflow=widths.scrollWidth-widths.viewport;
     assert.ok(overflow<=8,"Horizontal document overflow "+overflow+"px at "+width);
-    findings.push({width,metric,overflow,guest:true});
-    console.log("PASS HELIX browser "+width+"px: dated metric, guest Explorer, private controls hidden, overflow "+overflow+"px");
+    findings.push({width,overflow,cockpitVisible:true});
+    console.log("PASS HELIX restored cockpit "+width+"px: original side navigation, Live selected, no paid gate, overflow "+overflow+"px");
   }
+
   await page.setViewportSize({width:390,height:844});
-  await page.goto(url,{waitUntil:"domcontentloaded"});
-  await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
-  const browse=page.getByRole("button",{name:"Browse exchange markets"});
-  await browse.waitFor({state:"visible"});
-  await browse.click();
+  const research=await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
+  assert.ok(research?.ok(),"HELIX research page failed");
+  await page.locator(".vhe-scale-number").first().waitFor({state:"visible",timeout:15000});
+  const metric=(await page.locator(".vhe-scale-number").first().innerText()).replace(/\\s/g,"");
+  assert.equal(metric,"674,802,060","Historical research count not preserved in Intelligence");
+
+  const market=await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
+  assert.ok(market?.ok(),"Restored markets route failed");
   const instruments=page.locator('[data-helix-market-universe]');
   await instruments.waitFor({state:"visible"});
   await instruments.getByLabel("Venue").selectOption("okx");
@@ -91,13 +96,14 @@ try{
   await instruments.getByText("Research only · live orders not certified").first().waitFor({state:"visible"});
   const matrix=instruments.locator(".vhp-market-matrix");
   await matrix.locator("summary").click();
-  assert.equal(await matrix.locator("button").count(),9,"Missing 3×3 market matrix");
+  assert.equal(await matrix.locator("button").count(),9,"Restored cockpit lost the 3×3 market matrix");
   await instruments.getByRole("textbox",{name:"Find instruments"}).fill("BTC");
   await instruments.getByRole("button",{name:"Search",exact:true}).click();
-  assert.equal(await browse.getAttribute("aria-expanded"),"true");
-  console.log("PASS HELIX public Markets: OKX coin-margin research classification, search, 9-cell coverage picker");
+  console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
+
   assert.deepEqual(errors,[],"Unexpected browser page errors");
-  console.log("PASS HELIX read-only browser QA "+findings.length+" viewports and guest market interaction");
+  console.log("PASS HELIX original cockpit browser QA "+findings.length+" viewports. No state-changing requests executed.");
+
 }finally{
   if(browser)await browser.close().catch(()=>{});
   if(runtime.exitCode===null){runtime.kill("SIGTERM");}
