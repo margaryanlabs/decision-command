@@ -7,6 +7,7 @@ import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle
 import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import "./veto-charts-global-nav.css";
 import "./veto-platform.css";
+import "./veto-responsive-global.css";
 
 export function VetoChartsGlobalNav() {
   const { locale, t } = useI18n();
