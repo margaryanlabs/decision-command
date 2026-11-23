@@ -101,3 +101,19 @@ test("immersive full-window view is reversible without stealing mobile page scro
   assert.match(styles, /touch-action:none;user-select:none/);
   assert.match(hero, /aria-label=\{isImmersive/);
 });
+
+test("cinematic camera uses the same tested coordinates for candles and hover", () => {
+  assert.match(theatre, /heroCameraLayout\(w, h, narrow, candleCountRef\.current\)/);
+  assert.match(theatre, /heroCandleX\(geometry, index, end\)/);
+  assert.match(theatre, /heroCandleAtX\(geometry, hover\.x, end, lastIndex\)/);
+  assert.match(theatre, /candleCountRef\.current \+= \(targetCount - candleCountRef\.current\) \* step/);
+  assert.match(theatre, /Math\.abs\(windowCount - targetCount\) > \.003/);
+});
+test("fullscreen remains playable and restartable without exiting the theatre", () => {
+  assert.match(hero, /veto-hero-experience__immersive-actions/);
+  assert.match(hero, /isImmersive && candles\.length > 0/);
+  assert.match(hero, /veto-hero-experience__immersive-hold/);
+  assert.match(hero, /veto-hero-experience__immersive-reset/);
+  assert.match(styles, /veto-hero-experience__immersive-actions/);
+  assert.match(styles, /bottom:113px/);
+});
