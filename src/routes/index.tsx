@@ -15,6 +15,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
+import { VetoHeroMarketExperience } from "@/components/public/veto-hero-market-experience";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
 import { VisualDatasetChart } from "@/components/public/visual-dataset-chart";
 import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
@@ -26,6 +27,7 @@ import "@/components/public/veto-home-hero.css";
 import "@/components/public/veto-home-first-fold.css";
 import "@/components/public/veto-home-evidence.css";
 import "@/components/public/veto-home-editorial.css";
+import "@/components/public/veto-hero-market-experience.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,6 +48,7 @@ function Landing() {
   const ru = locale === "ru";
   const [welcomeReplaySignal, setWelcomeReplaySignal] = useState(0);
   const [evidenceDeskOpen, setEvidenceDeskOpen] = useState(false);
+  const [heroEvidenceOpen, setHeroEvidenceOpen] = useState(false);
 
   const capabilities = [
     {
@@ -82,7 +85,7 @@ function Landing() {
     <div className="veto-public-home min-h-screen bg-background text-foreground">
       <VetoFirstVisit replaySignal={welcomeReplaySignal} />
       <main className="mx-auto max-w-[1600px] px-5 pb-24 sm:px-8">
-        <section className="veto-home-hero grid" aria-labelledby="veto-home-heading">
+        <section className="veto-home-hero veto-home-hero--immersive grid" aria-labelledby="veto-home-heading">
           <div className="veto-home-hero__copy rise">
             <div className="veto-home-hero__eyebrow">MARGARYAN LABS <em>/</em> DECISION INTELLIGENCE</div>
             <h1 id="veto-home-heading" className="veto-home-hero__name">VETO<span className="period">.</span></h1>
@@ -122,7 +125,17 @@ function Landing() {
               </details>
             </nav>
           </div>
-          <div className="veto-home-hero__aside"><PublicMarketPulse /></div>
+          <div className="veto-home-hero__aside veto-home-hero__aside--immersive">
+            <VetoHeroMarketExperience />
+            <div className="veto-home-hero__evidence-switch">
+              <button type="button" aria-expanded={heroEvidenceOpen} onClick={() => setHeroEvidenceOpen(open => !open)}>
+                <DatabaseZap size={15} aria-hidden="true"/>
+                {ru ? "Показать текущий рыночный контекст и источники" : "View source-backed market context and decision evidence"}
+                <ArrowRight size={15} aria-hidden="true"/>
+              </button>
+              {heroEvidenceOpen ? <div className="veto-home-hero__legacy"><PublicMarketPulse /></div> : null}
+            </div>
+          </div>
         </section>
         <section id="veto-method" className="veto-home-method" aria-labelledby="veto-method-title">
           <div className="veto-home-method__head">
