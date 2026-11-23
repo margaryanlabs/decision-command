@@ -77,7 +77,8 @@ export function createMarketDataGatewayBuffer(feed: GatewayFeed) {
     }
     if (event.kind === "book") {
       const candidate = event.book;
-      if (candidate.symbol !== feed.symbol || !validAt(candidate.observedAt, now) ||
+      if (event.quality !== feed.quality || candidate.symbol !== feed.symbol ||
+        !validAt(candidate.observedAt, now) ||
         candidate.bids.length === 0 || candidate.asks.length === 0 ||
         candidate.bids.length > 50 || candidate.asks.length > 50 ||
         candidate.bids[0]!.price >= candidate.asks[0]!.price ||
