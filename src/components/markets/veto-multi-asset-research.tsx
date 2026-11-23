@@ -6,7 +6,7 @@ import type {ResearchInterval,ResearchReadout,ResearchSeries} from "@/domain/vet
 import "./veto-multi-asset-research.css";
 
 type Result = {ok:true;series:ResearchSeries;readout:ResearchReadout}|{ok:false;code:string};
-const SHOWCASE = ["BTC","ETH","SOL","EURUSD","GBPUSD","USDJPY","XAU","XAG","SPX","NDX","AAPL","NVDA","SPY","QQQ","WTI"] as const;
+const SHOWCASE = ["EURUSD","GBPUSD","USDJPY","XAU","XAG","SPX","NDX","AAPL","NVDA","SPY","QQQ","WTI"] as const;
 const FACTORS:Record<string,{en:string;ru:string}>={
  crypto:{en:"Spot venue flow · liquidity · derivatives basis · macro context · cross-exchange spread",
          ru:"Спотовые биржи · ликвидность · базис деривативов · макроконтекст · межбиржевой спред"},
@@ -21,6 +21,8 @@ const FACTORS:Record<string,{en:string;ru:string}>={
 };
 const ERRORS:Record<string,{en:string;ru:string}>={
  VENUE_PAIR_MISMATCH:{en:"The venue returned a different pair; no substitute was used.",ru:"Биржа вернула другую пару. Подмена данных запрещена."},
+ VENUE_PAIR_NOT_LISTED:{en:"This USD spot pair is not listed on the selected exchange.",ru:"На выбранной бирже нет такой спотовой пары к USD."},
+ VENUE_DIRECTORY_UNAVAILABLE:{en:"The exchange market directory is temporarily unavailable.",ru:"Каталог инструментов биржи временно недоступен."},
  VENUE_HISTORY_STALE:{en:"This venue has no sufficiently recent completed spot bars.",ru:"Нет достаточно свежих закрытых спотовых свечей на этой бирже."},
  VENUE_RATE_LIMIT:{en:"Public venue request limit reached. Please retry shortly.",ru:"Достигнут лимит запросов биржи. Повторите позже."},
  LICENSED_FEED_NOT_CONFIGURED:{
@@ -52,9 +54,10 @@ function chartPath(points:ResearchSeries["points"]):string {
    (190-(value-floor)/span*160).toFixed(2)).join(" ");
 }
 
-export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;ru?:boolean}){
+export function VetoMultiAssetResearch({asset,ru=false,selectedVenue}:{asset:AssetDefinition;ru?:boolean;selectedVenue?:"kraken"|"coinbase"}){
  const [interval,setInterval]=useState<ResearchInterval>("1day");
  const [venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
+ const activeVenue=selectedVenue??venue;
  const [data,setData]=useState<Result|null>(null);
  const [loading,setLoading]=useState(true);
  useEffect(()=>{
@@ -62,7 +65,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
    setLoading(true);setData(null);
    const crypto=asset.assetClass==="crypto";
    const params=new URLSearchParams({symbol:asset.symbol,interval});
-   if(crypto)params.set("venue",venue);
+   if(crypto)params.set("venue",activeVenue);
    const url=(crypto?"/api/charts-public-crypto?":"/api/charts-multi-asset?")+params.toString();
    void fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}})
      .then(async(response)=>{
@@ -72,7 +75,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
      }).then(value=>{if(!controller.signal.aborted){setData(value);setLoading(false);}})
      .catch(()=>{if(!controller.signal.aborted){setData({ok:false,code:"RESEARCH_SOURCE_UNAVAILABLE"});setLoading(false);}});
    return()=>controller.abort();
- },[asset.symbol,interval,venue]);
+ },[asset.symbol,interval,activeVenue]);
  const series=data?.ok?data.series:null;
  const stats=data?.ok?data.readout:null;
  const sourceIsReference=series?.kind==="REFERENCE_CLOSE";
@@ -87,7 +90,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
     {instrument && <p>{researchInstrumentLabel(instrument,ru)}</p>}
     {!instrument&&series?.instrument&&<p>{series.instrument.venue} · USD spot</p>}
    </div>
-   {asset.assetClass==="crypto"&&<div className="vgm-intervals" role="group" aria-label={ru?"Биржа":"Spot venue"}>
+   {asset.assetClass==="crypto"&&!selectedVenue&&<div className="vgm-intervals" role="group" aria-label={ru?"Биржа":"Spot venue"}>
      {(["kraken","coinbase"] as const).map(item=><button key={item} type="button" aria-pressed={venue===item} onClick={()=>setVenue(item)}>
        {item==="kraken"?"Kraken":"Coinbase"}
      </button>)}
@@ -148,7 +151,38 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
 
 export function VetoGlobalMarketResearchDesk({ru=false}:{ru?:boolean}){
  const [symbol,setSymbol]=useState<string>("BTC");
- const asset=ASSETS[symbol]!;
+ const [venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
+ const [spotSearch,setSpotSearch]=useState("");
+ const [symbols,setSymbols]=useState<string[]>([]);
+ const [directoryError,setDirectoryError]=useState(false);
+ const [directoryLoading,setDirectoryLoading]=useState(true);
+ useEffect(()=>{
+   const controller=new AbortController();
+   setSymbols([]);setDirectoryError(false);setDirectoryLoading(true);
+   void fetch("/api/charts-public-crypto-universe?"+new URLSearchParams({venue}),{
+     signal:controller.signal,headers:{Accept:"application/json"},
+   }).then(async response=>{
+     const payload:unknown=await response.json();
+     if(!response.ok || !payload || typeof payload!=="object" || !("ok" in payload)
+        || !payload.ok || !("symbols" in payload) || !Array.isArray(payload.symbols))
+       throw Error("VENUE_DIRECTORY_UNAVAILABLE");
+     const valid=payload.symbols.filter((item):item is string=>typeof item==="string"&&/^[A-Z0-9]{2,20}$/.test(item));
+     if(!controller.signal.aborted){setSymbols(valid);setDirectoryLoading(false);}
+   }).catch(()=>{
+     if(!controller.signal.aborted){setDirectoryError(true);setDirectoryLoading(false);}
+   });
+   return ()=>controller.abort();
+ },[venue]);
+ const selectedIsCrypto=ASSETS[symbol]?.assetClass==="crypto" || !ASSETS[symbol];
+ useEffect(()=>{
+   if(!directoryLoading && symbols.length && selectedIsCrypto && !symbols.includes(symbol))
+     setSymbol(symbols.includes("BTC")?"BTC":symbols[0]!);
+ },[symbols,selectedIsCrypto,symbol,directoryLoading]);
+ const asset:AssetDefinition=ASSETS[symbol]??{
+   symbol,name:symbol,assetClass:"crypto",coverage:"RESEARCH",
+   factors:[],noteEn:"Venue-listed USD spot instrument",noteRu:"Спотовая пара USD из каталога биржи",
+ };
+ const matches=useMemo(()=>symbols.filter(item=>item.includes(spotSearch.trim().toUpperCase())),[symbols,spotSearch]);
  return <section className="vgm-desk" id="veto-global-research" aria-label={ru?"Глобальные рынки":"Global market research desk"}>
   <div className="vgm-desk-intro">
    <div><small>VETO / MULTI-ASSET INTELLIGENCE</small>
@@ -157,9 +191,34 @@ export function VetoGlobalMarketResearchDesk({ru=false}:{ru?:boolean}){
    </div>
    <a href="#veto-markets-radar">{ru?"Все инструменты":"Full instrument catalog"}</a>
   </div>
-  <div className="vgm-desk-symbols" role="group" aria-label={ru?"Быстрый выбор рынка":"Quick market selection"}>
-   {SHOWCASE.map(id=><button key={id} type="button" aria-pressed={symbol===id} onClick={()=>setSymbol(id)}>{id==="XAU"?"XAU/USD":id==="XAG"?"XAG/USD":id}</button>)}
+  <div className="vgm-spot-controls">
+    <label>{ru?"Спотовая биржа":"Spot exchange"}
+     <select value={venue} onChange={event=>setVenue(event.target.value as "kraken"|"coinbase")}>
+      <option value="kraken">Kraken</option><option value="coinbase">Coinbase Exchange</option>
+     </select>
+    </label>
+    <label>{ru?"Найти криптовалюту":"Search crypto"}
+     <input type="search" value={spotSearch} onChange={event=>setSpotSearch(event.target.value)}
+      placeholder={ru?"Тикер, например XRP":"Symbol, e.g. XRP"}/>
+    </label>
+    <small role="status">
+     {directoryLoading?(ru?"Загружаем каталог биржи…":"Loading exchange pairs…"):
+      directoryError?(ru?"Каталог биржи недоступен":"Exchange directory unavailable"):
+      (ru?"USD-пар: ":"USD spot pairs: ")+symbols.length}
+    </small>
   </div>
-  <VetoMultiAssetResearch asset={asset} ru={ru}/>
+  <div className="vgm-desk-symbols" role="group" aria-label={ru?"Спотовые инструменты биржи":"Exchange spot instruments"}>
+   {matches.slice(0,48).map(id=><button key={id} type="button"
+     aria-pressed={symbol===id} onClick={()=>setSymbol(id)}>{id}/USD</button>)}
+  </div>
+  {matches.length>48&&<p className="vgm-inventory-hint">
+   {ru?"Показаны первые 48. Уточните тикер в поиске.":"Showing the first 48. Search by ticker for more."}
+  </p>}
+  <div className="vgm-desk-symbols" role="group" aria-label={ru?"Другие рынки":"Other markets"}>
+   {SHOWCASE.map(id=><button key={id} type="button" aria-pressed={symbol===id} onClick={()=>setSymbol(id)}>
+    {id==="XAU"?"XAU/USD":id==="XAG"?"XAG/USD":id}
+   </button>)}
+  </div>
+  <VetoMultiAssetResearch asset={asset} ru={ru} selectedVenue={venue}/>
  </section>;
 }
