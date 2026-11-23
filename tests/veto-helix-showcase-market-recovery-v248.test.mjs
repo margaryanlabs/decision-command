@@ -28,6 +28,7 @@ test("V248 preserves sourced historic data without negative wall-of-text in mark
 test("V248 Binance Spot is recovered ONLY through official same-venue public endpoints",()=>{
   assert.ok(server.includes('venue==="binance"&&segment==="spot"'));
   assert.ok(server.includes("https://data-api.binance.vision/api/v3/exchangeInfo"));
+  assert.ok(server.includes('BINANCE_SPOT_QUERY="?showPermissionSets=false&symbolStatus=TRADING"'));
   assert.ok(server.includes("const MAX_BYTES=32*1024*1024"),
     "Binance full official metadata must fit the bounded response limit");
   assert.ok(server.includes("AbortSignal.timeout(15_000)"));

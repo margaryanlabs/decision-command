@@ -13,6 +13,8 @@ const TTL_MS=60_000;
 // 2026-11-23 probe. The old 12 MiB response guard rejected valid data.
 // Keep a bounded 32 MiB limit, restricted to fixed official venue hosts.
 const MAX_BYTES=32*1024*1024;
+const BINANCE_SPOT_QUERY="?showPermissionSets=false&symbolStatus=TRADING";
+let lastBinanceSpotWarning=0;
 const PAGE_LIMIT=8;
 const allowedVenues=new Set(["binance","bybit","okx"]);
 const allowedSegments=new Set(["spot","usd_m","coin_m"]);
@@ -46,7 +48,8 @@ async function readJsonBounded(url:string):Promise<unknown>{
   const response=await fetch(url,{
     signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
-  if(!response.ok||!response.body)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+  if(!response.ok)throw Error(`UPSTREAM_HTTP_${response.status}`);
+  if(!response.body)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
   const reader=response.body.getReader();
   const segments:Uint8Array[]=[];
   let total=0;
@@ -66,7 +69,7 @@ async function readJsonBounded(url:string):Promise<unknown>{
 
 function fixedEndpoint(venue:HelixVenue,segment:HelixSegment,cursor=""):string{
   if(venue==="binance")return segment==="spot"
-    ? "https://api.binance.com/api/v3/exchangeInfo"
+    ? "https://api.binance.com/api/v3/exchangeInfo"+BINANCE_SPOT_QUERY
     : segment==="usd_m"
       ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
       : "https://dapi.binance.com/dapi/v1/exchangeInfo";
@@ -85,15 +88,17 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   let cursor="";
   const visited=new Set<string>();
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
+  const binanceSpot=venue==="binance"&&segment==="spot";
   for(let page=0;page<pages;page++){
     // Prefer Binance's official public market-data gateway for Spot. The
     // account API may return 451/503 from some Render regions. Both candidates
     // are Binance endpoints; NEVER silently substitute another exchange.
-    const endpoints=venue==="binance"&&segment==="spot"
-      ? ["https://data-api.binance.vision/api/v3/exchangeInfo",fixedEndpoint(venue,segment,cursor)]
+    const endpoints=binanceSpot
+      ? ["https://data-api.binance.vision/api/v3/exchangeInfo"+BINANCE_SPOT_QUERY,fixedEndpoint(venue,segment,cursor)]
       : [fixedEndpoint(venue,segment,cursor)];
     let raw:unknown=null;
     let confirmed=false;
+    const failures:string[]=[];
     for(const endpoint of endpoints){
       try{
         const candidate=await readJsonBounded(endpoint);
@@ -102,13 +107,20 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
           :venue==="bybit"?envelope?.["retCode"]===0&&
             Array.isArray(asObj(envelope?.["result"])?.["list"])
           :envelope?.["code"]==="0"&&Array.isArray(envelope?.["data"]);
-        if(!valid)continue;
+        if(!valid){failures.push("INVALID_ENVELOPE");continue;}
         raw=candidate;
         confirmed=true;
         break;
-      }catch{
+      }catch(problem){
         // The next endpoint is an approved host for this SAME venue only.
+        const message=problem instanceof Error?problem.message:"";
+        failures.push(/^UPSTREAM_HTTP_\d{3}$/.test(message)||message==="MARKET_METADATA_TOO_LARGE"
+          ? message : problem instanceof Error&&problem.name==="TimeoutError" ? "TIMEOUT" : "READ_FAILED");
       }
+    }
+    if(!confirmed&&binanceSpot&&Date.now()-lastBinanceSpotWarning>=TTL_MS){
+      lastBinanceSpotWarning=Date.now();
+      console.warn("[HELIX_MARKET_DATA] Binance Spot exchangeInfo unavailable",failures.join(","));
     }
     if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
