@@ -49,3 +49,11 @@ The cross-product journey is EYE evidence → investigate with VETO Markets → 
 5. Deploy to Render LABS only after release signoff; production main service and domain are not changed in this PR.
 
 **Scientific disclaimer:** The new research workstreams are deterministic evidence triage, not autonomous AI agents. Headlines show *possible research connections*, not measured capital flows, causal impacts or price projections.
+## 6. Confirmed QA evidence for this tranche
+
+- Independent Render LABS full gate on commit `c9de46f785e7ddf88ce6f37edcb3fa98b71f10a1`: native `npm run typecheck` **PASS**, `npm run typecheck:charts` **PASS**, `npm run test:design-system` **481 tests / 481 pass / 0 fail**, and complete Vite/Nitro build **PASS**.
+- Dedicated Chromium browser gate on follow-up commit `3c955cfd2ce845ee11b0650e3bd5b59f2661cd60`: 11 widths (320, 344, 360, 375, 390, 430, 600, 700, 820, 1024, 1440px); 7 global research lens cards on each; global research panel and Macro Desk each **0px horizontal overflow**; three real BLS metrics; calendar available; **0 unhandled JS errors**.
+- Browser interactions explicitly select Equities then Digital Assets then return to Macro on 390 and 1440px; `aria-pressed` state and research content update verified. Keyboard Macro Desk toggle, actual same-origin NASA PNG build artifacts and live Hyperliquid/BLS source checks remain in the gate.
+- The browser follow-up modified only the QA regression script; product modules already passed native types and the full 481-test gate. Screenshots of new panel on 390 and 1440px are QA build artifacts, not published marketing mockups.
+- Open advisories: npm dependency audit reports seven `moderate` findings; GitHub Actions has previously failed to start before jobs. Independent Render gate results do not replace a security or production release review.
+- **Production remains unchanged.** Scope is client-side source-linked research routing and product navigation; not model deployment, live cross-asset quote licensing, payments or trades.
