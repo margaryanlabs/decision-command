@@ -13,6 +13,7 @@ import { ArrowUpRight, BookOpen, LockKeyhole, RefreshCw, ShieldCheck } from "luc
 import { verifiedHelixDisplayAccess } from "@/domain/veto-helix-verified-access";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { HelixResearchEvidence } from "./veto-helix-research-evidence";
+import { VetoHelixProtectiveAccess } from "./veto-helix-protective-access";
 import "./veto-helix-member-gate.css";
 
 type Identity = { owner: string; token: string } | null;
@@ -85,7 +86,8 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
     <p>{ru ? "Проверяем ваш доступ к HELIX Private…" : "Verifying your HELIX Private membership…"}</p>
   </section>;
 
-  if (phase === "unavailable") return <section className="vhp-gate" role="status">
+  if (phase === "unavailable") return <div className="vhp-explorer">
+    <section className="vhp-gate" role="status">
     <span className="vhp-gate-kicker"><LockKeyhole size={14} aria-hidden="true"/> HELIX / SECURE ACCESS</span>
     <h2>{ru ? "Не удалось проверить доступ" : "Unable to verify membership"}</h2>
     <p>{ru
@@ -98,8 +100,10 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
       }}><RefreshCw size={15} aria-hidden="true"/>{ru ? "Повторить проверку" : "Retry verification"}</button>}
       <a href="/account?view=membership">{ru ? "Открыть кабинет" : "Open account"} <ArrowUpRight size={14}/></a>
     </div>
+    </section>
+    {identity && <VetoHelixProtectiveAccess ru={ru} identity={identity}/>}
     <HelixResearchEvidence ru={ru}/>
-  </section>;
+  </div>;
 
   return <div className="vhp-explorer">
     <section className="vhp-gate" aria-labelledby="vhp-explorer-title">
@@ -127,6 +131,7 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
         ? "Доступность оформления подписки и торговых функций определяется сервером."
         : "Subscription checkout and trading capabilities depend on independently verified service availability."}</small>
     </section>
+    {identity && <VetoHelixProtectiveAccess ru={ru} identity={identity}/>}
     <HelixResearchEvidence ru={ru}/>
   </div>;
 }
