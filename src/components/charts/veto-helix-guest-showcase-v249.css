@@ -9,12 +9,12 @@
 [data-veto-helix-workspace] .vh249-hero-copy{position:relative;z-index:2}
 [data-veto-helix-workspace] .vh249-edition{display:block;margin:28px 0 15px;color:#D9D9DF;font-size:12px;font-weight:730;letter-spacing:.12em}
 [data-veto-helix-workspace] .vh249-hero h1{color:#F5F5F6;font-size:clamp(39px,5.1vw,74px);font-weight:795;letter-spacing:-.061em;line-height:1.035}
-[data-veto-helix-workspace] .vh249-period{color:#975066}
+[data-veto-helix-workspace] .vh249-period{color:#681A2B}
 [data-veto-helix-workspace] .vh249-hero-copy>p{margin-top:21px;max-width:57ch;color:#C2C2C9;font-size:clamp(13px,1.3vw,16px);line-height:1.75}
 [data-veto-helix-workspace] .vh249-hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:25px}
 [data-veto-helix-workspace] :is(.vh249-cta,.vh249-outline){min-height:48px;display:inline-flex;gap:15px;align-items:center;justify-content:center;padding:11px 18px;border:1px solid #494950;border-radius:9px;color:#F5F5F6;background:#19191D;font-size:12px;font-weight:740;transition:transform .2s,background .2s,border-color .2s}
 [data-veto-helix-workspace] .vh249-cta{background:#681A2B;border-color:#681A2B}
-[data-veto-helix-workspace] .vh249-cta:hover{background:#7C293D;border-color:#955365;transform:translateY(-1px)}
+[data-veto-helix-workspace] .vh249-cta:hover{background:#7C293D;border-color:#681A2B;transform:translateY(-1px)}
 [data-veto-helix-workspace] .vh249-outline:hover{background:#242428;border-color:#86868D}
 [data-veto-helix-workspace] .vh249-hero-price{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:33px;padding-top:18px;border-top:1px solid #46464C;color:#AFAFB7;font-size:11px}
 [data-veto-helix-workspace] .vh249-hero-price strong{color:#F5F5F6;font-size:22px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
@@ -46,7 +46,7 @@
 [data-veto-helix-workspace] .vh249-theatre h3{color:#F5F5F6;font-size:clamp(25px,3vw,40px);letter-spacing:-.043em;line-height:1.12;font-weight:770}
 [data-veto-helix-workspace] .vh249-theatre-text p{color:#B9B9C3;font-size:13px;line-height:1.75}
 [data-veto-helix-workspace] .vh249-next{display:inline-flex;gap:10px;align-items:center;margin-top:15px;padding:8px 0;background:transparent;border:0;color:#F5F5F6;cursor:pointer;font-size:12px;font-weight:740}
-[data-veto-helix-workspace] .vh249-next:hover{color:#E2C6CF}
+[data-veto-helix-workspace] .vh249-next:hover{color:#F5F5F6}
 [data-veto-helix-workspace] .vh249-theatre-stage{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;padding:clamp(18px,2.7vw,34px);background:radial-gradient(circle at 64% 23%,#261A20,#151518 48%,#101012);border-left:1px solid #383840}
 [data-veto-helix-workspace] .vh249-stage-label{display:flex;justify-content:space-between;gap:8px;color:#B9B9C2;font:650 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}
 [data-veto-helix-workspace] .vh249-line-visual{display:block;width:100%;height:auto;max-height:200px}
