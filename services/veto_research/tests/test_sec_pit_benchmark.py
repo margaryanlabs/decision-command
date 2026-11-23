@@ -6,10 +6,16 @@ This is an excerpt fixture, NOT a verified historical raw SEC API archive or an
 actual successful SEC HTTP fetch during these tests.
 """
 import copy
+import io
 import json
+import os
+import stat
+from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 
 import httpx
@@ -225,6 +231,51 @@ class SECPointInTime(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,f"status {status}"):
                     fetch_concept(320193,"Revenues","VETO Research research@example.org",
                                   client=client)
+
+    def test_cli_files_private_and_separate_trusted_gold_checksum(self):
+        from veto_research import sec_pit_benchmark
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            raw = base/"raw.json"
+            gold = base/"gold.json"
+            challenges = base/"challenges.json"
+            original = json.dumps(official_apple_excerpt()).encode()
+            create_args = ["veto-sec", "create", "--cik", "320193", "--tag",
+                           "Revenues", "--as-of", "2018-11-07",
+                           "--raw-snapshot", str(raw),
+                           "--gold", str(gold),
+                           "--challenges", str(challenges)]
+            capture = io.StringIO()
+            with patch.dict(os.environ, {"VETO_SEC_USER_AGENT":
+                    "VETO Research research@example.org"}), \\
+                    patch.object(sec_pit_benchmark, "fetch_concept",
+                                 return_value=(original,stamp("2026-11-23"))), \\
+                    patch.object(sys, "argv", create_args), redirect_stdout(capture):
+                sec_pit_benchmark.main()
+            metadata = json.loads(capture.getvalue())
+            self.assertEqual(metadata["cases"], 1)
+            self.assertEqual(stat.S_IMODE(raw.stat().st_mode),0o600)
+            self.assertEqual(stat.S_IMODE(gold.stat().st_mode),0o600)
+            self.assertNotIn("gold_numeric",challenges.read_text())
+            self.assertEqual(metadata["gold_sha256"],digest(json.loads(gold.read_text())))
+            out = base/"outputs.json"
+            out.write_text(json.dumps([model_output(json.loads(gold.read_text()))]))
+            score_args=["veto-sec","score","--gold",str(gold),"--outputs",str(out),
+                        "--gold-sha256",metadata["gold_sha256"]]
+            capture = io.StringIO()
+            with patch.object(sys,"argv",score_args),redirect_stdout(capture):
+                sec_pit_benchmark.main()
+            result=json.loads(capture.getvalue())
+            self.assertEqual(result["models"]["VETO_P2"]["accuracy"],1)
+            self.assertEqual(result["gold_checksum_attestation"],"PINNED_CHECKSUM_MATCHED")
+            # A second create must refuse to overwrite any existing private files.
+            with patch.dict(os.environ, {"VETO_SEC_USER_AGENT":
+                    "VETO Research research@example.org"}), \\
+                    patch.object(sec_pit_benchmark, "fetch_concept",
+                                 return_value=(original,stamp("2026-11-23"))), \\
+                    patch.object(sys, "argv", create_args):
+                with self.assertRaisesRegex(ValueError,"distinct and new"):
+                    sec_pit_benchmark.main()
 
     def test_sec_payload_bounded_by_uncompressed_bytes(self):
         with httpx.Client(transport=httpx.MockTransport(
