@@ -126,7 +126,10 @@ test("Read-only relationship route and premium UI are linked without order execu
   assert.match(ui,/verifyEyeCrossMarketRelationship/);
   assert.match(ui,/Pearson r/);
   assert.match(ui,/select id="vel-rel-peer"/);
+  assert.match(ui,/vel-rel-link-graph/);
+  assert.match(css,/vel-rel-link-graph/);
   assert.match(pulse,/VetoEyeRelationshipLab/);
+  assert.match(pulse,/market\.markets\.filter/);
   assert.match(css,/@media\(max-width:580px\)/);
   assert.doesNotMatch(route+provider+ui,/sendOrder|placeOrder|apiKey|secretKey|SUPABASE_SERVICE_ROLE/);
 });
