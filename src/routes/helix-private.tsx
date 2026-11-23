@@ -124,7 +124,7 @@ function HelixPrivatePage() {
               : <Ledger ru={ru} view={view}/>)}
             {view === "exchanges" && <VetoHelixVenues ru={ru}/>}
             {view === "markets" && <VetoHelixMarketUniverse ru={ru}/>}
-            {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix/> : <RiskMandate ru={ru}/>)}
+            {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix focusRisk/> : <RiskMandate ru={ru}/>)}
             {view === "settings" && <section className="vi-panel">
               <h3>{ru ? "Доступ и параметры" : "Access and preferences"}</h3>
               <p>{ru ? "Управляйте сессией и языком в кабинете. История симуляции доступна в HELIX Intelligence." :
