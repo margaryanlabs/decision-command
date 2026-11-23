@@ -27,6 +27,7 @@ No user money, order placement, operator flip or release was performed.
   Hyperliquid fallback on CEX failure. Null data rather than wrong-source data.
 - Stream freshness, malformed data, crossed book, bounded buffers, deduplication,
   gap reconnection, background/offline pause and session-CVD resets.
+- Main VETO Charts now also has a Binance Spot / USD-M Futures CEX Order Flow panel for BTC/ETH/SOL with exact source, actual top-20 DOM, tape, source status, session CVD and a link to full Scalp. This does not imply comparable live L2 coverage in the other Charts asset classes.
 - Existing VETO footprint, session volume profile, recorded heatmap use the
   same normalized VetoLiveTrade/VetoLiveBook shapes. Their caption uses actual venue.
 - Source-quality disclosure in Scalp, responsive horizontally scrollable
@@ -43,6 +44,7 @@ No user money, order placement, operator flip or release was performed.
   that provider's terms, location rules and data licensing. Do not route
   through unauthorized endpoints, bypass geo-controls or misrepresent status.
   Commercial rollout requires explicit rights/entitlement review.
+- Public browser WebSocket clients disclose the connecting user IP to each selected venue. A future backend gateway should make data collection centralized and rights-aware.
 - No live-origin WebSocket QA, full Node tests, TypeScript/SSR QA, browser QA
   or device QA has run in this PR. The code and fixtures are **not certified**.
 - Binance top-20, Hyperliquid snapshots, Bybit unchecksummed incremental and
@@ -52,9 +54,7 @@ No user money, order placement, operator flip or release was performed.
   checksum/backfill. OKX checksum verification is a follow-on gate.
 - Browser socket freshness is bounded, but no cross-venue clock normalization
   sufficient for lead/lag claims is in this phase.
-- Only UI Scalp consumes these CEX L2/Tape adapters. Main Charts live strip
-  remains native Hyperliquid until shared server gateway and source-capability
-  gates are integrated; the main Charts Binance candle source is independent.
+- Scalp consumes all seven venue/market adapters. Main Charts consumes Binance Spot/USDM through a separate CEX flow panel for three assets. The original main Charts native Live Strip remains Hyperliquid only until server gateway and source-capability gates are integrated; Binance candles remain independently sourced.
 - No licensed history or durable replay. Session replay only; no fabricated
   historical depth or CVD. No general liquidations coverage claim.
 - Crypto market feed identity is separate from authenticated Exchange Command
