@@ -109,30 +109,30 @@ export function normalizeEyeMacroCalendar(raw:unknown,now:number):EyeMacroCalend
 export function verifyEyeMacroCalendar(raw:unknown,now:number):EyeMacroCalendar|null{
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
   const x=raw as Record<string,unknown>;
-  if(x.source!=="BLS_ICAL"||x.timezone!==tz||
-    !["READY","EMPTY","UNAVAILABLE"].includes(String(x.state))||
-    !Array.isArray(x.releases)||x.releases.length>25)return null;
-  if(x.state==="UNAVAILABLE")return x.fetchedAt===0&&x.releases.length===0?raw as EyeMacroCalendar:null;
-  const observed=x.fetchedAt;
+  if(x["source"]!=="BLS_ICAL"||x["timezone"]!==tz||
+    !["READY","EMPTY","UNAVAILABLE"].includes(String(x["state"]))||
+    !Array.isArray(x["releases"])||x["releases"].length>25)return null;
+  if(x["state"]==="UNAVAILABLE")return x["fetchedAt"]===0&&x["releases"].length===0?raw as EyeMacroCalendar:null;
+  const observed=x["fetchedAt"];
   if(typeof observed!=="number"||!Number.isSafeInteger(observed)||
      now-observed>20*60000||observed>now+60000)return null;
   const used=new Set<string>();
-  for(const entry of x.releases){
+  for(const entry of x["releases"]){
     if(!entry||typeof entry!=="object")return null;
     const r=entry as Record<string,unknown>;
-    if(typeof r.kind!=="string"||!["CPI","EMPLOYMENT","PPI"].includes(r.kind)||
-      typeof r.scheduledAt!=="number"||!Number.isSafeInteger(r.scheduledAt)||
-      r.scheduledAt<now-11*86400000||r.scheduledAt>now+101*86400000||
-      r.id!==r.kind+":"+r.scheduledAt||used.has(String(r.id))||
-      r.timeBasis!=="BLS_CALENDAR"||r.scheduleUrl!==CALENDAR_URL||
-      r.releaseUrl!==SOURCES[r.kind as EyeMacroReleaseKind].url||
-      r.titleEn!==SOURCES[r.kind as EyeMacroReleaseKind].en||
-      r.titleRu!==SOURCES[r.kind as EyeMacroReleaseKind].ru||
-      r.state!==(r.scheduledAt>observed?"UPCOMING":"RECENTLY_SCHEDULED"))
+    if(typeof r["kind"]!=="string"||!["CPI","EMPLOYMENT","PPI"].includes(r["kind"])||
+      typeof r["scheduledAt"]!=="number"||!Number.isSafeInteger(r["scheduledAt"])||
+      r["scheduledAt"]<now-11*86400000||r["scheduledAt"]>now+101*86400000||
+      r["id"]!==r["kind"]+":"+r["scheduledAt"]||used.has(String(r["id"]))||
+      r["timeBasis"]!=="BLS_CALENDAR"||r["scheduleUrl"]!==CALENDAR_URL||
+      r["releaseUrl"]!==SOURCES[r["kind"] as EyeMacroReleaseKind].url||
+      r["titleEn"]!==SOURCES[r["kind"] as EyeMacroReleaseKind].en||
+      r["titleRu"]!==SOURCES[r["kind"] as EyeMacroReleaseKind].ru||
+      r["state"]!==(r["scheduledAt"]>observed?"UPCOMING":"RECENTLY_SCHEDULED"))
       return null;
-    used.add(String(r.id));
+    used.add(String(r["id"]));
   }
-  if(x.state==="READY"&&x.releases.length===0||
-     x.state==="EMPTY"&&x.releases.length!==0)return null;
+  if(x["state"]==="READY"&&x["releases"].length===0||
+     x["state"]==="EMPTY"&&x["releases"].length!==0)return null;
   return raw as EyeMacroCalendar;
 }
