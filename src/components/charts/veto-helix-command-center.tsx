@@ -15,6 +15,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {HELIX_VENUES} from "@/domain/veto-helix-catalog";
+import {VetoHelixMeshArt,VetoHelixLayerArt,VetoHelixMiniCandles} from "./veto-helix-visual-art-v246";
 import "./veto-helix-command-center.css";
 
 type SafeRecord=Record<string,unknown>;
@@ -329,10 +330,11 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
   const fresh=sourceAge!==null&&sourceAge>=0&&sourceAge<180_000;
   const label=phase==="LOADING"?t.loading:phase==="SIGN_IN_REQUIRED"?t.signIn:
     phase==="LEDGER_NOT_READY"?t.unavailable:phase==="EMPTY"?t.empty:"";
-  return <section className="vhc-desk" aria-label={t.title} data-helix-command-center>
+  return <section className="vhc-desk" aria-label={t.title} data-helix-command-center data-helix-paper-v246>
     <header className="vhc-head">
       <div><span className="vhc-overline"><Radar size={13}/>{t.eyebrow}</span>
         <h3>{t.title}</h3><p>{t.desc}</p></div>
+      <div className="vh246-paper-hero-art"><VetoHelixMeshArt compact/></div>
       <button className="vhc-refresh" type="button" onClick={reload}
         disabled={phase==="LOADING"}><RefreshCw size={15}/>{t.refresh}</button>
     </header>
@@ -344,13 +346,46 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
         :phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>
       {lastChecked!==null?<span className="vhc-last">CHECKED {new Date(lastChecked).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</span>:null}
     </div>
-    {label?<div className="vhc-state" role="status"><FlaskConical size={30}/>
+    {phase==="EMPTY"&&<div className="vh246-paper-summary" aria-label={ru?"Сводка Paper":"Paper status summary"}>
+      <div><small>{ru?"СЕССИЯ PAPER":"PAPER SESSION"}</small><strong>{ru?"Не активна":"Inactive"}</strong></div>
+      <div><small>{ru?"ЗАПИСЕЙ В ЖУРНАЛЕ":"JOURNAL ENTRIES"}</small><strong>0</strong></div>
+      <div><small>{ru?"РЕШЕНИЙ (PAPER)":"PAPER DECISIONS"}</small><strong>0</strong></div>
+      <VetoHelixMiniCandles/>
+    </div>}
+    {label?<div className="vhc-state" role="status">{phase==="EMPTY"?<VetoHelixLayerArt/>:<FlaskConical size={30}/>}
+
       <strong>{phase==="EMPTY"?t.data:phase==="LOADING"?"HELIX RESEARCH":"RESEARCH ACCESS"}</strong>
       <p>{label}</p>
       {phase==="EMPTY"&&!chartMarket&&<>
         <p>{ru?"Начните с мандата риска. Подтверждённый запуск появится здесь после записи в журнале Paper.":"Start with the Risk Mandate. A confirmed run will appear here once recorded in the Paper ledger."}</p>
-        <a className="vi-action" href="/helix-private?view=risk">{ru?"Настроить мандат риска":"Configure Risk Mandate"}</a>
+        <a className="vi-action" href="/helix-private?view=risk&mode=paper">{ru?"Настроить мандат риска":"Configure Risk Mandate"}</a>
       </>}</div>:null}
+    {phase==="EMPTY"&&<nav className="vh246-paper-journey" aria-label={ru?"Рабочие области Paper":"Paper workspaces"}>
+      <a href="/helix-private?view=risk&mode=paper">
+        <ShieldCheck size={24} aria-hidden="true"/>
+        <strong>{ru?"Мандат риска":"Risk mandate"}</strong>
+        <span>{ru?"Задайте параметры тестирования":"Set test parameters"}</span>
+        <ArrowRight size={16} aria-hidden="true"/>
+      </a>
+      <a href="/helix-private?view=intelligence&mode=paper">
+        <Activity size={24} aria-hidden="true"/>
+        <strong>{ru?"Последнее решение":"Latest decision"}</strong>
+        <span>{ru?"Решений в Paper пока нет":"No Paper decisions yet"}</span>
+        <ArrowRight size={16} aria-hidden="true"/>
+      </a>
+      <a href="/helix-private?view=markets&mode=paper">
+        <ShieldAlert size={24} aria-hidden="true"/>
+        <strong>{ru?"Готовность к запуску":"Launch readiness"}</strong>
+        <span>{ru?"Выберите рынок и настройте риск":"Select market and configure risk"}</span>
+        <ArrowRight size={16} aria-hidden="true"/>
+      </a>
+    </nav>}
+    {phase==="EMPTY"&&<a className="vh246-paper-next" href="/helix-private?view=risk&mode=paper">
+      <VetoHelixLayerArt small/>
+      <span><strong>{ru?"Продолжить работу в HELIX":"Continue in HELIX"}</strong>
+        <small>{ru?"Мандат риска и рабочие инструменты Paper.":"Paper risk mandate and workspaces."}</small>
+      </span><ArrowRight size={18} aria-hidden="true"/>
+    </a>}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
       {["BTC","ETH","BTCUSDT","ETHUSDT"].includes(run.symbol) &&
         <SynapseEntry context={synapseContext(ru,run.symbol.replace(/USDT$/,""),"4h","paper")}

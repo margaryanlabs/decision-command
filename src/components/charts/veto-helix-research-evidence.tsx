@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { BookOpen, Database, Fingerprint, ShieldCheck } from "lucide-react";
+import { VetoHelixMeshArt, VetoHelixMiniCandles } from "./veto-helix-visual-art-v246";
 import "./veto-helix-research-evidence.css";
 
 type Evidence = {
@@ -47,10 +48,16 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
           ? "HELIX развивается в экосистеме VETO: рыночные наблюдения, исследовательские гипотезы, проверка рыночных режимов и риск-контроль."
           : "HELIX draws on the VETO research ecosystem: market observations, testable hypotheses, regime analysis and risk-first decision design."}</p>
       </div>
+      <VetoHelixMeshArt/>
       <div className="vhe-scale-figure">
+        <div className="vhe-scale-stat">
         <span className="vhe-scale-caption">{ru ? "ИСТОРИЧЕСКИЙ ОБЪЁМ ИССЛЕДОВАТЕЛЬСКИХ ЗАПИСЕЙ" : "HISTORICAL RESEARCH DATA RECORDS"}</span>
         <strong className="vhe-scale-number" aria-label={ru?"674 миллиона 802 тысячи 60 исторических записей":"674 million 802 thousand 60 historical records"}>674,802,060</strong>
         <span className="vhe-scale-caption vhe-scale-time">{ru ? "Зафиксированный показатель VETO · 10 октября 2026" : "VETO historical snapshot · 10 October 2026"}</span>
+
+          <span className="vhe-scale-caption vhe-scale-safe">{ru?"Не доходность и не количество ордеров.":"Not trading returns or an order count."}</span>
+        </div>
+        <VetoHelixMiniCandles/>
       </div>
     </div>
     <div className="vhe-scale-bottom">
@@ -79,18 +86,21 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
 }
 
 const researchStages = [
-  {id:"observe",en:"Observe",ru:"Наблюдение",
+  {id:"observe",en:"Observe",ru:"Наблюдать",enShort:"Market regimes, volatility and structure",ruShort:"Рынки, режимы и структура",
     enBody:"Time-stamped market context, with genuine exchange observations separated from derived research records.",
-    ruBody:"Рыночный контекст с временными метками; биржевые наблюдения отделены от производных аналитических записей."},
-  {id:"research",en:"Research",ru:"Исследование",
-    enBody:"Falsifiable hypotheses evaluated on chronological data windows, accounting for costs and reproducible methods.",
-    ruBody:"Проверяем опровержимые гипотезы на хронологических периодах с учётом издержек и воспроизводимой методики."},
-  {id:"challenge",en:"Challenge",ru:"Проверка",
-    enBody:"Challenge signals against data quality, market regimes, adverse scenarios and risk budgets.",
-    ruBody:"Проверяем сигналы по качеству данных, рыночным режимам, неблагоприятным сценариям и риск-бюджету."},
-  {id:"decide",en:"Decide",ru:"Решение",
-    enBody:"An explainable LONG / SHORT / WAIT decision. Real execution requires separate account-specific authorization.",
-    ruBody:"Объяснимое решение LONG / SHORT / WAIT. Реальное исполнение требует отдельного допуска конкретного счёта."},
+    ruBody:"Рыночный контекст с временными метками; биржевые наблюдения отделены от производных записей."},
+  {id:"research",en:"Research",ru:"Исследовать",enShort:"Hypotheses and historical testing",ruShort:"Гипотезы и история",
+    enBody:"Testable hypotheses on chronological market windows, including costs and reproducible methods.",
+    ruBody:"Проверяем гипотезы на хронологических периодах с учётом издержек и воспроизводимой методики."},
+  {id:"challenge",en:"Challenge",ru:"Проверять",enShort:"Counter-evidence and data confidence",ruShort:"Контраргументы и качество",
+    enBody:"Challenge trade ideas against adverse scenarios, market regimes, liquidity and data quality.",
+    ruBody:"Проверяем гипотезы по неблагоприятным сценариям, рыночным режимам, ликвидности и качеству данных."},
+  {id:"decide",en:"Decide",ru:"Принимать решения",enShort:"Evidence-led LONG / SHORT / WAIT",ruShort:"LONG / SHORT / WAIT",
+    enBody:"Explainable decisions with evidence. Actual orders require separate account-specific permission.",
+    ruBody:"Объяснимое решение с основаниями. Настоящие ордера требуют отдельного допуска конкретного счёта."},
+  {id:"control",en:"Control",ru:"Контролировать",enShort:"Risk mandate and authorized execution",ruShort:"Риск и разрешённое исполнение",
+    enBody:"Risk limits and order execution must be confirmed separately from research observations.",
+    ruBody:"Риск-лимиты и фактическое исполнение подтверждаются отдельно от исследовательских наблюдений."},
 ] as const;
 
 export function HelixResearchEvidence({ru}:{ru:boolean}) {
@@ -115,7 +125,7 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
         <small>{ru?s.contextRu:s.contextEn}</small>
       </article>)}
     </div>
-    <section className="vhe-protocol" aria-labelledby="vhe-protocol-title">
+    <section className="vhe-protocol" id="vh246-process" aria-labelledby="vhe-protocol-title">
       <div className="vhe-protocol-heading">
         <span className="vhe-eyebrow">HELIX / INTELLIGENCE PROCESS</span>
         <h3 id="vhe-protocol-title">{ru?"От наблюдения к решению":"From observation to decision"}</h3>
@@ -125,6 +135,7 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
           aria-pressed={stage===item.id} onClick={()=>setStage(item.id)}>
           <span className="vhe-protocol-index">0{index+1}</span>
           <strong>{ru?item.ru:item.en}</strong>
+          <span className="vhe-protocol-summary">{ru?item.ruShort:item.enShort}</span>
           <span className="vhe-protocol-mark" aria-hidden="true"/>
         </button>)}
       </div>
