@@ -1,17 +1,30 @@
 import "@tanstack/react-start/server-only";
 import { annualStatements, SEC_COMPANIES } from "../domain/veto-invest-filings";
 import { readSecText, secUserAgent } from "./veto-charts-sec-source.server";
+import {findSecIssuer, validSecTicker} from "../domain/veto-sec-issuer-directory";
+import {loadSecIssuers} from "./veto-sec-issuer-directory.server";
 
 const MAX_BYTES = 12_000_000;
 const TTL_MS = 3_600_000;
 const requestCache = new Map<number, { expires: number; data: Promise<ReturnType<typeof annualStatements>> }>();
 
 export async function secAnnualResearch(symbol: string) {
-  const issuer = SEC_COMPANIES.find(company => company.symbol === symbol);
-  if (!issuer) return { ok: false as const, code: "INVEST_ISSUER_UNSUPPORTED" };
+  if (!validSecTicker(symbol)) return { ok: false as const, code: "INVEST_ISSUER_UNSUPPORTED" };
   const userAgent = secUserAgent();
   if (!userAgent) {
     return { ok: false as const, code: "SEC_ACCESS_NOT_CONFIGURED" };
+  }
+  // Preserve existing verified seed issuers even during directory outages.
+  // All other tickers resolve against SEC's current ticker/CIK map.
+  let issuer: import("../domain/veto-sec-issuer-directory").SecIssuer | undefined = SEC_COMPANIES.find(company => company.symbol === symbol);
+  if (!issuer) {
+    try {
+      const discovered = findSecIssuer(await loadSecIssuers(), symbol);
+      if (!discovered) return {ok:false as const,code:"INVEST_ISSUER_UNSUPPORTED"};
+      issuer = discovered;
+    } catch {
+      return {ok:false as const,code:"SEC_DIRECTORY_UNAVAILABLE"};
+    }
   }
   const sourceUrl = `https://data.sec.gov/api/xbrl/companyfacts/CIK${String(issuer.cik).padStart(10, "0")}.json`;
   const now = Date.now();

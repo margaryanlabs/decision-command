@@ -1,3 +1,4 @@
+import "./veto-sec-issuer-directory.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { annualStatements } from "../src/domain/veto-invest-filings.ts";
