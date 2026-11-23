@@ -81,13 +81,46 @@ try{
  assert.match(await page.locator(".vh250-layer-caption").innerText(),/Risk Mandate/);
  // V248's original spinning orbit must NOT bleed into the guest's hero.
  await page.emulateMedia({reducedMotion:"no-preference"});
- const motion=await page.evaluate(()=>({
-  orbital:getComputedStyle(document.querySelector(".vh249-hero-visual .vh248-orbit-motion")).animationName,
-  sceneDuration:getComputedStyle(document.querySelector(".vh250-wire")).animationIterationCount,
- }));
+ const motion=await page.evaluate(()=>{
+  const style=(selector,pseudo)=>getComputedStyle(document.querySelector(selector),pseudo);
+  return {
+   orbital:style(".vh249-hero-visual .vh248-orbit-motion").animationName,
+   sceneDuration:style(".vh250-wire").animationIterationCount,
+   heroTitle:style(".vh249-hero h1").animationName,
+   heroTitleIterations:style(".vh249-hero h1").animationIterationCount,
+   sphere:style(".vh249-hero-visual .vh248-sphere").animationName,
+   sphereIterations:style(".vh249-hero-visual .vh248-sphere").animationIterationCount,
+   mesh:style(".vh249-hero-visual .vh248-mesh-light").animationName,
+   market:style(".vh251-flow-market").animationName,
+   decision:style(".vh251-flow-decision").animationName,
+   risk:style(".vh251-flow-risk").animationName,
+   firstPulse:style(".vh251-flow-link-first","::after").animationName,
+   secondPulse:style(".vh251-flow-link-second","::after").animationName,
+   firstPulseIterations:style(".vh251-flow-link-first","::after").animationIterationCount,
+   secondPulseIterations:style(".vh251-flow-link-second","::after").animationIterationCount
+  };
+ });
  assert.equal(motion.orbital,"none","Legacy perpetual orbit leaked into HELIX guest hero");
- assert.equal(motion.sceneDuration,"1","Guest diagram should animate only once per stage selection");
+ assert.equal(motion.sceneDuration,"1","Decision stage animation must run once");
+ assert.equal(motion.heroTitle,"vh251-reveal");
+ assert.equal(motion.heroTitleIterations,"1");
+ assert.equal(motion.sphere,"vh251-sphere-idle");
+ assert.equal(motion.sphereIterations,"infinite","Orb must remain a very low-amplitude idle");
+ assert.equal(motion.mesh,"vh251-mesh-idle");
+ assert.deepEqual([motion.market,motion.decision,motion.risk],Array(3).fill("vh251-node-emphasis"));
+ assert.equal(motion.firstPulse,"vh251-signal-pass");
+ assert.equal(motion.secondPulse,"vh251-signal-pass");
+ assert.equal(motion.firstPulseIterations,"1");
+ assert.equal(motion.secondPulseIterations,"1");
  await page.emulateMedia({reducedMotion:"reduce"});
+ const quiet=await page.evaluate(()=>({
+  sphere:getComputedStyle(document.querySelector(".vh249-hero-visual .vh248-sphere")).animationName,
+  heroTitle:getComputedStyle(document.querySelector(".vh249-hero h1")).animationName,
+  firstPulse:getComputedStyle(document.querySelector(".vh251-flow-link-first"),"::after").animationName
+ }));
+ assert.equal(quiet.sphere,"none");
+ assert.equal(quiet.heroTitle,"none");
+ assert.equal(quiet.firstPulse,"none");
  console.log("PASS five unique decision scenes, four product layers, finite animation and protected workspace boundaries");
  // Language persistence uses the existing VETO locale contract, never mocked translation props.
  await page.evaluate(()=>localStorage.setItem("veto-locale","ru"));
