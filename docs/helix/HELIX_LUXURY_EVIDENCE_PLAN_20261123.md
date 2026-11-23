@@ -177,3 +177,38 @@ PR #913 independently updates the shared `veto-charts-live-trading-lab.tsx`. The
 - The research counts are distinct studies; physical 674,802,060 historical ClickHouse row count remains an earlier reported metric with a dated disclosure and incomplete independent verification.
 - Active positions and actual executed-order statistics must use genuine per-account exchange receipts; never infer execution from host readiness or ARMED/RUNNING state.
 - No actual exchange order, payment, database migration, Render deployment or external service change was performed by this PR.
+
+## Market universe and reconciled HELIX futures activity — 2026-11-23
+
+**Owner instruction:** Go ahead with the next HELIX Private implementation phase after the luxury research and member-gate revisions.
+
+### Implemented in isolated Draft PR #915
+
+1. `src/domain/veto-helix-market-universe.ts`: pure normalizer for public instrument metadata; supports 3 venues (Binance, Bybit, OKX) and 3 non-equivalent market segments (Spot, USDⓈ-M / stablecoin-margined linear, COIN-M / coin-margined inverse). Enforces active/listed status, settlement consistency and venue-specific contract types. Exposes price tick, quantity step, minimum size, minimum notional and contract size as source decimal strings, not floating order quantities. Every instrument bears `liveExecutionGrant:false`, because listing is not execution certification.
+2. `src/lib/veto-helix-market-universe.server.ts`: server-only HTTP fetch from **hardcoded, documented public venue endpoints**. 8s request timeout, bounded response bytes, 60s metadata cache, coalesced simultaneous requests, capped Bybit pagination, strict URL query validation. No credentials, signed orders or private database access. Unsupported/blocked venue data fail closed to an honest unavailable status.
+3. `src/routes/api.helix-market-universe.ts`: public GET-only lookup, fixed `venue`, `segment`, `q`, `offset`, `limit` parameters. No order or private-account mutations.
+4. `src/components/charts/veto-helix-market-universe.tsx` + CSS: searchable Binance / Bybit / OKX Spot, USDⓈ-M and COIN-M catalog with pagination, readable instrument minimum/tick/step/contract rules, source timestamp, partial page indicator, and clear “not an order grant” status. Keyboard and 450px/800px responsive support. Abort stale requests when the selected venue changes.
+5. Member HELIX route has its own `Markets` tab; public Research Explorer offers the same market discovery on demand, without opening paid trading controls.
+6. `src/components/charts/veto-helix-runtime-pulse.tsx`: read-only owner-scoped `/api/charts-live?view=futures-ledger` preview of the last 3 validated HELIX Futures ledger events. The existing managed Futures ledger remains the primary details view; Spot order history remains within Exchange Hub. A record count does not imply profitable performance.
+
+### Critical implementation boundary
+
+This release **does not** permit HELIX to trade every listed pair or every venue/margin type. The existing managed live bot control currently supports configured market values `spot` / `futures` and the fixed base options BTC/ETH/SOL. Its server trade verification presently targets Binance mainnet for the managed spot/futures path, with independent owner/strategy/risk/release checks; COIN-M order execution is not yet certified. This new catalog is specifically an **analysis / discovery / preflight foundation** rather than a way around the existing server restrictions.
+
+Before enabling any additional venue or symbol for trading, an engineering/release workstream must implement each contract's exact quantity unit, notional rules, margin asset, liquidation and funding mechanics, owner-scoped venue credentials, safe symbol filters, account-mode compatibility, isolation of keys, strategy-release authorization, verified exchange order receipts, reconciliation and emergency controls; then pass staged tests. Do not use the public metadata listing as an execution whitelist.
+
+### Source references for field mapping (external exchange specs)
+
+- Binance Spot public exchangeInfo: `https://api.binance.com/api/v3/exchangeInfo`
+- Binance USDⓈ-M: `https://fapi.binance.com/fapi/v1/exchangeInfo`
+- Binance COIN-M: `https://dapi.binance.com/dapi/v1/exchangeInfo`
+- Bybit V5 instruments-info: `https://api.bybit.com/v5/market/instruments-info?category=...` (Spot non-paginated; Linear/Inverse cursor paginated)
+- OKX V5 public instruments: `https://www.okx.com/api/v5/public/instruments?instType=SPOT|SWAP` (linear and inverse swaps separated by contract type)
+- For Bybit and OKX, the UI uses generic USDⓈ-M/COIN-M categories to explain margin direction; venue terminology remains linear/inverse and underlying token settlement must be verified.
+
+### QA and missing work
+
+- Unit/contract tests added: `tests/veto-helix-market-universe-v26.test.mjs`, `tests/veto-helix-live-activity-v27.test.mjs`. Both registered with `npm run test:helix`.
+- Actual market API requests from production, full CI, bundle/typecheck, real account API connectivity, Fold/mobile screenshots, pagination/network outage, actual order execution and Render production deployment are **not yet verified**.
+- Parallel PR #913 changes the shared Exchange Hub. No shared exchange code or live trading policy was modified by this phase.
+- Any claim that all Binance/Bybit/OKX pairs are live-executable, or that the newly listed COIN-M symbols can be traded immediately by HELIX, is explicitly **not** supported by the current code.
