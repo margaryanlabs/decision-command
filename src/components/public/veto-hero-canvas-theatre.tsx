@@ -31,6 +31,8 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
   const frameRef = useRef<number | null>(null);
   const frameTimeRef = useRef(0);
   const playheadRef = useRef(shown);
+  const previousShownRef = useRef(shown);
+  const seriesRef = useRef<readonly PublicCandleObservation[] | null>(null);
   const scaleRef = useRef<{ min: number; max: number } | null>(null);
   const hoverRef = useRef<Hover>(null);
   const visibleRef = useRef(true);
@@ -109,6 +111,15 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
     const { width: w, height: h, dpr } = size;
     if (!context || w < 1 || h < 1) return false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // First verified history, a restart or a new series should appear immediately.
+    // Never fly the camera through not-yet-visible candles after a reset.
+    if (seriesRef.current !== history || target < previousShownRef.current) {
+      playheadRef.current = target;
+      scaleRef.current = null;
+      frameTimeRef.current = 0;
+    }
+    seriesRef.current = history;
+    previousShownRef.current = target;
     const dt = frameTimeRef.current ? clamp(time - frameTimeRef.current, 0, 60) : 16;
     frameTimeRef.current = time;
     const step = reduced ? 1 : 1 - Math.exp(-dt / 165);
@@ -287,6 +298,30 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
       }
     }
     context.restore();
+
+    // Timeline labels are anchored to the real candle completion timestamps.
+    // The editorial camera may glide, but no timestamp is manufactured.
+    context.font = (narrow ? "9px" : "10px") + " ui-monospace, monospace";
+    context.fillStyle = "rgba(166,168,177,0.70)";
+    const tickCount = narrow ? 3 : 5;
+    let previousTick = -1;
+    for (let tick = 0; tick < tickCount; tick++) {
+      const fraction = tickCount === 1 ? 0 : tick / (tickCount - 1);
+      const index = clamp(Math.floor(end - windowCount + fraction * (windowCount - 1)), 0, lastIndex);
+      if (index === previousTick) continue;
+      previousTick = index;
+      const observation = history[index];
+      if (!observation) continue;
+      const timestamp = new Date(observation.completedAt);
+      if (!Number.isFinite(timestamp.getTime())) continue;
+      const label = String(timestamp.getUTCDate()).padStart(2, "0")
+        + "/" + String(timestamp.getUTCMonth() + 1).padStart(2, "0")
+        + " " + String(timestamp.getUTCHours()).padStart(2, "0")
+        + ":" + String(timestamp.getUTCMinutes()).padStart(2, "0");
+      const xPosition = clamp(x(index), left, right - context.measureText(label).width);
+      context.fillText(label, xPosition, h - 44);
+    }
+
     // Scale label lives outside the chart's clipping rectangle.
     if (last) {
       const markerY = clamp(y(last.close), top + 9, bottom - 9);
@@ -299,7 +334,10 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
     context.font = "10px ui-monospace, monospace";
     context.fillStyle = GREY;
     context.globalAlpha = .62;
-    context.fillText("VETO   /   OBSERVED MARKET HISTORY", left, h - 22);
+    context.fillText(narrow ? "VETO / VERIFIED HISTORY" : "VETO    /    OBSERVED MARKET HISTORY", left, h - 22);
+    context.textAlign = "right";
+    context.fillText("15M  ·  UTC", right, h - 22);
+    context.textAlign = "left";
     context.globalAlpha = 1;
 
     const moving = Math.abs(playheadRef.current - target) > .003
