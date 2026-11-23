@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
-import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
+import { HelixMembershipProvider, VetoHelixMemberJourney } from "@/components/charts/veto-helix-member-journey-v241";
 import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
 import { VetoHelixMarketUniverse } from "@/components/charts/veto-helix-market-universe";
 import "@/components/charts/veto-helix-command-v240.css";
@@ -59,6 +59,7 @@ function HelixPrivatePage() {
   const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "markets", "risk", "positions", "settings", "explore"].includes(item.id)) : sections;
   return <main className="vi-workspace vi-page" data-veto-helix-workspace>
     <div className="vi-container">
+      <HelixMembershipProvider>
       <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
           <span className="vhx-eyebrow">VETO / PRIVATE TRADING INTELLIGENCE</span>
@@ -70,10 +71,7 @@ function HelixPrivatePage() {
             <Link className="vhx-primary" to="/helix-private" search={{ view: "explore", mode: "live" }}>
               {ru ? "Как работает HELIX" : "Discover HELIX"} <ArrowUpRight size={15} aria-hidden="true"/>
             </Link>
-            <a className="vhx-secondary" href="/account?view=membership">
-              {ru ? "Моя подписка" : "My membership"}
-            </a>
-            <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
+            <VetoHelixMemberJourney ru={ru} placement="hero"/>
           </div>
         </div>
         <VetoProductArt kind="helix"/>
@@ -102,6 +100,7 @@ function HelixPrivatePage() {
             </Link>)}
         </nav>
         <div className="vi-tabs-page">
+          {live && view === "overview" && <VetoHelixMemberJourney ru={ru} placement="overview"/>}
           {live && view === "overview" && <section className="vhx-entry" aria-label={ru ? "Начало работы с HELIX" : "HELIX getting started"}>
             <div>
               <span className="vhx-eyebrow">HELIX / COMMAND</span>
@@ -142,6 +141,7 @@ function HelixPrivatePage() {
         </div>
       </div>
       </>}
+      </HelixMembershipProvider>
     </div>
   </main>;
 }
@@ -191,22 +191,6 @@ function HelixDiscover({ru}:{ru:boolean}) {
         {ru ? "Исследовать рынки" : "Explore supported markets"} <ArrowUpRight size={14} aria-hidden="true"/>
       </Link>
     </section>
-    <section className="vhx-discovery-access">
-      <div>
-        <span className="vhx-eyebrow">HELIX / PRIVATE MEMBERSHIP</span>
-        <strong>${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "месяц" : "month"}</strong>
-        <p>{ru
-          ? "Участие в HELIX открывает закрытые функции продукта при подтверждённом доступе. Отдельные разрешения бирж и торговый мандат необходимы для реальных ордеров."
-          : "Membership provides access to private capabilities when verified. Exchange-specific permissions and a trading mandate are separately required for live orders."}</p>
-        <div className="vi-actions">
-          <a className="vhx-primary" href="/billing?plan=HELIX">
-            {ru ? "Условия подписки" : "Membership details"} <ArrowUpRight size={14} aria-hidden="true"/>
-          </a>
-          <Link className="vhx-secondary" to="/helix-private" search={{ view: undefined, mode: "live" }}>
-            {ru ? "Открыть торговый центр" : "Open Command Center"}
-          </Link>
-        </div>
-      </div>
-    </section>
+    <VetoHelixMemberJourney ru={ru} placement="discover"/>
   </div>;
 }
