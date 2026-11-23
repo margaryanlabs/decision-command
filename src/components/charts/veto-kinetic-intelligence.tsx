@@ -27,7 +27,7 @@ const paths = [
 const memoryStages = [
   { name: ["MARKET", "РЫНОК"], stages: [["Candles", "Свечи"], ["Structure", "Структура"], ["Level", "Уровень"]] },
   { name: ["STRATEGY", "СТРАТЕГИЯ"], stages: [["Context", "Контекст"], ["Rule", "Правило"], ["Verdict", "Решение"]] },
-  { name: ["PAPER", "PAPER"], stages: [["Mandate", "Мандат"], ["Simulation", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["RESEARCH", "АНАЛИЗ"], stages: [["Mandate", "Мандат"], ["Simulation", "Симуляция"], ["Journal", "Журнал"]] },
   { name: ["MEMORY", "ПАМЯТЬ"], stages: [["Evidence", "Данные"], ["Decision", "Решение"], ["Review", "Разбор"]] },
 ] as const;
 const workflowStages = [
@@ -35,7 +35,7 @@ const workflowStages = [
   { name: ["Evidence", "Данные"], stages: [["Swing", "Экстремум"], ["Confirm", "Подтверждение"], ["Level", "Уровень"]] },
   { name: ["Decision", "Решение"], stages: [["Thesis", "Гипотеза"], ["Challenge", "Проверка"], ["WAIT", "WAIT"]] },
   { name: ["Risk", "Риск"], stages: [["Exposure", "Позиция"], ["Loss estimate", "Убыток"], ["Limit", "Лимит"]] },
-  { name: ["Paper", "Paper"], stages: [["Strategy", "Стратегия"], ["Simulate", "Симуляция"], ["Journal", "Журнал"]] },
+  { name: ["Strategy Test", "Тест стратегии"], stages: [["Strategy", "Стратегия"], ["Simulate", "Симуляция"], ["Journal", "Журнал"]] },
   { name: ["Outcome", "Результат"], stages: [["Decision", "Решение"], ["Observed", "Наблюдение"], ["Review", "Разбор"]] },
   { name: ["Memory", "История"], stages: [["Evidence", "Данные"], ["Archive", "Архив"], ["Revisit", "Возврат"]] },
 ] as const;
@@ -254,7 +254,7 @@ const captions: Record<Kind, readonly [string, string]> = {
 const memoryCaptions: ReadonlyArray<readonly [string, string]> = [
   ["CHART STRUCTURE · ILLUSTRATIVE", "СТРУКТУРА ГРАФИКА · ИЛЛЮСТРАЦИЯ"],
   ["STRATEGY SIGNALS · ILLUSTRATIVE", "СИГНАЛЫ СТРАТЕГИИ · ИЛЛЮСТРАЦИЯ"],
-  ["PAPER PATH · ILLUSTRATIVE", "ПУТЬ PAPER · ИЛЛЮСТРАЦИЯ"],
+  ["RESEARCH PATH · ILLUSTRATIVE", "ПУТЬ ИССЛЕДОВАНИЯ · ИЛЛЮСТРАЦИЯ"],
   ["DECISION NETWORK · ILLUSTRATIVE", "СЕТЬ РЕШЕНИЙ · ИЛЛЮСТРАЦИЯ"],
 ];
 

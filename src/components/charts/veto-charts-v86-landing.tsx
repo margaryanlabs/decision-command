@@ -361,27 +361,27 @@ type LandingPlan = typeof plans[number]["id"];
 const ecosystem = [
   { label: "VETO Charts", href: "/veto-charts", en: "Market structure and evidence", ru: "Структура рынка и доказательства" },
   { label: "Strategy Lab", href: "/account?view=quant", en: "Design and test a hypothesis", ru: "Разработка и проверка гипотезы" },
-  { label: "Strategy Validation", href: "/charts-bots", en: "Forward-test strategies with virtual capital", ru: "Форвардная проверка стратегий на виртуальном капитале" },
+  { label: "VETO Bots", href: "/charts-bots", en: "Trading automation, risk controls and strategy testing", ru: "Автоматизация торговли, контроль риска и тестирование стратегий" },
   { label: "Decision Memory", href: "/account?view=journal", en: "Review decisions and results", ru: "Разбор решений и результатов" },
 ] as const;
 
 const landingPlanDescriptions: Record<Locale, readonly [string, string, string, string]> = {
   en: ["Public charts and research", "Decision tools, risk budget and journal", "Strategy Lab and VETO Bots", "Separate Command Center and Risk Mandate"],
   ru: ["Открытые графики и исследования", "Карточка решения, бюджет риска и журнал", "Strategy Lab и VETO Bots", "Отдельный Command Center и мандат риска"],
-  es: ["Gráficos y análisis públicos", "Herramientas de decisión, presupuesto de riesgo y diario", "Laboratorio de estrategias y Paper Bot", "Centro de mando y mandato de riesgo independientes"],
-  de: ["Öffentliche Charts und Research", "Entscheidungstools, Risikobudget und Journal", "Strategy Lab und Paper Bot", "Eigenständige Kommandozentrale mit Risikomandat"],
-  fr: ["Graphiques publics et recherches", "Outils de décision, budget de risque et journal", "Laboratoire de stratégies et Paper Bot", "Centre de commande et mandat de risque distincts"],
-  pt: ["Gráficos públicos e pesquisas", "Ferramentas de decisão, orçamento de risco e diário", "Laboratório de estratégias e Paper Bot", "Centro de comando e mandato de risco separados"],
-  tr: ["Herkese açık grafikler ve araştırma", "Karar araçları, risk bütçesi ve günlük", "Strateji Laboratuvarı ve Paper Bot", "Ayrı Komuta Merkezi ve Risk Yetkisi"],
-  ar: ["رسوم بيانية وأبحاث عامة", "أدوات اتخاذ القرار وميزانية المخاطر وسجل التداول", "مختبر الاستراتيجيات وPaper Bot", "مركز قيادة وتفويض مخاطر منفصلان"],
-  zh: ["公开图表与研究", "决策工具、风险预算与交易日志", "策略实验室与模拟交易机器人", "独立指挥中心与风险授权"],
-  ja: ["公開チャートとリサーチ", "意思決定ツール、リスク予算、取引記録", "戦略ラボとPaper Bot", "独立したコマンドセンターとリスク管理方針"],
-  ko: ["공개 차트와 리서치", "의사결정 도구, 위험 예산 및 거래 일지", "전략 연구실과 Paper Bot", "별도 명령 센터 및 위험 지침"],
-  uk: ["Відкриті графіки та дослідження", "Інструменти рішень, ризик-бюджет і журнал", "Лабораторія стратегій і Paper Bot", "Окремий командний центр і мандат ризику"],
-  hi: ["सार्वजनिक चार्ट और शोध", "निर्णय उपकरण, जोखिम बजट और जर्नल", "रणनीति प्रयोगशाला और Paper Bot", "अलग कमांड सेंटर और जोखिम अधिदेश"],
-  id: ["Grafik publik dan riset", "Alat keputusan, anggaran risiko dan jurnal", "Lab strategi dan Paper Bot", "Pusat komando dan mandat risiko terpisah"],
-  it: ["Grafici pubblici e ricerca", "Strumenti decisionali, budget di rischio e diario", "Laboratorio strategie e Paper Bot", "Centro di comando e mandato di rischio separati"],
-  vi: ["Biểu đồ công khai và nghiên cứu", "Công cụ quyết định, ngân sách rủi ro và nhật ký", "Phòng nghiên cứu chiến lược và Paper Bot", "Trung tâm điều hành và giới hạn rủi ro riêng biệt"],
+  es: ["Gráficos y análisis públicos", "Herramientas de decisión, presupuesto de riesgo y diario", "Laboratorio de estrategias y VETO Bots", "Centro de mando y mandato de riesgo independientes"],
+  de: ["Öffentliche Charts und Research", "Entscheidungstools, Risikobudget und Journal", "Strategy Lab und VETO Bots", "Eigenständige Kommandozentrale mit Risikomandat"],
+  fr: ["Graphiques publics et recherches", "Outils de décision, budget de risque et journal", "Laboratoire de stratégies et VETO Bots", "Centre de commande et mandat de risque distincts"],
+  pt: ["Gráficos públicos e pesquisas", "Ferramentas de decisão, orçamento de risco e diário", "Laboratório de estratégias e VETO Bots", "Centro de comando e mandato de risco separados"],
+  tr: ["Herkese açık grafikler ve araştırma", "Karar araçları, risk bütçesi ve günlük", "Strateji Laboratuvarı ve VETO Bots", "Ayrı Komuta Merkezi ve Risk Yetkisi"],
+  ar: ["رسوم بيانية وأبحاث عامة", "أدوات اتخاذ القرار وميزانية المخاطر وسجل التداول", "مختبر الاستراتيجيات وVETO Bots", "مركز قيادة وتفويض مخاطر منفصلان"],
+  zh: ["公开图表与研究", "决策工具、风险预算与交易日志", "策略实验室与 VETO Bots", "独立指挥中心与风险授权"],
+  ja: ["公開チャートとリサーチ", "意思決定ツール、リスク予算、取引記録", "戦略ラボとVETO Bots", "独立したコマンドセンターとリスク管理方針"],
+  ko: ["공개 차트와 리서치", "의사결정 도구, 위험 예산 및 거래 일지", "전략 연구실과 VETO Bots", "별도 명령 센터 및 위험 지침"],
+  uk: ["Відкриті графіки та дослідження", "Інструменти рішень, ризик-бюджет і журнал", "Лабораторія стратегій і VETO Bots", "Окремий командний центр і мандат ризику"],
+  hi: ["सार्वजनिक चार्ट और शोध", "निर्णय उपकरण, जोखिम बजट और जर्नल", "रणनीति प्रयोगशाला और VETO Bots", "अलग कमांड सेंटर और जोखिम अधिदेश"],
+  id: ["Grafik publik dan riset", "Alat keputusan, anggaran risiko dan jurnal", "Lab strategi dan VETO Bots", "Pusat komando dan mandat risiko terpisah"],
+  it: ["Grafici pubblici e ricerca", "Strumenti decisionali, budget di rischio e diario", "Laboratorio strategie e VETO Bots", "Centro di comando e mandato di rischio separati"],
+  vi: ["Biểu đồ công khai và nghiên cứu", "Công cụ quyết định, ngân sách rủi ro và nhật ký", "Phòng nghiên cứu chiến lược và VETO Bots", "Trung tâm điều hành và giới hạn rủi ro riêng biệt"],
 };
 const landingModuleDescriptions: Record<Locale, readonly [string, string, string, string]> = {
   en: ["Market structure and evidence", "Design and test a hypothesis", "Model execution on virtual capital", "Review decisions and results"],
@@ -502,7 +502,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
         <dl className="vl-proof-list">
           <div><dt>{proof.marketData}</dt><dd>{proof.marketDataBody} <a href={local("/system-status")}>{proof.sourceStatus} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
           <div><dt>{proof.research}</dt><dd>{proof.researchBody} <a href={local("/academy/evidence")}>{proof.evidenceLab} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
-          <div><dt>Paper Trading</dt><dd>{proof.paperBody} <a href={local("/risk-disclosure")}>{proof.riskDisclosure} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
+          <div><dt>VETO Bots · Testing</dt><dd>{proof.paperBody} <a href={local("/risk-disclosure")}>{proof.riskDisclosure} <ArrowUpRight size={15} aria-hidden="true"/></a></dd></div>
         </dl>
       </section>
 
