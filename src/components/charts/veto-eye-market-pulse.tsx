@@ -10,6 +10,7 @@ import {VetoEyeRelationshipLab} from "./veto-eye-relationship-lab";
 import {VetoEyeChallengeDesk} from "./veto-eye-challenge-desk";
 import {VetoEyeImpactGraph} from "./veto-eye-impact-graph";
 import {VetoEyeHistoricalAnalogs} from "./veto-eye-historical-analogs";
+import {VetoEyeOfficialMacro} from "./veto-eye-official-macro";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
@@ -33,6 +34,7 @@ export function VetoEyeMarketPulse({
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
   const [studyEventId,setStudyEventId]=useState<string|null>(null);
   const [historyExploreRevision,setHistoryExploreRevision]=useState(0);
+  const [macroExploreRevision,setMacroExploreRevision]=useState(0);
   const [observedStudies,setObservedStudies]=useState<Record<string,EyeEventStudy>>({});
   const [observedRelationships,setObservedRelationships]=useState<Record<string,EyeCrossMarketRelationship>>({});
   const onEventMeasured=useCallback((study:EyeEventStudy)=>{
@@ -40,6 +42,10 @@ export function VetoEyeMarketPulse({
   },[]);
   const onRelationshipMeasured=useCallback((relation:EyeCrossMarketRelationship)=>{
     setObservedRelationships(previous=>({...previous,[relation.base+"|"+relation.peer]:relation}));
+  },[]);
+  const exploreMacroFromGraph=useCallback(()=>{
+    setMacroExploreRevision(revision=>revision+1);
+    document.getElementById("eye-official-macro")?.scrollIntoView({behavior:"smooth",block:"start"});
   },[]);
   const exploreHistoricalFromGraph=useCallback(()=>{
     setHistoryExploreRevision(revision=>revision+1);
@@ -255,6 +261,7 @@ export function VetoEyeMarketPulse({
         symbol:item.symbol,change24hPct:item.change24hPct,
         priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
+    <VetoEyeOfficialMacro ru={ru} exploreRevision={macroExploreRevision}/>
     <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}
       exploreRevision={historyExploreRevision}/>
     <VetoEyeImpactGraph ru={ru} pulse={pulse}
@@ -262,7 +269,8 @@ export function VetoEyeMarketPulse({
       studies={Object.values(observedStudies)}
       relations={Object.values(observedRelationships)}
       headlines={data.news}
-      onInvestigate={investigateGraphEvent} onExploreHistory={exploreHistoricalFromGraph}/>
+      onInvestigate={investigateGraphEvent} onExploreHistory={exploreHistoricalFromGraph}
+      onExploreMacro={exploreMacroFromGraph}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
       {ru?"Факты отделены от гипотез. В этом модуле нет прогноза LONG/SHORT, причинного вывода или разрешения HELIX на сделку.":"Facts are separate from hypotheses. This module does not issue LONG/SHORT forecasts, causal verdicts, or HELIX execution approval."}
