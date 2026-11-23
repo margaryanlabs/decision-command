@@ -117,3 +117,10 @@ test("fullscreen remains playable and restartable without exiting the theatre", 
   assert.match(styles, /veto-hero-experience__immersive-actions/);
   assert.match(styles, /bottom:113px/);
 });
+
+test("fullscreen wheel zoom is bounded and does not capture the landing page wheel", () => {
+  assert.match(hero, /onWheel=\{event => \{/);
+  assert.match(hero, /if \(!isImmersive\) return/);
+  assert.match(hero, /event\.preventDefault\(\)/);
+  assert.match(hero, /Math\.min\(2, Math\.max\(\.75/);
+});
