@@ -107,7 +107,7 @@
 .veto-hero-experience__assets button {
   flex:0 0 auto;min-width:44px;min-height:36px;padding:7px 12px;border-radius:6px;
   border:1px solid transparent;background:transparent;color:#A9ABB2;
-  font:700 11px/1.2 inherit;cursor:pointer;transition:color .15s,border-color .15s,background .15s;
+  font-size:11px;font-weight:700;line-height:1.2;font-family:inherit;cursor:pointer;transition:color .15s,border-color .15s,background .15s;
 }
 .veto-hero-experience__assets button:hover {color:#F5F5F6;border-color:#45454B;}
 .veto-hero-experience__assets button.is-active {
@@ -181,6 +181,7 @@
 .veto-hero-experience__scenario button[aria-pressed="true"] {
   border-color:#8C394B;background:#681A2B;color:#F5F5F6;
 }
+.veto-hero-experience__hypothesis-note{color:#92949B;font-size:10px;line-height:1.5;max-width:300px;}
 .veto-hero-experience__advance {display:flex;gap:8px;align-items:center;min-width:0;}
 .veto-hero-experience__hold {
   display:flex;align-items:center;justify-content:center;gap:9px;
