@@ -1,16 +1,16 @@
 /**
  * HELIX Private visitor/member experience.
  *
- * This is an interface gate only. The billing endpoint authenticates the
- * owner and the existing /api/charts-live handlers independently enforce
- * HELIX memberships, permissions, trading releases and the risk mandate.
+ * This is a UI gate only. The /api/helix-access endpoint reuses the exact
+ * owner-scoped HELIX server access decision, including explicit pilot grants.
+ * The /api/charts-live handlers STILL enforce independent trading permissions,
+ * risk rules, strategy releases and account-specific approval.
  *
  * No user-controlled plan string, localStorage tier or JWT client claim
  * can unlock these premium UI components.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen, LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
-import { verifiedHelixDisplayAccess } from "@/domain/veto-helix-verified-access";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { HelixResearchEvidence } from "./veto-helix-research-evidence";
 import { VetoHelixMarketUniverse } from "./veto-helix-market-universe";
@@ -52,7 +52,7 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
     if (!identity || !clientReady) return;
     const request = new AbortController();
     // Only an authenticated, owner-scoped server response is accepted.
-    void fetch("/api/vc-billing/membership", {
+    void fetch("/api/helix-access", {
       cache: "no-store", credentials: "same-origin", signal: request.signal,
       headers: { Authorization: "Bearer " + identity.token },
     }).then(async response => {
@@ -60,10 +60,14 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
       return response.json() as Promise<unknown>;
     }).then(payload => {
       if (request.signal.aborted) return;
-      const verdict = verifiedHelixDisplayAccess(payload);
+      const data=payload&&typeof payload==="object"&&!Array.isArray(payload)
+        ? payload as Record<string,unknown> : null;
+      if(!data||data["ok"]!==true||
+        typeof data["helixGranted"]!=="boolean"||
+        data["source"]!=="HELIX_OWNER_SERVER_ACCESS"||
+        data["liveOrderAuthorized"]!==false)throw Error("INVALID_HELIX_ACCESS_REPLY");
       setResolved({ owner: identity.owner, token: identity.token,
-        phase: verdict === "HELIX_MEMBER" ? "member" :
-          verdict === "OTHER_PLAN" ? "nonmember" : "unavailable" });
+        phase: data["helixGranted"] ? "member" : "nonmember" });
     }).catch(() => {
       if (!request.signal.aborted)
         setResolved({ owner: identity.owner, token: identity.token, phase: "unavailable" });
