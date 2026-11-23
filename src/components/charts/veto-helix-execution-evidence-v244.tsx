@@ -178,7 +178,7 @@ export function VetoHelixExecutionEvidence({
     </>}
     <footer>
       <span><Shield size={14} aria-hidden="true"/>
-        {ru?"Только чтение. Ордера не отправляются.":"Read only. No orders are submitted."}</span>
+        {ru?"Сверка биржевых данных. Управление торговлей — в HELIX.":"Exchange reconciliation. Trade controls remain in HELIX."}</span>
       <nav>
         <Link to="/helix-private" search={{view:"positions",mode:"live"}}>
           {ru?"История ордеров":"Order history"} <ArrowUpRight size={14} aria-hidden="true"/></Link>
