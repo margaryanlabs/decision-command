@@ -119,3 +119,10 @@
 }
 @media(max-width:345px){.vel-global-open-workspace{align-items:stretch}.vel-global-route{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.vel-global-root *{transition:none!important;animation:none!important}}
+
+
+/* Clear separation between the global research layer and the venue-specific tape. */
+.vel-global-tape-heading{display:grid;gap:6px;padding:10px 2px 14px}
+.vel-global-tape-heading h2{font-size:clamp(16px,1.7vw,20px);line-height:1.3;
+  letter-spacing:-.025em;font-weight:760;color:#f1e6eb;margin:0}
+.vel-global-tape-heading p{font-size:11px;line-height:1.65;color:#bcaeb5;margin:0}
