@@ -16,3 +16,20 @@
   .veto-ipo-filings__list li { grid-template-columns: auto minmax(0,1fr); gap: 8px; }
   .veto-ipo-filings__list li div { grid-column: 1/-1; }
 }
+
+.veto-ipo-filings__timeline {
+  margin-block: clamp(18px, 3vw, 30px);
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  scroll-margin-top: 84px;
+}
+.veto-ipo-filings__timeline-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
+.veto-ipo-filings__timeline h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.veto-ipo-filings__timeline h3 { margin-block: 10px 3px; }
+.veto-ipo-filings__timeline p { margin-block: 8px; }
+.veto-ipo-filings__timeline a { text-decoration: underline; text-underline-offset: 3px; }
+.veto-ipo-filings__timeline button { border: 1px solid var(--border); border-radius: 5px; padding: 6px 12px; }
+.veto-ipo-filings__timeline .veto-ipo-filings__list { margin-block: 12px; }
+.veto-ipo-filings__list li div > a + small + a { display: inline-block; margin-top: 5px; font-size: .82rem; }
