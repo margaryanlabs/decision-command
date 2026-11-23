@@ -132,8 +132,8 @@ class MacroFxRates(unittest.TestCase):
 
     def test_ecb_empty_sdmx_obs_value_is_skipped_not_zero(self):
         raw=ecb()+(
-            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-21,,M\\n"
-            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-22, :,M\\n"
+            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-21,,M\n"
+            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-22, :,M\n"
         )
         result=pack("ecb_fx",raw)
         self.assertEqual(result["cases"][0]["observation_time"],"2026-11-20")
