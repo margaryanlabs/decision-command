@@ -61,8 +61,12 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
    <div className="vh249-hero-visual" aria-label={ru?"Абстрактная геометрическая иллюстрация HELIX; не рыночные данные":"Abstract HELIX geometry; not market data"}>
     <div className="vh249-orbit" aria-hidden="true"/>
     <VetoHelixMeshArt/>
-    <div className="vh250-hero-flow" aria-hidden="true">
-      <span>MARKET</span><i/><span>DECISION</span><i/><span>RISK</span>
+    <div className="vh250-hero-flow" data-helix-hero-signal="market-decision-risk" aria-hidden="true">
+      <span className="vh251-flow-market">MARKET</span>
+      <i className="vh251-flow-link vh251-flow-link-first"/>
+      <span className="vh251-flow-decision">DECISION</span>
+      <i className="vh251-flow-link vh251-flow-link-second"/>
+      <span className="vh251-flow-risk">RISK</span>
     </div>
    </div>
    <span className="vh249-index" aria-hidden="true">01 / PRIVATE INTELLIGENCE</span>
