@@ -291,15 +291,7 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRis
     maxDailyLoss:terms.maxDailyLoss,maxDrawdown:terms.maxDrawdown,leverage:market==="spot"?1:terms.leverage,
     stopBps:terms.stopBps,takeProfitBps:terms.takeProfitBps,
   });};
-  return <>
-    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
-      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
-      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
-    <details className={helix?"vhx-live-mandate-editor":"vi-bot-editor"} open={helix?focusRisk||!run:true}>
-      <summary>{helix
-        ?label(ru,"Параметры реального торгового мандата","Live mandate configuration")
-        :label(ru,"Настройки стратегии","Strategy settings")}</summary>
-    <form onSubmit={submit}>
+  const editor = (    <form onSubmit={submit}>
       <fieldset disabled={busy||!canEdit}>
         <legend>Risk Mandate</legend>
         <div className="vi-bot-form-grid">
@@ -323,7 +315,15 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRis
         {canEdit&&<button className="vi-action" type="submit">{label(ru,"Сохранить мандат","Save mandate")}</button>}
       </fieldset>
     </form>
-    </details>
+  );
+  return <>
+    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
+      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
+      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+    {helix?<details className="vhx-live-mandate-editor" open={focusRisk||!run}>
+      <summary>{label(ru,"Параметры реального торгового мандата","Live mandate configuration")}</summary>
+      {editor}
+    </details>:editor}
     <div className="vi-actions">
       <button className="vi-action" type="button" disabled={busy} onClick={()=>void act("verify-bot-trade-permission")}>
         {label(ru,"Проверить права ключа","Verify key permissions")}
