@@ -81,15 +81,31 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const visited=new Set<string>();
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   for(let page=0;page<pages;page++){
-    const raw=await readJsonBounded(fixedEndpoint(venue,segment,cursor));
-    const envelope=asObj(raw);
-    if(venue==="binance"&&!Array.isArray(envelope?.["symbols"]))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    if(venue==="bybit"&&(envelope?.["retCode"]!==0||
-      !Array.isArray(asObj(envelope?.["result"])?.["list"])))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    if(venue==="okx"&&(envelope?.["code"]!=="0"||!Array.isArray(envelope?.["data"])))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    // Prefer Binance's official public market-data gateway for Spot. The
+    // account API may return 451/503 from some Render regions. Both candidates
+    // are Binance endpoints; NEVER silently substitute another exchange.
+    const endpoints=venue==="binance"&&segment==="spot"
+      ? ["https://data-api.binance.vision/api/v3/exchangeInfo",fixedEndpoint(venue,segment,cursor)]
+      : [fixedEndpoint(venue,segment,cursor)];
+    let raw:unknown=null;
+    let confirmed=false;
+    for(const endpoint of endpoints){
+      try{
+        const candidate=await readJsonBounded(endpoint);
+        const envelope=asObj(candidate);
+        const valid=venue==="binance"?Array.isArray(envelope?.["symbols"])
+          :venue==="bybit"?envelope?.["retCode"]===0&&
+            Array.isArray(asObj(envelope?.["result"])?.["list"])
+          :envelope?.["code"]==="0"&&Array.isArray(envelope?.["data"]);
+        if(!valid)continue;
+        raw=candidate;
+        confirmed=true;
+        break;
+      }catch{
+        // The next endpoint is an approved host for this SAME venue only.
+      }
+    }
+    if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
     const next=asObj(asObj(raw)?.["result"])?.["nextPageCursor"];
