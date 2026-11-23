@@ -49,31 +49,62 @@ let nasaPreparePromise:Promise<void>|null=null;
 async function prepareNasaBuildAssets(root:string):Promise<void>{
   const destination=join(root,"public","earth");
   await mkdir(destination,{recursive:true});
-  await Promise.all(eyeNasaAssetSources.map(async item=>{
+  // Sequential source requests: NASA may rate-limit parallel builders.
+  for(const item of eyeNasaAssetSources){
     const output=join(destination,item.file);
     try{
-      if(verifiedNasaPng(await readFile(output)))return;
+      if(verifiedNasaPng(await readFile(output)))continue;
     }catch{ /* no valid local texture */ }
-    try{
-      const response=await fetch(item.url,{
-        cache:"no-store",signal:AbortSignal.timeout(12000),
-        headers:{"Accept":"image/png","User-Agent":"VETO-EYE/1.0 NASA SVS public texture"}
-      });
-      if(!response.ok)throw Error("NASA_SOURCE_HTTP_"+response.status);
-      const size=Number(response.headers.get("content-length")??"0");
-      if(size>3_000_000)throw Error("NASA_SOURCE_OVERSIZED");
-      const bytes=new Uint8Array(await response.arrayBuffer());
-      if(!verifiedNasaPng(bytes))throw Error("NASA_SOURCE_INVALID_PNG");
-      await writeFile(output,bytes);
-      console.info("[VETO_EYE_NASA_BUILD] verified",item.file,bytes.byteLength);
-    }catch(error){
-      // A NASA outage does not break research/API builds. Existing Earth
-      // geographic fallback remains; explicit live-browser QA must catch
-      // unavailable textures before a production release.
-      console.warn("[VETO_EYE_NASA_BUILD] unavailable",item.file,
-        error instanceof Error?error.name:"unknown");
+    let downloaded=false;
+    let lastError="unknown";
+    for(let attempt=0;attempt<2&&!downloaded;attempt++){
+      try{
+        const response=await fetch(item.url,{
+          cache:"no-store",signal:AbortSignal.timeout(9000),
+          headers:{"Accept":"image/png","User-Agent":"VETO-EYE/1.0 NASA SVS public texture"}
+        });
+        if(!response.ok)throw Error("NASA_SOURCE_HTTP_"+response.status);
+        const size=Number(response.headers.get("content-length")??"0");
+        if(size>3_000_000)throw Error("NASA_SOURCE_OVERSIZED");
+        const bytes=new Uint8Array(await response.arrayBuffer());
+        if(!verifiedNasaPng(bytes))throw Error("NASA_SOURCE_INVALID_PNG");
+        await writeFile(output,bytes);
+        console.info("[VETO_EYE_NASA_BUILD] verified_fetch",item.file,bytes.byteLength);
+        downloaded=true;
+      }catch(error){
+        lastError=error instanceof Error
+          ?error.name+":"+error.message.slice(0,80):"unknown";
+        if(attempt===0)await new Promise(resolve=>setTimeout(resolve,650));
+      }
     }
-  }));
+    if(downloaded)continue;
+    // cURL uses a different TLS/HTTP stack, useful on Render build networks
+    // where Node's undici occasionally fails despite a public HTTPS source.
+    try{
+      const {execFile}=await import("node:child_process");
+      const {promisify}=await import("node:util");
+      const {unlink}=await import("node:fs/promises");
+      const temp=output+".download";
+      await promisify(execFile)("curl",[
+        "--fail","--location","--silent","--show-error","--retry","2",
+        "--connect-timeout","7","--max-time","20",
+        "--output",temp,item.url
+      ],{timeout:28000});
+      const result=await readFile(temp);
+      await unlink(temp).catch(()=>{});
+      if(!verifiedNasaPng(result))throw Error("NASA_SOURCE_INVALID_PNG");
+      await writeFile(output,result);
+      console.info("[VETO_EYE_NASA_BUILD] verified_curl",item.file,result.byteLength);
+      downloaded=true;
+    }catch(error){
+      lastError+="; curl="+(error instanceof Error
+        ?error.name+":"+error.message.slice(0,80):"unknown");
+    }
+    if(!downloaded){
+      // Do not silently treat absent global imagery as a successful image QA.
+      console.warn("[VETO_EYE_NASA_BUILD] unavailable",item.file,lastError);
+    }
+  }
 }
 const eyeNasaAssetsPlugin:Plugin={
   name:"veto-eye-nasa-build-assets",
