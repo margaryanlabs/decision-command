@@ -149,3 +149,28 @@
   .vel-impact-timeline{padding:11px}
   .vel-impact-timeline-marker{flex-basis:166px}
 }
+
+
+/* Identification checkpoints: unknown / absent evidence cannot look approved. */
+.vel-impact-causal-gate{display:grid;gap:12px;padding:15px;border:1px solid #5c424c;
+  border-radius:11px;background:#131014}
+.vel-impact-causal-title{display:flex;align-items:center;justify-content:space-between;
+  gap:9px;flex-wrap:wrap}
+.vel-impact-causal-title>strong{display:inline-flex;align-items:center;gap:8px;
+  color:#f0dce5;font-size:12px;font-weight:760}
+.vel-impact-causal-title>span{border:1px solid #855163;border-radius:7px;
+  padding:5px 8px;color:#e3bac9;font:760 9px ui-monospace,monospace}
+.vel-impact-causal-gate>p{font-size:10px;line-height:1.6;color:#c3b3bb;margin:0}
+.vel-impact-causal-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.vel-impact-causal-checks>div{display:grid;gap:7px;padding:10px;
+  border:1px solid #42343a;background:#1c161b;border-radius:9px}
+.vel-impact-causal-checks>div>span{justify-self:start;font:750 9px/1.4 ui-monospace,monospace;
+  color:#c4b6bc;border:1px solid #5b4e53;border-radius:5px;padding:3px 5px}
+.vel-impact-causal-checks>div>span[data-state=MISSING]{color:#deaebc;border-color:#70434e}
+.vel-impact-causal-checks>div>span[data-state=RECORDED]{color:#c4d5ca;border-color:#466455}
+.vel-impact-causal-checks>div>strong{font-size:10px;color:#ede2e7;overflow-wrap:anywhere}
+.vel-impact-causal-checks>div>small{font-size:10px;line-height:1.6;color:#ada2a8}
+.vel-impact-causal-gate details{border-top:1px solid #48373e;padding-top:10px}
+.vel-impact-causal-gate summary{cursor:pointer;color:#ddc0cc;font-size:11px;font-weight:730}
+.vel-impact-causal-gate ol{margin:10px 0 0;padding-left:20px;font-size:10px;line-height:1.8;color:#c0b1b8}
+@media(max-width:380px){.vel-impact-causal-checks{grid-template-columns:1fr}}
