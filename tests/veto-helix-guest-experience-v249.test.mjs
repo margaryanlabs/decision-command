@@ -6,6 +6,7 @@ const route=read("src/routes/helix-private.tsx");
 const membership=read("src/components/charts/veto-helix-member-journey-v241.tsx");
 const guest=read("src/components/charts/veto-helix-guest-showcase-v249.tsx");
 const css=read("src/components/charts/veto-helix-guest-showcase-v249.css");
+const decision=read("src/components/charts/veto-helix-guest-decision-v250.tsx");
 const pkg=JSON.parse(read("package.json"));
 
 test("V249 guest experience is restricted to verified visitor/nonmember presentation states",()=>{
@@ -29,8 +30,20 @@ test("V249 tells the verified product story without fake market or execution sta
  assert.ok(guest.includes('href="/billing?plan=HELIX"'));
  assert.ok(guest.includes('view:"explore",mode:"live"'));
  assert.ok(guest.includes('view:"markets",mode:"live"'));
- assert.ok(guest.includes("Illustrative logic; not a live signal"));
+ assert.ok(guest.includes("HelixDecisionGraphic stage={current.id} ru={ru}"));
+ assert.ok(decision.includes("Product workflow illustration · not a live trading signal."));
+ assert.ok(decision.includes('data-helix-visual-story={stage}'));
+ assert.ok(decision.includes('key={stage}'));
+ assert.ok(guest.includes('role="group" aria-label={ru?"Слои системы HELIX":"HELIX system layers"}'));
+ assert.ok(guest.includes('onClick={()=>setLayerStep(i)}'));
+ for(const visual of ['stage==="observe"','stage==="research"','stage==="challenge"','stage==="control"','stage==="execute"'])
+  assert.ok(decision.includes(visual),"Missing distinct visual "+visual);
+ for(const label of ["LONG","SHORT","WAIT","RISK MANDATE","EXCHANGE"])
+  assert.ok(decision.includes(label),"Decision visual missing grounded label "+label);
+ assert.ok(!guest.includes("vh249-line-visual"),"Old decorative wave still present");
+ assert.doesNotMatch(css,/vh249-orbit 65s linear infinite|vh249-soft 6s/);
  assert.doesNotMatch(guest,/fetch\(|localStorage|placeOrder|submitOrder|executeOrder|Math\.random|fakeProfit/);
+ assert.doesNotMatch(decision,/fetch\(|localStorage|placeOrder|submitOrder|executeOrder|Math\.random|fakeProfit/);
  assert.doesNotMatch(guest,/674,802,060|4,380|guaranteed returns/i);
 });
 test("V249 is isolated, accessible, mobile responsive and respects motion preferences",()=>{
@@ -40,6 +53,13 @@ test("V249 is isolated, accessible, mobile responsive and respects motion prefer
  assert.ok(guest.includes("role=\"group\""));
  assert.ok(guest.includes("VetoHelixMeshArt"));
  assert.ok(guest.includes("VetoHelixLayerArt"));
+ assert.ok(guest.includes("vh250-layer-index"));
+ assert.ok(guest.includes("vh250-hero-flow"));
+ assert.ok(css.includes("vh250-scene"));
+ assert.ok(css.includes("prefers-reduced-motion:no-preference"));
+ assert.ok(css.includes("vh250-draw"));
+ assert.ok(css.includes("vh249-hero-visual .vh248-orbit-motion"));
+ assert.ok(css.includes("animation:none;transform:none;"));
  for(const selector of [".vh249-hero",".vh249-theatre",".vh249-access",".vh249-offer","focus-visible"])
    assert.ok(css.includes(selector),selector);
  for(const width of ["1024px","700px","390px"])
