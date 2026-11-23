@@ -114,7 +114,9 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
   const snapshot = (bidRows: [number,number][], askRows: [number,number][],
     stamp: number, seq: number | null, isReset: boolean): VetoVenueEvent => {
     try {
-      apply(bids,bidRows,isReset); apply(asks,askRows,isReset);
+      const scale = feed.venue === "okx-swap" ? contractBasePerUnit : 1;
+      apply(bids,bidRows.map(([p,s])=>[p,s*scale]),isReset);
+      apply(asks,askRows.map(([p,s])=>[p,s*scale]),isReset);
       const book = makeBook(feed.symbol,stamp,bids,asks);
       if (!book) {reset();return {kind:"gap",reason:"INVALID_BOOK"};}
       sequence=seq;
@@ -185,7 +187,7 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
     if (!isReset && (sequence===null || prev!==sequence)) {
       reset();return {kind:"gap",reason:"SEQUENCE_GAP"};
     }
-    if (!isReset&&next!<sequence!)return null;
+    if (!isReset && sequence!==null && next<sequence)return null;
     return snapshot(b,a,stamp,next,isReset);
   }
   return {push,reset};
