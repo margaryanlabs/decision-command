@@ -24,6 +24,7 @@ function useHelixAccess() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [authAvailable, setAuthAvailable] = useState(true);
   const [refresh, setRefresh] = useState(0);
+  const [authRevision, setAuthRevision] = useState(0);
 
   useEffect(() => {
     const client = vetoChartsSupabase();
@@ -36,6 +37,7 @@ function useHelixAccess() {
     let eventSeen = false;
     const receive = (session: {user?:{id?:string};access_token?:string}|null) => {
       if (!alive) return;
+      setAuthAvailable(true);
       const owner = session?.user?.id;
       const token = session?.access_token;
       setIdentity(owner && token ? {owner,token} : null);
@@ -59,7 +61,7 @@ function useHelixAccess() {
       }
     });
     return () => {alive = false; subscription.unsubscribe();};
-  }, []);
+  }, [authRevision]);
 
   useEffect(() => {
     if (!identity) return;
@@ -101,7 +103,13 @@ function useHelixAccess() {
     : verdict?.owner === identity.owner && verdict.token === identity.token
       ? verdict.access : "checking";
 
-  return {phase, recheck:() => setRefresh(x => x+1)};
+  return {phase, recheck:() => {
+    setAuthAvailable(true);
+    setIdentity(undefined);
+    setVerdict(null);
+    setAuthRevision(x => x+1);
+    setRefresh(x => x+1);
+  }};
 }
 
 const copy = {
