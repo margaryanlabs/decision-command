@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Database, RefreshCw, Search } from "lucide-react";
 import type { HelixInstrument,HelixSegment,HelixVenue } from "@/domain/veto-helix-market-universe";
 import "./veto-helix-market-universe.css";
@@ -56,36 +56,40 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
   const [rows,setRows]=useState<HelixInstrument[]>([]);
   const [append,setAppend]=useState(false);
   const [revision,setRevision]=useState(0);
+  const [selectedSymbol,setSelectedSymbol]=useState<string|null>(null);
+  const appendController=useRef<AbortController|null>(null);
 
-  const request=useCallback(async(offset:number,signal:AbortSignal)=>{
-    const incoming=await fetchUniverse(venue,segment,query,offset,signal);
-    if(signal.aborted)return;
-    if(offset===0){
-      setRows(incoming.items);
-      setResult(incoming);
-    }else{
-      setRows(prev=>[...prev,...incoming.items.filter(x=>!prev.some(y=>y.symbol===x.symbol))]);
-      setResult(incoming);
-    }
-  },[venue,segment,query]);
+  const request=useCallback((offset:number,signal:AbortSignal)=>
+    fetchUniverse(venue,segment,query,offset,signal),[venue,segment,query]);
   useEffect(()=>{
     const abort=new AbortController();
+    appendController.current?.abort();
+    setAppend(false);setSelectedSymbol(null);
     setRows([]);setResult(null);setStatus("loading");
-    void request(0,abort.signal).then(()=>{
-      if(!abort.signal.aborted)setStatus("ready");
+    void request(0,abort.signal).then(incoming=>{
+      if(abort.signal.aborted)return;
+      setRows(incoming.items);setResult(incoming);setStatus("ready");
     }).catch(()=>{
       if(!abort.signal.aborted)setStatus("failed");
     });
-    return ()=>abort.abort();
+    return ()=>{abort.abort();appendController.current?.abort();};
   },[request,revision]);
   const more=async()=>{
     if(!result?.hasMore||append)return;
     const abort=new AbortController();
+    appendController.current=abort;
     setAppend(true);
-    try{await request(result.offset+result.items.length,abort.signal);}
-    catch{setStatus("failed");}
-    finally{setAppend(false);}
+    try{
+      const incoming=await request(result.offset+result.items.length,abort.signal);
+      if(abort.signal.aborted)return;
+      setRows(prev=>[...prev,...incoming.items.filter(x=>!prev.some(y=>y.symbol===x.symbol))]);
+      setResult(incoming);
+    }catch{if(!abort.signal.aborted)setStatus("failed");}
+    finally{
+      if(appendController.current===abort){appendController.current=null;setAppend(false);}
+    }
   };
+  const selected=rows.find(row=>row.symbol===selectedSymbol);
   return <section className="vhp-universe" aria-labelledby="vhp-universe-title" data-helix-market-universe>
     <header className="vhp-universe-head">
       <div>
@@ -137,7 +141,8 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
           <thead><tr>{(ru?["Инструмент","Контракт","Маржа","Шаг цены","Шаг объёма"]:["Instrument","Contract","Settlement","Price tick","Qty step"])
             .map(x=><th key={x} scope="col">{x}</th>)}</tr></thead>
           <tbody>{rows.map(x=><tr key={x.symbol}>
-            <th scope="row">{x.symbol}<small>{x.base}/{x.quote}</small></th>
+            <th scope="row"><button type="button" className="vhp-universe-symbol" aria-pressed={selectedSymbol===x.symbol}
+              onClick={()=>setSelectedSymbol(current=>current===x.symbol?null:x.symbol)}>{x.symbol}</button><small>{x.base}/{x.quote}</small></th>
             <td>{x.contractType}</td>
             <td>{x.settlement??"—"}</td>
             <td>{x.priceTick??"—"}</td>
@@ -145,6 +150,23 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
           </tr>)}</tbody>
         </table>
       </div>
+      {selected&&<section className="vhp-universe-details" aria-label={ru?"Правила инструмента":"Instrument contract rules"}>
+        <strong>{selected.symbol} <small>{ru?"Биржевые параметры":"Exchange metadata"}</small></strong>
+        <dl>
+          {(ru?[
+            ["Тип контракта",selected.contractType],["Шаг цены",selected.priceTick??"—"],
+            ["Шаг объёма",selected.quantityStep??"—"],["Минимальное количество",selected.minQuantity??"—"],
+            ["Минимальный номинал",selected.minNotional??"—"],["Размер контракта",selected.contractSize??"—"],
+          ]:[
+            ["Contract type",selected.contractType],["Price tick",selected.priceTick??"—"],
+            ["Quantity step",selected.quantityStep??"—"],["Minimum quantity",selected.minQuantity??"—"],
+            ["Minimum notional",selected.minNotional??"—"],["Contract size",selected.contractSize??"—"],
+          ]).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+        <p>{ru
+          ? "Это справочные биржевые параметры, не подтверждение разрешения реальных сделок HELIX."
+          : "Public contract metadata only; not an authorization for HELIX live orders."}</p>
+      </section>}
       {result.total===0&&<p className="vhp-universe-state">{ru?"По заданному запросу инструменты не найдены.":"No instruments match this query."}</p>}
       {result.hasMore&&<button type="button" className="vhp-universe-more"
         disabled={append} onClick={()=>void more()}>
