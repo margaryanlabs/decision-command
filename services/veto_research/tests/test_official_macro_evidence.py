@@ -94,6 +94,19 @@ class MacroFxRates(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"contradictory"):
             pack("bls_cpi",json.dumps(x).encode())
 
+    def test_bls_official_missing_observations_are_not_zero(self):
+        x=json.loads(bls())
+        rows=x["Results"]["series"][0]["data"]
+        rows.extend([{"year":"2026","period":"M01","value":"-"},
+                     {"year":"2026","period":"M02","value":" : "},
+                     {"year":"2026","period":"M03","value":"   "}])
+        result=pack("bls_cpi",json.dumps(x).encode())
+        self.assertEqual(result["cases"][0]["observation_time"],"2025-11")
+        self.assertEqual(result["cases"][0]["gold_numeric"]["value"],"2.00")
+        rows[-1]["value"]="nonsensical-index"
+        with self.assertRaisesRegex(ValueError,"malformed CPI index"):
+            pack("bls_cpi",json.dumps(x).encode())
+
     def test_bls_no_year_over_year_pair_is_not_fabricated(self):
         x=json.loads(bls())
         x["Results"]["series"][0]["data"]=[x["Results"]["series"][0]["data"][0]]
@@ -116,6 +129,18 @@ class MacroFxRates(unittest.TestCase):
         x=ecb()+b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-20,0.5000,A\n"
         with self.assertRaisesRegex(ValueError,"contradictory"):
             pack("ecb_fx",x)
+
+    def test_ecb_empty_sdmx_obs_value_is_skipped_not_zero(self):
+        raw=ecb()+(
+            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-21,,M\\n"
+            b"EXR/D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-22, :,M\\n"
+        )
+        result=pack("ecb_fx",raw)
+        self.assertEqual(result["cases"][0]["observation_time"],"2026-11-20")
+        self.assertEqual(result["cases"][0]["gold_numeric"]["value"],"1.00")
+        raw=raw.replace(b"2026-11-21,,M",b"2026-11-21,not-a-number,M")
+        with self.assertRaisesRegex(ValueError,"malformed ECB FX reference"):
+            pack("ecb_fx",raw)
 
     def test_ecb_missing_csv_fields_and_unlisted_pair(self):
         with self.assertRaisesRegex(ValueError,"field contract"):
