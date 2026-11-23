@@ -74,6 +74,7 @@ function PortfolioWorkspace() {
         ) : (
           <Link to="/connections"><span><DatabaseZap size={15} /></span>{ru ? "Подключить счёт" : "Connect account"}</Link>
         )}
+        <Link to="/portfolio-scenarios">{ru ? "Сценарии портфеля" : "What-if scenarios"}</Link>
         <Link to="/analytics"><span><TrendingUp size={15} /></span>{ru ? "История результатов" : "Outcomes"}</Link>
         <Link to="/risk"><span><Gauge size={15} /></span>Risk Gate</Link>
       </nav>
