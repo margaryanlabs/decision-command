@@ -83,8 +83,10 @@ export function VetoEyeHistoricalAnalogs({
     })();
     return()=>{active=false;controller.abort();};
   },[expanded,available,symbol,revision]);
-  const observed=report?.status==="OBSERVED"?report:null;
-  const current=report?.current;
+  // Guard the first paint after switching instruments, before effect cleanup.
+  const confirmed=report?.symbol===symbol?report:null;
+  const observed=confirmed?.status==="OBSERVED"?confirmed:null;
+  const current=confirmed?.current;
   return <section className="vel-historical-root"
     aria-label={ru?"Исторические рыночные аналоги":"Historical market-pattern analogues"}>
     <header className="vel-historical-header">
@@ -118,11 +120,11 @@ export function VetoEyeHistoricalAnalogs({
           {ru?"Повторить":"Retry"}
         </button>
       </div>:null}
-      {load==="ready"&&report?<div className="vel-historical-results">
+      {load==="ready"&&confirmed?<div className="vel-historical-results">
         <div className="vel-historical-headline">
           <div><strong>{ru?"Текущий наблюдаемый режим":"Current observed regime"}</strong>
-            <span>{report.anchorCloseAt?utc(report.anchorCloseAt,ru):"—"}</span></div>
-          <span>{ru?"История":"History"} · {report.sampleSpanDays.toFixed(1)} {ru?"дней":"days"} · {report.sourceBars} {ru?"свечей":"bars"}</span>
+            <span>{confirmed.anchorCloseAt?utc(confirmed.anchorCloseAt,ru):"—"}</span></div>
+          <span>{ru?"История":"History"} · {confirmed.sampleSpanDays.toFixed(1)} {ru?"дней":"days"} · {confirmed.sourceBars} {ru?"свечей":"bars"}</span>
         </div>
         <div className="vel-historical-features">
           {([
