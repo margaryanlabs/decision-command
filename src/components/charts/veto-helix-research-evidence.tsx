@@ -29,6 +29,57 @@ const snapshots: readonly Evidence[] = [
     contextEn: "Separate Decision Command study · 2026", contextRu: "Отдельное исследование Decision Command · 2026", width: "54.7%" },
 ];
 
+/**
+ * Historical product proof point. The exact 674,802,060 value is the
+ * project-reported VETO Intelligence/Decision Command snapshot from 2026-10-10,
+ * not a claim that the records remain in the active database today.
+ * Newer independent research archives must not be added to that counter:
+ * uniqueness and overlap with the earlier ClickHouse snapshot are unknown.
+ */
+export function HelixResearchScale({ru}:{ru:boolean}) {
+  return <section className="vhe-scale" aria-labelledby="vhe-scale-title" data-helix-research-scale>
+    <div className="vhe-scale-main">
+      <div className="vhe-scale-heading">
+        <span className="vhe-eyebrow"><Database size={13} aria-hidden="true"/>
+          VETO / RESEARCH INFRASTRUCTURE</span>
+        <h2 id="vhe-scale-title">{ru ? "Масштаб данных. Глубина решений." : "Built on observation. Designed for decisions."}</h2>
+        <p>{ru
+          ? "HELIX развивается в экосистеме VETO: рыночные наблюдения, исследовательские гипотезы, проверка рыночных режимов и риск-контроль."
+          : "HELIX draws on the VETO research ecosystem: market observations, testable hypotheses, regime analysis and risk-first decision design."}</p>
+      </div>
+      <div className="vhe-scale-figure">
+        <span className="vhe-scale-caption">{ru ? "ИСТОРИЧЕСКИЙ ОБЪЁМ ИССЛЕДОВАТЕЛЬСКИХ ЗАПИСЕЙ" : "HISTORICAL RESEARCH DATA RECORDS"}</span>
+        <strong className="vhe-scale-number" aria-label={ru?"674 миллиона 802 тысячи 60 исторических записей":"674 million 802 thousand 60 historical records"}>674,802,060</strong>
+        <span className="vhe-scale-caption vhe-scale-time">{ru ? "Зафиксированный показатель VETO · 10 октября 2026" : "VETO historical snapshot · 10 October 2026"}</span>
+      </div>
+    </div>
+    <div className="vhe-scale-bottom">
+      <div className="vhe-scale-flow" aria-label={ru?"Исследовательский процесс VETO":"VETO research workflow"}>
+        <span>{ru?"Наблюдать":"Observe"}</span><i aria-hidden="true"/>
+        <span>{ru?"Исследовать":"Research"}</span><i aria-hidden="true"/>
+        <span>{ru?"Проверять":"Challenge"}</span><i aria-hidden="true"/>
+        <span>{ru?"Принимать решения":"Decide"}</span>
+      </div>
+      <p className="vhe-scale-latest">{ru
+        ? "В последних отдельных архивах: HELIX Q-001 — 240 свечей до 3 ноября 2026; VETO ZERO — 2 394 часовые свечи до 1 ноября 2026. Эти наборы не прибавлены к историческому счётчику."
+        : "Recent separate archives: HELIX Q-001 — 240 candles through 3 Nov 2026; VETO ZERO — 2,394 hourly candles through 1 Nov 2026. These datasets have not been added to the historical count."}</p>
+      <details className="vhe-scale-provenance">
+        <summary>{ru?"О цифре и источниках":"About this metric and its sources"}</summary>
+        <div>
+          <p>{ru
+            ? "Число 674 802 060 относится к ранее зафиксированному историческому показателю VETO Intelligence / Decision Command. В него входили рыночные и производные аналитические записи; оно не показывает активное количество строк сейчас, прибыльность или число сделок HELIX. Независимая сверка прежнего ClickHouse ещё не завершена."
+            : "674,802,060 is a previously reported historical VETO Intelligence / Decision Command metric covering market and derived analytical records. It is not a current live-row count, trading-performance metric or HELIX executed-order count. Independent reconciliation of the former ClickHouse storage remains outstanding."}</p>
+          <a href="https://github.com/margaryanlabs/decision-command/blob/feat/veto-helix-quantum-20261119/docs/veto-mainnet-release/HELIX_PROJECT_QUANTUM.md"
+            target="_blank" rel="noopener noreferrer">{ru?"Исследование HELIX Quantum":"HELIX Quantum methodology"}</a>
+          <span aria-hidden="true"> · </span>
+          <a href="https://github.com/margaryanlabs/decision-command/pull/691"
+            target="_blank" rel="noopener noreferrer">{ru?"Архив VETO ZERO":"VETO ZERO archive"}</a>
+        </div>
+      </details>
+    </div>
+  </section>;
+}
+
 export function HelixResearchEvidence({ru}:{ru:boolean}) {
   return <section className="vhe-evidence" aria-labelledby="vhe-title" data-helix-research-evidence>
     <header className="vhe-evidence-head">
