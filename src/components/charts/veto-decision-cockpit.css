@@ -125,3 +125,27 @@
 @media (prefers-reduced-motion: reduce) {
   .vdc-direction-rail > span { transition: none; }
 }
+
+/* An explicit evidence/authority boundary prevents WATCH from reading like an order. */
+.vdc-authority-note {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .3rem .6rem;
+  padding: .48rem .65rem;
+  border: 1px solid var(--vdc-line, #34343a);
+  border-inline-start: 2px solid #681a2b;
+  border-radius: .36rem;
+  background: color-mix(in srgb, var(--vdc-panel, #111114) 90%, #681a2b);
+  line-height: 1.48;
+}
+.vdc-authority-note strong {
+  flex: 0 0 auto;
+  color: var(--vdc-text, #f5f5f6);
+  font-size: .68rem;
+  letter-spacing: .035em;
+}
+.vdc-authority-note span { color: var(--vdc-muted, #b4b4bb); font-size: .75rem; }
+@media (max-width: 390px) {
+  .vdc-authority-note { display: grid; gap: .2rem; }
+}
