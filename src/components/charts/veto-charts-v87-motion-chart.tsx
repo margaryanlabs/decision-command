@@ -8,7 +8,7 @@
 import {useEffect,useId,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Link} from "@tanstack/react-router";
 import {
-  ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
+  ArrowRight,ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
 } from "lucide-react";
 import "./veto-charts-v87-motion-chart.css";
 
