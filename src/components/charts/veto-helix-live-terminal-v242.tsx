@@ -10,7 +10,7 @@ import {Link} from "@tanstack/react-router";
 import {ArrowUpRight,Clock3,RefreshCw,ShieldCheck} from "lucide-react";
 import {fetchCandles,fetchChartMarkets,type Candle,type ChartMarketCatalog} from "@/data/market/market-intelligence";
 import {analyzeAutoChart,type AutoChartInterval} from "@/domain/auto-chart-analysis";
-import type {VetoMarket} from "@/domain/veto-market-catalog";
+
 import {buildChartSourceReceipt,chartReceiptUtc,nextChartCandlePollDelay} from "@/domain/chart-source-receipt";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {filterHelixChartMarkets,helixChartSource} from "@/domain/veto-helix-chart-source-v242";
