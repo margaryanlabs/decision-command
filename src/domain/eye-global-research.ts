@@ -168,7 +168,7 @@ export function buildEyeGlobalDesk(
   const sourceIsFresh=contextState==="ready"&&context.sources.news==="READY"&&
     context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
   const marketAge=now-market.observedAt;
-  const marketIsFresh=marketState==="ready"&&
+  const marketIsFresh=marketState==="ready"&&market.source==="Hyperliquid"&&
     (market.status==="READY"||market.status==="PARTIAL")&&
     market.upstreamStatus!=="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&
     market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
