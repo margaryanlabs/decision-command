@@ -59,7 +59,7 @@ test("Geometric SVG graphics are coded, deterministic, responsive and not fabric
   for(const component of ["VetoHelixMeshArt","VetoHelixLayerArt","VetoHelixMiniCandles"])
     assert.ok(art.includes("export function "+component));
   assert.ok(art.includes('viewBox="0 0 640 340"'));
-  assert.ok(art.includes('viewBox="0 0 220 150"'));
+  assert.ok(art.includes('viewBox="0 0 220 154"'));
   assert.ok(art.includes('aria-hidden="true"'));
   assert.ok(art.includes('not a market price chart'));
   assert.doesNotMatch(art,/Math.random|Date.now|fetch\(|localStorage|<img/);
