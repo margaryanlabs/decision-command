@@ -32,10 +32,13 @@ test("V172 account workspace removes marketing and technical launch warnings fro
  assert.match(account,/VetoChartsMemberCommand/);
  assert.match(account,/vi-member-select/);
  assert.match(account,/!authenticated&&existingUserOnly&&/);
- assert.match(account,/Вход доступен для существующих аккаунтов/);
+ const authLabels=read("src/lib/veto-account-auth-copy.ts");
+  assert.match(account,/auth\.existingOnly/);
+  assert.match(authLabels,/Вход доступен для существующих аккаунтов/);
  assert.doesNotMatch(account,/RENDER QA \/ REAL CHARTS AUTH · NOT PRODUCTION|Тестовая среда подключена к настоящей авторизации/);
  assert.doesNotMatch(account,/bg-\[#241b24\]|border-\[#6c5660\]/);
- assert.match(account,/Вход сейчас недоступен\. Попробуйте позже\./);
+ assert.match(account,/auth\.unavailable/);
+  assert.match(authLabels,/Вход сейчас недоступен\. Попробуйте позже\./);
 
  assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
  assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
