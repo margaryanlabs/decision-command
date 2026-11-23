@@ -210,6 +210,12 @@ export function VetoHeroMarketExperience() {
         onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
         onPointerUp={releaseHold} onPointerCancel={releaseHold}
         onPointerLeave={releaseHold} onBlur={releaseHold}
+        onWheel={event => {
+          // Avoid hijacking normal page scrolling; wheel zoom is opt-in in fullscreen.
+          if (!isImmersive) return;
+          event.preventDefault();
+          setZoom(current => Math.min(2, Math.max(.75, current + (event.deltaY < 0 ? .1 : -.1))));
+        }}
         onClick={clickStep}>
         <VetoHeroCanvasTheatre key={symbol} candles={candles} shown={end} compact={compact} zoom={zoom} active={holding} />
 
