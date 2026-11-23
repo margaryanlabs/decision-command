@@ -246,3 +246,103 @@
  [data-veto-helix-workspace] .vh250-scene,
  [data-veto-helix-workspace] .vh250-layer-caption{animation:none!important;transition:none!important;transform:none!important}
 }
+
+
+/* V251 — guest hero motion, scoped to the HELIX access presentation.
+ * One-time editorial reveal + MARKET → DECISION → RISK pulse, then a nearly
+ * imperceptible orb/mesh idle. No camera orbit, rapid loop or synthetic feed.
+ */
+[data-veto-helix-workspace] .vh249-hero-visual{--vh251-sphere-float:-4px}
+[data-veto-helix-workspace] .vh249-hero-actions a svg{
+ transition:transform .22s cubic-bezier(.2,.8,.2,1);
+}
+@media(hover:hover) and (pointer:fine){
+ [data-veto-helix-workspace] .vh249-hero-actions a:hover svg{
+  transform:translateX(3px);
+ }
+}
+[data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link{
+ position:relative;overflow:hidden;min-width:13px;height:2px;
+ background:linear-gradient(90deg,#4E4E57,#681A2B);
+}
+[data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link::after{
+ content:"";position:absolute;top:0;left:0;width:38%;height:2px;
+ background:#F5F5F6;opacity:0;transform:translateX(-110%);
+}
+@media(prefers-reduced-motion:no-preference){
+ [data-veto-helix-workspace] .vh249-hero-copy>.vh249-eyebrow{
+  animation:vh251-reveal .65s .06s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace] .vh249-hero-copy>.vh249-edition{
+  animation:vh251-reveal .68s .16s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace] .vh249-hero-copy>h1{
+  animation:vh251-reveal .76s .24s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace] .vh249-hero-copy>p{
+  animation:vh251-reveal .7s .39s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace] .vh249-hero-copy>.vh249-hero-actions{
+  animation:vh251-reveal .72s .56s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace] .vh249-hero-copy>.vh249-hero-price{
+  animation:vh251-reveal .7s .78s cubic-bezier(.2,.8,.2,1) both;
+ }
+ [data-veto-helix-workspace][data-helix-showcase-v248] .vh249-hero-visual :is(.vh248-sphere,.vh248-sphere-dots){
+  animation:vh251-sphere-idle 11s 2.8s ease-in-out infinite;
+  transform-box:view-box;transform-origin:455px 103px;
+  will-change:transform;
+ }
+ [data-veto-helix-workspace][data-helix-showcase-v248] .vh249-hero-visual .vh248-mesh-light{
+  animation:vh251-mesh-idle 14s 2.8s ease-in-out infinite;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-market{
+  animation:vh251-node-emphasis .64s 1.58s ease-in-out 1 both;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-decision{
+  animation:vh251-node-emphasis .64s 2.36s ease-in-out 1 both;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-risk{
+  animation:vh251-node-emphasis .64s 3.14s ease-in-out 1 both;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link-first::after{
+  animation:vh251-signal-pass .68s 1.99s ease-in-out 1 both;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link-second::after{
+  animation:vh251-signal-pass .68s 2.77s ease-in-out 1 both;
+ }
+ @keyframes vh251-reveal{
+  from{opacity:0;transform:translateY(11px)}
+  to{opacity:1;transform:translateY(0)}
+ }
+ @keyframes vh251-node-emphasis{
+  0%,100%{color:#C2C2C9}
+  40%,70%{color:#F5F5F6}
+ }
+ @keyframes vh251-signal-pass{
+  0%{transform:translateX(-115%);opacity:0}
+  18%,82%{opacity:.9}
+  100%{transform:translateX(290%);opacity:0}
+ }
+ @keyframes vh251-sphere-idle{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,var(--vh251-sphere-float),0)}
+ }
+ @keyframes vh251-mesh-idle{
+  0%,100%{opacity:.94}
+  50%{opacity:.83}
+ }
+}
+@media(max-width:700px){
+ [data-veto-helix-workspace] .vh249-hero-visual{--vh251-sphere-float:-2.5px}
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link{min-width:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-veto-helix-workspace][data-helix-showcase-v248] .vh249-hero-visual :is(.vh248-sphere,.vh248-sphere-dots,.vh248-mesh-light){
+  animation:none!important;transform:none!important;will-change:auto;
+ }
+ [data-veto-helix-workspace] .vh250-hero-flow .vh251-flow-link::after{
+  animation:none!important;opacity:0!important;
+ }
+ [data-veto-helix-workspace] .vh249-hero-actions a svg{transition:none!important}
+}
