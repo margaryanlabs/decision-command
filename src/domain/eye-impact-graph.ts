@@ -166,13 +166,14 @@ export function buildEyeImpactGraph(
       ?measured.afterPct:null;
     const return60=oneHour?.afterPct!=null&&Number.isFinite(oneHour.afterPct)
       ?oneHour.afterPct:null;
-    if(matchedStudy&&(return15!==null||return60!==null)){
+    const observedReturn=return15??return60;
+    if(matchedStudy&&observedReturn!==null){
       observedEvents++;
       addEdge({id:nodeId+"::observed-window::"+pulse.symbol,
         from:nodeId,to:selectedId,kind:"EVENT_WINDOW_OBSERVATION",
         status:"MEASUREMENT",evidenceId:event.id,sourceUrl:event.url,
         observedAt:matchedStudy.observedAt,
-        measure:return15??return60??undefined,
+        measure:observedReturn,
         noteEn:"Closed-candle return around source timestamp; NOT causal impact.",
         noteRu:"Доходность закрытых свечей вокруг времени источника; НЕ причинное влияние."});
     }
