@@ -14,9 +14,10 @@ const timeBasisLabel=(basis:EyePulseEvidence["timestampBasis"],ru:boolean)=>
   basis==="INDEX_FIRST_SEEN"?(ru?"Первое обнаружение в индексе":"First indexed time"):
   ru?"Время источника не уточнено":"Source time basis unspecified";
 export function VetoEyeEventResponse({
-  event,symbol,ru,onClose
+  event,symbol,ru,onClose,onMeasured
 }:{
   event:EyePulseEvidence;symbol:string;ru:boolean;onClose:()=>void;
+  onMeasured?:(study:EyeEventStudy)=>void;
 }){
   const [study,setStudy]=useState<EyeEventStudy|null>(null);
   const [state,setState]=useState<StudyState>("loading");
@@ -39,13 +40,14 @@ export function VetoEyeEventResponse({
         if(active&&!controller.signal.aborted){
           setStudy(result);
           setState(result?"ready":"unavailable");
+          if(result&&result.status!=="NOT_MEASURED")onMeasured?.(result);
         }
       }catch{
         if(active&&!controller.signal.aborted)setState("unavailable");
       }
     })();
     return()=>{active=false;controller.abort();};
-  },[event.id,event.publishedAt,event.timestampBasis,symbol,retry]);
+  },[event.id,event.publishedAt,event.timestampBasis,symbol,retry,onMeasured]);
   return <aside className="vel-event-study" aria-label={ru?"Измеренная реакция на событие":"Observed event-window reaction"}>
     <div className="vel-event-study-top">
       <span><Activity size={15} aria-hidden="true"/>{ru?"РЫНОЧНАЯ РЕАКЦИЯ / ИССЛЕДОВАНИЕ":"EVENT WINDOW / INVESTIGATION"}</span>
