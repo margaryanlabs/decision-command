@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PublicCandleObservation } from "@/domain/observed-closed-candles";
+import { heroCameraLayout, heroCandleAtX, heroCandleX, heroTargetCandleCount } from "./veto-hero-camera";
 
 /**
  * Presentation-only Canvas theatre for VERIFIED CLOSED exchange candles.
@@ -35,6 +36,7 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
   const previousShownRef = useRef(shown);
   const seriesRef = useRef<readonly PublicCandleObservation[] | null>(null);
   const scaleRef = useRef<{ min: number; max: number } | null>(null);
+  const candleCountRef = useRef<number | null>(null);
   const hoverRef = useRef<Hover>(null);
   const visibleRef = useRef(true);
   const stateRef = useRef({ candles, shown, compact, zoom, active });
@@ -136,14 +138,12 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
     context.fillStyle = INK;
     context.fillRect(0, 0, w, h);
 
-    const left = narrow ? 16 : 42;
-    const right = w - (narrow ? 76 : 116);
-    const top = narrow ? 94 : 108;
-    const bottom = h - (narrow ? 75 : 83);
-    const width = Math.max(30, right - left);
-    const height = Math.max(30, bottom - top);
-    const windowCount = clamp(Math.round((narrow ? 30 : 62) / magnification), 14, 96);
-    const pitch = width / windowCount;
+    const targetCount = heroTargetCandleCount(narrow, magnification);
+    if (candleCountRef.current === null || reduced) candleCountRef.current = targetCount;
+    candleCountRef.current += (targetCount - candleCountRef.current) * step;
+    if (Math.abs(candleCountRef.current - targetCount) < .003) candleCountRef.current = targetCount;
+    const geometry = heroCameraLayout(w, h, narrow, candleCountRef.current);
+    const { left, right, top, bottom, width, height, windowCount, pitch } = geometry;
     const end = playheadRef.current;
     const startIndex = Math.max(0, Math.floor(end) - windowCount - 2);
     const lastIndex = Math.min(target, history.length) - 1;
@@ -161,7 +161,7 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
     scale.max += (maxGoal - scale.max) * step;
     const span = Math.max(1e-12, scale.max - scale.min);
     const y = (price: number) => top + (scale.max - price) / span * height;
-    const x = (index: number) => left + (index + 1 - (end - windowCount)) * pitch;
+    const x = (index: number) => heroCandleX(geometry, index, end);
 
     // Quiet institutional depth: fixed grid, subtle horizon and burgundy light.
     const atmosphere = context.createRadialGradient(w * .53, h * .66, 0, w * .53, h * .66, w * .72);
@@ -274,7 +274,7 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
 
     const hover = hoverRef.current;
     if (hover && hover.x > left && hover.x < right && hover.y > top && hover.y < bottom) {
-      const index = clamp(Math.round(end - windowCount + (hover.x - left) / pitch - 1), 0, lastIndex);
+      const index = heroCandleAtX(geometry, hover.x, end, lastIndex);
       const point = history[index];
       if (point) {
         const hx = x(index);
@@ -347,7 +347,8 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
 
     const moving = Math.abs(playheadRef.current - target) > .003
       || Math.abs(scale.min - minGoal) > rawSpan * .0003
-      || Math.abs(scale.max - maxGoal) > rawSpan * .0003;
+      || Math.abs(scale.max - maxGoal) > rawSpan * .0003
+      || Math.abs(windowCount - targetCount) > .003;
     return !reduced && (moving || holding);
     };
     wake();
