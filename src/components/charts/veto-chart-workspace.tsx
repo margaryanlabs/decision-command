@@ -109,12 +109,17 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const low = Math.min(...prices);
   const high = Math.max(...prices);
   const range = Math.max(high - low, high * 0.00001);
-  const x = (index: number) => (index + 0.5) * (312 / visible.length);
+  // Reserve a real price-axis gutter instead of letting the last candles touch the labels.
+  const x = (index: number) => 6 + (index + 0.5) * (266 / visible.length);
   const y = (price: number) => 11 + (high - price) * 96 / range;
   const index = workspaceBarAt(visible, cursor ?? sharedCursor);
   const inspected = visible[index] ?? visible.at(-1);
   const path = studyPath(values, start, history.length - 1, i => x(i - start), y);
   const previous = start > 0 ? history[Math.max(0, history.length - 1 - Math.floor(count / 2))] : null;
+  const firstClose = visible[0]?.close ?? null;
+  const lastClose = visible.at(-1)?.close ?? null;
+  const windowChange = firstClose !== null && firstClose > 0 && lastClose !== null
+    ? (lastClose / firstClose - 1) * 100 : null;
   const statusText = {
     loading: ru ? "Загрузка" : "Loading",
     current: ru ? "Закрытые свечи" : "Closed candles",
@@ -146,16 +151,24 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         <option value="sma50">SMA 50</option>
       </select>
     </header>
-    <span className="vc-chart-comparison-source">
-      {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
-    </span>
+    <div className="vc-chart-comparison-context">
+      <span className="vc-chart-comparison-source" data-source-state={status}>
+        {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
+      </span>
+      {windowChange !== null && Number.isFinite(windowChange) && <span className="vc-chart-comparison-change"
+        data-direction={windowChange > 0 ? "up" : windowChange < 0 ? "down" : "flat"}
+        title={ru ? "Изменение между первой и последней отображёнными закрытыми свечами" :
+          "Change between the first and last displayed closed candles"}>
+        {ru ? "Δ окна" : "Window Δ"} {windowChange > 0 ? "+" : ""}{windowChange.toFixed(2)}%
+      </span>}
+    </div>
     {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
       <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
       <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
     </div>}
     {visible.length > 0 && <>
-      <svg viewBox="0 0 312 122" role="img" aria-label={ru ? "Свечи сравнения" : "Comparison candles"}
-        data-comparison-close={visible.at(-1)?.closeTime}
+      <svg viewBox="0 0 344 122" role="img" aria-label={ru ? "Свечи сравнения с ценовой шкалой" : "Comparison candles with price axis"}
+        data-comparison-price-axis="true" data-comparison-close={visible.at(-1)?.closeTime}
         onPointerMove={event => {
           const rect = event.currentTarget.getBoundingClientRect();
           const bar = visible[Math.min(visible.length - 1, Math.max(0, Math.floor((event.clientX - rect.left) / rect.width * visible.length)))];
@@ -168,6 +181,11 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
           const bar = visible[Math.min(visible.length - 1, Math.max(0, Math.floor((event.clientX - rect.left) / rect.width * visible.length)))];
           if (bar) onJump(bar.closeTime);
         }}>
+        <g className="vc-chart-comparison-gridlines" aria-hidden="true">
+          {[12, 60, 108].map(level => <line key={level} x1="1" x2="275" y1={level} y2={level}
+            stroke="currentColor" strokeOpacity=".14" strokeDasharray="2 4" />)}
+          <line x1="278" x2="278" y1="8" y2="111" stroke="currentColor" strokeOpacity=".25"/>
+        </g>
         {visible.map((bar, i) => {
           const rising = bar.close >= bar.open;
           const color = rising ? "#45a185" : "#bd5e68";
@@ -180,6 +198,10 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         {path && <path d={path} data-comparison-study={pane.study} stroke="currentColor" opacity=".85"
           strokeWidth="1.35" fill="none" pointerEvents="none" />}
         {index >= 0 && <line x1={x(index)} x2={x(index)} y1="0" y2="119" stroke="currentColor" strokeDasharray="3 3" />}
+        <g className="vc-chart-comparison-axis" aria-hidden="true">
+          <text x="341" y="14" textAnchor="end">{formatVetoPrice(high)}</text>
+          <text x="341" y="111" textAnchor="end">{formatVetoPrice(low)}</text>
+        </g>
       </svg>
       <footer>
         <span>{inspected && <><time dateTime={new Date(inspected.closeTime).toISOString()}>
@@ -216,6 +238,17 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   const panes = workspace.layouts[size];
   return <section className="vc-chart-comparison-grid" data-chart-workspace-size={size}
     aria-label={ru ? "Сравнение графиков" : "Chart comparison"}>
+    <header className="vc-chart-comparison-head">
+      <div>
+        <strong>{ru ? "Сравнение графиков" : "Chart comparison"}</strong>
+        <small>{ru ? "Дополнительные закрытые свечи · только анализ" : "Additional closed candles · analysis only"}
+          {" · "}{size} {ru ? "графика" : "charts"}</small>
+      </div>
+      <button type="button" data-close-comparison aria-label={ru ? "Закрыть дополнительные графики" : "Close comparison charts"}
+        onClick={() => onChange(previous => ({ ...previous, size: 1 }))}>
+        {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
+      </button>
+    </header>
     {panes.map((pane, index) => {
       const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
