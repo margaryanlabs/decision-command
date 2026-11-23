@@ -158,3 +158,32 @@ This implements historical market-pattern similarity for a confirmed Hyperliquid
 - Executed seven targeted calculation assertions over the actual GitHub domain source after stripping TS-only annotations: five matches with valid report, short history, duplicate, open hour, stale and symbol mismatch all passed.
 - Full native TypeScript compile, complete automated regression, live Hyperliquid verification and cross-device UX acceptance remain unverified.
 - PR stays Draft, production unchanged.
+## P3 — Official Macro Release Desk / US Bureau of Labor Statistics
+
+### Real sources and constraints
+- Primary public BLS schedule: https://www.bls.gov/schedule/news_release/bls.ics (RFC 5545 iCalendar), with America/New_York timezone and a separate UTC display. Calendar time means SCHEDULED, not proof a release actually occurred.
+- Primary RSS release announcements: https://www.bls.gov/feed/cpi.rss, https://www.bls.gov/feed/empsit.rss and https://www.bls.gov/feed/ppi.rss, host-pinned to bls.gov and classified as MACRO in the current source evidence graph.
+- Official BLS public API v1: https://api.bls.gov/publicAPI/v1/timeseries/data/ (one batched public POST). Handles both BLS Results: [{series: [...]}] and Results: {series: [...]} response shapes.
+- The current BLS API provides potentially revised latest time-series observations, NOT an immutable first-release historical archive, and NOT market survey consensus.
+
+### Implemented code
+- src/domain/eye-macro-calendar.ts: strict BLS CPI / Employment Situation / PPI calendar parser, DST-safe America/New_York timestamps, deduplication, freshness, ICS validation, no inferred release times.
+- src/domain/eye-macro-statistics.ts: exact source series CUUR0000SA0 (CPI-U unadjusted level -> same-month YoY percent), LNS14000000 (seasonally adjusted unemployment rate), CES0000000001 (seasonally adjusted nonfarm payroll level in thousands -> monthly change in thousands). Monthly period and index formula are explicit; unverified, duplicate, stale or invalid source data fails closed.
+- src/domain/eye-official-macro.ts: validated API envelope, explicit consensusSource=null and NO_VERIFIED_PRERELEASE_CONSENSUS.
+- src/lib/eye-official-macro.server.ts and src/routes/api.eye-official-macro.tsx: public read-only bounded BLS adapter, no secrets, guarded JSON/ICS, cache and timeout; independent failure states for schedule and statistics.
+- src/components/charts/veto-eye-official-macro.tsx and .css: opt-in premium bilingual Macro Release Desk with scheduled date in ET and UTC, current-vintage observed statistics and official BLS links; unavailable consensus, surprise and first-release initial values visibly blank.
+- src/components/charts/veto-eye-market-pulse.tsx and veto-eye-impact-graph.tsx: new official macro panel, accessible directly from the global macro event inspector.
+- src/domain/eye-macro-surprise-gate.ts: future-ready strict contract computes first-release minus consensus ONLY if an archived BLS original-vintage record and an independently approved provider captured the forecast BEFORE the release. No configured consensus vendor means the correct live result is always unavailable.
+- tests/veto-eye-official-macro.test.mjs and tests/veto-eye-macro-surprise-gate.test.mjs: EST/EDT, official series math, BLS API v1 response wrapper, missingness, stale/duplicate/forged data, host pinning, source classification, future-leakage and prerelease-consensus policy.
+
+### Scientific provenance
+- The official-calendar timestamp is not the publication timestamp. The series observation's reference month is not its original public release date.
+- The BLS-v1 latest CPI YoY measure is computed from current NSA CPI-U index values, not an original-news-release CPI statistic captured at the time. Payroll change is the difference between current retrieved SA employment levels, in thousands, not a market forecast.
+- BLS does not supply third-party pre-release median forecasts; consensus and surprise are neither estimated nor fabricated. MacroSurpriseGate will remain closed until original-release vintages and an authorized independent consensus archive exist.
+- This initial official macro source is United States BLS only; Fed, BEA, ECB, Eurostat, BoE, OECD, World Bank and globally licensed historical markets are not implemented by this tranche.
+
+### QA and release
+- Executed isolated logic checks over actual current GitHub calendar and statistics domain source after TS-only annotation removal: EST/EDT, CPI/SA unemployment/monthly payroll, both BLS result envelope shapes, stale/forged and absent consensus; 10/10 latest assertions passed.
+- The existing standard design-system gate is extended by two new test files; total 10 EYE regression files.
+- Full native TypeScript compilation, complete Node regression, live BLS API and ICS responses in Render, browser/mobile/Fold QA and security/performance verification still require confirmation.
+- PR #910 remains Draft and NOT production-ready; no release, live HELIX order, billing or Supabase changes.
