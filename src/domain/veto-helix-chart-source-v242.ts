@@ -24,10 +24,10 @@ export function helixChartSource(market:VetoMarket):string|null {
      !market.coin.startsWith("BINANCE:") &&
      (market.binanceMarket==null && market.binanceSymbol==null)) {
     // HIP-3 assets must remain tied to their reported DEX namespace.
-    const hasDex=typeof market.dex==="string"&&market.dex.length>0;
-    const namespaceOk=hasDex
-      ? market.coin.startsWith(market.dex+":") &&
-        market.coin.indexOf(":")===market.dex.length
+    const dex=market.dex;
+    const namespaceOk=typeof dex==="string"&&dex.length>0
+      ? market.coin.startsWith(dex+":") &&
+        market.coin.indexOf(":")===dex.length
       : !market.coin.includes(":");
     if(namespaceOk) return "Hyperliquid / candleSnapshot";
   }
