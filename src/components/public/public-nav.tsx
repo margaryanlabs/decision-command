@@ -45,7 +45,7 @@ export function PublicNav() {
         </Link>
         <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
           <Link to="/veto-charts" activeProps={{"aria-current":"page"}}><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
-          <Link to="/eye-lite" activeProps={{"aria-current":"page"}}><Globe2 size={15}/>VETO AI</Link>
+          <Link to="/veto-ai" activeProps={{"aria-current":"page"}}><Globe2 size={15}/>VETO AI</Link>
           <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
           <Link to="/academy" activeOptions={{exact:true}} activeProps={{"aria-current":"page"}}><GraduationCap size={15}/>{ru?"Академия":"Academy"}</Link>
           <Link to="/community" activeProps={{"aria-current":"page"}}><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
