@@ -1,5 +1,6 @@
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { VetoProductArt } from "@/components/charts/veto-product-art";
+import { HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
 import "@/components/charts/veto-helix-private-premium.css";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -99,6 +100,7 @@ function HelixPrivatePage() {
               {!live && <Link className="vhp-step" to="/helix-private" search={{ view: "intelligence" }}><BrainCircuit size={16}/>{ru ? "Журнал решений" : "Decision ledger"}</Link>}
             </div>
           </section>}
+          {view === "overview" && <HelixResearchEvidence ru={ru}/>}
           {live && ledgerView && <SynapseEntry context={synapseContext(ru,"BTC","4h",mode)} label={ru?"Спросить VETO AI":"Ask VETO AI"}/>}
           <Suspense fallback={<p role="status">{ru ? "Загрузка данных HELIX…" : "Loading HELIX data…"}</p>}>
             {ledgerView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
