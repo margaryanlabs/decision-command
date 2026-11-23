@@ -84,7 +84,10 @@ function WorldMacroPage(){
         <p>{t("Official historical economic evidence across the world. Built for cross-asset research, not executable prices or intraday signals.",
           "Официальная история мировой экономики для межрыночных исследований. Это не торговые цены и не внутридневные сигналы.")}</p>
       </div>
-      <Link to="/markets" className="veto-world-macro__back">{t("Back to markets","К рынкам")}</Link>
+      <div className="veto-world-macro__links">
+        <Link to="/treasury-rates" className="veto-world-macro__back">{t("U.S. Treasury yields","Доходности Treasury")}</Link>
+        <Link to="/markets" className="veto-world-macro__back">{t("Back to markets","К рынкам")}</Link>
+      </div>
     </div>
     <section className="veto-world-macro__panel">
       <header><strong>{t("World Bank / World Development Indicators","Всемирный банк / WDI")}</strong>

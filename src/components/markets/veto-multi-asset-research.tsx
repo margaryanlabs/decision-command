@@ -193,6 +193,7 @@ export function VetoGlobalMarketResearchDesk({ru=false}:{ru?:boolean}){
     <p>{ru?"Крипто, Forex, индексы, акции, ETF и металлы — с раздельными источниками, датами и границами достоверности.":"Crypto, FX, indices, stocks, ETFs and metals — with separate sources, timestamps and evidence limits."}</p>
    </div>
    <div className="vgm-world-navigation"><a href="/world-macro">{ru?"Мировая макроэкономика · страны":"World Macro · countries"}</a>
+   <a href="/treasury-rates">{ru?"Облигации · доходности":"Treasury · yields"}</a>
    <a href="#veto-markets-radar">{ru?"Все инструменты":"Full instrument catalog"}</a></div>
   </div>
   <div className="vgm-spot-controls">
