@@ -6,7 +6,7 @@
  * A positive membership readout is NOT an order authorization.
  * Crucially, this component does not hide the restored Command Center.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, RefreshCw, ShieldCheck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
@@ -141,8 +141,20 @@ const copy = {
   },
 } as const;
 
+const HelixMembershipContext=createContext<ReturnType<typeof useHelixAccess>|null>(null);
+export function HelixMembershipProvider({children}:{children:ReactNode}) {
+  const value=useHelixAccess();
+  return <HelixMembershipContext.Provider value={value}>{children}</HelixMembershipContext.Provider>;
+}
+
 export function VetoHelixMemberJourney({ru, placement}: {ru:boolean;placement:Placement}) {
-  const {phase,recheck} = useHelixAccess();
+  const access=useContext(HelixMembershipContext);
+  if(!access) return null;
+  return <VetoHelixMemberJourneyContent ru={ru} placement={placement} phase={access.phase} recheck={access.recheck}/>;
+}
+function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
+  ru:boolean; placement:Placement; phase:Phase; recheck:()=>void;
+}) {
   const t=ru?copy.ru:copy.en;
   if (placement==="hero") return <div className="vhx-member-bar" data-helix-member-journey={phase} aria-live="polite">
     {phase==="member" ? <>
