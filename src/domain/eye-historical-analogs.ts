@@ -185,7 +185,12 @@ export function verifyEyeHistoricalAnalogs(
     anchor>now||now-anchor>2*HOUR||
     typeof start!=="number"||!Number.isSafeInteger(start)||
     typeof end!=="number"||!Number.isSafeInteger(end)||end!==anchor||start>=end||
+    (start+1)%HOUR!==0||(end+1)%HOUR!==0||
     typeof bars!=="number"||!Number.isSafeInteger(bars)||bars<75||bars>MAX_BARS||
+    end-start!==(bars-1)*HOUR||
+    typeof x["sampleSpanDays"]!=="number"||
+    !Number.isFinite(x["sampleSpanDays"])||
+    Math.abs(x["sampleSpanDays"]-(end-start)/HOUR/24)>1e-9||
     typeof eligible!=="number"||!Number.isSafeInteger(eligible)||
     eligible<0||eligible>bars||!Array.isArray(x["matches"])||
     x["matches"].length>5)return null;
@@ -198,7 +203,7 @@ export function verifyEyeHistoricalAnalogs(
     const m=obj(item),at=m["anchorCloseAt"],distance=m["distance"],
       ret4=m["outcome4hPct"],ret24=m["outcome24hPct"];
     if(typeof at!=="number"||!Number.isSafeInteger(at)||at<=start||
-      at+24*HOUR>anchor||anchorSet.has(at)||
+      (at+1)%HOUR!==0||at+24*HOUR>anchor||anchorSet.has(at)||
       typeof distance!=="number"||!Number.isFinite(distance)||distance<0||
       typeof ret4!=="number"||!Number.isFinite(ret4)||
       typeof ret24!=="number"||!Number.isFinite(ret24)||
