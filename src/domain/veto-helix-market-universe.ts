@@ -106,7 +106,7 @@ export function parseHelixInstruments(venue:HelixVenue,segment:HelixSegment,
         quantityUnit:segment==="coin_m"?"CONTRACTS":"BASE",
         contractSize:r["contractSize"],priceTick:price?.["tickSize"],
         quantityStep:lot?.["qtyStep"]??lot?.["basePrecision"],
-        minQuantity:lot?.["minOrderQty"]??lot?.["minOrderQty"],
+        minQuantity:lot?.["minOrderQty"],
         minNotional:lot?.["minNotionalValue"]??lot?.["minOrderAmt"]});
     }else{
       if(r["state"]!=="live")continue;
