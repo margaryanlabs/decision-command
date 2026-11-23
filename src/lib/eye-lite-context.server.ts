@@ -53,6 +53,7 @@ const rssFeeds:ReadonlyArray<{source:EyeRssSource;url:string}>=[
   {source:"FEDERAL_RESERVE",url:"https://www.federalreserve.gov/feeds/press_all.xml"},
   {source:"BLS_CPI",url:"https://www.bls.gov/feed/cpi.rss"},
   {source:"BLS_EMPLOYMENT",url:"https://www.bls.gov/feed/empsit.rss"},
+  {source:"BLS_PPI",url:"https://www.bls.gov/feed/ppi.rss"},
   {source:"FORKLOG",url:"https://forklog.com/feed/"},
   {source:"CBR_PRESS",url:"https://www.cbr.ru/rss/RssPress"},
   {source:"VEDOMOSTI_GLOBAL",url:"https://www.vedomosti.ru/rss/rubric/economics/global"},
