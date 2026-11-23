@@ -5,7 +5,7 @@ import {helixExecutionPath,helixExecutionPathMatrix}
   from "../src/domain/veto-helix-execution-path.ts";
 
 const symbol=(venue,segment,symbol,contractType,settlement,quote="USDT")=>({
-  venue,segment,symbol,base:"BTC",quote,settlement,contractType,
+  venue,segment,symbol,base:symbol.startsWith("ETH")?"ETH":symbol.startsWith("SOL")?"SOL":symbol.startsWith("DOGE")?"DOGE":"BTC",quote,settlement,contractType,
   quantityUnit:segment==="coin_m"?"CONTRACTS":"BASE",
   contractSize:null,priceTick:"0.1",quantityStep:"0.001",
   minQuantity:"0.001",minNotional:"5",liveExecutionGrant:false,
