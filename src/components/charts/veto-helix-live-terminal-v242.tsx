@@ -13,7 +13,7 @@ import {analyzeAutoChart,type AutoChartInterval} from "@/domain/auto-chart-analy
 
 import {buildChartSourceReceipt,chartReceiptUtc,nextChartCandlePollDelay} from "@/domain/chart-source-receipt";
 import {formatVetoPrice} from "@/domain/veto-price-format";
-import {filterHelixChartMarkets,helixChartSource} from "@/domain/veto-helix-chart-source-v242";
+import {filterHelixChartMarkets,helixChartSource,type HelixChartClass} from "@/domain/veto-helix-chart-source-v242";
 import "./veto-helix-live-terminal-v242.css";
 
 type Status="loading"|"ready"|"failed";
@@ -93,6 +93,7 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
   const [catalogRevision,setCatalogRevision]=useState(0);
   const [venue,setVenue]=useState<"all"|"Hyperliquid"|"Binance">("all");
   const [kind,setKind]=useState<"all"|"spot"|"perp">("all");
+  const [assetClass,setAssetClass]=useState<HelixChartClass>("all");
   const [filter,setFilter]=useState("");
   const [selectedCoin,setSelectedCoin]=useState<string|null>(null);
   const [interval,setIntervalValue]=useState<AutoChartInterval>("15m");
@@ -121,8 +122,8 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
   },[]);
 
   const choices=useMemo(()=>filterHelixChartMarkets(catalog?.markets??[],{
-    venue,kind,query:filter,
-  }),[catalog,venue,kind,filter]);
+    venue,kind,assetClass,query:filter,
+  }),[catalog,venue,kind,assetClass,filter]);
   // Only source-discovered instruments can be selected; never infer a ticker.
   const market=choices.find(m=>m.coin===selectedCoin)??choices[0]??null;
   const marketKey=market?market.coin+":"+interval:null;
@@ -230,6 +231,18 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
           <option value="perp">Perpetual</option>
         </select>
       </label>
+      <label>{ru?"Класс актива":"Asset class"}
+        <select value={assetClass} onChange={e=>{
+          setAssetClass(e.target.value as HelixChartClass);setSelectedCoin(null);
+        }}>
+          <option value="all">{ru?"Все категории":"All classes"}</option>
+          <option value="crypto">{ru?"Крипторынок":"Crypto"}</option>
+          <option value="equity">{ru?"Привязанные к акциям":"Equity-linked"}</option>
+          <option value="index">{ru?"Привязанные к индексам":"Index-linked"}</option>
+          <option value="commodity">{ru?"Привязанные к товарам":"Commodity-linked"}</option>
+          <option value="hip3">HIP-3</option>
+        </select>
+      </label>
       <label>{ru?"Поиск инструмента":"Find instrument"}
         <input value={filter} onChange={e=>{setFilter(e.target.value.slice(0,50));setSelectedCoin(null);}}
           maxLength={50} placeholder={ru?"Тикер или актив":"Ticker or asset"}/>
@@ -261,6 +274,7 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
           <span className="vhx-live-source-label">{market.base}/{market.quote} · {market.venue} · {market.kind==="spot"?"Spot":"Perpetual"}</span>
           <strong>{ready?safePrice(analysis?.latestPrice):"—"} <small>{market.quote}</small></strong>
           <small>{ru?"Последнее закрытие, не поток котировок":"Last closed candle, not a streaming quote"}</small>
+          {market.dex&&<small>{ru?"HIP-3 · биржевой дериватив, не базовая акция или товар":"HIP-3 · listed derivative, not the underlying stock or commodity"}</small>}
         </div>
         <div className="vhx-live-source-status">
           <span data-verified={ready?"true":"false"}>
