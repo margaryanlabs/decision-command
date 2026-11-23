@@ -144,7 +144,10 @@ function createWorker(feed: VetoVenueFeed): Worker {
       // Every URL is selected by a static venue registry; never user supplied.
       const urls = [primaryUrl, ...(feed.tradesWsUrl ? [feed.tradesWsUrl] : [])];
       const seq = ++generation;
-      sockets = urls.map(url => new WebSocket(url));
+      // Assign each socket immediately so a constructor failure on the second
+      // Binance connection cannot leak an untracked first connection.
+      sockets = [];
+      for (const url of urls) sockets.push(new WebSocket(url));
       lastFrameAt = Date.now();
       openTimer = setTimeout(() => {
         if (generation === seq && opening) fail("UPSTREAM_CONNECT_TIMEOUT");
