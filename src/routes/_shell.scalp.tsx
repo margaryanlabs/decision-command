@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
 import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue } from "@/data/market/veto-multivenue-market-stream";
+import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-client";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { VetoLiveLevel } from "@/domain/veto-live-market";
@@ -63,7 +64,9 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
     const currentFeed = vetoVenueFeed(venue,symbol)!;
     setState(emptyVetoMultiVenueMarket(currentFeed));
     setReplayAt(null);
-    return connectVetoMultiVenueMarket(currentFeed,setState);
+    return import.meta.env.VITE_VETO_MARKET_GATEWAY_CLIENT_ENABLED === "true"
+      ? connectVetoMarketGateway(currentFeed,setState)
+      : connectVetoMultiVenueMarket(currentFeed,setState);
   }, [venue,symbol]);
   const replayIndex = replayAt === null ? -1 : state.depthFrames.findIndex(frame => frame.observedAt === replayAt);
   const inReplay = replayIndex >= 0;
