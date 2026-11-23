@@ -113,7 +113,7 @@ export function parseHelixInstruments(venue:HelixVenue,segment:HelixSegment,
       const type=text(r["instType"]),category=text(r["ctType"]);
       if(segment==="spot"&&type!=="SPOT")continue;
       if(segment==="usd_m"&&(type!=="SWAP"||category!=="linear"))continue;
-      if(segment==="coin_m"||(type!=="SWAP"||category!=="inverse"))continue;
+      if(segment==="coin_m"&&(type!=="SWAP"||category!=="inverse"))continue;
       // OKX SWAP ctValCcy is the contract *value* currency, sometimes USD
       // for inverse BTC-USD contracts; it is NOT necessarily the base token.
       // Venue symbol parts provide the instrument's actual base/quote.
