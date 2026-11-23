@@ -9,6 +9,7 @@ import {
   type AssetClass,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
+import { matchesResearchAsset, researchAssetClass, researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import {
   DecisionHero,
@@ -29,6 +30,7 @@ import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
+import { VetoGlobalMarketResearchDesk } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
 import { useActiveAsset } from "@/lib/active-asset-context";
 
@@ -81,7 +83,7 @@ function observationEvidenceLabel(observation: AssetObservation, ru: boolean) {
 function MarketsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [activeClass, setActiveClass] = useState<"all" | AssetClass>("all");
+  const [activeClass, setActiveClass] = useState<"all" | AssetClass | "etfs">("all");
   const [query, setQuery] = useState("");
   const { symbol: selected, setSymbol: setSelected } = useActiveAsset();
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -129,9 +131,9 @@ function MarketsPage() {
     () =>
       ASSET_CATALOG.filter(
         (asset) =>
-          (activeClass === "all" || asset.assetClass === activeClass) &&
+          (activeClass === "all" || researchAssetClass(asset) === activeClass) &&
           (!onlyWatched || watchlist.includes(asset.symbol)) &&
-          (asset.symbol + " " + asset.name).toLowerCase().includes(query.trim().toLowerCase()),
+          matchesResearchAsset(asset, query),
       ),
     [activeClass, query, onlyWatched, watchlist],
   );
@@ -153,7 +155,7 @@ function MarketsPage() {
             {ru ? "активов" : "assets"}
           </span>
           <span>
-            <strong>{ASSET_CLASSES.length}</strong>
+            <strong>{ASSET_CLASSES.length + 1}</strong>
             {ru ? "классов" : "classes"}
           </span>
           <span>
@@ -168,7 +170,12 @@ function MarketsPage() {
         <a href="#veto-markets-radar"><span>02</span>{ru ? "Все активы" : "All assets"}</a>
         <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
         <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
+        {["BTC", "ETH", "SOL"].includes(selected) && <Link to="/scalp" search={{ symbol: selected }}>
+          {ru ? "Поток сделок" : "Order flow"} <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>}
       </nav>
+      <VetoGlobalMarketResearchDesk ru={ru} />
+
       <section className="markets-universe-console">
         <div className="markets-universe-console__label">
           <span>{ru ? "FEATURED UNIVERSE" : "FEATURED UNIVERSE"}</span>
@@ -263,7 +270,7 @@ function MarketsPage() {
               autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={ru ? "Тикер или название…" : "Symbol or company…"}
+              placeholder={ru ? "Тикер, компания или биржа…" : "Symbol, company or exchange…"}
               aria-label={ru ? "Поиск актива" : "Search assets"}
             />
           </label>
@@ -290,6 +297,9 @@ function MarketsPage() {
               {ru ? item.ru : item.en}
             </button>
           ))}
+          <button type="button" aria-pressed={activeClass === "etfs"} onClick={() => setActiveClass("etfs")}>
+            {ru ? "ETF и биржевые продукты" : "ETFs & ETPs"}
+          </button>
           <button
             className="watchlist-filter"
             type="button"
@@ -329,6 +339,7 @@ function MarketsPage() {
             </thead>
             <tbody>
               {visible.map((item) => {
+                const instrument = researchInstrument(item);
                 const snapshot = radar.bySymbol[item.symbol];
                 const observation = snapshot ? null : observations.forAsset(item);
                 const price = snapshot
@@ -361,6 +372,7 @@ function MarketsPage() {
                         </button>
                         <Link to="/asset/$symbol" params={{ symbol: item.symbol }}>
                           <AssetIdentity symbol={item.symbol} size={34} />
+                          {instrument && <small className="vgm-result-identity">{researchInstrumentLabel(instrument, ru)}</small>}
                         </Link>
                       </div>
                     </td>
@@ -401,7 +413,7 @@ function MarketsPage() {
                       )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
-                      <span className="radar-class">{classLabel(item, ru)}</span>
+                      <span className="radar-class">{instrument ? researchInstrumentLabel(instrument, ru).split(" · ")[0] : classLabel(item, ru)}</span>
                     </td>
                     <td className="radar-hide-mobile">
                       <Link
