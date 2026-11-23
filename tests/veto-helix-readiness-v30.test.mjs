@@ -15,7 +15,8 @@ test("readiness never implies that an owner is allowed to place orders",()=>{
     ["ACCOUNT_CHECKS","RESEARCH_ONLY","REVOKED"]);
   assert.ok(result.every(x=>x.authorizedForLive===false));
   assert.equal(result[0].hostState,"ENABLED");
-  assert.equal(result[1].hostState,"ENABLED");
+  assert.equal(result[1].hostState,"NOT_APPLICABLE");
+  assert.equal(result[2].hostState,"NOT_APPLICABLE");
 });
 
 test("unknown host and missing bot record must never look READY",()=>{
