@@ -67,3 +67,25 @@ These should proceed in future scoped pull requests only when their data contrac
 
 ### Current release policy
 No merge/deploy to vetointelligence.com, no change to Render LABS production, no live HELIX orders. Complete full test and live-source QA before seeking deployment approval.
+
+
+## P1 follow-up — Relationship Lab + Challenge Desk (same Draft PR)
+
+### Quantitative relationship research
+- \`src/domain/eye-cross-market-relationship.ts\`: same-venue Hyperliquid perpetual pair with strictly aligned **closed 1h log returns**. Computes Pearson r for **last 24 hourly returns**, **preceding 24 hourly returns**, and **last 168 hourly returns**, each only with enough consecutive history. Sample sizes are displayed; a zero-variance series yields undefined correlation, never a fabricated 0.
+- \`src/lib/eye-cross-market-relationship.server.ts\`: validated two-instrument admission against current Hyperliquid universe, bounded parallel candleSnapshot requests, timeout, cache and capped memory.
+- \`src/routes/api.eye-cross-market-relationship.tsx\`: read-only API with safe instrument guards; no arbitrary external provider URLs.
+- \`src/components/charts/veto-eye-relationship-lab.tsx\` + scoped CSS: opt-in peer investigation, bilingual windows, real r values, sample count, 24h-versus-previous-24h difference, source close timestamp and warnings about non-causality.
+- \`tests/veto-eye-relationship-lab.test.mjs\`: positive/negative correspondence, observed period-to-period inversion, timestamp gaps, stale prices, duplicate/future/malformed candles, invalid response data, zero variance, accessibility/source-only contract.
+
+### Research Challenge Desk
+- \`src/domain/eye-hypothesis-challenge.ts\`: deterministic evidence/challenge cards for **peer direction** (aligned / mixed / insufficient), **direct asset source mentions** (mention / absent from sample / unavailable) and **contradictory 4h/24h closed-candle observations** (opposite / aligned / insufficient).
+- \`src/components/charts/veto-eye-challenge-desk.tsx\` + scoped CSS: premium concise 3-card international UI with explicit competing interpretations, evidence boundaries and next verification steps. Never uses a fabricated LLM confidence value.
+- \`tests/veto-eye-hypothesis-challenge.test.mjs\`: conflict, incomplete data, direct mention, timeframe contradictions and no-order-invocation checks.
+
+### What this does NOT establish
+- Pearson r is sample linear dependence, **not causal impact**. Even high absolute r does not establish who leads, structural breaks, risk-on/off classification or profitable trading.
+- Rolling windows can change due to data volatility, small samples and common external drivers. A 24h-to-previous-24h difference is exploratory and is not a calibrated change-point test.
+- This lab currently compares **Hyperliquid perpetual contracts only**. It does not yet imply access to Nasdaq, Treasury yields, gold, FX, capital-flow networks or licensed news events.
+- Challenge Desk uses real observations to propose tests; it is not an autonomous causal discovery agent, a validated prediction model or permission for HELIX to trade.
+- CI/TypeScript/browser/live integration gates remain mandatory prior to merge or production deployment.
