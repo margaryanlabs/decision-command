@@ -260,6 +260,7 @@ function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,
   const [releaseId,setRelease]=useState("");
   const [consent,setConsent]=useState(false);
   const [settled,setSettled]=useState(false);
+  const [mandateExpanded,setMandateExpanded]=useState(focusRisk||!run);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -324,7 +325,8 @@ function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,
     <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
       ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
       :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
-    {helix?<details className="vhx-live-mandate-editor" open={focusRisk||!run}>
+    {helix?<details className="vhx-live-mandate-editor" open={mandateExpanded}
+      onToggle={event=>setMandateExpanded(event.currentTarget.open)}>
       <summary>{label(ru,"Параметры реального торгового мандата","Live mandate configuration")}</summary>
       {editor}
     </details>:editor}
