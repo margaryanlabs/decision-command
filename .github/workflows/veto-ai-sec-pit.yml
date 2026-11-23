@@ -1,0 +1,43 @@
+name: VETO AI P2 SEC Point-in-Time Research QA
+on:
+  pull_request:
+    paths:
+      - 'services/veto_research/veto_research/sec_pit_benchmark.py'
+      - 'services/veto_research/tests/test_sec_pit_benchmark.py'
+      - 'docs/veto-ai/P2_SEC_PIT_BENCHMARK_20261123.md'
+      - '.github/workflows/veto-ai-sec-pit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-ai-sec-pit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sec-pit-evidence:
+    name: Immutable SEC facts / gold-label isolation / actor-safe research
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/veto_research/requirements.txt
+      - name: Install pinned VETO Research requirements
+        run: python -m pip install -r services/veto_research/requirements.txt
+      - name: Python compile and SEC as-of / privacy contracts
+        run: |
+          python -m compileall -q services/veto_research/veto_research
+          python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_finance_paired_comparison.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_model_lab_api.py' -v
