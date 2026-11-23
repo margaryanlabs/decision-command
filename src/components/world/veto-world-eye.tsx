@@ -569,7 +569,7 @@ export function VetoWorldEye({
     frame.current=liteMode?{lon:0,lat:26,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
   if(liteMode) return (
-    <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Финансовая обсерватория VETO Eye Lite":"VETO Eye Lite financial observatory"}>
+    <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Глобальная обсерватория VETO AI":"VETO AI global intelligence observatory"}>
       <div className="vel-observatory-layout">
         <div className="vel-globe-room">
           <div className="vel-globe-toolbar">
