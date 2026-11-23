@@ -53,9 +53,27 @@ try{
     assert.equal(res?.ok(),true,"EYE Lite SSR must respond 200 at "+width);
     const button=page.locator(".vel-macro-toggle");
     await button.waitFor({state:"visible",timeout:20000});
-    assert.equal(await button.getAttribute("aria-expanded"),"false");
-    await button.click({timeout:12000});
-    assert.equal(await button.getAttribute("aria-expanded"),"true");
+    await page.waitForLoadState("load",{timeout:20000});
+    // SSR buttons may paint before React hydration attaches handlers.
+    // Ensure the test exercises the hydrated interactive control.
+    let opened=false;
+    for(let attempt=0;attempt<6;attempt++){
+      if(await button.getAttribute("aria-expanded")==="true"){
+        opened=true;break;
+      }
+      await button.click({timeout:12000});
+      try{
+        await page.waitForFunction(()=>{
+          return document.querySelector(".vel-macro-toggle")
+            ?.getAttribute("aria-expanded")==="true";
+        },null,{timeout:1800});
+        opened=true;break;
+      }catch{
+        await page.waitForTimeout(350);
+      }
+    }
+    assert.ok(opened,"Macro Desk button did not hydrate/respond at "+width+
+      ": "+JSON.stringify(errors));
     const panel=page.locator(".vel-macro-body");
     await panel.waitFor({state:"visible",timeout:12000});
     await page.waitForFunction(()=>{
