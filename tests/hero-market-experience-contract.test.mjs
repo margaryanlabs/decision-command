@@ -30,6 +30,9 @@ test("pointer, keyboard and touch interactions can reveal, stop and reset the re
   assert.match(hero, /onKeyUp=/);
   assert.match(hero, /setHolding\(false\)/);
   assert.match(hero, /onClick=\{reset\}/);
+  assert.match(hero, /className="veto-hero-experience__chart-surface"/);
+  assert.match(hero, /onPointerLeave=/);
+  assert.match(hero, /onClick=\{step\}/);
 });
 
 test("the frameless layout and responsive mode are scoped to the public hero", () => {
@@ -40,5 +43,9 @@ test("the frameless layout and responsive mode are scoped to the public hero", (
   assert.match(styles, /@media \(max-width:700px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.match(hero, /compact \? 30 : WINDOW_SIZE/);
+  assert.match(hero, /const plotEnd = compact \? 398 : 860/);
+  assert.match(styles, /@media \(min-width:1051px\)/);
+  assert.match(styles, /touch-action:pan-y/);
+  assert.match(styles, /\.veto-hero-experience \.veto-hero-experience__chart-surface:disabled/);
   assert.match(hero, /to="\/markets"/);
 });
