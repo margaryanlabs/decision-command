@@ -93,7 +93,7 @@ try{
   await matrix.locator("summary").click();
   assert.equal(await matrix.locator("button").count(),9,"Missing 3×3 market matrix");
   await instruments.getByRole("textbox",{name:"Find instruments"}).fill("BTC");
-  await instruments.getByRole("button",{name:"Search"}).click();
+  await instruments.getByRole("button",{name:"Search",exact:true}).click();
   assert.equal(await browse.getAttribute("aria-expanded"),"true");
   console.log("PASS HELIX public Markets: OKX coin-margin research classification, search, 9-cell coverage picker");
   assert.deepEqual(errors,[],"Unexpected browser page errors");
