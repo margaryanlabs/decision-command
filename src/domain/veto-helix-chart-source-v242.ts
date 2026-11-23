@@ -8,9 +8,11 @@ import {isChartMarketCoin,type VetoMarket} from "./veto-market-catalog.ts";
 
 export type HelixChartVenue="all"|"Hyperliquid"|"Binance";
 export type HelixChartKind="all"|"spot"|"perp";
+export type HelixChartClass="all"|"crypto"|"equity"|"index"|"commodity"|"hip3";
 export type HelixChartFilter={
   venue:HelixChartVenue;
   kind:HelixChartKind;
+  assetClass?:HelixChartClass;
   query:string;
 };
 
@@ -51,6 +53,7 @@ export function filterHelixChartMarkets(
     if(!helixChartSource(market)||
       (filter.venue!=="all"&&market.venue!==filter.venue)||
       (filter.kind!=="all"&&market.kind!==filter.kind)||
+      (filter.assetClass&&filter.assetClass!=="all"&&market.assetClass!==filter.assetClass)||
       seen.has(market.coin))return false;
     if(q && ![market.coin,market.base,market.quote,market.label,market.dex??""]
       .some(value=>value.toUpperCase().includes(q)))return false;
