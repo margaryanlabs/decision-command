@@ -28,14 +28,14 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
   const fetchLock=useRef<AbortController|null>(null);
   const load=useCallback(async(signal:AbortSignal) => {
     if(!client){setPhase("error");return;}
-    let session:Awaited<ReturnType<typeof client.auth.getSession>>["data"]["session"];
-    try { session=(await client.auth.getSession()).data.session; }
+    let token:string|null=null;
+    try { token=(await client.auth.getSession()).data.session?.access_token??null; }
     catch { if(!signal.aborted){setData(null);setPhase("error");}return; }
     if(signal.aborted)return;
-    if(!session?.access_token){setData(null);setPhase("signed-out");return;}
+    if(!token){setData(null);setPhase("signed-out");return;}
     const request=async(path:string):Promise<Reply>=>{
       const result=await fetch("/api/charts-live"+path,{
-        headers:{Authorization:"Bearer "+session.access_token},
+        headers:{Authorization:"Bearer "+token},
         credentials:"same-origin",cache:"no-store",signal,
       });
       if(!result.ok)throw Error("RUNTIME_UNAVAILABLE");
