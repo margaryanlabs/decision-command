@@ -53,6 +53,7 @@
     "test:charts-v11-browser": "node tests/veto-charts-v11-browser.mjs",
     "test:charts-watch-browser": "node tests/veto-charts-watch-now-browser.mjs",
     "test:portfolio-what-if": "node --experimental-strip-types --test tests/veto-portfolio-what-if.test.mjs",
+    "test:ipo-filings": "node --experimental-strip-types --test tests/veto-ipo-filings.test.mjs",
     "test:invest-filings": "node --experimental-strip-types --test tests/veto-invest-filings.test.mjs tests/veto-invest-dcf.test.mjs",
     "test:charts-global-markets": "node --experimental-strip-types --test tests/veto-charts-global-markets.test.mjs",
     "test:charts-market-browser": "node tests/veto-charts-market-explorer-browser.mjs",

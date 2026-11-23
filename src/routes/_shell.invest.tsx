@@ -63,7 +63,10 @@ function Invest() {
 
   return <main className="veto-invest-filings">
     <header>
-      <Link to="/markets">{title("Markets", "Рынки")}</Link>
+      <div className="veto-invest-filings__crosslinks">
+        <Link to="/markets">{title("Markets", "Рынки")}</Link>
+        <Link to="/ipo">{title("IPO filings", "Регистрации IPO")}</Link>
+      </div>
       <h1>{title("Financial statements", "Финансовая отчётность")}</h1>
       <p>{title("Annual financials from SEC EDGAR", "Годовые финансовые данные из SEC EDGAR")}</p>
     </header>
