@@ -53,11 +53,11 @@ export function VetoEyeLitePage() {
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
         <img src="/veto-mark.svg" alt="" width={34} height={34}/>
-        <span><strong>VETO</strong><small>AI</small></span>
+        <span><strong>VETO</strong><small>EYE</small></span>
       </Link>
       <nav className="vel-nav" aria-label={ru?"Продукты VETO":"VETO products"}>
         <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>
-        <Link to="/veto-ai" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO AI</Link>
+        <Link to="/veto-ai" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO EYE</Link>
       </nav>
       <div className="vel-top-actions">
         <div className="vel-language"><VetoLanguageSwitcher mode="compact" /></div>
@@ -68,7 +68,7 @@ export function VetoEyeLitePage() {
       <div className="vel-intro vi-product-masthead vi-customer-compact">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
-          <h1>VETO AI</h1>
+          <h1>VETO EYE</h1>
           <p>{eye.description}</p>
           <div className="vel-intro-rail">
             <span><ShieldCheck size={14} aria-hidden="true"/>{eye.sources}</span>
@@ -77,7 +77,7 @@ export function VetoEyeLitePage() {
         </div>
         <VetoProductArt kind="eye"/>
       </div>
-      <nav className="vi-eye-index" aria-label={ru?"Разделы VETO AI":"VETO AI sections"}>
+      <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
         <a href="#eye-market">{eye.market}</a>
         <a href="#eye-pulse">Market Pulse</a>
         <a href="#eye-impact">{eye.impact}</a>
@@ -120,6 +120,6 @@ export function VetoEyeLitePage() {
         <Link to="/veto-charts">{eye.openTerminal}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / AI</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>VETO / EYE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
   </div>;
 }
