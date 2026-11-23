@@ -71,7 +71,7 @@ function HelixPrivatePage() {
         </div>
         <VetoProductArt kind="helix"/>
       </header>
-      {activeSection === "overview" && <HelixResearchScale ru={ru}/>}
+      {(activeSection === "overview" || activeSection === "intelligence") && <HelixResearchScale ru={ru}/>}
       <VetoHelixMemberGate ru={ru}>
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
