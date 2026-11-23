@@ -573,7 +573,7 @@ export function VetoChartsBillingCheckout(){
         </div>:null}
        {!finalStates.has(order.status)&&<button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
         <RefreshCw size={16}/>{ru?"Проверить оплату":"Verify payment"}</button>}
-      {(["failed","expired","refunded"].includes(order.status)||order.status==="finished"&&requestedOrder)?<button
+      {(["failed","expired","refunded"].includes(order.status)||order.status==="finished"&&requestedOrder&&paid)?<button
        type="button" className="vc-billing-check" disabled={busy}
        onClick={()=>{
         // Never issue checkout from this action. A clean owner ledger read
