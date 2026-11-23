@@ -78,7 +78,7 @@ test("Owner-wide ledger cannot impersonate selected-account execution evidence",
   assert.match(panel,/snapshot\.funding===null/);
   assert.match(panel,/snapshot\.conditional===null/);
   assert.match(panel,/data-freshness=\{age\}/);
-  assert.match(panel,/Read only\. No orders are submitted/);
+  assert.match(panel,/Exchange reconciliation\. Trade controls remain in HELIX/);
   assert.match(workspace,/<VetoManagedFuturesLedger ru=\{ru\} helix=\{helix\}\/>/);
 });
 
