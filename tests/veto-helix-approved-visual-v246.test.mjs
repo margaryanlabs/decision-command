@@ -65,6 +65,27 @@ test("Geometric SVG graphics are coded, deterministic, responsive and not fabric
   assert.doesNotMatch(art,/Math.random|Date.now|fetch\(|localStorage|<img/);
 });
 
+test("Approved Paper empty-journal icon matches the three floating rounded sheets",()=>{
+  const layer=art.slice(art.indexOf("export function VetoHelixLayerArt"),
+    art.indexOf("export function VetoHelixMiniCandles"));
+  assert.ok(layer.includes('data-helix-paper-stack-v247'));
+  assert.ok(layer.includes('viewBox="0 0 220 154"'));
+  assert.ok(layer.includes('useId().replace(/:/g,"")'),"Each icon must have unique gradient/filter ids");
+  assert.ok(layer.includes('stopColor="#681A2B"'),"Top layer uses official Burgundy");
+  assert.ok(layer.includes('stroke="#681A2B"'),"Burgundy sheet has a restrained edge");
+  assert.ok(layer.includes('strokeDasharray="1.2 5.8"'),"Reference vertical side dots");
+  assert.ok(layer.includes('strokeLinecap="round"'),"Dotted line caps match approved design");
+  assert.ok(layer.includes('filter={`url(#${glow})`}'),"Soft three-layer halo");
+  assert.ok(layer.includes('strokeLinejoin="round"'),"Do not restore square polygon corners");
+  assert.ok(layer.includes('fill={`url(#${graphiteBottom})`}'));
+  assert.ok(layer.includes('fill={`url(#${graphite})`}'));
+  assert.ok(layer.includes('fill={`url(#${top})`}'));
+  assert.ok(center.includes('phase==="EMPTY"?<VetoHelixLayerArt/>'));
+  assert.ok(center.includes('<VetoHelixLayerArt small/>'));
+  assert.ok(style.includes('vhc-state>.vh246-layer'));
+  assert.doesNotMatch(layer,/Math.random|Date.now|fetch\(|<img|#(?:ec4899|ff69b4|a855f7)/);
+});
+
 test("VETO palette and responsive interactions override old rose controls only on HELIX",()=>{
   assert.ok(route.includes('data-helix-visual-v246'));
   assert.ok(route.includes('veto-helix-v246-approved.css'));
