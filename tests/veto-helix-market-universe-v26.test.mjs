@@ -121,7 +121,7 @@ test("public market endpoint cannot send an order or accept caller-controlled ho
   assert.match(browser,/VetoHelixMarketUniverse/);
   assert.match(browser,/liveExecutionAuthorized!==false/);
   assert.match(shell,/\{view === "markets" && <VetoHelixMarketUniverse ru=\{ru\}\/>\}/);
-  assert.match(browser,/COIN-M uses different collateral/);
+  assert.match(browser,/COIN-M and USDⓈ-M use different settlement and contract sizes/);
 });
 
 test("public market universe CSS supports keyboard, mobile and reduced motion",()=>{
