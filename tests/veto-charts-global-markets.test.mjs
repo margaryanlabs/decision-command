@@ -1,4 +1,5 @@
 import test from "node:test";
+import "./veto-public-venue-candles.test.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {ASSETS, ASSET_CATALOG} from "../src/domain/asset-catalog.ts";
