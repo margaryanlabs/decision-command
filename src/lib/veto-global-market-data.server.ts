@@ -123,7 +123,8 @@ function verifiedProviderType(asset:AssetDefinition, meta:Record<string,unknown>
   const type=typeof meta.type==="string"?meta.type.toLowerCase():"";
   if (!type)return false; // Do not turn an index into a crypto perpetual by ticker coincidence.
   if (asset.assetClass==="fx") return /forex|currency|foreign exchange/.test(type);
-  if (asset.assetClass==="stocks")return /stock|equity|common share|common stock/.test(type);
+  if (asset.assetClass==="stocks")return /^(SPY|QQQ|DIA|IWM|TLT|GLD|SLV|USO)$/.test(asset.symbol)
+    ?/etf|exchange.traded fund/.test(type):/stock|equity|common share|common stock/.test(type);
   if (asset.assetClass==="etfs")return /etf|exchange.traded fund/.test(type);
   if (asset.assetClass==="indices")return /index|indices/.test(type);
   return /commodity|forex|currency|metal/.test(type);
@@ -192,11 +193,16 @@ export async function getMultiAssetResearch(
   const asset=ASSETS[symbol];
   if(!asset || !APPROVED_CLASSES.has(asset.assetClass as ResearchClass))
     return {ok:false,code:"RESEARCH_ASSET_UNSUPPORTED"};
+  // Do not serve cached licensed observations if the commercial display gate was revoked.
+  const useEcb=asset.assetClass==="fx" && interval==="1day" && isEcbReferencePair(symbol);
+  if(!useEcb && (process.env["VETO_CHARTS_MULTI_ASSET_DISPLAY_LICENSE_APPROVED"]!=="true" ||
+     (process.env["VETO_CHARTS_TWELVEDATA_API_KEY"]??"").length<12))
+    return {ok:false,code:"LICENSED_FEED_NOT_CONFIGURED"};
   const key=symbol+":"+interval;
   const existing=cached.get(key),now=Date.now();
   if(existing?.expiresAt && existing.expiresAt>now)return existing.result;
   try{
-    const series=asset.assetClass==="fx" && interval==="1day" && isEcbReferencePair(symbol)
+    const series=useEcb
       ?await ecbReferenceSeries(symbol,fetcher)
       :await twelveSeries(asset,interval as ResearchInterval,fetcher);
     const result:MultiAssetResearchResult={ok:true,series,readout:analyzeMultiAssetSeries(series)};
