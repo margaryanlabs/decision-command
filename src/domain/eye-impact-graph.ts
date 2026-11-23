@@ -1,4 +1,4 @@
-import type {EyeTopic,EyeHeadlineTimeBasis} from "./eye-lite-context.ts";
+import type {EyeTopic,EyeHeadlineTimeBasis,EyeHeadline} from "./eye-lite-context.ts";
 import type {EyePulse,EyePulseEvidence} from "./eye-market-pulse.ts";
 import {eyeHeadlineMentionsAsset} from "./eye-market-pulse.ts";
 import type {EyeEventStudy} from "./eye-event-reaction.ts";
@@ -58,7 +58,8 @@ export function buildEyeImpactGraph(
   marketSymbols:readonly string[],
   studies:readonly EyeEventStudy[]=[],
   relationships:readonly EyeCrossMarketRelationship[]=[],
-  now:number=Date.now()
+  now:number=Date.now(),
+  globalHeadlines:readonly EyeHeadline[]=[]
 ):EyeImpactGraph {
   const allNodes=new Map<string,EyeImpactNode>();
   const edges:EyeImpactEdge[]=[];
@@ -69,8 +70,44 @@ export function buildEyeImpactGraph(
   addNode({id:selectedId,kind:"ASSET",label:pulse.symbol});
   const instruments=uniqueSorted(marketSymbols.filter(symbol=>
     /^[A-Z0-9_-]{2,22}$/.test(symbol)));
+  // Unlike a selected-asset brief, the world graph can include other assets
+  // and market categories. Only fresh source records from the already verified
+  // context feed are admitted, and every link keeps its original provenance.
+  const sourcePool=new Map<string,EyePulseEvidence>();
+  if(pulse.newsAsOf!==null){
+    for(const event of pulse.evidence)sourcePool.set(event.url,event);
+    for(const news of globalHeadlines){
+      if(!news.id||!news.title.trim()||!/^https:\/\/[^\s/@]+/i.test(news.url)||
+        !Number.isSafeInteger(news.publishedAt)||news.publishedAt<=0||
+        now-news.publishedAt< -60000||now-news.publishedAt>48*3600000)continue;
+      const basis=news.timestampBasis??"UNSPECIFIED";
+      const event:EyePulseEvidence={
+        id:news.id,title:news.title,url:news.url,source:news.source,
+        publishedAt:news.publishedAt,timestampBasis:basis,topic:news.topic,
+        relation:eyeHeadlineMentionsAsset(news.title,pulse.symbol)
+          ?"EXPLICIT_ASSET_MENTION":"BROAD_MARKET_CONTEXT"
+      };
+      const prior=sourcePool.get(event.url);
+      if(!prior||prior.timestampBasis!=="PUBLISHER_PUBLISHED"&&
+        basis==="PUBLISHER_PUBLISHED")sourcePool.set(event.url,event);
+    }
+  }
+  const pool=[...sourcePool.values()].filter(event=>event.topic!=="GENERAL");
+  const byTime=(a:EyePulseEvidence,b:EyePulseEvidence)=>b.publishedAt-a.publishedAt;
+  const selectedDirect=pool.filter(event=>eyeHeadlineMentionsAsset(event.title,pulse.symbol))
+    .sort(byTime).slice(0,3);
+  const used=new Set(selectedDirect.map(event=>event.url));
+  const diverse:EyePulseEvidence[]=[];
+  const topics:EyeTopic[]=["MACRO","ENERGY","GEOPOLITICS","EQUITIES","CRYPTO"];
+  for(const topic of topics){
+    const candidate=pool.filter(event=>event.topic===topic&&!used.has(event.url))
+      .sort(byTime)[0];
+    if(candidate){diverse.push(candidate);used.add(candidate.url);}
+  }
+  const rest=pool.filter(event=>!used.has(event.url)).sort(byTime);
+  const chosen=[...selectedDirect,...diverse,...rest].slice(0,10);
   let observedEvents=0;
-  for(const [index,event] of pulse.evidence.slice(0,8).entries()){
+  for(const [index,event] of chosen.entries()){
     if(!Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
       !/^https:\/\/[^\s/@]+/i.test(event.url))continue;
     const nodeId=stableEventId(event,index);
