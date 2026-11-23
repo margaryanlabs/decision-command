@@ -178,8 +178,8 @@ test("HELIX journal rejects cross-run, duplicates, future and unmatched closes",
 
 test("HELIX storefront collection never contradicts enabled paid access",()=>{
  const src=readFileSync(new URL("../src/components/charts/veto-helix-collection.tsx",import.meta.url),"utf8");
- assert.match(src,/PRIVATE MEMBERSHIP · \\$149\\/MO/);
- assert.match(src,/href="\\/helix-private"/);
+ assert.ok(src.includes("PRIVATE MEMBERSHIP · $149/MO"));
+ assert.ok(src.includes('href="/helix-private"'));
  assert.doesNotMatch(src,/ACCESS NOT OPEN|PRIVATE BETA|Real-money trading is not yet released|HELIX execution has not launched|Реальная торговля пока не запущена/);
  assert.match(src,/Live orders require separate verified exchange, account and risk permissions/);
 });
