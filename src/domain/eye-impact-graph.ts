@@ -49,6 +49,12 @@ const CH:Partial<Record<EyeTopic,{key:string;en:string;ru:string}>>={
   EQUITIES:{key:"RISK_APPETITE",en:"Equity risk appetite?",ru:"Спрос на риск на фондовом рынке?"}
 };
 const uniqueSorted=(items:string[])=>[...new Set(items)].sort();
+function sourceUrlIsSafe(raw:string):boolean{
+  try{
+    const url=new URL(raw);
+    return url.protocol==="https:"&&!url.username&&!url.password;
+  }catch{return false;}
+}
 function stableEventId(event:EyePulseEvidence,index:number):string{
   // Local graph IDs never claim to be globally unique event identities.
   return "event:"+index+":"+event.topic;
@@ -77,7 +83,7 @@ export function buildEyeImpactGraph(
   if(pulse.newsAsOf!==null){
     for(const event of pulse.evidence)sourcePool.set(event.url,event);
     for(const news of globalHeadlines){
-      if(!news.id||!news.title.trim()||!/^https:\/\/[^\s/@]+/i.test(news.url)||
+      if(!news.id||!news.title.trim()||!sourceUrlIsSafe(news.url)||
         !Number.isSafeInteger(news.publishedAt)||news.publishedAt<=0||
         now-news.publishedAt< -60000||now-news.publishedAt>48*3600000)continue;
       const basis=news.timestampBasis??"UNSPECIFIED";
@@ -109,7 +115,7 @@ export function buildEyeImpactGraph(
   let observedEvents=0;
   for(const [index,event] of chosen.entries()){
     if(!Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
-      !/^https:\/\/[^\s/@]+/i.test(event.url))continue;
+      !sourceUrlIsSafe(event.url))continue;
     const nodeId=stableEventId(event,index);
     addNode({id:nodeId,kind:"EVENT",label:event.title.slice(0,190),
       sourceId:event.id,sourceUrl:event.url,sourceAt:event.publishedAt,
