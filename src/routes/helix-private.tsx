@@ -2,6 +2,7 @@ import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { HelixResearchEvidence, HelixResearchScale } from "@/components/charts/veto-helix-research-evidence";
 import "@/components/charts/veto-helix-private-premium.css";
+import "@/components/charts/veto-helix-titanium-v231.css";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BarChart3, BrainCircuit, Compass, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
