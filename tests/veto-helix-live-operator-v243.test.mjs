@@ -59,7 +59,9 @@ test("Both Spot and Futures operator workflows keep the existing real controls",
 
 test("HELIX Risk page opens the real operator mandate, Paper remains separate",()=>{
  assert.match(route,/view === "risk" && \(live \? <VetoLiveBotControls ru=\{ru\} helix focusRisk\/> : <RiskMandate ru=\{ru\}\/>\)/);
- assert.match(bots,/open=\{focusRisk\|\|!run\}/);
+ assert.match(bots,/const \[mandateExpanded,setMandateExpanded\]=useState\(focusRisk\|\|!run\)/);
+ assert.match(bots,/open=\{mandateExpanded\}/);
+ assert.match(bots,/onToggle=\{event=>setMandateExpanded\(event.currentTarget.open\)\}/);
  assert.match(bots,/focusRisk=\{focusRisk\}/);
  assert.match(paper,/data-helix-risk-preview/);
  assert.match(paper,/vc_helix_paper_risk_drafts/);
