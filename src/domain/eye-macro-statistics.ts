@@ -52,13 +52,20 @@ function parseMonthly(raw:unknown,now:number):Monthly[]|null{
     const row=obj(item),year=val(row["year"]),period=row["period"];
     if(!Number.isSafeInteger(year)||year<1990||year>2100||
       typeof period!=="string"||!/^(?:M0[1-9]|M1[0-2])$/.test(period))continue;
-    const month=Number(period.slice(1)),value=val(row["value"]);
+    const month=Number(period.slice(1)),rawValue=row["value"];
     const at=Date.UTC(year,month-1,1);
-    if(!Number.isFinite(value)||Math.abs(value)>1e9||at>Date.UTC(
-      new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),1))return null;
+    if(at>Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),1))
+      return null;
     const key=monthOffset(year,month,0);
     if(seen.has(key))return null;
     seen.add(key);
+    // An official BLS "-" is an unavailable observation (e.g. 2025 lapse in
+    // appropriations); it must never become zero or poison other valid months.
+    if(rawValue==="-")continue;
+    if(typeof rawValue!=="string"&&typeof rawValue!=="number")return null;
+    if(rawValue==="")return null;
+    const value=val(rawValue);
+    if(!Number.isFinite(value)||Math.abs(value)>1e9)return null;
     output.push({period:key,year,month,value,periodAt:at});
   }
   return output.sort((a,b)=>b.periodAt-a.periodAt);
@@ -70,11 +77,19 @@ function metricOf(
   id:EyeMacroMetricId,
   rows:Monthly[],now:number
 ):EyeMacroMetric|null{
-  const spec=SERIES[id],first=rows[0];
-  if(!first||first.periodAt<now-6*31*86400000)return null;
-  const find=(delta:number)=>rows.find(row=>row.period===monthOffset(first.year,first.month,delta));
-  const old=find(id==="CPI_YOY_NSA"?-12:-1);
-  if(!old||id==="CPI_YOY_NSA"&&old.value<=0)return null;
+  const spec=SERIES[id],lag=id==="CPI_YOY_NSA"?-12:-1;
+  // Missing official reference-month data may prevent calculating latest CPI
+  // YoY. Fall back to the latest period with an actually observed comparison.
+  // Do not impute the unavailable month or present an invented October YoY.
+  const first=rows.find(candidate=>{
+    if(candidate.periodAt<now-6*31*86400000)return false;
+    const previous=rows.find(row=>row.period===monthOffset(
+      candidate.year,candidate.month,lag));
+    return previous!==undefined&&(id!=="CPI_YOY_NSA"||previous.value>0);
+  });
+  if(!first)return null;
+  const old=rows.find(row=>row.period===monthOffset(first.year,first.month,lag));
+  if(!old)return null;
   let value:number,comparisonDelta:number;
   if(id==="CPI_YOY_NSA"){
     value=100*(first.value/old.value-1);
