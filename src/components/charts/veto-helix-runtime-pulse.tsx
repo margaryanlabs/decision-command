@@ -43,18 +43,27 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
       // No coercion of failures to "zero connected accounts".
       const accounts=await request("");
       if(!Array.isArray(accounts.accounts))throw Error("ACCOUNTS_UNAVAILABLE");
+      const confirmedAccounts=accounts.accounts.filter((a):a is Account=>
+        !!a&&typeof a==="object"&&typeof a.id==="string"&&
+        typeof a.venue==="string"&&typeof a.mode==="string"&&typeof a.status==="string");
       let botAvailable=false;
       let botRuns:BotRun[]=[];
       let hostDispatch:Reply["hostDispatch"]=undefined;
       try{
         const bots=await request("?view=bots");
         if(!Array.isArray(bots.runs))throw Error("BOT_STATUS_UNAVAILABLE");
-        botRuns=bots.runs;
-        hostDispatch=bots.hostDispatch;
+        botRuns=bots.runs.filter((r):r is BotRun=>
+          !!r&&typeof r==="object"&&typeof r.strategy==="string"&&
+          typeof r.state==="string"&&typeof r.market==="string"&&
+          typeof r.accountId==="string"&&typeof r.id==="string");
+        hostDispatch=bots.hostDispatch&&
+          typeof bots.hostDispatch.spot==="boolean"&&
+          typeof bots.hostDispatch.futures==="boolean"
+          ? bots.hostDispatch : undefined;
         botAvailable=true;
-      }catch(e){if(signal.aborted)return;}
+      }catch{if(signal.aborted)return;}
       if(signal.aborted)return;
-      setData({accounts:accounts.accounts,runs:botRuns,
+      setData({accounts:confirmedAccounts,runs:botRuns,
         hostDispatch,botAvailable,checkedAt:Date.now()});
       setPhase("ready");
     }catch{if(!signal.aborted){setData(null);setPhase("error");}}
@@ -79,8 +88,8 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
   },[]);
   const totalMainnet=data?.accounts.filter(a=>a.mode==="live"&&a.status!=="REVOKED").length??0;
   const helixRuns=data?.runs.filter(r=>r.strategy==="HELIX")??[];
-  const host=data?.botAvailable
-    ? (data.hostDispatch?.spot&&data.hostDispatch?.futures ? "SPOT + FUTURES" :
+  const host=data?.botAvailable && data.hostDispatch
+    ? (data.hostDispatch.spot&&data.hostDispatch.futures ? "SPOT + FUTURES" :
        data.hostDispatch?.spot ? "SPOT" :
        data.hostDispatch?.futures ? "FUTURES" : "INACTIVE") : "UNVERIFIED";
   const time=data?.checkedAt
