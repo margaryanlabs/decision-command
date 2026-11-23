@@ -427,3 +427,50 @@
     margin-inline: 3px;
   }
 }
+
+/* Fullscreen HUD is mounted only when the chart is expanded. */
+.veto-hero-experience__immersive-actions {
+  position:absolute;
+  z-index:4;
+  left:clamp(14px,3vw,42px);
+  bottom:64px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.veto-hero-experience__immersive-actions button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  height:41px;
+  min-width:42px;
+  border:1px solid rgba(245,245,246,.20);
+  border-radius:5px;
+  color:#F5F5F6;
+  background:rgba(14,14,17,.94);
+  box-shadow:0 10px 28px rgba(0,0,0,.24);
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.09em;
+  cursor:pointer;
+  -webkit-user-select:none;
+  user-select:none;
+  touch-action:none;
+}
+.veto-hero-experience__immersive-actions button:hover:not(:disabled),
+.veto-hero-experience__immersive-actions button[data-holding="true"] {
+  border-color:#814052;
+  background:rgba(104,26,43,.4);
+}
+.veto-hero-experience__immersive-hold {padding-inline:15px;}
+.veto-hero-experience__immersive-reset {width:42px;padding:0;}
+@media (max-width:700px) {
+  .veto-hero-experience__immersive-actions {left:16px;bottom:113px;}
+  .veto-hero-experience__immersive-actions button {height:36px;min-width:36px;font-size:9px;}
+  .veto-hero-experience__immersive-hold {padding-inline:12px;}
+  .veto-hero-experience__immersive-reset {width:36px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .veto-hero-experience__immersive-actions button {transition:none;}
+}
