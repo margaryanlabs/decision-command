@@ -103,11 +103,12 @@ export function VetoEyeMarketPulse({
           <div className="vel-pulse-autopsy-windows">
             {(["1h","4h","24h"] as const).map(h=>{
               const item=autopsy?.windows[h];
-              const measured=item?.status==="OBSERVED"&&item.changePct!==null;
+              const value=item?.status==="OBSERVED"&&typeof item.changePct==="number"
+                ?item.changePct:null;
               return <div key={h}>
                 <span>{h.toUpperCase()}</span>
-                <strong data-direction={measured?(item.changePct!>=0?"up":"down"):"unknown"}>
-                  {measured?signed(item.changePct!):"—"}
+                <strong data-direction={value!==null?(value>=0?"up":"down"):"unknown"}>
+                  {value!==null?signed(value):"—"}
                 </strong>
               </div>;
             })}
