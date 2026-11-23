@@ -150,7 +150,8 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
       let lastClose:number|null=null;
       try{
         const rows=await fetchCandles(market!.coin,interval,120,controller.signal);
-        if(cancelled||controller.signal.aborted)return;
+        if(cancelled)return;
+        if(controller.signal.aborted)throw Error("MARKET_REQUEST_TIMEOUT");
         const now=Date.now();
         const analysis=analyzeAutoChart(rows,interval,now);
         lastClose=analysis.lastCloseTime;
