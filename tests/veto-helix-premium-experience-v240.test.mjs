@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const route = readFileSync("src/routes/helix-private.tsx", "utf8");
 const css = readFileSync("src/components/charts/veto-helix-command-v240.css", "utf8");
+const member = readFileSync("src/components/charts/veto-helix-member-journey-v241.tsx", "utf8");
 
 test("HELIX v240 retains the restored live command route and trade authority", () => {
   for (const marker of [
@@ -11,7 +12,7 @@ test("HELIX v240 retains the restored live command route and trade authority", (
     'data-veto-helix-workspace',
     '<VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>',
     '<VetoHelixVenues ru={ru}/>',
-    '<VetoLiveBotControls ru={ru} helix/>',
+    '<VetoLiveBotControls ru={ru} helix focusRisk/>',
     '<RiskMandate ru={ru}/>',
     '<Ledger ru={ru} view={view}/>',
     'mode: "paper"',
@@ -27,12 +28,13 @@ test("Discovery is a separate opt-in product story, not a replacement paywall", 
     'data-helix-discover',
     'HELIX / THE DECISION SYSTEM',
     'HELIX / CONNECTED EXECUTION',
-    'HELIX / PRIVATE MEMBERSHIP',
     '<HelixResearchScale ru={ru}/>',
     '<HelixResearchEvidence ru={ru}/>',
-    'href="/billing?plan=HELIX"',
     'view: undefined, mode: "live"',
   ]) assert.ok(route.includes(marker), "Missing product discovery element: " + marker);
+  assert.match(member, /HELIX \/ PRIVATE MEMBERSHIP/);
+  assert.match(member, /href="\\/billing\\?plan=HELIX"/);
+  assert.match(route, /<VetoHelixMemberJourney ru=\\{ru\\} placement="discover"\\/>/);
   assert.doesNotMatch(route, /HELIX \/ RESEARCH EXPLORER/);
   assert.doesNotMatch(route, /guaranteed profit|guaranteed returns|verified win rate/i);
 });
