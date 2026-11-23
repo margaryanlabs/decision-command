@@ -43,14 +43,19 @@ test("valid FREE billing snapshot retains public Research Explorer",()=>{
   assert.equal(verifiedHelixDisplayAccess(visitor,NOW),"OTHER_PLAN");
 });
 
-test("HELIX route wraps private trading controls in owner server access verification",()=>{
+test("earlier HELIX cockpit remains visible without paid UI gating while server trade access remains protected",()=>{
   const route=readFileSync("src/routes/helix-private.tsx","utf8");
   const gate=readFileSync("src/components/charts/veto-helix-member-gate.tsx","utf8");
-  assert.match(route,/<VetoHelixMemberGate ru=\{ru\}>/);
-  const before=route.indexOf("<VetoHelixMemberGate ru={ru}>");
-  const controls=route.indexOf("<VetoLiveWorkspace ru={ru} helix");
-  const after=route.indexOf("</VetoHelixMemberGate>");
-  assert.ok(before>=0 && controls>before && after>controls);
+  const api=readFileSync("src/routes/api.helix-access.ts","utf8");
+  const server=readFileSync("src/lib/veto-charts-live-execution.server.ts","utf8");
+  assert.match(route,/<nav className="vi-side"/);
+  assert.match(route,/<VetoLiveWorkspace ru=\{ru\} helix/);
+  assert.match(route,/<VetoHelixVenues ru=\{ru\}/);
+  assert.match(route,/<VetoLiveBotControls ru=\{ru\} helix/);
+  assert.doesNotMatch(route,/<VetoHelixMemberGate ru=\{ru\}>/);
+  assert.match(api,/verifyVetoChartsUser\(request\)/);
+  assert.match(api,/checkHelixPrivateAccess\(owner.id\)/);
+  assert.match(server,/checkHelixPrivateAccess/);
   assert.match(gate,/fetch\("\/api\/helix-access"/);
   assert.match(gate,/Authorization: "Bearer " \+ identity.token/);
   assert.match(gate,/data\["helixGranted"\] \? "member" : "nonmember"/);
