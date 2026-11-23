@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-import { ASSETS } from "../domain/asset-catalog";
 import type { ResearchInstrument } from "../domain/veto-global-instrument-registry";
 import { analyzeMultiAssetSeries, type ResearchInterval, type ResearchSeries } from "../domain/veto-multi-asset-research";
 import { parsePublicSpotCandles, PUBLIC_SPOT_INTERVAL_MINUTES, PUBLIC_SPOT_PAIRS,
