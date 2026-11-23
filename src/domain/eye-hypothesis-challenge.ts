@@ -36,9 +36,9 @@ export function buildEyeChallengeDesk(
   const newsStatus:EyeChallengeStatus=pulse.newsAsOf===null
     ?"INSUFFICIENT_EVIDENCE":direct>0?"DIRECT_HEADLINE_MENTIONS":"NO_DIRECT_MENTIONS";
   const freshAutopsy=autopsy?.status==="OBSERVED"||autopsy?.status==="PARTIAL";
-  const a=freshAutopsy&&autopsy?.windows["4h"].status==="OBSERVED"
+  const a=autopsy!==null&&freshAutopsy&&autopsy.windows["4h"].status==="OBSERVED"
     ?autopsy.windows["4h"].changePct:null;
-  const b=freshAutopsy&&autopsy?.windows["24h"].status==="OBSERVED"
+  const b=autopsy!==null&&freshAutopsy&&autopsy.windows["24h"].status==="OBSERVED"
     ?autopsy.windows["24h"].changePct:null;
   const change4hPct=typeof a==="number"&&Number.isFinite(a)?a:null;
   const change24hPct=typeof b==="number"&&Number.isFinite(b)?b:null;
