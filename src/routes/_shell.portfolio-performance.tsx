@@ -1,36 +1,132 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { LEDGER_CURRENCIES, PORTFOLIO_PERFORMANCE_TRANSFER, type LedgerCurrency } from "@/domain/veto-portfolio-ledger";
-import { summarizePortfolioPerformance } from "@/domain/veto-portfolio-performance";
+import {
+  MAX_PORTFOLIO_PERFORMANCE_INPUT, PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark, summarizePortfolioPerformance,
+} from "@/domain/veto-portfolio-performance";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
 type Performance = ReturnType<typeof summarizePortfolioPerformance>;
+type Benchmark = ReturnType<typeof comparePortfolioBenchmark>;
 
 export const Route = createFileRoute("/_shell/portfolio-performance")({
   head: () => ({ meta: [{ title: "VETO Portfolio — Return Analysis" }] }),
   component: PortfolioPerformance,
 });
 
-function ReturnChart({ performance, label }: { performance: Performance; label: string }) {
+function ReturnChart({ performance, benchmark, label }: {
+  performance: Performance; benchmark: Benchmark | null; label: string;
+}) {
   const start = Date.parse(performance.openDate + "T00:00:00Z");
   const end = performance.history.at(-1)!.timeMs;
-  const returns = performance.history.map(point => point.cumulativeReturn);
+  const portfolioPoints = [{ timeMs: start, cumulativeReturn: 0 }, ...performance.history];
+  const benchmarkPoints = benchmark?.points ?? [];
+  const returns = [...portfolioPoints, ...benchmarkPoints].map(point => point.cumulativeReturn);
   const lowest = Math.min(0, ...returns);
   const highest = Math.max(0, ...returns);
   const span = Math.max(.01, highest - lowest);
   const y = (value: number) => 110 - (value - lowest) / span * 94;
-  const points = [
-    [16, y(0)],
-    ...performance.history.map(point =>
-      [16 + (point.timeMs - start) / (end - start) * 688, y(point.cumulativeReturn)]),
-  ];
+  const plot = (points: typeof benchmarkPoints) => points.map(point => {
+    const x = 16 + (point.timeMs - start) / (end - start) * 688;
+    return `${x.toFixed(2)},${y(point.cumulativeReturn).toFixed(2)}`;
+  }).join(" ");
   return <svg role="img" aria-label={label} viewBox="0 0 720 126" className="w-full"
     preserveAspectRatio="xMidYMid meet">
     <line x1="16" y1={y(0)} x2="704" y2={y(0)} stroke="currentColor" opacity=".25" />
-    <polyline fill="none" stroke="currentColor" strokeWidth="2"
-      points={points.map(([x, v]) => `${x!.toFixed(2)},${v!.toFixed(2)}`).join(" ")} />
+    <polyline fill="none" stroke="currentColor" strokeWidth="2" points={plot(portfolioPoints)} />
+    {benchmark && <polyline fill="none" stroke="currentColor" strokeWidth="2" opacity=".65"
+      strokeDasharray="6 4" points={plot(benchmarkPoints)} />}
   </svg>;
+}
+
+function PerformanceComparison({ performance, currency }: { performance: Performance; currency: LedgerCurrency }) {
+  const { locale } = useI18n();
+  const tr = (en: string, ru: string) => locale === "ru" ? ru : en;
+  const [source, setSource] = useState("");
+  const [csv, setCsv] = useState("");
+  const [result, setResult] = useState<Benchmark | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
+  const points = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+
+  function compare(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setResult(null);
+    setError(null);
+    try {
+      if (!source.trim()) throw Error("MISSING_BENCHMARK_SOURCE");
+      setResult(comparePortfolioBenchmark(performance, csv, currency));
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "INVALID_INPUT");
+    }
+  }
+
+  const errors: Record<string, string> = {
+    MISSING_BENCHMARK_SOURCE: tr("Enter the index name or source.", "Укажите название индекса или источник."),
+    MISSING_BENCHMARK_ENDPOINTS: tr(`Include closing index levels for ${performance.openDate} and ${performance.closeDate}.`,
+      `Включите уровни индекса на закрытие за ${performance.openDate} и ${performance.closeDate}.`),
+    BENCHMARK_CURRENCY_MISMATCH: tr(`Every row must be in ${currency}.`, `Все строки должны быть в валюте ${currency}.`),
+    INVALID_HEADER: tr(`Use the header ${PORTFOLIO_BENCHMARK_HEADER}.`, `Используйте заголовок ${PORTFOLIO_BENCHMARK_HEADER}.`),
+    INVALID_OBSERVATION_COUNT: tr("Enter 2–3,661 dated index levels.", "Введите от 2 до 3 661 уровня индекса с датами."),
+    INVALID_DATE: tr("Each row needs three columns and a valid date.", "В каждой строке нужны три столбца и корректная дата."),
+    DATES_MUST_INCREASE: tr("Dates must be unique and in ascending order.", "Даты должны быть уникальными и идти по возрастанию."),
+    INVALID_AMOUNT: tr("Use decimal index levels with a dot as the decimal separator.", "Для дробных уровней индекса используйте точку."),
+    INVALID_BENCHMARK_LEVEL: tr("Index levels must be positive.", "Уровни индекса должны быть положительными."),
+    INPUT_TOO_LARGE: tr("The benchmark import is too large.", "Данные бенчмарка превышают допустимый размер."),
+  };
+
+  return <>
+    <ReturnChart performance={performance} benchmark={result} label={result
+      ? tr("Portfolio and benchmark cumulative returns", "Накопленная доходность портфеля и бенчмарка")
+      : tr("Flow-adjusted cumulative returns over the imported dates", "Накопленная доходность с учётом денежных потоков по датам оценок")} />
+    {result && <section aria-label={tr("Benchmark results", "Результаты сравнения")} className="grid gap-3">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2" />{tr("Portfolio TWR", "Доходность портфеля (TWR)")}</li>
+        <li className="flex min-w-0 items-center gap-2"><span aria-hidden className="w-5 shrink-0 border-t-2 border-dashed opacity-65" />
+          <span className="break-all">{source.trim()}</span></li>
+      </ul>
+      <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-3">
+        {[
+          [tr("Benchmark total return", "Полная доходность бенчмарка"), percent.format(result.benchmarkReturn)],
+          [tr("Portfolio minus benchmark", "Портфель минус бенчмарк"), points.format(result.excessReturn * 100) + tr(" pp", " п. п.")],
+          [tr("Matched valuation dates", "Совпавшие даты оценок"), `${result.matchedDates} / ${result.valuationDates}`],
+        ].map(([label, value]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="break-words font-medium tabular-nums">{value}</dd>
+        </div>)}
+      </dl>
+    </section>}
+    <details className="rounded border border-current/20 p-3">
+      <summary className="cursor-pointer font-medium">{tr("Compare with a benchmark", "Сравнить с бенчмарком")}</summary>
+      <form onSubmit={compare} className="mt-3 grid gap-3">
+        <label className="grid gap-2">
+          {tr("Index name or source", "Название индекса или источник")}
+          <input className="w-full rounded border border-current/30 bg-background p-2" maxLength={100}
+            required value={source} onChange={event => { setSource(event.target.value); setResult(null); setError(null); }} />
+        </label>
+        <label className="grid gap-2">
+          {tr("Closing index levels (CSV)", "Уровни индекса на закрытие (CSV)")}
+          <textarea className="w-full resize-y rounded border border-current/30 bg-background p-3 font-mono text-sm"
+            rows={4} maxLength={MAX_PORTFOLIO_PERFORMANCE_INPUT} value={csv} required
+            placeholder={PORTFOLIO_BENCHMARK_HEADER} aria-describedby="portfolio-benchmark-format"
+            onChange={event => { setCsv(event.target.value); setResult(null); setError(null); }} />
+        </label>
+        <p id="portfolio-benchmark-format" className="text-sm text-muted-foreground">
+          {tr(`Use a total-return index that includes distributions, with closing levels in ${currency}. The comparison needs both portfolio period endpoints and plots benchmark levels on matching dates. Input stays in this browser.`,
+            `Используйте индекс полной доходности с учётом выплат. Укажите уровни на закрытие в валюте ${currency}, включая обе границы периода портфеля. На графике показаны совпадающие даты. Данные остаются в браузере.`)}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="rounded border border-current/40 px-3 py-2 font-medium focus-visible:outline-2">
+            {tr("Compare returns", "Сравнить доходность")}
+          </button>
+          {result && <button type="button" className="rounded border border-current/20 px-3 py-2 focus-visible:outline-2"
+            onClick={() => setResult(null)}>{tr("Remove comparison", "Убрать сравнение")}</button>}
+        </div>
+        {error && <p role="alert">{errors[error] ?? tr("Check the benchmark CSV.", "Проверьте CSV бенчмарка.")}</p>}
+      </form>
+    </details>
+  </>;
 }
 
 function PortfolioPerformance() {
@@ -127,7 +223,7 @@ function PortfolioPerformance() {
       <label className="grid gap-2">
         {tr("Portfolio valuations (CSV)", "Оценки портфеля (CSV)")}
         <textarea className="w-full resize-y rounded border border-current/30 bg-background p-3 font-mono text-sm"
-          rows={7} maxLength={220_000} required value={csv} placeholder="date,value,external_flow"
+          rows={7} maxLength={MAX_PORTFOLIO_PERFORMANCE_INPUT} required value={csv} placeholder="date,value,external_flow"
           aria-describedby="portfolio-performance-format"
           onChange={event => { setCsv(event.target.value); setOutcome(null); setError(null); setLedgerOmittedDates(null); }} />
       </label>
@@ -156,8 +252,7 @@ function PortfolioPerformance() {
           <dd className="break-words font-medium tabular-nums">{metric}</dd>
         </div>)}
       </dl>
-      <ReturnChart performance={data} label={tr("Flow-adjusted cumulative returns over the imported dates",
-        "Накопленная доходность с учётом денежных потоков по датам оценок")} />
+      <PerformanceComparison performance={data} currency={currency} />
       <p className="text-sm text-muted-foreground">{tr("Drawdown uses the imported valuation dates. Money-weighted return is shown for the full holding period when cash flows support a unique result.",
         "Просадка рассчитана по датам импортированных оценок. Доходность по капиталу показана за весь период, когда потоки дают единственное решение.")}</p>
     </section>}

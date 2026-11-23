@@ -8,7 +8,8 @@ export type PortfolioValuation = {
 
 const DAY_MS = 86_400_000;
 const MAX_ROWS = 3_661;
-const MAX_INPUT_LENGTH = 220_000;
+export const MAX_PORTFOLIO_PERFORMANCE_INPUT = 220_000;
+export const PORTFOLIO_BENCHMARK_HEADER = "date,total_return_index,currency";
 const AMOUNT = /^[+-]?(?:\d+)(?:\.\d{1,12})?$/;
 const DECIMAL_LIMIT = 1e15;
 const amount = (raw: string | undefined) => {
@@ -18,8 +19,15 @@ const amount = (raw: string | undefined) => {
   return value;
 };
 
+function portfolioDate(date: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error("INVALID_DATE");
+  const timeMs = Date.parse(date + "T00:00:00Z");
+  if (!Number.isFinite(timeMs) || new Date(timeMs).toISOString().slice(0, 10) !== date) throw Error("INVALID_DATE");
+  return timeMs;
+}
+
 export function parsePortfolioValuations(input: string): PortfolioValuation[] {
-  if (input.length > MAX_INPUT_LENGTH) throw Error("INPUT_TOO_LARGE");
+  if (input.length > MAX_PORTFOLIO_PERFORMANCE_INPUT) throw Error("INPUT_TOO_LARGE");
   const lines = input.replace(/^\ufeff/, "").trim().split(/\r?\n/);
   if (lines[0]?.trim().toLowerCase() !== "date,value,external_flow") throw Error("INVALID_HEADER");
   if (lines.length < 3 || lines.length > MAX_ROWS + 1) throw Error("INVALID_OBSERVATION_COUNT");
@@ -27,9 +35,8 @@ export function parsePortfolioValuations(input: string): PortfolioValuation[] {
   for (const line of lines.slice(1)) {
     const fields = line.split(",").map(field => field.trim());
     const [date, rawValue, rawFlow] = fields;
-    if (fields.length !== 3 || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error("INVALID_DATE");
-    const timeMs = Date.parse(date + "T00:00:00Z");
-    if (!Number.isFinite(timeMs) || new Date(timeMs).toISOString().slice(0, 10) !== date) throw Error("INVALID_DATE");
+    if (fields.length !== 3 || !date) throw Error("INVALID_DATE");
+    const timeMs = portfolioDate(date);
     if (rows.length && rows.at(-1)!.timeMs >= timeMs) throw Error("DATES_MUST_INCREASE");
     const value = amount(rawValue);
     const externalFlow = amount(rawFlow);
@@ -97,5 +104,52 @@ export function summarizePortfolioPerformance(input: string) {
     moneyWeightedReturn: moneyWeightedReturn(rows),
     maxDrawdown,
     history,
+  };
+}
+
+/** Compare with user-supplied total-return index levels in the portfolio reporting currency. */
+export function comparePortfolioBenchmark(
+  portfolio: ReturnType<typeof summarizePortfolioPerformance>,
+  input: string,
+  currency: string,
+) {
+  if (input.length > MAX_PORTFOLIO_PERFORMANCE_INPUT) throw Error("INPUT_TOO_LARGE");
+  const lines = input.replace(/^\ufeff/, "").trim().split(/\r?\n/);
+  if (lines[0]?.trim().toLowerCase() !== PORTFOLIO_BENCHMARK_HEADER) throw Error("INVALID_HEADER");
+  if (lines.length < 3 || lines.length > MAX_ROWS + 1) throw Error("INVALID_OBSERVATION_COUNT");
+  const levels = new Map<number, number>();
+  let previousTime = Number.NEGATIVE_INFINITY;
+  for (const line of lines.slice(1)) {
+    const fields = line.split(",").map(field => field.trim());
+    const [date, rawLevel, code] = fields;
+    if (fields.length !== 3 || !date) throw Error("INVALID_DATE");
+    const timeMs = portfolioDate(date);
+    if (timeMs <= previousTime) throw Error("DATES_MUST_INCREASE");
+    if (code !== currency) throw Error("BENCHMARK_CURRENCY_MISMATCH");
+    const level = amount(rawLevel);
+    if (level <= 0) throw Error("INVALID_BENCHMARK_LEVEL");
+    levels.set(timeMs, level);
+    previousTime = timeMs;
+  }
+
+  const openTime = portfolioDate(portfolio.openDate);
+  const endTime = portfolio.history.at(-1)!.timeMs;
+  const openingLevel = levels.get(openTime);
+  const closingLevel = levels.get(endTime);
+  if (openingLevel === undefined || closingLevel === undefined) throw Error("MISSING_BENCHMARK_ENDPOINTS");
+  const benchmarkReturn = closingLevel / openingLevel - 1;
+  const points = [{ timeMs: openTime, cumulativeReturn: 0 }];
+  for (const observation of portfolio.history) {
+    const level = levels.get(observation.timeMs);
+    if (level !== undefined) points.push({
+      timeMs: observation.timeMs, cumulativeReturn: level / openingLevel - 1,
+    });
+  }
+  return {
+    benchmarkReturn,
+    excessReturn: portfolio.timeWeightedReturn - benchmarkReturn,
+    matchedDates: points.length,
+    valuationDates: portfolio.history.length + 1,
+    points,
   };
 }
