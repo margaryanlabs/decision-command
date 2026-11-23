@@ -1,12 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { LEDGER_CURRENCIES, PORTFOLIO_PERFORMANCE_TRANSFER, type LedgerCurrency } from "@/domain/veto-portfolio-ledger";
 import { summarizePortfolioPerformance } from "@/domain/veto-portfolio-performance";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
 type Performance = ReturnType<typeof summarizePortfolioPerformance>;
-const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "JPY", "CAD"] as const;
-type Currency = (typeof CURRENCIES)[number];
 
 export const Route = createFileRoute("/_shell/portfolio-performance")({
   head: () => ({ meta: [{ title: "VETO Portfolio — Return Analysis" }] }),
@@ -39,9 +38,33 @@ function PortfolioPerformance() {
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [csv, setCsv] = useState("");
-  const [currency, setCurrency] = useState<Currency>("USD");
-  const [outcome, setOutcome] = useState<{ data: Performance; currency: Currency } | null>(null);
+  const [currency, setCurrency] = useState<LedgerCurrency>("USD");
+  const [outcome, setOutcome] = useState<{ data: Performance; currency: LedgerCurrency } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ledgerOmittedDates, setLedgerOmittedDates] = useState<number | null>(null);
+
+  useEffect(() => {
+    let raw: string | null;
+    try {
+      raw = window.sessionStorage.getItem(PORTFOLIO_PERFORMANCE_TRANSFER);
+      if (raw === null) return;
+      window.sessionStorage.removeItem(PORTFOLIO_PERFORMANCE_TRANSFER);
+    } catch {
+      return;
+    }
+    try {
+      const transfer = JSON.parse(raw) as Partial<{ currency: LedgerCurrency; csv: string; omittedDates: number }> | null;
+      if (!transfer?.currency || !LEDGER_CURRENCIES.includes(transfer.currency) || typeof transfer.csv !== "string" ||
+          transfer.omittedDates === undefined || !Number.isInteger(transfer.omittedDates) ||
+          transfer.omittedDates < 0 || transfer.omittedDates > 3661) throw Error("INVALID_TRANSFER");
+      setCsv(transfer.csv);
+      setCurrency(transfer.currency);
+      setLedgerOmittedDates(transfer.omittedDates);
+      setOutcome({ data: summarizePortfolioPerformance(transfer.csv), currency: transfer.currency });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "INVALID_TRANSFER");
+    }
+  }, []);
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, {
     style: "currency", currency: outcome?.currency ?? currency, maximumFractionDigits: 2,
@@ -71,6 +94,7 @@ function PortfolioPerformance() {
     INVALID_OBSERVATION_COUNT: tr("Enter 2–3,661 dated valuations.", "Введите от 2 до 3 661 оценок с датами."),
     RETURN_AFTER_FULL_LOSS: tr("Start a separate period after the portfolio is fully depleted.", "После полного исчерпания портфеля начните новый период."),
     RETURN_RANGE_EXCEEDED: tr("The supplied valuations exceed the calculation range.", "Введённые оценки выходят за диапазон расчёта."),
+    INVALID_TRANSFER: tr("Could not import the ledger valuations.", "Не удалось импортировать оценки из журнала."),
   };
 
   return <main className="veto-portfolio-what-if">
@@ -82,13 +106,22 @@ function PortfolioPerformance() {
       <h1>{tr("Portfolio Performance", "Доходность портфеля")}</h1>
       <p>{tr("Measure returns from your own portfolio valuations and external cash flows.",
         "Рассчитайте доходность по своим оценкам портфеля и внешним денежным потокам.")}</p>
+      {ledgerOmittedDates !== null && <p role="status">
+        {tr("Source: ledger closing valuations. Cash flows are counted at the end of each recorded date.",
+          "Источник — итоговые оценки журнала. Денежные потоки учитываются на конец указанного дня.")}
+        {ledgerOmittedDates > 0 && " " + tr(
+          `Dates with missing valuations omitted: ${ledgerOmittedDates}.`,
+          `Пропущено дат без полной оценки: ${ledgerOmittedDates}.`)}
+      </p>}
     </header>
     <form onSubmit={calculate} className="grid gap-4 rounded-lg border border-current/20 p-4">
       <label className="grid gap-2">
         {tr("Reporting currency", "Валюта отчёта")}
         <select className="w-fit rounded border border-current/30 bg-background px-3 py-2"
-          value={currency} onChange={event => { setCurrency(event.target.value as Currency); setOutcome(null); }}>
-          {CURRENCIES.map(code => <option key={code}>{code}</option>)}
+          value={currency} onChange={event => {
+            setCurrency(event.target.value as LedgerCurrency); setOutcome(null); setLedgerOmittedDates(null);
+          }}>
+          {LEDGER_CURRENCIES.map(code => <option key={code}>{code}</option>)}
         </select>
       </label>
       <label className="grid gap-2">
@@ -96,7 +129,7 @@ function PortfolioPerformance() {
         <textarea className="w-full resize-y rounded border border-current/30 bg-background p-3 font-mono text-sm"
           rows={7} maxLength={220_000} required value={csv} placeholder="date,value,external_flow"
           aria-describedby="portfolio-performance-format"
-          onChange={event => { setCsv(event.target.value); setOutcome(null); setError(null); }} />
+          onChange={event => { setCsv(event.target.value); setOutcome(null); setError(null); setLedgerOmittedDates(null); }} />
       </label>
       <p id="portfolio-performance-format" className="text-sm text-muted-foreground">
         {tr("Enter each valuation after the day's external cash flow, in a single currency. Use positive deposits, negative withdrawals and zero when there is no flow. Include a valuation for every cash-flow date. Input stays in this browser.",

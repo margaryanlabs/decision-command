@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState, type FormEvent } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument } from "@/domain/veto-global-instrument-registry";
 import {
-  LEDGER_CURRENCIES, LEDGER_HEADER, LEDGER_MAX_INPUT, LedgerError, summarizePortfolioLedger,
+  LEDGER_CURRENCIES, LEDGER_HEADER, LEDGER_MAX_INPUT, LedgerError, PORTFOLIO_PERFORMANCE_TRANSFER,
+  convertLedgerToPerformance, summarizePortfolioLedger,
   type LedgerCurrency,
 } from "@/domain/veto-portfolio-ledger";
 import { useI18n } from "@/lib/i18n";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/_shell/portfolio-ledger")({
 
 function PortfolioLedger() {
   const { locale } = useI18n();
+  const navigate = useNavigate();
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [base, setBase] = useState<LedgerCurrency>("USD");
@@ -50,6 +52,7 @@ function PortfolioLedger() {
   const [cashCurrency, setCashCurrency] = useState<LedgerCurrency>("USD");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<LedgerError | null>(null);
+  const performance = useMemo(() => report ? convertLedgerToPerformance(report.valuations) : null, [report]);
 
   const hasListing = eventType !== "DEPOSIT" && eventType !== "WITHDRAWAL" && eventType !== "FEE";
   const hasPrice = eventType === "BUY" || eventType === "SELL" || eventType === "MARK";
@@ -116,6 +119,19 @@ function PortfolioLedger() {
     }
   }
 
+  async function openPerformance() {
+    if (performance?.status !== "ready") return;
+    setError(null);
+    try {
+      window.sessionStorage.setItem(PORTFOLIO_PERFORMANCE_TRANSFER, JSON.stringify({
+        currency: base, csv: performance.csv, omittedDates: performance.omittedDates,
+      }));
+      await navigate({ to: "/portfolio-performance" });
+    } catch {
+      setError(new LedgerError("PERFORMANCE_TRANSFER_FAILED"));
+    }
+  }
+
   const messages: Record<string, [string, string]> = {
     INVALID_NUMBER: ["Use positive decimal numbers with a dot and up to 8 fractional digits.", "Введите положительные числа с точкой и до 8 знаков после неё."],
     INVALID_CURRENCY: ["Use the listing currency for instrument events.", "Для операций с инструментом используйте валюту его листинга."],
@@ -136,6 +152,7 @@ function PortfolioLedger() {
     INSUFFICIENT_CASH: ["The operation exceeds recorded cash. Enter the funding first.", "Операция превышает остаток. Сначала отразите пополнение."],
     STORAGE_UNAVAILABLE: ["This browser could not access local storage.", "Браузер не смог открыть локальное хранилище."],
     INVALID_IMPORT: ["The saved or imported data could not be read.", "Не удалось прочитать сохранённые или импортированные данные."],
+    PERFORMANCE_TRANSFER_FAILED: ["Could not open performance with this ledger.", "Не удалось открыть доходность по этому журналу."],
   };
 
   return <main className="veto-portfolio-what-if veto-portfolio-ledger">
@@ -242,6 +259,22 @@ function PortfolioLedger() {
       </dl>
       {report.missingMarks > 0 && <p>{tr("Same-date valuations are missing for", "Нет оценок на дату отчёта для")}
         {" "}{report.missingMarks} {tr("open positions.", "открытых позиций.")}</p>}
+      {performance?.status === "ready" &&
+        <div className="veto-portfolio-ledger__controls">
+          <button type="button" onClick={openPerformance}>{tr("Analyze ledger returns", "Рассчитать доходность по журналу")}</button>
+          <small>{tr("Save the ledger on this device if you want to reopen it after leaving.",
+            "Сохраните журнал на устройстве, если хотите открыть его снова после перехода.")}</small>
+        </div>}
+      {performance?.status === "missing-cash-flow-valuation" &&
+        <p>{tr("To calculate returns, enter same-date valuations for all open positions on",
+          "Для расчёта доходности внесите оценки всех открытых позиций на дату денежного потока")}{" "}
+          <time dateTime={performance.date}>{performance.date}</time>.</p>}
+      {performance?.status === "unsupported-valuation" &&
+        <p>{tr("Review the valuation and cash flow on", "Проверьте оценку и денежный поток за")}{" "}
+          <time dateTime={performance.date}>{performance.date}</time>.</p>}
+      {performance?.status === "insufficient-valuations" &&
+        <p>{tr("Ledger returns require closing valuations on at least two dates.",
+          "Для расчёта доходности нужны итоговые оценки минимум на две даты.")}</p>}
       <h3>{tr("Open positions", "Открытые позиции")}</h3>
       {report.positions.length ? <ul className="veto-portfolio-ledger__positions">
         {report.positions.map(position => {

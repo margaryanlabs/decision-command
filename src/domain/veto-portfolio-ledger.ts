@@ -2,12 +2,18 @@ const SCALE = 100_000_000n;
 const LIMIT = 1_000_000_000_000n * SCALE;
 const MAX_ROWS = 3_661;
 export const LEDGER_MAX_INPUT = 280_000;
+export const PORTFOLIO_PERFORMANCE_TRANSFER = "veto-portfolio-performance-transfer-v1";
 export const LEDGER_HEADER = "date,type,instrument,quantity,price,fee,currency,fx";
 export const LEDGER_CURRENCIES = ["USD", "EUR", "GBP", "CHF", "JPY", "CAD"] as const;
 export type LedgerCurrency = (typeof LEDGER_CURRENCIES)[number];
 export type LedgerListing = { id: string; currency: string };
 
 type Holding = { units: bigint; cost: bigint; mark: { date: string; unitInBase: bigint } | null };
+type LedgerValuation = { date: string; value: bigint | null; externalFlow: bigint; hasCashFlow: boolean };
+type PerformanceConversion =
+  | { status: "ready"; csv: string; omittedDates: number }
+  | { status: "missing-cash-flow-valuation" | "unsupported-valuation"; date: string }
+  | { status: "insufficient-valuations" };
 type Event = "DEPOSIT" | "WITHDRAWAL" | "BUY" | "SELL" | "DIVIDEND" | "FEE" | "SPLIT" | "MARK";
 const cashEvents = new Set<Event>(["DEPOSIT", "WITHDRAWAL", "FEE"]);
 const positionEvents = new Set<Event>(["BUY", "SELL", "DIVIDEND", "SPLIT", "MARK"]);
@@ -28,6 +34,13 @@ const rounded = (numerator: bigint, denominator: bigint) =>
   (numerator + denominator / 2n) / denominator;
 const multiply = (left: bigint, right: bigint) => rounded(left * right, SCALE);
 const numeric = (value: bigint) => Number(value) / Number(SCALE);
+function decimal(amount: bigint): string {
+  const absolute = amount < 0n ? -amount : amount;
+  const fraction = (absolute % SCALE).toString().padStart(8, "0").replace(/0+$/, "");
+  return (amount < 0n ? "-" : "") + (absolute / SCALE).toString() + (fraction ? "." + fraction : "");
+}
+const markValue = (holding: Holding, date: string) => holding.mark?.date === date
+  ? rounded(holding.units * holding.mark.unitInBase, SCALE * SCALE) : null;
 const validCurrency = (value: string): value is LedgerCurrency =>
   LEDGER_CURRENCIES.includes(value as LedgerCurrency);
 
@@ -61,6 +74,25 @@ export function summarizePortfolioLedger(input: string, base: LedgerCurrency, li
   let dividends = 0n;
   let expenses = 0n;
   let asOf = "";
+  let previousContributions = 0n;
+  let hasCashFlow = false;
+  const valuations: LedgerValuation[] = [];
+
+  function closeDate() {
+    let value: bigint | null = cash;
+    for (const holding of holdings.values()) {
+      if (holding.units === 0n) continue;
+      const mark = markValue(holding, asOf);
+      if (mark === null) {
+        value = null;
+        break;
+      }
+      value += mark;
+    }
+    valuations.push({ date: asOf, value, externalFlow: contributions - previousContributions, hasCashFlow });
+    previousContributions = contributions;
+    hasCashFlow = false;
+  }
 
   const journal = records.slice(1).map((record, index) => {
     const row = index + 2;
@@ -69,6 +101,7 @@ export function summarizePortfolioLedger(input: string, base: LedgerCurrency, li
     const [date, action, id, q, p, fees, currency, rate] = fields as
       [string, Event, string, string, string, string, string, string];
     if (!validDate(date) || date < asOf) throw new LedgerError("INVALID_DATE_ORDER", row);
+    if (asOf && date !== asOf) closeDate();
     asOf = date;
     const cashEvent = cashEvents.has(action);
     const positionEvent = positionEvents.has(action);
@@ -110,9 +143,9 @@ export function summarizePortfolioLedger(input: string, base: LedgerCurrency, li
 
       switch (action) {
         case "DEPOSIT":
-          change = cashAmount; contributions += change; break;
+          change = cashAmount; contributions += change; hasCashFlow = true; break;
         case "WITHDRAWAL":
-          change = -cashAmount; contributions += change; break;
+          change = -cashAmount; contributions += change; hasCashFlow = true; break;
         case "FEE":
           change = -cashAmount; expenses += cashAmount; break;
         case "BUY": {
@@ -158,14 +191,14 @@ export function summarizePortfolioLedger(input: string, base: LedgerCurrency, li
       cashChange: numeric(change), cashAfter: numeric(cash), realized: disposal === null ? null : numeric(disposal),
     };
   });
+  closeDate();
 
   let bookCost = 0n;
   let markedTotal = 0n;
   let missingMarks = 0;
   const positions = [...holdings].filter(([, holding]) => holding.units > 0n).map(([id, holding]) => {
     bookCost += holding.cost;
-    const value = holding.mark?.date === asOf
-      ? rounded(holding.units * holding.mark.unitInBase, SCALE * SCALE) : null;
+    const value = markValue(holding, asOf);
     if (value === null) missingMarks++;
     else markedTotal += value;
     return {
@@ -177,10 +210,29 @@ export function summarizePortfolioLedger(input: string, base: LedgerCurrency, li
   });
   if (bookCost > LIMIT || cash + markedTotal > LIMIT) throw new LedgerError("AMOUNT_LIMIT");
   return {
-    asOf, base, positions, journal, cash: numeric(cash), contributions: numeric(contributions),
+    asOf, base, positions, journal, valuations, cash: numeric(cash), contributions: numeric(contributions),
     realized: numeric(realized), dividends: numeric(dividends), expenses: numeric(expenses),
     bookCost: numeric(bookCost), missingMarks, marketValue: missingMarks ? null : numeric(markedTotal),
     netAssetValue: missingMarks ? null : numeric(cash + markedTotal),
     unrealized: missingMarks ? null : numeric(markedTotal - bookCost),
   };
+}
+
+/** Closing valuations with all external flows assigned to the end of their recorded date. */
+export function convertLedgerToPerformance(valuations: readonly LedgerValuation[]): PerformanceConversion {
+  const rows: string[] = [];
+  let omittedDates = 0;
+  for (const { date, value, externalFlow, hasCashFlow } of valuations) {
+    if (value === null) {
+      if (hasCashFlow) return { status: "missing-cash-flow-valuation", date };
+      omittedDates++;
+      continue;
+    }
+    if (!rows.length && value === 0n) continue;
+    const flow = rows.length ? externalFlow : 0n;
+    if (value - flow < 0n || value > LIMIT) return { status: "unsupported-valuation", date };
+    rows.push([date, decimal(value), decimal(flow)].join(","));
+  }
+  if (rows.length < 2) return { status: "insufficient-valuations" };
+  return { status: "ready", csv: ["date,value,external_flow", ...rows].join("\n"), omittedDates };
 }
