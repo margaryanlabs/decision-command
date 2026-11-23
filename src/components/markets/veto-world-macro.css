@@ -35,3 +35,8 @@
 [data-veto-appearance="light"] .veto-world-macro__top :is(p,small),[data-veto-appearance="light"] .veto-world-macro__panel :is(header span,footer,.veto-world-macro__metrics span),[data-veto-appearance="light"] .veto-world-macro__controls label{color:#525058}
 @media(max-width:960px){.veto-world-macro__controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.veto-world-macro__top{flex-direction:column;gap:12px}.veto-world-macro__controls{grid-template-columns:1fr}.veto-world-macro__metrics article{padding:12px}.veto-world-macro__panel{border-radius:12px}}
+
+.veto-world-macro__links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:flex-start}
+.veto-world-macro__links .veto-world-macro__back{display:inline-flex;align-items:center;min-height:39px}
+[data-veto-appearance="light"] .veto-world-macro__links .veto-world-macro__back{color:#202024;border-color:#aaa5ad}
+@media(max-width:520px){.veto-world-macro__links{justify-content:flex-start;width:100%}}
