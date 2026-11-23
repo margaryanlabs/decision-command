@@ -28,6 +28,7 @@ import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
+import "./veto-responsive-account.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
