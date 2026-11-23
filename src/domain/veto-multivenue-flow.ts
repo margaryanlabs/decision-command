@@ -5,13 +5,14 @@
  * Bybit/OKX incremental books require an actual venue snapshot and ordered updates.
  */
 import type { VetoLiveBook, VetoLiveLevel, VetoLiveTrade } from "./veto-live-market.ts";
+import { createKrakenVenueReducer } from "./veto-kraken-venue-flow.ts";
 
 export type VetoFlowVenue =
   "hyperliquid" | "binance-spot" | "binance-usdm" |
-  "bybit-spot" | "bybit-linear" | "okx-spot" | "okx-swap";
+  "bybit-spot" | "bybit-linear" | "okx-spot" | "okx-swap" | "kraken-spot";
 export type VetoFlowQuality =
   "HL_SNAPSHOT_20" | "BINANCE_SNAPSHOT_20" |
-  "BYBIT_INCREMENTAL_UNCHECKSUMMED" | "OKX_INCREMENTAL_UNCHECKSUMMED";
+  "BYBIT_INCREMENTAL_UNCHECKSUMMED" | "OKX_INCREMENTAL_UNCHECKSUMMED" | "KRAKEN_CRC32_VERIFIED";
 export type VetoVenueFeed = {
   venue: VetoFlowVenue; base: "BTC" | "ETH" | "SOL"; symbol: string;
   exchangeSymbol: string; quote: "USD" | "USDT";
@@ -21,7 +22,7 @@ export type VetoVenueFeed = {
 export type VetoVenueEvent =
   { kind: "book"; book: VetoLiveBook; quality: VetoFlowQuality } |
   { kind: "trades"; trades: VetoLiveTrade[] } |
-  { kind: "gap"; reason: "SEQUENCE_GAP" | "INVALID_BOOK" | "SCHEMA_ERROR" };
+  { kind: "gap"; reason: "SEQUENCE_GAP" | "INVALID_BOOK" | "SCHEMA_ERROR" | "CHECKSUM_MISMATCH" };
 const obj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const positive = (v: unknown): number | null => {
@@ -86,6 +87,15 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
     venue,base,symbol:base,exchangeSymbol:base,quote:"USD",
     wsUrl:null,subscribe:null,quality:"HL_SNAPSHOT_20"
   };
+  if (venue === "kraken-spot") return {
+    venue,base,symbol:id,exchangeSymbol:base+"/USD",quote:"USD",
+    wsUrl:"wss://ws.kraken.com/v2",
+    subscribe:[
+      {method:"subscribe",params:{channel:"book",symbol:[base+"/USD"],depth:25,snapshot:true}},
+      {method:"subscribe",params:{channel:"trade",symbol:[base+"/USD"],snapshot:false}},
+    ],
+    quality:"KRAKEN_CRC32_VERIFIED"
+  };
   if (venue === "binance-spot" || venue === "binance-usdm") {
     const root = venue === "binance-spot" ? "wss://stream.binance.com:9443" :
       "wss://fstream.binance.com/market";
@@ -108,6 +118,7 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
 
 /** Reducer deliberately has no fallback to an unrelated exchange. */
 export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit = 1) {
+  if (feed.venue === "kraken-spot") return createKrakenVenueReducer(feed);
   let bids = new Map<number,number>(), asks = new Map<number,number>();
   let sequence: number | null = null;
   const reset = () => { bids=new Map(); asks=new Map(); sequence=null; };
