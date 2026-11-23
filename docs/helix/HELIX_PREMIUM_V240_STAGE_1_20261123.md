@@ -26,6 +26,7 @@ Build HELIX Private as a world-class $149/month autonomous trading-intelligence 
 5. Quick-start links on Live Overview to the **existing** Exchange Hub, risk controls and position/order ledger.
 6. A minimal scoped visual override for the existing Paper Risk Mandate, without modifying risk ceilings, persisted fields or order permissions.
 7. New regression test `veto-helix-premium-experience-v240.test.mjs` registered in `test:helix`.
+8. HELIX Live Operations: replaces developer-oriented top-level labels with account/strategy/market wording; if no active Mainnet account records are returned, gives a direct Exchange Hub recovery action. The actual zero values, unknown readiness and deeper diagnostics remain visible and unaltered.
 
 This is an **additive first release slice**, not an assertion that the final marketing landing, paid entitlement split, new chart terminal or Live end-to-end performance infrastructure has been completed.
 
