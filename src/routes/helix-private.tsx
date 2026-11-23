@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
+import { VetoHelixMemberGate } from "@/components/charts/veto-helix-member-gate";
 import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
 
 const Ledger = lazy(() => import("@/components/charts/veto-helix-command-center").then(m => ({ default: m.VetoHelixCommandCenter })));
@@ -69,6 +70,7 @@ function HelixPrivatePage() {
         <VetoProductArt kind="helix"/>
       </header>
       {activeSection === "overview" && <HelixResearchScale ru={ru}/>}
+      <VetoHelixMemberGate ru={ru}>
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" aria-pressed={!live}
@@ -122,6 +124,7 @@ function HelixPrivatePage() {
           {view === "overview" && <HelixResearchEvidence ru={ru}/>}
         </div>
       </div>
+      </VetoHelixMemberGate>
     </div>
   </main>;
 }
