@@ -227,3 +227,57 @@
     padding:11px;
   }
 }
+
+/* Optional institutional coverage matrix: 3 venues × 3 market regimes. */
+[data-veto-helix-workspace] .vhp-market-matrix {
+  border-top:1px solid var(--vhp-line);
+  padding-top:12px;
+  min-width:0;
+}
+[data-veto-helix-workspace] .vhp-market-matrix>summary {
+  cursor:pointer;color:var(--vhp-text);
+  font-size:12px;font-weight:690;
+  padding:3px 0;
+}
+[data-veto-helix-workspace] .vhp-market-matrix>summary:focus-visible {
+  outline:2px solid #b5bec8;outline-offset:3px;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;margin-top:11px;min-width:0;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button {
+  display:grid;align-content:start;gap:6px;min-width:0;
+  min-height:102px;padding:12px 13px;
+  border-radius:9px;border:1px solid var(--vhp-line);
+  background:var(--vhp-raised);
+  color:var(--vhp-text);text-align:left;cursor:pointer;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button[aria-pressed="true"] {
+  background:var(--vhp-selection);border-color:#9ca5af;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button>span {
+  color:var(--vhp-muted);font-size:10px;font-weight:700;
+  letter-spacing:.075em;text-transform:uppercase;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button>strong {
+  color:var(--vhp-text);font-size:11px;font-weight:740;
+  line-height:1.4;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button>small {
+  color:var(--vhp-muted);font-size:10px;line-height:1.4;
+}
+[data-veto-helix-workspace] .vhp-market-matrix-grid button:hover {
+  border-color:#909aa5;
+}
+@media(max-width:680px) {
+  [data-veto-helix-workspace] .vhp-market-matrix-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:360px) {
+  [data-veto-helix-workspace] .vhp-market-matrix-grid button {
+    padding:10px;min-height:92px;
+  }
+}
