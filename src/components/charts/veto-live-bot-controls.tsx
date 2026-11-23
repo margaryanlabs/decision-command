@@ -360,7 +360,7 @@ function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,
       </button>
     </>}
     {helix?<VetoHelixExecutionEvidence
-      key={[owner,accountId,market,terms.base].join(":")}
+      key={[owner,accountId,account.venue,account.status,market,terms.base].join(":")}
       ru={ru} accountId={accountId} venue={account.venue}
       accountStatus={account.status} market={market} base={terms.base}
       load={async signal=>{
