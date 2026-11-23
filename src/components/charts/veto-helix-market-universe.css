@@ -183,3 +183,47 @@
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+
+/* Readiness is a code-path inventory, never a live trading permission. */
+[data-veto-helix-workspace] .vhp-universe-coverage {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:6px 13px;min-width:0;
+  border:1px solid var(--vhp-line);
+  border-radius:9px;background:var(--vhp-raised);
+  padding:11px 14px;color:var(--vhp-text);
+}
+[data-veto-helix-workspace] .vhp-universe-coverage-label {
+  font:700 10px/1.4 ui-monospace,Consolas,monospace;
+  color:var(--vhp-muted);letter-spacing:.035em;
+}
+[data-veto-helix-workspace] .vhp-universe-coverage>strong {
+  color:var(--vhp-text);font-weight:700;font-size:11px;line-height:1.4;
+}
+[data-veto-helix-workspace] .vhp-universe-coverage>small {
+  flex-basis:100%;font-size:10px;line-height:1.45;color:var(--vhp-muted);
+}
+[data-veto-helix-workspace] .vhp-universe-certification {
+  display:grid;gap:6px;
+  padding:11px 13px;
+  border:1px solid var(--vhp-line);
+  border-radius:9px;background:var(--vhp-panel);
+}
+[data-veto-helix-workspace] .vhp-universe-certification>span {
+  font:700 10px/1.4 ui-monospace,Consolas,monospace;
+  letter-spacing:.04em;color:var(--vhp-muted);
+}
+[data-veto-helix-workspace] .vhp-universe-certification>strong {
+  font-size:12px;font-weight:730;color:var(--vhp-text);
+}
+[data-veto-helix-workspace] .vhp-universe-certification>small {
+  max-width:90ch;
+  font-size:10px;line-height:1.65;color:var(--vhp-muted);
+}
+@media(max-width:620px) {
+  [data-veto-helix-workspace] .vhp-universe-coverage {
+    align-items:flex-start;flex-direction:column;padding:11px;
+  }
+  [data-veto-helix-workspace] .vhp-universe-certification {
+    padding:11px;
+  }
+}
