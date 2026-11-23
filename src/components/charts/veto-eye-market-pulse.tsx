@@ -244,7 +244,8 @@ export function VetoEyeMarketPulse({
     </div>
     <VetoEyeRelationshipLab ru={ru} base={selectedMarket} onMeasured={onRelationshipMeasured}
       peers={current?market.markets.filter(item=>item.symbol!==selectedMarket&&
-        item.priceObservedAt===market.observedAt).map(item=>({
+        Number.isSafeInteger(item.priceObservedAt)&&item.priceObservedAt>0&&
+        Math.abs(item.priceObservedAt-market.observedAt)<=180000).map(item=>({
         symbol:item.symbol,change24hPct:item.change24hPct,
         priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
