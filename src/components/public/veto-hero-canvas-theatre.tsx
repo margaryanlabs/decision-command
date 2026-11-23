@@ -254,11 +254,6 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
       context.beginPath();
       context.arc(cx, cy, 3.8, 0, Math.PI * 2);
       context.fill();
-      context.fillStyle = BURGUNDY;
-      context.fillRect(right + 2, cy - 10, w - right - 6, 20);
-      context.fillStyle = WHITE;
-      context.font = "bold " + (narrow ? "10px" : "11px") + " ui-monospace, monospace";
-      context.fillText(formatPrice(last.close), right + 8, cy + 4);
     }
 
     const hover = hoverRef.current;
@@ -292,6 +287,15 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
       }
     }
     context.restore();
+    // Scale label lives outside the chart's clipping rectangle.
+    if (last) {
+      const markerY = clamp(y(last.close), top + 9, bottom - 9);
+      context.fillStyle = BURGUNDY;
+      context.fillRect(right + 2, markerY - 10, w - right - 6, 20);
+      context.fillStyle = WHITE;
+      context.font = "bold " + (narrow ? "10px" : "11px") + " ui-monospace, monospace";
+      context.fillText(formatPrice(last.close), right + 8, markerY + 4);
+    }
     context.font = "10px ui-monospace, monospace";
     context.fillStyle = GREY;
     context.globalAlpha = .62;
