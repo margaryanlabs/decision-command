@@ -5,7 +5,6 @@ const headers = {
   "Cache-Control": "private, no-store, max-age=0",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
-  "Access-Control-Allow-Origin": "same-origin",
 };
 
 /**
