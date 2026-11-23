@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
-import { connectVetoLiveMarket, emptyVetoLiveMarket } from "@/data/market/veto-live-market-stream";
+import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue } from "@/data/market/veto-multivenue-market-stream";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { VetoLiveLevel } from "@/domain/veto-live-market";
@@ -10,17 +10,25 @@ import "@/components/markets/veto-scalp.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type ScalpSymbol = (typeof SYMBOLS)[number];
+const VENUES = [
+  ["binance-spot","Binance Spot"],["binance-usdm","Binance Futures"],
+  ["bybit-spot","Bybit Spot"],["bybit-linear","Bybit Perpetual"],
+  ["okx-spot","OKX Spot"],["okx-swap","OKX SWAP"],
+  ["hyperliquid","Hyperliquid"]
+] as const satisfies readonly (readonly [VetoFlowVenue,string])[];
+const venueLabel = (venue:VetoFlowVenue) => VENUES.find(([id])=>id===venue)?.[1] ?? venue;
 
 export const Route = createFileRoute("/_shell/scalp")({
   validateSearch: (params: Record<string, unknown>) => ({
     symbol: typeof params["symbol"] === "string" ? params["symbol"].slice(0, 16).toUpperCase() : "BTC",
+    venue: VENUES.some(([id])=>id===params["venue"]) ? params["venue"] as VetoFlowVenue : "binance-spot" as VetoFlowVenue,
   }),
   head: () => ({ meta: [{ title: "VETO Scalp — Order Flow" }] }),
   component: ScalpPage,
 });
 
 function ScalpPage() {
-  const { symbol } = Route.useSearch();
+  const { symbol, venue } = Route.useSearch();
   const { locale } = useI18n();
   const ru = locale === "ru";
   const instrument = SYMBOLS.find(market => market === symbol);
@@ -28,24 +36,34 @@ function ScalpPage() {
     <header>
       <Link to="/markets">{ru ? "Рынки" : "Markets"}</Link>
       <h1>VETO Scalp</h1>
-      <p>{ru ? "Поток сделок и глубина Hyperliquid" : "Hyperliquid order flow and depth"}</p>
+      <p>{ru ? "Реальные стаканы и сделки выбранной биржи" : "Venue-specific live order books and executions"}</p>
     </header>
-    <nav className="veto-scalp__symbols" aria-label={ru ? "Бессрочные контракты" : "Perpetuals"}>
-      {SYMBOLS.map(market => <Link key={market} to="/scalp" search={{ symbol: market }}
+    <nav className="veto-scalp__symbols veto-scalp__venues" aria-label={ru ? "Биржа и тип рынка" : "Venue and market type"}>
+      {VENUES.map(([id,label])=><Link key={id} to="/scalp" search={{symbol,venue:id}}
+        aria-current={id===venue?"page":undefined}>{label}</Link>)}
+    </nav>
+    <nav className="veto-scalp__symbols" aria-label={ru ? "Актив" : "Asset"}>
+      {SYMBOLS.map(market => <Link key={market} to="/scalp" search={{ symbol: market,venue }}
         aria-current={market === symbol ? "page" : undefined}>{market}</Link>)}
     </nav>
-    {instrument ? <ScalpStream key={instrument} symbol={instrument} /> :
+    {instrument ? <ScalpStream key={venue+":"+instrument} symbol={instrument} venue={venue} /> :
       <p role="status">{ru ? "Для этого инструмента здесь нет доступного потока L2." : "This instrument has no supported L2 stream in Scalp."}</p>}
   </main>;
 }
 
-function ScalpStream({ symbol }: { symbol: ScalpSymbol }) {
+function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;
-  const [state, setState] = useState(() => emptyVetoLiveMarket("USD"));
+  const feed = vetoVenueFeed(venue,symbol)!;
+  const [state, setState] = useState(() => emptyVetoMultiVenueMarket(feed));
   const [replayAt, setReplayAt] = useState<number | null>(null);
-  useEffect(() => connectVetoLiveMarket(symbol, "USD", setState), [symbol]);
+  useEffect(() => {
+    const currentFeed = vetoVenueFeed(venue,symbol)!;
+    setState(emptyVetoMultiVenueMarket(currentFeed));
+    setReplayAt(null);
+    return connectVetoMultiVenueMarket(currentFeed,setState);
+  }, [venue,symbol]);
   const replayIndex = replayAt === null ? -1 : state.depthFrames.findIndex(frame => frame.observedAt === replayAt);
   const inReplay = replayIndex >= 0;
   const book = inReplay ? state.depthFrames[replayIndex] ?? null : state.book;
@@ -68,12 +86,20 @@ function ScalpStream({ symbol }: { symbol: ScalpSymbol }) {
     DEGRADED: tr("Partial or delayed feed", "Частичный поток или задержка"),
     PAUSED: tr("Paused while offline or hidden", "Пауза вне сети или в фоновой вкладке"),
   }[state.status];
-  const chartLink = chartLinkForMarketContext(symbol, null);
+  const linkedInstrument = venue==="hyperliquid"?symbol:
+    venue==="binance-spot"?"BINANCE:SPOT:"+symbol+"USDT":
+    venue==="binance-usdm"?"BINANCE:USDM:"+symbol+"USDT":null;
+  const chartLink = linkedInstrument?chartLinkForMarketContext(linkedInstrument, null):null;
+  const label=venueLabel(venue);
   return <>
     <div className="veto-scalp__meta">
-      <div><h2>{symbol} {tr("perpetual", "бессрочный")}</h2><p>Hyperliquid · USD</p></div>
+      <div><h2>{symbol} · {label}</h2><p>{feed.exchangeSymbol} · {feed.quote} · {
+        state.quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
+        state.quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
+        tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
+      }</p></div>
       {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
-      <span role="status" data-scalp-source-status={state.status}>{inReplay ? tr("Session replay", "Повтор сессии") : status}</span>
+      <span role="status" data-scalp-source-status={state.status}>{inReplay ? tr("Session replay", "Повтор сессии") : status}{state.issue?" · "+state.issue:""}</span>
     </div>
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
@@ -115,9 +141,10 @@ function ScalpStream({ symbol }: { symbol: ScalpSymbol }) {
     </div>
     <section className="veto-scalp__analysis" aria-label={tr("Order-flow analytics", "Анализ потока заявок")}>
       <h3>{tr("Order-flow analytics", "Анализ потока заявок")}</h3>
-      <VetoChartFlowDetail symbol={symbol} trades={flow} books={replayFrames}
+      <VetoChartFlowDetail symbol={feed.symbol} venueLabel={label} trades={flow} books={replayFrames}
         tradesCurrent={inReplay || state.tradesCurrent} bookCurrent={inReplay || state.bookCurrent} now={now} ru={ru}/>
-      <p>{tr("Depth uses independent venue snapshots. Replay covers up to five minutes captured in this connection. Session CVD resets on reconnect.", "Глубина рассчитана по независимым снимкам площадки. Повтор охватывает до пяти минут текущего подключения. CVD сбрасывается при переподключении.")}</p>
+      <p>{tr("Order-book depth represents only the selected venue and feed quality. Replay covers observed session frames only; CVD resets on reconnect. No order execution or cross-venue blending.",
+        "Стакан относится только к выбранной бирже и качеству её потока. Повтор показывает записанные кадры сессии; CVD сбрасывается при переподключении. Ордеров и смешения бирж здесь нет.")}</p>
     </section>
   </>;
 }
