@@ -1,0 +1,28 @@
+.veto-invest-filings { max-width: 1240px; padding: clamp(16px, 3vw, 36px); margin-inline: auto; color: var(--foreground); }
+.veto-invest-filings h1 { font-size: clamp(1.8rem, 4vw, 3rem); margin-block: 8px 0; }
+.veto-invest-filings header p, .veto-invest-filings__period p, .veto-invest-filings__method { color: var(--muted-foreground); }
+.veto-invest-filings a { text-underline-offset: 4px; }
+.veto-invest-filings nav { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 20px; }
+.veto-invest-filings nav a, .veto-invest-filings select { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--foreground); background: var(--background); }
+.veto-invest-filings nav a[aria-current="page"] { border-color: #681a2b; box-shadow: inset 0 -2px #681a2b; }
+.veto-invest-filings__issuer, .veto-invest-filings__period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px; }
+.veto-invest-filings__period label { display: grid; gap: 4px; }
+.veto-invest-filings__statements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.veto-invest-filings__statements section { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 14px; background: var(--card); }
+.veto-invest-filings__statements h3 { margin: 0 0 10px; font-size: 1rem; }
+.veto-invest-filings__statements dl { margin: 0; }
+.veto-invest-filings__statements dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-block: 9px; border-top: 1px solid var(--border); }
+.veto-invest-filings__statements dd { margin: 0; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.veto-invest-filings__method { max-width: 86ch; margin-top: 16px; font-size: 0.875rem; }
+@media (max-width: 920px) { .veto-invest-filings__statements { grid-template-columns: minmax(0, 1fr); } }
+.veto-invest-filings__valuation { margin-block: 24px; padding: clamp(12px, 2.5vw, 24px); border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.veto-invest-filings__valuation h2 { margin-top: 0; }
+.veto-invest-filings__inputs, .veto-invest-filings__valuation-output { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.veto-invest-filings__inputs label { display: grid; align-content: end; gap: 6px; }
+.veto-invest-filings__inputs input { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--foreground); background: var(--background); }
+.veto-invest-filings__valuation-output div { border-block-start: 1px solid var(--border); padding-block-start: 8px; }
+.veto-invest-filings__valuation-output dt { color: var(--muted-foreground); }
+.veto-invest-filings__valuation-output dd { margin: 6px 0 0; font-size: 1.2rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 850px) { .veto-invest-filings__inputs, .veto-invest-filings__valuation-output { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.veto-invest-filings__crosslinks { display: flex; flex-wrap: wrap; gap: 12px; }
