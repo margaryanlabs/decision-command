@@ -36,13 +36,14 @@ function titleFor(kind:EyeImpactEdge["kind"],ru:boolean){
   }
 }
 export function VetoEyeImpactGraph({
-  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory
+  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory,onExploreMacro
 }:{
   ru:boolean;pulse:EyePulse;marketSymbols:readonly string[];
   studies:readonly EyeEventStudy[];relations:readonly EyeCrossMarketRelationship[];
   headlines:readonly EyeHeadline[];
   onInvestigate:(eventId:string)=>void;
   onExploreHistory:()=>void;
+  onExploreMacro:()=>void;
 }){
   const [open,setOpen]=useState(false);
   const [filter,setFilter]=useState<GraphFilter>("ALL");
@@ -223,6 +224,10 @@ export function VetoEyeImpactGraph({
             <Activity size={13} aria-hidden="true"/>
             {ru?"Измерить рыночную реакцию":"Measure market reaction"}
           </button>
+          {active.topic==="MACRO"?<button type="button" onClick={onExploreMacro}>
+            <CalendarClock size={13} aria-hidden="true"/>
+            {ru?"Официальные макрорелизы":"Official macro releases"}
+          </button>:null}
           <button type="button" onClick={onExploreHistory}>
             <CalendarClock size={13} aria-hidden="true"/>
             {ru?"Похожие рыночные режимы":"Historical market parallels"}
