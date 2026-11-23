@@ -184,6 +184,7 @@ export function connectVetoMultiVenueMarket(
         };
       }
     } catch {
+      close();
       if(!stopped){issue="VENUE_OR_CONTRACT_METADATA_UNAVAILABLE";publish();attempts++;schedule();}
     }
   }
