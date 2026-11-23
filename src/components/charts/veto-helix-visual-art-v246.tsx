@@ -1,3 +1,4 @@
+import { useId } from "react";
 /**
  * HELIX V246 visual language: original, deterministic SVG illustrations.
  * Geometry is a design motif only. It does not represent price, performance,
@@ -55,23 +56,84 @@ export function VetoHelixMeshArt({compact=false}:{compact?:boolean}){
       {transversal.map((d,i)=><path d={d} key={"t"+i} opacity={.35+(i%4)*.11}/>)}
     </g>
     <path d={longitudinal[15]} fill="none" stroke="#B5B5BE" strokeWidth="1.05" opacity=".58"/>
-    <path d={longitudinal[9]} fill="none" stroke="#681A2B" strokeWidth="1.3" opacity=".65"/>
+    <path d={longitudinal[9]} fill="none" stroke="#681A2B" strokeWidth="1.3/**
+ * Exact-to-approved Paper empty-state motif: three floating rounded lozenges.
+ * The upper layer uses VETO Burgundy; the lower two are translucent graphite.
+ * No clock/time, trading PnL, simulated position or fake order is depicted.
+ */
+export function VetoHelixLayerArt({small=false}:{small?:boolean}){
+  const uid=useId().replace(/:/g,"");
+  const top=`vh247-top-${uid}`;
+  const graphite=`vh247-graphite-${uid}`;
+  const graphiteBottom=`vh247-bottom-${uid}`;
+  const rim=`vh247-rim-${uid}`;
+  const glow=`vh247-glow-${uid}`;
+  const shadow=`vh247-shadow-${uid}`;
+  return <svg
+    className={small?"vh246-layer vh246-layer--small":"vh246-layer"}
+    viewBox="0 0 220 154" focusable="false" aria-hidden="true"
+    data-helix-paper-stack-v247>
+    <defs>
+      <linearGradient id={top} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#681A2B" stopOpacity=".92"/>
+        <stop offset=".49" stopColor="#681A2B" stopOpacity=".68"/>
+        <stop offset="1" stopColor="#1C1519" stopOpacity=".76"/>
+      </linearGradient>
+      <linearGradient id={graphite} x1=".05" y1="0" x2=".9" y2="1">
+        <stop offset="0" stopColor="#3A3A40" stopOpacity=".88"/>
+        <stop offset=".55" stopColor="#252529" stopOpacity=".56"/>
+        <stop offset="1" stopColor="#5B5B62" stopOpacity=".18"/>
+      </linearGradient>
+      <linearGradient id={graphiteBottom} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#39393F" stopOpacity=".58"/>
+        <stop offset=".5" stopColor="#29292E" stopOpacity=".39"/>
+        <stop offset="1" stopColor="#202025" stopOpacity=".17"/>
+      </linearGradient>
+      <linearGradient id={rim} x1="0" y1=".2" x2="1" y2="1">
+        <stop offset="0" stopColor="#D6D6DB" stopOpacity=".78"/>
+        <stop offset=".50" stopColor="#B2B2B9" stopOpacity=".48"/>
+        <stop offset="1" stopColor="#F5F5F6" stopOpacity=".58"/>
+      </linearGradient>
+      <filter id={glow} x="-20%" y="-35%" width="140%" height="180%">
+        <feGaussianBlur stdDeviation="2.4"/>
+      </filter>
+      <filter id={shadow} x="-30%" y="-40%" width="160%" height="180%">
+        <feGaussianBlur stdDeviation="3.8"/>
+      </filter>
+    </defs>
+    {/* Vertical markers on both sides appear in both approved mockup uses. */}
+    <g fill="none" stroke="#D8D8DE" strokeWidth="1.2" opacity=".78"
+      strokeDasharray="1.2 5.8" strokeLinecap="round">
+      <path d="M 21 43 V 130"/>
+      <path d="M 199 43 V 130"/>
+    </g>
+    {/* A neutral floating shadow gives the three sheets depth on Obsidian. */}
+    <ellipse cx="110" cy="138" rx="61" ry="7" fill="#000000" opacity=".40"
+      filter={`url(#${shadow})`}/>
+    {/* Bottom graphite sheet, with a luminous but restrained edge. */}
+    <path d="M 105 68 Q 110 65 115 68 L 183 101 Q 190 105 183 110
+      L 115 143 Q 110 146 105 143 L 37 110 Q 30 105 37 101 Z"
+      fill={`url(#${graphiteBottom})`}
+      stroke={`url(#${rim})`} strokeWidth="1.7" strokeLinejoin="round"/>
+    {/* Middle layer is visible through the Burgundy top sheet. */}
+    <path d="M 105 40 Q 110 37 115 40 L 183 73 Q 190 77 183 82
+      L 115 115 Q 110 118 105 115 L 37 82 Q 30 77 37 73 Z"
+      fill={`url(#${graphite})`} fillOpacity=".94"
+      stroke={`url(#${rim})`} strokeWidth="1.7" strokeLinejoin="round"/>
+    {/* Soft halo, then exact rounded VETO Burgundy sheet on top. */}
+    <path d="M 105 14 Q 110 11 115 14 L 183 47 Q 190 51 183 56
+      L 115 89 Q 110 92 105 89 L 37 56 Q 30 51 37 47 Z"
+      fill="#681A2B" fillOpacity=".17" stroke="#681A2B" strokeWidth="3.8"
+      filter={`url(#${glow})`}/>
+    <path d="M 105 14 Q 110 11 115 14 L 183 47 Q 190 51 183 56
+      L 115 89 Q 110 92 105 89 L 37 56 Q 30 51 37 47 Z"
+      fill={`url(#${top})`} stroke="#681A2B" strokeWidth="2.1"
+      strokeLinejoin="round"/>
+    <path d="M 36 49 Q 32 52 38 56 L 105 89 Q 110 92 115 89"
+      fill="none" stroke="#B7B7BE" strokeOpacity=".25" strokeWidth=".7"/>
   </svg>;
 }
-
-export function VetoHelixLayerArt({small=false}:{small?:boolean}){
-  return <svg className={small?"vh246-layer vh246-layer--small":"vh246-layer"} viewBox="0 0 220 150"
-    focusable="false" aria-hidden="true">
-    <defs><linearGradient id="vh246-layer-fill" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stopColor="#681A2B" stopOpacity=".78"/>
-      <stop offset="1" stopColor="#681A2B" stopOpacity=".08"/>
-    </linearGradient></defs>
-    <g fill="none" stroke="#77777F" strokeDasharray="2 5" strokeWidth=".8" opacity=".65">
-      <path d="M29 44 V119 M191 44 V119"/>
-    </g>
-    <path d="M39 95 L109 59 L181 95 L109 132 Z" fill="#222226" stroke="#74747B" strokeWidth="1.3"/>
-    <path d="M39 73 L109 37 L181 73 L109 110 Z" fill="#29292E" stroke="#939399" strokeWidth="1.25"/>
-    <path d="M39 51 L109 14 L181 51 L109 88 Z" fill="url(#vh246-layer-fill)" stroke="#681A2B" strokeWidth="2"/>
+ strokeWidth="2"/>
   </svg>;
 }
 
