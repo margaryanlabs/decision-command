@@ -213,7 +213,7 @@ export function VetoHeroMarketExperience() {
         onWheel={event => {
           // Avoid hijacking normal page scrolling; wheel zoom is opt-in in fullscreen.
           if (!isImmersive) return;
-          event.preventDefault();
+          // A fullscreen stage has no page scroll. Do not invoke preventDefault on React's passive wheel listener.
           setZoom(current => Math.min(2, Math.max(.75, current + (event.deltaY < 0 ? .1 : -.1))));
         }}
         onClick={clickStep}>
