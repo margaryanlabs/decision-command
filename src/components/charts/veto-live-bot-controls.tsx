@@ -291,7 +291,8 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRis
     maxDailyLoss:terms.maxDailyLoss,maxDrawdown:terms.maxDrawdown,leverage:market==="spot"?1:terms.leverage,
     stopBps:terms.stopBps,takeProfitBps:terms.takeProfitBps,
   });};
-  const editor = (    <form onSubmit={submit}>
+  const editor = (
+    <form onSubmit={submit}>
       <fieldset disabled={busy||!canEdit}>
         <legend>Risk Mandate</legend>
         <div className="vi-bot-form-grid">
