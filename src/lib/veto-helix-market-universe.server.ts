@@ -82,9 +82,13 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   for(let page=0;page<pages;page++){
     const raw=await readJsonBounded(fixedEndpoint(venue,segment,cursor));
-    if(venue==="bybit"&&asObj(raw)?.["retCode"]!==0)
+    const envelope=asObj(raw);
+    if(venue==="binance"&&!Array.isArray(envelope?.["symbols"]))
       throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    if(venue==="okx"&&asObj(raw)?.["code"]!=="0")
+    if(venue==="bybit"&&(envelope?.["retCode"]!==0||
+      !Array.isArray(asObj(envelope?.["result"])?.["list"])))
+      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    if(venue==="okx"&&(envelope?.["code"]!=="0"||!Array.isArray(envelope?.["data"])))
       throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
