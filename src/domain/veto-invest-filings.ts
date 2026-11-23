@@ -1,3 +1,4 @@
+/** Featured stable issuers; not a coverage limit. Other symbols resolve from SEC's official ticker/CIK directory. */
 export const SEC_COMPANIES = [
   { symbol: "AAPL", cik: 320193, name: "Apple Inc." },
   { symbol: "MSFT", cik: 789019, name: "Microsoft Corporation" },

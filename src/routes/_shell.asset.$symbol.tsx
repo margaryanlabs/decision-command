@@ -24,7 +24,7 @@ import {
   type AssetObservation,
   type AssetObservationState,
 } from "@/data/market/use-asset-observations";
-import { SEC_COMPANIES } from "@/domain/veto-invest-filings";
+import {researchInstrument} from "@/domain/veto-global-instrument-registry";
 import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
 
@@ -301,7 +301,7 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
       </section>
       {asset.assetClass !== "rates" && asset.assetClass !== "macro" && asset.assetClass !== "rwa" &&
         asset.assetClass !== "crypto" ? <VetoMultiAssetResearch asset={asset} ru={ru}/> : null}
-      {SEC_COMPANIES.some(company => company.symbol === asset.symbol) ? (
+      {(["equity","depositary_receipt"].includes(researchInstrument(asset)?.kind ?? "")) ? (
         <Link to="/invest" search={{ symbol: asset.symbol }}>
           {ru ? "Финансовая отчётность SEC" : "SEC financial statements"} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
