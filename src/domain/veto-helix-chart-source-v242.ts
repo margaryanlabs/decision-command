@@ -3,8 +3,8 @@
  * A research catalog listing and an approved trading connection are different
  * facts. This module only selects exchange-bound candle observations.
  */
-import {parseBinanceInstrumentId} from "@/data/market/binance-markets";
-import {isChartMarketCoin,type VetoMarket} from "./veto-market-catalog";
+import {parseBinanceInstrumentId} from "../data/market/binance-markets.ts";
+import {isChartMarketCoin,type VetoMarket} from "./veto-market-catalog.ts";
 
 export type HelixChartVenue="all"|"Hyperliquid"|"Binance";
 export type HelixChartKind="all"|"spot"|"perp";
