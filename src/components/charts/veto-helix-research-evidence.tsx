@@ -6,7 +6,7 @@
  * VETO ZERO separate archive: PR #691, 3 x 798 hourly bars.
  */
 import { useState } from "react";
-import { BookOpen, Database, Fingerprint, ShieldCheck } from "lucide-react";
+import { BookOpen, Database, Fingerprint } from "lucide-react";
 import { VetoHelixMeshArt, VetoHelixMiniCandles } from "./veto-helix-visual-art-v246";
 import "./veto-helix-research-evidence.css";
 
@@ -53,9 +53,7 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
         <div className="vhe-scale-stat">
         <span className="vhe-scale-caption">{ru ? "ИСТОРИЧЕСКИЙ ОБЪЁМ ИССЛЕДОВАТЕЛЬСКИХ ЗАПИСЕЙ" : "HISTORICAL RESEARCH DATA RECORDS"}</span>
         <strong className="vhe-scale-number" aria-label={ru?"674 миллиона 802 тысячи 60 исторических записей":"674 million 802 thousand 60 historical records"}>674,802,060</strong>
-        <span className="vhe-scale-caption vhe-scale-time">{ru ? "Зафиксированный показатель VETO · 10 октября 2026" : "VETO historical snapshot · 10 October 2026"}</span>
-
-          <span className="vhe-scale-caption vhe-scale-safe">{ru?"Не доходность и не количество ордеров.":"Not trading returns or an order count."}</span>
+        <span className="vhe-scale-caption vhe-scale-time">{ru ? "Исследовательский архив VETO · 10 октября 2026" : "VETO research archive · 10 October 2026"}</span>
         </div>
         <VetoHelixMiniCandles/>
       </div>
@@ -67,18 +65,17 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
         <span>{ru?"Проверять":"Challenge"}</span><i aria-hidden="true"/>
         <span>{ru?"Принимать решения":"Decide"}</span>
       </div>
-      <p className="vhe-scale-latest">{ru
-        ? "В последних отдельных архивах: HELIX Q-001 — 240 свечей до 3 ноября 2026; VETO ZERO — 2 394 часовые свечи до 1 ноября 2026. Эти наборы не прибавлены к историческому счётчику."
-        : "Recent separate archives: HELIX Q-001 — 240 candles through 3 Nov 2026; VETO ZERO — 2,394 hourly candles through 1 Nov 2026. These datasets have not been added to the historical count."}</p>
+
       <details className="vhe-scale-provenance">
-        <summary>{ru?"О цифре и источниках":"About this metric and its sources"}</summary>
+        <summary>{ru?"Источники и история данных":"Data provenance & sources"}</summary>
         <div>
           <p>{ru
             ? "Число 674 802 060 относится к ранее зафиксированному историческому показателю VETO Intelligence / Decision Command. В него входили рыночные и производные аналитические записи; оно не показывает активное количество строк сейчас, прибыльность или число сделок HELIX. Независимая сверка прежнего ClickHouse ещё не завершена."
             : "674,802,060 is a previously reported historical VETO Intelligence / Decision Command metric covering market and derived analytical records. It is not a current live-row count, trading-performance metric or HELIX executed-order count. Independent reconciliation of the former ClickHouse storage remains outstanding."}</p>
           <p>{ru
-            ? "Исследовательские реестры: HELIX-Q-001, HELIX-Q-002, VETO ZERO. Методологии и исходные архивы хранятся в исследовательском контуре VETO."
-            : "Research dossiers: HELIX-Q-001, HELIX-Q-002 and VETO ZERO. The methods and original archives are maintained in the VETO research program."}</p>
+            ? "Отдельные архивы: HELIX Q-001 — 240 свечей на 3 ноября 2026; VETO ZERO — 2 394 часовые свечи на 1 ноября 2026. Эти наборы не прибавлялись к показателю выше."
+            : "Separate archives: HELIX Q-001 — 240 candles through 3 November 2026; VETO ZERO — 2,394 hourly candles through 1 November 2026. These datasets are not added to the historical snapshot."}</p>
+          <p>{ru?"Исходные исследования: HELIX Q-001, Q-002 и VETO ZERO.":"Source studies: HELIX Q-001, Q-002 and VETO ZERO."}</p>
         </div>
       </details>
     </div>
@@ -96,11 +93,11 @@ const researchStages = [
     enBody:"Challenge trade ideas against adverse scenarios, market regimes, liquidity and data quality.",
     ruBody:"Проверяем гипотезы по неблагоприятным сценариям, рыночным режимам, ликвидности и качеству данных."},
   {id:"decide",en:"Decide",ru:"Принимать решения",enShort:"Evidence-led LONG / SHORT / WAIT",ruShort:"LONG / SHORT / WAIT",
-    enBody:"Explainable decisions with evidence. Actual orders require separate account-specific permission.",
-    ruBody:"Объяснимое решение с основаниями. Настоящие ордера требуют отдельного допуска конкретного счёта."},
+    enBody:"Combine market context, alternative scenarios and defined risk into an explainable LONG / SHORT / WAIT decision.",
+    ruBody:"Объединяем рыночный контекст, альтернативные сценарии и риск в объяснимое решение LONG / SHORT / WAIT."},
   {id:"control",en:"Control",ru:"Контролировать",enShort:"Risk mandate and authorized execution",ruShort:"Риск и разрешённое исполнение",
-    enBody:"Risk limits and order execution must be confirmed separately from research observations.",
-    ruBody:"Риск-лимиты и фактическое исполнение подтверждаются отдельно от исследовательских наблюдений."},
+    enBody:"A risk mandate keeps position sizes and limits clear, while the journal connects each decision to its result.",
+    ruBody:"Мандат риска задаёт размеры позиций и лимиты, а журнал связывает каждое решение с результатом."},
 ] as const;
 
 export function HelixResearchEvidence({ru}:{ru:boolean}) {
@@ -112,8 +109,8 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
         <span className="vhe-eyebrow"><Fingerprint size={13} aria-hidden="true"/> VETO / RESEARCH EVIDENCE</span>
         <h2 id="vhe-title">{ru ? "Исследования, подкреплённые данными" : "Research backed by recorded market data"}</h2>
         <p>{ru
-          ? "Воспроизводимые архивные исследования HELIX и Decision Command. Показаны подтверждённые объёмы исходных записей — не реальная доходность и не количество ордеров."
-          : "Reproducible HELIX and Decision Command studies. Figures reflect recorded historical inputs, not live returns or executed orders."}</p>
+          ? "Четыре исследовательских набора: рыночные свечи, история финансирования и проверяемые наблюдения. Каждый набор связан со своим источником и периодом."
+          : "Four research datasets: market candles, historical funding and reproducible observations, each tied to its source and timeframe."}</p>
       </div>
       <div className="vhe-evidence-corner"><Database size={16} aria-hidden="true"/><span>RESEARCH<br/>DOSSIER</span></div>
     </header>
@@ -145,19 +142,16 @@ export function HelixResearchEvidence({ru}:{ru:boolean}) {
       </div>
     </section>
     <details className="vhe-method">
-      <summary><BookOpen size={16} aria-hidden="true"/>{ru?"Методология и ограничения исследований":"Study methodology and limitations"}</summary>
+      <summary><BookOpen size={16} aria-hidden="true"/>{ru?"Как устроены исследования":"How our research works"}</summary>
       <div className="vhe-method-body">
         <p>{ru
-          ? "HELIX Q-001 изучал 240 закрытых четырёхчасовых свечей Hyperliquid. HELIX Q-002 исследовал BTC/ETH на Binance USD-M в 2025 году с историческим funding и расчётными издержками. В последнем периоде кандидаты Q-002 не прошли критерий продвижения. Стратегическая прибыльность не подтверждена."
-          : "HELIX Q-001 screened 240 closed Hyperliquid 4h candles. HELIX Q-002 studied Binance USD-M BTC/ETH in 2025 with historical funding and modeled costs. Q-002 candidates were not promoted after the final window. A profitable trading edge has not been verified."}</p>
+          ? "HELIX Q-001 изучал 240 закрытых четырёхчасовых свечей Hyperliquid. HELIX Q-002 исследовал BTC/ETH на Binance USD-M в 2025 году с историческими ставками финансирования и расчётными издержками. Результаты исследований оцениваются отдельно от реального исполнения."
+          : "HELIX Q-001 studied 240 closed Hyperliquid 4h candles. HELIX Q-002 analyzed BTC/ETH on Binance USD-M in 2025 with historical funding and modeled costs. Research outcomes are evaluated independently from live execution."}</p>
         <p>{ru
           ? "VETO ZERO — отдельная исследовательская программа Decision Command: 798 архивных часовых свечей на каждый из трёх активов. Её нельзя автоматически выдавать за текущую историю исполнений HELIX. Показатель крупного исторического архива теперь расположен выше с пояснением происхождения; текущее физическое наличие записей ещё не подтверждено."
           : "VETO ZERO is a separate Decision Command research program with 798 archived hourly candles for each of three assets. Its inputs are not HELIX live execution history. The historical research metric appears above with its provenance note; current physical retention is not yet verified."}</p>
       </div>
     </details>
-    <div className="vhe-evidence-note"><ShieldCheck size={15} aria-hidden="true"/>
-      <span>{ru?"Исследовательские результаты, Paper-исполнения и реальные ордера учитываются раздельно."
-        :"Research outcomes, Paper fills and real exchange orders are recorded separately."}</span>
-    </div>
+
   </section>;
 }

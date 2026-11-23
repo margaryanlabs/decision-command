@@ -9,7 +9,10 @@ type Cache = {rows:readonly HelixInstrument[]; fetchedAt:number; complete:boolea
 const cache=new Map<string,Cache>();
 const pending=new Map<string,Promise<Cache>>();
 const TTL_MS=60_000;
-const MAX_BYTES=12*1024*1024;
+// Binance's complete public Spot exchangeInfo exceeded 19 MiB in the live
+// 2026-11-23 probe. The old 12 MiB response guard rejected valid data.
+// Keep a bounded 32 MiB limit, restricted to fixed official venue hosts.
+const MAX_BYTES=32*1024*1024;
 const PAGE_LIMIT=8;
 const allowedVenues=new Set(["binance","bybit","okx"]);
 const allowedSegments=new Set(["spot","usd_m","coin_m"]);
@@ -37,7 +40,9 @@ export function parseHelixUniverseParams(url:string):
 }
 
 async function readJsonBounded(url:string):Promise<unknown>{
-  const signal=AbortSignal.timeout(8_000);
+  // Full public exchange catalogues can legitimately exceed 19 MiB on Binance;
+  // allow a bounded source read without hiding a slow provider as a fake list.
+  const signal=AbortSignal.timeout(15_000);
   const response=await fetch(url,{
     signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
@@ -81,15 +86,31 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const visited=new Set<string>();
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   for(let page=0;page<pages;page++){
-    const raw=await readJsonBounded(fixedEndpoint(venue,segment,cursor));
-    const envelope=asObj(raw);
-    if(venue==="binance"&&!Array.isArray(envelope?.["symbols"]))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    if(venue==="bybit"&&(envelope?.["retCode"]!==0||
-      !Array.isArray(asObj(envelope?.["result"])?.["list"])))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    if(venue==="okx"&&(envelope?.["code"]!=="0"||!Array.isArray(envelope?.["data"])))
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    // Prefer Binance's official public market-data gateway for Spot. The
+    // account API may return 451/503 from some Render regions. Both candidates
+    // are Binance endpoints; NEVER silently substitute another exchange.
+    const endpoints=venue==="binance"&&segment==="spot"
+      ? ["https://data-api.binance.vision/api/v3/exchangeInfo",fixedEndpoint(venue,segment,cursor)]
+      : [fixedEndpoint(venue,segment,cursor)];
+    let raw:unknown=null;
+    let confirmed=false;
+    for(const endpoint of endpoints){
+      try{
+        const candidate=await readJsonBounded(endpoint);
+        const envelope=asObj(candidate);
+        const valid=venue==="binance"?Array.isArray(envelope?.["symbols"])
+          :venue==="bybit"?envelope?.["retCode"]===0&&
+            Array.isArray(asObj(envelope?.["result"])?.["list"])
+          :envelope?.["code"]==="0"&&Array.isArray(envelope?.["data"]);
+        if(!valid)continue;
+        raw=candidate;
+        confirmed=true;
+        break;
+      }catch{
+        // The next endpoint is an approved host for this SAME venue only.
+      }
+    }
+    if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
     const next=asObj(asObj(raw)?.["result"])?.["nextPageCursor"];

@@ -10,8 +10,10 @@
  */
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {mkdirSync} from "node:fs";
 import {chromium} from "playwright";
 
+mkdirSync("qa-artifact",{recursive:true});
 const port=18456;
 const url="http://127.0.0.1:"+port+"/helix-private";
 const runtime=spawn(process.execPath,[".output/server/index.mjs"],{
@@ -99,6 +101,7 @@ try{
     const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
     const widthOfDocument=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0));
     assert.ok(widthOfDocument-viewport<=8,"Discover document overflow at "+width+"px: "+(widthOfDocument-viewport));
+    if(width===390)await page.screenshot({path:"qa-artifact/helix-v248-discover-390.png",fullPage:true});
     console.log("PASS HELIX V246 Discover "+width+"px: research isolated, five interactive stages, mesh and no overflow");
   }
   await page.setViewportSize({width:390,height:844});
@@ -148,15 +151,58 @@ try{
   await page.waitForTimeout(350);
   const venueValue=await instruments.getByLabel("Venue").inputValue();
   const segmentValue=await instruments.getByLabel("Market type").inputValue();
-  const coverage=await instruments.locator(".vhp-universe-coverage > strong").innerText();
+  await instruments.locator(".vhp-universe-coverage summary").click();
+  const coverage=await instruments.locator(".vh248-market-coverage-details > strong").innerText();
   assert.equal(venueValue,"okx","Venue control did not retain OKX selection");
   assert.equal(segmentValue,"coin_m","Market type control did not retain COIN-M selection");
-  assert.match(coverage,/Research only|Исследование/, "Exchange capability label mismatch: "+coverage);
+  assert.match(coverage,/Research catalogue|Каталог для изучения/, "Exchange capability disclosure mismatch: "+coverage);
   const matrix=instruments.locator(".vhp-market-matrix");
   await matrix.locator("summary").click();
   assert.equal(await matrix.locator("button").count(),9,"Restored cockpit lost the 3×3 market matrix");
   await instruments.getByRole("textbox",{name:"Find instruments"}).fill("BTC");
   await instruments.getByRole("button",{name:"Search",exact:true}).click();
+  // V248: test the real user-visible failure recovery, not a mocked successful market feed.
+  await page.route("**/api/helix-market-universe?*",route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get("venue")==="binance")return route.fulfill({
+      status:503,contentType:"application/json",
+      body:JSON.stringify({ok:false,code:"MARKET_UNIVERSE_UNAVAILABLE"}),
+    });
+    return route.continue();
+  });
+  await instruments.getByLabel("Venue").selectOption("binance");
+  await page.locator(".vh248-market-recovery").waitFor({state:"visible",timeout:15000});
+  await page.screenshot({path:"qa-artifact/helix-v248-market-recovery-390.png",fullPage:false});
+  assert.equal(await page.locator(".vh248-market-recovery-actions button").count(),3,
+    "Failure must show retry and two explicitly labelled other venues");
+  await page.locator(".vh248-market-recovery-actions button").filter({hasText:"Bybit"}).click();
+  assert.equal(await instruments.getByLabel("Venue").inputValue(),"bybit",
+    "Explicit recovery switched to a different venue without changing user-selected identity");
+  await page.unroute("**/api/helix-market-universe?*");
+  // Real read-only integration check through the deployed HELIX server path:
+  // the official Binance Spot gateway must actually return matching symbols,
+  // not a Bybit/OKX alias or fabricated default market list.
+  const binanceProbe=await page.request.get(
+    "http://127.0.0.1:"+port+
+      "/api/helix-market-universe?venue=binance&segment=spot&q=BTC&offset=0&limit=60",
+    {timeout:25000},
+  );
+  assert.equal(binanceProbe.status(),200,
+    "HELIX Binance Spot server catalogue remains unavailable: "+binanceProbe.status());
+  const binancePayload=await binanceProbe.json();
+  assert.equal(binancePayload.ok,true);
+  assert.equal(binancePayload.venue,"binance");
+  assert.equal(binancePayload.segment,"spot");
+  assert.equal(binancePayload.liveExecutionAuthorized,false);
+  assert.ok(Array.isArray(binancePayload.items)&&
+    binancePayload.items.some(item=>item.symbol==="BTCUSDT"&&item.venue==="binance"),
+    "Binance Spot BTCUSDT missing from real official public catalogue");
+  console.log("PASS HELIX V248 Binance Spot live source: BTCUSDT, same-venue identity and no order authority");
+  await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
+  await page.locator(".vhp-universe-meta").waitFor({state:"visible",timeout:24000});
+  await page.screenshot({path:"qa-artifact/helix-v248-markets-binance-390.png",fullPage:true});
+  console.log("PASS HELIX V248 market errors: retry/explicit venue selection, no false Binance results");
+
   console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
 
   assert.deepEqual(errors,[],"Unexpected browser page errors");

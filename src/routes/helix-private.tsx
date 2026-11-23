@@ -13,6 +13,7 @@ import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/v
 import { VetoHelixMarketUniverse } from "@/components/charts/veto-helix-market-universe";
 import "@/components/charts/veto-helix-command-v240.css";
 import "@/components/charts/veto-helix-v246-approved.css";
+import "@/components/charts/veto-helix-v248-showcase.css";
 
 const Ledger = lazy(() => import("@/components/charts/veto-helix-command-center").then(m => ({ default: m.VetoHelixCommandCenter })));
 const RiskMandate = lazy(() => import("@/components/charts/veto-helix-risk-mandate").then(m => ({ default: m.VetoHelixRiskMandate })));
@@ -59,7 +60,7 @@ function HelixPrivatePage() {
   const activeSection = live && (view === "intelligence" || view === "performance") ? "overview" : view;
   const section = sections.find(item => item.id === activeSection);
   const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "markets", "risk", "positions", "settings", "explore"].includes(item.id)) : sections;
-  return <main className="vi-workspace vi-page" data-veto-helix-workspace data-helix-visual-v246>
+  return <main className="vi-workspace vi-page" data-veto-helix-workspace data-helix-visual-v246 data-helix-showcase-v248>
     <div className="vi-container">
       <HelixMembershipProvider>
       {live && view !== "explore" && <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
@@ -162,11 +163,7 @@ function HelixDiscover({ru}:{ru:boolean}) {
     </nav>
     <section className="vhx-research" aria-label={ru?"Исследовательский контур VETO":"VETO research"}>
       <HelixResearchScale ru={ru}/>
-      <div className="vh246-decision-context">
-        <span className="vhx-eyebrow">HELIX / THE DECISION SYSTEM</span>
-        <p>{ru?"Наблюдение → проверка → решение → риск-контроль. Каждое звено подтверждается собственным источником."
-          :"Observe → challenge → decide → govern risk. Each stage has its own evidence source."}</p>
-      </div>
+
       <HelixResearchEvidence ru={ru}/>
     </section>
     <section className="vhx-discovery-grid vh246-research-next">
@@ -175,8 +172,8 @@ function HelixDiscover({ru}:{ru:boolean}) {
         <span className="vhx-eyebrow">HELIX / CONNECTED EXECUTION</span>
         <h3>{ru?"Исследовать рынки":"Explore markets"}</h3>
         <p>{ru
-          ?"Каталог инструментов, рыночный контекст и сценарии исследований. Реальная торговля доступна только при проверке конкретного подключения."
-          :"Discover markets, instruments and research scenarios. Live orders remain subject to account-specific server permission."}</p>
+          ?"Исследуйте спот, фьючерсы и рыночную структуру на Binance, Bybit и OKX. Находите инструменты и превращайте данные в понятные торговые сценарии."
+          :"Explore spot, futures and market structure on Binance, Bybit and OKX. Find instruments and turn market data into clear decisions."}</p>
       </div>
       <Link className="vhx-secondary" to="/helix-private" search={{view:"markets",mode:"live"}} aria-label={ru?"Исследовать рынки":"Explore markets"}>
         <ArrowUpRight size={19} aria-hidden="true"/>

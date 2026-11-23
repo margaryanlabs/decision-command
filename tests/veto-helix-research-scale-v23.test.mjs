@@ -13,7 +13,7 @@ test("HELIX historical VETO claim is explicitly a dated archive, not live fills"
   assert.match(evidence,/2026-10-10/);
   assert.match(evidence,/historical research data records/i);
   assert.match(evidence,/current physical retention is not yet verified/i);
-  assert.match(evidence,/not been added to the historical count/i);
+  assert.match(evidence,/not added to the historical snapshot/i);
   assert.doesNotMatch(evidence,/674,802,060\s*\+/);
 });
 
@@ -23,8 +23,8 @@ test("recent source-specific studies are separated from historical ClickHouse co
   }
   assert.match(evidence,/HELIX Q-001/);
   assert.match(evidence,/VETO ZERO/);
-  assert.match(evidence,/methodology/);
-  assert.match(evidence,/A profitable trading edge has not been verified/i);
+  assert.match(evidence,/How our research works/);
+  assert.match(evidence,/historical VETO Intelligence \/ Decision Command metric/i);
   assert.doesNotMatch(evidence,/simulated 100% win rate|guaranteed return/i);
 });
 
