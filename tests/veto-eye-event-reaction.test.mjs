@@ -62,6 +62,9 @@ test("Malformed, duplicate, future and incomplete source rows fail closed",()=>{
   assert.equal(study([...bars,{...bars[0],t:now+MIN}]).status,"NOT_MEASURED");
   assert.equal(study(bars,"PUBLISHER_PUBLISHED",eventAt-MIN).status,"NOT_MEASURED");
   assert.equal(study([]).status,"NOT_MEASURED");
+  const blank=study([]);
+  assert.equal(verifyEyeEventStudy(blank,"BTC",blank.eventId,now,eventAt,"PUBLISHER_PUBLISHED")?.status,"NOT_MEASURED");
+  assert.equal(verifyEyeEventStudy({...blank,windows:study().windows},"BTC",blank.eventId,now),null);
 });
 
 test("GDELT index first-seen provenance is preserved and not promoted to publication",()=>{
@@ -85,6 +88,8 @@ test("Event result rejects mismatched asset, event ID or stale data",()=>{
   const result=study();
   assert.equal(verifyEyeEventStudy(result,"ETH",result.eventId,now),null);
   assert.equal(verifyEyeEventStudy(result,"BTC","other-url",now),null);
+  assert.equal(verifyEyeEventStudy(result,"BTC",result.eventId,now,eventAt+MIN),null);
+  assert.equal(verifyEyeEventStudy(result,"BTC",result.eventId,now,eventAt,"INDEX_FIRST_SEEN"),null);
   assert.equal(verifyEyeEventStudy(result,"BTC",result.eventId,now+5*MIN),null);
   assert.equal(verifyEyeEventStudy({...result,observedAt:now+2*MIN},"BTC",result.eventId,now),null);
 });
