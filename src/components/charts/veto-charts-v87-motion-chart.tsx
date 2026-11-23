@@ -214,7 +214,8 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose,landingFilm]);
 
   useEffect(()=>{
-    if(!landingFilm||filmInteracted||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
+    if(!landingFilm||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
+    if(filmInteracted)return;
     // Visually dissolve the final frame before rewinding the historical data.
     const fade=window.setTimeout(()=>setFilmRewinding(true),4400);
     const rewind=window.setTimeout(()=>{

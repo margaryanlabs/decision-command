@@ -38,6 +38,7 @@ test("no cheap technical mode controls or visible video transport on the landing
 test("film autoplay is visibility-aware, loops only in view, and respects reduced motion", () => {
   assert.match(chart, /landingFilm \? \(caseClose >= 0 \? 1250 : 480\)/);
   assert.match(chart, /if\(!landingFilm\|\|reducedMotion\|\|!inView\|\|!pageVisible\|\|visibleCount<total\)return/);
+  assert.match(chart, /if\(filmInteracted\)return/);
   assert.match(chart, /window\.setTimeout\(\(\)=>\{/);
   assert.match(chart, /setVisibleCount\(initialArchiveCount\)/);
   assert.match(chart, /window\.clearTimeout\(fade\)/);
