@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {mkdir} from "node:fs/promises";
+import {mkdir,readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 
@@ -34,6 +34,9 @@ try{
   // Two official NASA SVS historical textures must actually arrive as
   // same-origin validated PNG; offline fallback is not a passing image QA.
   for(const name of ["blue-marble.png","city-lights.png"]){
+    const materialized=await readFile(root+".output/public/earth/"+name);
+    assert.ok(materialized.length>100000,
+      "Vite did not bundle verified NASA texture "+name);
     const texture=await fetch(base+"/earth/"+name,{
       signal:AbortSignal.timeout(16000)
     });
