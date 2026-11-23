@@ -88,3 +88,16 @@ test("history inspection remains available after the sequence has completed", ()
   assert.match(theatre, /onPointerMove=\{pointerMove\}/);
   assert.match(theatre, /hoverRef\.current/);
 });
+
+test("immersive full-window view is reversible without stealing mobile page scroll", () => {
+  assert.match(hero, /requestFullscreen\(\)/);
+  assert.match(hero, /document\.exitFullscreen\(\)/);
+  assert.match(hero, /document\.fullscreenElement === stageRef\.current/);
+  assert.match(hero, /fullscreenchange/);
+  assert.match(hero, /is-immersive-fallback/);
+  assert.match(hero, /document\.body\.style\.overflow = originalOverflow/);
+  assert.match(styles, /veto-hero-experience__stage:fullscreen/);
+  assert.match(styles, /height: 100dvh/);
+  assert.match(styles, /touch-action:none;user-select:none/);
+  assert.match(hero, /aria-label=\{isImmersive/);
+});
