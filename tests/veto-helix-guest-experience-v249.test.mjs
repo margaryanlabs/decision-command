@@ -38,7 +38,7 @@ test("V249 tells the verified product story without fake market or execution sta
  assert.ok(guest.includes('onClick={()=>setLayerStep(i)}'));
  for(const visual of ['stage==="observe"','stage==="research"','stage==="challenge"','stage==="control"','stage==="execute"'])
   assert.ok(decision.includes(visual),"Missing distinct visual "+visual);
- for(const label of ["LONG","SHORT","WAIT","RISK MANDATE","EXCHANGE"])
+ for(const label of ["LONG","SHORT","WAIT","Risk Mandate","EXCHANGE"])
   assert.ok(decision.includes(label),"Decision visual missing grounded label "+label);
  assert.ok(!guest.includes("vh249-line-visual"),"Old decorative wave still present");
  assert.doesNotMatch(css,/vh249-orbit 65s linear infinite|vh249-soft 6s/);
