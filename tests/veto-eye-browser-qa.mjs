@@ -154,6 +154,20 @@ try{
         ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
       assert.ok(await network.locator(".vel-global-evidence-panel h3")
         .textContent().then(t=>/Stocks|Акции/.test(t??"")));
+      // Evidence exports must actually copy a provenance-preserving ledger,
+      // without invented global-equity quotes or autonomous agent results.
+      await context.grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
+      await network.locator(".vel-global-passport button").click();
+      await page.waitForFunction(()=>
+        document.querySelector(".vel-global-copy-status")?.textContent?.includes("Copied"),
+        null,{timeout:5000});
+      const exported=JSON.parse(await page.evaluate(()=>navigator.clipboard.readText()));
+      assert.equal(exported.product,"VETO EYE");
+      assert.equal(exported.lens,"EQUITIES");
+      assert.equal(exported.quote,null);
+      assert.equal(exported.classification,"HEURISTIC_TOPIC_ROUTING_NOT_FACT_CHECKED");
+      assert.equal(exported.workflow.at(-1).state,"WAIT");
+      assert.ok(exported.constraints.includes("NOT_AN_ORDER_OR_TRADE_SIGNAL"));
       await lanes.nth(6).click();
       await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[6]
         ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
