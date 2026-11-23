@@ -71,3 +71,77 @@ Evidence stages: `RESEARCH_ONLY`, `SHADOW_VERIFIED`, `FORWARD_PAPER`, `LIVE_EXCH
 - Scoped monochrome titanium design adaptation to previous Draft PR #915.
 - New historical evidence component with recorded source counts; no ClickHouse count displayed while current storage unresolved.
 - This is an **initial presentation implementation**, not final authenticated dual-surface Explorer/Command Center and not verified funded execution.
+
+## Owner-aligned positioning freeze — 2026-11-23
+
+**Decision status: DESIGN + COPY DIRECTION RECORDED ONLY. No new feature implementation, no production release, no PR merge until owner explicitly authorizes execution after final design agreement.** This section supersedes the previous outward-facing feature-first copy where it conflicts.
+
+### Messaging hierarchy
+
+1. **Scale of market observation and research:** lead with VETO's substantial historical ingestion/research infrastructure. No default empty Paper telemetry as the hero story.
+2. **Institutional approach, accessible to individual traders:** market data → regime/context → hypotheses → independent challenge → measured risk → auditable decisions. Clear, everyday language first; advanced methodology one click away.
+3. **One premium HELIX system:** autonomous trading oriented, explainable decisions, conditional real order execution on actually certified venue/market, isolated owner-based risk.
+4. **Evidence before promises:** a strong historical data story without conflating market rows, distinct observations, simulated fills, traded accounts or verified performance.
+5. **Commercial flow:** public Explorer → premium benefits and $149 monthly subscription → member Command Center → unified exchange onboarding → verified execution status.
+
+### Historical dataset claim and publication gate
+
+Owner recalls **600M+ historical market observations**, and an earlier project planning note cited **674,802,060** records. Current evidence reviewed:
+- Earlier summaries show authentic market data ingestion and analytical ClickHouse tables (trades, order book, liquidations, regimes, features), but exact complete SQL row count at the referenced snapshot was **not located**.
+- Previous Railway ClickHouse had no persistent Volume; historical data was later described as unrecoverable. Hence **historical cumulative processed records ≠ currently stored records**.
+- The HELIX product and Decision Command are separate systems with distinct database/auth and research/strategy permissions. Do not imply that HELIX trades directly on every archived row unless that connection is independently demonstrated.
+
+**Marketing requirement:** preserve owner-requested historical 600M+/674,802,060 scale as a proposed premium research proof point in this plan. **Public release rule:** before displaying it as fact, recover a dated immutable record, SQL aggregation, authenticated audit or alternative reproducible proof of the count and its definition, and confirm permitted data usage. Then one exact consistent count may appear with label `historical market-data records processed by VETO research infrastructure`, as-of date, methodology, and a separate indication that current active data volume may differ. Never claim it is `674M profitable trades`, `674M independent tests`, `live HELIX fills`, or `current real-time rows`.
+
+If this verification cannot be completed, retain the strong nonnumeric headline **"Built on extensive recorded market data and disciplined quantitative research"** and expose existing verifiable study numbers in the methodology layer instead.
+
+### Approved marketing voice — public-facing draft
+
+**EN hero**
+> HELIX PRIVATE  
+> Intelligence behind every decision. Control behind every trade.  
+> Built within the VETO research ecosystem to connect market observations, structured research, adaptive market context and risk-first trade decisions. Designed for ambitious individual traders and professionals.  
+> Explore the research · Discover HELIX · $149/month
+
+**RU hero**
+> HELIX PRIVATE  
+> Интеллект в каждом решении. Контроль в каждой сделке.  
+> HELIX объединяет рыночные наблюдения, исследовательскую инфраструктуру VETO, анализ рыночных режимов и управление риском — в единой профессиональной торговой системе. Для частных и профессиональных трейдеров.  
+> Изучить исследования · Открыть HELIX · $149/мес.
+
+**Data-scale proof card (requires proof gate above):**
+> VETO RESEARCH INFRASTRUCTURE  
+> 600M+ historical market-data records analyzed  
+> Trade & order-book observations · Market regimes · Risk research  
+> *Historical cumulative research metric; not live trading performance; dated methodology available.*
+
+**Value propositions**
+- Market intelligence beyond a single indicator.
+- Evidence-led LONG / SHORT / WAIT decisions, with reasons.
+- Strategy research and challenge checks before execution.
+- Unified exchange connectivity for genuinely supported markets.
+- Risk-aware automation, authentic owner-specific execution receipts and controls.
+- Independent historical research and real execution performance, never mixed.
+
+Avoid exaggerated or unsupported claims: proven alpha, guaranteed profit, all venues/all pairs operating live today, trained on every historical record, independent institutional certification, successful execution without confirmed source and server receipts.
+
+### Premium layout and diagrams — design approved in principle
+
+**Visual:** Obsidian `#08090B`, Graphite `#15171A`, Titanium `#616B76`, Platinum `#F3F3F1`, secondary `#A8AFB8`. Refined, minimal, dense, editorial; no burgundy/purple/pink decorations. Price `$149/month` remains clear. No huge decorative headings that bury operational facts.
+
+**Public HELIX overview composition:**
+1. Elegant HELIX mark + 1-line value proposition; premium opening with restrained motion.
+2. **Research scale** — large prominent numeric evidence tile **only after verified**, beside data types and audited timeline; until then a strong nonnumeric research architecture statement.
+3. **Research Universe / Data Provenance Map** — visual route from exchange data to research, intelligence and decisions. Show supported/verified modules separately from research candidates.
+4. **HELIX Decision Loop** — market context → hypothesis → challenge → risk → LONG/SHORT/WAIT; functional explanations with source/time.
+5. **Markets / Exchange Hub** — choose venue once, dynamically show certified Spot, USDⓈ-M, COIN-M etc; avoid Binance-exclusive impression.
+6. **Historical Studies / Evidence Dossier** — verified, source-bound Q-001/Q-002/VETO ZERO with chronological methods, limited sample sizes, real caveats on the deep view.
+7. **Plans & onboarding** — before purchase and active member differentiated by server entitlement.
+8. **After purchase** — trading Command Center with verified balances, exposure, positions, current trading/permission status, orders, decision history, fees, funding, risk emergency controls and clear owner scope.
+
+**Required interactive visualizations:** Data Lineage Network; Research Timeline; Market Regime Atlas; Strategy Test Evidence; Decision Explainability. Build actual data bindings, not invented charts or fixed mock performance. Add source/time/method for every research metric.
+
+### Owner decision record
+- **Accepted:** international premium, sophisticated yet approachable, confidence from historical research scale, data-driven visuals, user value first, trading terminal primary, unified exchanges, separate visitor/member experience.
+- **Pending verification:** exact historical 674,802,060 figure, how the historical aggregate was calculated, persistence, source rights, research-to-runtime linkage.
+- **Explicit defer:** code implementation, QA deployment, PR merge, Render production. Resume only on owner's next explicit execution instruction after design consensus.
