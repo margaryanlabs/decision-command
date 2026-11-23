@@ -212,7 +212,7 @@
   border-radius:3px;border:1px solid rgba(245,245,246,.32);
   background:#18181B;color:#F5F5F6;
   font-size:10px;font-weight:760;letter-spacing:.13em;
-  cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;
   transition:background .16s ease,border-color .16s ease;
 }
 .veto-hero-experience__hold svg {color:#D8D8DD; flex:none;}
@@ -383,4 +383,47 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .veto-hero-experience__camera button { transition: none; }
+}
+
+
+/* Immersive full-window camera is opt-in; default homepage layout is unchanged. */
+.veto-hero-experience__camera .veto-hero-experience__camera-divider {
+  display: block;
+  flex: 0 0 1px;
+  min-width: 1px;
+  height: 23px;
+  margin-inline: 5px;
+  background: rgba(245,245,246,.16);
+}
+.veto-hero-experience__stage:fullscreen,
+.veto-hero-experience__stage.is-immersive-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0A0A0C;
+  overflow: hidden;
+}
+.veto-hero-experience__stage:fullscreen .veto-hero-experience__chart,
+.veto-hero-experience__stage.is-immersive-fallback .veto-hero-experience__chart {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.veto-hero-experience__stage:fullscreen .veto-hero-experience__camera,
+.veto-hero-experience__stage.is-immersive-fallback .veto-hero-experience__camera {
+  bottom: 64px;
+}
+@media (max-width:700px) {
+  .veto-hero-experience__camera .veto-hero-experience__camera-divider {
+    height: 19px;
+    margin-inline: 3px;
+  }
 }
