@@ -95,7 +95,7 @@ test("Critical Live order protection and old VETO Bots are unaffected",()=>{
   assert.match(bot,/<BotForm key=\{\[accountId,market,current\?\.revision\?\?0,helix\]\.join\(":"\)\}/);
   assert.match(bot,/<VetoHelixExecutionEvidence/);
   assert.match(bot,/account=\{activeAccount\}/);
-  assert.match(bot,/activeAccount\?<p role="status"/);
+  assert.match(bot,/!activeAccount\?<p role="status"/);
 });
 
 test("Responsive exchange evidence retains keyboard and freshness semantics",()=>{
