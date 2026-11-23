@@ -96,7 +96,7 @@ function HelixPrivatePage() {
             </Link>)}
         </nav>
         <div className="vi-tabs-page">
-          {activeSection !== "overview" && !(live && ledgerView) && <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2></div>}
+          {activeSection !== "overview" && activeSection !== "markets" && !(live && ledgerView) && <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2></div>}
           {activeSection === "overview" && <section className="vhp-flow" aria-label={ru ? "Рабочие действия HELIX" : "HELIX operational shortcuts"}>
             <div className="vhp-flow-title"><span>HELIX / OPERATIONS</span><strong>{ru ? "Подключение → риск → решения" : "Connect → protect → decide"}</strong></div>
             <div className="vhp-flow-steps">
