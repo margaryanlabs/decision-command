@@ -2,7 +2,7 @@
  * HELIX PRIVATE / local-only risk-mandate preview.
  * Only owner-scoped DRAFT persistence; no bot activation or order API.
  */
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {AlertTriangle,Activity,LockKeyhole,Shield,SlidersHorizontal} from "lucide-react";
 import {
   assessHelixRiskMandate,createHelixRiskSelection,HELIX_RISK_PRESETS,HELIX_RISK_HARD_CEILINGS,
@@ -214,6 +214,8 @@ export function VetoHelixRiskMandate({ru}:Props){
           <label className="vhr-slider" key={key}>
             <span><span>{title}</span><strong>{selection[key].toFixed(key==="grossExposurePct"?0:2)}%</strong></span>
             <input type="range" min={min} max={max} step={step} value={selection[key]}
+              aria-label={title} aria-valuetext={`${selection[key].toFixed(key==="grossExposurePct"?0:2)}%`}
+              style={{"--vhr-fill":`${Math.max(0,Math.min(100,100*(selection[key]-min)/Math.max(max-min,.001)))}%`} as CSSProperties}
               onChange={event=>update(key,Number(event.currentTarget.value))}/>
             <small>MAX {max}%</small>
           </label>)}

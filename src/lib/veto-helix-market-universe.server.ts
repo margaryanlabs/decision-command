@@ -1,0 +1,136 @@
+import "@tanstack/react-start/server-only";
+import {
+  parseHelixInstruments,searchHelixInstruments,
+  type HelixVenue,type HelixSegment,type HelixInstrument,
+} from "../domain/veto-helix-market-universe.ts";
+
+/** Public read-only market discovery. No user credentials or trading authority. */
+type Cache = {rows:readonly HelixInstrument[]; fetchedAt:number; complete:boolean};
+const cache=new Map<string,Cache>();
+const pending=new Map<string,Promise<Cache>>();
+const TTL_MS=60_000;
+const MAX_BYTES=12*1024*1024;
+const PAGE_LIMIT=8;
+const allowedVenues=new Set(["binance","bybit","okx"]);
+const allowedSegments=new Set(["spot","usd_m","coin_m"]);
+
+const asObj=(v:unknown):Record<string,unknown>|null=>
+  v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
+
+export function parseHelixUniverseParams(url:string):
+ {ok:true;venue:HelixVenue;segment:HelixSegment;q:string;offset:number;limit:number}|
+ {ok:false;code:string}{
+  const search=new URL(url).searchParams;
+  if([...search.keys()].some(key=>!["venue","segment","q","offset","limit"].includes(key)))
+    return {ok:false,code:"INVALID_UNIVERSE_QUERY"};
+  const venue=search.get("venue")??"binance";
+  const segment=search.get("segment")??"spot";
+  const q=(search.get("q")??"").trim().toUpperCase();
+  const offset=search.get("offset")??"0";
+  const limit=search.get("limit")??"60";
+  if(!allowedVenues.has(venue)||!allowedSegments.has(segment)||
+     !/^[A-Z0-9._-]{0,24}$/.test(q)||!/^(0|[1-9][0-9]{0,4})$/.test(offset)||
+     !/^(?:[1-9]|[1-9][0-9]|100)$/.test(limit))
+    return {ok:false,code:"INVALID_UNIVERSE_QUERY"};
+  return {ok:true,venue:venue as HelixVenue,segment:segment as HelixSegment,
+    q,offset:Number(offset),limit:Number(limit)};
+}
+
+async function readJsonBounded(url:string):Promise<unknown>{
+  const signal=AbortSignal.timeout(8_000);
+  const response=await fetch(url,{
+    signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
+  });
+  if(!response.ok||!response.body)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+  const reader=response.body.getReader();
+  const segments:Uint8Array[]=[];
+  let total=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>MAX_BYTES){await reader.cancel();throw Error("MARKET_METADATA_TOO_LARGE");}
+      segments.push(value);
+    }
+  }finally{reader.releaseLock();}
+  const bytes=new Uint8Array(total);
+  let n=0;for(const chunk of segments){bytes.set(chunk,n);n+=chunk.byteLength;}
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as unknown;
+}
+
+function fixedEndpoint(venue:HelixVenue,segment:HelixSegment,cursor=""):string{
+  if(venue==="binance")return segment==="spot"
+    ? "https://api.binance.com/api/v3/exchangeInfo"
+    : segment==="usd_m"
+      ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
+      : "https://dapi.binance.com/dapi/v1/exchangeInfo";
+  if(venue==="bybit"){
+    const category=segment==="spot"?"spot":segment==="usd_m"?"linear":"inverse";
+    return "https://api.bybit.com/v5/market/instruments-info?category="+category+
+      (segment==="spot"?"":"&limit=1000"+(cursor?"&cursor="+encodeURIComponent(cursor):""));
+  }
+  const type=segment==="spot"?"SPOT":"SWAP";
+  return "https://www.okx.com/api/v5/public/instruments?instType="+type;
+}
+
+async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
+  const rows:HelixInstrument[]=[];
+  let complete=true;
+  let cursor="";
+  const visited=new Set<string>();
+  const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
+  for(let page=0;page<pages;page++){
+    const raw=await readJsonBounded(fixedEndpoint(venue,segment,cursor));
+    const envelope=asObj(raw);
+    if(venue==="binance"&&!Array.isArray(envelope?.["symbols"]))
+      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    if(venue==="bybit"&&(envelope?.["retCode"]!==0||
+      !Array.isArray(asObj(envelope?.["result"])?.["list"])))
+      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    if(venue==="okx"&&(envelope?.["code"]!=="0"||!Array.isArray(envelope?.["data"])))
+      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    rows.push(...parseHelixInstruments(venue,segment,raw));
+    if(venue!=="bybit"||segment==="spot")break;
+    const next=asObj(asObj(raw)?.["result"])?.["nextPageCursor"];
+    if(typeof next!=="string"||!next)break;
+    if(next.length>800||visited.has(next))throw Error("EXCHANGE_CURSOR_INVALID");
+    visited.add(next);
+    cursor=next;
+    if(page===pages-1)complete=false;
+  }
+  const unique=new Map(rows.map(item=>[item.symbol,item]));
+  const finalRows=[...unique.values()].sort((a,b)=>a.symbol.localeCompare(b.symbol,"en"));
+  return {rows:finalRows,fetchedAt:Date.now(),complete};
+}
+
+export async function readHelixUniverse(
+  venue:HelixVenue,segment:HelixSegment,q:string,offset:number,limit:number,
+){
+  const key=venue+":"+segment;
+  const now=Date.now();
+  let snapshot=cache.get(key);
+  if(!snapshot||now-snapshot.fetchedAt>TTL_MS){
+    let promise=pending.get(key);
+    if(!promise){
+      promise=collect(venue,segment);
+      pending.set(key,promise);
+    }
+    try{
+      snapshot=await promise;
+      cache.set(key,snapshot);
+    }finally{
+      if(pending.get(key)===promise)pending.delete(key);
+    }
+  }
+  const all=searchHelixInstruments(snapshot.rows,q,snapshot.rows.length);
+  const items=all.slice(offset,offset+limit);
+  return {
+    ok:true as const,venue,segment,q,offset,limit,items,total:all.length,
+    hasMore:offset+items.length<all.length,
+    complete:snapshot.complete,
+    observedAt:new Date(snapshot.fetchedAt).toISOString(),
+    liveExecutionAuthorized:false as const,
+    disclosure:"Public exchange instrument listings only. Live order authority is independently verified per account, strategy, risk mandate, market and server release.",
+  };
+}
