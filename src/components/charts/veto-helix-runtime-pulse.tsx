@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, RefreshCw, ShieldCheck } from "lucide-react";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import { summarizeHelixReadiness } from "@/domain/veto-helix-readiness-diagnostics";
 import "./veto-helix-runtime-pulse.css";
 
 type Account = {id:string;venue:string;mode:string;status:string};
@@ -27,7 +28,9 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
   const fetchLock=useRef<AbortController|null>(null);
   const load=useCallback(async(signal:AbortSignal) => {
     if(!client){setPhase("error");return;}
-    const session=(await client.auth.getSession()).data.session;
+    let session:Awaited<ReturnType<typeof client.auth.getSession>>["data"]["session"];
+    try { session=(await client.auth.getSession()).data.session; }
+    catch { if(!signal.aborted){setData(null);setPhase("error");}return; }
     if(signal.aborted)return;
     if(!session?.access_token){setData(null);setPhase("signed-out");return;}
     const request=async(path:string):Promise<Reply>=>{
@@ -109,6 +112,7 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
   },[]);
   const totalMainnet=data?.accounts.filter(a=>a.mode==="live"&&a.status!=="REVOKED").length??0;
   const helixRuns=data?.runs.filter(r=>r.strategy==="HELIX")??[];
+  const diagnostics=data?summarizeHelixReadiness(data.accounts,data.runs,data.hostDispatch,data.botAvailable):[];
   const host=data?.botAvailable && data.hostDispatch
     ? (data.hostDispatch.spot&&data.hostDispatch.futures ? "SPOT + FUTURES" :
        data.hostDispatch?.spot ? "SPOT" :
@@ -145,6 +149,34 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
           <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
         </div>
       </div>
+      <section className="vhp-pulse-readiness" aria-label={ru?"Проверка HELIX по счетам":"HELIX account diagnostics"}>
+        <div className="vhp-pulse-ledger-head">
+          <strong>{ru?"Диагностика по торговым счетам":"Per-account execution diagnostics"}</strong>
+          <small>{ru?"Только серверные записи · не торговый допуск":"Server-reported records · not trade authorization"}</small>
+        </div>
+        {diagnostics.length===0
+          ? <p>{ru?"Подключения Mainnet не обнаружены в полученной выборке. Откройте Exchange Hub."
+            :"No Mainnet accounts were returned in this listing. Check Exchange Hub."}</p>
+          : diagnostics.slice(0,8).map(account=><div key={account.id} className="vhp-pulse-readiness-row">
+            <div><strong>{account.venue.toUpperCase()} <small>{account.market?.toUpperCase()??"—"}</small></strong>
+              <span>{ru?"Счёт":"Account"}: {account.accountStatus} · HELIX: {account.runState??"—"}</span></div>
+            <div className="vhp-pulse-readiness-status">
+              <strong>{account.state==="REVOKED"?(ru?"Отозван":"Revoked"):
+                account.state==="EMERGENCY"?(ru?"Аварийная остановка":"Emergency stop"):
+                account.state==="UNVERIFIED"?(ru?"Нет ответа бота":"Bot state unknown"):
+                account.state==="RESEARCH_ONLY"?(ru?"Исследовательский режим":"Research pathway"):
+                account.state==="NO_HELIX_RUN"?(ru?"Запуск не настроен":"No HELIX run"):
+                (ru?"Нужны проверки допуска":"Further checks required")}</strong>
+              <span>{ru?"Исполняющий хост":"Dispatch host"}: {account.hostState}</span>
+            </div>
+          </div>)}
+        {diagnostics.length>8&&<p>{ru
+          ? "Показаны первые 8 записей; остальные подключения доступны в Exchange Hub."
+          : "Showing first 8 records. See Exchange Hub for other connections."}</p>}
+        <p>{ru
+          ? "Ни один из этих статусов не является разрешением торговать: проверка ключа, разрешение стратегии, Risk Firewall, доступ и согласие выполняются отдельно."
+          : "None of these statuses grants an order. Key permission, strategy release, Risk Firewall, membership and explicit consent are checked separately."}</p>
+      </section>
       <section className="vhp-pulse-ledger" aria-label={ru?"Последние исполнения HELIX":"Recent HELIX futures order records"}>
         <div className="vhp-pulse-ledger-head">
           <strong>{ru?"Последняя активность HELIX · Futures":"Recent HELIX futures activity"}</strong>
