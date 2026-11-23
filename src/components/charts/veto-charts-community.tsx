@@ -8,6 +8,8 @@ import {
   Sparkles, Swords, Tag, Flame, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
+import { COMMUNITY_SHELL } from "@/lib/veto-community-shell-copy";
 import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
 import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,uploadCommunityChartSnapshot,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
@@ -231,10 +233,11 @@ function DirectionTag({ direction, labels }: { direction: Direction; labels: { b
 }
 
 export function VetoChartsCommunity() {
-  const { locale, setLocale } = useI18n();
+  const { locale } = useI18n();
   const ru = locale === "ru";
   const language = ru ? "ru" : "en";
   const t = copy[language];
+  const shell = COMMUNITY_SHELL[locale];
   const community = useChartsCommunity(language);
   const [tab,setTab] = useState<Tab>("ideas");
   const [topic,setTopic] = useState<Topic>("all");
@@ -683,10 +686,7 @@ export function VetoChartsCommunity() {
           <span className="vcom-global-active"><Network size={16}/>{t.community}</span>
         </nav>
         <div className="vcom-header-right">
-          <div className="vcom-lang" aria-label="Language">
-            <button type="button" aria-pressed={ru} onClick={()=>setLocale("ru")}>RU</button>
-            <button type="button" aria-pressed={!ru} onClick={()=>setLocale("en")}>EN</button>
-          </div>
+          <div className="vcom-lang"><VetoLanguageSwitcher mode="compact" /></div>
           <Link className="vcom-account" to={community.user?"/account":"/login"}><UserRound size={16}/><span>{community.user?(ru?"Кабинет":"Account"):t.login}</span></Link>
         </div>
       </div>
@@ -696,43 +696,43 @@ export function VetoChartsCommunity() {
       <section className="vcom-hero vi-product-masthead vi-customer-compact">
         <div className="vcom-hero-inner">
           <h1>VETO Community</h1>
-          <p>{t.intro}</p>
+          <p>{shell.intro}</p>
         </div>
       </section>
 
       <details className="vcom-preview-alert">
-        <summary><Eye size={16}/><strong>{t.preview}</strong><span>{t.previewCompact}</span><ChevronDown size={16}/></summary>
-        <p>{t.previewText}</p>
+        <summary><Eye size={16}/><strong>{shell.preview}</strong><span>{shell.previewCompact}</span><ChevronDown size={16}/></summary>
+        <p>{shell.previewText}</p>
       </details>
 
       <div className="vcom-layout" id="vcom-feed">
-        <aside className="vcom-side" aria-label={t.sidebarTop}>
+        <aside className="vcom-side" aria-label={shell.sidebarTop}>
           <div className="vcom-side-sticky">
-            <small className="vcom-side-label">{t.sidebarTop}</small>
+            <small className="vcom-side-label">{shell.sidebarTop}</small>
             <nav className="vcom-side-tabs" aria-label={t.community}>
               {navTabs.map(({key,icon:Icon})=><button key={key} type="button" aria-current={tab===key?"page":undefined} onClick={()=>selectTab(key)}>
-                <Icon size={17}/>{t.tabs[key]}{tab===key?<span className="vcom-side-active-dot"/>:null}
+                <Icon size={17}/>{shell[key]}{tab===key?<span className="vcom-side-active-dot"/>:null}
               </button>)}
             </nav>
             <div className="vcom-side-divider"/>
-            <small className="vcom-side-label">{t.yourSpace}</small>
+            <small className="vcom-side-label">{shell.yourSpace}</small>
             <div className="vcom-side-tabs">
-              <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);setFollowingOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
+              <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);setFollowingOnly(false);}}><Bookmark size={17}/>{shell.saved}<span className="vcom-count">{saved.length}</span></button>
               <button type="button" aria-pressed={followingOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setFollowingOnly(true);setSavedOnly(false);setMineOnly(false);}}><Users size={17}/>{t.followingFeed}</button>
               <button type="button" onClick={()=>{setTab("ideas");setMineOnly(true);setSavedOnly(false);setFollowingOnly(false);}}><BookOpen size={17}/>{t.mine}</button>
-              <button type="button" onClick={()=>{setProfileAuthor(null);setProfileAuthorId(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
+              <button type="button" onClick={()=>{setProfileAuthor(null);setProfileAuthorId(null);setProfileOpen(true);}}><UserRound size={17}/>{shell.profile}</button>
             </div>
             <div className="vcom-side-disclaimer"><ShieldCheck size={16}/><p>{t.legal}</p></div>
           </div>
         </aside>
         <main className="vcom-content">
           <div className="vcom-tabs-mobile" role="tablist" aria-label={t.community}>
-            {navTabs.map(({key,icon:Icon})=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>selectTab(key)}><Icon size={15}/>{t.tabs[key]}</button>)}
+            {navTabs.map(({key,icon:Icon})=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>selectTab(key)}><Icon size={15}/>{shell[key]}</button>)}
           </div>
           {tab==="ideas" && <>
-            <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.curated}</span><h2>{mineOnly?t.mine:savedOnly?t.saved:followingOnly?t.followingFeed:t.feedTitle}</h2><p>{t.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{t.newIdea}</span></button></div>
+            <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{shell.curated}</span><h2>{mineOnly?t.mine:savedOnly?shell.saved:followingOnly?t.followingFeed:shell.feedTitle}</h2><p>{shell.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{shell.newIdea}</span></button></div>
             <div className="vcom-feed-tools">
-              <label className="vcom-search"><Search size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t.search} aria-label={t.search}/></label>
+              <label className="vcom-search"><Search size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={shell.search} aria-label={shell.search}/></label>
               <button type="button" className="vcom-following-filter" aria-pressed={followingOnly} onClick={()=>{setFollowingOnly(!followingOnly);setMineOnly(false);setSavedOnly(false);}}><Users size={14}/>{t.followingFeed}</button>
               <label className="vcom-select"><Filter size={15}/><select value={topic} onChange={event=>setTopic(event.target.value as Topic)} aria-label={t.filter}>
                 {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
@@ -811,7 +811,7 @@ export function VetoChartsCommunity() {
             <div className="vcom-section-heading"><div>
               <span className="vcom-eyebrow">{t.discussionsKicker}</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p>
             </div><button type="button" className="vcom-create-small" onClick={()=>{setStudioOpen(true);setStudioStep(0);}}>
-              <Plus size={16}/>{t.newIdea}</button></div>
+              <Plus size={16}/>{shell.newIdea}</button></div>
             {dbIdeas.length>0?<div className="vcom-live-threads">
               <div className="vcom-eyebrow">{t.liveDiscussions}</div>
               {dbIdeas.map(idea=><button className="vcom-live-thread" type="button" key={idea.id} onClick={()=>openIdea(idea)}>
@@ -1054,7 +1054,7 @@ export function VetoChartsCommunity() {
     {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)closeIdea();}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
-        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
+        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(locale)}</p>
         {selected.researchTags.length>0&&<div className="vcom-idea-tags vcom-detail-tags">
           {selected.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag"><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
         </div>}
@@ -1092,11 +1092,11 @@ export function VetoChartsCommunity() {
         </div>
         {!selected.sample&&<div className="vcom-report-area"><button type="button" onClick={()=>setReportOpen(!reportOpen)}><ShieldAlert size={15}/>{t.report}</button>{reportOpen&&<div><textarea rows={3} value={reportText} onChange={e=>setReportText(e.target.value)} placeholder={t.reportReason}/><button className="vcom-secondary" type="button" disabled={busy||reportText.trim().length<15} onClick={()=>void submitReport()}>{busy?t.waiting:t.report}</button></div>}</div>}
         {notice&&<p className="vcom-notice" role="status">{notice}</p>}
-        <p className="vcom-detail-disclaimer">{t.detailNote} {selected.sample?t.previewText:""}</p>
+        <p className="vcom-detail-disclaimer">{t.detailNote} {selected.sample?shell.previewText:""}</p>
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
       <div className="vcom-modal-head"><span>VETO / {t.profileKicker}</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?shell.feedTitle:t.mine}</strong>
         {profileIdeas.length===0?<p>{t.myIdeasEmpty}</p>:profileIdeas.map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}
         </div>{notice&&<p className="vcom-notice" role="status">{notice}</p>}</div>
     </section></div>}

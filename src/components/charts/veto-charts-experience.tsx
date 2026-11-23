@@ -144,6 +144,9 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
+import { VETO_TERMINAL_SHELL, VETO_DRAWING_COPY, VETO_DRAWING_KIND_LABELS } from "@/lib/veto-terminal-shell-copy";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { useChartMidQuote } from "./veto-live-mid-quote";
@@ -283,8 +286,11 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 }
 
 export function VetoChartsExperience() {
-  const { locale, setLocale } = useI18n();
+  const { locale, t: translate } = useI18n();
   const ru = locale === "ru";
+  const labels = VETO_TERMINAL_SHELL[locale];
+  const drawingsText = VETO_DRAWING_COPY[locale];
+  const kindLabels = VETO_DRAWING_KIND_LABELS[locale];
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
@@ -671,7 +677,6 @@ export function VetoChartsExperience() {
   useEffect(() => {
     setDefaultCount(window.matchMedia("(max-width:700px)").matches ? 40 : 120);
     try {
-      if (!localStorage.getItem("veto-locale")) setLocale("ru");
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
       // Unknown/legacy entries must remain recoverable in localStorage. An
       // automatic filter + write would silently delete them on first mount.
@@ -1731,32 +1736,28 @@ export function VetoChartsExperience() {
       <VetoTerminalHeader actions={<>
         {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/community" className="v151-community-entry"
-          aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}>
-          <MessageSquare size={16}/><span>{ru?"Сообщество":"Community"}</span>
+          aria-label={labels.openCommunity}>
+          <MessageSquare size={16}/><span>{labels.community}</span>
         </Link>
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
-          title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
+          title={labels.academyTitle}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
         {memberExperienceEnabled && !researchOnlySelected && <Link to="/charts-bots" className="v74-auto-trade-entry"
-          aria-label={ru ? "Открыть ботов: Paper и Live Trading" : "Open Bots: Paper and Live Trading"}
+          aria-label={labels.openBots}
           data-v74-auto-trade-entry>
-          <Bot size={15}/><span>{ru?"БОТЫ":"BOTS"}</span><ArrowUpRight size={13}/>
+          <Bot size={15}/><span>{labels.bots}</span><ArrowUpRight size={13}/>
         </Link>}
         <button type="button" className="v26-quick-trigger"
-          aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
+          aria-label={labels.quickNav}
           aria-keyshortcuts="Control+K Meta+K"
           onClick={() => setQuickOpen(true)}>
-          <Search size={15}/><span>{ru ? "Поиск" : "Search"}</span><kbd>⌘K</kbd>
+          <Search size={15}/><span>{labels.search}</span><kbd>⌘K</kbd>
         </button>
         <button type="button" className="v43-theme-toggle" data-v43-theme-toggle={terminalTheme}
-          aria-label={terminalTheme === "dark"
-            ? (ru ? "Включить светлую тему" : "Switch to light theme")
-            : (ru ? "Включить тёмную тему" : "Switch to dark theme")}
-          title={terminalTheme === "dark"
-            ? (ru ? "Светлая тема" : "Light theme")
-            : (ru ? "Тёмная тема" : "Dark theme")}
+          aria-label={terminalTheme === "dark" ? labels.switchLight : labels.switchDark}
+          title={terminalTheme === "dark" ? labels.lightTheme : labels.darkTheme}
           onClick={() => chooseTerminalTheme(terminalTheme === "dark" ? "light" : "dark")}>
           <span className="v43-theme-orb" aria-hidden="true">
             <Sun className="v43-theme-sun" size={18}/>
@@ -1764,10 +1765,10 @@ export function VetoChartsExperience() {
           </span>
         </button>
         <details className="v18-research-menu">
-          <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
+          <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
             <a className="vcom-chart-share-idea"
-              href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}
+              href={localizedPublicHref(`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`,locale)}
               onClick={async event=>{
                 event.preventDefault();
                 const url=event.currentTarget.href;
@@ -1784,7 +1785,7 @@ export function VetoChartsExperience() {
                   window.location.assign(url+"&capture_error=1");
                 }
               }}>
-              <MessageSquare size={15}/>{ru?"Идея со снимком графика":"Share chart research idea"}<ArrowUpRight size={13}/>
+              <MessageSquare size={15}/>{labels.shareIdea}<ArrowUpRight size={13}/>
             </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
@@ -1798,7 +1799,7 @@ export function VetoChartsExperience() {
           </div>
         </details>
         <button ref={inspectorToggleRef} type="button" className="v11-inspector-toggle"
-          aria-label={ru ? "Inspector анализа" : "Intelligence Inspector"}
+          aria-label={labels.inspector}
           aria-expanded={!inspectorCollapsed && !focus}
           aria-controls="v11-intelligence-inspector"
           onClick={() => {
@@ -1808,18 +1809,16 @@ export function VetoChartsExperience() {
           }}>
           {inspectorCollapsed || focus ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}
         </button>
-        <button type="button" className="v18-locale"
-          aria-label={ru ? "Switch to English" : "Переключить на русский"}
-          onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
+        <div className="v18-locale"><VetoLanguageSwitcher mode="compact" /></div>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
           to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-v73-account-link
-          aria-label={memberSignedIn?(ru?"Мой кабинет VETO":"My VETO account"):(ru?"Регистрация или вход в VETO Charts":"Create account or sign in")}>
+          aria-label={memberSignedIn ? labels.myAccount : labels.accessAccount}>
           <UserRound size={16}/>
-          <span className="vc86-signup-desktop">{memberSignedIn?(ru?"Кабинет":"My account"):existingUserOnly?(ru?"Войти":"Sign in"):(ru?"Регистрация":"Sign up")}</span>
-          <span className="vc86-signup-mobile">{memberSignedIn?(ru?"Кабинет":"Account"):(ru?"Войти":"Login")}</span>
+          <span className="vc86-signup-desktop">{memberSignedIn ? labels.myAccount : existingUserOnly ? labels.signIn : labels.signUp}</span>
+          <span className="vc86-signup-mobile">{memberSignedIn ? translate("chartNavAccount") : labels.signIn}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
-          {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
+          {labels.signIn}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
       <main className="v10-main">
@@ -1839,19 +1838,17 @@ export function VetoChartsExperience() {
           onFocus={() => void toggleFocus()} focus={focus}
         />
         {storageReady&&requestedSavedMarket&&<div className="v74-market-link-note" role="status">
-          {ru?"Проверяем рынок по ссылке":"Verifying linked market"} · {requestedSavedMarket}
+          {labels.linkedMarket} · {requestedSavedMarket}
           {requestedSavedInterval&&" · "+requestedSavedInterval.toUpperCase()}
         </div>}
         {savedMarketLinkError && <div className="v74-market-link-note" role="status">
-          <span>{ru
-            ? "Биржевой каталог не подтвердил рынок по ссылке. Выберите доступный инструмент."
-            : "The exchange catalog could not verify the linked market. Choose a listed instrument."}</span>
-          <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
+          <span>{labels.linkedMarketFailed}</span>
+          <button type="button" aria-label={labels.dismiss}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
         </div>}
         {replay && <div className="vc-chart-replay-banner" role="status">
-          <span><Clock3 size={15} aria-hidden="true"/><strong>{ru ? "Исторический срез" : "Historical replay"}</strong> · {date(result.lastCloseTime, ru)}</span>
-          <button type="button" onClick={returnToCurrent}>{ru ? "Вернуться к текущему графику" : "Return to current chart"}</button>
+          <span><Clock3 size={15} aria-hidden="true"/><strong>{labels.historicalReplay}</strong> · {date(result.lastCloseTime, ru)}</span>
+          <button type="button" onClick={returnToCurrent}>{labels.backToLive}</button>
         </div>}
         <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
@@ -2015,9 +2012,9 @@ export function VetoChartsExperience() {
               <div role="group" aria-label={ru ? "Ручные инструменты" : "Manual tools"}>
                 {(
                   [
-                    ["cursor", MousePointer2, ru ? "Выбор / сдвиг" : "Select / pan"],
-                    ["horizontal", Crosshair, ru ? "Ручной уровень" : "Manual level"],
-                    ["trendline", TrendingUp, ru ? "Ручная трендовая" : "Manual trendline"],
+                    ["cursor", MousePointer2, drawingsText.selectPan],
+                    ["horizontal", Crosshair, drawingsText.manualLevel],
+                    ["trendline", TrendingUp, drawingsText.manualTrend],
                   ] as const
                 ).map(([tool, Icon, label]) => (
                   <button
@@ -2033,22 +2030,22 @@ export function VetoChartsExperience() {
                   </button>
                 ))}
                 <select className="veto-chart-drawing-kind" value={drawingTool === "cursor" || drawingTool === "horizontal" || drawingTool === "trendline" ? "" : drawingTool}
-                  aria-label={ru ? "Другие инструменты рисования" : "More drawing tools"}
+                  aria-label={drawingsText.moreTools}
                   disabled={!!replay || storageError || !storageReady || !canAddDrawing} onChange={event => {
                     const { value } = event.target;
                     selectDrawingTool(isDrawingKind(value) ? value : "cursor");
                   }}>
-                  <option value="">{ru ? "Ещё линии" : "More drawings"}</option>
+                  <option value="">{drawingsText.moreDrawings}</option>
                   {Object.entries(DRAWING_TOOLS).filter(([kind]) => kind !== "horizontal" && kind !== "trendline")
-                    .map(([kind, spec]) => <option key={kind} value={kind}>{ru ? spec.ru : spec.en}</option>)}
+                    .map(([kind]) => <option key={kind} value={kind}>{kindLabels[kind as DrawingKind]}</option>)}
                 </select>
                 <button type="button" aria-pressed={magnet} onClick={() => setMagnet(value => !value)}
-                  title={ru ? "Привязка к OHLC" : "Snap to candle OHLC"}
-                  aria-label={ru ? "Привязка к OHLC" : "Snap to candle OHLC"}>{ru ? "Магнит" : "Snap"}</button>
+                  title={drawingsText.snapOhlc}
+                  aria-label={drawingsText.snapOhlc}>{drawingsText.snap}</button>
                 <span className="v10-divider" />
                 <button
                   type="button"
-                  aria-label="Undo"
+                  aria-label={drawingsText.undo}
                   disabled={!!replay || storageError || !storageReady || !history.past.length}
                   onClick={() => changeDrawingHistory(undoDrawingHistory)}
                 >
@@ -2056,7 +2053,7 @@ export function VetoChartsExperience() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Redo"
+                  aria-label={drawingsText.redo}
                   disabled={!!replay || storageError || !storageReady || !history.future.length}
                   onClick={() => changeDrawingHistory(redoDrawingHistory)}
                 >
@@ -2065,18 +2062,16 @@ export function VetoChartsExperience() {
               </div>
               <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
                 <summary
-                  aria-label={
-                    ru ? `Мои линии: ${drawings.length}` : `My drawings: ${drawings.length}`
-                  }
+                  aria-label={`${drawingsText.myDrawings}: ${drawings.length}`}
                 >
                   <TrendingUp size={13} />
-                  <span>{ru ? "Мои линии" : "My drawings"}</span>
+                  <span>{drawingsText.myDrawings}</span>
                   <strong>{drawings.length}</strong>
                   <ChevronDown size={12} />
                 </summary>
                 <div className="v10-user-drawings-list">
                   {drawings.length === 0 ? (
-                    <p>{ru ? "На этом активе пока нет ваших линий. Выберите инструмент рисования, чтобы отметить свой уровень." : "No saved drawings on this market. Select a drawing tool to mark your own level."}</p>
+                    <p>{drawingsText.empty}</p>
                   ) : (
                     drawings.map((drawing) => {
                       const available = displayableDrawingIds.has(drawing.id);
@@ -2088,7 +2083,7 @@ export function VetoChartsExperience() {
                         >
                           <button
                             type="button"
-                            aria-label={(ru ? "Редактировать " : "Edit ") + drawing.id}
+                            aria-label={drawingsText.edit + " " + drawing.id}
                             disabled={!!replay || storageError || !storageReady}
                             onClick={() => {
                               setSelectedDrawingId(drawing.id);
@@ -2098,11 +2093,11 @@ export function VetoChartsExperience() {
                             }}
                           >
                             <span>
-                              {DRAWING_TOOLS[drawing.kind][ru ? "ru" : "en"]}
+                              {kindLabels[drawing.kind]}
                             </span>
                             <strong>{fmt(drawing.points[0]?.price)}</strong>
                             {!available && !drawing.hidden && (
-                              <small>{ru ? "Опоры вне истории" : "Anchors unavailable"}</small>
+                              <small>{drawingsText.anchors}</small>
                             )}
                           </button>
                           <button type="button" disabled={!!replay || storageError || !storageReady || !canAddDrawing}
@@ -2111,23 +2106,23 @@ export function VetoChartsExperience() {
                               changeDrawingHistory(old => commitDrawingHistory(old, [...old.present, copy]));
                               setSelectedDrawingId(copy.id);
                               setEditPrices(copy.points.map(point => String(point.price)));
-                            }}>{ru ? "Дублировать" : "Duplicate"}</button>
+                            }}>{drawingsText.duplicate}</button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.hidden} aria-label={(ru ? "Скрыть " : "Hide ") + drawing.id}
+                            aria-pressed={!!drawing.hidden} aria-label={drawingsText.hide + " " + drawing.id}
                             onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
                               old.present.map(item => item.id === drawing.id ? { ...item, hidden: !item.hidden } : item)))}>
-                            {drawing.hidden ? (ru ? "Показать" : "Show") : (ru ? "Скрыть" : "Hide")}
+                            {drawing.hidden ? drawingsText.show : drawingsText.hide}
                           </button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.locked} aria-label={(ru ? "Закрепить " : "Lock ") + drawing.id}
+                            aria-pressed={!!drawing.locked} aria-label={drawingsText.lock + " " + drawing.id}
                             onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
                               old.present.map(item => item.id === drawing.id ? { ...item, locked: !item.locked } : item)))}>
-                            {drawing.locked ? (ru ? "Открыть" : "Unlock") : (ru ? "Закрепить" : "Lock")}
+                            {drawing.locked ? drawingsText.unlock : drawingsText.lock}
                           </button>
                           <button
                             type="button"
                             className="v10-user-drawings-delete"
-                            aria-label={(ru ? "Удалить " : "Delete ") + drawing.id}
+                            aria-label={drawingsText.delete + " " + drawing.id}
                             disabled={!!replay || storageError || !storageReady}
                             onClick={() => {
                               changeDrawingHistory((old) =>
@@ -2150,7 +2145,7 @@ export function VetoChartsExperience() {
               <details className="v10-layer-menu">
                 <summary>
                   <Layers3 size={14} />
-                  {ru ? "Слои" : "Layers"}
+                  {drawingsText.layers}
                   <ChevronDown size={12} />
                 </summary>
                 <div>
@@ -2162,7 +2157,7 @@ export function VetoChartsExperience() {
                         setView({ mode: view.mode === "forensic" ? "intelligence" : "forensic" })
                       }
                     />
-                    {ru ? "Все доказательства · Forensic" : "All evidence · Forensic"}
+                    {drawingsText.forensic}
                   </label>
                   {(
                     [

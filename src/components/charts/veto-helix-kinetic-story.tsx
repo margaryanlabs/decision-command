@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { VETO_HELIX_MOTION } from "@/lib/veto-landing-scene-copy";
 import { VetoHelixOriginalMark } from "./veto-helix-original-mark";
 import "./veto-helix-kinetic-story.css";
 
@@ -153,6 +155,8 @@ function KineticGeometry({stage,blocked,ru,compact,motion}:{
 }
 
 export function VetoHelixKineticStory({ru}:{ru:boolean}) {
+  const {locale} = useI18n();
+  const motionText = VETO_HELIX_MOTION[locale];
   const [stage,setStage]=useState<Stage>(0);
   const [scenario,setScenario]=useState<Scenario>("pass");
   const [guided,setGuided]=useState(true);
@@ -177,19 +181,19 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
   const lang=ru?"ru":"en";
   const current=copy[lang][stage]!;
   const state=stage<2?"—":blocked?"WAIT / NO TRADE":"PASS";
-  return <section id="inside-helix" className="hkg-section" lang={lang} aria-labelledby="hkg-title">
+  return <section id="inside-helix" className="hkg-section" lang={locale} aria-labelledby="hkg-title">
     <div className="hkg-container">
       <header className="hkg-introduction">
-        <div><p className="hkg-overline">HELIX PRIVATE <span aria-hidden="true">/</span> {ru?"ИНТЕЛЛЕКТ РЕШЕНИЙ":"DECISION INTELLIGENCE"}</p>
-          <h2 id="hkg-title">{ru?"Интеллект, который можно увидеть.":"Intelligence you can see."}</h2></div>
-        <p>{ru?"От рыночных данных до проверенного решения. Посмотрите, где HELIX анализирует, контролирует риск и сохраняет результат.":"From market evidence to accountable decisions. See where HELIX challenges assumptions, controls risk and remembers the outcome."}</p>
+        <div><p className="hkg-overline">HELIX PRIVATE <span aria-hidden="true">/</span> {motionText.introKicker}</p>
+          <h2 id="hkg-title">{motionText.introTitle}</h2></div>
+        <p>{motionText.introBody}</p>
       </header>
       <div className="hkg-theatre" ref={ref} data-stage={ids[stage]} data-risk={scenario} data-in-view={motion} data-guide={guided&&motion?"playing":"idle"} onFocusCapture={()=>setGuided(false)}>
         <div className="hkg-theatre-top">
           <span className="hkg-brand"><span className="hkg-brand-mark"><VetoHelixOriginalMark/></span>HELIX <small>/ KINETIC INTELLIGENCE</small></span>
           <div className="hkg-top-controls">
-            <span className="hkg-theatre-kind">{ru?"ВИЗУАЛИЗАЦИЯ АРХИТЕКТУРЫ":"DECISION ARCHITECTURE / ILLUSTRATED"}</span>
-            {!guided&&<button type="button" className="hkg-replay" onClick={replay} aria-label={ru?"Повторить историю HELIX с начала":"Replay the HELIX story from the beginning"}><span aria-hidden="true">↶</span>{ru?"ПОВТОРИТЬ":"REPLAY STORY"}</button>}
+            <span className="hkg-theatre-kind">{motionText.diagramLabel}</span>
+            {!guided&&<button type="button" className="hkg-replay" onClick={replay} aria-label={motionText.replay}><span aria-hidden="true">↶</span>{motionText.replay}</button>}
           </div>
         </div>
         <div className="hkg-artwork">
@@ -197,7 +201,7 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
           <KineticGeometry stage={stage} blocked={blocked} ru={ru} compact={true} motion={motion}/>
           <div className="hkg-core-mark" aria-hidden="true"><VetoHelixOriginalMark/></div>
         </div>
-        <div className="hkg-tabs" role="tablist" aria-label={ru?"Этапы работы HELIX":"Stages of the HELIX decision"}>
+        <div className="hkg-tabs" role="tablist" aria-label={motionText.stages}>
           {copy[lang].map((entry,i)=><button key={i} type="button" role="tab"
             id={"hkg-step-"+i} aria-controls="hkg-details" aria-selected={stage===i}
             tabIndex={stage===i?0:-1} onClick={()=>chooseStage(i as Stage)}
@@ -208,7 +212,7 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
               chooseStage(next as Stage);
               event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
             }}>
-            <span className="hkg-tab-index">0{i+1}</span><span className="hkg-tab-name">{entry[0]}</span><i aria-hidden="true"/>
+            <span className="hkg-tab-index">0{i+1}</span><span className="hkg-tab-name" lang={lang}>{entry[0]}</span><i aria-hidden="true"/>
           </button>)}
         </div>
         <div className="hkg-stage-description" id="hkg-details" role="tabpanel" aria-labelledby={"hkg-step-"+stage}>
@@ -217,11 +221,11 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
             <div className="hkg-scenario-panel" data-scenario={scenario}>
               <span className="hkg-scenario-kicker">RISK <span aria-hidden="true">/</span> {ru?"ДЕМО":"DEMO"}</span>
               <div className="hkg-scenarios" role="group" aria-label={ru?"Сценарий проверки Risk Firewall":"Risk Firewall example"}>
-                <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} aria-label={ru?"Риск пройден":"Risk passed"} onClick={()=>chooseScenario("pass")}>
-                  <span className="hkg-case-long">{ru?"Риск пройден":"Risk passed"}</span><span className="hkg-case-short" aria-hidden="true">PASS</span>
+                <button type="button" className="hkg-case hkg-case-pass" aria-pressed={scenario==="pass"} aria-label={motionText.passed} onClick={()=>chooseScenario("pass")}>
+                  <span className="hkg-case-long">{motionText.passed}</span><span className="hkg-case-short" aria-hidden="true">PASS</span>
                 </button>
-                <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} aria-label={ru?"Шок волатильности":"Volatility shock"} onClick={()=>chooseScenario("shock")}>
-                  <span className="hkg-case-long">{ru?"Шок волатильности":"Volatility shock"}</span><span className="hkg-case-short" aria-hidden="true">VETO</span>
+                <button type="button" className="hkg-case hkg-case-shock" aria-pressed={scenario==="shock"} aria-label={motionText.shock} onClick={()=>chooseScenario("shock")}>
+                  <span className="hkg-case-long">{motionText.shock}</span><span className="hkg-case-short" aria-hidden="true">VETO</span>
                 </button>
               </div>
               <output className="hkg-scenario-result" aria-live="polite" aria-atomic="true">
@@ -230,11 +234,11 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
               </output>
             </div>
           </div>
-          <div className="hkg-stage-copy" key={lang+"-"+stage}>
+          <div className="hkg-stage-copy" key={lang+"-"+stage} lang={lang}>
             <h3>{current[2]}</h3><p>{current[3]}</p>
             {(stage===2||stage===3)&&<p className={"hkg-risk-explain "+(blocked?"hkg-risk-explain-veto":"hkg-risk-explain-pass")}>
               <span aria-hidden="true" className="hkg-risk-explain-dot"/>
-              {blocked?(ru?"ДЕМО · ЛИМИТ НАРУШЕН — ПУТЬ К PAPER ЗАКРЫТ":"DEMO · LIMIT BREACHED — PAPER ROUTE BLOCKED"):(ru?"ДЕМО · ПРОВЕРКА ПРОЙДЕНА — ДОСТУПНА PAPER-СИМУЛЯЦИЯ":"DEMO · RISK GATE PASSED — PAPER ROUTE AVAILABLE")}
+              {blocked ? motionText.blockedResult : motionText.passResult}
             </p>}
           </div>
           <div className="hkg-stage-result">
@@ -247,7 +251,7 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
           </div>
         </div>
         <div className="hkg-theatre-bottom">
-          <p className="hkg-caveat">{ru?"Иллюстрация архитектуры · без реальных котировок и ордеров":"Architecture illustration · no live quotes or orders"}</p>
+          <p className="hkg-caveat">{motionText.caveat}</p>
         </div>
       </div>
     </div>

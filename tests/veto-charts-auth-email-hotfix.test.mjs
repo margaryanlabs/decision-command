@@ -36,8 +36,11 @@ test("Google OAuth uses real Supabase redirect with premium branded access contr
  assert.match(page,/chartsOAuthEnabled\("google",oauthConfig\)/);
  assert.match(page,/data-charts-oauth="google"/);
  assert.match(page,/aria-busy=\{oauthBusy\}/);
- assert.match(page,/Continue with Google/);
- assert.match(page,/Без пароля и кода из письма/);
+ const labels=read("src/lib/veto-account-auth-copy.ts");
+ assert.match(page,/auth\.google/);
+ assert.match(labels,/Continue with Google/);
+ assert.match(page,/auth\.googleHint/);
+ assert.match(labels,/Без пароля и кода из письма/);
  assert.match(page,/fill="#4285F4"/);
  assert.match(page,/fill="#34A853"/);
  assert.match(page,/fill="#FBBC05"/);
