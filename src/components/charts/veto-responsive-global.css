@@ -1,0 +1,73 @@
+/* VETO responsive hardening / global shell.
+ * Content reflows; no page-wide overflow clipping, fixed-height text or market transforms.
+ * Overrides only UI layout, never authorization, data, pricing or trading logic.
+ */
+.vi-nav .vc-global-nav__inner,
+.vi-nav .vc-global-nav__actions,
+.vi-nav .vi-nav-sheet,
+.vi-nav .vi-nav-sheet-heading,
+.vi-nav .vi-nav-preferences {
+  min-inline-size:0;
+  box-sizing:border-box;
+}
+.vi-nav .vi-nav-sheet nav a {
+  min-inline-size:0;
+  gap:12px;
+  overflow-wrap:anywhere;
+}
+.vi-nav .vi-nav-sheet nav a > svg {flex:none}
+.vi-nav .vi-nav-preferences {flex-wrap:wrap;align-items:stretch}
+.vi-nav .vi-nav-preferences > * {min-inline-size:0;max-inline-size:100%}
+.vi-nav-dialog {max-block-size:100dvh;overflow:hidden}
+.vi-nav-dialog .vi-nav-sheet {
+  inline-size:min(420px,100dvw);
+  max-block-size:100dvh;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-block-end:max(24px,env(safe-area-inset-bottom,0px));
+}
+.vc-public-directory nav {min-inline-size:0}
+.vc-public-directory nav a {overflow-wrap:anywhere}
+
+/* Five desktop destinations + translated actions cease fitting well before 900px,
+ * especially with German, Vietnamese and Fold unfolded in portrait. */
+@media(max-width:1120px) {
+  .vi-nav .vc-global-nav__links {display:none}
+  .vi-nav .vi-nav-context {
+    display:block;
+    min-inline-size:0;
+    color:var(--vi-muted);
+    font-size:12px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+  }
+  .vi-nav-menu span,
+  .vi-nav .vc-global-nav__account span {display:none}
+  .vi-nav-menu>svg {display:block}
+  .vi-nav .vc-global-nav__actions {flex-direction:row-reverse}
+}
+@media(max-width:480px) {
+  .vi-nav .vi-nav-context {display:none}
+  .vi-nav .vc-global-nav__inner {
+    padding-inline:max(10px,env(safe-area-inset-left,0px))
+                   max(10px,env(safe-area-inset-right,0px));
+    gap:5px;
+  }
+  .vi-nav .vc-global-nav__brand {min-inline-size:0}
+  .vi-nav .vc-global-nav__actions {gap:3px}
+  .vi-nav-dialog .vi-nav-sheet {padding-inline:14px}
+  .vi-nav-dialog .vi-nav-preferences {flex-direction:column;align-items:stretch}
+  .vi-nav-dialog .vi-nav-preferences .vc-lang--full {inline-size:100%;max-inline-size:100%}
+  .vc-public-directory>div {gap:8px;align-items:flex-start}
+  .vc-public-directory nav {flex-basis:100%;gap:3px 14px}
+}
+@media(max-width:350px) {
+  .vi-nav .vc-global-nav__brand strong{font-size:13px}
+  .vi-nav .vc-global-nav__brand small{font-size:7px;letter-spacing:.08em}
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .vi-nav-dialog .vi-nav-sheet {padding-block-start:max(8px,env(safe-area-inset-top,0px))}
+  .vi-nav-sheet nav {margin-block:9px}
+  .vi-nav-sheet nav a {min-block-size:42px}
+}
