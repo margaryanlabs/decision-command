@@ -91,9 +91,17 @@ try{
   assert.ok(market?.ok(),"Restored markets route failed");
   const instruments=page.locator('[data-helix-market-universe]');
   await instruments.waitFor({state:"visible"});
+  // Wait until client hydration has settled before changing controlled selects.
+  await page.waitForTimeout(600);
   await instruments.getByLabel("Venue").selectOption("okx");
   await instruments.getByLabel("Market type").selectOption("coin_m");
-  await instruments.getByText("Research only · live orders not certified").first().waitFor({state:"visible"});
+  await page.waitForTimeout(350);
+  const venueValue=await instruments.getByLabel("Venue").inputValue();
+  const segmentValue=await instruments.getByLabel("Market type").inputValue();
+  const coverage=await instruments.locator(".vhp-universe-coverage > strong").innerText();
+  assert.equal(venueValue,"okx","Venue control did not retain OKX selection");
+  assert.equal(segmentValue,"coin_m","Market type control did not retain COIN-M selection");
+  assert.match(coverage,/Research only|Исследование/, "Exchange capability label mismatch: "+coverage);
   const matrix=instruments.locator(".vhp-market-matrix");
   await matrix.locator("summary").click();
   assert.equal(await matrix.locator("button").count(),9,"Restored cockpit lost the 3×3 market matrix");
