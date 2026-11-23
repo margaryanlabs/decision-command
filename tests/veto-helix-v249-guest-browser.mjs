@@ -75,8 +75,9 @@ try{
  await page.getByRole("heading",{name:/Интеллект до\s+исполнения/}).waitFor({state:"visible"});
  await page.locator(".vh249-chapter").nth(2).click();
  assert.equal(await page.locator('.vh249-theatre[data-scene="challenge"]').count(),1);
- assert.equal(await page.locator('.vh249-flow').getByText("ПРОВЕРКА").count(),1);
- await page.screenshot({path:"qa-artifact/helix-v249-guest-ru-390.png",fullPage:true});
+ assert.equal((await page.locator(".vh249-flow > span").nth(1).locator("small").innerText()).trim(),"ПРОВЕРКА");
+ await page.setViewportSize({width:390,height:844});
+await page.screenshot({path:"qa-artifact/helix-v249-guest-ru-390.png",fullPage:true});
  assert.deepEqual(errors,[],"Unexpected page JS exception(s)");
  console.log("PASS guest EN/RU and reduced-motion Chromium; zero state-changing requests allowed");
 } finally {
