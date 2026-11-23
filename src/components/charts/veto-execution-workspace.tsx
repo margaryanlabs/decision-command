@@ -2,10 +2,14 @@ import { lazy, Suspense } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { VetoLiveBotControls, VetoManagedFuturesLedger } from "./veto-live-bot-controls";
 import { VetoHelixRuntimePulse } from "./veto-helix-runtime-pulse";
+import { VetoHelixExchangeGuide } from "./veto-helix-operator-v243";
 import "./veto-platform.css";
 
 // HELIX and Account share the same authenticated exchange-manager API and state.
 // This is a presentation entry only: no new authority or trading grant is added.
+const HelixMarketTerminal = lazy(() => import("./veto-helix-live-terminal-v242")
+  .then(module => ({ default: module.VetoHelixLiveTerminal })));
+
 const SharedExchangeHub = lazy(() => import("./veto-charts-live-trading-lab")
   .then(module => ({ default: module.VetoChartsLiveTradingLab })));
 
@@ -25,6 +29,9 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
           : "Review verified connections, HELIX state, risk limits and execution records in one workspace. Start requires account- and market-specific server authorization.")
         : (ru ? "Для запуска нужны подтверждённое подключение биржи, разрешение на торговлю и проверенные лимиты риска."
           : "Starting Live requires a verified exchange connection, trading permission and confirmed risk limits.")}</p>
+      {helix && <Suspense fallback={<p role="status">{ru?"Загрузка терминала HELIX…":"Loading HELIX market terminal…"}</p>}>
+        <HelixMarketTerminal ru={ru}/>
+      </Suspense>}
       {helix && <VetoHelixRuntimePulse ru={ru}/>}
 
       <div className="vi-actions">
@@ -42,6 +49,7 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
 /** A single Exchange Hub, also used by Account, instead of HELIX-only mock statuses. */
 export function VetoHelixVenues({ ru }: { ru: boolean }) {
   return <section className="vi-workspace" data-veto-shared-exchange-hub="helix">
+    <VetoHelixExchangeGuide ru={ru}/>
     <div className="vhp-hub-intro">
       <strong>{ru ? "Один центр подключения. Разные рынки." : "One Exchange Hub. Multiple market types."}</strong>
       <p>{ru
