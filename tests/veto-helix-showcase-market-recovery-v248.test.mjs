@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseHelixInstruments} from "../src/domain/veto-helix-market-universe.ts";
+import {binanceSpotRetrySeconds,parseHelixInstruments} from "../src/domain/veto-helix-market-universe.ts";
 const read=p=>readFileSync(p,"utf8");
 const route=read("src/routes/helix-private.tsx");
 const research=read("src/components/charts/veto-helix-research-evidence.tsx");
@@ -50,6 +50,16 @@ test("V248 market recovery never swaps venue without user action",()=>{
   assert.ok(market.includes("selected?helixExecutionPath(selected):null"));
   assert.ok(market.includes('(x as HelixInstrument).liveExecutionGrant===false'));
   assert.ok(market.includes('className="vh248-market-terms"'));
+});
+
+test("Binance Spot catalogue waits through the exchange's rate-limit window",()=>{
+  assert.equal(binanceSpotRetrySeconds(418,"258000"),258000);
+  assert.equal(binanceSpotRetrySeconds(429,"35"),35);
+  assert.equal(binanceSpotRetrySeconds(418,null),120);
+  assert.equal(binanceSpotRetrySeconds(429,"invalid"),60);
+  assert.equal(binanceSpotRetrySeconds(503,"10"),null);
+  assert.match(server,/response\.headers\.get\("retry-after"\)/);
+  assert.match(server,/if\(binanceSpot&&Date\.now\(\)<binanceSpotRetryAt\)break/);
 });
 test("V248 retains strict false execution grant in metadata parser",()=>{
  const rows=parseHelixInstruments("binance","spot",{symbols:[
