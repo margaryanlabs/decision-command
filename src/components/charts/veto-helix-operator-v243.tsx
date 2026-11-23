@@ -5,22 +5,18 @@
  */
 import {ArrowUpRight,ShieldCheck,ShieldAlert} from "lucide-react";
 import {Link} from "@tanstack/react-router";
+import {formatHelixOperatorLimit,matchesHelixOperatorRun} from "@/domain/veto-helix-operator-v243";
 import "./veto-helix-operator-v243.css";
 
 export type HelixOperatorAccount={id:string;venue:string;mode:string;status:string};
 export type HelixOperatorRun={
-  id:string;strategy:string;market:"spot"|"futures";state:string;
+  id:string;accountId:string;strategy:string;market:"spot"|"futures";state:string;
   executionStatus?:string;
   base:string;capital:string;maxNotional:string;maxRisk:string;
   maxDailyLoss:string;maxDrawdown:string;leverage:number;
   stopBps:number;takeProfitBps:number;
 };
 const names:Record<string,string>={binance:"Binance",bybit:"Bybit",okx:"OKX"};
-function amount(input:string|undefined):string {
-  if(typeof input!=="string" || !/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,8})?$/.test(input))return "—";
-  const value=Number(input);
-  return Number.isFinite(value)?new Intl.NumberFormat("en-US",{maximumFractionDigits:8}).format(value)+" USDT":"—";
-}
 function stage(raw:string|undefined,ru:boolean):string {
   if(!raw)return ru?"Не настроен":"Not configured";
   const dictionary:Record<string,[string,string]>={
@@ -39,15 +35,15 @@ export function VetoHelixOperatorPassport({ru,account,market,run,hostEnabled,rec
   run:HelixOperatorRun|null;hostEnabled:boolean;recordAvailable:boolean;
 }) {
   const accountIsVerified=account.status==="LIVE_APPROVED";
-  const claimedRun=recordAvailable&&run?.strategy==="HELIX"?run:null;
+  const claimedRun=recordAvailable&&matchesHelixOperatorRun(run,account.id,market)?run:null;
   const status=recordAvailable?stage(claimedRun?.executionStatus??claimedRun?.state,ru):"—";
   const fields=claimedRun?[
-    {label:ru?"Капитал стратегии":"Strategy capital",value:amount(claimedRun.capital)},
-    {label:ru?"Лимит позиции":"Position limit",value:amount(claimedRun.maxNotional)},
-    {label:ru?"Риск на сделку":"Per-trade risk",value:amount(claimedRun.maxRisk)},
-    {label:ru?"Дневной лимит потерь":"Daily loss limit",value:amount(claimedRun.maxDailyLoss)},
-    {label:ru?"Лимит просадки":"Drawdown limit",value:amount(claimedRun.maxDrawdown)},
-    {label:ru?"Плечо":"Leverage",value:market==="spot"?"1×":Number.isFinite(claimedRun.leverage)?claimedRun.leverage+"×":"—"},
+    {label:ru?"Капитал стратегии":"Strategy capital",value:formatHelixOperatorLimit(claimedRun.capital)},
+    {label:ru?"Лимит позиции":"Position limit",value:formatHelixOperatorLimit(claimedRun.maxNotional)},
+    {label:ru?"Риск на сделку":"Per-trade risk",value:formatHelixOperatorLimit(claimedRun.maxRisk)},
+    {label:ru?"Дневной лимит потерь":"Daily loss limit",value:formatHelixOperatorLimit(claimedRun.maxDailyLoss)},
+    {label:ru?"Лимит просадки":"Drawdown limit",value:formatHelixOperatorLimit(claimedRun.maxDrawdown)},
+    {label:ru?"Плечо":"Leverage",value:market==="spot"?"1×":Number.isFinite(claimedRun.leverage)&&claimedRun.leverage>=1&&claimedRun.leverage<=25?claimedRun.leverage+"×":"—"},
   ]:[];
   return <section className="vhx-operator-passport" data-helix-operator-passport
     aria-labelledby="vhx-operator-title">
