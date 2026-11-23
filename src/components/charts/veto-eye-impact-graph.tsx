@@ -4,7 +4,7 @@ import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
-import {eyeTopicLabel} from "@/domain/eye-lite-context";
+import {eyeTopicLabel,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
 
 type GraphFilter="ALL"|"DIRECT"|"MEASURED";
@@ -35,17 +35,18 @@ function titleFor(kind:EyeImpactEdge["kind"],ru:boolean){
   }
 }
 export function VetoEyeImpactGraph({
-  ru,pulse,marketSymbols,studies,relations,onInvestigate
+  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate
 }:{
   ru:boolean;pulse:EyePulse;marketSymbols:readonly string[];
   studies:readonly EyeEventStudy[];relations:readonly EyeCrossMarketRelationship[];
+  headlines:readonly EyeHeadline[];
   onInvestigate:(eventId:string)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [filter,setFilter]=useState<GraphFilter>("ALL");
   const [selectedEvent,setSelectedEvent]=useState<string|null>(null);
-  const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations),
-    [pulse,marketSymbols,studies,relations]);
+  const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
+    [pulse,marketSymbols,studies,relations,headlines]);
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
