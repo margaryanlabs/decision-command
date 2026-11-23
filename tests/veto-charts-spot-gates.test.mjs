@@ -107,10 +107,11 @@ test("V202 bounded exact funds preserve valid 18-place decimals and account equa
  },now),{ok:false,code:"INSUFFICIENT_USDT_BALANCE"});
 });
 
-test("V202 Exchange Command clearly labels pending SQL gates and LIVE money OFF",()=>{
+test("Exchange Command preserves transaction gates and scopes Mainnet status to the account",()=>{
  const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
  assert.match(ui,/test orders stay blocked until the transaction safety gates are verified/);
- assert.match(ui,/Real-money execution is disabled/);
+ assert.match(ui,/Mainnet execution depends on server, account, market and per-order authorization/);
+ assert.match(ui,/mainnetStatus=listState!=="ready"\?"UNVERIFIED":pilotAccount\?"PILOT":"ACCOUNT_GATE"/);
  assert.match(ui,/PENDING_ORDER_GATE_UNAVAILABLE/);
  assert.match(ui,/RESERVATION_RELEASE_UNCONFIRMED/);
 });

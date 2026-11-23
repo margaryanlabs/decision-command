@@ -81,13 +81,14 @@ function ScalpVenue({ symbol, venue }: { symbol: string; venue: VetoFlowVenue })
   const matches = available.filter(market => market.includes(filter.trim().toUpperCase()));
   return <>
     <div className="veto-scalp__instrument">
-      <label>
-        {ru ? "Поиск тикера" : "Search ticker"}
-        <input type="search" value={filter} maxLength={20} onChange={event => setFilter(event.target.value)} />
+      <label htmlFor="veto-scalp-ticker-filter">
+        <span>{ru ? "Поиск тикера" : "Search ticker"}</span>
+        <input id="veto-scalp-ticker-filter" type="search" value={filter} maxLength={20}
+          onChange={event => setFilter(event.target.value)} />
       </label>
-      <label>
-        {ru ? "Инструмент" : "Instrument"}
-        <select value={selected ? symbol : ""} onChange={event => {
+      <label htmlFor="veto-scalp-ticker">
+        <span id="veto-scalp-ticker-label">{ru ? "Инструмент" : "Instrument"}</span>
+        <select id="veto-scalp-ticker" aria-labelledby="veto-scalp-ticker-label" value={selected ? symbol : ""} onChange={event => {
           const next = event.target.value;
           if (next) void navigate({ search: { symbol: next, venue } });
         }}>
