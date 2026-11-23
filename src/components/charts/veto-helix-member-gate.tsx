@@ -77,7 +77,7 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
 
   // Keep any previous member response invisible immediately after sign-out,
   // refresh-token rotation, account change, or an unknown auth state.
-  const phase: GateKind = !clientReady ? "unavailable"
+  const phase: GateKind = !clientReady ? "nonmember"
     : identity === undefined ? "checking"
     : identity === null ? "nonmember"
     : resolved?.owner === identity.owner && resolved.token === identity.token
@@ -136,9 +136,11 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
           {signedIn ? (ru ? "Моя подписка" : "My membership") : (ru ? "Войти / Регистрация" : "Sign in / Create account")}
         </a>
       </div>
-      <small>{ru
-        ? "Доступность оформления подписки и торговых функций определяется сервером."
-        : "Subscription checkout and trading capabilities depend on independently verified service availability."}</small>
+      <small>{!clientReady
+        ? (ru ? "Исследования доступны для просмотра. Вход временно недоступен — подключение Auth не настроено."
+          : "Research remains available. Sign-in is currently unavailable because the Auth connection is not configured.")
+        : (ru ? "Доступность оформления подписки и торговых функций определяется сервером."
+          : "Subscription checkout and trading capabilities depend on independently verified service availability.")}</small>
     </section>
     {identity && <VetoHelixProtectiveAccess ru={ru} identity={identity}/>}
     <HelixResearchEvidence ru={ru}/>
