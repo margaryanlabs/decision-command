@@ -1,7 +1,9 @@
 /** Public VETO Eye Lite context. No proprietary scores, fabricated headlines or personal data. */
 export type EyeTopic="MACRO"|"CRYPTO"|"ENERGY"|"GEOPOLITICS"|"EQUITIES"|"GENERAL";
 export type EyeSourceState="READY"|"EMPTY"|"UNAVAILABLE";
-export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;topic:EyeTopic;assets:string[];language:string};
+export type EyeHeadlineTimeBasis="PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
+/** `publishedAt` is the selected source timestamp; timestampBasis identifies its true meaning. */
+export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;timestampBasis?:EyeHeadlineTimeBasis;topic:EyeTopic;assets:string[];language:string};
 export type EyePost={id:string;text:string;url:string;author:string;publishedAt:number;likes:number};
 export type EyeSentiment={value:number;label:string;publishedAt:number;sourceUrl:string}|null;
 export type EyeLiveContext={
