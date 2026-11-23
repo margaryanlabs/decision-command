@@ -27,7 +27,10 @@ Branch: `feat/veto-market-gateway-p0-20261123`.
    WebSocket URLs, API keys, exchange actions or unauthenticated orders.
    202 while connecting, 200 for an available snapshot, 400 invalid input,
    429 per-process capacity and 503 unavailable/disabled.
-7. Pure fixture regression file registered in `test:charts-multivenue`.
+7. Pure gateway and browser projection fixtures registered in `test:charts-multivenue`.
+8. Scalp can consume the gateway by the explicit **build-time QA flag**
+   `VITE_VETO_MARKET_GATEWAY_CLIENT_ENABLED=true`. No automatic fallback to
+   another provider if that gateway packet is invalid or unavailable.
 
 ## Explicit activation gates
 
@@ -38,7 +41,9 @@ The API returns `GATEWAY_NOT_ENABLED` unless **both** server env flags are true:
 Only set the second flag after applicable venue **public display and data-rights**
 assessment. No commercial or public rights are inferred from open WebSockets.
 No new infrastructure or secrets are required for this *code-only pilot*.
-No Render env vars have been changed.
+No Render env vars have been changed. The Scalp client opt-in build flag
+`VITE_VETO_MARKET_GATEWAY_CLIENT_ENABLED=true` is **off by default** and is
+not enabled in production.
 
 ## Observable response
 
@@ -70,9 +75,9 @@ GET /api/charts-market-gateway?venue=kraken-spot&symbol=ETH
 - **Not yet a stand-alone cluster-wide gateway**: shared only inside one
   Node/Nitro process. Multiple Render replicas may open separate upstream
   sockets; no Redis/NATS/Postgres stream bus or persistent feed journal.
-- No end-to-end browser switch from direct WebSockets to this endpoint yet.
-  Scalp/Charts still use their existing client feeds until a separate
-  verified feature-gated adapter is integrated.
+- Scalp has a **feature-gated 1.5s HTTP polling adapter**, but no hosted
+  end-to-end verification has run. Default Scalp and Charts still use their
+  prior provider connections. Charts, HELIX and VETO EYE are not switched.
 - HTTP polling snapshot is not SSE or binary streaming. No claims about
   sub-millisecond latency, synchronized clocks, global exchange authority or
   historical L2 replay.
@@ -94,6 +99,7 @@ GET /api/charts-market-gateway?venue=kraken-spot&symbol=ETH
 - [ ] `npm run typecheck` and `npm run typecheck:charts`.
 - [ ] `npm run build` / Nitro SSR and route generation.
 - [ ] Hosted Render Labs test on exact SHA for all eight venue modes,
+      including feature-gated Scalp-to-API integration,
       venue-wise snapshots, trade tape, Kraken checksum, OKX metadata and
       Binance Futures two-socket routing.
 - [ ] Simulate 429/451/region-disabled feeds, corrupted frames, sequence gaps,
