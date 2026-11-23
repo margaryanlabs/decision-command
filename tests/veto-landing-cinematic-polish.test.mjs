@@ -26,7 +26,7 @@ test("HELIX narrative exposes clear progress and the actual Exchange Hub", () =>
   assert.match(scenes, /role="progressbar"/);
   assert.match(scenes, /aria-valuenow=\{stage \+ 1\}/);
   assert.match(scenes, /href="\/account\?view=exchange"/);
-  assert.match(scenes, /PAPER WALKTHROUGH/);
+  assert.match(scenes, /HISTORICAL STRATEGY TEST · VIRTUAL/);
   assert.match(scenes, /!active && !purchase && salesKnown/);
 });
 
@@ -106,13 +106,13 @@ test("HELIX includes five truly distinct SVG states rather than text-only transi
   assert.match(kineticStory,/DECISION MEMORY/);
 });
 
-test("Risk veto closes outbound route and cannot show a Paper execution", () => {
+test("Risk veto closes outbound route and cannot present live execution", () => {
   assert.match(kineticStory,/const blocked=scenario==="shock"/);
   assert.match(kineticStory,/stage===3 && <g/);
   assert.match(kineticStory,/blocked\?<g>/);
   assert.match(kineticStory,/NO ORDER/);
   assert.match(kineticStory,/WAIT \/ NO TRADE/);
-  assert.match(kineticStory,/PAPER \/ SIMULATION/);
+  assert.match(kineticStory,/VIRTUAL TEST · NO LIVE ORDER/);
   assert.match(kineticStory,/hkg-kinetic-blocked/);
   assert.match(kineticStory,/hkg-kinetic-pass/);
 });
