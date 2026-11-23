@@ -25,7 +25,7 @@ test("HELIX current work is preserved as capabilities without taking over origin
  assert.match(route,/const \{ view = "overview", mode = "live" \}/);
  assert.match(route,/mode: "paper"/);
  assert.match(route,/<VetoHelixMarketUniverse ru=\{ru\}\/>/);
- assert.doesNotMatch(route,/view === "intelligence".*<HelixResearchScale ru=\\{ru\\}\\/>/);
+ assert.ok(!route.includes('view === "intelligence" && <div className="vi-panel"><HelixResearchScale'));
  assert.ok(route.includes('view === "explore" ? <HelixDiscover ru={ru}/>'));
  assert.match(route,/HelixResearchEvidence ru=\{ru\}/);
  assert.match(route,/<VetoProductArt kind="helix"\/>/);
