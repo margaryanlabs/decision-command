@@ -132,8 +132,8 @@ function parseBoundRisk(x:unknown,owner:string,runId:string):BoundRiskView|null{
 }
 const copy={
   ru:{
-    eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
-    title:"Командный центр HELIX",desc:"Прозрачные наблюдения, состояние риска, решения и история. Только факты из защищённого журнала.",
+    eyebrow:"VETO / HELIX PRIVATE / RESEARCH LEDGER",
+    title:"Исследовательский журнал HELIX",desc:"Прозрачные наблюдения, состояние риска, решения и история. Только факты из защищённого журнала.",
     refresh:"Обновить",signIn:"Войдите в Charts по email, чтобы просматривать собственные исследовательские записи HELIX.",
     unavailable:"Не удалось подтвердить доступ к журналу HELIX. Попробуйте обновить.",
     empty:"У вашего аккаунта пока нет подтверждённых серверных Paper-запусков HELIX.",
@@ -155,8 +155,8 @@ const copy={
     caution:"Сведения Paper, не исполнение на бирже. Результаты не подтверждают прибыльность и не являются инвестиционным советом.",
   },
   en:{
-    eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
-    title:"HELIX Command Center",desc:"Auditable observations, risk state, decisions and history. Verified owner-scoped journal data only.",
+    eyebrow:"VETO / HELIX PRIVATE / RESEARCH LEDGER",
+    title:"HELIX Research Ledger",desc:"Auditable observations, risk state, decisions and history. Verified owner-scoped journal data only.",
     refresh:"Refresh",signIn:"Sign in to Charts by email to view your own HELIX research records.",
     unavailable:"Could not verify access to the HELIX ledger. Try refreshing.",
     empty:"No confirmed server HELIX Paper runs belong to this account yet.",
@@ -349,7 +349,13 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
       <p>{label}</p>
       {phase==="EMPTY"&&!chartMarket&&<>
         <p>{ru?"Начните с мандата риска. Подтверждённый запуск появится здесь после записи в журнале Paper.":"Start with the Risk Mandate. A confirmed run will appear here once recorded in the Paper ledger."}</p>
-        <a className="vi-action" href="/helix-private?view=risk">{ru?"Настроить мандат риска":"Configure Risk Mandate"}</a>
+        <div className="vhc-empty-actions">
+          <a className="vi-action" href="/helix-private?view=risk&mode=paper">{ru?"Настроить исследовательский риск":"Configure research risk"}</a>
+          <a className="vi-action" href="/helix-private?mode=live">{ru?"Перейти в Live Trading":"Open Live Trading"}</a>
+        </div>
+        <p className="vhc-empty-context">{ru
+          ?"Это только виртуальный журнал. Отсутствие Paper-запусков ничего не говорит о реальных биржевых сделках."
+          :"This is a virtual research ledger only. No Paper runs does not imply no live exchange executions."}</p>
       </>}</div>:null}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
       {["BTC","ETH","BTCUSDT","ETHUSDT"].includes(run.symbol) &&
