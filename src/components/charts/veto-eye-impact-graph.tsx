@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {Activity,ArrowRight,ArrowUpRight,BookOpen,Clock3,GitBranch,Layers3,Link2,ShieldCheck} from "lucide-react";
+import {Activity,ArrowRight,ArrowUpRight,BookOpen,CalendarClock,Clock3,GitBranch,Layers3,Link2,ShieldCheck} from "lucide-react";
 import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
@@ -36,12 +36,13 @@ function titleFor(kind:EyeImpactEdge["kind"],ru:boolean){
   }
 }
 export function VetoEyeImpactGraph({
-  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate
+  ru,pulse,marketSymbols,studies,relations,headlines,onInvestigate,onExploreHistory
 }:{
   ru:boolean;pulse:EyePulse;marketSymbols:readonly string[];
   studies:readonly EyeEventStudy[];relations:readonly EyeCrossMarketRelationship[];
   headlines:readonly EyeHeadline[];
   onInvestigate:(eventId:string)=>void;
+  onExploreHistory:()=>void;
 }){
   const [open,setOpen]=useState(false);
   const [filter,setFilter]=useState<GraphFilter>("ALL");
@@ -221,6 +222,10 @@ export function VetoEyeImpactGraph({
           <button type="button" onClick={()=>onInvestigate(active.eventId)}>
             <Activity size={13} aria-hidden="true"/>
             {ru?"Измерить рыночную реакцию":"Measure market reaction"}
+          </button>
+          <button type="button" onClick={onExploreHistory}>
+            <CalendarClock size={13} aria-hidden="true"/>
+            {ru?"Похожие рыночные режимы":"Historical market parallels"}
           </button>
         </div>
         <p className="vel-impact-time-warning">{active.sourceTimeBasis==="INDEX_FIRST_SEEN"
