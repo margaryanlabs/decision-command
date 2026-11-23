@@ -6,7 +6,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Globe2, Layers3, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Globe2, Layers3, Columns2, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -221,6 +221,7 @@ export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
+  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
@@ -229,6 +230,9 @@ export function VetoTerminalChartActions({
   onSecondaryOpenChange?:(open:boolean)=>void;
   modeMenuOpen?:boolean;
   onModeMenuOpenChange?:(open:boolean)=>void;
+  comparisonEnabled?:boolean;
+  comparisonAvailable?:boolean;
+  onCompareToggle?:(()=>void)|undefined;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -333,6 +337,14 @@ export function VetoTerminalChartActions({
         onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <Crosshair size={18}/>
       </button>
+      {onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
+        aria-label={ru ? (comparisonEnabled ? "Закрыть дополнительные графики" : "Открыть второй график") :
+          (comparisonEnabled ? "Close comparison charts" : "Open comparison chart")}
+        title={ru ? (comparisonEnabled ? "Закрыть сравнение" : "Сравнить графики") :
+          (comparisonEnabled ? "Close comparison" : "Compare charts")}
+        disabled={!comparisonAvailable} onClick={onCompareToggle}>
+        <Columns2 size={18} aria-hidden="true"/>
+      </button>}
       <button type="button" data-v198-desktop-secondary="history"
         onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
       <button type="button" data-v198-desktop-secondary="focus"
