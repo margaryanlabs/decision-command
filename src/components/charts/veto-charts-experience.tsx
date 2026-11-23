@@ -168,6 +168,7 @@ import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
+import { VetoChartsCexFlow } from "./veto-charts-cex-flow";
 import { VetoBinanceFuturesContext } from "./veto-binance-futures-context";
 import {chartVenueCapabilities} from "@/domain/chart-venue-capabilities";
 import {VetoChartsVenueResearch} from "./veto-charts-v165-venue-research";
@@ -2880,6 +2881,9 @@ export function VetoChartsExperience() {
               chart={marketRead} candles={result.rows} interval={interval}
               enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               ru={ru} onAsk={() => openTab("ask")}/>}
+            {!focus && binanceSelected && selectedVerifiedMarket &&
+              ["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base) &&
+              <VetoChartsCexFlow key={symbol} market={selectedVerifiedMarket} ru={ru}/>}
             {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&
               <VetoBinanceFuturesContext key={symbol} symbol={symbol}
                 quote={selectedVerifiedMarket.quote} ru={ru}
