@@ -1,8 +1,9 @@
 /**
- * HELIX view state can only be upgraded by the owner-scoped server billing snapshot.
- * A browser plan flag, Pro membership, a paid checkout page or local storage cannot
- * grant HELIX. This is a display policy: live orders always require their separate
- * authenticated, server-side venue, risk and strategy-release permissions.
+ * Narrow billing readout helper for accounting and test assertions ONLY.
+ * The actual HELIX Private UI and live engine now use the SAME authoritative
+ * server-side checkHelixPrivateAccess(ownerId) decision via /api/helix-access.
+ * That check also recognizes an explicitly permitted exact-owner pilot.
+ * Never use this snapshot to override, weaken or replace server access.
  */
 import { readVerifiedChartsBillingSnapshot } from "./veto-charts-billing-readout.ts";
 
