@@ -111,6 +111,49 @@ test("No source records yields no synthetic events and no invented mechanisms",(
   assert.deepEqual(graph.nodes.map(n=>n.id),["asset:BTC"]);
 });
 
+
+test("Global Impact Graph incorporates other markets without upgrading contextual headlines to causal impact",()=>{
+  const globalNews=[
+    {id:"oil-news",title:"Oil and OPEC output uncertainty",url:"https://example.org/oil-global",
+      source:"Publisher",publishedAt:now-360000,topic:"ENERGY",
+      timestampBasis:"INDEX_FIRST_SEEN",assets:["OIL","BTC"],language:"English"},
+    {id:"eth-news",title:"Ethereum ETF commentary",url:"https://example.org/eth-global",
+      source:"Publisher",publishedAt:now-420000,topic:"CRYPTO",
+      timestampBasis:"PUBLISHER_PUBLISHED",assets:["BTC"],language:"English"},
+    {id:"stocks",title:"Nasdaq closes lower",url:"https://example.org/stocks",
+      source:"Publisher",publishedAt:now-500000,topic:"EQUITIES",
+      timestampBasis:"PUBLISHER_PUBLISHED",assets:["SPX"],language:"English"},
+  ];
+  const graph=buildEyeImpactGraph(pulse([inputs[0]]),["BTC","ETH","SOL"],[],[],now,globalNews);
+  assert.equal(graph.paths.length,4);
+  assert.ok(graph.paths.some(p=>p.eventId==="oil-news"&&p.topic==="ENERGY"));
+  assert.ok(graph.paths.some(p=>p.eventId==="eth-news"&&p.mentionedAssets.includes("ETH")));
+  assert.ok(!graph.edges.some(e=>e.kind==="LITERAL_SOURCE_MENTION"&&
+    e.evidenceId==="oil-news"&&e.to==="asset:BTC"));
+  assert.ok(!graph.edges.some(e=>e.kind==="EVENT_WINDOW_OBSERVATION"&&
+    e.evidenceId==="eth-news"));
+});
+
+test("Global source admits only current non-general sources and refuses index time duplication",()=>{
+  const publisher={id:"release",url:"https://example.org/same",title:"Bitcoin release notice",
+    source:"Publisher",publishedAt:now-60000,topic:"CRYPTO",
+    timestampBasis:"PUBLISHER_PUBLISHED",assets:["BTC"],language:"English"};
+  const indexed={...publisher,id:"indexed",publishedAt:now-30000,
+    timestampBasis:"INDEX_FIRST_SEEN"};
+  const outdated={...publisher,id:"old",url:"https://example.org/old",
+    publishedAt:now-51*3600000};
+  const general={...publisher,id:"general",url:"https://example.org/general",
+    topic:"GENERAL"};
+  const graph=buildEyeImpactGraph(pulse([]),["BTC"],[],[],now,
+    [indexed,publisher,outdated,general]);
+  assert.equal(graph.paths.length,1);
+  assert.equal(graph.paths[0].eventId,"release");
+  assert.equal(graph.paths[0].sourceTimeBasis,"PUBLISHER_PUBLISHED");
+  const unavailable=buildEyeImpactGraph({...pulse([]),newsAsOf:null},["BTC"],[],[],now,[publisher]);
+  assert.equal(unavailable.state,"NO_SOURCES");
+  assert.equal(unavailable.paths.length,0);
+});
+
 test("Graph component renders source links, research filters and detailed evidence",()=>{
   const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
   const ui=read("src/components/charts/veto-eye-impact-graph.tsx");
