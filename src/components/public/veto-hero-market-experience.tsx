@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Pause, Play, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Maximize2, Minimize2, Pause, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { observedClosedCandles, type PublicCandleObservation } from "@/domain/observed-closed-candles";
 import { useI18n } from "@/lib/i18n";
@@ -41,6 +41,9 @@ export function VetoHeroMarketExperience() {
   const [compact, setCompact] = useState(false);
   const [zoom, setZoom] = useState(1);
   const holdAdvancedRef = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+  const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
   const [market, setMarket] = useState<MarketState>({
     symbol: "BTC", status: "LOADING", candles: [], checkedAt: null,
   });
@@ -52,6 +55,43 @@ export function VetoHeroMarketExperience() {
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setBrowserFullscreen(document.fullscreenElement === stageRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  useEffect(() => {
+    if (!fallbackFullscreen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const exitFallback = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFallbackFullscreen(false);
+    };
+    window.addEventListener("keydown", exitFallback);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", exitFallback);
+    };
+  }, [fallbackFullscreen]);
+
+  const isImmersive = browserFullscreen || fallbackFullscreen;
+  const toggleFullscreen = () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (fallbackFullscreen) {
+      setFallbackFullscreen(false);
+    } else if (document.fullscreenElement === stage) {
+      void document.exitFullscreen();
+    } else if (stage.requestFullscreen) {
+      void stage.requestFullscreen().catch(() => setFallbackFullscreen(true));
+    } else {
+      setFallbackFullscreen(true);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +194,7 @@ export function VetoHeroMarketExperience() {
         className={symbol === asset ? "is-active" : ""} onClick={() => selectAsset(asset)}>{asset}</button>)}
       <Link to="/markets">{ru ? "ВСЕ РЫНКИ" : "ALL MARKETS"} <ArrowUpRight size={13}/></Link>
     </div>
-    <div className="veto-hero-experience__stage">
+    <div ref={stageRef} className={"veto-hero-experience__stage" + (fallbackFullscreen ? " is-immersive-fallback" : "")}>
       <div className="veto-hero-experience__topline">
         <div><small>HYPERLIQUID <i>/</i> {symbol} / USD <i>/</i> 15M</small>
           <strong>{last ? currency(last.close) : "—"}</strong></div>
@@ -187,6 +227,13 @@ export function VetoHeroMarketExperience() {
         <span aria-live="polite">{Math.round(zoom * 100)}%</span>
         <button type="button" disabled={zoom >= 2} onClick={() => setZoom(current => Math.min(2, current + .25))}
           aria-label={ru ? "Увеличить масштаб" : "Zoom in"}>+</button>
+        <span className="veto-hero-experience__camera-divider" aria-hidden="true"/>
+        <button type="button" onClick={toggleFullscreen} aria-label={isImmersive
+          ? (ru ? "Выйти из полноэкранного режима" : "Exit fullscreen")
+          : (ru ? "Полноэкранный график" : "Fullscreen chart")}
+          title={isImmersive ? (ru ? "Свернуть" : "Exit fullscreen") : (ru ? "Развернуть" : "Fullscreen")}>
+          {isImmersive ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}
+        </button>
       </div>}
       <div className="veto-hero-experience__stage-bottom">
         <div className="veto-hero-experience__legend"><span><i/>{ru ? "Рост" : "Up"}</span>
