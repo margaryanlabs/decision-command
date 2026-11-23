@@ -58,3 +58,62 @@ must be rerun if TypeScript/UI files change again.
 - Draft PR: https://github.com/margaryanlabs/decision-command/pull/923
 - Python P1 QA service: https://dashboard.render.com/web/srv-dc1seiff3r2c73dkpovg
 - Node QA service: https://dashboard.render.com/static/srv-dc1sdbt6e07s73e8nh1g
+
+
+## P1.1 browser hardening and exact-release rebase certification
+
+### Corrections after initial native QA
+- Strict schema guard added to Synapse operator's model list; a malformed HTTP
+  200 can no longer be treated as a validated registered model. A failed read
+  displays an unavailable state without erasing the existing research workspace.
+- Real Chromium QA found non-idempotent `/veto-ai?symbol=ETHUSDT` search
+  validation: an already-normalized `ETH` was reset and the context silently
+  fell back to BTC. Fixed source parsing so `ETHUSDT` and `ETH` normalize
+  consistently; added a native repeat-validation regression check.
+- New gateway tests assert Model Lab GET-only routing, machine token/actor,
+  operator allowlist, rejected POST, and preservation of HELIX Paper evidence.
+
+### Browser QA before and after rebase
+- Old-base QA `dep-dc1sj1ifngtc738i38dg` on commit
+  `3932963064f59dbbe6afc3630170b4cdc26ae914`: native TypeScript,
+  Charts TypeScript, seven gateway/route tests, Vite client and SSR build,
+  and real Chromium **PASS** on 320/390/820/1440 px.
+- Final exact-rebased QA `dep-dc1sldmc6qcc73boi2rg` on commit
+  `4a61dc4d399413555c68ecb89f7c95f23d938726`: native TypeScript,
+  Charts TypeScript, seven gateway/route tests and Vite/SSR build, with Chromium
+  **PASS** for all four widths. Assertions cover selected ETH context,
+  well-formed candidate vs malformed response, read-only evidence, deliberate
+  research-job confirmation and no document horizontal overflow.
+- Browser suite uses authenticated **test fixtures** and intercepted endpoints.
+  It does not validate genuine user tokens, real financial candidates,
+  production API availability, Fold-specific rotation or live trading.
+
+### Parallel release integration
+During development, the consumer Charts release branch advanced by 110 commits
+relative to the initial PR base. Eight existing modified files were confirmed
+to have identical base blob SHAs on both release revisions, while all nine new
+paths did not exist on the newer release revision. Rebased with an exact 17-blob
+transplant on `a263fd6e5b166ccfb95de6a408834aa5a29f1013`, producing
+`4a61dc4d399413555c68ecb89f7c95f23d938726`. The PR was at
+**ahead 1 / behind 0**, with no unrelated files changed, immediately
+after this rebase. Render LABS production was not touched.
+
+### Final native Python verification
+Render deploy `dep-dc1sld6tlv9c73d0pln0` on exact rebased commit
+`4a61dc4d399413555c68ecb89f7c95f23d938726` ran Python compilation
+and **36/36 passing tests**, grouped as 13 registered-candidate governance,
+13 finance evidence, 9 matched comparisons and 1 private API-auth test.
+
+### Remaining gates
+- Native tests use fixtures. A separate live, multi-actor Genesis database RLS
+  test and actual registered candidate history are still required.
+- Real independently audited financial benchmarks and model-versus-baseline
+  datasets do not yet exist in this delivery; no financial superiority claim.
+- External OpenAI API key has **not** been attached or used.
+- No full FOLD/mobile orientation/keyboard accessibility certification yet.
+- GitHub Actions' historical startup failures do not become passing CI because
+  of Render QA. Release review and explicit merge/deployment approval remain
+  separate from these tests.
+- Dependency installation reported seven moderate npm audit findings on this
+  dependency tree. Treat these as security review backlog; do not apply blanket
+  updates to the shared application without testing.
