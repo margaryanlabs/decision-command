@@ -149,6 +149,10 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
           <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
         </div>
       </div>
+      <details className="vhp-pulse-collapse">
+        <summary>{ru?"Подробности по счетам":"Account diagnostics"}
+          <span>{diagnostics.length} · {ru?"Смотреть":"Explore"}</span>
+        </summary>
       <section className="vhp-pulse-readiness" aria-label={ru?"Проверка HELIX по счетам":"HELIX account diagnostics"}>
         <div className="vhp-pulse-ledger-head">
           <strong>{ru?"Диагностика по торговым счетам":"Per-account execution diagnostics"}</strong>
@@ -159,7 +163,10 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
             :"No Mainnet accounts were returned in this listing. Check Exchange Hub."}</p>
           : diagnostics.slice(0,8).map(account=><div key={account.id} className="vhp-pulse-readiness-row">
             <div><strong>{account.venue.toUpperCase()} <small>{account.market?.toUpperCase()??"—"}</small></strong>
-              <span>{ru?"Счёт":"Account"}: {account.accountStatus} · HELIX: {account.runState??"—"}</span></div>
+              <span>{ru?"Подключение":"Connection"}: {account.accountStatus==="LIVE_APPROVED"?(ru?"Зарегистрировано":"Registered"):
+                account.accountStatus==="LIVE_PENDING"?(ru?"Ожидает проверки":"Pending verification"):
+                account.accountStatus==="REVOKED"?(ru?"Отозвано":"Revoked"):
+                account.accountStatus} · HELIX: {account.runState??"—"}</span></div>
             <div className="vhp-pulse-readiness-status">
               <strong>{account.state==="REVOKED"?(ru?"Отозван":"Revoked"):
                 account.state==="EMERGENCY"?(ru?"Аварийная остановка":"Emergency stop"):
@@ -177,6 +184,7 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
           ? "Ни один из этих статусов не является разрешением торговать: проверка ключа, разрешение стратегии, Risk Firewall, доступ и согласие выполняются отдельно."
           : "None of these statuses grants an order. Key permission, strategy release, Risk Firewall, membership and explicit consent are checked separately."}</p>
       </section>
+      </details>
       <section className="vhp-pulse-ledger" aria-label={ru?"Последние исполнения HELIX":"Recent HELIX futures order records"}>
         <div className="vhp-pulse-ledger-head">
           <strong>{ru?"Последняя активность HELIX · Futures":"Recent HELIX futures activity"}</strong>
