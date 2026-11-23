@@ -1,3 +1,5 @@
+import type { ResearchInstrument } from "./veto-global-instrument-registry";
+
 /** VETO Charts multi-asset research: source-agnostic, non-executable evidence. */
 export type ResearchInterval = "1day" | "1h" | "4h";
 export type ResearchClass = "fx" | "stocks" | "etfs" | "indices" | "commodities";
@@ -13,7 +15,9 @@ export type ResearchPoint = {
 export type ResearchSource = "ECB_REFERENCE" | "TWELVE_DATA";
 export type ResearchSeries = {
   symbol: string;
+  instrument: ResearchInstrument;
   providerSymbol: string;
+  adjustment: "none" | "splits";
   assetClass: ResearchClass;
   interval: ResearchInterval;
   source: ResearchSource;
@@ -66,10 +70,12 @@ export function analyzeMultiAssetSeries(series: ResearchSeries): ResearchReadout
   const trailing20 = closes.slice(-20);
   const high = Math.max(...trailing20);
   const low = Math.min(...trailing20);
-  const returns = trailing20.slice(1).map((b,i) => 100 * Math.log(b / trailing20[i]!));
-  const mean = returns.length ? returns.reduce((a,b)=>a+b,0) / returns.length : null;
-  const volatility = returns.length >= 10 && mean !== null ?
-    Math.sqrt(returns.reduce((a,b)=>a+(b-mean)**2,0) / returns.length) : null;
+  const trailing21 = closes.slice(-21);
+  const returns = trailing21.slice(1).map((close, i) => 100 * Math.log(close / trailing21[i]!));
+  const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+  const volatility = returns.length === 20
+    ? Math.sqrt(returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / returns.length)
+    : null;
   let peak = 0, drawdown = 0;
   for (const close of trailing20) {
     peak = Math.max(peak, close);

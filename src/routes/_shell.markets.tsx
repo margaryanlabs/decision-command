@@ -9,6 +9,7 @@ import {
   type AssetClass,
   type AssetDefinition,
 } from "@/domain/asset-catalog";
+import { matchesResearchAsset, researchAssetClass, researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import { AssetIdentity, AssetMark } from "@/components/shared/asset-identity";
 import {
   DecisionHero,
@@ -82,7 +83,7 @@ function observationEvidenceLabel(observation: AssetObservation, ru: boolean) {
 function MarketsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const [activeClass, setActiveClass] = useState<"all" | AssetClass>("all");
+  const [activeClass, setActiveClass] = useState<"all" | AssetClass | "etfs">("all");
   const [query, setQuery] = useState("");
   const { symbol: selected, setSymbol: setSelected } = useActiveAsset();
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -130,9 +131,9 @@ function MarketsPage() {
     () =>
       ASSET_CATALOG.filter(
         (asset) =>
-          (activeClass === "all" || asset.assetClass === activeClass) &&
+          (activeClass === "all" || researchAssetClass(asset) === activeClass) &&
           (!onlyWatched || watchlist.includes(asset.symbol)) &&
-          (asset.symbol + " " + asset.name).toLowerCase().includes(query.trim().toLowerCase()),
+          matchesResearchAsset(asset, query),
       ),
     [activeClass, query, onlyWatched, watchlist],
   );
@@ -154,7 +155,7 @@ function MarketsPage() {
             {ru ? "активов" : "assets"}
           </span>
           <span>
-            <strong>{ASSET_CLASSES.length}</strong>
+            <strong>{ASSET_CLASSES.length + 1}</strong>
             {ru ? "классов" : "classes"}
           </span>
           <span>
@@ -266,7 +267,7 @@ function MarketsPage() {
               autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={ru ? "Тикер или название…" : "Symbol or company…"}
+              placeholder={ru ? "Тикер, компания или биржа…" : "Symbol, company or exchange…"}
               aria-label={ru ? "Поиск актива" : "Search assets"}
             />
           </label>
@@ -293,6 +294,9 @@ function MarketsPage() {
               {ru ? item.ru : item.en}
             </button>
           ))}
+          <button type="button" aria-pressed={activeClass === "etfs"} onClick={() => setActiveClass("etfs")}>
+            {ru ? "ETF и биржевые продукты" : "ETFs & ETPs"}
+          </button>
           <button
             className="watchlist-filter"
             type="button"
@@ -332,6 +336,7 @@ function MarketsPage() {
             </thead>
             <tbody>
               {visible.map((item) => {
+                const instrument = researchInstrument(item);
                 const snapshot = radar.bySymbol[item.symbol];
                 const observation = snapshot ? null : observations.forAsset(item);
                 const price = snapshot
@@ -364,6 +369,7 @@ function MarketsPage() {
                         </button>
                         <Link to="/asset/$symbol" params={{ symbol: item.symbol }}>
                           <AssetIdentity symbol={item.symbol} size={34} />
+                          {instrument && <small className="vgm-result-identity">{researchInstrumentLabel(instrument, ru)}</small>}
                         </Link>
                       </div>
                     </td>
@@ -404,7 +410,7 @@ function MarketsPage() {
                       )}
                     </td>
                     <td className="radar-hide-mobile radar-hide-medium">
-                      <span className="radar-class">{classLabel(item, ru)}</span>
+                      <span className="radar-class">{instrument ? researchInstrumentLabel(instrument, ru).split(" · ")[0] : classLabel(item, ru)}</span>
                     </td>
                     <td className="radar-hide-mobile">
                       <Link

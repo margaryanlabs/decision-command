@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from "react";
 import type {AssetDefinition} from "@/domain/asset-catalog";
 import {ASSETS} from "@/domain/asset-catalog";
+import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import type {ResearchInterval,ResearchReadout,ResearchSeries} from "@/domain/veto-multi-asset-research";
 import "./veto-multi-asset-research.css";
 
@@ -23,12 +24,9 @@ const ERRORS:Record<string,{en:string;ru:string}>={
  PROVIDER_INSTRUMENT_ID_UNVERIFIED:{
    en:"Provider instrument identity could not be verified. No unrelated ticker was substituted.",
    ru:"Источник не подтвердил точный инструмент. Чужой тикер не подставляется."},
- INDEX_PROVIDER_MAPPING_REQUIRED:{
-   en:"This cash index needs an independently verified vendor mapping.",
-   ru:"Для этого денежного индекса нужно отдельно подтвердить код инструмента у поставщика."},
- COMMODITY_CONTRACT_MAPPING_REQUIRED:{
-   en:"This commodity requires a verified spot reference or a specific futures contract and roll policy.",
-   ru:"Для сырья требуется подтверждённый spot-источник либо конкретный фьючерс с правилами экспирации и ролловера."},
+ PROVIDER_INSTRUMENT_MAPPING_REQUIRED:{
+   en:"Historical data will be available after the vendor listing or contract mapping is verified.",
+   ru:"История будет доступна после проверки площадки или контракта у поставщика."},
  FX_REFERENCE_NOT_SUPPORTED:{en:"ECB does not publish an approved reference series for this pair.",ru:"ЕЦБ не публикует одобренный справочный ряд для этой пары."},
  ECB_SERIES_INCOMPLETE:{en:"ECB observations are incomplete. No cross-rate is estimated from a different day.",ru:"Наблюдения ЕЦБ неполны. Кросс-курс не рассчитывается из разных дат."},
 };
@@ -36,8 +34,8 @@ function numeric(value:number,asset:AssetDefinition,ru:boolean){
  const decimals=asset.assetClass==="fx"||asset.symbol==="XAU"||asset.symbol==="XAG"?5:2;
  return new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:decimals}).format(value);
 }
-function percent(value:number|null,ru:boolean){
- return value===null?"—":(value>0?"+":"")+new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:2}).format(value)+"%";
+function percent(value:number|null,ru:boolean,signed=true){
+ return value===null?"—":(signed&&value>0?"+":"")+new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:2}).format(value)+"%";
 }
 function chartPath(points:ResearchSeries["points"]):string {
  if(points.length<2)return "";
@@ -69,6 +67,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
  const series=data?.ok?data.series:null;
  const stats=data?.ok?data.readout:null;
  const sourceIsReference=series?.kind==="REFERENCE_CLOSE";
+ const instrument=researchInstrument(asset);
  const path=useMemo(()=>series?chartPath(series.points):"",[series]);
  const issue=data&&!data.ok?ERRORS[data.code]:null;
  return <section className="vgm-research" data-veto-multi-asset={asset.symbol} aria-label={ru?"Мультиактивная аналитика":"Multi-asset research"}>
@@ -76,7 +75,7 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
    <div>
     <small>VETO / GLOBAL MARKET RESEARCH</small>
     <h3>{asset.name} <span>{asset.symbol}</span></h3>
-    <p>{ru?"Наблюдения и проверяемые метрики, не прогноз доходности.":"Source-backed observations and measurable context, not a profit forecast."}</p>
+    {instrument && <p>{researchInstrumentLabel(instrument,ru)}</p>}
    </div>
    <div className="vgm-intervals" role="group" aria-label={ru?"Интервал исследования":"Research interval"}>
     {(["1day","4h","1h"] as ResearchInterval[]).map(value=><button type="button" key={value} aria-pressed={interval===value} onClick={()=>setInterval(value)}>
@@ -98,16 +97,16 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
       <div className="vgm-main-price">
        <small>{sourceIsReference?(ru?"Справочный курс ЕЦБ":"ECB reference rate"):(ru?"Последнее закрытие":"Last observed close")}</small>
        <strong>{numeric(stats.lastClose,asset,ru)}</strong>
-       <span>{asset.assetClass==="fx"?asset.symbol.slice(3):"USD"} · {stats.observations} {ru?"наблюдений":"observations"}</span>
+       <span>{series.instrument.currency} · {stats.observations} {ru?"наблюдений":"observations"}</span>
       </div>
       <div><small>{ru?"Изменение за наблюдение":"1-observation move"}</small><strong>{percent(stats.oneObservationReturnPct,ru)}</strong></div>
       <div><small>{ru?"Изменение за 20 наблюдений":"20-observation return"}</small><strong>{percent(stats.twentyObservationReturnPct,ru)}</strong></div>
-      <div><small>{ru?"Колеблемость за 20 наблюдений":"20-observation volatility"}</small><strong>{percent(stats.realizedVolatility20Pct,ru)}</strong></div>
+      <div><small>{ru?"Колеблемость за 20 наблюдений":"20-observation volatility"}</small><strong>{percent(stats.realizedVolatility20Pct,ru,false)}</strong></div>
     </div>
     <div className="vgm-chart" role="img" aria-label={(ru?"История подтверждённых наблюдений ":"Verified observation history ")+asset.symbol}>
       <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true">
         <path d="M30 30 H670 M30 110 H670 M30 190 H670" stroke="currentColor" strokeOpacity=".1" strokeWidth="1" fill="none"/>
-        <path d={path} fill="none" stroke="#A25B70" strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/>
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/>
       </svg>
       <div className="vgm-chart-dates"><span>{stats.firstDate}</span><span>{stats.latestDate}</span></div>
     </div>
@@ -118,13 +117,15 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
     </div>
     <div className="vgm-disclosure">
      <p>{series.disclosure}</p>
+     <p>{ru?"Часовой пояс источника":"Source timezone"}: {series.providerTimezone}
+      {series.adjustment==="splits"?(ru?" · цены с поправкой на сплиты":" · split-adjusted prices"):""}</p>
      <p>{ru?"20-наблюдательная волатильность не годовая; для ЕЦБ это изменения справочных курсов, а не OHLC или внутридневной спред.":"20-observation volatility is not annualized; ECB history consists of reference rates, not OHLC or executable spreads."}</p>
      <a href={series.sourceUrl} target="_blank" rel="noreferrer noopener">{ru?"Источник данных":"Data source"}</a>
     </div>
    </>}
   <footer className="vgm-factors">
    <span>{ru?"ФАКТОРЫ РЫНКА":"MARKET DRIVERS"}</span>
-   <p>{(FACTORS[asset.assetClass]??FACTORS.stocks)![ru?"ru":"en"]}</p>
+   <p>{(FACTORS[asset.assetClass]??FACTORS['stocks'])![ru?"ru":"en"]}</p>
    <small>{ru?"Нет автоматических ордеров, сигналов LONG/SHORT или брокерских разрешений.":"No automated orders, LONG/SHORT trade signals or broker permissions."}</small>
   </footer>
  </section>;
