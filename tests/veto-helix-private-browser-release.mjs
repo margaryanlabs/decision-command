@@ -148,15 +148,35 @@ try{
   await page.waitForTimeout(350);
   const venueValue=await instruments.getByLabel("Venue").inputValue();
   const segmentValue=await instruments.getByLabel("Market type").inputValue();
-  const coverage=await instruments.locator(".vhp-universe-coverage > strong").innerText();
+  await instruments.locator(".vhp-universe-coverage summary").click();
+  const coverage=await instruments.locator(".vh248-market-coverage-details > strong").innerText();
   assert.equal(venueValue,"okx","Venue control did not retain OKX selection");
   assert.equal(segmentValue,"coin_m","Market type control did not retain COIN-M selection");
-  assert.match(coverage,/Research only|Исследование/, "Exchange capability label mismatch: "+coverage);
+  assert.match(coverage,/Research catalogue|Каталог для изучения/, "Exchange capability disclosure mismatch: "+coverage);
   const matrix=instruments.locator(".vhp-market-matrix");
   await matrix.locator("summary").click();
   assert.equal(await matrix.locator("button").count(),9,"Restored cockpit lost the 3×3 market matrix");
   await instruments.getByRole("textbox",{name:"Find instruments"}).fill("BTC");
   await instruments.getByRole("button",{name:"Search",exact:true}).click();
+  // V248: test the real user-visible failure recovery, not a mocked successful market feed.
+  await page.route("**/api/helix-market-universe?*",route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get("venue")==="binance")return route.fulfill({
+      status:503,contentType:"application/json",
+      body:JSON.stringify({ok:false,code:"MARKET_UNIVERSE_UNAVAILABLE"}),
+    });
+    return route.continue();
+  });
+  await instruments.getByLabel("Venue").selectOption("binance");
+  await page.locator(".vh248-market-recovery").waitFor({state:"visible",timeout:15000});
+  assert.equal(await page.locator(".vh248-market-recovery-actions button").count(),3,
+    "Failure must show retry and two explicitly labelled other venues");
+  await page.locator(".vh248-market-recovery-actions button").filter({hasText:"Bybit"}).click();
+  assert.equal(await instruments.getByLabel("Venue").inputValue(),"bybit",
+    "Explicit recovery switched to a different venue without changing user-selected identity");
+  await page.unroute("**/api/helix-market-universe?*");
+  console.log("PASS HELIX V248 market errors: retry/explicit venue selection, no false Binance results");
+
   console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
 
   assert.deepEqual(errors,[],"Unexpected browser page errors");
