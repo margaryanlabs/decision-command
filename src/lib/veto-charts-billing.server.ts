@@ -18,7 +18,7 @@ import {
  type PaidChartsPlan,type StoredChartsOrderIdentity,
 } from "../domain/veto-charts-payment-protocol.ts";
 import {resolveChartsOwnerTier} from "../domain/veto-charts-tier-access.ts";
-import {resolveHelixPrivateAccess} from "../domain/veto-helix-paid-access.ts";
+import {resolveHelixPaidDelivery} from "../domain/veto-helix-paid-delivery.ts";
 import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
 
 export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
@@ -338,16 +338,11 @@ export async function chartsHelixPaidDelivery(userId:string,orderId:string){
  const order=await getOwnOrder(userId,orderId);
  if(!order)return null;
  if(order.plan_code!=="HELIX")throw Error("INVALID_PLAN_SELECTION");
- if(order.status!=="finished")return {paid:false,paidTermActive:false,accessGranted:false};
- const from=Date.parse(order.paid_period_from??"");
- const until=Date.parse(order.paid_period_until??"");
- if(!Number.isFinite(from)||!Number.isFinite(until)||until<=from||
-    order.completed_at===null)throw Error("HELIX_DELIVERY_UNVERIFIED");
- // A renewal paid ahead of time also requires continued current HELIX access.
- const paidTermActive=until>Date.now();
- const membership=await activeMembership(db(),userId);
- const accessGranted=paidTermActive&&resolveHelixPrivateAccess(userId,membership)==="GRANTED";
- return {paid:true,paidTermActive,accessGranted};
+ const membership=order.status==="finished"?await activeMembership(db(),userId):null;
+ const delivery=resolveHelixPaidDelivery(userId,order,membership);
+ if(!delivery.integrityOk)throw Error("HELIX_DELIVERY_UNVERIFIED");
+ return {paid:delivery.paid,paidTermActive:delivery.paidTermActive,
+  accessGranted:delivery.accessGranted};
 }
 export async function chartsOwnerOrder(userId:string,orderId:string){
  const order=await getOwnOrder(userId,orderId);
