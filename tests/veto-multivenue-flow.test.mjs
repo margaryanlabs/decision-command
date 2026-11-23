@@ -15,7 +15,10 @@ test("independent venue+market identity and unsupported symbols are fail-closed"
   assert.equal(vetoVenueFeed("binance-spot","../BTC"),null);
   assert.equal(feed("binance-usdm").exchangeSymbol,"BTCUSDT");
   assert.equal(feed("okx-swap").exchangeSymbol,"BTC-USDT-SWAP");
-  assert.match(feed("binance-usdm").wsUrl,/\/market\/stream/);
+  assert.match(feed("binance-usdm").wsUrl,/\/public\/stream/);
+  assert.match(feed("binance-usdm").tradesWsUrl,/\/market\/stream/);
+  assert.equal(feed("binance-spot").tradesWsUrl,undefined);
+  assert.equal(feed("okx-swap").wsUrl,"wss://ws.okx.com/ws/v5/public");
 });
 
 test("Binance top-20 snapshots and aggTrade aggressor signs remain venue-bound",()=>{
