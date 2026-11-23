@@ -84,3 +84,12 @@ test("HELIX access and runtime presentation are responsive and local",()=>{
   }
   assert.match(gateCss,/@media\(max-width:370px\)/);
 });
+
+
+test("HELIX public Explorer remains visible when Auth is not configured",()=>{
+  const gate=readFileSync("src/components/charts/veto-helix-member-gate.tsx","utf8");
+  assert.match(gate,/!clientReady \? "nonmember"/);
+  assert.match(gate,/Research remains available/);
+  assert.match(gate,/HELIX \/ RESEARCH EXPLORER/);
+  assert.match(gate,/if \(phase === "member"\) return <>{children}<\/>/);
+});
