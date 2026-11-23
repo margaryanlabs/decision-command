@@ -106,7 +106,7 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
       <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
-      <div><dt>{tr("Session CVD · USD", "CVD сессии · USD")}</dt>
+      <div><dt>{tr("Session CVD", "CVD сессии")} · {feed.quote}</dt>
         <dd>{!inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
     {state.depthFrames.length > 1 && <div className="veto-scalp__replay">
