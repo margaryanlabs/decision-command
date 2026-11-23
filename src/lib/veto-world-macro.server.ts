@@ -5,7 +5,7 @@ import {
 } from "../domain/veto-world-macro";
 
 const BASE="https://api.worldbank.org/v2";
-const directoryCache:{expires:number;value:WorldMacroCountry[]}|{expires:0;value:[]}={expires:0,value:[]};
+const directoryCache:{expires:number;value:WorldMacroCountry[]}={expires:0,value:[]};
 const seriesCache=new Map<string,{expires:number;value:WorldMacroSeries}>();
 const FETCH_TIMEOUT_MS=9_000,MAX_BYTES=1_000_000;
 type Fetcher=typeof fetch;
