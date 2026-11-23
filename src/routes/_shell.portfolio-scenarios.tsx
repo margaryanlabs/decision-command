@@ -1,0 +1,109 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ASSETS } from "@/domain/asset-catalog";
+import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
+import { portfolioWhatIf } from "@/domain/veto-portfolio-what-if";
+import { useI18n } from "@/lib/i18n";
+import "@/components/markets/veto-portfolio-what-if.css";
+
+const assets = ["AAPL", "MSFT", "NVDA", "SPY", "IWM", "TLT", "GLD"].flatMap(symbol => {
+  const asset = ASSETS[symbol];
+  if (!asset) return [];
+  const instrument = researchInstrument(asset);
+  return instrument ? [{ ...instrument, name: asset.name }] : [];
+});
+const lookup = new Map(assets.map(asset => [asset.symbol, asset]));
+
+export const Route = createFileRoute("/_shell/portfolio-scenarios")({
+  validateSearch: (params: Record<string, unknown>) =>
+    typeof params["symbol"] === "string" && lookup.has(params["symbol"]) ? { symbol: params["symbol"] } : {},
+  head: () => ({ meta: [{ title: "VETO Portfolio — What-if scenarios" }] }),
+  component: ScenarioPage,
+});
+
+const inputs = [
+  { id: "baseUsd", en: "Base allocation (USD)", ru: "Текущая доля (USD)" },
+  { id: "proposedUsd", en: "New allocation (USD)", ru: "Новая доля (USD)" },
+  { id: "shockPct", en: "Assumed price change (%)", ru: "Изменение цены (%)" },
+] as const;
+
+type Row = { symbol: string; baseUsd: string; proposedUsd: string; shockPct: string };
+const empty = (symbol: string): Row => ({ symbol, baseUsd: "", proposedUsd: "", shockPct: "" });
+
+function ScenarioPage() {
+  const { symbol } = Route.useSearch();
+  return <ScenarioEditor key={symbol ?? ""} symbol={symbol} />;
+}
+
+function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const tr = (en: string, translated: string) => ru ? translated : en;
+  const [rows, setRows] = useState<Row[]>(symbol ? [empty(symbol)] : []);
+  const available = assets.filter(asset => !rows.some(row => row.symbol === asset.symbol));
+  const populated = rows.length && rows.every(row => row.shockPct.trim() && (row.baseUsd.trim() || row.proposedUsd.trim()));
+  const result = populated ? portfolioWhatIf(rows.map(row => ({
+    instrumentId: lookup.get(row.symbol)!.id,
+    baseUsd: Number(row.baseUsd),
+    proposedUsd: Number(row.proposedUsd),
+    shockPct: Number(row.shockPct),
+  }))) : null;
+  const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
+  const money = (value: number | undefined) => value === undefined ? "—" : currency.format(value);
+  const ratio = (value: number | undefined) => value === undefined ? "—" : percent.format(value / 100);
+  return <main className="veto-portfolio-what-if">
+    <header>
+      <Link to="/portfolio">{tr("Portfolio", "Портфель")}</Link>
+      <h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>
+      <p>{tr("Compare two hypothetical USD allocations against the same price shocks.", "Сравните два гипотетических портфеля в USD при одинаковых изменениях цен.")}</p>
+    </header>
+    {rows.map((row, i) => {
+      const identity = lookup.get(row.symbol)!;
+      return <section className="veto-portfolio-what-if__position" aria-label={identity.symbol} key={identity.id}>
+        <div className="veto-portfolio-what-if__position-head">
+          <div><Link to="/asset/$symbol" params={{ symbol: row.symbol }}>{row.symbol}</Link>
+            <p>{researchInstrumentLabel(identity, ru)}</p></div>
+          <button type="button" aria-label={tr("Remove " + row.symbol, "Удалить " + row.symbol)}
+            onClick={() => setRows(rows.filter((_, index) => index !== i))}>{tr("Remove", "Удалить")}</button>
+        </div>
+        <div className="veto-portfolio-what-if__inputs">{inputs.map(input =>
+          <label key={input.id}>{ru ? input.ru : input.en}
+            <input type="number" inputMode="decimal" step="any" min={input.id === "shockPct" ? "-100" : "0"}
+              value={row[input.id]} onChange={event => setRows(rows.map((previous, index) =>
+                i === index ? { ...previous, [input.id]: event.target.value } : previous))}/>
+          </label>)}</div>
+        {result && <div className="veto-portfolio-what-if__weights">
+          <span>{tr("Weight", "Вес")} {ratio(result.base?.weights[i])} → {ratio(result.proposed?.weights[i])}</span>
+          <span>{tr("Shock impact", "Вклад в результат")} {money(result.base?.impact[i])} → {money(result.proposed?.impact[i])}</span>
+        </div>}
+      </section>;
+    })}
+    {available.length > 0 && <label className="veto-portfolio-what-if__add">{tr("Add an instrument", "Добавить инструмент")}
+      <select value="" onChange={event => {
+        if (available.some(asset => asset.symbol === event.target.value)) {
+          setRows([...rows, empty(event.target.value)]);
+        }
+      }}>
+        <option value="">{tr("Select an instrument", "Выберите инструмент")}</option>
+        {available.map(asset => <option value={asset.symbol} key={asset.id}>{asset.symbol} · {asset.name} · {asset.venue}</option>)}
+      </select>
+    </label>}
+    {populated && !result ? <p role="status">{tr("Use nonnegative allocations and price shocks of −100% or above.", "Укажите неотрицательные суммы и изменения цены от −100%.")}</p> : null}
+    <div className="veto-portfolio-what-if__comparison" aria-live="polite">
+      {([
+        [tr("Base scenario", "Текущий сценарий"), result?.base],
+        [tr("New scenario", "Новый сценарий"), result?.proposed],
+      ] as const).map(([title, model]) => <section key={title}>
+        <h2>{title}</h2>
+        <dl>
+          <div><dt>{tr("Allocated capital", "Распределённый капитал")}</dt><dd>{money(model?.total)}</dd></div>
+          <div><dt>{tr("Largest weight", "Наибольший вес")}</dt><dd>{ratio(model?.largestWeightPct)}</dd></div>
+          <div><dt>{tr("Scenario return", "Изменение портфеля")}</dt><dd>{ratio(model?.returnPct)}</dd></div>
+          <div><dt>{tr("Value after shocks", "Капитал после изменений")}</dt><dd>{money(model?.stressedTotal)}</dd></div>
+        </dl>
+      </section>)}
+    </div>
+    <p>{tr("You supply USD values for long holdings and the change in each price. The result weights each shock by allocated capital and excludes fees, leverage and currency conversion.", "Вы указываете долларовую стоимость длинных позиций и изменения цен. Расчёт учитывает вес каждой позиции. Комиссии, плечо и конвертация валют не учитываются.")}</p>
+  </main>;
+}
