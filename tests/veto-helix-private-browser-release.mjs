@@ -61,7 +61,9 @@ try{
     await page.locator(".vhe-scale-number").waitFor({state:"visible"});
     const metric=(await page.locator(".vhe-scale-number").first().innerText()).replace(/\s/g,"");
     assert.equal(metric,"674,802,060","Historical research count wrong at "+width);
-    await page.locator(".vhp-explorer").waitFor({state:"visible",timeout:16000});
+    // The auth provider initially shows a short "checking" state. Wait for
+    // the final public Explorer, not just the shared loading wrapper.
+    await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
     const content=await page.locator(".vhp-explorer").innerText();
     assert.match(content,/Explore the intelligence|Research remains available|Research Explorer/i,
       "Public Explorer did not appear at "+width);
@@ -78,7 +80,7 @@ try{
   }
   await page.setViewportSize({width:390,height:844});
   await page.goto(url,{waitUntil:"domcontentloaded"});
-  await page.locator(".vhp-explorer").waitFor({state:"visible",timeout:16000});
+  await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
   const browse=page.getByRole("button",{name:"Browse exchange markets"});
   await browse.waitFor({state:"visible"});
   await browse.click();
