@@ -43,7 +43,7 @@ export function normalizeEyeRss(xml:string,source:EyeRssSource,now:number):EyeHe
     seen.add(safe);
     const {topic,assets}=eyeTopic(title);
     out.push({id:safe,url:safe,title,source:provenance[source].source,
-      publishedAt,topic,assets,language:(["FORKLOG","CBR_PRESS","VEDOMOSTI_GLOBAL","VEDOMOSTI_MARKETS"] as string[]).includes(source)?"Russian":"English"});
+      publishedAt,timestampBasis:"PUBLISHER_PUBLISHED",topic,assets,language:(["FORKLOG","CBR_PRESS","VEDOMOSTI_GLOBAL","VEDOMOSTI_MARKETS"] as string[]).includes(source)?"Russian":"English"});
     if(out.length>=20)break;
   }
   return out.sort((a,b)=>b.publishedAt-a.publishedAt);
