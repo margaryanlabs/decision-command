@@ -29,7 +29,8 @@ function chartLines(a:WorldMacroSeries,b:WorldMacroSeries) {
   const minValue=Math.min(...all.map(p=>p.value)),maxValue=Math.max(...all.map(p=>p.value));
   const dx=Math.max(1,maxYear-minYear),dy=Math.max(0.001,maxValue-minValue);
   const path=(series:WorldMacroSeries)=>series.observations.map((p,i)=>
-    (i===0?"M":"L")+(44+((p.year-minYear)/dx)*650).toFixed(2)+" "+
+    (i===0||p.year-series.observations[i-1]!.year>1?"M":"L")+
+    (44+((p.year-minYear)/dx)*650).toFixed(2)+" "+
     (205-((p.value-minValue)/dy)*155).toFixed(2)).join(" ");
   return {first:path(a),second:path(b),minYear,maxYear,minValue,maxValue};
 }
