@@ -16,7 +16,7 @@ export type VetoFlowQuality =
 export type VetoVenueFeed = {
   venue: VetoFlowVenue; base: "BTC" | "ETH" | "SOL"; symbol: string;
   exchangeSymbol: string; quote: "USD" | "USDT";
-  wsUrl: string | null; subscribe: unknown | null;
+  wsUrl: string | null; tradesWsUrl?: string; subscribe: unknown | null;
   quality: VetoFlowQuality;
 };
 export type VetoVenueEvent =
@@ -98,9 +98,13 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
   };
   if (venue === "binance-spot" || venue === "binance-usdm") {
     const root = venue === "binance-spot" ? "wss://stream.binance.com:9443" :
-      "wss://fstream.binance.com/market";
+      "wss://fstream.binance.com/public";
     return {venue,base,symbol:id,exchangeSymbol:upper,quote:"USDT",
-      wsUrl:root+"/stream?streams="+lower+"@depth20@100ms/"+lower+"@aggTrade",
+      wsUrl:root+"/stream?streams="+lower+"@depth20@100ms"+
+        (venue === "binance-spot" ? "/"+lower+"@aggTrade" : ""),
+      ...(venue === "binance-usdm" ? {
+        tradesWsUrl:"wss://fstream.binance.com/market/stream?streams="+lower+"@aggTrade",
+      } : {}),
       subscribe:null,quality:"BINANCE_SNAPSHOT_20"};
   }
   if (venue === "bybit-spot" || venue === "bybit-linear") {
@@ -111,7 +115,7 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
       quality:"BYBIT_INCREMENTAL_UNCHECKSUMMED"};
   }
   return {venue,base,symbol:id,exchangeSymbol:okx,quote:"USDT",
-    wsUrl:"wss://ws.okx.com:8443/ws/v5/public",
+    wsUrl:"wss://ws.okx.com/ws/v5/public",
     subscribe:{op:"subscribe",args:[{channel:"books",instId:okx},{channel:"trades",instId:okx}]},
     quality:"OKX_INCREMENTAL_UNCHECKSUMMED"};
 }
