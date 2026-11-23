@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Pause, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Pause, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { observedClosedCandles, type PublicCandleObservation } from "@/domain/observed-closed-candles";
 import { useI18n } from "@/lib/i18n";
@@ -204,14 +204,17 @@ export function VetoHeroMarketExperience() {
         <small className="veto-hero-experience__hypothesis-note">{hypothesisNote}</small>
       </div>
       <div className="veto-hero-experience__advance">
-        <button className="veto-hero-experience__hold" type="button" disabled={candles.length === 0 || complete}
+        <button className="veto-hero-experience__hold" type="button" data-holding={holding} disabled={candles.length === 0 || complete}
           aria-label={instruction}
           onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
           onPointerUp={releaseHold} onPointerCancel={releaseHold}
           onKeyDown={event => { if (!event.repeat && (event.key === " " || event.key === "Enter")) beginHold(); }}
           onKeyUp={event => { if (event.key === " " || event.key === "Enter") releaseHold(); }}
           onBlur={releaseHold} onClick={clickStep}>
-          <Pause size={15} aria-hidden="true"/>{instruction}
+          {holding ? <Pause size={15} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+          <span>{complete ? (ru ? "СЕРИЯ ЗАВЕРШЕНА" : "REPLAY COMPLETE") : holding
+            ? (ru ? "РАСКРЫВАЕМ РЫНОК" : "REVEALING MARKET")
+            : (ru ? "УДЕРЖИВАЙТЕ" : "PRESS & HOLD")}</span>
         </button>
         <button type="button" className="veto-hero-experience__reset" disabled={candles.length === 0}
           onClick={reset} aria-label={ru ? "С начала реплея" : "Restart replay"} title={ru ? "Сначала" : "Restart"}>
