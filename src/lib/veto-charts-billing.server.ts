@@ -343,7 +343,8 @@ export async function chartsHelixPaidDelivery(userId:string,orderId:string){
  const until=Date.parse(order.paid_period_until??"");
  if(!Number.isFinite(from)||!Number.isFinite(until)||until<=from||
     order.completed_at===null)throw Error("HELIX_DELIVERY_UNVERIFIED");
- const paidTermActive=from<=Date.now()&&until>Date.now();
+ // A renewal paid ahead of time also requires continued current HELIX access.
+ const paidTermActive=until>Date.now();
  const membership=await activeMembership(db(),userId);
  const accessGranted=paidTermActive&&resolveHelixPrivateAccess(userId,membership)==="GRANTED";
  return {paid:true,paidTermActive,accessGranted};
