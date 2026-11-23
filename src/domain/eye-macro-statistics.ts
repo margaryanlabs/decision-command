@@ -129,30 +129,30 @@ export function normalizeEyeMacroStatistics(raw:unknown,now:number):EyeMacroStat
 /** Never deserialize a fabricated consensus or versioned release history. */
 export function verifyEyeMacroStatistics(raw:unknown,now:number):EyeMacroStatistics|null{
   const x=obj(raw);
-  if(x.source!=="BLS_API_V1"||x.note!==RELEASE_NOTE||
-    !["OBSERVED","PARTIAL","UNAVAILABLE"].includes(String(x.status))||
-    !Array.isArray(x.metrics)||x.metrics.length>3)return null;
-  if(x.status==="UNAVAILABLE")return x.retrievedAt===0&&x.metrics.length===0?
+  if(x["source"]!=="BLS_API_V1"||x["note"]!==RELEASE_NOTE||
+    !["OBSERVED","PARTIAL","UNAVAILABLE"].includes(String(x["status"]))||
+    !Array.isArray(x["metrics"])||x["metrics"].length>3)return null;
+  if(x["status"]==="UNAVAILABLE")return x["retrievedAt"]===0&&x["metrics"].length===0?
     raw as EyeMacroStatistics:null;
-  const received=x.retrievedAt;
+  const received=x["retrievedAt"];
   if(typeof received!=="number"||!Number.isSafeInteger(received)||
     received>now+60000||now-received>20*60000)return null;
   const seen=new Set<string>();
-  for(const item of x.metrics){
+  for(const item of x["metrics"]){
     const m=obj(item),id=m["id"];
     if(typeof id!=="string"||!(id in SERIES)||seen.has(id))return null;
     seen.add(id);
     const spec=SERIES[id as EyeMacroMetricId];
     const period=m["period"],periodAt=m["periodAt"];
-    if(m.source!=="BLS_API_V1"||m.seriesId!==spec.seriesId||
-      m.releaseKind!==spec.releaseKind||m.titleEn!==spec.en||m.titleRu!==spec.ru||
-      m.adjustment!==spec.adjustment||m.unit!==spec.unit||
-      m.comparisonLabel!==spec.comparisonLabel||
-      m.sourceUrl!=="https://data.bls.gov/timeseries/"+spec.seriesId||
-      m.vintage!=="CURRENT_RETRIEVAL_NOT_FIRST_RELEASE"||
-      m.consensus!==null||m.surprise!==null||
-      m.consensusStatus!=="NO_VERIFIED_PRERELEASE_CONSENSUS"||
-      m.retrievedAt!==received||typeof period!=="string"||
+    if(m["source"]!=="BLS_API_V1"||m["seriesId"]!==spec.seriesId||
+      m["releaseKind"]!==spec.releaseKind||m["titleEn"]!==spec.en||m["titleRu"]!==spec.ru||
+      m["adjustment"]!==spec.adjustment||m["unit"]!==spec.unit||
+      m["comparisonLabel"]!==spec.comparisonLabel||
+      m["sourceUrl"]!=="https://data.bls.gov/timeseries/"+spec.seriesId||
+      m["vintage"]!=="CURRENT_RETRIEVAL_NOT_FIRST_RELEASE"||
+      m["consensus"]!==null||m["surprise"]!==null||
+      m["consensusStatus"]!=="NO_VERIFIED_PRERELEASE_CONSENSUS"||
+      m["retrievedAt"]!==received||typeof period!=="string"||
       !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||
       typeof periodAt!=="number"||!Number.isSafeInteger(periodAt)||
       Date.parse(period+"-01T00:00:00Z")!==periodAt)return null;
@@ -160,8 +160,8 @@ export function verifyEyeMacroStatistics(raw:unknown,now:number):EyeMacroStatist
       const value=m[field];
       if(typeof value!=="number"||!Number.isFinite(value)||Math.abs(value)>1e9)return null;
     }
-    const valNumber=m.value as number,underlying=m.underlyingSeriesValue as number;
-    const comparison=m.comparisonValue as number,delta=m.comparisonDelta as number;
+    const valNumber=m["value"] as number,underlying=m["underlyingSeriesValue"] as number;
+    const comparison=m["comparisonValue"] as number,delta=m["comparisonDelta"] as number;
     const expected=id==="CPI_YOY_NSA"?100*(underlying/comparison-1):
       id==="UNEMPLOYMENT_SA"?underlying:underlying-comparison;
     const expectedDelta=id==="UNEMPLOYMENT_SA"?underlying-comparison:expected;
@@ -169,8 +169,8 @@ export function verifyEyeMacroStatistics(raw:unknown,now:number):EyeMacroStatist
       !Number.isFinite(expected)||Math.abs(expected-valNumber)>1e-8||
       Math.abs(delta-expectedDelta)>1e-8)return null;
   }
-  if(x.status==="OBSERVED"&&x.metrics.length!==3||
-    x.status==="PARTIAL"&&(x.metrics.length===0||x.metrics.length===3))
+  if(x["status"]==="OBSERVED"&&x["metrics"].length!==3||
+    x["status"]==="PARTIAL"&&(x["metrics"].length===0||x["metrics"].length===3))
     return null;
   return raw as EyeMacroStatistics;
 }
