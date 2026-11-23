@@ -19,7 +19,7 @@ export function VetoChartsGlobalNav() {
   const labels = [
     ["/veto-charts", "VETO Charts", t("chartNavCharts")],
     ["/charts-bots", "VETO Bots", t("chartNavBots")],
-    ["/eye-lite", "Eye Lite", "Eye Lite"],
+    ["/eye-lite", "VETO AI", "VETO AI"],
     ["/helix-private", "HELIX Private", "HELIX"],
     ["/academy", t("chartNavAcademy"), t("chartNavAcademy")],
     ["/community", t("chartNavCommunity"), t("chartNavCommunity")],
