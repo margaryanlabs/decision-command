@@ -13,6 +13,7 @@ import { ArrowUpRight, BookOpen, LockKeyhole, RefreshCw, ShieldCheck } from "luc
 import { verifiedHelixDisplayAccess } from "@/domain/veto-helix-verified-access";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { HelixResearchEvidence } from "./veto-helix-research-evidence";
+import { VetoHelixMarketUniverse } from "./veto-helix-market-universe";
 import { VetoHelixProtectiveAccess } from "./veto-helix-protective-access";
 import "./veto-helix-member-gate.css";
 
@@ -25,6 +26,7 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
   const [identity, setIdentity] = useState<Identity | undefined>(undefined);
   const [resolved, setResolved] = useState<Resolved | null>(null);
   const [revision, setRevision] = useState(0);
+  const [showMarkets,setShowMarkets] = useState(false);
   const [clientReady, setClientReady] = useState(client !== null);
 
   useEffect(() => {
@@ -136,5 +138,12 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
     </section>
     {identity && <VetoHelixProtectiveAccess ru={ru} identity={identity}/>}
     <HelixResearchEvidence ru={ru}/>
+    <section className="vhp-explorer-universe">
+      <button type="button" aria-expanded={showMarkets}
+        onClick={()=>setShowMarkets(v=>!v)}>
+        {ru?"Исследовать рынки бирж":"Browse exchange markets"}
+      </button>
+      {showMarkets && <VetoHelixMarketUniverse ru={ru}/>}
+    </section>
   </div>;
 }
