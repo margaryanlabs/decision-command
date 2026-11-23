@@ -1,4 +1,4 @@
-import type {EyeHeadline,EyeLiveContext,EyeTopic} from "./eye-lite-context.ts";
+import type {EyeHeadline,EyeHeadlineTimeBasis,EyeLiveContext,EyeTopic} from "./eye-lite-context.ts";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSnapshot} from "./eye-lite-market.ts";
 
 /**
@@ -8,7 +8,8 @@ import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSnapshot} from "./eye-l
  */
 export type EyePulseEvidence = {
   id:string;title:string;url:string;source:string;publishedAt:number;
-  topic:EyeTopic;relation:"EXPLICIT_ASSET_MENTION"|"BROAD_MARKET_CONTEXT";
+  topic:EyeTopic;timestampBasis:EyeHeadlineTimeBasis;
+  relation:"EXPLICIT_ASSET_MENTION"|"BROAD_MARKET_CONTEXT";
 };
 export type EyePulsePeer = {symbol:string;change24hPct:number;priceObservedAt:number};
 export type EyePulsePath = {
@@ -109,7 +110,8 @@ export function buildEyeMarketPulse(
     if(seen.has(item.url))return false;
     seen.add(item.url);
     return true;
-  }).map(item=>({...item,relation:mentionsAsset(item.title,symbol)
+  }).map(item=>({...item,timestampBasis:item.timestampBasis??"UNSPECIFIED",
+    relation:mentionsAsset(item.title,symbol)
     ?"EXPLICIT_ASSET_MENTION" as const:"BROAD_MARKET_CONTEXT" as const}))
     // Broad market headlines are a research lens, not evidence of asset impact.
     .filter(item=>item.relation==="EXPLICIT_ASSET_MENTION" ||
