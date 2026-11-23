@@ -43,6 +43,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
  ];
  const storiesForLocale=ru?stories.ru:stories.en;
  const current=storiesForLocale[stage]??storiesForLocale[0];
+ const activeLayer=layers[layerStep] ?? {label:"HELIX",detail:""};
  const monthlyUsd=HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd;
  return <div className="vh249" data-helix-guest-v249 data-active-stage={current.id}>
   <section className="vh249-hero" aria-labelledby="vh249-title">
@@ -112,7 +113,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
         onClick={()=>setLayerStep(i)}><span>0{i+1}</span><strong>{item.label}</strong></button>)}
      </div>
      <div className="vh250-layer-caption" aria-live="polite" key={layerStep}>
-      <strong>{layers[layerStep].label}</strong><span>{layers[layerStep].detail}</span>
+      <strong>{activeLayer.label}</strong><span>{activeLayer.detail}</span>
      </div>
      <small>HELIX / PRIVATE COMMAND</small>
     </div>
