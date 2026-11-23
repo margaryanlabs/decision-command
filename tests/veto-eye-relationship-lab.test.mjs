@@ -74,6 +74,7 @@ test("Missing latest aligned hours or malformed, duplicate and future bars fail 
   const initial=A();
   assert.equal(relationship(initial,correlated().filter(v=>v.t<lastOpen-4*H)).status,"UNAVAILABLE");
   assert.equal(relationship([...initial,initial[0]],correlated()).status,"UNAVAILABLE");
+  assert.equal(relationship([{...initial[0],t:initial[0].t+60000,T:initial[0].T+60000},...initial.slice(1)],correlated()).status,"UNAVAILABLE");
   assert.equal(relationship([{...initial[0],h:"0"},...initial.slice(1)],correlated()).status,"UNAVAILABLE");
   assert.equal(relationship([{...initial[0],t:now+H},...initial],correlated()).status,"UNAVAILABLE");
   assert.equal(buildEyeCrossMarketRelationship(initial,correlated(),"BTC","BTC",now).status,"UNAVAILABLE");
