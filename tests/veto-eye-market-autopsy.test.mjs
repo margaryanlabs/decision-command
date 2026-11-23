@@ -33,6 +33,7 @@ test("Current open candle may be discarded, never measured",()=>{
   const snapshot=buildEyeAutopsySnapshot([...candles(),open],"BTC",now);
   assert.equal(snapshot.status,"OBSERVED");
   assert.equal(snapshot.windows["1h"].toClose,50000+29*10);
+  assert.equal(buildEyeAutopsySnapshot([open,open],"BTC",now).status,"UNAVAILABLE");
 });
 
 test("Missing bar breaks 4h/24h while preserving verifiable 1h",()=>{
