@@ -1,0 +1,124 @@
+/**
+ * Owner-scoped HELIX runtime pulse.
+ * Reads the existing Charts live endpoints; does not send commands, assume a
+ * RUNNING record is an exchange fill, or assert that a globally enabled host
+ * authorizes any individual exchange account to trade.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, RefreshCw, ShieldCheck } from "lucide-react";
+import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import "./veto-helix-runtime-pulse.css";
+
+type Account = {id:string;venue:string;mode:string;status:string};
+type BotRun = {id:string;strategy:string;market:string;state:string;accountId:string};
+type Reply = {ok?:boolean; accounts?:Account[]; runs?:BotRun[];
+  hostDispatch?:{spot?:boolean;futures?:boolean}};
+type PulseData = {accounts:Account[];runs:BotRun[];hostDispatch:Reply["hostDispatch"];
+  checkedAt:number; botAvailable:boolean};
+type Phase = "loading" | "ready" | "error" | "signed-out";
+
+const client = vetoChartsSupabase();
+
+export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
+  const [phase,setPhase] = useState<Phase>("loading");
+  const [data,setData] = useState<PulseData|null>(null);
+  const [refresh,setRefresh] = useState(0);
+  const fetchLock=useRef<AbortController|null>(null);
+  const load=useCallback(async(signal:AbortSignal) => {
+    if(!client){setPhase("error");return;}
+    const session=(await client.auth.getSession()).data.session;
+    if(signal.aborted)return;
+    if(!session?.access_token){setData(null);setPhase("signed-out");return;}
+    const request=async(path:string):Promise<Reply>=>{
+      const result=await fetch("/api/charts-live"+path,{
+        headers:{Authorization:"Bearer "+session.access_token},
+        credentials:"same-origin",cache:"no-store",signal,
+      });
+      if(!result.ok)throw Error("RUNTIME_UNAVAILABLE");
+      const content:Reply=await result.json();
+      if(content.ok!==true)throw Error("RUNTIME_UNAVAILABLE");
+      return content;
+    };
+    try{
+      // No coercion of failures to "zero connected accounts".
+      const accounts=await request("");
+      if(!Array.isArray(accounts.accounts))throw Error("ACCOUNTS_UNAVAILABLE");
+      let botAvailable=false;
+      let botRuns:BotRun[]=[];
+      let hostDispatch:Reply["hostDispatch"]=undefined;
+      try{
+        const bots=await request("?view=bots");
+        if(!Array.isArray(bots.runs))throw Error("BOT_STATUS_UNAVAILABLE");
+        botRuns=bots.runs;
+        hostDispatch=bots.hostDispatch;
+        botAvailable=true;
+      }catch(e){if(signal.aborted)return;}
+      if(signal.aborted)return;
+      setData({accounts:accounts.accounts,runs:botRuns,
+        hostDispatch,botAvailable,checkedAt:Date.now()});
+      setPhase("ready");
+    }catch{if(!signal.aborted){setData(null);setPhase("error");}}
+  },[]);
+  useEffect(()=>{
+    fetchLock.current?.abort();
+    const controller=new AbortController();
+    fetchLock.current=controller;
+    setPhase("loading");setData(null);
+    void load(controller.signal);
+    return ()=>controller.abort();
+  },[load,refresh]);
+  useEffect(()=>{
+    if(!client)return;
+    const {data:{subscription}}=client.auth.onAuthStateChange((event)=>{
+      // Ignore token refreshes within this short read-only status request.
+      // New authenticated users or a sign-out trigger a fresh owner-scoped read.
+      if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="USER_UPDATED")
+        setRefresh(v=>v+1);
+    });
+    return ()=>subscription.unsubscribe();
+  },[]);
+  const totalMainnet=data?.accounts.filter(a=>a.mode==="live"&&a.status!=="REVOKED").length??0;
+  const helixRuns=data?.runs.filter(r=>r.strategy==="HELIX")??[];
+  const host=data?.botAvailable
+    ? (data.hostDispatch?.spot&&data.hostDispatch?.futures ? "SPOT + FUTURES" :
+       data.hostDispatch?.spot ? "SPOT" :
+       data.hostDispatch?.futures ? "FUTURES" : "INACTIVE") : "UNVERIFIED";
+  const time=data?.checkedAt
+    ? new Date(data.checkedAt).toLocaleTimeString(ru?"ru-RU":"en-GB",{
+      hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : null;
+  return <section className="vhp-pulse" aria-labelledby="vhp-pulse-title" data-helix-runtime-pulse>
+    <header>
+      <div><span className="vhp-pulse-kicker"><Activity size={13} aria-hidden="true"/> HELIX / EXECUTION STATUS</span>
+        <h3 id="vhp-pulse-title">{ru?"Состояние торговой системы":"Trading system status"}</h3>
+      </div>
+      <button type="button" disabled={phase==="loading"} onClick={()=>setRefresh(v=>v+1)}>
+        <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
+      </button>
+    </header>
+    {phase==="loading"&&<p role="status">{ru?"Проверяем подключения и состояние HELIX…":"Checking exchange connections and HELIX status…"}</p>}
+    {phase==="signed-out"&&<p role="status">{ru?"Сессия завершена. Войдите заново в кабинет.":"Your session ended. Sign in again from Account."}</p>}
+    {phase==="error"&&<p role="alert">{ru?"Не удалось подтвердить текущие данные. Состояние торговли не определено.":"Current runtime state is unavailable. No trading status is inferred."}</p>}
+    {phase==="ready"&&data&&<>
+      <div className="vhp-pulse-grid">
+        <div><small>{ru?"Записи Mainnet":"Mainnet records"}</small>
+          <strong>{totalMainnet}</strong>
+          <span>{ru?"Не подтверждает право торговли":"Not proof of trade permission"}</span>
+        </div>
+        <div><small>{ru?"HELIX · конфигурации":"HELIX · configurations"}</small>
+          <strong>{data.botAvailable?String(helixRuns.length):"—"}</strong>
+          <span>{data.botAvailable
+            ? (helixRuns.length?helixRuns.map(r=>r.state).slice(0,3).join(" / "):(ru?"Запусков нет":"No runs recorded"))
+            : (ru?"Состояние недоступно":"Status unavailable")}</span>
+        </div>
+        <div><small>{ru?"Исполняющий сервер":"Dispatch host"}</small>
+          <strong className="vhp-pulse-text">{host}</strong>
+          <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
+        </div>
+      </div>
+      <div className="vhp-pulse-foot"><ShieldCheck size={14} aria-hidden="true"/>
+        <span>{ru?"Получено с сервера Charts":"Read from Charts server"} · {time} ·
+          {ru?"Статус конфигурации не означает исполненную сделку.":"A configured run is not an executed order."}</span>
+      </div>
+    </>}
+  </section>;
+}
