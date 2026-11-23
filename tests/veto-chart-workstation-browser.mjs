@@ -281,7 +281,7 @@ try {
   const { page, context, errors } = await open(1440, 960, false);
   const cockpit = page.locator("[data-decision-cockpit]");
   await cockpit.locator(":scope > details > summary").click();
-  await cockpit.getByText("Trade authorization · not requested").waitFor();
+  await cockpit.getByText("Research setup · trade authorization not requested").waitFor();
   await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
   await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
   const historical = cockpit.locator("[data-chart-historical-proof]");
