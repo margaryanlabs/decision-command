@@ -228,3 +228,13 @@ Before enabling any additional venue or symbol for trading, an engineering/relea
 **Important next acceptance gate:** real build and test run against the branch (typecheck, route tree generation, `test:helix`, other Charts tests), authenticated member + exact-owner pilot + signed-out + expiry + billing outage UI QA, 360/390/Fold/desktop visual QA, safe read-only provider polling and source timestamp handling. Production and real order engine must stay on the existing release gates. Do not merge #913/#915 without reconciling shared module dependencies.
 
 No trading authorization bypass, exchange key mutation, payment activation, Supabase schema write or Render deployment occurred during this stage.
+
+## Owner-account execution diagnostics — 2026-11-23
+
+- Added pure `src/domain/veto-helix-readiness-diagnostics.ts` and `tests/veto-helix-readiness-v30.test.mjs` (registered with the existing `test:helix` suite). Per-owner status is derived only from existing authenticated Charts exchange accounts, HELIX bot run records and the read-only dispatch host flags.
+- The HELIX Execution Desk now exposes **collapsible, premium-quality per-account diagnostics** below the summary cards: connection state, observed HELIX run state, host state, whether the account is revoked, in emergency or requires further checks. Readiness never authorizes trades; it has no Start/configure/API-key-write functionality.
+- Important semantic correction: the managed host flag currently describes **Binance** spot/futures infrastructure only. For Bybit, OKX, revoked accounts or unspecified bot market it displays NOT_APPLICABLE rather than implying host support.
+- Browser session retrieval now catches rejected Auth session promises: an unavailable session shows error instead of hanging forever in loading. A signed-out user remains protected.
+- Kept diagnostics in a collapsed `<details>` panel to prioritize actionable HELIX controls and avoid making the luxury command center look like a technical debug page. Account rows are capped at 8 and link back to Exchange Hub for a complete account list. Responsive behavior down to compact Fold layouts.
+- Tests cover emergency priority, missing bot status, revoked accounts, no run, non-Binance dispatch incompatibility, cross-account isolation and negative authorization. These tests were added as source files but **not yet executed** against a full repository checkout because GitHub Actions continue to end with startup_failure before any job starts.
+- All data shown here is owner-scoped and read-only through existing `/api/charts-live` GET endpoints. No live order, risk grant, Supabase mutation, Render deployment or GitHub merge.
