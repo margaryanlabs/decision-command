@@ -42,6 +42,11 @@ export function buildEyeAutopsySnapshot(raw:unknown,symbol:string,now:number):Ey
      !Array.isArray(raw)||raw.length<2||raw.length>100)return unavailable(symbol);
   const bars:Bar[]=[],seen=new Set<number>();
   for(const item of raw){
+    // Hyperliquid normally includes the still-open current hour. Exclude it,
+    // but reject malformed or future bars instead of treating them as closed.
+    const entry=obj(item),t=val(entry["t"]),T=val(entry["T"]);
+    if(Number.isSafeInteger(t)&&Number.isSafeInteger(T)&&T-t===HOUR-1&&
+       t<=now&&T>now&&T-now<=HOUR)continue;
     const bar=parseBar(item,now);
     if(!bar||seen.has(bar.t))return unavailable(symbol);
     bars.push(bar);seen.add(bar.t);
