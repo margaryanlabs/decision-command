@@ -52,7 +52,7 @@ export function VetoHelixCollection({ru,onPaper}:Props){
     </header>
       <article className="vhx-feature" aria-labelledby="vhx-helix-name">
         <div className="vhx-feature-copy">
-          <div className="vhx-feature-top"><span className="vhx-private-code"><LockKeyhole size={13}/> VETO / PRIVATE SYSTEM 001</span><span className="vhx-stage">ACCESS NOT OPEN</span></div>
+          <div className="vhx-feature-top"><span className="vhx-private-code"><LockKeyhole size={13}/> VETO / PRIVATE SYSTEM 001</span><span className="vhx-stage">PRIVATE MEMBERSHIP · $149/MO</span></div>
           <div className="vhx-feature-title"><span>THE ADAPTIVE ALPHA ENGINE</span><h3 id="vhx-helix-name">HELIX<span className="vhx-trademark">™</span></h3></div>
           <p>{t.body}</p>
           <div className="vhx-feature-foot">
