@@ -59,6 +59,15 @@ test("V249 is isolated, accessible, mobile responsive and respects motion prefer
  assert.ok(css.includes("prefers-reduced-motion:no-preference"));
  assert.ok(css.includes("vh250-draw"));
  assert.ok(css.includes("vh249-hero-visual .vh248-orbit-motion"));
+ assert.ok(guest.includes('data-helix-hero-signal="market-decision-risk"'));
+ for(const className of ["vh251-flow-market","vh251-flow-link-first","vh251-flow-decision","vh251-flow-link-second","vh251-flow-risk"])
+  assert.ok(guest.includes(className),"Missing hero signal segment "+className);
+ for(const motionName of ["vh251-reveal","vh251-node-emphasis","vh251-signal-pass","vh251-sphere-idle","vh251-mesh-idle"])
+  assert.ok(css.includes(motionName),"Missing V251 motion "+motionName);
+ assert.ok(css.includes("animation:vh251-sphere-idle 11s 2.8s ease-in-out infinite"));
+ assert.ok(css.includes("vh251-signal-pass .68s 1.99s ease-in-out 1 both"));
+ assert.ok(css.includes("vh251-signal-pass .68s 2.77s ease-in-out 1 both"));
+ assert.ok(css.includes("animation:none!important;transform:none!important;will-change:auto"));
  assert.ok(css.includes("animation:none;transform:none;"));
  for(const selector of [".vh249-hero",".vh249-theatre",".vh249-access",".vh249-offer","focus-visible"])
    assert.ok(css.includes(selector),selector);
