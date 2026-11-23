@@ -90,7 +90,7 @@ export function createKrakenVenueReducer(feed:VetoVenueFeed) {
     return {symbol:feed.symbol,observedAt:now,bids:b,asks:a};
   };
   function push(raw:unknown,now:number):VetoVenueEvent|null {
-    if(!obj(raw)||!Array.isArray(raw.data)||raw.data.length!==1)return null;
+    if(!obj(raw)||!Array.isArray(raw.data)||raw.data.length<1||raw.data.length>200)return null;
     const data=raw.data[0];
     if(!obj(data)||data.symbol!==feed.exchangeSymbol)return null;
     if(raw.channel==="trade"){
@@ -107,7 +107,7 @@ export function createKrakenVenueReducer(feed:VetoVenueFeed) {
       }
       return trades.length?{kind:"trades",trades}:null;
     }
-    if(raw.channel!=="book")return null;
+    if(raw.channel!=="book"||raw.data.length!==1)return null;
     const stamp=iso(data.timestamp,now);
     const b=parseLevels(data.bids),a=parseLevels(data.asks);
     const expected=data.checksum;
