@@ -66,6 +66,14 @@ def _decimal(value: Any, name: str, *, low: Decimal, high: Decimal) -> Decimal:
     return v
 
 
+def _missing(value: Any) -> bool:
+    # Explicit official missing-data tokens. Never infer that a falsey
+    # numerical rate or index is a missing observation.
+    return value is None or (
+        isinstance(value, str) and value.strip() in {"", "-", ".", ":"}
+    )
+
+
 def _day(s: Any) -> date:
     if not isinstance(s, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         raise ValueError("invalid observation date")
@@ -150,7 +158,7 @@ def _observations_bls(raw: bytes) -> list[dict[str, Any]]:
         # Live official BLS responses can include a missing-value sentinel.
         # An absent observation is not a zero, a valid index, or an error
         # in already available historical observations.
-        if row.get("value") in ("", "-", ".", None):
+        if _missing(row.get("value")):
             continue
         amount = _decimal(row.get("value"), "CPI index",
                           low=Decimal("1"), high=Decimal("10000"))
@@ -179,7 +187,7 @@ def _observations_ecb(raw: bytes, currency: str) -> list[dict[str, Any]]:
         stamp=_day(row.get("TIME_PERIOD")).isoformat()
         # SDMX CSV includes rows with a missing reference observation; these
         # must never be converted to 0 or used as real financial price points.
-        if row.get("OBS_VALUE") in ("", "-", ".", None):
+        if _missing(row.get("OBS_VALUE")):
             continue
         value=_decimal(row.get("OBS_VALUE"),"ECB FX reference",low=Decimal("0.000001"),
                        high=Decimal("1000000"))
