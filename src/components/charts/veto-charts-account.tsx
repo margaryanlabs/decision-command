@@ -158,7 +158,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
  // Account sections keep stable deep links. Back/Forward restores the section.
  const setTab=(next:AccountTab)=>{
   if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname)){
-   const href=accountHref(next,null,next==="bots"?botMode:"paper");
+   const href=localizedPublicHref(accountHref(next,null,next==="bots"?botMode:"paper"),locale);
    if(href!==window.location.pathname+window.location.search)
     window.history.pushState(window.history.state,"",href);
   }
@@ -179,7 +179,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     if(next===botMode)return;
     setBotMode(next);setSelectedBotRunId(null);setPaperStrategy(null);
     if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname))
-      window.history.pushState(window.history.state,"",accountHref("bots",null,next));
+      window.history.pushState(window.history.state,"",localizedPublicHref(accountHref("bots",null,next),locale));
   };
   const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
