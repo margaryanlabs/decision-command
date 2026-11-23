@@ -48,7 +48,8 @@ function easternToEpoch(year:number,month:number,day:number,hour:number,minute:n
     const parts=formatter.formatToParts(new Date(guess));
     const by:Record<string,number>={};
     for(const part of parts)if(part.type!=="literal")by[part.type]=Number(part.value);
-    const wall=Date.UTC(by.year,by.month-1,by.day,by.hour,by.minute,by.second);
+    const wall=Date.UTC(Number(by["year"]),Number(by["month"])-1,
+      Number(by["day"]),Number(by["hour"]),Number(by["minute"]),Number(by["second"]));
     guess+=localUtc-wall;
   }
   const check=formatter.formatToParts(new Date(guess));
