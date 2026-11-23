@@ -1,10 +1,11 @@
 import {useMemo,useState} from "react";
-import {Activity,ArrowRight,ArrowUpRight,BookOpenCheck,ExternalLink,Globe2,
+import {Activity,ArrowRight,ArrowUpRight,BookOpenCheck,ClipboardCopy,ExternalLink,Globe2,
   GitBranch,Link2,LockKeyhole,SearchCheck,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport} from "@/domain/eye-lite-market";
 import {buildEyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
   type EyeResearchStepState} from "@/domain/eye-global-research";
+import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "@/domain/eye-evidence-passport";
 import "./veto-eye-global-research.css";
 
 const dateUTC=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
@@ -38,10 +39,21 @@ export function VetoEyeGlobalResearch({
   onInspect:(id:string)=>void;
 }){
   const [active,setActive]=useState<EyeGlobalLensId>("MACRO");
+  const [copyState,setCopyState]=useState<"idle"|"copied"|"unavailable">("idle");
   const desk=useMemo(()=>buildEyeGlobalDesk(
     context,contextState,market,marketState,Date.now(),selectedMarket
   ),[context,contextState,market,marketState,selectedMarket]);
   const selected=desk.lanes.find(lane=>lane.id===active)??desk.lanes[0];
+  const passport=buildEyeEvidencePassport(desk,active);
+  const copyPassport=async()=>{
+    if(!passport){setCopyState("unavailable");return;}
+    try{
+      if(typeof navigator==="undefined"||!navigator.clipboard?.writeText)
+        throw new Error("CLIPBOARD_UNAVAILABLE");
+      await navigator.clipboard.writeText(formatEyeEvidencePassport(passport));
+      setCopyState("copied");
+    }catch{setCopyState("unavailable");}
+  };
   if(!selected)return null;
   return <section className="vel-global-root" id="eye-intelligence-network"
     aria-label={ru?"Глобальная исследовательская сеть VETO EYE":"VETO EYE global research network"}>
@@ -69,7 +81,7 @@ export function VetoEyeGlobalResearch({
       {desk.lanes.map((lane,i)=><button key={lane.id}
         type="button" className="vel-global-lane"
         data-active={lane.id===selected.id} data-evidence={lane.evidenceState}
-        aria-pressed={lane.id===selected.id} onClick={()=>setActive(lane.id)}>
+        aria-pressed={lane.id===selected.id} onClick={()=>{setActive(lane.id);setCopyState("idle");}}>
         <span className="vel-global-lane-top">
           <small>{String(i+1).padStart(2,"0")}</small>
           <span className="vel-global-lane-dot" aria-hidden="true"/>
@@ -121,7 +133,9 @@ export function VetoEyeGlobalResearch({
               <span>{item.source} · {dateUTC(item.observedAt,ru)}</span>
               <strong>{item.title}</strong>
               <div className="vel-global-story-actions">
-                <small>{clockLabel(item.clock,ru)}</small>
+                <small>{clockLabel(item.clock,ru)} · {item.matchBasis==="HEADLINE_KEYWORD"?
+    (ru?"Связь по ключевым словам":"Keyword-based association"):
+    (ru?"Тематическая классификация":"Topic classification")}</small>
                 <button type="button" onClick={()=>onInspect(item.id)}>
                   {ru?"В EYE":"Inspect"} <ArrowRight size={12} aria-hidden="true"/>
                 </button>
@@ -130,6 +144,22 @@ export function VetoEyeGlobalResearch({
                 </a>
               </div>
             </div>)}
+        </div>
+        <div className="vel-global-passport">
+          <div>
+            <strong>{ru?"Паспорт доказательств":"Evidence Passport"}</strong>
+            <small>{ru?"Время, ссылки, статус данных и ограничения — без торговых приказов.":
+              "Source clocks, URLs, coverage and limitations — no trade instructions."}</small>
+          </div>
+          <button type="button" onClick={()=>void copyPassport()}
+            aria-label={ru?"Скопировать паспорт доказательств VETO EYE":"Copy VETO EYE evidence passport"}>
+            <ClipboardCopy size={13} aria-hidden="true"/>
+            {ru?"Копировать JSON":"Copy JSON"}
+          </button>
+          <span className="vel-global-copy-status" role="status" aria-live="polite">
+            {copyState==="copied"?(ru?"Скопировано":"Copied"):
+             copyState==="unavailable"?(ru?"Не удалось скопировать":"Clipboard unavailable"):""}
+          </span>
         </div>
         <div className="vel-global-open-workspace">
           <a href={selected.researchRoute} className="vel-global-route">
