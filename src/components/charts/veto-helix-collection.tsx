@@ -23,19 +23,19 @@ function HelixMotif(){return <svg className="vhx-helix-art" viewBox="0 0 364 170
   </svg>;}
 
 const en={
-  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"HELIX Private combines market intelligence, risk control and an exchange execution architecture. Real-money trading is not yet released.",
+  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"HELIX Private combines market intelligence, risk control and an exchange execution architecture. Live orders require separate verified exchange, account and risk permissions.",
   paper:"Open general Paper Bot",details:"About the strategy",standardNote:"This is a research protocol, not a separate live bot. Returns are unverified; the action switches to the existing Paper Trading mode.",explore:"Open HELIX Private",back:"Back to collection",
   body:"Market regimes, competing hypotheses, Risk Mandate and controlled exchange execution — in one private bot. Live orders require separate safety certification.",
   research:"Research preview",
-  legacy:"Current paper strategies",warning:"No independently validated returns. No live orders. HELIX execution has not launched.",
+  legacy:"Current paper strategies",warning:"Returns are not guaranteed. Live orders require verified venue access and risk authorization.",
   footer:"Virtual execution is available separately under Paper Trading. This HELIX preview does not place live orders.",
 };
 const ruCopy={
-  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"HELIX Private объединяет рыночный интеллект, контроль риска и архитектуру исполнения на биржах. Реальная торговля пока не запущена.",
+  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"HELIX Private объединяет рыночный интеллект, контроль риска и архитектуру исполнения на биржах. Реальные ордера требуют отдельного подтверждения прав биржи, счёта и риск-лимитов.",
   paper:"Открыть общий Paper Bot",details:"О стратегии",standardNote:"Это исследовательский протокол, а не отдельный Live-бот. Доходность не подтверждена; кнопка переключает на действующий Paper Trading.",explore:"Открыть HELIX Private",back:"Назад в коллекцию",
   body:"Режим рынка, альтернативные гипотезы, Risk Mandate и контролируемое биржевое исполнение — в одном приватном боте. Live-ордера требуют отдельной сертификации.",
   research:"Исследовательский доступ",
-  legacy:"Доступные Paper-стратегии",warning:"Доходность не подтверждена независимыми тестами. Реальные ордера выключены. HELIX ещё не исполняет сделки.",
+  legacy:"Доступные Paper-стратегии",warning:"Доходность не гарантирована. Для Live-ордеров обязательны проверка биржи и допуск по риску.",
   footer:"Виртуальная торговля доступна отдельно, в разделе Paper Trading. Этот экран HELIX не отправляет реальные ордера.",
 };
 export function VetoHelixCollection({ru,onPaper}:Props){
@@ -48,7 +48,7 @@ export function VetoHelixCollection({ru,onPaper}:Props){
         <h2>{t.collection}</h2>
         <p>{t.lead}</p>
       </div>
-      <div className="vhx-topmeta"><span>RESEARCH / 001</span><span>PRIVATE BETA</span></div>
+      <div className="vhx-topmeta"><span>RESEARCH / 001</span><span>PRIVATE MEMBERSHIP</span></div>
     </header>
       <article className="vhx-feature" aria-labelledby="vhx-helix-name">
         <div className="vhx-feature-copy">
