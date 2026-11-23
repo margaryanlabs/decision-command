@@ -1,0 +1,106 @@
+/* Responsive account, account's watch archive, billing and HELIX/Bot selection.
+ * Form input, owner data and market-state text may wrap; nothing gets silently cut.
+ */
+.vc73-auth.vc111-auth .vc111-shell,
+.vc73-auth.vc111-auth .vc111-content,
+.vc73-auth.vc111-auth .vc111-content > *,
+.vc73-auth.vc111-auth .vc127-watch,
+.vc73-auth.vc111-auth .vc125-bots,
+.vc73-auth.vc111-auth .vc210-bots,
+.vc73-auth .vc-exchange-hub,
+.vc73-auth .vhx-root {min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+.vc73-auth.vc111-auth :is(.vc110-shortcut,.vc110-stat,.vc111-resume-copy,
+  .vc111-panel-heading,.vc127-watch-row-title,.vc127-watch-receipt,
+  .vc125-bots-head,.vc210-bot-modes>button>span,.vc-paid-history>div,
+  .vc-ex-order-row-primary,.vc-ex-order-history) {min-inline-size:0}
+.vc73-auth.vc111-auth :is(.vc110-welcome h3,.vc110-shortcut strong,
+  .vc110-shortcut span,.vc111-resume-copy h4,.vc127-watch-head h3,
+  .vc127-watch-row-title strong,.vc127-watch-status,.vc125-bots-head strong,
+  .vc210-bot-modes>button strong,.vc210-bot-modes>button small,
+  .vc-paid-period strong,.vc-paid-history>div strong) {
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+.vc73-auth .vc73-input-wrap {min-inline-size:0}
+.vc73-auth .vc73-input-wrap input {min-inline-size:0;max-inline-size:100%;font-size:max(16px,1em)}
+.vc73-auth .vc73-market-add {grid-template-columns:minmax(0,1fr) 50px}
+.vc73-auth .vc73-market-list > div {gap:8px;min-inline-size:0}
+.vc73-auth .vc73-market-list strong {min-inline-size:0;overflow-wrap:anywhere}
+.vc73-auth .vc73-market-list button {flex:none;min-inline-size:40px;min-block-size:40px}
+.vc73-auth .vc-paid-history>div {min-inline-size:0}
+.vc73-auth .vc-paid-history>div strong {min-inline-size:0}
+.vc73-auth .vc-ex-order-history-head button,
+.vc73-auth .vc-ex-order-row>button,
+.vc73-auth .vc-ex-funds button {min-block-size:44px;white-space:normal;text-align:center}
+.vc73-auth .vc-ex-order-row-primary small,
+.vc73-auth .vc-ex-order-row-state small {overflow-wrap:anywhere}
+.vc73-auth .vc210-bot-modes>button {min-inline-size:0}
+.vc73-auth .vc210-bot-modes>button>span {min-inline-size:0}
+.vc73-auth .vc210-live-gate>div {min-inline-size:0;overflow-wrap:anywhere}
+@media(max-width:940px) {
+  .vc73-auth.vc111-auth .vc111-shell {grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:14px}
+  .vc73-auth.vc111-auth .vc111-sidebar {min-inline-size:0}
+}
+@media(max-width:700px) {
+  .vc73-auth.vc111-auth .vc111-shell {grid-template-columns:minmax(0,1fr)}
+  .vc73-auth.vc111-auth.vc110-member-mode {
+    padding-block-end:calc(108px + env(safe-area-inset-bottom,0px));
+  }
+  .vc73-auth.vc111-auth .vc111-mobile-nav {
+    box-sizing:border-box;
+    padding-block-end:max(8px,env(safe-area-inset-bottom,0px));
+  }
+  .vc73-auth.vc111-auth .vc111-mobile-nav :is(button,a) {
+    min-inline-size:0;
+    min-block-size:50px;
+    font-size:clamp(8px,2.2vw,10px);
+    line-height:1.25;
+    text-align:center;
+    overflow-wrap:anywhere;
+    hyphens:auto;
+  }
+  .vc73-auth.vc111-auth :is(.vc111-resume,.vc111-resume-copy,
+    .vc110-overview,.vc127-watch-head,.vc127-watch-rows,
+    .vc127-watch-rows article,.vc125-bots,.vc210-bots,.vc210-live-mode) {
+    min-inline-size:0;
+  }
+  .vc73-auth .vc-paid {padding:clamp(13px,3vw,18px)}
+  .vc73-auth .vc-paid-actions :is(a,button) {min-block-size:44px;min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
+  .vc73-auth .vc-ex-order-row {min-inline-size:0;gap:8px}
+}
+@media(max-width:430px) {
+  /* Two narrow mode tiles hide translated labels at Fold widths. On phones
+     present two compact full-width rows; tablet/desktop stay side by side. */
+  .vc73-auth .vc210-bot-modes {grid-template-columns:minmax(0,1fr);gap:8px;margin-block:12px 16px}
+  .vc73-auth .vc210-bot-modes>button {
+    flex-direction:row;
+    align-items:center;
+    min-block-size:72px;
+    padding:12px;
+    gap:12px;
+  }
+  .vc73-auth .vc210-bot-modes>button svg{flex:none;inline-size:22px;block-size:22px}
+  .vc73-auth .vc210-bot-modes>button strong{font-size:13px;line-height:1.35}
+  .vc73-auth .vc210-bot-modes>button small{font-size:10px;line-height:1.4}
+  .vc73-auth.vc111-auth .vc111-resume {
+    flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+    padding:16px;
+  }
+  .vc73-auth.vc111-auth .vc111-resume-cta {inline-size:100%;justify-content:center;white-space:normal;text-align:center}
+  .vc73-auth.vc111-auth .vc110-stats,
+  .vc73-auth.vc111-auth .vc110-shortcuts {grid-template-columns:minmax(0,1fr)}
+  .vc73-auth .vc-paid-top {flex-wrap:wrap;gap:8px}
+  .vc73-auth .vc-paid-period {grid-template-columns:minmax(0,1fr)}
+  .vc73-auth .vc-paid-history>div {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px}
+  .vc73-auth .vc-paid-history>div strong {justify-self:start}
+  .vc73-auth .vc-ex-order-row-state {min-inline-size:0}
+}
+@media(max-width:350px) {
+  .vc73-auth.vc111-auth .vc111-mobile-nav :is(button,a) {padding-inline:1px;font-size:8px}
+  .vc73-auth.vc111-auth .vc111-content {gap:12px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .vc73-auth .vc210-bot-modes>button {transform:none!important;transition:none!important}
+}
