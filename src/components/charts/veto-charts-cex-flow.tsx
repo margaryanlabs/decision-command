@@ -1,0 +1,68 @@
+import {useEffect,useMemo,useState} from "react";
+import type {VetoMarket} from "@/domain/veto-market-catalog";
+import {chartBookDepthReadout} from "@/domain/chart-order-flow";
+import {VetoChartFlowDetail} from "./veto-chart-flow-detail";
+import {connectVetoMultiVenueMarket,emptyVetoMultiVenueMarket,vetoVenueFeed} from "@/data/market/veto-multivenue-market-stream";
+import "./veto-charts-cex-flow.css";
+
+/**
+ * CEX tape and real top-20 book anchored to the selected verified Binance market.
+ * This is independent of the chart's closed-bar feed and cannot authorize orders.
+ */
+export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
+  const venue=market.binanceMarket==="usdm"?"binance-usdm" as const:"binance-spot" as const;
+  const feed=useMemo(()=>vetoVenueFeed(venue,market.base),[venue,market.base]);
+  const [state,setState]=useState(()=>feed?emptyVetoMultiVenueMarket(feed):null);
+  useEffect(()=>{
+    if(!feed){setState(null);return;}
+    setState(emptyVetoMultiVenueMarket(feed));
+    return connectVetoMultiVenueMarket(feed,setState);
+  },[feed]);
+  if(!feed||!state)return null;
+  const tr=(en:string,translated:string)=>ru?translated:en;
+  const depth=state.bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
+  const num=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:7}).format(n);
+  const prints=state.tradesCurrent?state.trades.slice(0,6):[];
+  return <section className="veto-cex-flow" data-cex-flow data-source={venue}>
+    <header className="veto-cex-flow__head">
+      <div>
+        <strong>VETO ORDER FLOW</strong>
+        <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {(venue==="binance-spot" ? tr("sequence-verified top 20","20 уровней, последовательность проверена") : tr("venue top-20 snapshots","20 уровней выбранной биржи"))}</p>
+      </div>
+      <a href={"/scalp?symbol="+feed.base+"&venue="+venue}>{tr("Full Scalp","Открыть Scalp")}</a>
+    </header>
+    <div className="veto-cex-flow__meta">
+      <span role="status" data-state={state.status}>{state.status}{state.issue?" · "+state.issue:""}</span>
+      <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
+      <span>{tr("Session CVD","CVD сессии")}: {state.tradesCurrent&&state.session.tradeCount?num(state.session.buyQuote-state.session.sellQuote)+" USDT":"—"}</span>
+    </div>
+    <div className="veto-cex-flow__panes">
+      <section><h3>{tr("Bid / Ask depth","Стакан Bid / Ask")}</h3>
+        {state.bookCurrent&&state.book?<div className="veto-cex-flow__depth">
+          {([["bid",state.book.bids],["ask",state.book.asks]] as const).map(([side,levels])=>
+            <table key={side} data-side={side}><thead><tr><th>{side==="bid"?"Bid":"Ask"}</th><th>{tr("Size","Объём")}</th></tr></thead>
+              <tbody>{levels.slice(0,8).map(level=><tr key={level.price}><td>{num(level.price)}</td><td>{num(level.size)}</td></tr>)}</tbody>
+            </table>)}
+        </div>:<p>{tr("Awaiting verified Binance depth","Ожидаем подтверждённый стакан Binance")}</p>}
+      </section>
+      <section><h3>Time & Sales</h3>
+        {venue==="binance-usdm"&&<p>{tr("Venue-aggregated prints","Сделки сгруппированы биржей")}</p>}
+        {prints.length?<table><thead><tr><th>{tr("UTC","UTC")}</th><th>{tr("Side","Сторона")}</th><th>{tr("Price","Цена")}</th><th>{tr("Size","Объём")}</th></tr></thead>
+          <tbody>{prints.map(print=><tr key={print.id}>
+            <td>{new Date(print.time).toISOString().slice(11,19)}</td>
+            <td data-side={print.side==="B"?"bid":"ask"}>{print.side==="B"?"BUY":"SELL"}</td>
+            <td>{num(print.price)}</td><td>{num(print.size)}</td>
+          </tr>)}</tbody></table>:<p>{tr("Awaiting live executions","Ожидаем реальные исполнения")}</p>}
+      </section>
+    </div>
+    <details>
+      <summary>{tr("Footprint, Volume Profile and L2 session heatmap","Footprint, Volume Profile и тепловая карта L2")}</summary>
+      <VetoChartFlowDetail symbol={feed.symbol} venueLabel={"Binance "+(venue==="binance-spot"?"Spot":"Futures")}
+        trades={state.flowPrints} books={state.depthFrames}
+        tradesCurrent={state.tradesCurrent} bookCurrent={state.bookCurrent}
+        now={Date.now()} ru={ru}/>
+    </details>
+    <small>{tr("Exchange-specific public observations, not trading account data. No order execution. Snapshots show only top 20 levels.",
+      "Публичные данные выбранной биржи, не данные торгового счёта. Ордера не отправляются. Только 20 уровней стакана.")}</small>
+  </section>;
+}

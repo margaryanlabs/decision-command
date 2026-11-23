@@ -28,7 +28,7 @@ function PriceRows({ rows, ru, poc }: { rows: FlowRow[]; ru: boolean; poc?: numb
   </table>;
 }
 
-function DepthHeatMap({ books, symbol, now, ru }: { books: readonly VetoLiveBook[]; symbol: string; now: number; ru: boolean }) {
+function DepthHeatMap({ books, symbol, now, ru, venueLabel }: { books: readonly VetoLiveBook[]; symbol: string; now: number; ru: boolean; venueLabel: string }) {
   const frames = useMemo(() => chartDepthHistory(books, symbol, now), [books, symbol, now]);
   if (!frames.length) return <p>{ru ? "Ожидаем снимки стакана." : "Awaiting book snapshots."}</p>;
   const latest = frames.at(-1)!;
@@ -40,7 +40,7 @@ function DepthHeatMap({ books, symbol, now, ru }: { books: readonly VetoLiveBook
   const max = Math.max(...levels.map(level => level.price));
   const maxSize = Math.max(...levels.map(level => level.size));
   return <>
-    <p>{ru ? "Объём заявок · независимые снимки Hyperliquid L2" : "Resting size · independent Hyperliquid L2 snapshots"} · {frames.length}</p>
+    <p>{ru ? "Объём заявок" : "Resting order-book depth"} · {venueLabel} · {frames.length}</p>
     {depth && <p data-chart-depth-summary>{ru ? "Спред" : "Spread"} {formatVetoPrice(depth.spread)} · {quantity(depth.spreadBps)} bps
       {" · "}{ru ? "Дисбаланс заявок" : "Resting imbalance"} {(depth.imbalance * 100).toFixed(1)}% · {
         depth.bidLevels}/{depth.askLevels} {ru ? "уровней bid/ask" : "bid/ask levels"}</p>}
@@ -63,9 +63,9 @@ function DepthHeatMap({ books, symbol, now, ru }: { books: readonly VetoLiveBook
   </>;
 }
 
-export function VetoChartFlowDetail({ symbol, trades, books, tradesCurrent, bookCurrent, now, ru }: {
+export function VetoChartFlowDetail({ symbol, trades, books, tradesCurrent, bookCurrent, now, ru, venueLabel="Hyperliquid" }: {
   symbol: string; trades: VetoLiveTrade[]; books: VetoLiveBook[];
-  tradesCurrent: boolean; bookCurrent: boolean; now: number; ru: boolean;
+  tradesCurrent: boolean; bookCurrent: boolean; now: number; ru: boolean; venueLabel?: string;
 }) {
   const [view, setView] = useState<"footprint" | "profile" | "depth">("footprint");
   const [period, setPeriod] = useState(60_000);
@@ -80,9 +80,9 @@ export function VetoChartFlowDetail({ symbol, trades, books, tradesCurrent, book
         <option value="60000">1m</option><option value="300000">5m</option>
       </select>}
     </div>
-    {view === "depth" ? <DepthHeatMap books={bookCurrent ? books : []} symbol={symbol} now={now} ru={ru} /> :
+    {view === "depth" ? <DepthHeatMap books={bookCurrent ? books : []} symbol={symbol} now={now} ru={ru} venueLabel={venueLabel} /> :
       flow.first !== null && flow.last !== null ? <>
-        <p>{ru ? "Наблюдаемые сделки Hyperliquid · объём в базовом активе" : "Observed Hyperliquid prints · volume in base units"} · {
+        <p>{ru ? "Наблюдаемые сделки" : "Observed executions"} · {venueLabel} · {ru ? "объём в базовом активе" : "volume in base units"} · {
           flow.count} · {time(flow.first)}–{time(flow.last)}</p>
         <small>{ru ? "Показано до 18 уровней с наибольшим объёмом. Покрытие ограничено текущим подключением." :
           "Up to 18 highest-volume price levels. Coverage is limited to the current connection."}</small>
