@@ -3,7 +3,7 @@ import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,Sh
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
-import {buildEyeMarketPulse} from "@/domain/eye-market-pulse";
+import {buildEyeMarketPulse,eyeHeadlineMentionsAsset} from "@/domain/eye-market-pulse";
 import {verifyEyeAutopsySnapshot,type EyeAutopsySnapshot} from "@/domain/eye-market-autopsy";
 import {VetoEyeEventResponse} from "./veto-eye-event-response";
 import {VetoEyeRelationshipLab} from "./veto-eye-relationship-lab";
@@ -75,7 +75,15 @@ export function VetoEyeMarketPulse({
     market,marketState,data,snapshotState,selectedMarket,Date.now()
   ),[market,marketState,data,snapshotState,selectedMarket]);
   const current=pulse.snapshot;
-  const activeStudyEvent=pulse.evidence.find(item=>item.id===studyEventId)??null;
+  const studyFromPulse=pulse.evidence.find(item=>item.id===studyEventId);
+  const sourceFromGlobal=pulse.newsAsOf!==null
+    ?data.news.find(item=>item.id===studyEventId):undefined;
+  const activeStudyEvent=studyFromPulse??(sourceFromGlobal?{
+    ...sourceFromGlobal,
+    timestampBasis:sourceFromGlobal.timestampBasis??"UNSPECIFIED",
+    relation:eyeHeadlineMentionsAsset(sourceFromGlobal.title,selectedMarket)
+      ?"EXPLICIT_ASSET_MENTION" as const:"BROAD_MARKET_CONTEXT" as const
+  }:null);
   const observed=pulse.status==="OBSERVED"||pulse.status==="PARTIAL";
   const chart=observed?chartLinkForMarketContext(selectedMarket,"1h","changes"):null;
   const statusLabel=pulse.status==="OBSERVED"?(ru?"Наблюдение":"Observed"):
@@ -244,6 +252,7 @@ export function VetoEyeMarketPulse({
       marketSymbols={market.markets.map(item=>item.symbol)}
       studies={Object.values(observedStudies)}
       relations={Object.values(observedRelationships)}
+      headlines={data.news}
       onInvestigate={investigateGraphEvent}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
