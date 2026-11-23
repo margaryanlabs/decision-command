@@ -13,6 +13,7 @@ import {analyzeAutoChart,type AutoChartInterval} from "@/domain/auto-chart-analy
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {buildChartSourceReceipt,chartReceiptUtc,nextChartCandlePollDelay} from "@/domain/chart-source-receipt";
 import {formatVetoPrice} from "@/domain/veto-price-format";
+import {filterHelixChartMarkets,helixChartSource} from "@/domain/veto-helix-chart-source-v242";
 import "./veto-helix-live-terminal-v242.css";
 
 type Status="loading"|"ready"|"failed";
@@ -23,10 +24,7 @@ const safePrice=(value:number|null|undefined)=>
 const readableTime=(value:number,ru:boolean)=>new Date(value).toLocaleString(
   ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}
 )+" UTC";
-const sourceName=(market:VetoMarket):string=>market.venue==="Hyperliquid"
-  ? "Hyperliquid / candleSnapshot"
-  : market.binanceMarket==="spot"
-    ? "Binance Spot /api/v3/klines" : "Binance USD-M /fapi/v1/klines";
+
 
 function CandleFigure({rows,ru}: {rows:readonly Candle[];ru:boolean}) {
   const [selected,setSelected]=useState<number|null>(null);
@@ -122,12 +120,9 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
     return ()=>{window.clearInterval(ticker);document.removeEventListener("visibilitychange",tick);};
   },[]);
 
-  const markets=catalog?.markets??[];
-  const choices=useMemo(()=>markets.filter(m=>
-    (venue==="all"||m.venue===venue)&&
-    (kind==="all"||m.kind===kind)&&
-    (!filter||[m.coin,m.base,m.quote,m.label,m.dex??""].some(v=>v.toUpperCase().includes(filter.toUpperCase())))
-  ),[markets,venue,kind,filter]);
+  const choices=useMemo(()=>filterHelixChartMarkets(catalog?.markets??[],{
+    venue,kind,query:filter,
+  }),[catalog,venue,kind,filter]);
   // Only source-discovered instruments can be selected; never infer a ticker.
   const market=choices.find(m=>m.coin===selectedCoin)??choices[0]??null;
   const marketKey=market?market.coin+":"+interval:null;
@@ -196,7 +191,7 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
       loading:observed.status==="loading",
       failed:observed.status==="failed",
       fetchedAt:observed.fetchedAt,lastCloseTime:analysis.lastCloseTime,
-      interval,now:clock,provider:sourceName(market),
+      interval,now:clock,provider:helixChartSource(market)??"Unverified source",
     }):null;
   const ready=receipt?.state==="ready";
   const visibleChoices=choices.slice(0,120);
@@ -276,7 +271,7 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
               receipt?.state==="insufficient"?(ru?"Недостаточно данных":"Insufficient observations"):
               (ru?"Загрузка рынка":"Loading market")}
           </span>
-          <small>{sourceName(market)}</small>
+          <small>{helixChartSource(market)}</small>
           {receipt?.lastCloseTime && <small>{ru?"Закрытие":"Bar closed"} · {chartReceiptUtc(receipt.lastCloseTime)}</small>}
         </div>
       </div>
