@@ -34,9 +34,10 @@ function Coefficient({item,ru,label}:{item:EyeRelationWindow;ru:boolean;label:st
   </div>;
 }
 export function VetoEyeRelationshipLab({
-  ru,base,peers,available
+  ru,base,peers,available,onMeasured
 }:{
   ru:boolean;base:string;peers:EyePulsePeer[];available:boolean;
+  onMeasured?:(relationship:EyeCrossMarketRelationship)=>void;
 }){
   const [opened,setOpened]=useState(false);
   const [choice,setChoice]=useState<string|null>(null);
@@ -61,13 +62,14 @@ export function VetoEyeRelationshipLab({
         if(active&&!controller.signal.aborted){
           setResult(verified&&verified.status!=="UNAVAILABLE"?verified:null);
           setState(verified&&verified.status!=="UNAVAILABLE"?"ready":"error");
+          if(verified&&verified.status!=="UNAVAILABLE")onMeasured?.(verified);
         }
       }catch{
         if(active&&!controller.signal.aborted)setState("error");
       }
     })();
     return()=>{active=false;controller.abort();};
-  },[opened,available,base,peer,revision]);
+  },[opened,available,base,peer,revision,onMeasured]);
   return <section className="vel-rel-root" aria-label={ru?"Исследование связей между крипторынками":"Cross-market relationship research"}>
     <div className="vel-rel-title">
       <div className="vel-rel-title-label">
