@@ -36,7 +36,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
    <div className="vh249-hero-copy">
     <span className="vh249-eyebrow">VETO / PRIVATE TRADING INTELLIGENCE</span>
     <span className="vh249-edition">HELIX PRIVATE</span>
-    <h1 id="vh249-title">Intelligence<br/>before execution<span className="vh249-period">.</span></h1>
+    <h1 id="vh249-title">{ru?<>Интеллект до<br/>исполнения</>:<>Intelligence<br/>before execution</>}<span className="vh249-period">.</span></h1>
     <p>{ru?"Рыночный контекст. Проверка гипотез. Дисциплина риска. Работа через подключённые биржи — в едином интеллектуальном контуре.":"Market context, challenged hypotheses, disciplined risk and connected exchange execution — one intelligence system."}</p>
     <div className="vh249-hero-actions">
      <a className="vh249-cta" href="#vh249-process">{ru?"Как работает HELIX":"How HELIX works"} <ArrowUpRight size={17} aria-hidden="true"/></a>
@@ -97,9 +97,9 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
        cy={stage===0?131:stage===1?76:stage===2?96:stage===3?54:80} r="5.2" fill="#F5F5F6"/>
      </svg>
      <div className="vh249-flow">
-      <span><small>INPUT</small><strong>{current.a}</strong></span><ArrowRight size={13} aria-hidden="true"/>
-      <span><small>CHECK</small><strong>{current.b}</strong></span><ArrowRight size={13} aria-hidden="true"/>
-      <span className="vh249-flow-last"><small>RESULT</small><strong>{current.c}</strong></span>
+      <span><small>{ru?"ВХОД":"INPUT"}</small><strong>{current.a}</strong></span><ArrowRight size={13} aria-hidden="true"/>
+      <span><small>{ru?"ПРОВЕРКА":"CHECK"}</small><strong>{current.b}</strong></span><ArrowRight size={13} aria-hidden="true"/>
+      <span className="vh249-flow-last"><small>{ru?"РЕШЕНИЕ":"RESULT"}</small><strong>{current.c}</strong></span>
      </div>
      <small className="vh249-illustrative">{ru?"Демонстрация логики, не торговый сигнал и не фактическая сделка.":"Illustrative logic; not a live signal or executed trade."}</small>
     </div>
