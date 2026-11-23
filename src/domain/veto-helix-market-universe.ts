@@ -114,8 +114,13 @@ export function parseHelixInstruments(venue:HelixVenue,segment:HelixSegment,
       if(segment==="spot"&&type!=="SPOT")continue;
       if(segment==="usd_m"&&(type!=="SWAP"||category!=="linear"))continue;
       if(segment==="coin_m"||(type!=="SWAP"||category!=="inverse"))continue;
-      entry=take(venue,segment,{symbol:r["instId"],base:r["baseCcy"]||r["ctValCcy"],
-        quote:r["quoteCcy"]||(segment==="usd_m"?r["settleCcy"]:"USD"),
+      // OKX SWAP ctValCcy is the contract *value* currency, sometimes USD
+      // for inverse BTC-USD contracts; it is NOT necessarily the base token.
+      // Venue symbol parts provide the instrument's actual base/quote.
+      const instCode=code(r["instId"]);
+      const pieces=instCode.split("-");
+      entry=take(venue,segment,{symbol:instCode,base:r["baseCcy"]||pieces[0],
+        quote:r["quoteCcy"]||pieces[1],
         settlement:r["settleCcy"],type:segment==="spot"?"SPOT":category.toUpperCase()+"_SWAP",
         quantityUnit:segment==="spot"?"BASE":"CONTRACTS",
         contractSize:r["ctVal"],priceTick:r["tickSz"],quantityStep:r["lotSz"],
