@@ -42,6 +42,12 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
 /** A single Exchange Hub, also used by Account, instead of HELIX-only mock statuses. */
 export function VetoHelixVenues({ ru }: { ru: boolean }) {
   return <section className="vi-workspace" data-veto-shared-exchange-hub="helix">
+    <div className="vhp-hub-intro">
+      <strong>{ru ? "Один центр подключения. Разные рынки." : "One Exchange Hub. Multiple market types."}</strong>
+      <p>{ru
+        ? "Выберите биржу и подключение. Spot и фьючерсы отображаются как возможности конкретного счёта — только когда права и серверный коннектор проверены. Дополнительные ключи могут требоваться по правилам биржи."
+        : "Choose your exchange and account. Spot and Futures appear as account-specific capabilities only after permissions and the server connector are verified. Certain market types may require separate API credentials."}</p>
+    </div>
     <Suspense fallback={<p role="status">{ru ? "Загружаем биржевые подключения…" : "Loading exchange connections…"}</p>}>
       <SharedExchangeHub ru={ru}
         onOpenHyperliquid={() => { window.location.assign("/account?view=exchange#charts-hyperliquid-mainnet"); }}/>
