@@ -14,8 +14,8 @@ const validTrade = (v: unknown, symbol: string): v is VetoLiveTrade =>
   v.id.startsWith(symbol + ":") && (v.side === "A" || v.side === "B") &&
   typeof v.time === "number" && Number.isSafeInteger(v.time) &&
   typeof v.quoteNotional === "number" && Number.isFinite(v.quoteNotional) &&
-  v.quoteNotional > 0 && typeof v.price === "number" && v.price > 0 &&
-  typeof v.size === "number" && v.size > 0;
+  v.quoteNotional > 0 && typeof v.price === "number" && Number.isFinite(v.price) && v.price > 0 &&
+  typeof v.size === "number" && Number.isFinite(v.size) && v.size > 0;
 const validBook = (v: unknown, symbol: string): v is VetoLiveBook =>
   record(v) && v.symbol === symbol && Number.isSafeInteger(v.observedAt) &&
   Array.isArray(v.bids) && Array.isArray(v.asks) &&
@@ -38,6 +38,8 @@ export function projectMarketGatewaySnapshot(feed: VetoVenueFeed, raw: unknown,
     validBook(source.book, feed.symbol);
   const currentTrades = source.tradesCurrent === true && Array.isArray(source.trades);
   const trades = currentTrades ? source.trades.filter(item => validTrade(item, feed.symbol)) : [];
+  if (source.status === "LIVE" && (!currentBook || !currentTrades || trades.length === 0))
+    throw Error("GATEWAY_LIVE_EVIDENCE_INCOMPLETE");
   const frames = currentBook && Array.isArray(source.depthFrames) ?
     source.depthFrames.filter(item => validBook(item, feed.symbol)).slice(-24) : [];
   const prints = currentTrades && Array.isArray(source.flowPrints) ?
