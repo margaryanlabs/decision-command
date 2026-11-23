@@ -80,11 +80,14 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
 
   if (phase === "member") return <>{children}</>;
 
-  if (phase === "checking") return <section className="vhp-gate vhp-gate--pending"
-    aria-live="polite" aria-busy="true">
-    <span className="vhp-gate-kicker">HELIX / ACCESS VERIFICATION</span>
-    <p>{ru ? "Проверяем ваш доступ к HELIX Private…" : "Verifying your HELIX Private membership…"}</p>
-  </section>;
+  if (phase === "checking") return <div className="vhp-explorer">
+    <section className="vhp-gate vhp-gate--pending" aria-live="polite" aria-busy="true">
+      <span className="vhp-gate-kicker">HELIX / ACCESS VERIFICATION</span>
+      <p>{ru ? "Проверяем ваш доступ к HELIX Private…" : "Verifying your HELIX Private membership…"}</p>
+      {identity && <a href="/account?view=exchange">{ru ? "Управление безопасностью биржи" : "Exchange safety controls"}</a>}
+    </section>
+    {identity && <VetoHelixProtectiveAccess ru={ru} identity={identity}/>}
+  </div>;
 
   if (phase === "unavailable") return <div className="vhp-explorer">
     <section className="vhp-gate" role="status">
