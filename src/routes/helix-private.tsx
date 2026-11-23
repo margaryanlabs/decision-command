@@ -4,12 +4,13 @@ import { HelixResearchEvidence, HelixResearchScale } from "@/components/charts/v
 import "@/components/charts/veto-helix-private-premium.css";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, BarChart3, BrainCircuit, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
+import { Activity, ArrowUpRight, BarChart3, BrainCircuit, Compass, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
 import { VetoHelixMemberGate } from "@/components/charts/veto-helix-member-gate";
+import { VetoHelixMarketUniverse } from "@/components/charts/veto-helix-market-universe";
 import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
 
 const Ledger = lazy(() => import("@/components/charts/veto-helix-command-center").then(m => ({ default: m.VetoHelixCommandCenter })));
@@ -19,6 +20,7 @@ const sections = [
   { id: "overview", en: "Overview", ru: "Обзор", icon: LayoutDashboard },
   { id: "intelligence", en: "Intelligence Engine", ru: "Аналитический движок", icon: BrainCircuit },
   { id: "exchanges", en: "Exchanges", ru: "Биржи", icon: Wallet },
+  { id: "markets", en: "Markets", ru: "Рынки", icon: Compass },
   { id: "risk", en: "Risk Mandate", ru: "Risk Mandate", icon: Shield },
   { id: "positions", en: "Positions & Orders", ru: "Позиции и ордера", icon: Activity },
   { id: "performance", en: "Performance", ru: "Результаты", icon: BarChart3 },
@@ -54,7 +56,7 @@ function HelixPrivatePage() {
   // Older links to individual Live panels still resolve to the readiness surface.
   const activeSection = live && (view === "intelligence" || view === "performance") ? "overview" : view;
   const section = sections.find(item => item.id === activeSection);
-  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "risk", "positions", "settings"].includes(item.id)) : sections;
+  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "markets", "risk", "positions", "settings"].includes(item.id)) : sections;
   return <main className="vi-workspace vi-page" data-veto-helix-workspace>
     <div className="vi-container">
       <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
@@ -108,6 +110,7 @@ function HelixPrivatePage() {
             {ledgerView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
               : <Ledger ru={ru} view={view}/>)}
             {view === "exchanges" && <VetoHelixVenues ru={ru}/>}
+            {view === "markets" && <VetoHelixMarketUniverse ru={ru}/>}
             {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix/> : <RiskMandate ru={ru}/>)}
             {view === "settings" && <section className="vi-panel">
               <h3>{ru ? "Доступ и параметры" : "Access and preferences"}</h3>
