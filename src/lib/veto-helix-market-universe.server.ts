@@ -40,7 +40,9 @@ export function parseHelixUniverseParams(url:string):
 }
 
 async function readJsonBounded(url:string):Promise<unknown>{
-  const signal=AbortSignal.timeout(8_000);
+  // Full public exchange catalogues can legitimately exceed 19 MiB on Binance;
+  // allow a bounded source read without hiding a slow provider as a fake list.
+  const signal=AbortSignal.timeout(15_000);
   const response=await fetch(url,{
     signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
