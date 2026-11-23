@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_shell")({
 });
 
 function isPublicShellRoute(pathname: string) {
-  return pathname === "/markets" || pathname === "/world-macro" || pathname === "/treasury-rates" || pathname === "/invest" || pathname === "/scalp" || pathname === "/portfolio-scenarios" || pathname === "/ipo" || pathname.startsWith("/asset/");
+  return pathname === "/markets" || pathname === "/world-macro" || pathname === "/treasury-rates" || pathname === "/invest" || pathname === "/scalp" || pathname === "/portfolio-scenarios" || pathname === "/portfolio-performance" || pathname === "/ipo" || pathname.startsWith("/asset/");
 }
 
 function PrivateWorkspaceBoundary() {

@@ -54,7 +54,10 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
   const ratio = (value: number | undefined) => value === undefined ? "—" : percent.format(value / 100);
   return <main className="veto-portfolio-what-if">
     <header>
-      <Link to="/portfolio">{tr("Portfolio", "Портфель")}</Link>
+      <nav aria-label={tr("Portfolio workspaces", "Разделы портфеля")} className="flex flex-wrap gap-4">
+        <Link to="/portfolio">{tr("Portfolio", "Портфель")}</Link>
+        <Link to="/portfolio-performance">{tr("Performance analysis", "Анализ доходности")}</Link>
+      </nav>
       <h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>
       <p>{tr("Compare two hypothetical USD allocations against the same price shocks.", "Сравните два гипотетических портфеля в USD при одинаковых изменениях цен.")}</p>
     </header>
@@ -107,3 +110,4 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
     <p>{tr("You supply USD values for long holdings and the change in each price. The result weights each shock by allocated capital and excludes fees, leverage and currency conversion.", "Вы указываете долларовую стоимость длинных позиций и изменения цен. Расчёт учитывает вес каждой позиции. Комиссии, плечо и конвертация валют не учитываются.")}</p>
   </main>;
 }
+
