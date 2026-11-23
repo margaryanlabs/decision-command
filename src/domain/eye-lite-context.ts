@@ -1,7 +1,9 @@
 /** Public VETO Eye Lite context. No proprietary scores, fabricated headlines or personal data. */
 export type EyeTopic="MACRO"|"CRYPTO"|"ENERGY"|"GEOPOLITICS"|"EQUITIES"|"GENERAL";
 export type EyeSourceState="READY"|"EMPTY"|"UNAVAILABLE";
-export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;topic:EyeTopic;assets:string[];language:string};
+export type EyeHeadlineTimeBasis="PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
+/** `publishedAt` is the selected source timestamp; timestampBasis identifies its true meaning. */
+export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;timestampBasis?:EyeHeadlineTimeBasis;topic:EyeTopic;assets:string[];language:string};
 export type EyePost={id:string;text:string;url:string;author:string;publishedAt:number;likes:number};
 export type EyeSentiment={value:number;label:string;publishedAt:number;sourceUrl:string}|null;
 export type EyeLiveContext={
@@ -12,7 +14,7 @@ export type EyeLiveContext={
   sources:{news:EyeSourceState;social:EyeSourceState;sentiment:EyeSourceState;x:"NOT_CONNECTED"};
 };
 const topicMatchers:[EyeTopic,RegExp,string[]][]=[
-  ["MACRO",/\b(fed|fomc|ecb|central bank|u\.?s\.? treasury|treasury yields?|government bonds?|inflation|cpi|ppi|rate cuts?|interest rates?|payroll|employment|yield|dollar|economy|economic growth|gdp|recession|инфляц|ключевая ставка|ставк[аиуе]|фрс|центробанк|центральн.{0,6}банк|минфин|экономик|ввп)\b/i,["USD","UST","XAU","BTC"]],
+  ["MACRO",/\b(fed|fomc|ecb|central bank|u\.?s\.? treasury|treasury yields?|government bonds?|inflation|consumer price index|producer price index|employment situation|nonfarm payrolls?|cpi|ppi|rate cuts?|interest rates?|payroll|employment|yield|dollar|economy|economic growth|gdp|recession|инфляц|ключевая ставка|ставк[аиуе]|фрс|центробанк|центральн.{0,6}банк|минфин|экономик|ввп)\b/i,["USD","UST","XAU","BTC"]],
   ["CRYPTO",/\b(bitcoin|btc|ethereum|eth|stablecoin|crypto|blockchain|etf|token|zcash|zec|ripple|xrp|solana|defi|tokeniz(?:ed|ation)|digital assets?|биткоин|биткойн|эфириум|криптовалют|крипторын|стейблкоин|токен|бирж[аи]|блокчейн|майнер|майнинг|халвинг)\b/i,["BTC","ETH"]],
   ["ENERGY",/\b(oil|crude|opec|gas prices?|energy|brent)\b/i,["OIL","USD"]],
   ["GEOPOLITICS",/\b(sanction|tariff|trade war|conflict|war|geopolitic|ceasefire|export ban|санкци|геополитик|конфликт|пошлин|войн)\b/i,["OIL","XAU","USD"]],
@@ -53,7 +55,7 @@ export function eyeHeadlinePriority(article:EyeHeadline):number{
   let score=weights[article.topic];
   const title=article.title;
   const source=article.source.toLowerCase();
-  if(/federal reserve|банк россии|central bank|ecb|европейск.{0,8}центробанк/i.test(source))score+=33;
+  if(/federal reserve|банк россии|central bank|ecb|европейск.{0,8}центробанк|bureau of labor statistics/i.test(source))score+=33;
   if(/\b(?:inflation|cpi|gdp|fomc|interest rates?|fed rates?|opec|treasury yields?)\b|инфляц|ключев.{0,8}ставк|фрс|цен[ыа].{0,8}нефть|решени.{0,8}цб/i.test(title))score+=18;
   if(/\b(?:bitcoin|ethereum|crypto etf|spot etf|sec approves?)\b|биткоин|эфириум|криптовалют.{0,8}etf/i.test(title))score+=7;
   if(/\b(?:hacker|hackers|hacking|breach|stolen|phishing|ransomware)\b|хакер|взлом|похит|утечк|вымогател/i.test(title))score-=52;

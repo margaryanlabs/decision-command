@@ -42,7 +42,7 @@ async function gdeltNews(now:number):Promise<EyeHeadline[]>{
     seen.add(url);
     const {topic,assets}=eyeTopic(title);
     output.push({id:url,title,url,source:text(obj["domain"],70)||new URL(url).hostname,
-      publishedAt:date,topic,assets,language:text(obj["language"],30)||"English"});
+      publishedAt:date,timestampBasis:"INDEX_FIRST_SEEN",topic,assets,language:text(obj["language"],30)||"English"});
     if(output.length>=18)break;
   }
   return output.sort((a,b)=>b.publishedAt-a.publishedAt);
@@ -51,6 +51,9 @@ const rssFeeds:ReadonlyArray<{source:EyeRssSource;url:string}>=[
   {source:"COINDESK",url:"https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"},
   {source:"BBC_BUSINESS",url:"https://feeds.bbci.co.uk/news/business/rss.xml"},
   {source:"FEDERAL_RESERVE",url:"https://www.federalreserve.gov/feeds/press_all.xml"},
+  {source:"BLS_CPI",url:"https://www.bls.gov/feed/cpi.rss"},
+  {source:"BLS_EMPLOYMENT",url:"https://www.bls.gov/feed/empsit.rss"},
+  {source:"BLS_PPI",url:"https://www.bls.gov/feed/ppi.rss"},
   {source:"FORKLOG",url:"https://forklog.com/feed/"},
   {source:"CBR_PRESS",url:"https://www.cbr.ru/rss/RssPress"},
   {source:"VEDOMOSTI_GLOBAL",url:"https://www.vedomosti.ru/rss/rubric/economics/global"},
@@ -79,8 +82,15 @@ async function newsItems(now:number):Promise<EyeHeadline[]>{
     ...(rss.status==="fulfilled"?rss.value:[]),
   ].sort((a,b)=>b.publishedAt-a.publishedAt);
   if(!items.length&&gdelt.status==="rejected"&&rss.status==="rejected")throw Error("NEWS_ALL_UNAVAILABLE");
-  const seen=new Set<string>();
-  const unique=items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;});
+  // Prefer the publisher's dated RSS record over GDELT's index-first-seen
+  // time for the *same URL*, regardless of which happens to sort first.
+  const byUrl=new Map<string,EyeHeadline>();
+  for(const item of items){
+    const prior=byUrl.get(item.url);
+    if(!prior||item.timestampBasis==="PUBLISHER_PUBLISHED"&&
+      prior.timestampBasis!=="PUBLISHER_PUBLISHED")byUrl.set(item.url,item);
+  }
+  const unique=[...byUrl.values()].sort((a,b)=>b.publishedAt-a.publishedAt);
   const russian=unique.filter(item=>item.language==="Russian").slice(0,9);
   const ruUrls=new Set(russian.map(x=>x.url));
   return [...russian,...unique.filter(item=>!ruUrls.has(item.url)).slice(0,24-russian.length)]

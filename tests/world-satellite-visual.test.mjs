@@ -16,13 +16,19 @@ test("solar terminator follows UTC and seasonal geometry rather than fabricated 
   assert.ok(Math.abs(earthSolarVector(new Date("2026-03-20T00:00:00Z")).longitude-180)<.01);
 });
 test("satellite assets use exactly two pinned official NASA imagery endpoints",()=>{
-  const vercel=JSON.parse(read("vercel.json"));
-  const refs=vercel.rewrites.filter(x=>x.source.startsWith("/earth/"));
-  assert.equal(refs.length,2);
-  assert.deepEqual(refs.map(x=>x.source),["/earth/blue-marble.png","/earth/city-lights.png"]);
-  assert.ok(refs.every(x=>x.destination.startsWith("https://svs.gsfc.nasa.gov/vis/")));
-  assert.ok(refs.some(x=>x.destination.endsWith("bluemarble-2048.png")));
-  assert.ok(refs.some(x=>x.destination.endsWith("earthatnight-2048.png")));
+  // Charts production runs on Render SSR; Vercel rewrites are not active.
+  // The two same-origin Nitro routes are source-pinned, validated and cached.
+  const proxy=read("src/routes/earth.$filename.tsx");
+  assert.match(proxy,/createFileRoute\("\/earth\/\$filename"\)/);
+  const pinned=[...proxy.matchAll(/https:\/\/svs\.gsfc\.nasa\.gov\/vis\/[a-z0-9/-]+\.png/g)]
+    .map(m=>m[0]);
+  assert.deepEqual(pinned,[
+    "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png",
+    "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002916/earthatnight-2048.png"
+  ]);
+  assert.match(proxy,/isAllowed\(filename\)/);
+  assert.match(proxy,/isExpectedImage\(bytes\)/);
+  assert.match(proxy,/Cross-Origin-Resource-Policy/);
   const assets=read("src/components/world/veto-earth-imagery.ts");
   assert.match(assets,/blueMarble: "\/earth\/blue-marble\.png"/);
   assert.match(assets,/cityLights: "\/earth\/city-lights\.png"/);
