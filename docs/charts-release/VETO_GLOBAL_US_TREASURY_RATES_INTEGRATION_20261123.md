@@ -21,7 +21,7 @@ Official yearly CSV path: `https://home.treasury.gov/resource-center/data-chart-
 
 ## Parallel ownership and collision audit
 - #925 Research, Invest, Portfolio, IPO baseline: additive feature; no changes to its named files other than inherited parent #932 changes.
-- #927 Markets official Kraken/Coinbase USD spots: no changes to spot discovery, quote symbol/venue identity, OHLC, or its test files.
+- #927 Markets official Kraken/Coinbase USD spots: no changes to spot discovery, quote symbol/venue identity, OHLC, or its test files. One overlapping *component filename* (`src/components/markets/veto-multi-asset-research.tsx`) is expected because this PR stacks on #932/#927; this change only adds a link to Treasury rates in the existing research nav.
 - #932 World Macro: only additive rates navigation and style in two inherited parent paths. World Bank source and WDI logic unchanged.
 - #926 Scalp: no changes to its `_shell.markets`, orderflow, exchange-adapter, WebSocket, source normalization or package scripts.
 - #910 EYE: no changes to EYE, official BLS, event, correlation or macro service.
