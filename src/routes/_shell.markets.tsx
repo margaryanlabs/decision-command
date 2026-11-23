@@ -29,6 +29,7 @@ import { ResearchFlowBeacon } from "@/components/research/research-flow-beacon";
 import { EvidenceAtlas } from "@/components/command/evidence-atlas";
 import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-matrix";
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
+import { VetoGlobalMarketResearchDesk } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
 import { useActiveAsset } from "@/lib/active-asset-context";
 
@@ -169,6 +170,8 @@ function MarketsPage() {
         <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
         <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
       </nav>
+      <VetoGlobalMarketResearchDesk ru={ru} />
+
       <section className="markets-universe-console">
         <div className="markets-universe-console__label">
           <span>{ru ? "FEATURED UNIVERSE" : "FEATURED UNIVERSE"}</span>
