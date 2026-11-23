@@ -56,7 +56,7 @@ test("SEC issuer directory is official server-side, read-only and wired into exi
   assert.match(api,/GET:/);
   assert.doesNotMatch(api,/POST:|sendOrder|createTrade|privateKey/);
   assert.match(filings,/loadSecIssuers/);
-  assert.match(filings,/annualStatements/);
+  assert.match(filings,/financialResearch\(JSON\.parse\(content\), issuer\.cik, asOf\)/);
   assert.match(invest,/api\/charts-sec-issuers/);
   assert.match(invest,/api\/charts-invest-filings/);
   assert.match(invest,/VetoInvestValuation/);

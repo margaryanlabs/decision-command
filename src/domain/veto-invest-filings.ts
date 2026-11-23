@@ -6,7 +6,8 @@ export const SEC_COMPANIES = [
 ] as const;
 
 type JsonRecord = Record<string, unknown>;
-type Fact = { start?: string; end: string; value: number; accession: string; filed: string };
+type Fact = { start?: string; end: string; value: number; accession: string; filed: string; tag: string };
+type FormPeriod = "annual" | "interim";
 const YEAR_MIN = 350;
 const YEAR_MAX = 380;
 const DAY_MS = 86_400_000;
@@ -24,6 +25,7 @@ export const ANNUAL_METRICS = {
 } as const;
 
 type Metric = keyof typeof ANNUAL_METRICS;
+type FinancialMetrics = Record<Metric, Fact[]>;
 export type AnnualStatement = {
   start: string;
   end: string;
@@ -32,6 +34,10 @@ export type AnnualStatement = {
   filingUrl: string;
   values: Record<Metric, number | null>;
   freeCashFlow: number | null;
+};
+export type TrailingStatement = AnnualStatement & {
+  annual: { filed: string; filingUrl: string };
+  method: "fiscal-year" | "annual-plus-comparative-ytd";
 };
 
 const record = (value: unknown): JsonRecord | null =>
@@ -43,7 +49,15 @@ function isoDate(value: unknown): value is string {
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function factsFor(facts: JsonRecord, metric: Metric, asOf: string): Fact[] {
+function lengthInDays(start: string, end: string) {
+  return (Date.parse(end) - Date.parse(start)) / DAY_MS + 1;
+}
+
+function nextDay(day: string) {
+  return new Date(Date.parse(day) + DAY_MS).toISOString().slice(0, 10);
+}
+
+function factsFor(facts: JsonRecord, metric: Metric, asOf: string, period: FormPeriod): Fact[] {
   const spec = ANNUAL_METRICS[metric];
   return spec.tags.flatMap(tag => {
     const units = record(record(facts[tag])?.["units"]);
@@ -53,31 +67,43 @@ function factsFor(facts: JsonRecord, metric: Metric, asOf: string): Fact[] {
       const row = record(value);
       if (!row) return [];
       const { start, end, val, accn, filed, form } = row;
-      if ((form !== "10-K" && form !== "10-K/A") || !isoDate(end) || !isoDate(filed)
+      const formCode = period === "annual" ? "10-K" : "10-Q";
+      if ((form !== formCode && form !== formCode + "/A") || !isoDate(end) || !isoDate(filed)
         || end > filed || filed > asOf || typeof accn !== "string" || !/^\d{10}-\d{2}-\d{6}$/.test(accn)
         || typeof val !== "number" || !Number.isFinite(val)) return [];
-      if (!spec.duration) return start === undefined ? [{ end, filed, value: val, accession: accn }] : [];
+      if (!spec.duration) return start === undefined ? [{ end, filed, value: val, accession: accn, tag }] : [];
       if (!isoDate(start)) return [];
-      const days = (Date.parse(end) - Date.parse(start)) / DAY_MS + 1;
-      return days >= YEAR_MIN && days <= YEAR_MAX
-        ? [{ start, end, filed, value: val, accession: accn }]
+      const days = lengthInDays(start, end);
+      const covered = period === "annual" ? days >= YEAR_MIN && days <= YEAR_MAX : days >= 65 && days <= 315;
+      return covered
+        ? [{ start, end, filed, value: val, accession: accn, tag }]
         : [];
     });
   });
 }
 
-export function annualStatements(payload: unknown, cik: number, asOf: string): AnnualStatement[] {
+const metricKeys = Object.keys(ANNUAL_METRICS) as Metric[];
+const isQuarter = (fact: Fact) => fact.start && lengthInDays(fact.start, fact.end) <= 115;
+const uniqueValue = (values: number[]) => {
+  const distinct = [...new Set(values)];
+  return distinct.length === 1 ? distinct[0]! : null;
+};
+
+function filings(payload: unknown, cik: number, asOf: string): JsonRecord | null {
   const company = record(payload);
   if (company?.["cik"] !== cik || !isoDate(asOf)) throw new Error("FILING_IDENTITY_UNVERIFIED");
-  const gaap = record(record(company["facts"])?.["us-gaap"]);
-  if (!gaap) return [];
+  return record(record(company["facts"])?.["us-gaap"]);
+}
 
-  const keys = Object.keys(ANNUAL_METRICS) as Metric[];
-  const metrics = Object.fromEntries(keys.map(metric => [metric, factsFor(gaap, metric, asOf)])) as Record<Metric, Fact[]>;
+function collectMetrics(gaap: JsonRecord, asOf: string, period: FormPeriod): FinancialMetrics {
+  return Object.fromEntries(metricKeys.map(metric => [metric, factsFor(gaap, metric, asOf, period)])) as FinancialMetrics;
+}
+
+function selectedAnchors(revenue: Fact[], limit: number) {
   // Anchor each fiscal end to a single accession. Later comparative filings can
   // restate earlier periods, so the selected accession and filing date are visible.
   const anchors = new Map<string, Fact>();
-  for (const candidate of metrics.revenue) {
+  for (const candidate of revenue) {
     if (!candidate.start || candidate.value <= 0) continue;
     const current = anchors.get(candidate.end);
     if (!current || candidate.filed > current.filed
@@ -85,23 +111,83 @@ export function annualStatements(payload: unknown, cik: number, asOf: string): A
       anchors.set(candidate.end, candidate);
     }
   }
-  return [...anchors.values()].sort((a, b) => b.end.localeCompare(a.end)).slice(0, 5).map(anchor => {
-    const values = Object.fromEntries(keys.map(metric => {
-      const matching = metrics[metric].filter(fact => fact.accession === anchor.accession
-        && fact.filed === anchor.filed && fact.end === anchor.end
-        && (!ANNUAL_METRICS[metric].duration || fact.start === anchor.start));
-      const unique = [...new Set(matching.map(fact => fact.value))];
-      return [metric, unique.length === 1 ? unique[0]! : null];
-    })) as Record<Metric, number | null>;
-    const { operatingCashFlow, capex } = values;
-    return {
-      start: anchor.start!,
-      end: anchor.end,
-      filed: anchor.filed,
-      accession: anchor.accession,
-      filingUrl: `https://www.sec.gov/Archives/edgar/data/${cik}/${anchor.accession.replace(/-/g, "")}/${anchor.accession}-index.htm`,
-      values,
-      freeCashFlow: operatingCashFlow !== null && capex !== null && capex >= 0 ? operatingCashFlow - capex : null,
-    };
-  });
+  return [...anchors.values()].sort((a, b) => b.end.localeCompare(a.end)).slice(0, limit);
+}
+
+function matchingValue(metrics: FinancialMetrics, metric: Metric, anchor: Fact, tag?: string) {
+  return uniqueValue(metrics[metric].filter(fact => fact.accession === anchor.accession
+    && fact.filed === anchor.filed && fact.end === anchor.end
+    && (!ANNUAL_METRICS[metric].duration || fact.start === anchor.start)
+    && (tag === undefined || fact.tag === tag)).map(fact => fact.value));
+}
+
+function statement(cik: number, anchor: Fact, values: AnnualStatement["values"]): AnnualStatement {
+  const { operatingCashFlow, capex } = values;
+  return {
+    start: anchor.start!, end: anchor.end, filed: anchor.filed, accession: anchor.accession,
+    filingUrl: `https://www.sec.gov/Archives/edgar/data/${cik}/${anchor.accession.replace(/-/g, "")}/${anchor.accession}-index.htm`,
+    values,
+    freeCashFlow: operatingCashFlow !== null && capex !== null && capex >= 0 ? operatingCashFlow - capex : null,
+  };
+}
+
+function reportedStatement(cik: number, anchor: Fact, metrics: FinancialMetrics) {
+  const values = Object.fromEntries(metricKeys.map(metric => [metric, matchingValue(metrics, metric, anchor)])) as AnnualStatement["values"];
+  return statement(cik, anchor, values);
+}
+
+export function annualStatements(payload: unknown, cik: number, asOf: string): AnnualStatement[] {
+  const gaap = filings(payload, cik, asOf);
+  if (!gaap) return [];
+  const metrics = collectMetrics(gaap, asOf, "annual");
+  return selectedAnchors(metrics.revenue, 5).map(anchor => reportedStatement(cik, anchor, metrics));
+}
+
+function trailingStatement(
+  cik: number, annual: AnnualStatement, annualAnchor: Fact, annualMetrics: FinancialMetrics,
+  quarter: Fact | undefined, interim: FinancialMetrics,
+): TrailingStatement | null {
+  const baseline = { filed: annual.filed, filingUrl: annual.filingUrl };
+  if (!quarter || quarter.end <= annual.end) return { ...annual, annual: baseline, method: "fiscal-year" };
+  const currentStart = nextDay(annual.end);
+  if (quarter.start! < currentStart) return null;
+  const current = { ...quarter, start: currentStart };
+  const duration = lengthInDays(currentStart, quarter.end);
+  const priorEnds = [...new Set(interim.revenue.filter(fact => fact.accession === quarter.accession
+    && fact.filed === quarter.filed && fact.start === annual.start && fact.end < annual.end
+    && Math.abs(lengthInDays(annual.start, fact.end) - duration) <= 7
+    && lengthInDays(nextDay(fact.end), quarter.end) >= YEAR_MIN
+    && lengthInDays(nextDay(fact.end), quarter.end) <= YEAR_MAX).map(fact => fact.end))];
+  if (priorEnds.length !== 1 || matchingValue(interim, "revenue", current) === null) return null;
+  const prior = { ...quarter, start: annual.start, end: priorEnds[0]! };
+  const values = Object.fromEntries(metricKeys.map(metric => {
+    if (!ANNUAL_METRICS[metric].duration) return [metric, matchingValue(interim, metric, quarter)];
+    if (metric === "dilutedEps") return [metric, null];
+    const value = uniqueValue(ANNUAL_METRICS[metric].tags.flatMap(tag => {
+      const fullYear = matchingValue(annualMetrics, metric, annualAnchor, tag);
+      const currentYtd = matchingValue(interim, metric, current, tag);
+      const priorYtd = matchingValue(interim, metric, prior, tag);
+      if (fullYear === null || currentYtd === null || priorYtd === null) return [];
+      const trailing = fullYear + currentYtd - priorYtd;
+      return Number.isFinite(trailing) ? [trailing] : [];
+    }));
+    return [metric, value];
+  })) as AnnualStatement["values"];
+  if (values.revenue === null || values.revenue <= 0) return null;
+  const period = statement(cik, { ...quarter, start: nextDay(prior.end) }, values);
+  return { ...period, annual: baseline, method: "annual-plus-comparative-ytd" };
+}
+
+export function financialResearch(payload: unknown, cik: number, asOf: string) {
+  const gaap = filings(payload, cik, asOf);
+  if (!gaap) return { statements: [], quarters: [], trailing: null };
+  const annual = collectMetrics(gaap, asOf, "annual");
+  const interim = collectMetrics(gaap, asOf, "interim");
+  const annualAnchors = selectedAnchors(annual.revenue, 5);
+  const quarterAnchors = selectedAnchors(interim.revenue.filter(isQuarter), 12);
+  const statements = annualAnchors.map(anchor => reportedStatement(cik, anchor, annual));
+  const quarters = quarterAnchors.map(anchor => reportedStatement(cik, anchor, interim));
+  const trailing = statements[0] && annualAnchors[0]
+    ? trailingStatement(cik, statements[0], annualAnchors[0], annual, quarterAnchors[0], interim) : null;
+  return { statements, quarters, trailing };
 }

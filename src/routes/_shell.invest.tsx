@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SEC_COMPANIES, type AnnualStatement } from "@/domain/veto-invest-filings";
+import { SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
@@ -8,8 +8,10 @@ import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-invest-filings.css";
 
 type Issuer = SecIssuer;
-type Result = { ok: true; issuer: Issuer; sourceUrl: string; statements: AnnualStatement[] }
+type Result = { ok: true; issuer: Issuer; sourceUrl: string; statements: AnnualStatement[];
+  quarters: AnnualStatement[]; trailing: TrailingStatement | null }
   | { ok: false; code: string };
+type View = "annual" | "quarterly" | "trailing";
 
 export const Route = createFileRoute("/_shell/invest")({
   validateSearch: (params: Record<string, unknown>) => ({
@@ -37,7 +39,8 @@ function Invest() {
   const ru = locale === "ru";
   const title = (en: string, translated: string) => ru ? translated : en;
   const [state, setState] = useState<{ symbol: string; result: Result } | null>(null);
-  const [selection, setSelection] = useState<{ symbol: string; end: string } | null>(null);
+  const [view, setView] = useState<View>("annual");
+  const [selection, setSelection] = useState<{ symbol: string; view: View; end: string } | null>(null);
   const [query,setQuery] = useState("");
   const [matches,setMatches] = useState<SecIssuer[]>([]);
   const [searchState,setSearchState] = useState<"idle"|"searching"|"ready"|"error">("idle");
@@ -82,9 +85,10 @@ function Invest() {
 
   const result = state && state.symbol === symbol ? state.result : null;
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);
-  const statement = result?.ok
-    ? result.statements.find(period => selection && selection.symbol === symbol && period.end === selection.end) ?? result.statements[0]
-    : undefined;
+  const trailing = result?.ok && view === "trailing" ? result.trailing : null;
+  const periods = result?.ok && view !== "trailing" ? view === "annual" ? result.statements : result.quarters : [];
+  const statement = trailing ?? periods.find(period => selection?.symbol === symbol && selection.view === view &&
+    period.end === selection.end) ?? periods[0];
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
   const valueLabel = (value: number | null, perShare = false) =>
@@ -97,7 +101,8 @@ function Invest() {
         <Link to="/ipo">{title("IPO filings", "Регистрации IPO")}</Link>
       </div>
       <h1>{title("Financial statements", "Финансовая отчётность")}</h1>
-      <p>{title("Annual financials from SEC EDGAR", "Годовые финансовые данные из SEC EDGAR")}</p>
+      <p>{title("Annual, quarterly and trailing financials from SEC EDGAR",
+        "Годовые, квартальные и скользящие финансовые данные из SEC EDGAR")}</p>
     </header>
     <nav aria-label={title("Featured companies", "Избранные компании")}>
       {SEC_COMPANIES.map(company => <Link key={company.symbol} to="/invest" search={{ symbol: company.symbol }}
@@ -141,18 +146,40 @@ function Invest() {
       result.code==="SEC_ACCESS_NOT_CONFIGURED"?
         title("SEC source contact is not configured on the server.","На сервере не настроен контакт SEC."):
         title("SEC financial statements are unavailable for this issuer.","Для этого эмитента отчётность SEC недоступна.")}</p> : null}
-    {result?.ok && statement ? <>
+    {result?.ok && <div className="veto-invest-filings__period">
+      <label>{title("Statement period", "Вид отчётности")}
+        <select value={view} onChange={event => setView(event.target.value as View)}>
+          <option value="annual">{title("Annual", "Годовая")}</option>
+          <option value="quarterly">{title("Reported quarter", "Отчётный квартал")}</option>
+          <option value="trailing">{title("Trailing twelve months", "Последние 12 месяцев")}</option>
+        </select>
+      </label>
+    </div>}
+    {result?.ok && !statement && <p role="status">
+      {view === "trailing"
+        ? title("Trailing results require a fiscal-year report and comparable interim periods.",
+          "Для расчёта за 12 месяцев нужен годовой отчёт и сопоставимые промежуточные периоды.")
+        : title("SEC EDGAR has no matching reported periods for this view.", "В SEC EDGAR нет подходящих отчётных периодов.")}
+    </p>}
+    {statement ? <>
       <div className="veto-invest-filings__period">
-        <label>{title("Fiscal period end", "Конец финансового периода")}
-          <select value={statement.end} onChange={event => setSelection({ symbol, end: event.target.value })}>
-            {result.statements.map(period => <option value={period.end} key={period.end}>{period.end}</option>)}
+        {view !== "trailing" && <label>{title("Fiscal period end", "Конец финансового периода")}
+          <select value={statement.end} onChange={event => setSelection({ symbol, view, end: event.target.value })}>
+            {periods.map(period => <option value={period.end} key={period.end}>{period.end}</option>)}
           </select>
-        </label>
+        </label>}
         <div>
           <p>{title("Fiscal period", "Финансовый период")} {statement.start}–{statement.end}</p>
           <a href={statement.filingUrl} target="_blank" rel="noreferrer">
-            {title("SEC filing dated", "Отчёт SEC от")} {statement.filed}
+            {trailing?.method === "annual-plus-comparative-ytd"
+              ? title("Interim SEC filing dated", "Промежуточный отчёт SEC от")
+              : title("SEC filing dated", "Отчёт SEC от")} {statement.filed}
           </a>
+          {trailing?.method === "annual-plus-comparative-ytd" && <p>
+            <a href={trailing.annual.filingUrl} target="_blank" rel="noreferrer">
+              {title("Annual SEC filing dated", "Годовой отчёт SEC от")} {trailing.annual.filed}
+            </a>
+          </p>}
         </div>
       </div>
       <div className="veto-invest-filings__statements">
@@ -172,8 +199,16 @@ function Invest() {
         </section>)}
       </div>
       <p className="veto-invest-filings__method">
-        {title("USD. Free cash flow equals operating cash flow less capital expenditure. Earlier periods can reflect comparative figures from a later filing. The filing link identifies the accession used for every figure in the selected period.",
-          "USD. Свободный денежный поток равен операционному потоку за вычетом капитальных затрат. Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на документ, из которого взяты все значения периода.")}
+        {title("USD. Free cash flow equals operating cash flow less capital expenditure.",
+          "USD. Свободный денежный поток равен операционному потоку за вычетом капитальных затрат.")}{" "}
+        {trailing?.method === "annual-plus-comparative-ytd"
+          ? title("Trailing flows use the full fiscal year plus the current fiscal year to date, minus the comparable prior-year period in the same interim filing. Balance-sheet items are as of the period end.",
+            "Потоки за 12 месяцев равны итогам полного финансового года плюс текущий период с начала года минус сопоставимый период прошлого года из того же квартального отчёта. Баланс приведён на конец периода.")
+          : view === "quarterly"
+            ? title("Quarter figures use the selected 10-Q filing. Cells remain blank when a metric is reported only year to date.",
+              "Данные за квартал взяты из выбранной формы 10-Q. Ячейки остаются пустыми, если показатель доступен только с начала года.")
+            : title("Earlier periods can reflect comparative figures from a later filing. The filing link identifies the report used for the selected period.",
+              "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}

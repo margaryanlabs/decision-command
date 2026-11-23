@@ -1,7 +1,7 @@
 import "./veto-sec-issuer-directory.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { annualStatements } from "../src/domain/veto-invest-filings.ts";
+import { annualStatements, financialResearch } from "../src/domain/veto-invest-filings.ts";
 
 const cik = 320193;
 const fact = (val, over = {}) => ({
@@ -55,4 +55,71 @@ test("quarterly, invalid date, contradictory values and issuer mismatch fail saf
   assert.equal(statement.values.netIncome, null);
   assert.equal(statement.values.assets, null);
   assert.throws(() => annualStatements(document, 1045810, "2025-11-01"), /FILING_IDENTITY_UNVERIFIED/);
+});
+
+const currentQuarter = {
+  start: "2025-12-28", end: "2026-03-28", accn: "0000320193-26-000030",
+  filed: "2026-04-30", form: "10-Q",
+};
+const currentYtd = { ...currentQuarter, start: "2025-09-28" };
+const priorYtd = { ...currentQuarter, start: "2024-09-29", end: "2025-03-29" };
+function interimDocument(overrides = {}) {
+  return payload({
+    RevenueFromContractWithCustomerExcludingAssessedTax: metric([
+      fact(100), fact(30, currentQuarter), fact(60, currentYtd), fact(50, priorYtd),
+    ]),
+    NetCashProvidedByUsedInOperatingActivities: metric([fact(40), fact(25, currentYtd), fact(20, priorYtd)]),
+    PaymentsToAcquirePropertyPlantAndEquipment: metric([fact(10), fact(6, currentYtd), fact(4, priorYtd)]),
+    EarningsPerShareDiluted: metric([fact(2), fact(.55, currentQuarter)], "USD/shares"),
+    Assets: metric([fact(140, { ...currentQuarter, start: undefined })]),
+    ...overrides,
+  });
+}
+
+test("reported quarters keep direct interim facts separate from year-to-date cash flows", () => {
+  const { statements, quarters } = financialResearch(interimDocument(), cik, "2026-05-01");
+  assert.equal(statements[0].values.revenue, 100);
+  assert.deepEqual(quarters.map(({ start, end }) => [start, end]), [["2025-12-28", "2026-03-28"]]);
+  assert.equal(quarters[0].values.revenue, 30);
+  assert.equal(quarters[0].values.assets, 140);
+  assert.equal(quarters[0].values.dilutedEps, .55);
+  assert.equal(quarters[0].values.operatingCashFlow, null);
+  assert.equal(quarters[0].freeCashFlow, null);
+});
+
+test("trailing flows use the same interim filing for both comparative windows", () => {
+  const { trailing } = financialResearch(interimDocument(), cik, "2026-05-01");
+  assert.equal(trailing.method, "annual-plus-comparative-ytd");
+  assert.deepEqual([trailing.start, trailing.end], ["2025-03-30", "2026-03-28"]);
+  assert.equal(trailing.values.revenue, 110);
+  assert.equal(trailing.values.operatingCashFlow, 45);
+  assert.equal(trailing.freeCashFlow, 33);
+  assert.equal(trailing.values.assets, 140);
+  assert.equal(trailing.values.dilutedEps, null);
+  assert.match(trailing.filingUrl, /0000320193-26-000030-index\.htm$/);
+  assert.match(trailing.annual.filingUrl, /0000320193-25-000079-index\.htm$/);
+  const asOfMarch = financialResearch(interimDocument(), cik, "2026-03-31");
+  assert.equal(asOfMarch.quarters.length, 0);
+  assert.equal(asOfMarch.trailing.method, "fiscal-year");
+});
+
+test("withholds trailing values for conflicting tags and absent comparable periods", () => {
+  const crossFiling = { ...priorYtd, accn: "0000320193-26-000031" };
+  const differentCash = interimDocument({
+    NetCashProvidedByUsedInOperatingActivities: metric([fact(40), fact(25, currentYtd), fact(20, crossFiling)]),
+  });
+  assert.equal(financialResearch(differentCash, cik, "2026-05-01").trailing.freeCashFlow, null);
+  const wrongPeriod = interimDocument({
+    RevenueFromContractWithCustomerExcludingAssessedTax: metric([
+      fact(100), fact(30, currentQuarter), fact(60, currentYtd), fact(50, crossFiling),
+    ]),
+  });
+  assert.equal(financialResearch(wrongPeriod, cik, "2026-05-01").trailing, null);
+  const differentTag = interimDocument({
+    RevenueFromContractWithCustomerExcludingAssessedTax: metric([
+      fact(100), fact(30, currentQuarter), fact(60, currentYtd),
+    ]),
+    Revenues: metric([fact(50, priorYtd)]),
+  });
+  assert.equal(financialResearch(differentTag, cik, "2026-05-01").trailing, null);
 });

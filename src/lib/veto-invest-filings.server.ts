@@ -1,12 +1,12 @@
 import "@tanstack/react-start/server-only";
-import { annualStatements, SEC_COMPANIES } from "../domain/veto-invest-filings";
+import { financialResearch, SEC_COMPANIES } from "../domain/veto-invest-filings";
 import { readSecText, secUserAgent } from "./veto-charts-sec-source.server";
 import {findSecIssuer, validSecTicker} from "../domain/veto-sec-issuer-directory";
 import {loadSecIssuers} from "./veto-sec-issuer-directory.server";
 
 const MAX_BYTES = 12_000_000;
 const TTL_MS = 3_600_000;
-const requestCache = new Map<number, { expires: number; data: Promise<ReturnType<typeof annualStatements>> }>();
+const requestCache = new Map<number, { expires: number; data: Promise<ReturnType<typeof financialResearch>> }>();
 
 export async function secAnnualResearch(symbol: string) {
   if (!validSecTicker(symbol)) return { ok: false as const, code: "INVEST_ISSUER_UNSUPPORTED" };
@@ -33,15 +33,15 @@ export async function secAnnualResearch(symbol: string) {
     const data = readSecText(sourceUrl, userAgent, "application/json", MAX_BYTES).then(content => {
       if (content === null) throw new Error("SEC_SOURCE_UNAVAILABLE");
       const asOf = new Date(now).toISOString().slice(0, 10);
-      const statements = annualStatements(JSON.parse(content), issuer.cik, asOf);
-      if (!statements.length) throw new Error("SEC_ANNUAL_STATEMENTS_UNAVAILABLE");
-      return statements;
+      const research = financialResearch(JSON.parse(content), issuer.cik, asOf);
+      if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
+      return research;
     });
     current = { expires: now + TTL_MS, data };
     requestCache.set(issuer.cik, current);
   }
   try {
-    return { ok: true as const, issuer, sourceUrl, statements: await current.data };
+    return { ok: true as const, issuer, sourceUrl, ...await current.data };
   } catch {
     // Keep a short failure cooldown to protect SEC's fair-access limits.
     current.expires = Math.min(current.expires, now + 30_000);
