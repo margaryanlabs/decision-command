@@ -115,6 +115,24 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
         ? "Наличие API биржи и торговой пары само по себе не разрешает HELIX отправлять ордера."
         : "A listed market or available exchange API never grants trading permission on its own."}</small>
     </div>
+    <details className="vhp-market-matrix">
+      <summary>{ru?"Карта рынков и поддержки":"Exchange market coverage matrix"}</summary>
+      <div className="vhp-market-matrix-grid">
+        {helixExecutionPathMatrix().map(entry=><button type="button"
+          key={entry.venue+":"+entry.segment}
+          aria-pressed={venue===entry.venue&&segment===entry.segment}
+          onClick={()=>{
+            setVenue(entry.venue);setSegment(entry.segment);
+            setSearch("");setQuery("");
+          }}>
+          <span>{venues.find(v=>v.id===entry.venue)?.name??entry.venue}</span>
+          <strong>{segmentLabels[entry.segment][ru?0:1]}</strong>
+          <small>{entry.path==="CONDITIONAL"
+            ? (ru?"Маршрут · проверка допуска":"Server path · authorization required")
+            : (ru?"Для исследования":"Research discovery")}</small>
+        </button>)}
+      </div>
+    </details>
     <div className="vhp-universe-controls">
       <label>{ru?"Биржа":"Venue"}
         <select value={venue} onChange={e=>setVenue(e.target.value as HelixVenue)}>
