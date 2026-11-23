@@ -54,7 +54,7 @@ test("Stale reconciliation remains explicitly marked as an old observation",()=>
 
 test("HELIX uses existing authenticated per-owner, per-account, per-instrument read only API",()=>{
   for(const marker of [
-    'key={[owner,accountId,market,terms.base].join(":")}',
+    'key={[owner,accountId,account.venue,account.status,market,terms.base].join(":")}',
     'venue={account.venue}', 'accountStatus={account.status}',
     'new URLSearchParams({view:"futures-position",accountId,base:terms.base})',
     'api("?"+query.toString(),undefined,signal,owner)',
