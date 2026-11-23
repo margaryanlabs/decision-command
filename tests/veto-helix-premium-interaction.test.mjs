@@ -29,9 +29,9 @@ test("manual interaction wins over autoplay; risk demo remains nontrading", () =
   assert.match(component, /onClick=\{\(\)=>chooseScenario\("shock"\)\}/);
   assert.match(component, /onClick=\{replay\}/);
   assert.match(component, /motionText\.blockedResult/);
-  assert.match(localeCopy, /PAPER ROUTE BLOCKED/);
+  assert.match(localeCopy, /EXAMPLE STOPPED/);
   assert.match(component, /motionText\.passResult/);
-  assert.match(localeCopy, /PAPER ROUTE AVAILABLE/);
+  assert.match(localeCopy, /EXAMPLE CONTINUES/);
   assert.match(component, /motionText\.caveat/);
   assert.match(localeCopy, /Иллюстрация архитектуры · без реальных котировок и ордеров/);
   assert.doesNotMatch(component, /WebSocket|fetch\(|placeOrder|createOrder/);
@@ -68,7 +68,7 @@ test("compact mobile PASS and VETO controls are accessible, readable and nontrad
   assert.match(localeCopy, /shock: "Шок волатильности"/);
   assert.match(localeCopy, /shock: "Volatility shock"/);
   assert.match(component, /className="hkg-scenario-result" aria-live="polite"/);
-  assert.match(component, /PAPER PATH OPEN/);
+  assert.match(component, /RISK CHECK PASSED/);
   assert.match(component, /WAIT \/ NO TRADE/);
   assert.match(component, /aria-selected=\{stage===i\}/);
   assert.doesNotMatch(component, /hkg-case-icon|hkg-case-number|hkg-case-title/);

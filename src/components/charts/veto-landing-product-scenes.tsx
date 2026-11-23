@@ -69,9 +69,9 @@ const workflow: { label: Copy; title: Copy; detail: Copy; href: string; link: Co
   { label: ["Risk", "Риск"], title: ["Price the downside first.", "Сначала оцените возможный убыток."],
     detail: ["A stop distance, notional and cost assumption turn a proposed trade into a loss estimate that can be checked against a budget.", "Расстояние до стопа, объём и оценка издержек позволяют сопоставить возможный убыток с бюджетом риска."],
     href: "#veto-risk", link: ["Test a risk limit", "Проверить лимит риска"] },
-  { label: ["Paper", "Paper"], title: ["Run the strategy on virtual capital.", "Проверьте стратегию на виртуальном капитале."],
-    detail: ["Paper Trading records modeled activity and its assumptions. Live execution is subject to separate authorization.", "Paper Trading сохраняет результаты симуляции и допущения. Для реального исполнения требуется отдельный допуск."],
-    href: "#veto-paper-helix", link: ["Explore the Paper Lab", "Изучить Paper Lab"] },
+  { label: ["Strategy Testing", "Тест стратегий"], title: ["Test a strategy before live deployment.", "Проверьте стратегию перед реальным запуском."],
+    detail: ["Forward simulation records virtual fills and assumptions, not exchange executions. Live trading requires separate authorization.", "Форвардная симуляция сохраняет виртуальные исполнения и допущения, а не реальные биржевые сделки. Для LIVE требуется отдельное разрешение."],
+    href: "#veto-paper-helix", link: ["Explore VETO Bots", "Изучить VETO Bots"] },
   { label: ["Outcome", "Результат"], title: ["Review what followed the decision.", "Проверьте, что было после решения."],
     detail: ["Compare the observed outcome with the original evidence, the conditions for entry and the costs of a modeled fill.", "Сопоставьте результат с исходными доказательствами, условиями входа и издержками симуляции."],
     href: "#veto-decision", link: ["Review the historical case", "Разобрать исторический случай"] },
@@ -116,7 +116,7 @@ const helix = [
   { label: ["Risk Firewall", "Risk Firewall"], title: ["Check the risk mandate", "Проверяем мандат риска"],
     detail: ["The proposed exposure also exceeds this example’s mandate. The risk check rejects it.", "Объём позиции превышает лимит учебного мандата. Проверка риска отклоняет заявку."],
     view: "risk", icon: ShieldCheck, state: ["Exposure blocked", "Лимит превышен"] },
-  { label: ["Paper journal", "Журнал Paper"], title: ["Record the WAIT decision", "Сохраняем решение WAIT"],
+  { label: ["Decision Record", "Запись решения"], title: ["Record the WAIT decision", "Сохраняем решение WAIT"],
     detail: ["The journal records why the scenario ended without a modeled order.", "Журнал сохраняет причину, по которой сценарий завершился без модельной заявки."],
     view: "performance", icon: FileText, state: ["WAIT · Zero modeled orders", "WAIT · 0 модельных заявок"] },
 ] as const;
@@ -184,7 +184,7 @@ export function VetoLandingHelix({ ru, href, purchase, active, salesKnown }: Loc
       </ol>
       <div className="vl-console-main">
         <div className="vl-panel-bar">
-          <span>{ru ? "ИСТОРИЧЕСКИЙ PAPER-СЦЕНАРИЙ" : "HISTORICAL PAPER WALKTHROUGH"}</span>
+          <span>{ru ? "ИСТОРИЧЕСКИЙ ТЕСТ · ВИРТУАЛЬНЫЕ ДАННЫЕ" : "HISTORICAL STRATEGY TEST · VIRTUAL"}</span>
           <button type="button" className="vl-outline" disabled={reducedMotion}
             onClick={() => {
               if (stage === helix.length - 1) { select(0); setPlaying(true); }
@@ -462,7 +462,7 @@ export function VetoLandingPaper({ ru }: LocaleProps) {
         </a>
       </div>
       <details className="vl-paper-sample">
-        <summary>{ru ? "Публичное наблюдение Paper Research" : "Public Paper Research observation"}</summary>
+        <summary>{ru ? "Публичное наблюдение стратегии" : "Public Strategy Research observation"}</summary>
         <p>{ru ? "Отдельная исследовательская модель. Данные наблюдения за 5-минутным рынком Hyperliquid." : "Independent research model. Observation from a 5-minute Hyperliquid market."}</p>
         {observation ? <dl className="vl-facts">
           <div><dt>{ru ? "Свеча" : "Candle"}</dt><dd>{observation.symbol} · <time dateTime={new Date(observation.close + 1).toISOString()}>{utcTime(observation.close + 1)}</time></dd></div>
