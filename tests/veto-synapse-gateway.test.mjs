@@ -11,7 +11,8 @@ const evidence={verdict:"WAIT",reason_code:"VOLATILITY_GUARD",evidence_hash:"a".
 
 function load(path,imports,env,transport){
   const source=readFileSync(new URL("../"+path,import.meta.url),"utf8");
-  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+  const compiled=ts.transpileModule(source,{compilerOptions:{
+    module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
   const exports={};
   new Function("exports","require","process","fetch",compiled.outputText)(
     exports,key=>{
@@ -53,6 +54,46 @@ test("operator gateway requires authenticated allowlist before contacting Resear
   assert.equal((await route.GET({request:request("visitor")})).status,403);
   assert.equal((await route.GET({request:request("operator",null,"/api/veto-synapse?access=1")})).status,200);
   assert.equal((await route.POST({request:request("operator",{action:"send_order",payload:{}})})).status,400);
+});
+
+test("VETO AI ETH search normalization survives repeated router validation",async()=>{
+  const {Route}=load("src/routes/veto-ai.tsx",{
+    "@tanstack/react-router":{createFileRoute:()=>options=>options,notFound:()=>new Error("not found")},
+    "@/components/ai/veto-synapse":{
+      SynapsePanel:()=>null,synapseContext:()=>({}),synapseUiEnabled:true,
+    },
+    "@/lib/i18n":{useI18n:()=>({locale:"en"})},
+    "react/jsx-runtime":{jsx:()=>null,jsxs:()=>null},
+  },{},()=>{});
+  const initial=Route.validateSearch({symbol:"ETHUSDT",interval:"1h",mode:"paper"});
+  const revalidated=Route.validateSearch(initial);
+  assert.deepEqual(revalidated,initial);
+  assert.equal(revalidated.symbol,"ETH");
+  assert.equal(revalidated.mode,"paper");
+  assert.equal(Route.validateSearch({symbol:"BTCUSDT"}).symbol,undefined);
+});
+
+test("Model Lab uses the existing operator gate and read-only private route",async()=>{
+  let reads=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/model-lab");
+    assert.equal(init.method,"GET");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(init.headers.Authorization,"Bearer "+secret);
+    reads++;
+    return Response.json({status:"NO_REGISTERED_MODELS",candidate_count:0,
+      models:[],quality_claim:"NOT_ESTABLISHED",grants_execution_authority:false,
+      limitations:[]});
+  });
+  const path="/api/veto-synapse?view=model_lab";
+  assert.equal((await route.GET({request:request(null,null,path)})).status,401);
+  assert.equal((await route.GET({request:request("visitor",null,path)})).status,403);
+  assert.equal((await route.POST({request:request("operator",
+    {action:"model_lab",payload:{}},path)})).status,400);
+  const response=await route.GET({request:request("operator",null,path)});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).candidate_count,0);
+  assert.equal(reads,1);
 });
 
 test("operator identity and Paper evidence come from the server and never from the browser", async()=>{
