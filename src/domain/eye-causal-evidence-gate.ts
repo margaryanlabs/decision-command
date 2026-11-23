@@ -19,7 +19,7 @@ export type EyeCausalReview={
   verdict:"NOT_CAUSALLY_IDENTIFIED";
   conclusionAllowed:false;
   criteria:EyeCausalCriterion[];
-  nextMethods:string[];
+  nextMethods:{en:string;ru:string}[];
 };
 export function reviewEyeCausalIdentification(
   graph:EyeImpactGraph,path:EyeImpactPath
@@ -66,10 +66,14 @@ export function reviewEyeCausalIdentification(
     phase:hasWindow?"OBSERVATIONAL_RESEARCH":"EVIDENCE_INCOMPLETE",
     verdict:"NOT_CAUSALLY_IDENTIFIED",conclusionAllowed:false,criteria,
     nextMethods:[
-      "Verify event release time and pre-release expectations",
-      "Select an appropriate unaffected comparison market or defensible baseline",
-      "Test pre-trends, confounders, robustness and placebo windows",
-      "Check multiple independent sources and repeat with out-of-sample events"
+      {en:"Verify original release time and pre-release expectations",
+        ru:"Уточнить время выхода информации и ожидания до релиза"},
+      {en:"Choose an unaffected comparison market or defensible baseline",
+        ru:"Подобрать контрольный рынок или обоснованный сценарий без события"},
+      {en:"Test pre-trends, confounders, robustness and placebo windows",
+        ru:"Проверить прежние тренды, альтернативные факторы и плацебо-окна"},
+      {en:"Cross-check independent sources and out-of-sample events",
+        ru:"Сверить независимые источники и проверить другие исторические события"}
     ]
   };
 }
