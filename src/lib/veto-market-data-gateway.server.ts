@@ -1,8 +1,10 @@
 import "@tanstack/react-start/server-only";
 import {
   createVenueFlowReducer, vetoVenueFeed,
-  type VetoFlowVenue, type VetoVenueFeed,
+  type VetoVenueFeed,
 } from "../domain/veto-multivenue-flow.ts";
+import { SCALP_BOOTSTRAP_SYMBOLS, scalpVenue } from "../domain/veto-scalp-catalogue.ts";
+import { readScalpCatalogue } from "./veto-scalp-catalogue.server.ts";
 import { createBinanceSpotSession } from "../data/market/veto-binance-spot-depth.ts";
 import { parseKrakenPrecisionFrame } from "../domain/veto-kraken-venue-flow.ts";
 import { parseVetoLiveBook, parseVetoLiveTrades } from "../domain/veto-live-market.ts";
@@ -22,10 +24,6 @@ const IDLE_TTL_MS = 60_000;
 const MAX_FRAME_BYTES = 600_000;
 const WS_OPEN_TIMEOUT_MS = 10_000;
 const WS_IDLE_MS = 35_000;
-const VENUES = new Set<VetoFlowVenue>([
-  "hyperliquid", "binance-spot", "binance-usdm",
-  "bybit-spot", "bybit-linear", "okx-spot", "okx-swap", "kraken-spot",
-]);
 type GatewayResult = {ok: true; data: GatewaySnapshot} |
   {ok: false; code: string};
 type Worker = {
@@ -242,14 +240,22 @@ function sweep() {
 }
 
 /** Explicitly gated HTTP read model. Not a distributed event bus or replay DB. */
-export function readMarketDataGateway(venue: string, base: string): GatewayResult {
+export async function readMarketDataGateway(venueInput: string, base: string): Promise<GatewayResult> {
   if (!marketDataGatewayEnabled()) return {ok: false, code: "GATEWAY_NOT_ENABLED"};
-  if (!VENUES.has(venue as VetoFlowVenue) || !["BTC", "ETH", "SOL"].includes(base))
-    return {ok: false, code: "UNSUPPORTED_VENUE_INSTRUMENT"};
+  const venue = scalpVenue(venueInput);
+  const feed = venue && vetoVenueFeed(venue, base);
+  if (!venue || !feed) return {ok: false, code: "UNSUPPORTED_VENUE_INSTRUMENT"};
   if (typeof WebSocket === "undefined")
     return {ok: false, code: "NODE_WEBSOCKET_UNAVAILABLE"};
-  const feed = vetoVenueFeed(venue as VetoFlowVenue, base);
-  if (!feed) return {ok: false, code: "UNSUPPORTED_VENUE_INSTRUMENT"};
+  if (!SCALP_BOOTSTRAP_SYMBOLS.includes(base)) {
+    try {
+      const catalogue = await readScalpCatalogue(venue);
+      if (!catalogue.symbols.includes(base))
+        return {ok: false, code: catalogue.complete ? "UNSUPPORTED_VENUE_INSTRUMENT" : "GATEWAY_CATALOGUE_UNAVAILABLE"};
+    } catch {
+      return {ok: false, code: "GATEWAY_CATALOGUE_UNAVAILABLE"};
+    }
+  }
   const key = feed.venue + ":" + feed.base;
   let worker = workers.get(key);
   if (!worker) {

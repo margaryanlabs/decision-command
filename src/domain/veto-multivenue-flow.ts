@@ -14,7 +14,7 @@ export type VetoFlowQuality =
   "HL_SNAPSHOT_20" | "BINANCE_SNAPSHOT_20" | "BINANCE_SEQUENCED_20" |
   "BYBIT_INCREMENTAL_UNCHECKSUMMED" | "OKX_INCREMENTAL_UNCHECKSUMMED" | "KRAKEN_CRC32_VERIFIED";
 export type VetoVenueFeed = {
-  venue: VetoFlowVenue; base: "BTC" | "ETH" | "SOL"; symbol: string;
+  venue: VetoFlowVenue; base: string; symbol: string;
   exchangeSymbol: string; quote: "USD" | "USDT";
   wsUrl: string | null; tradesWsUrl?: string; subscribe: unknown | null;
   quality: VetoFlowQuality;
@@ -79,7 +79,7 @@ const side = (v: unknown): "A" | "B" | null =>
   v === "Buy" || v === "buy" ? "B" : v === "Sell" || v === "sell" ? "A" : null;
 
 export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed | null {
-  if (base !== "BTC" && base !== "ETH" && base !== "SOL") return null;
+  if (!/^[A-Z0-9]{1,20}$/.test(base)) return null;
   const upper = base+"USDT", lower = upper.toLowerCase();
   const okx = base+"-USDT"+(venue === "okx-swap" ? "-SWAP" : "");
   const id = venue+":"+base;

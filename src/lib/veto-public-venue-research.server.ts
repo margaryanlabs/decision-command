@@ -5,7 +5,7 @@ import { parsePublicSpotCandles, parsePublicSpotUniverse, PUBLIC_SPOT_INTERVAL_M
   type PublicSpotPair, type PublicSpotVenue } from "../domain/veto-public-venue-candles";
 
 const seriesCache = new Map<string,{until:number;series:ResearchSeries}>();
-const inventoryCache = new Map<PublicSpotVenue,{until:number;pairs:PublicSpotPair[]}>();
+const inventoryCache = new Map<PublicSpotVenue,{until:number;observedAt:string;pairs:PublicSpotPair[]}>();
 const VENUES = new Set(["kraken","coinbase"]);
 const INTERVALS = new Set(["1day","1h","4h"]);
 const SYMBOL = /^[A-Z0-9]{2,20}$/;
@@ -45,15 +45,16 @@ async function fetchPublicJson(url:string, fetcher:typeof fetch, maxBytes:number
   }
   try {return JSON.parse(content) as unknown;}catch{throw Error("VENUE_SOURCE_UNAVAILABLE");}
 }
-async function pairsForVenue(venue:PublicSpotVenue, fetcher:typeof fetch):Promise<PublicSpotPair[]> {
+async function pairsForVenue(venue:PublicSpotVenue, fetcher:typeof fetch) {
   const now=Date.now(),cached=inventoryCache.get(venue);
-  if (cached && cached.until>now) return cached.pairs;
+  if (cached && cached.until>now) return cached;
   const url=venue==="kraken"?VENUE_ROOT.kraken+"AssetPairs":VENUE_ROOT.coinbase+"products";
   const payload=await fetchPublicJson(url,fetcher,2_500_000);
   const pairs=parsePublicSpotUniverse(payload,venue);
   if (pairs.length===0) throw Error("VENUE_DIRECTORY_UNAVAILABLE");
-  inventoryCache.set(venue,{until:Date.now()+15*60_000,pairs});
-  return pairs;
+  const snapshot={until:Date.now()+15*60_000,pairs,observedAt:new Date().toISOString()};
+  inventoryCache.set(venue,snapshot);
+  return snapshot;
 }
 export async function publicSpotUniverse(
   venueInput:string,fetcher:typeof fetch=fetch,
@@ -61,8 +62,8 @@ export async function publicSpotUniverse(
   if (!VENUES.has(venueInput)) return {ok:false,code:"UNSUPPORTED_SPOT_VENUE"};
   const venue=venueInput as PublicSpotVenue;
   try {
-    const pairs=await pairsForVenue(venue,fetcher);
-    return {ok:true,venue,symbols:pairs.map(pair=>pair.symbol),observedAt:new Date().toISOString()};
+    const {pairs,observedAt}=await pairsForVenue(venue,fetcher);
+    return {ok:true,venue,symbols:pairs.map(pair=>pair.symbol),observedAt};
   }catch(error) {
     const code=error instanceof Error&&error.message==="VENUE_RATE_LIMIT"?"VENUE_RATE_LIMIT":"VENUE_DIRECTORY_UNAVAILABLE";
     return {ok:false,code};
@@ -81,7 +82,7 @@ export async function publicSpotResearch(
   if (prior && prior.until>now)
     return {ok:true,series:prior.series,readout:analyzeMultiAssetSeries(prior.series)};
   try {
-    const pair=(await pairsForVenue(venue,fetcher)).find(entry=>entry.symbol===symbolInput);
+    const pair=(await pairsForVenue(venue,fetcher)).pairs.find(entry=>entry.symbol===symbolInput);
     if (!pair) return {ok:false,code:"VENUE_PAIR_NOT_LISTED"};
     const minutes=PUBLIC_SPOT_INTERVAL_MINUTES[interval];
     const url=venue==="kraken"

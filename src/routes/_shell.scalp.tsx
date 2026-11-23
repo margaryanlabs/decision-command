@@ -3,29 +3,23 @@ import { useEffect, useState } from "react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
 import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue } from "@/data/market/veto-multivenue-market-stream";
 import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-client";
+import {
+  SCALP_BASE_SYMBOL, SCALP_BOOTSTRAP_SYMBOLS, SCALP_VENUES, scalpCatalogueSymbols, scalpVenue,
+} from "@/domain/veto-scalp-catalogue";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { VetoLiveLevel } from "@/domain/veto-live-market";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-scalp.css";
 
-const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
-type ScalpSymbol = (typeof SYMBOLS)[number];
-const VENUES = [
-  ["binance-spot","Binance Spot"],["binance-usdm","Binance Futures"],
-  ["bybit-spot","Bybit Spot"],["bybit-linear","Bybit Perpetual"],
-  ["okx-spot","OKX Spot"],["okx-swap","OKX SWAP"],
-  ["kraken-spot","Kraken Spot"],
-  ["hyperliquid","Hyperliquid"]
-] as const satisfies readonly (readonly [VetoFlowVenue,string])[];
-const venueLabel = (venue:VetoFlowVenue) => VENUES.find(([id])=>id===venue)?.[1] ?? venue;
+const venueLabel = (venue:VetoFlowVenue) => SCALP_VENUES.find(([id])=>id===venue)?.[1] ?? venue;
 
 export const Route = createFileRoute("/_shell/scalp")({
   validateSearch: (params: Record<string, unknown>) => ({
-    symbol: typeof params["symbol"] === "string" ? params["symbol"].slice(0, 16).toUpperCase() : "BTC",
+    symbol: typeof params["symbol"] === "string" ? params["symbol"].trim().toUpperCase() : "BTC",
     venue: params["venue"] === undefined
       ? "binance-spot" as const
-      : VENUES.find(([id]) => id === params["venue"])?.[0] ?? null,
+      : scalpVenue(params["venue"]),
   }),
   head: () => ({ meta: [{ title: "VETO Scalp — Order Flow" }] }),
   component: ScalpPage,
@@ -35,7 +29,6 @@ function ScalpPage() {
   const { symbol, venue } = Route.useSearch();
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const instrument = SYMBOLS.find(market => market === symbol);
   return <main className="veto-scalp">
     <header>
       <Link to="/markets">{ru ? "Рынки" : "Markets"}</Link>
@@ -43,19 +36,88 @@ function ScalpPage() {
       <p>{ru ? "Реальные стаканы и сделки выбранной биржи" : "Venue-specific live order books and executions"}</p>
     </header>
     <nav className="veto-scalp__symbols veto-scalp__venues" aria-label={ru ? "Биржа и тип рынка" : "Venue and market type"}>
-      {VENUES.map(([id,label])=><Link key={id} to="/scalp" search={{symbol,venue:id}}
+      {SCALP_VENUES.map(([id,label])=><Link key={id} to="/scalp" search={{symbol,venue:id}}
         aria-current={id===venue?"page":undefined}>{label}</Link>)}
     </nav>
-    <nav className="veto-scalp__symbols" aria-label={ru ? "Актив" : "Asset"}>
-      {SYMBOLS.map(market => <Link key={market} to="/scalp" search={{ symbol: market,venue }}
-        aria-current={market === symbol ? "page" : undefined}>{market}</Link>)}
-    </nav>
-    {instrument && venue ? <ScalpStream key={venue+":"+instrument} symbol={instrument} venue={venue} /> :
-      <p role="status">{ru ? "Для этого инструмента здесь нет доступного потока L2." : "This instrument has no supported L2 stream in Scalp."}</p>}
+    {venue ? <ScalpVenue key={venue} symbol={symbol} venue={venue} /> :
+      <p role="status">{ru ? "Выберите поддерживаемую площадку." : "Choose a supported venue."}</p>}
   </main>;
 }
 
-function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue }) {
+type CatalogueState = { status: "loading" | "unavailable" } |
+  { status: "ready"; symbols: string[]; complete: boolean };
+
+function ScalpVenue({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const navigate = Route.useNavigate();
+  const [catalogue, setCatalogue] = useState<CatalogueState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [filter, setFilter] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = new URLSearchParams({ venue });
+    fetch("/api/charts-scalp-catalogue?" + query, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw Error("SCALP_CATALOGUE_UNAVAILABLE");
+        const result = await response.json();
+        if (result?.ok !== true || result.venue !== venue || result.authorizesTrade !== false ||
+          !Array.isArray(result.symbols) || result.symbols.length === 0)
+          throw Error("SCALP_CATALOGUE_UNAVAILABLE");
+        const symbols = scalpCatalogueSymbols(result.symbols);
+        if (!symbols.length) throw Error("SCALP_CATALOGUE_UNAVAILABLE");
+        if (!controller.signal.aborted)
+          setCatalogue({ status: "ready", symbols, complete: result.complete === true });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogue({ status: "unavailable" });
+      });
+    return () => controller.abort();
+  }, [venue, attempt]);
+
+  const available = catalogue.status === "ready" ? catalogue.symbols : SCALP_BOOTSTRAP_SYMBOLS;
+  const selected = SCALP_BASE_SYMBOL.test(symbol) && available.includes(symbol);
+  const matches = available.filter(market => market.includes(filter.trim().toUpperCase()));
+  return <>
+    <div className="veto-scalp__instrument">
+      <label>
+        {ru ? "Поиск тикера" : "Search ticker"}
+        <input type="search" value={filter} maxLength={20} onChange={event => setFilter(event.target.value)} />
+      </label>
+      <label>
+        {ru ? "Инструмент" : "Instrument"}
+        <select value={selected ? symbol : ""} onChange={event => {
+          const next = event.target.value;
+          if (next) void navigate({ search: { symbol: next, venue } });
+        }}>
+          <option value="" disabled>{ru ? "Выбрать инструмент" : "Select instrument"}</option>
+          {selected && !matches.includes(symbol) && <option value={symbol}>{symbol}</option>}
+          {matches.map(market => <option key={market} value={market}>{market}</option>)}
+        </select>
+      </label>
+    </div>
+    {catalogue.status === "loading" && <p role="status">
+      {ru ? "Загружаем список инструментов биржи…" : "Loading the venue catalogue…"}
+    </p>}
+    {catalogue.status === "unavailable" && <div className="veto-scalp__catalogue-status">
+      <p role="status">{ru ? "Список инструментов биржи временно недоступен." : "The venue catalogue is temporarily unavailable."}</p>
+      <button type="button" onClick={() => {
+        setCatalogue({ status: "loading" });
+        setAttempt(value => value + 1);
+      }}>{ru ? "Повторить" : "Retry"}</button>
+    </div>}
+    {catalogue.status === "ready" && !catalogue.complete && <p role="status">
+      {ru ? "Биржа вернула часть списка инструментов." : "The venue returned a partial catalogue."}
+    </p>}
+    {selected ? <ScalpStream key={venue + ":" + symbol} symbol={symbol} venue={venue} /> :
+      catalogue.status === "ready" && <p role="status">
+        {ru ? "Тикер отсутствует в полученном списке этой площадки." : "This ticker is absent from the returned venue catalogue."}
+      </p>}
+  </>;
+}
+
+function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;

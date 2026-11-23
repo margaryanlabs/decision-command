@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/charts-market-gateway")({
         }
         const venue = url.searchParams.get("venue") ?? "";
         const symbol = url.searchParams.get("symbol") ?? "";
-        const result = readMarketDataGateway(venue, symbol);
+        const result = await readMarketDataGateway(venue, symbol);
         if (!result.ok) {
           const status = result.code === "UNSUPPORTED_VENUE_INSTRUMENT" ? 400 :
             result.code === "GATEWAY_CAPACITY_EXCEEDED" ? 429 : 503;
