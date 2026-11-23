@@ -44,7 +44,7 @@ test("V248 market recovery never swaps venue without user action",()=>{
   assert.ok(!market.includes('catch{if(!abort.signal.aborted)setStatus("failed");}'));
   assert.ok(market.includes("new Date(result.observedAt)"));
   assert.ok(market.includes("selected?helixExecutionPath(selected):null"));
-  assert.ok(market.includes('x.liveExecutionGrant===false'));
+  assert.ok(market.includes('(x as HelixInstrument).liveExecutionGrant===false'));
   assert.ok(market.includes('className="vh248-market-terms"'));
 });
 test("V248 retains strict false execution grant in metadata parser",()=>{
