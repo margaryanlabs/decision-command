@@ -14,14 +14,14 @@ const copy = {
     ["Observe","01 / INPUT","Evidence enters the system.","Structure, volume, volatility and context converge. Sources are checked before HELIX forms a view.","SOURCE CHECK"],
     ["Reason","02 / ANALYSIS","A thesis must survive a challenge.","The input branches into a primary hypothesis and a competing alternative, each with a condition that could invalidate it.","TWO HYPOTHESES"],
     ["Protect","03 / RISK","Risk has the final word.","The route reaches the Risk Firewall. A breached limit closes the path instead of forcing a trade.","RISK FIREWALL"],
-    ["Act","04 / DECISION","Only an approved route proceeds.","A passed example can continue to Paper simulation. A veto means WAIT. This illustration never places an order.","PAPER / WAIT"],
+    ["Act","04 / DECISION","Only an approved route proceeds.","In this illustrated case, a passed risk check continues to virtual testing; a veto means WAIT. No real order is placed.","TEST / WAIT"],
     ["Remember","05 / MEMORY","The outcome becomes part of the evidence.","Source, thesis, risk verdict and outcome become a linked decision record for later review.","DECISION MEMORY"],
   ],
   ru: [
     ["Наблюдение","01 / ДАННЫЕ","Данные входят в систему.","Структура рынка, объём, волатильность и контекст собираются вместе. Источники проверяются до формирования гипотезы.","ПРОВЕРКА ДАННЫХ"],
     ["Анализ","02 / АНАЛИЗ","Гипотеза должна выдержать проверку.","Данные разделяются на основную и альтернативную версии. У каждой есть условия отмены.","ДВЕ ГИПОТЕЗЫ"],
     ["Защита","03 / РИСК","Риск решает, какой путь открыт.","Маршрут проходит через Risk Firewall. Нарушение лимитов закрывает путь вместо принудительного входа в сделку.","RISK FIREWALL"],
-    ["Действие","04 / РЕШЕНИЕ","Дальше проходит только разрешённый путь.","При положительной проверке открывается Paper-симуляция. При запрете — WAIT. Реальных ордеров здесь нет.","PAPER / WAIT"],
+    ["Действие","04 / РЕШЕНИЕ","Дальше проходит только разрешённый путь.","В этом иллюстративном примере успешная проверка допускает виртуальный тест, а запрет означает WAIT. Реальные ордера не отправляются.","TEST / WAIT"],
     ["Память","05 / ПАМЯТЬ","Результат остаётся в памяти решений.","Источник, гипотеза, вердикт риска и исход связываются в проверяемую запись.","ПАМЯТЬ РЕШЕНИЙ"],
   ],
 } as const;
@@ -127,7 +127,7 @@ function KineticGeometry({stage,blocked,ru,compact,motion}:{
         </g>:<g>{trace(exit,"hkg-kinetic-pass",130)}{packet(exit,320,"hkg-kinetic-particle-pass")}
           <rect x={end-48} y={y-19} width="50" height="38" rx="5" className="hkg-kinetic-paper"/>
           <path d={"M"+(end-36)+" "+(y-6)+"h26m-26 12h26"} className="hkg-kinetic-paper-engraving"/>
-          <text x={end-24} y={y-33} textAnchor="middle" className="hkg-kinetic-label">PAPER</text>
+          <text x={end-24} y={y-33} textAnchor="middle" className="hkg-kinetic-label">TEST</text>
         </g>}
       </g>}
       {stage===4 && <g className="hkg-kinetic-remember">
@@ -230,7 +230,7 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
               </div>
               <output className="hkg-scenario-result" aria-live="polite" aria-atomic="true">
                 <span className="hkg-scenario-result-dot" aria-hidden="true"/>
-                {blocked?"WAIT / NO TRADE":ru?"PAPER ДОСТУПЕН":"PAPER PATH OPEN"}
+                {blocked?"WAIT / NO TRADE":ru?"ПРОВЕРКА РИСКА ПРОЙДЕНА":"RISK CHECK PASSED"}
               </output>
             </div>
           </div>
@@ -245,7 +245,7 @@ export function VetoHelixKineticStory({ru}:{ru:boolean}) {
             <span>{current[4]}</span>
             <strong className={stage<2?"hkg-result-pending":blocked?"hkg-result-veto":"hkg-result-pass"}>
               {stage===0?(ru?"ПРОВЕРКА":"VALIDATION"):stage===1?(ru?"ДВЕ ВЕРСИИ":"TWO THESES"):
-                stage===3?blocked?"WAIT / NO TRADE":"PAPER / SIMULATION":
+                stage===3?blocked?"WAIT / NO TRADE":"VIRTUAL TEST · NO LIVE ORDER":
                 stage===4?(ru?"ЗАПИСЬ РЕШЕНИЯ":"DECISION RECORD"):state}
             </strong>
           </div>
