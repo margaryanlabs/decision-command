@@ -10,8 +10,10 @@
  */
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {mkdirSync} from "node:fs";
 import {chromium} from "playwright";
 
+mkdirSync("qa-artifact",{recursive:true});
 const port=18456;
 const url="http://127.0.0.1:"+port+"/helix-private";
 const runtime=spawn(process.execPath,[".output/server/index.mjs"],{
@@ -99,6 +101,7 @@ try{
     const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
     const widthOfDocument=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0));
     assert.ok(widthOfDocument-viewport<=8,"Discover document overflow at "+width+"px: "+(widthOfDocument-viewport));
+    if(width===390)await page.screenshot({path:"qa-artifact/helix-v248-discover-390.png",fullPage:true});
     console.log("PASS HELIX V246 Discover "+width+"px: research isolated, five interactive stages, mesh and no overflow");
   }
   await page.setViewportSize({width:390,height:844});
@@ -169,6 +172,7 @@ try{
   });
   await instruments.getByLabel("Venue").selectOption("binance");
   await page.locator(".vh248-market-recovery").waitFor({state:"visible",timeout:15000});
+  await page.screenshot({path:"qa-artifact/helix-v248-market-recovery-390.png",fullPage:false});
   assert.equal(await page.locator(".vh248-market-recovery-actions button").count(),3,
     "Failure must show retry and two explicitly labelled other venues");
   await page.locator(".vh248-market-recovery-actions button").filter({hasText:"Bybit"}).click();
@@ -194,6 +198,9 @@ try{
     binancePayload.items.some(item=>item.symbol==="BTCUSDT"&&item.venue==="binance"),
     "Binance Spot BTCUSDT missing from real official public catalogue");
   console.log("PASS HELIX V248 Binance Spot live source: BTCUSDT, same-venue identity and no order authority");
+  await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
+  await page.locator(".vhp-universe-meta").waitFor({state:"visible",timeout:24000});
+  await page.screenshot({path:"qa-artifact/helix-v248-markets-binance-390.png",fullPage:true});
   console.log("PASS HELIX V248 market errors: retry/explicit venue selection, no false Binance results");
 
   console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
