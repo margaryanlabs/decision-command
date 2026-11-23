@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const hero = read("src/components/public/veto-hero-market-experience.tsx");
+const styles = read("src/components/public/veto-hero-market-experience.css");
+const home = read("src/routes/index.tsx");
+
+test("hero replays actual closed contiguous exchange candles and does not invent orders", () => {
+  assert.match(hero, /fetchCandles\(symbol,\s*"15m",\s*96\)/);
+  assert.match(hero, /observedClosedCandles\(fetched,\s*now\)/);
+  assert.match(hero, /verified\.length < MIN_CANDLES/);
+  assert.match(hero, /status:\s*"UNAVAILABLE"/);
+  assert.match(hero, /not a VETO signal or trade order/);
+  assert.match(hero, /movement === null/);
+});
+
+test("the homepage retains the original observed decision context as an explicit option", () => {
+  assert.match(home, /<VetoHeroMarketExperience \/>/);
+  assert.match(home, /heroEvidenceOpen \? <div className="veto-home-hero__legacy"><PublicMarketPulse \/><\/div>/);
+  assert.match(home, /aria-expanded=\{heroEvidenceOpen\}/);
+});
+
+test("pointer, keyboard and touch interactions can reveal, stop and reset the real replay", () => {
+  assert.match(hero, /onPointerDown=/);
+  assert.match(hero, /onPointerUp=/);
+  assert.match(hero, /onPointerCancel=/);
+  assert.match(hero, /onKeyDown=/);
+  assert.match(hero, /onKeyUp=/);
+  assert.match(hero, /setHolding\(false\)/);
+  assert.match(hero, /onClick=\{reset\}/);
+});
+
+test("the frameless layout and responsive mode are scoped to the public hero", () => {
+  assert.match(styles, /\.veto-public-home \.veto-home-hero--immersive/);
+  assert.match(styles, /#0A0A0C/);
+  assert.match(styles, /#681A2B/);
+  assert.match(styles, /#F5F5F6/);
+  assert.match(styles, /@media \(max-width:700px\)/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+  assert.match(hero, /compact \? 30 : WINDOW_SIZE/);
+  assert.match(hero, /to="\/markets"/);
+});
