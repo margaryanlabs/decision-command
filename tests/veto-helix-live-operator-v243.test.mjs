@@ -49,7 +49,7 @@ test("Both Spot and Futures operator workflows keep the existing real controls",
    'eligible.some(x=>x.id===releaseId)',
  ]) {if(marker!=="onConflict")assert.ok(bots.includes(marker),"Missing protected action: "+marker);}
  assert.match(bots,/market==="futures"&&<FuturesPosition/);
- assert.match(bots,/if\(!session\?\.access_token/);
+ assert.ok(bots.includes("if (!session?.access_token"));
  assert.match(bots,/enabled=\{host\[market\]\}/);
  // Emergency actions must remain accessible even when the mandate form is folded.
  assert.ok(bots.indexOf('</details>:editor}')<bots.indexOf('void act("bot-emergency",{},true)'));
