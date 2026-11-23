@@ -57,7 +57,7 @@ function HelixPrivatePage() {
       <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
           <h1>HELIX Private</h1>
-          <p>{ru ? "Журнал Paper, мандат риска и готовность к исполнению." : "Paper ledger, risk mandate and execution readiness."}</p>
+          <p>{ru ? "Аналитический движок, мандат риска и готовность к исполнению. Результаты симуляции обозначены." : "Research engine, risk mandate and execution readiness. Simulated results are labeled."}</p>
           <div className="vi-actions">
             <a className="vi-action" href="/billing?plan=HELIX">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
             <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
@@ -68,7 +68,7 @@ function HelixPrivatePage() {
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" aria-pressed={!live}
-            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view } })}>Paper</button>
+            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view } })}>{ru ? "Симуляция" : "Simulation"}</button>
           <button type="button" className="vi-action" data-mode="preview" aria-pressed={live}
             onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>Live Preview</button>
         </div>
@@ -97,8 +97,8 @@ function HelixPrivatePage() {
             {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix/> : <RiskMandate ru={ru}/>)}
             {view === "settings" && <section className="vi-panel">
               <h3>{ru ? "Доступ и параметры" : "Access and preferences"}</h3>
-              <p>{ru ? "Управляйте сессией и языком в кабинете. История событий Paper доступна в HELIX Intelligence." :
-                "Manage your session and language in Account. Paper activity is available in HELIX Intelligence."}</p>
+              <p>{ru ? "Управляйте сессией и языком в кабинете. История симуляции доступна в HELIX Intelligence." :
+                "Manage your session and language in Account. Simulated activity is available in HELIX Intelligence."}</p>
               <div className="vi-actions">
                 <a className="vi-action" href="/account?view=profile">{ru ? "Доступ и профиль" : "Account & session"}</a>
                 <a className="vi-action" href={localizedPublicHref("/support?article=helix-access", ru ? "ru" : "en")}>{ru ? "Помощь с HELIX" : "HELIX help"}</a>
