@@ -62,8 +62,10 @@ function easternToEpoch(year:number,month:number,day:number,hour:number,minute:n
 function parseIcsDate(value:string,rule:string):number|null {
   const m=value.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)(Z?)$/);
   if(!m)return null;
-  const [year,month,day,hour,minute,second]=m.slice(1,7).map(Number);
-  if(month<1||month>12||day<1||day>31||hour>23||minute>59||second>59)return null;
+  const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),
+    hour=Number(m[4]),minute=Number(m[5]),second=Number(m[6]);
+  if(![year,month,day,hour,minute,second].every(Number.isSafeInteger)||
+    month<1||month>12||day<1||day>31||hour>23||minute>59||second>59)return null;
   const localDate=Date.UTC(year,month-1,day,hour,minute,second);
   const check=new Date(localDate);
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||
@@ -117,7 +119,7 @@ export function verifyEyeMacroCalendar(raw:unknown,now:number):EyeMacroCalendar|
   for(const entry of x.releases){
     if(!entry||typeof entry!=="object")return null;
     const r=entry as Record<string,unknown>;
-    if(!["CPI","EMPLOYMENT","PPI"].includes(String(r.kind))||
+    if(typeof r.kind!=="string"||!["CPI","EMPLOYMENT","PPI"].includes(r.kind)||
       typeof r.scheduledAt!=="number"||!Number.isSafeInteger(r.scheduledAt)||
       r.scheduledAt<now-11*86400000||r.scheduledAt>now+101*86400000||
       r.id!==r.kind+":"+r.scheduledAt||used.has(String(r.id))||
