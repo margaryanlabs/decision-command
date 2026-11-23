@@ -34,6 +34,19 @@ function isExpectedImage(bytes:Uint8Array):boolean{
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   return data.getUint32(16,false)===PNG_WIDTH&&data.getUint32(20,false)===PNG_HEIGHT;
 }
+async function fromBuiltPublicAsset(name:TextureName):Promise<Uint8Array<ArrayBuffer>|null>{
+  try {
+    // The Vite build copies the two verified NASA PNGs into .output/public.
+    // Prefer immutable local files over outbound NASA access at request time.
+    const {readFile}=await import("node:fs/promises");
+    const {join}=await import("node:path");
+    const path=join(process.cwd(),".output","public","earth",name);
+    const file=await readFile(path);
+    const bytes=new Uint8Array(file.length);
+    bytes.set(file);
+    return isExpectedImage(bytes)?bytes:null;
+  }catch{return null;}
+}
 async function fetchNASA(name:TextureName):Promise<Uint8Array<ArrayBuffer>|null>{
   try{
     const response=await fetch(NASA_SVS_TEXTURES[name],{
@@ -55,7 +68,14 @@ async function textureResponse(name:TextureName):Promise<Response>{
     return new Response(cached.bytes.slice(),{headers:IMAGE_HEADERS});
   let task=pending.get(name);
   if(!task){
-    task=fetchNASA(name).finally(()=>pending.delete(name));
+    task=(async()=>{
+      const local=await fromBuiltPublicAsset(name);
+      if(local){
+        cache.set(name,{bytes:local,until:Date.now()+TTL});
+        return local;
+      }
+      return fetchNASA(name);
+    })().finally(()=>pending.delete(name));
     pending.set(name,task);
   }
   const bytes=await task;
