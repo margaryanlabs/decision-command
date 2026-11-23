@@ -1,7 +1,7 @@
 /**
  * VETO multi-venue public market observations.
  * Independent instruments, no credentials, simulated fills or cross-venue substitution.
- * Binance partial-depth is a top-20 *snapshot*, never a reconstructed full book.
+ * Binance Futures partial depth is a top-20 snapshot. Binance Spot reconciles diff depth separately.
  * Bybit/OKX incremental books require an actual venue snapshot and ordered updates.
  */
 import type { VetoLiveBook, VetoLiveLevel, VetoLiveTrade } from "./veto-live-market.ts";
@@ -10,18 +10,18 @@ export type VetoFlowVenue =
   "hyperliquid" | "binance-spot" | "binance-usdm" |
   "bybit-spot" | "bybit-linear" | "okx-spot" | "okx-swap";
 export type VetoFlowQuality =
-  "HL_SNAPSHOT_20" | "BINANCE_SNAPSHOT_20" |
+  "HL_SNAPSHOT_20" | "BINANCE_SNAPSHOT_20" | "BINANCE_SEQUENCED_20" |
   "BYBIT_INCREMENTAL_UNCHECKSUMMED" | "OKX_INCREMENTAL_UNCHECKSUMMED";
 export type VetoVenueFeed = {
   venue: VetoFlowVenue; base: "BTC" | "ETH" | "SOL"; symbol: string;
   exchangeSymbol: string; quote: "USD" | "USDT";
-  wsUrl: string | null; subscribe: unknown | null;
+  wsUrl: string | null; tradesWsUrl?: string; subscribe: unknown | null;
   quality: VetoFlowQuality;
 };
 export type VetoVenueEvent =
   { kind: "book"; book: VetoLiveBook; quality: VetoFlowQuality } |
   { kind: "trades"; trades: VetoLiveTrade[] } |
-  { kind: "gap"; reason: "SEQUENCE_GAP" | "INVALID_BOOK" | "SCHEMA_ERROR" };
+  { kind: "gap"; reason: "SEQUENCE_GAP" | "INVALID_BOOK" | "SCHEMA_ERROR" | "SNAPSHOT_UNAVAILABLE" };
 const obj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const positive = (v: unknown): number | null => {
@@ -86,13 +86,17 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
     venue,base,symbol:base,exchangeSymbol:base,quote:"USD",
     wsUrl:null,subscribe:null,quality:"HL_SNAPSHOT_20"
   };
-  if (venue === "binance-spot" || venue === "binance-usdm") {
-    const root = venue === "binance-spot" ? "wss://stream.binance.com:9443" :
-      "wss://fstream.binance.com/market";
-    return {venue,base,symbol:id,exchangeSymbol:upper,quote:"USDT",
-      wsUrl:root+"/stream?streams="+lower+"@depth20@100ms/"+lower+"@aggTrade",
-      subscribe:null,quality:"BINANCE_SNAPSHOT_20"};
-  }
+  if (venue === "binance-spot") return {
+    venue,base,symbol:id,exchangeSymbol:upper,quote:"USDT",
+    wsUrl:"wss://data-stream.binance.vision/stream?streams="+lower+"@depth@100ms/"+lower+"@trade",
+    subscribe:null,quality:"BINANCE_SEQUENCED_20",
+  };
+  if (venue === "binance-usdm") return {
+    venue,base,symbol:id,exchangeSymbol:upper,quote:"USDT",
+    wsUrl:"wss://fstream.binance.com/public/stream?streams="+lower+"@depth20@100ms",
+    tradesWsUrl:"wss://fstream.binance.com/market/stream?streams="+lower+"@aggTrade",
+    subscribe:null,quality:"BINANCE_SNAPSHOT_20",
+  };
   if (venue === "bybit-spot" || venue === "bybit-linear") {
     const category = venue === "bybit-spot" ? "spot" : "linear";
     return {venue,base,symbol:id,exchangeSymbol:upper,quote:"USDT",
@@ -100,6 +104,7 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
       subscribe:{op:"subscribe",args:["orderbook.50."+upper,"publicTrade."+upper]},
       quality:"BYBIT_INCREMENTAL_UNCHECKSUMMED"};
   }
+  if (venue !== "okx-spot" && venue !== "okx-swap") return null;
   return {venue,base,symbol:id,exchangeSymbol:okx,quote:"USDT",
     wsUrl:"wss://ws.okx.com:8443/ws/v5/public",
     subscribe:{op:"subscribe",args:[{channel:"books",instId:okx},{channel:"trades",instId:okx}]},
@@ -145,46 +150,44 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
   };
   function push(raw:unknown,now:number): VetoVenueEvent | null {
     if (!obj(raw) || !Number.isFinite(contractBasePerUnit) || contractBasePerUnit<=0) return null;
-    if (feed.venue.startsWith("binance-")) {
-      const event=obj(raw.data)?raw.data:raw;
-      if (!obj(event)) return null;
-      if (event.e==="aggTrade" && event.s===feed.exchangeSymbol)
-        return trades([event],now,e=>({id:e.a,p:e.p,s:e.q,t:e.T,side:e.m===true?"A":e.m===false?"B":null}));
-      // Binance partial depth stream is a complete top-20 snapshot, not a diff.
-      if (event.lastUpdateId!==undefined) {
-        // Partial depth messages lack a body symbol: the multiplexed stream
-        // name is mandatory evidence of the requested exact instrument.
-        if (raw.stream!==feed.exchangeSymbol.toLowerCase()+"@depth20@100ms") return null;
-        const bidRows=rows(event.bids,25),askRows=rows(event.asks,25);
-        const id=int(event.lastUpdateId),stamp=safeTime(event.E,now)??now;
-        if (!bidRows||!askRows||id===null) return {kind:"gap",reason:"SCHEMA_ERROR"};
-        if (sequence!==null&&id<sequence)return null;
-        return snapshot(bidRows,askRows,stamp,id,true);
+    if (feed.venue === "binance-spot" || feed.venue === "hyperliquid") return null;
+    if (feed.venue === "binance-usdm") {
+      const event = raw["data"];
+      if (!obj(event) || event["s"] !== feed.exchangeSymbol) return null;
+      const stream = feed.exchangeSymbol.toLowerCase();
+      if (raw["stream"] === stream + "@aggTrade" && event["e"] === "aggTrade") {
+        return trades([event],now,e=>({id:e["a"],p:e["p"],s:e["q"],t:e["T"],side:e["m"]===true?"A":e["m"]===false?"B":null}));
       }
-      return null;
+      if (raw["stream"] !== stream + "@depth20@100ms" || event["e"] !== "depthUpdate") return null;
+      const bidRows=rows(event["b"],20), askRows=rows(event["a"],20);
+      const id=int(event["u"]), stamp=safeTime(event["T"],now);
+      if (!bidRows||!askRows||id===null||stamp===null) return {kind:"gap",reason:"SCHEMA_ERROR"};
+      if (sequence!==null && id<=sequence) return null;
+      return snapshot(bidRows,askRows,stamp,id,true);
     }
     if (feed.venue.startsWith("bybit-")) {
-      if (raw.topic==="publicTrade."+feed.exchangeSymbol && Array.isArray(raw.data))
-        return trades(raw.data,now,e=>e.s===feed.exchangeSymbol?{id:e.i,p:e.p,s:e.v,t:e.T,side:side(e.S)}:null);
-      if (raw.topic!=="orderbook.50."+feed.exchangeSymbol || !obj(raw.data) ||
-          raw.data.s!==feed.exchangeSymbol) return null;
-      const d=raw.data,b=rows(d.b,100),a=rows(d.a,100),stamp=safeTime(raw.ts,now);
-      const next=int(d.seq),update=int(d.u),isReset=raw.type==="snapshot"||update===1;
+      if (raw["topic"]==="publicTrade."+feed.exchangeSymbol && Array.isArray(raw["data"]))
+        return trades(raw["data"],now,e=>e["s"]===feed.exchangeSymbol?{id:e["i"],p:e["p"],s:e["v"],t:e["T"],side:side(e["S"])}:null);
+      if (raw["topic"]!=="orderbook.50."+feed.exchangeSymbol || !obj(raw["data"]) ||
+          raw["data"]["s"]!==feed.exchangeSymbol) return null;
+      const d=raw["data"],b=rows(d["b"],100),a=rows(d["a"],100),stamp=safeTime(raw["ts"],now);
+      const next=int(d["seq"]),update=int(d["u"]),isReset=raw["type"]==="snapshot"||update===1;
       if (!b||!a||stamp===null||next===null||update===null) return {kind:"gap",reason:"SCHEMA_ERROR"};
       if (!isReset && sequence===null)return {kind:"gap",reason:"SEQUENCE_GAP"};
       if (!isReset && next<=sequence!)return null;
       return snapshot(b,a,stamp,next,isReset);
     }
-    if (!obj(raw.arg) || raw.arg.instId!==feed.exchangeSymbol ||
-        !Array.isArray(raw.data)) return null;
-    if (raw.arg.channel==="trades")
-      return trades(raw.data,now,e=>({id:e.tradeId,p:e.px,s:e.sz,t:e.ts,side:side(e.side)}));
-    if (raw.arg.channel!=="books") return null;
-    const d=raw.data[0];
+    if (!obj(raw["arg"]) || raw["arg"]["instId"]!==feed.exchangeSymbol ||
+        !Array.isArray(raw["data"])) return null;
+    if (raw["arg"]["channel"]==="trades")
+      return trades(raw["data"],now,e=>e["instId"]===feed.exchangeSymbol ?
+        {id:e["tradeId"],p:e["px"],s:e["sz"],t:e["ts"],side:side(e["side"])} : null);
+    if (raw["arg"]["channel"]!=="books") return null;
+    const d=raw["data"][0];
     if (!obj(d))return null;
-    const b=rows(d.bids),a=rows(d.asks),stamp=safeTime(d.ts,now);
-    const next=int(d.seqId),prev=int(d.prevSeqId);
-    const isReset=raw.action==="snapshot";
+    const b=rows(d["bids"]),a=rows(d["asks"]),stamp=safeTime(d["ts"],now);
+    const next=int(d["seqId"]),prev=int(d["prevSeqId"]);
+    const isReset=raw["action"]==="snapshot";
     if (!b||!a||stamp===null||next===null ||(!isReset&&prev===null))
       return {kind:"gap",reason:"SCHEMA_ERROR"};
     if (!isReset && (sequence===null || prev!==sequence)) {

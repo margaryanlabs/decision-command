@@ -1,7 +1,7 @@
 # VETO Multi-Venue Market Flow — Phase 1 Delivery
 Date: 2026-11-23 UTC.
 Base: integration/veto-global-research-release-20261123 @ bbb8531cd2d34151a0412e613a7731c427d16d95.
-Branch: feat/veto-multivenue-l2-tape-20261123. Draft / NOT deployed.
+Branches: #926 venue selection and the stacked market-data hardening branch. Draft candidate.
 
 ## Purpose
 End the implicit dependency on Hyperliquid for Scalp DOM/Time & Sales while
@@ -13,9 +13,13 @@ No user money, order placement, operator flip or release was performed.
 - One venue + market selector: Binance Spot / USD-M Futures, Bybit Spot / Linear
   Perpetual, OKX Spot / linear USDT SWAP, Hyperliquid perp.
 - BTC, ETH, SOL only in phase 1. No claim of general all-market entitlement.
-- Binance Spot/USDM partial top-20 WebSocket depth snapshots + aggTrade,
-  aggressor direction (buyer-maker flag inverted to aggressor side).
-  This is a **partial book**, NOT full diff-reconstructed L2.
+- Binance Spot opens WebSocket diff depth and raw trades before fetching its
+  REST snapshot. It buffers updates, verifies U/u continuity, applies zero-size
+  deletions and publishes top 20 inside the known snapshot bounds. A gap clears
+  the book and restarts synchronization. Published depth uses venue event time.
+- Binance USD-M uses the documented /public depth and /market aggregate-trade
+  routes. Both sockets share one lifecycle and close together on failure.
+  Depth is a venue top-20 snapshot. Aggressor side follows the buyer-maker flag.
 - Bybit level-50 snapshots and incremental deltas; do not process deltas until
   a real snapshot arrives. Explicit no checksum certification.
 - OKX public books channel snapshot + sequenced deltas; fail-stop and reconnect
@@ -26,7 +30,9 @@ No user money, order placement, operator flip or release was performed.
 - Every data packet retains an exact venue+base instrument namespace; no
   Hyperliquid fallback on CEX failure. Null data rather than wrong-source data.
 - Stream freshness, malformed data, crossed book, bounded buffers, deduplication,
-  gap reconnection, background/offline pause and session-CVD resets.
+  gap reconnection, background/offline pause and session-CVD resets. The CEX
+  publisher coalesces updates to one UI tick per second. Replay retains one
+  stable source snapshot per five-second slot across the session window.
 - Main VETO Charts now also has a Binance Spot / USD-M Futures CEX Order Flow panel for BTC/ETH/SOL with exact source, actual top-20 DOM, tape, source status, session CVD and a link to full Scalp. This does not imply comparable live L2 coverage in the other Charts asset classes.
 - Existing VETO footprint, session volume profile, recorded heatmap use the
   same normalized VetoLiveTrade/VetoLiveBook shapes. Their caption uses actual venue.
@@ -45,8 +51,17 @@ No user money, order placement, operator flip or release was performed.
   through unauthorized endpoints, bypass geo-controls or misrepresent status.
   Commercial rollout requires explicit rights/entitlement review.
 - Public browser WebSocket clients disclose the connecting user IP to each selected venue. A future backend gateway should make data collection centralized and rights-aware.
-- No live-origin WebSocket QA, full Node tests, TypeScript/SSR QA, browser QA
-  or device QA has run in this PR. The code and fixtures are **not certified**.
+- The stacked candidate passed 744 release-gate tests, both type checks
+  and Vite/Nitro SSR. Direct provider sessions verified books and tapes for
+  all twelve BTC/ETH/SOL combinations across Binance Spot, Binance USD-M,
+  OKX Spot and OKX SWAP. Hosted Render LABS, physical Fold and direct browser
+  acceptance remain pending. Bybit's official sockets did not connect from
+  the isolated QA environment. The final Auth probe timed out once, then passed
+  with SSR, integration, trader and merchant gates on retry.
+- Chromium verified BTC Scalp book/tape, switching, replay and heatmap across
+  Hyperliquid, Binance Spot, Binance Futures and OKX Spot at 320/390/820/1440.
+  A local QA relay carried live exchange frames. The main chart only mounts
+  the live Binance panel outside historical replay.
 - Binance top-20, Hyperliquid snapshots, Bybit unchecksummed incremental and
   OKX unchecksummed incremental data are different quality levels. Do not
   claim a professional full-depth consolidated book from these observations.
@@ -61,13 +76,13 @@ No user money, order placement, operator flip or release was performed.
   account and from HELIX execution permission.
 
 ## Next delivery waves
-P0.1 Run native `npm run test:charts-multivenue`, typechecks and SSR build.
+P0.1 Local release gate and native tests completed on the stacked candidate.
 P0.2 In a hosted QA on Render LABS, prove connection and book/tape updates from
 each *exact* provider, validate by comparing provider snapshots and independent
 trades; 429/451, restricted regions, metadata failure, reconnect, timestamp,
 checksum and memory/fanout behavior. Do not use VPN bypass.
-P0.3 Add Binance REST snapshot + diff orderbook, Bybit data integrity checks,
-OKX checksum, venue-specific health budgets, market discovery beyond 3 symbols.
+P0.3 Add Bybit data integrity checks, OKX checksum, venue-specific health
+budgets and market discovery beyond 3 symbols.
 P1. Build a centralized source-neutral ingestion/fanout gateway on Render LABS:
 venue workers, book sequencer, event bus, consumer API, hot replay storage,
 quota/backpressure, monitoring and provenance. Frontend Scalp and Charts both
@@ -82,18 +97,18 @@ P2. HELIX execution remains independently gated by account, consent, risk,
 position, exchange reconciliation and security QA.
 
 ## Acceptance checklist
-- [ ] Native Node test and both TypeScript checks on exact SHA
-- [ ] Vite/Nitro SSR builds on exact SHA
+- [x] Native Node tests and both TypeScript checks on the candidate runtime files
+- [x] Vite/Nitro SSR build on the candidate runtime files
 - [ ] Hosted provider WebSocket frame evidence for all seven venue/market modes
 - [ ] Provider symbol listings match selected symbols and market types
 - [ ] Sequence/disconnect, long session, stale-frame, no-lookahead and buffer QA
-- [ ] Exact base-unit normalizations and OKX SWAP instrument ctVal per asset
+- [x] Live OKX SWAP contract metadata and base-unit conversion for BTC/ETH/SOL
 - [ ] Mobile 320/360/375/390/430/600/700/820/1024/1440 + physical Fold
 - [ ] Commercial display rights, storage and contract review
 - [ ] No merge, no deploy until release gate and parallel PR reconciliation
 
 Primary source docs:
 - https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md
-- https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams
+- https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect
 - https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook
 - https://www.okx.com/docs-v5/trick_en/

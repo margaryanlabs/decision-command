@@ -190,7 +190,7 @@
     "test:charts-languages": "node --test tests/veto-charts-language-contract.test.mjs",
     "test:charts-responsive": "node --test tests/veto-charts-responsive-hardening.test.mjs",
     "test:charts-responsive-browser": "node tests/veto-charts-responsive-browser.mjs",
-    "test:charts-multivenue": "node --experimental-strip-types --test tests/veto-multivenue-flow.test.mjs"
+    "test:charts-multivenue": "node --experimental-strip-types --test tests/veto-multivenue-flow.test.mjs tests/veto-binance-spot-depth.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
