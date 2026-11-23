@@ -1,7 +1,7 @@
 import { eyeTopic, type EyeHeadline } from "./eye-lite-context.ts";
 
 /** Fallback headline-only RSS. Publishers keep articles; VETO shows links and source time. */
-export type EyeRssSource="COINDESK"|"BBC_BUSINESS"|"FEDERAL_RESERVE"|"FORKLOG"|"CBR_PRESS"|"VEDOMOSTI_GLOBAL"|"VEDOMOSTI_MARKETS";
+export type EyeRssSource="COINDESK"|"BBC_BUSINESS"|"FEDERAL_RESERVE"|"FORKLOG"|"CBR_PRESS"|"VEDOMOSTI_GLOBAL"|"VEDOMOSTI_MARKETS"|"BLS_CPI"|"BLS_EMPLOYMENT";
 const provenance:Record<EyeRssSource,{source:string;hosts:string[]}>={
   COINDESK:{source:"CoinDesk",hosts:["www.coindesk.com","coindesk.com"]},
   BBC_BUSINESS:{source:"BBC Business",hosts:["www.bbc.co.uk","bbc.co.uk","www.bbc.com","bbc.com"]},
@@ -10,6 +10,8 @@ const provenance:Record<EyeRssSource,{source:string;hosts:string[]}>={
   CBR_PRESS:{source:"Банк России",hosts:["cbr.ru","www.cbr.ru"]},
   VEDOMOSTI_GLOBAL:{source:"Ведомости · Мировая экономика",hosts:["www.vedomosti.ru","vedomosti.ru"]},
   VEDOMOSTI_MARKETS:{source:"Ведомости · Финансовые рынки",hosts:["www.vedomosti.ru","vedomosti.ru"]},
+  BLS_CPI:{source:"US Bureau of Labor Statistics · CPI",hosts:["www.bls.gov","bls.gov"]},
+  BLS_EMPLOYMENT:{source:"US Bureau of Labor Statistics · Employment",hosts:["www.bls.gov","bls.gov"]},
 };
 const decode=(text:string)=>text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1")
   .replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);/gi,(_,code:string)=>{
