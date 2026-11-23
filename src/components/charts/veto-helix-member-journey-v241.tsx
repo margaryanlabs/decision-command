@@ -180,8 +180,12 @@ function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
   if (placement==="discover") return <section className="vhx-membership-card" data-helix-member-journey={phase} aria-live="polite">
     <div>
       <span className="vhx-eyebrow">HELIX / PRIVATE MEMBERSHIP</span>
-      <h3>{t[phase]}</h3>
-      <p>{t[(phase+"Hint") as keyof typeof t]}</p>
+      <h3>{phase==="member"?t.member:(ru?"Откройте возможности HELIX Private":"Explore HELIX Private")}</h3>
+      <p>{phase==="member"
+        ? (ru?"Профессиональная аналитика, управление рисками и работа с подключёнными биржами доступны в вашем торговом центре."
+          :"Your private command centre brings research, risk controls and connected trading workflows together.")
+        : (ru?"Профессиональный подход к рынку: исследования, сценарии решений и инструменты управления капиталом в единой системе."
+          :"A professional approach to markets: research, decision scenarios and capital controls in one connected workspace.")}</p>
       <span className="vhx-member-price">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} {t.month}</span>
     </div>
     <div className="vhx-membership-actions">
@@ -194,10 +198,10 @@ function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
       </> : <>
         <Link className="vhx-secondary" to="/helix-private" search={{view:undefined,mode:"live"}}>{t.open}</Link>
         {phase==="unavailable" && <button className="vhx-member-retry" type="button" onClick={recheck}>{t.retry}</button>}
-        <a className="vhx-secondary" href="/account?view=exchange">{t.safety}</a>
+        <Link className="vhx-secondary" to="/helix-private" search={{view:"markets",mode:"live"}}>{ru?"Исследовать рынки":"Explore markets"}</Link>
       </>}
     </div>
-    <small>{t.public}</small>
+    <small>{ru?"Private Intelligence · Рынки · Контроль риска":"Private Intelligence · Markets · Risk Controls"}</small>
   </section>;
 
   return <section className="vhx-member-onboarding" data-helix-member-journey={phase} aria-live="polite">
