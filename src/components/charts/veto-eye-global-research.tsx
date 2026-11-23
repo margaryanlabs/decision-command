@@ -17,7 +17,7 @@ const stepStatus=(s:EyeResearchStepState,ru:boolean)=>
 const lensStatus=(lane:EyeGlobalLens,ru:boolean)=>
   lane.evidenceState==="CURRENT"?(ru?"Актуальные источники":"Source-backed"):
   lane.evidenceState==="STALE"?(ru?"Требуется обновление":"Refresh needed"):
-  ru?"Нет подтверждённых новостей":"No verified headlines";
+  ru?"Нет публикаций с источниками":"No source-linked headlines";
 const routeLabel=(id:EyeGlobalLensId,ru:boolean)=>{
   if(id==="MACRO"||id==="RATES")return ru?"Официальные макроданные":"Official macro research";
   if(id==="GEOPOLITICS")return ru?"Открыть карту мира":"Explore world map";
@@ -57,7 +57,7 @@ export function VetoEyeGlobalResearch({
       <div className="vel-global-source-status">
         <span data-state={desk.sourceIsFresh?"current":"unverified"}>
           <ShieldCheck size={13} aria-hidden="true"/>
-          {desk.sourceIsFresh?(ru?"Новости: подтверждены":"News: source current"):
+          {desk.sourceIsFresh?(ru?"Новости: актуальный снимок":"News: current snapshot"):
             ru?"Новости: нет актуального снимка":"News: no current snapshot"}
         </span>
         <small>{ru?"Ссылки на события ≠ котировки или причинность":
@@ -100,7 +100,7 @@ export function VetoEyeGlobalResearch({
         <div className="vel-global-proof-strip">
           <div><small>{ru?"Источники":"Sources"}</small>
             <strong>{selected.evidenceCount>0&&desk.sourceIsFresh?
-              ru?"Подтверждённые ссылки":"Verified links":
+              ru?"Ссылки на публикации":"Source-linked headlines":
               ru?"Нет свежего подтверждения":"No current proof"}</strong></div>
           <div><small>{ru?"Котировки":"Market quotations"}</small>
             <strong>{selected.quoteState==="OBSERVED_PERPETUALS"?
