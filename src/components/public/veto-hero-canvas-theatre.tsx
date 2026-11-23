@@ -40,7 +40,9 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
   const stateRef = useRef({ candles, shown, compact, zoom, active });
   const drawRef = useRef<(time: number) => boolean>(() => false);
   const [size, setSize] = useState<Size>({ width: 0, height: 0, dpr: 1 });
-  stateRef.current = { candles, shown, compact, zoom, active };
+  useEffect(() => {
+    stateRef.current = { candles, shown, compact, zoom, active };
+  }, [candles, shown, compact, zoom, active]);
 
   const frame = (time: number) => {
     frameRef.current = null;
@@ -107,7 +109,8 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  drawRef.current = (time: number) => {
+  useEffect(() => {
+    drawRef.current = (time: number) => {
     const context = contextRef.current;
     const { candles: history, shown: target, compact: narrow, zoom: magnification, active: holding } = stateRef.current;
     const { width: w, height: h, dpr } = size;
@@ -346,9 +349,7 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
       || Math.abs(scale.min - minGoal) > rawSpan * .0003
       || Math.abs(scale.max - maxGoal) > rawSpan * .0003;
     return !reduced && (moving || holding);
-  };
-
-  useEffect(() => {
+    };
     wake();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candles, shown, active, compact, zoom, size]);
