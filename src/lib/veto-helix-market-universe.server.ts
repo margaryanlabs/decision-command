@@ -9,7 +9,10 @@ type Cache = {rows:readonly HelixInstrument[]; fetchedAt:number; complete:boolea
 const cache=new Map<string,Cache>();
 const pending=new Map<string,Promise<Cache>>();
 const TTL_MS=60_000;
-const MAX_BYTES=12*1024*1024;
+// Binance's complete public Spot exchangeInfo exceeded 19 MiB in the live
+// 2026-11-23 probe. The old 12 MiB response guard rejected valid data.
+// Keep a bounded 32 MiB limit, restricted to fixed official venue hosts.
+const MAX_BYTES=32*1024*1024;
 const PAGE_LIMIT=8;
 const allowedVenues=new Set(["binance","bybit","okx"]);
 const allowedSegments=new Set(["spot","usd_m","coin_m"]);
