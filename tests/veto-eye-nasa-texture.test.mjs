@@ -20,6 +20,8 @@ test("NASA globe textures are same-origin on Render and pinned to exactly two of
   assert.match(route,/NASA_TEXTURE_UNAVAILABLE/);
   assert.match(route,/isExpectedImage\(bytes\)/);
   assert.match(route,/PNG_WIDTH=2048,PNG_HEIGHT=1024/);
+  assert.match(route,/fromBuiltPublicAsset/);
+  assert.match(route,/\.output","public","earth"/);
   assert.match(route,/stale-while-revalidate/);
   assert.match(route,/Same-origin delivery/);
 });
@@ -30,6 +32,19 @@ test("NASA proxy is read-only and cannot become a remote URL fetcher or private 
   assert.match(route,/Cross-Origin-Resource-Policy/);
   assert.match(route,/AbortSignal\.timeout/);
   assert.doesNotMatch(route,/params\.(url|host|target)|userInputUrl|placeOrder|privateKey|SUPABASE_SERVICE_ROLE|api\.binance\.com/);
+});
+
+test("Vite materializes verified NASA PNGs before publicDir copy for reliable Render delivery",()=>{
+  const config=read("vite.config.ts");
+  const ignores=read(".gitignore");
+  assert.match(config,/eyeNasaAssetsPlugin/);
+  assert.match(config,/async configResolved\(config\)/);
+  assert.match(config,/prepareNasaBuildAssets\(config\.root\)/);
+  assert.match(config,/verifiedNasaPng/);
+  assert.match(config,/2048&&data\.getUint32\(20,false\)===1024/);
+  assert.match(config,/NASA SVS public texture/);
+  assert.match(ignores,/public\/earth\/\*\.png/);
+  assert.doesNotMatch(config,/dynamicHost|clientSuppliedUrl|privateKey/);
 });
 
 test("Global globe falls back to geographic rendering on missing source textures",()=>{
