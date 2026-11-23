@@ -3,6 +3,7 @@ import { ArrowUpRight, RefreshCw, ShieldAlert } from "lucide-react";
 import { HELIX_BOT_CATALOG, type HelixBotId } from "@/domain/veto-helix-catalog";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { VetoHelixOperatorPassport } from "./veto-helix-operator-v243";
+import { VetoHelixExecutionEvidence } from "./veto-helix-execution-evidence-v244";
 import "./veto-live-bot-controls.css";
 
 type Market = "spot" | "futures";
@@ -92,6 +93,7 @@ export function VetoManagedFuturesLedger({ru,helix=false}:{ru:boolean;helix?:boo
   const {owner,ready}=useLiveOwner();
   return <section className="vi-panel">
     <h3>{label(ru,"Ордера и исполнения Futures","Futures orders and fills")}</h3>
+    {helix&&<p>{label(ru,"Журнал HELIX по всем вашим Futures-счетам. Без идентификатора счёта в записи нельзя считать её относящейся к выбранному счёту.","Owner-wide HELIX Futures ledger. Entries cannot be attributed to the selected account without its verified account identifier.")}</p>}
     {!ready&&<p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>}
     {ready&&!owner&&<p>{label(ru,"Войди, чтобы увидеть свой журнал.","Sign in to view your order history.")}</p>}
     {owner&&<FuturesLedgerRows key={owner} owner={owner} ru={ru} helix={helix}/>}
@@ -239,18 +241,19 @@ function AuthenticatedControls({owner,ru,helix,focusRisk}:{owner:string;ru:boole
         ru={ru} account={activeAccount} market={market}
         run={current?.strategy==="HELIX"?current:null}
         hostEnabled={host[market]} recordAvailable={load==="ready"}/>}
-      {current&&(current.strategy==="HELIX")!==helix
+      {!activeAccount?<p role="status">{label(ru,"Выберите действительный торговый счёт.","Select a verified account.")}</p>:
+       current&&(current.strategy==="HELIX")!==helix
         ?<p>{label(ru,"Этот счёт и рынок уже настроены в другом разделе.","This account and market are already configured in another workspace.")}{" "}
           <a href={helix?"/charts-bots?mode=live":"/helix-private?mode=live"}>{helix?"VETO Bots":"HELIX Private"}</a></p>
         :<BotForm key={[accountId,market,current?.revision??0,helix].join(":")}
-          owner={owner} accountId={accountId} market={market} run={current} ru={ru} helix={helix}
+          owner={owner} accountId={accountId} account={activeAccount} market={market} run={current} ru={ru} helix={helix}
           enabled={host[market]} onChanged={reload} focusRisk={focusRisk}/>}
     </>}
   </div>;
 }
 
-function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRisk}:{
-  owner:string;accountId:string;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;focusRisk:boolean;
+function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,focusRisk}:{
+  owner:string;accountId:string;account:Account;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;focusRisk:boolean;
 }) {
   const [terms,setTerms]=useState<Terms>(()=>run??defaults(helix));
   const [releases,setReleases]=useState<Release[]>([]);
@@ -356,7 +359,15 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRis
         {label(ru,"Снять аварийную блокировку","Reset emergency stop")}
       </button>
     </>}
-    {market==="futures"&&<FuturesPosition key={terms.base} owner={owner} accountId={accountId} base={terms.base} ru={ru}/>}
+    {helix?<VetoHelixExecutionEvidence
+      key={[owner,accountId,market,terms.base].join(":")}
+      ru={ru} accountId={accountId} venue={account.venue}
+      accountStatus={account.status} market={market} base={terms.base}
+      load={async signal=>{
+        const query=new URLSearchParams({view:"futures-position",accountId,base:terms.base});
+        return (await api("?"+query.toString(),undefined,signal,owner)).snapshot;
+      }}/>
+      :market==="futures"&&<FuturesPosition key={terms.base} owner={owner} accountId={accountId} base={terms.base} ru={ru}/>} 
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
   </>;
 }
