@@ -338,6 +338,8 @@ try {
   await panes.first().getByLabel("Comparison interval").selectOption("1h");
   const firstCompare = panes.first().locator("svg[data-comparison-close]");
   await firstCompare.waitFor();
+  assert.equal(await firstCompare.getAttribute("data-comparison-price-axis"), "true");
+  assert.equal(await firstCompare.locator(".vc-chart-comparison-axis text").count(), 2);
   await panes.first().getByLabel("Pane study").selectOption("ema20");
   await panes.first().locator('[data-comparison-study="ema20"]').waitFor();
   assert.equal(await panes.nth(1).locator("[data-comparison-study]").count(), 0);
@@ -351,7 +353,16 @@ try {
   await panes.first().getByRole("button", {name:"Go to candle"}).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("veto-charts-comparison-workspace-v1")).layouts[4][0].market === "ETH");
   await page.screenshot({ path: output + "workstation-comparison.png", timeout: 10000 });
-  await layout.selectOption("1");
+  await page.locator("[data-close-comparison]").click();
+  assert.equal(await panes.count(), 0, "Close must restore the primary chart");
+  const compareToggle = page.locator("[data-comparison-toggle]");
+  assert.equal(await compareToggle.getAttribute("aria-pressed"), "false");
+  await compareToggle.click();
+  await page.locator('.vc-chart-comparison-grid[data-chart-workspace-size="2"]').waitFor();
+  assert.equal(await compareToggle.getAttribute("aria-pressed"), "true");
+  await compareToggle.click();
+  await page.locator(".vc-chart-comparison-grid").waitFor({ state: "detached" });
+  assert.equal(await compareToggle.getAttribute("aria-pressed"), "false");
   await canvas(page).press("Home");
   const svgDownload = page.waitForEvent("download");
   await page.locator("[data-chart-export]").getByRole("button", {name:"SVG"}).click();
@@ -468,9 +479,18 @@ try {
   assert.equal(await mobileCockpit.locator('[data-readout-pill="long"]').count(), 1);
   assert.equal(await mobileCockpit.locator('[data-readout-pill="short"]').count(), 1);
   assert.match(await mobileCockpit.getAttribute("data-decision-phase") ?? "", /^(watch|wait|confirmed|confirming|unavailable|replay|invalidated|expired)$/);
+  const mobilePhase = await mobileCockpit.getAttribute("data-decision-phase");
+  if (mobilePhase === "watch" || mobilePhase === "confirming" || mobilePhase === "confirmed")
+    await mobileCockpit.locator("[data-cockpit-authority-note]").waitFor();
   assert.equal(await mobileCockpit.evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
   await mobile.page.screenshot({ path: output + "decision-cockpit-mobile-fixture.png" });
   await mobileCockpit.locator(":scope > details > summary").tap();
+  await mobile.page.locator("[data-comparison-toggle]").tap();
+  await mobile.page.locator(".vc-chart-comparison-grid").waitFor();
+  assert.ok(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    "Mobile comparison must not overflow the viewport");
+  await mobile.page.locator("[data-close-comparison]").tap();
+  await mobile.page.locator(".vc-chart-comparison-grid").waitFor({ state: "detached" });
   const touch = await mobile.context.newCDPSession(mobile.page);
   const mobileBox = await boxOf(mobile.page);
   const touchPoint = (x, y, id = 0) => ({
