@@ -27,6 +27,10 @@ test("Binance top-20 snapshots and aggTrade aggressor signs remain venue-bound",
   assert.equal(book.book.symbol,"binance-spot:BTC");
   assert.equal(book.quality,"BINANCE_SNAPSHOT_20");
   assert.equal(book.book.bids[0].quoteNotional,200);
+  assert.equal(r.push({stream:"ethusdt@depth20@100ms",data:{
+    lastUpdateId:999,bids:[["100","20"]],asks:[["101","10"]],E:now}},now),null);
+  // Binance partial-depth payloads carry no body symbol. The exact stream
+  // channel must match rather than silently contaminating this instrument.
   assert.equal(r.push({data:{lastUpdateId:6,bids:[["200","2"]],asks:[["201","2"]],E:now}},now),null);
   const sell=r.push({data:{e:"aggTrade",s:"BTCUSDT",a:123,m:true,p:"100",q:"0.1",T:now}},now);
   assert.equal(sell?.kind,"trades");assert.equal(sell.trades[0].side,"A");
