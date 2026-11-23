@@ -84,12 +84,58 @@ try{
     console.log("PASS HELIX restored cockpit "+width+"px: original side navigation, Live selected, no paid gate, overflow "+overflow+"px");
   }
 
+  // V246 approved Explore mockup: one research/data-scale section, not duplicated in Paper.
+  for(const width of [320,360,390,430,600,820,1440]){
+    await page.setViewportSize({width,height:width<=430?844:900});
+    const research=await page.goto(url+"?view=explore&mode=live",{waitUntil:"domcontentloaded"});
+    assert.ok(research?.ok(),"HELIX Discover route failed at "+width);
+    await page.locator("[data-helix-research-scale]").waitFor({state:"visible"});
+    const scale=page.locator(".vhe-scale-number");
+    assert.equal((await scale.innerText()).trim(),"674,802,060","Historical research archive changed");
+    assert.equal(await scale.count(),1,"Research archive counter appears more than once");
+    const steps=page.locator(".vhe-protocol-steps button");
+    assert.equal(await steps.count(),5,"Approved five-stage decision process absent");
+    assert.equal(await page.locator(".vh246-mesh").count(),1,"Original research mesh illustration missing");
+    const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
+    const widthOfDocument=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0));
+    assert.ok(widthOfDocument-viewport<=8,"Discover document overflow at "+width+"px: "+(widthOfDocument-viewport));
+    console.log("PASS HELIX V246 Discover "+width+"px: research isolated, five interactive stages, mesh and no overflow");
+  }
   await page.setViewportSize({width:390,height:844});
-  const research=await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
-  assert.ok(research?.ok(),"HELIX research page failed");
-  await page.locator(".vhe-scale-number").first().waitFor({state:"visible",timeout:15000});
-  const metric=(await page.locator(".vhe-scale-number").first().innerText()).replace(/\\s/g,"");
-  assert.equal(metric,"674,802,060","Historical research count not preserved in Intelligence");
+  await page.locator(".vhe-protocol-steps button").last().click();
+  assert.equal(await page.locator('.vhe-protocol-steps button[aria-pressed="true"]').count(),1,
+    "Decision-stage selection not interactive");
+
+  for(const width of [320,390,820]){
+    await page.setViewportSize({width,height:900});
+    const paper=await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
+    assert.ok(paper?.ok(),"HELIX Paper route failed at "+width);
+    await page.locator("[data-helix-command-center]").waitFor({state:"visible"});
+    assert.equal(await page.locator("[data-helix-research-scale]").count(),0,
+      "Duplicated historical research appeared in Paper at "+width);
+    assert.equal(await page.locator("[data-helix-research-evidence]").count(),0,
+      "Research dossier must live only in Discover");
+    assert.equal(await page.locator(".vh246-paper-hero-art .vh246-mesh").count(),1,
+      "Paper geometric visual missing");
+    assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),0,
+      "Paper page unexpectedly switched to Live");
+    const widths=await page.evaluate(()=>({
+      viewport:document.documentElement.clientWidth,
+      scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
+    }));
+    assert.ok(widths.scrollWidth-widths.viewport<=8,
+      "Paper document overflow at "+width+"px: "+(widths.scrollWidth-widths.viewport));
+    console.log("PASS HELIX V246 Paper "+width+"px: no research duplication, genuine Paper ledger, mesh and no overflow");
+  }
+  await page.setViewportSize({width:390,height:844});
+  const risk=await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
+  assert.ok(risk?.ok(),"HELIX Paper risk route unavailable");
+  await page.locator(".vhr-root").waitFor({state:"visible",timeout:15000});
+  const selected=page.locator(".vhr-preset.is-selected");
+  assert.equal(await selected.count(),1,"Selected Paper risk profile not rendered");
+  const accent=await page.locator(".vhr-slider input").first().evaluate(el=>getComputedStyle(el).accentColor);
+  assert.ok(/104, 26, 43|#681a2b/i.test(accent),"Risk slider does not use VETO Burgundy: "+accent);
+  console.log("PASS HELIX V246 Paper Risk: selected profile and Burgundy slider");
 
   const market=await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
   assert.ok(market?.ok(),"Restored markets route failed");
