@@ -125,3 +125,55 @@
 @media(max-width:370px){
  [data-veto-helix-workspace] .vhp-execution-sequence>div{padding:10px;min-height:74px}
 }
+
+
+/* Verified account positions: distinct entry/mark/realized states, no invented portfolio PnL. */
+[data-veto-helix-workspace] .vhp-live-position-snapshot{display:grid;gap:14px;min-width:0;margin-top:13px}
+[data-veto-helix-workspace] .vhp-live-position-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;
+}
+[data-veto-helix-workspace] .vhp-live-position-card{
+ border:1px solid var(--vhp-line);border-radius:10px;
+ padding:17px;background:var(--vhp-raised);min-width:0;
+}
+[data-veto-helix-workspace] .vhp-live-position-head,
+[data-veto-helix-workspace] .vhp-live-position-facts>div,
+[data-veto-helix-workspace] .vhp-live-position-meta>div{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;
+}
+[data-veto-helix-workspace] .vhp-live-position-head>span,
+[data-veto-helix-workspace] .vhp-live-position-head>strong{
+ color:var(--vhp-muted);font-size:11px;letter-spacing:.035em;
+}
+[data-veto-helix-workspace] .vhp-live-position-head>strong{color:var(--vhp-text);text-transform:uppercase}
+[data-veto-helix-workspace] .vhp-live-position-amount{
+ display:flex;align-items:baseline;gap:8px;margin:14px 0;
+}
+[data-veto-helix-workspace] .vhp-live-position-amount>strong{
+ font-size:clamp(20px,2.5vw,30px);font-weight:750;
+ letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--vhp-text);
+}
+[data-veto-helix-workspace] .vhp-live-position-amount>small{color:var(--vhp-muted)}
+[data-veto-helix-workspace] .vhp-live-position-facts,
+[data-veto-helix-workspace] .vhp-live-position-meta{margin:0;display:grid;gap:0;min-width:0}
+[data-veto-helix-workspace] .vhp-live-position-facts>div,
+[data-veto-helix-workspace] .vhp-live-position-meta>div{
+ padding:10px 0;border-top:1px solid var(--vhp-line);
+ font-size:12px;
+}
+[data-veto-helix-workspace] :is(.vhp-live-position-facts,.vhp-live-position-meta) dt{
+ color:var(--vhp-muted);
+}
+[data-veto-helix-workspace] :is(.vhp-live-position-facts,.vhp-live-position-meta) dd{
+ margin:0;color:var(--vhp-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+[data-veto-helix-workspace] .vhp-live-position-facts .is-positive{color:#65bfa8}
+[data-veto-helix-workspace] .vhp-live-position-facts .is-negative{color:#d47f86}
+[data-veto-helix-workspace] .vhp-live-position-meta{
+ background:var(--vhp-bg);border:1px solid var(--vhp-line);
+ padding:0 15px;border-radius:9px;
+}
+[data-veto-helix-workspace] .vhp-live-position-meta>div:first-child{border-top:0}
+[data-veto-helix-workspace] .vhp-live-position-observed{
+ color:var(--vhp-muted);font-size:11px;
+}
