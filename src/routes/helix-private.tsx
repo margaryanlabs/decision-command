@@ -57,7 +57,7 @@ function HelixPrivatePage() {
       <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
           <h1>HELIX Private</h1>
-          <p>{ru ? "Аналитический движок, мандат риска и готовность к исполнению. Результаты симуляции обозначены." : "Research engine, risk mandate and execution readiness. Simulated results are labeled."}</p>
+          <p>{ru ? "Интеллектуальная торговая аналитика, подключение бирж и мандат риска. Готовность LIVE отображается отдельно." : "Intelligent trading research, exchange connectivity and risk mandates. Live readiness is shown separately."}</p>
           <div className="vi-actions">
             <a className="vi-action" href="/billing?plan=HELIX">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
             <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
@@ -68,7 +68,7 @@ function HelixPrivatePage() {
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" aria-pressed={!live}
-            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view } })}>{ru ? "Симуляция" : "Simulation"}</button>
+            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view } })}>{ru ? "Тестирование" : "Strategy Test"}</button>
           <button type="button" className="vi-action" data-mode="preview" aria-pressed={live}
             onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>Live Preview</button>
         </div>
