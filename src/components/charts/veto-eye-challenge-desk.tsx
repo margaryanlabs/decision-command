@@ -2,6 +2,7 @@ import {Activity,ArrowDownUp,GitBranch,ShieldAlert,ShieldCheck} from "lucide-rea
 import {buildEyeChallengeDesk,type EyeChallengeCard} from "@/domain/eye-hypothesis-challenge";
 import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeAutopsySnapshot} from "@/domain/eye-market-autopsy";
+import "./veto-eye-challenge-desk.css";
 
 const format=(n:number|null)=>n===null?"—":(n>=0?"+":"")+n.toFixed(2)+"%";
 function contentOf(card:EyeChallengeCard,ru:boolean){
