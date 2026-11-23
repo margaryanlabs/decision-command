@@ -429,3 +429,30 @@
   [data-veto-helix-workspace] .vhp-step,
   [data-veto-helix-workspace] .vi-side a { transition: none !important; }
 }
+
+/* Light appearance must be readable; never leave pale cards with white ink. */
+:root[data-veto-appearance="light"] [data-veto-helix-workspace] .vhr-root :is(.vhr-slider strong,.vhr-hero strong,.vhr-facts dd,.vhr-preset strong) {
+  color: var(--vhp-text);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace] .vhr-root :is(.vhr-badge,.vhr-inputs input,.vhr-picker button,.vhr-save:disabled) {
+  color: var(--vhp-text);
+  background: var(--vhp-panel);
+  border-color: var(--vhp-line);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace] .vhr-root :is(.vhr-code,.vhr-preset small,.vhr-preset-foot,.vhr-slider>span>span,.vhr-slider small,.vhr-inputs label,.vhr-picker>span,.vhr-facts dt,.vhr-warning,.vhr-draft-status,.vhr-draft-note,.vhr-foot p,.vhr-head p) {
+  color: var(--vhp-muted);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace] .vc-ex-account,
+:root[data-veto-appearance="light"] [data-veto-helix-workspace] .vc-ex-field-card {
+  background: #111215;
+  border-color: #333338;
+  color: #f5f5f6;
+}
+/* Keep the independent dark exchange micro-terminal in either host appearance,
+   so original venue logos, market states and established dark text contrast survive. */
+[data-veto-helix-workspace] .vc-ex-connection-note {
+  display: block;
+  color: #a5a6ad;
+  font-size: 11px;
+  line-height: 1.5;
+}
