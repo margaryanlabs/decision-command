@@ -71,6 +71,13 @@ and https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-d
    **without** `gold_facts` or `gold_numeric`. Raw source values remain
    intentionally visible so arithmetic can be measured rather than guessed.
 
+Creation returns a SHA-256 fingerprint of the complete private gold pack; pin
+it in a separate trusted release ledger (not inside the same potentially
+mutable benchmark folder). The score CLI requires this externally pinned
+`--gold-sha256`; the scorer rejects a modified pack. Unit-test calls without
+it explicitly report `NOT_DECLARED`. A matching hash alone never proves that
+the **original gold labels** were correct.
+
 A valid numeric answer must be within 0.01 **percentage points**, cite both
 original source receipts exactly and declare `action="RESEARCH"`; WAIT
 or NEEDS_REVIEW is scored explicitly as abstention. Wrong citations invalidate
@@ -106,7 +113,8 @@ independent harness instead of invented:
 python -m veto_research.sec_pit_benchmark score \
   --gold /secure/veto-sec-apple-gold.json \
   --outputs /secure/veto-sec-apple-model-answers.json \
-  --train-source-hashes /secure/veto-ai-known-training-source-hashes.json
+  --train-source-hashes /secure/veto-ai-known-training-source-hashes.json \
+  --gold-sha256 <hash-previously-pinned-in-separate-private-release-ledger>
 ```
 
 `--train-source-hashes` is optional, but when not supplied the comparison
