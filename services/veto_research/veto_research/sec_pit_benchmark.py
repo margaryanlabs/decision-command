@@ -222,7 +222,8 @@ def build_growth_cases(raw: bytes, *, cik: int, tag: str, as_of_ms: int,
             "case_id": label, "domain": "EQUITIES", "as_of_ms": as_of_ms,
             "question": (f"As of {datetime.fromtimestamp(as_of_ms/1000, UTC).date()}, "
                          f"what is the annual percentage change in {tag} for "
-                         f"SEC CIK {cik:010d}, {year} vs {year - 1}, using the cited filings?"),
+                         f"SEC CIK {cik:010d}, fiscal year ending {new['end']} vs "
+                         f"{old['end']}, using the cited filings?"),
             "sources": [{
                 "source_hash": s["source_hash"],
                 "available_at_ms": s["available_at_ms"],
