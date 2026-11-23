@@ -86,6 +86,12 @@ test("BLS V1 statistics use exact official identifiers with correct units, YoY a
   assert.equal(metric(s,"NONFARM_PAYROLL_CHANGE_SA").value,150);
   assert.equal(metric(s,"NONFARM_PAYROLL_CHANGE_SA").unit,"THOUSAND_PERSONS");
   assert.deepEqual(verifyEyeMacroStatistics(s,now),s);
+  // BLS official v1 API examples use Results as a one-element array.
+  const officialV1=normalizeEyeMacroStatistics({...data,
+    Results:[data.Results]},now);
+  assert.equal(officialV1.status,"OBSERVED");
+  assert.equal(metric(officialV1,"NONFARM_PAYROLL_CHANGE_SA").value,150);
+  assert.deepEqual(verifyEyeMacroStatistics(officialV1,now),officialV1);
 });
 
 test("Consensus and surprise are unmeasured, not an implied forecast from BLS history",()=>{
