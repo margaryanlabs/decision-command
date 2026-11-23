@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import {createVenueFlowReducer,vetoVenueFeed} from "../src/domain/veto-multivenue-flow.ts";
 const now=1_800_000_000_000;
 const toString=String(now);
@@ -13,29 +14,31 @@ test("independent venue+market identity and unsupported symbols are fail-closed"
     "bybit-linear","okx-spot","okx-swap"];
   assert.equal(new Set(venues.map(venue=>feed(venue).symbol)).size,venues.length);
   assert.equal(vetoVenueFeed("binance-spot","../BTC"),null);
+  assert.equal(vetoVenueFeed("unknown","BTC"),null);
   assert.equal(feed("binance-usdm").exchangeSymbol,"BTCUSDT");
   assert.equal(feed("okx-swap").exchangeSymbol,"BTC-USDT-SWAP");
-  assert.match(feed("binance-usdm").wsUrl,/\/market\/stream/);
+  assert.match(feed("binance-usdm").wsUrl,/\/public\/stream\?streams=btcusdt@depth20@100ms$/);
+  assert.match(feed("binance-usdm").tradesWsUrl,/\/market\/stream\?streams=btcusdt@aggTrade$/);
+  assert.match(feed("binance-spot").wsUrl,/btcusdt@depth@100ms\/btcusdt@trade$/);
 });
 
-test("Binance top-20 snapshots and aggTrade aggressor signs remain venue-bound",()=>{
-  const f=feed("binance-spot"),r=createVenueFlowReducer(f);
-  const book=r.push({stream:"btcusdt@depth20@100ms",data:{
-    lastUpdateId:7,bids:[["100","2"],["99","1"]],
-    asks:[["101","3"],["102","1"]],E:now}},now);
+test("routed Binance Futures snapshots and aggregate aggressor signs remain venue bound",()=>{
+  const f=feed("binance-usdm"),r=createVenueFlowReducer(f);
+  const depth={stream:"btcusdt@depth20@100ms",data:{e:"depthUpdate",s:"BTCUSDT",u:7,
+    b:[["100","2"],["99","1"]],a:[["101","3"],["102","1"]],T:now}};
+  const book=r.push(depth,now);
   assert.equal(book?.kind,"book");
-  assert.equal(book.book.symbol,"binance-spot:BTC");
+  assert.equal(book.book.symbol,"binance-usdm:BTC");
   assert.equal(book.quality,"BINANCE_SNAPSHOT_20");
   assert.equal(book.book.bids[0].quoteNotional,200);
-  assert.equal(r.push({stream:"ethusdt@depth20@100ms",data:{
-    lastUpdateId:999,bids:[["100","20"]],asks:[["101","10"]],E:now}},now),null);
-  // Binance partial-depth payloads carry no body symbol. The exact stream
-  // channel must match rather than silently contaminating this instrument.
-  assert.equal(r.push({data:{lastUpdateId:6,bids:[["200","2"]],asks:[["201","2"]],E:now}},now),null);
-  const sell=r.push({data:{e:"aggTrade",s:"BTCUSDT",a:123,m:true,p:"100",q:"0.1",T:now}},now);
+  assert.equal(r.push(depth,now),null);
+  assert.equal(r.push({...depth,stream:"ethusdt@depth20@100ms"},now),null);
+  assert.equal(r.push({...depth,data:{...depth.data,s:"ETHUSDT",u:8}},now),null);
+  assert.equal(r.push({...depth,data:{...depth.data,T:null,u:8}},now)?.kind,"gap");
+  const sell=r.push({stream:"btcusdt@aggTrade",data:{e:"aggTrade",s:"BTCUSDT",a:123,m:true,p:"100",q:"0.1",T:now}},now);
   assert.equal(sell?.kind,"trades");assert.equal(sell.trades[0].side,"A");
   assert.equal(sell.trades[0].size,0.1);
-  assert.equal(r.push({data:{e:"aggTrade",s:"ETHUSDT",a:123,m:false,p:"100",q:"1",T:now}},now),null);
+  assert.equal(r.push({stream:"btcusdt@aggTrade",data:{e:"aggTrade",s:"ETHUSDT",a:123,m:false,p:"100",q:"1",T:now}},now),null);
 });
 
 test("Bybit delta updates apply size changes and deletions only after snapshot",()=>{
@@ -76,7 +79,8 @@ test("OKX swaps explicitly scale contract-based book sizes and tape to base coin
   assert.equal(book.book.bids[0].size,2);
   assert.equal(book.book.asks[0].size,3);
   const tape=r.push({arg:{channel:"trades",instId:"BTC-USDT-SWAP"},
-    data:[{tradeId:"okx-abc",ts:toString,px:"100",sz:"20",side:"buy"}]},now);
+    data:[{instId:"BTC-USDT-SWAP",tradeId:"okx-abc",ts:toString,px:"100",sz:"20",side:"buy"},
+      {instId:"ETH-USDT-SWAP",tradeId:"wrong-market",ts:toString,px:"100",sz:"20",side:"buy"}]},now);
   assert.equal(tape?.kind,"trades");assert.equal(tape.trades[0].size,0.2);
 });
 
@@ -85,4 +89,9 @@ test("crossed books fail and never emit apparently verified liquidity",()=>{
   const invalid=r.push({topic:"orderbook.50.BTCUSDT",type:"snapshot",ts:now,
     data:{s:"BTCUSDT",u:3,seq:10,b:[["102","1"]],a:[["101","1"]]}},now);
   assert.deepEqual(invalid,{kind:"gap",reason:"INVALID_BOOK"});
+});
+
+test("live Binance depth and tape are withheld while the main chart is in historical replay", () => {
+  const chart=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+  assert.match(chart,/!focus && !replay && binanceSelected && selectedVerifiedMarket[^{}]*<VetoChartsCexFlow/);
 });

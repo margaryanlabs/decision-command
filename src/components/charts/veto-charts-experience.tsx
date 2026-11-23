@@ -2881,7 +2881,7 @@ export function VetoChartsExperience() {
               chart={marketRead} candles={result.rows} interval={interval}
               enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               ru={ru} onAsk={() => openTab("ask")}/>}
-            {!focus && binanceSelected && selectedVerifiedMarket &&
+            {!focus && !replay && binanceSelected && selectedVerifiedMarket &&
               ["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base) &&
               <VetoChartsCexFlow key={symbol} market={selectedVerifiedMarket} ru={ru}/>}
             {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&

@@ -21,7 +21,9 @@ const venueLabel = (venue:VetoFlowVenue) => VENUES.find(([id])=>id===venue)?.[1]
 export const Route = createFileRoute("/_shell/scalp")({
   validateSearch: (params: Record<string, unknown>) => ({
     symbol: typeof params["symbol"] === "string" ? params["symbol"].slice(0, 16).toUpperCase() : "BTC",
-    venue: VENUES.some(([id])=>id===params["venue"]) ? params["venue"] as VetoFlowVenue : "binance-spot" as VetoFlowVenue,
+    venue: params["venue"] === undefined
+      ? "binance-spot" as const
+      : VENUES.find(([id]) => id === params["venue"])?.[0] ?? null,
   }),
   head: () => ({ meta: [{ title: "VETO Scalp — Order Flow" }] }),
   component: ScalpPage,
@@ -46,7 +48,7 @@ function ScalpPage() {
       {SYMBOLS.map(market => <Link key={market} to="/scalp" search={{ symbol: market,venue }}
         aria-current={market === symbol ? "page" : undefined}>{market}</Link>)}
     </nav>
-    {instrument ? <ScalpStream key={venue+":"+instrument} symbol={instrument} venue={venue} /> :
+    {instrument && venue ? <ScalpStream key={venue+":"+instrument} symbol={instrument} venue={venue} /> :
       <p role="status">{ru ? "Для этого инструмента здесь нет доступного потока L2." : "This instrument has no supported L2 stream in Scalp."}</p>}
   </main>;
 }
@@ -94,6 +96,7 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
   return <>
     <div className="veto-scalp__meta">
       <div><h2>{symbol} · {label}</h2><p>{feed.exchangeSymbol} · {feed.quote} · {
+        state.quality==="BINANCE_SEQUENCED_20"?tr("Sequence-verified top 20","20 уровней, последовательность проверена"):
         state.quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
         state.quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
         tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
@@ -104,7 +107,7 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
       <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
-      <div><dt>{tr("Session CVD · USD", "CVD сессии · USD")}</dt>
+      <div><dt>{tr("Session CVD", "CVD сессии") + " · " + feed.quote}</dt>
         <dd>{!inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
     {state.depthFrames.length > 1 && <div className="veto-scalp__replay">
@@ -130,6 +133,8 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
       </section>
       <section aria-label={tr("Time and sales", "Лента сделок")}>
         <h3>{tr("Time and sales", "Лента сделок")}</h3>
+        {(venue === "binance-usdm" || venue === "okx-spot" || venue === "okx-swap") &&
+          <p>{tr("Venue-aggregated prints", "Сделки сгруппированы биржей")}</p>}
         {prints.length ? <table data-scalp-prints>
           <thead><tr><th>UTC</th><th>{tr("Side", "Сторона")}</th><th>{tr("Price", "Цена")}</th><th>{tr("Size", "Объём")}</th></tr></thead>
           <tbody>{prints.map(trade => <tr key={trade.id} data-side={trade.side === "B" ? "bid" : "ask"}>

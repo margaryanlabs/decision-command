@@ -27,7 +27,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     <header className="veto-cex-flow__head">
       <div>
         <strong>VETO ORDER FLOW</strong>
-        <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {tr("venue top-20 snapshots","20 уровней выбранной биржи")}</p>
+        <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {(venue==="binance-spot" ? tr("sequence-verified top 20","20 уровней, последовательность проверена") : tr("venue top-20 snapshots","20 уровней выбранной биржи"))}</p>
       </div>
       <a href={"/scalp?symbol="+feed.base+"&venue="+venue}>{tr("Full Scalp","Открыть Scalp")}</a>
     </header>
@@ -46,6 +46,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
         </div>:<p>{tr("Awaiting verified Binance depth","Ожидаем подтверждённый стакан Binance")}</p>}
       </section>
       <section><h3>Time & Sales</h3>
+        {venue==="binance-usdm"&&<p>{tr("Venue-aggregated prints","Сделки сгруппированы биржей")}</p>}
         {prints.length?<table><thead><tr><th>{tr("UTC","UTC")}</th><th>{tr("Side","Сторона")}</th><th>{tr("Price","Цена")}</th><th>{tr("Size","Объём")}</th></tr></thead>
           <tbody>{prints.map(print=><tr key={print.id}>
             <td>{new Date(print.time).toISOString().slice(11,19)}</td>
