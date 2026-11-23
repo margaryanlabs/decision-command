@@ -158,3 +158,39 @@
     text-align:left;justify-items:start;
   }
 }
+
+/* Keep the command center operationally dense: advanced diagnostics on demand. */
+[data-veto-helix-workspace] .vhp-pulse-collapse {
+  border:1px solid var(--vhp-line);
+  border-radius:9px;
+  background:var(--vhp-raised);
+  padding:0;
+  min-width:0;
+}
+[data-veto-helix-workspace] .vhp-pulse-collapse>summary {
+  cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;
+  padding:13px 14px;
+  color:var(--vhp-text);
+  font-size:12px;font-weight:700;
+  list-style:none;
+}
+[data-veto-helix-workspace] .vhp-pulse-collapse>summary::-webkit-details-marker {display:none;}
+[data-veto-helix-workspace] .vhp-pulse-collapse>summary::after {
+  content:"＋";
+  color:var(--vhp-muted);
+  font-size:13px;
+}
+[data-veto-helix-workspace] .vhp-pulse-collapse[open]>summary::after {content:"−";}
+[data-veto-helix-workspace] .vhp-pulse-collapse>summary span {
+  color:var(--vhp-muted);font-size:10px;font-weight:590;
+  margin-left:auto;
+}
+[data-veto-helix-workspace] .vhp-pulse-collapse>summary:focus-visible {
+  outline:2px solid #b7c2cb;outline-offset:3px;
+}
+[data-veto-helix-workspace] .vhp-pulse-collapse>.vhp-pulse-readiness {
+  border:0;border-top:1px solid var(--vhp-line);
+  border-radius:0 0 8px 8px;
+}
