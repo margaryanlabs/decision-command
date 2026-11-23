@@ -2883,9 +2883,9 @@ export function VetoChartsExperience() {
               ru={ru} onAsk={() => openTab("ask")}/>}
             {!focus && !replay && binanceSelected && selectedVerifiedMarket &&
               ["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base) &&
-              <VetoChartsCexFlow key={symbol} market={selectedVerifiedMarket} ru={ru}/>}
+              <VetoChartsCexFlow key={"cex-flow:" + symbol} market={selectedVerifiedMarket} ru={ru}/>}
             {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&
-              <VetoBinanceFuturesContext key={symbol} symbol={symbol}
+              <VetoBinanceFuturesContext key={"binance-futures-context:" + symbol} symbol={symbol}
                 quote={selectedVerifiedMarket.quote} ru={ru}
                 enabled={!replay && !!selectedVerifiedMarket}/>}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>

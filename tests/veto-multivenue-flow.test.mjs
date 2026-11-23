@@ -93,7 +93,8 @@ test("crossed books fail and never emit apparently verified liquidity",()=>{
 
 test("live Binance depth and tape are withheld while the main chart is in historical replay", () => {
   const chart=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
-  assert.match(chart,/!focus && !replay && binanceSelected && selectedVerifiedMarket[^{}]*<VetoChartsCexFlow/);
+  assert.match(chart,/!focus && !replay && binanceSelected && selectedVerifiedMarket[^{}]*<VetoChartsCexFlow key=\{"cex-flow:" \+ symbol\}/);
+  assert.match(chart,/<VetoBinanceFuturesContext key=\{"binance-futures-context:" \+ symbol\}/);
 });
 
 test("market panels share one USD-M depth/tape pair without sharing another market", async () => {
