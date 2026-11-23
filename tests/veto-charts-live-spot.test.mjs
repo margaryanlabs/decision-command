@@ -107,7 +107,7 @@ test("V193 exchange directory distinguishes 3 testnet integrations from roadmap"
   assert.match(ui,new RegExp('id:"'+name+'".*ready:false'),name);
  assert.match(ui,/disabled={!entry.ready}/);
  assert.match(ui,/mode:"testnet"/);
- assert.match(ui,/LIVE EXECUTION OFF/);
+ assert.match(ui,/mainnetStatus=listState!=="ready"\?"UNVERIFIED":pilotAccount\?"PILOT":"ACCOUNT_GATE"/);
  assert.doesNotMatch(ui,/VETO_CHARTS_REAL_TRADING_ENABLED/);
 });
 test("V193 credential revocation erases stored ciphertext without deleting audit rows",()=>{

@@ -68,5 +68,5 @@ test("quote suggestions are not execution authority and cannot bypass server gua
  assert.match(api,/quoteChartsSpot\(owner\.id,accountId,body\["symbol"\],body\["side"\]\)/);
  assert.match(ui,/r\.suggestion\.quantity/);
  assert.match(ui,/r\.suggestion\.limitPrice/);
- assert.match(ui,/LIVE EXECUTION OFF/);
+ assert.match(ui,/const pilotAccount=pilotEnabled[\s\S]*?c\.status==="LIVE_APPROVED"/);
 });
