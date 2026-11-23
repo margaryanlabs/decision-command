@@ -36,7 +36,7 @@ try{
   await mkdir(root+"dist/eye-browser-evidence/",{recursive:true});
 
   const summary=[];
-  for(const width of [320,360,390,430,820,1440]){
+  for(const width of [320,344,360,375,390,430,600,700,820,1024,1440]){
     const context=await browser.newContext({
       viewport:{width,height:900},isMobile:width<=430,hasTouch:width<=430,
       reducedMotion:"reduce",deviceScaleFactor:1
@@ -113,6 +113,15 @@ try{
     }),"Official macro source links must use HTTPS");
     assert.equal(errors.length,0,
       "Unhandled browser JavaScript error at "+width+": "+errors.join("; "));
+    if(width===390){
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(()=>document.querySelector(".vel-macro-toggle")
+        ?.getAttribute("aria-expanded")==="false",null,{timeout:3000});
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(()=>document.querySelector(".vel-macro-toggle")
+        ?.getAttribute("aria-expanded")==="true",null,{timeout:3000});
+    }
     if(width===390||width===1440)
       await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
         animations:"disabled",fullPage:false});
