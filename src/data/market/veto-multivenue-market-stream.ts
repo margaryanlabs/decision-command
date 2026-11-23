@@ -34,7 +34,7 @@ export function connectVetoMultiVenueMarket(
       listener({...state,venue:feed.venue,quality:feed.quality,issue:null});
     });
   if(typeof window==="undefined"||typeof WebSocket==="undefined")return ()=>{};
-  let stopped=false,ws:WebSocket|null=null,retry:number|null=null;
+  let stopped=false,ws:WebSocket|null=null,tradeWs:WebSocket|null=null,retry:number|null=null;
   let tick:number|null=null,aborter:AbortController|null=null;
   let openedAt=0,bookAt:number|null=null,tradesAt:number|null=null,online=false;
   let book:VetoLiveBook|null=null,bookHistory:VetoLiveBook[]=[],depthFrames:VetoLiveBook[]=[];
@@ -73,7 +73,10 @@ export function connectVetoMultiVenueMarket(
     });
   };
   const close=()=>{
-    if(ws){const s=ws;ws=null;s.onmessage=null;s.onerror=null;s.onclose=null;s.onopen=null;s.close();}
+    const sockets=[ws,tradeWs];ws=null;tradeWs=null;
+    for(const s of sockets)if(s){
+      s.onmessage=null;s.onerror=null;s.onclose=null;s.onopen=null;s.close();
+    }
     online=false;
   };
   const schedule=()=>{
@@ -114,23 +117,30 @@ export function connectVetoMultiVenueMarket(
       if(stopped||!visible())return;
       reducer=createVenueFlowReducer(feed,multiplier);
       const socket=new WebSocket(feed.wsUrl);
-      ws=socket;receivedAt=Date.now();
-      const timeout=window.setTimeout(()=>{
-        if(ws===socket&&!online)stopWithError("CONNECT_TIMEOUT");
-      },10_000);
-      socket.onopen=()=>{
-        if(stopped||ws!==socket)return;
-        window.clearTimeout(timeout);
-        online=true;attempts=0;issue=null;openedAt=Date.now();
-        clearObserved();
-        if(feed.subscribe){
-          for(const request of Array.isArray(feed.subscribe)?feed.subscribe:[feed.subscribe])
-            socket.send(JSON.stringify(request));
-        }
-        publish();
-      };
-      socket.onmessage=(event)=>{
-        if(stopped||ws!==socket)return;
+      ws=socket;
+      tradeWs=feed.tradesWsUrl?new WebSocket(feed.tradesWsUrl):null;
+      receivedAt=Date.now();
+      const sockets=tradeWs?[socket,tradeWs]:[socket];
+      const connected=()=>sockets.every(s=>s.readyState===WebSocket.OPEN);
+      const timeouts=new Map<WebSocket,number>();
+      for(const current of sockets){
+        const timeout=window.setTimeout(()=>{
+          if(ws===socket&&!connected())stopWithError("CONNECT_TIMEOUT");
+        },10_000);
+        timeouts.set(current,timeout);
+        current.onopen=()=>{
+          window.clearTimeout(timeout);
+          if(stopped||ws!==socket)return;
+          if(current===socket&&feed.subscribe){
+            for(const request of Array.isArray(feed.subscribe)?feed.subscribe:[feed.subscribe])
+              socket.send(JSON.stringify(request));
+          }
+          if(!connected())return;
+          online=true;attempts=0;issue=null;openedAt=Date.now();
+          clearObserved();publish();
+        };
+        current.onmessage=(event)=>{
+        if(stopped||ws!==socket||!online)return;
         if(typeof event.data!=="string"||event.data.length>600_000){stopWithError("FRAME_TOO_LARGE");return;}
         receivedAt=Date.now();
         if(event.data==="pong")return;
@@ -166,12 +176,13 @@ export function connectVetoMultiVenueMarket(
         }
         publish();
       };
-      socket.onerror=()=>{if(ws===socket)stopWithError("WEBSOCKET_ERROR");};
-      socket.onclose=()=>{
-        window.clearTimeout(timeout);
-        if(ws!==socket||stopped)return;
-        stopWithError("WEBSOCKET_DISCONNECTED");
-      };
+        current.onerror=()=>{if(ws===socket)stopWithError("WEBSOCKET_ERROR");};
+        current.onclose=()=>{
+          window.clearTimeout(timeout);
+          if(ws!==socket||stopped)return;
+          stopWithError("WEBSOCKET_DISCONNECTED");
+        };
+      }
     } catch {
       if(!stopped){issue="VENUE_OR_CONTRACT_METADATA_UNAVAILABLE";publish();attempts++;schedule();}
     }
