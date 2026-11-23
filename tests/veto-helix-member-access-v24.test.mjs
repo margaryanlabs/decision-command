@@ -18,7 +18,7 @@ function paid(term="HELIX",status="active",until=future){
   };
 }
 
-test("only a verified active HELIX monthly term opens the private command",()=>{
+test("billing snapshot helper recognizes only a verified active HELIX monthly term",()=>{
   assert.equal(verifiedHelixDisplayAccess(paid(),NOW),"HELIX_MEMBER");
   assert.equal(verifiedHelixDisplayAccess(paid("HELIX","cancel_at_period_end"),NOW),"HELIX_MEMBER");
   assert.equal(verifiedHelixDisplayAccess(paid("PRO"),NOW),"OTHER_PLAN");
