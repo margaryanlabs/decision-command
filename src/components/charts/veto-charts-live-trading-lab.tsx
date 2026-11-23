@@ -525,10 +525,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
      </article>}
     </div>
    </section>
-   <section className="vc-ex-field-card" aria-label={t(ru,"Торговые подключения Mainnet","Mainnet trading connections")}>
-    <header><strong>{t(ru,"Торговые подключения Mainnet","Mainnet trading connections")} · Binance Spot / USDⓈ-M Futures</strong></header>
-    <small className="vc-ex-connection-note">{t(ru,"Spot-автоматизация и USDⓈ-M Futures используют отдельные подключения; доступность реальных ордеров подтверждает сервер.",
-      "Spot automation and USDⓈ-M Futures use separate connections; the server verifies actual order execution permissions.")}</small>
+   <section className="vc-ex-field-card" aria-label={t(ru,"Автоторговля Mainnet","Mainnet automation")}>
+    <header><strong>{t(ru,"Автоторговля Mainnet","Mainnet automation")} · Binance Spot</strong></header>
     {automation?.mandate?<p>{automation.mandate.product==="helix"?"HELIX Private":"VETO Bots"} · {automation.mandate.symbol} ·
      {t(ru," до"," up to")} {automation.mandate.maxNotional} USDT {t(ru,"на ордер","per order")} · {automation.mandate.dailyNotional} USDT {t(ru,"в сутки","per day")}</p>:
      <p>{t(ru,"Выберите бота и лимиты. Сервер запрашивает отдельный допуск стратегии.",
