@@ -30,7 +30,9 @@ const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const text=(v:unknown):string=>typeof v==="string"?v.trim():"";
 const code=(v:unknown):string=>/^[A-Z0-9][A-Z0-9._-]{0,45}$/.test(text(v))?text(v):"";
 const positive=(v:unknown):string|null=>{
-  const value=text(v);
+  // Binance COIN-M contractSize may be a number; preserve the original exact
+  // decimal notation for metadata. Financial execution remains string-only.
+  const value=typeof v==="number"&&Number.isSafeInteger(v)&&v>0?String(v):text(v);
   if(!/^(?:0|[1-9][0-9]{0,18})(?:\.[0-9]{1,18})?$/.test(value)||!/[1-9]/.test(value))return null;
   return value;
 };
@@ -104,8 +106,8 @@ export function parseHelixInstruments(venue:HelixVenue,segment:HelixSegment,
         quantityUnit:segment==="coin_m"?"CONTRACTS":"BASE",
         contractSize:r["contractSize"],priceTick:price?.["tickSize"],
         quantityStep:lot?.["qtyStep"]??lot?.["basePrecision"],
-        minQuantity:lot?.["minOrderQty"]??lot?.["minOrderAmt"],
-        minNotional:lot?.["minNotionalValue"]});
+        minQuantity:lot?.["minOrderQty"]??lot?.["minOrderQty"],
+        minNotional:lot?.["minNotionalValue"]??lot?.["minOrderAmt"]});
     }else{
       if(r["state"]!=="live")continue;
       const type=text(r["instType"]),category=text(r["ctType"]);
