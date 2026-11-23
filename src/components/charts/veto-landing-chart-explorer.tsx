@@ -2,6 +2,7 @@ import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links
 import { LANDING_BTC_ARCHIVE } from "@/domain/veto-landing-btc-archive";
 import { LANDING_INTERVALS } from "@/domain/veto-landing-market";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { useI18n } from "@/lib/i18n";
 import { VetoV87MotionChart } from "./veto-charts-v87-motion-chart";
 
 /**
@@ -10,9 +11,10 @@ import { VetoV87MotionChart } from "./veto-charts-v87-motion-chart";
  * Here we use a verified, recorded Hyperliquid OHLCV case with a confirmed WAIT outcome.
  */
 export function VetoLandingChartExplorer({ ru }: { ru: boolean }) {
+  const { locale } = useI18n();
   const terminal = localizedPublicHref(
     chartLinkForMarketContext("BTC", LANDING_INTERVALS["4H"]) ?? "/veto-charts",
-    ru ? "ru" : "en",
+    locale,
   );
 
   return <section className="vl-chart-explorer vl-market-film" data-landing-chart-source="archive"

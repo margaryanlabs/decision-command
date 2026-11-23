@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
+  useRouter, useRouterState, retainSearchParams,
 } from "@tanstack/react-router";
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, isLocale, type Locale } from "@/lib/i18n";
 import "./academy-tailwind.css";
 import "@/components/charts/veto-charts-obsidian-glass.css";
 import {v86LegacyChartDestination} from "@/domain/veto-charts-v86-entry";
@@ -84,15 +85,27 @@ const RiskCheckPage = lazy(() => import("@/routes/risk-check").then(m => ({defau
 
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
-const root = createRootRoute({
-  component: () => <I18nProvider><Suspense fallback={
+function ReviewLanguageShell() {
+  const router=useRouter();
+  const queryLocale=useRouterState({select: state=>state.location.search["lang"]});
+  const urlLocale=isLocale(queryLocale)?queryLocale:undefined;
+  return <I18nProvider urlLocale={urlLocale} onLocaleChange={(next:Locale)=>{
+    void router.navigate({search: previous=>({...previous,lang:next==="en"?undefined:next}),replace:true});
+  }}><Suspense fallback={
     <main role="status" aria-live="polite"
       style={{minHeight:"100dvh",background:"#07090b",color:"#d6e0e6",
         padding:"48px 22px",fontFamily:"system-ui,sans-serif"}}>
-      VETO / {typeof navigator !== "undefined" && navigator.language.startsWith("ru")
-        ? "Загружаем страницу…" : "Loading page…"}
+      VETO / Loading page…
     </main>
-  }><Outlet /></Suspense></I18nProvider>,
+  }><Outlet /></Suspense></I18nProvider>;
+}
+const root = createRootRoute({
+  validateSearch: search=>{
+    const lang=search["lang"];
+    return isLocale(lang)?{lang}:{};
+  },
+  search:{middlewares:[retainSearchParams<{lang?:Locale}>(["lang"])]},
+  component: ReviewLanguageShell,
 });
 function VetoChartsLegacyRedirect({destination}:{destination:string}){
   useEffect(()=>{

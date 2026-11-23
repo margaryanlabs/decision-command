@@ -203,9 +203,9 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
             aria-pressed={favorites.includes(item.symbol)} onClick={()=>toggleFavorite(item.symbol)}>
             <Star size={15} fill={favorites.includes(item.symbol)?"currentColor":"none"}/></button>
           <button type="button" className="vel-market-select" aria-pressed={selected===item.symbol} onClick={()=>onSelect(item.symbol)}>
-            <strong>{item.symbol}</strong><span>{"$"+eyePrice(item.markPx,ru)}</span>
-            <span data-move={item.change24hPct>=0?"up":"down"}>{percent(item.change24hPct)}</span>
-            <span>{eyeUsdCompact(item.volume24hUsd,ru)}</span>
+            <strong>{item.symbol}</strong><span data-label={ru?"Цена":"Price"}>{"$"+eyePrice(item.markPx,ru)}</span>
+            <span data-label={ru?"24 ч":"24h"} data-move={item.change24hPct>=0?"up":"down"}>{percent(item.change24hPct)}</span>
+            <span data-label={ru?"Объём":"Volume"}>{eyeUsdCompact(item.volume24hUsd,ru)}</span>
           </button>
         </div>)}
       </div>

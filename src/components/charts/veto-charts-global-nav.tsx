@@ -4,31 +4,32 @@ import { ArrowUpRight, ChevronDown, LifeBuoy, Menu, UserRound, X } from "lucide-
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
+import { VetoLanguageSwitcher } from "@/components/charts/veto-language-switcher";
 import "./veto-charts-global-nav.css";
 import "./veto-platform.css";
+import "./veto-responsive-global.css";
 
 export function VetoChartsGlobalNav() {
-  const { locale, setLocale } = useI18n();
-  const ru = locale === "ru";
-  const hrefFor = (href: string) => localizedPublicHref(href, ru ? "ru" : "en");
+  const { locale, t } = useI18n();
+  const hrefFor = (href: string) => localizedPublicHref(href, locale);
   const router = useRouter();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const labels = [
-    ["/veto-charts", "VETO Charts", ru ? "Графики" : "Charts"],
-    ["/charts-bots", "VETO Bots", ru ? "Боты" : "Bots"],
+    ["/veto-charts", "VETO Charts", t("chartNavCharts")],
+    ["/charts-bots", "VETO Bots", t("chartNavBots")],
     ["/eye-lite", "Eye Lite", "Eye Lite"],
     ["/helix-private", "HELIX Private", "HELIX"],
-    ["/academy", ru ? "Академия" : "Academy", ru ? "Академия" : "Academy"],
-    ["/community", ru ? "Сообщество" : "Community", ru ? "Сообщество" : "Community"],
-    ["/support", ru ? "Помощь" : "Help", ru ? "Помощь" : "Help"],
-    ["/pricing", ru ? "Тарифы" : "Pricing", ru ? "Тарифы" : "Pricing"],
+    ["/academy", t("chartNavAcademy"), t("chartNavAcademy")],
+    ["/community", t("chartNavCommunity"), t("chartNavCommunity")],
+    ["/support", t("chartNavHelp"), t("chartNavHelp")],
+    ["/pricing", t("chartNavPricing"), t("chartNavPricing")],
   ] as const;
   const activeRoute = labels.find(([to]) => pathname === to || pathname.startsWith(to + "/"));
   const activations = pathname === "/faq" ? "/support" : pathname === "/billing" || pathname.startsWith("/billing/") ? "/pricing" : activeRoute?.[0];
   const accountActive = ["/account", "/login", "/signup", "/register"].includes(pathname.replace(/\/$/, ""));
-  const menuTitle = ru ? "Разделы платформы" : "Platform navigation";
+  const menuTitle = t("chartNavSections");
 
   function openMenu() {
     if (!dialog.current || dialog.current.open) return;
@@ -72,22 +73,23 @@ export function VetoChartsGlobalNav() {
         <img src="/veto-mark.svg" width={32} height={32} alt=""/>
         <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
       </Link>
-      <span className="vi-nav-context">{activeRoute?.[1] ?? (accountActive ? (ru ? "Кабинет" : "Account") : "")}</span>
+      <span className="vi-nav-context">{activeRoute?.[1] ?? (accountActive ? t("chartNavAccount") : "")}</span>
       <nav className="vc-global-nav__links" aria-label={menuTitle}>
         {labels.slice(0, 5).map(([to, name, shortName]) =>
           <a key={to} href={hrefFor(to)} className="vc-global-nav__link" aria-label={name}
             aria-current={activations === to ? "page" : undefined}>{shortName}</a>)}
       </nav>
       <div className="vc-global-nav__actions">
-        <Link to="/support" className="vc-global-nav__help" aria-label={ru ? "Помощь VETO" : "VETO help"}
+        <VetoLanguageSwitcher mode="compact" />
+        <Link to="/support" className="vc-global-nav__help" aria-label={t("chartNavHelp")}
           aria-current={activations === "/support" ? "page" : undefined}><LifeBuoy size={18}/></Link>
         <button type="button" ref={trigger} className="vi-nav-menu" aria-haspopup="dialog"
           aria-controls="veto-platform-menu" aria-expanded="false" aria-label={menuTitle} onClick={openMenu}>
-          <span>{ru ? "Ещё" : "More"} <ChevronDown size={14}/></span><Menu size={20} />
+          <span>{t("chartNavMore")} <ChevronDown size={14}/></span><Menu size={20} />
         </button>
         <Link to="/account" className="vc-global-nav__account" aria-current={accountActive ? "page" : undefined}
-          aria-label={ru ? "Личный кабинет" : "My account"}>
-          <UserRound size={18}/><span>{ru ? "Кабинет" : "Account"}</span>
+          aria-label={t("chartNavMyAccount")}>
+          <UserRound size={18}/><span>{t("chartNavAccount")}</span>
         </Link>
       </div>
     </div>
@@ -97,7 +99,7 @@ export function VetoChartsGlobalNav() {
       <div className="vi-nav-sheet">
         <div className="vi-nav-sheet-heading">
           <h2 id="veto-platform-menu-title">{menuTitle}</h2>
-          <button type="button" className="vi-nav-menu vi-nav-menu-close" onClick={() => closeMenu()} aria-label={ru ? "Закрыть" : "Close"}><X size={20}/></button>
+          <button type="button" className="vi-nav-menu vi-nav-menu-close" onClick={() => closeMenu()} aria-label={t("chartNavClose")}><X size={20}/></button>
         </div>
         <nav aria-label={menuTitle}>
           {labels.map(([to, name]) => <a key={to} href={hrefFor(to)}
@@ -106,11 +108,7 @@ export function VetoChartsGlobalNav() {
           </a>)}
         </nav>
         <div className="vi-nav-preferences">
-          <button type="button" aria-label={ru ? "Switch to English" : "Переключить на русский"}
-            onClick={() => {
-              closeMenu(false);
-              setLocale(ru ? "en" : "ru");
-            }}>{ru ? "EN · English" : "RU · Русский"}</button>
+          <VetoLanguageSwitcher mode="full" />
           <VetoAppearanceToggle/>
         </div>
       </div>

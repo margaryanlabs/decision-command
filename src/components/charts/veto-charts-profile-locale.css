@@ -1,11 +1,20 @@
-.vc73-profile-language{margin-top:18px;margin-bottom:18px;padding:18px;border:1px solid #483746;
- background:linear-gradient(125deg,#211b23,#141519);border-radius:13px}
-.vc73-profile-language>span{display:block;color:#ba9bae;font:800 10px ui-monospace,monospace;
- letter-spacing:.12em;margin-bottom:13px}
-.vc73-profile-language>div{display:inline-flex;gap:6px;padding:4px;background:#101116;border:1px solid #483846;border-radius:11px}
-.vc73-profile-language button{min-height:40px;padding:10px 17px;border-radius:8px;border:1px solid transparent;
- background:transparent;color:#b3a5b1;font-size:12px;font-weight:700;cursor:pointer}
-.vc73-profile-language button[aria-pressed=true]{background:#6b4255;border-color:#9e748b;color:#fff}
-.vc73-profile-language button:disabled{cursor:not-allowed;opacity:.6}
-.vc73-profile-language p{margin:13px 0 0;color:#a99ba9;line-height:1.6;font-size:11px}
-@media(max-width:500px){.vc73-profile-language{padding:15px}.vc73-profile-language>div{width:100%}.vc73-profile-language button{flex:1}}
+.vc73-profile-language {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid rgba(245,245,246,.13);
+  border-radius: 12px;
+  background: #101014;
+}
+.vc73-profile-language > span {
+  display: block;
+  margin-bottom: 12px;
+  color: #d2ced1;
+  font: 750 10px ui-monospace, monospace;
+  letter-spacing: .1em;
+}
+.vc73-profile-language .vc-lang { width: min(100%, 260px); }
+.vc73-profile-language p { margin: 12px 0 0; color: #b6b1b5; line-height: 1.55; font-size: 12px; }
+@media (max-width: 500px) {
+  .vc73-profile-language { padding: 14px; }
+  .vc73-profile-language .vc-lang { width: 100%; }
+}

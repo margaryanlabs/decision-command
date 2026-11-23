@@ -67,8 +67,11 @@ test("V127 Watch Center reads validated device archive only; no phantom backgrou
  assert.match(account,/tab==="watch"/);
  assert.match(center,/readWatchArchive\(window\.localStorage/);
  assert.match(center,/window\.addEventListener\("storage"/);
- assert.match(center,/сохранены только в этом браузере/);
- assert.match(center,/Работает только при открытом терминале/);
+ const watchLabels=read("../src/lib/veto-watch-center-copy.ts");
+  assert.match(center,/copy\.footnote/);
+  assert.match(watchLabels,/сохранены только в этом браузере/);
+ assert.match(center,/copy\.warningLead/);
+  assert.match(watchLabels,/Работает только при открытом терминале/);
  assert.doesNotMatch(center,/fetchCandles|setInterval\(|\.rpc\(|writeWatchArchive/);
  assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
  assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
@@ -165,7 +168,9 @@ test("V134 controlled public access never creates accounts in browser",()=>{
  assert.match(account,/\{!existingUserOnly&&<button type="button"/);
  // V172 replaces the obsolete public-access badge with a focused sign-in state.
  assert.match(account,/!authenticated&&existingUserOnly&&/);
- assert.match(account,/Вход доступен для существующих аккаунтов/);
+ const authLabels=read("../src/lib/veto-account-auth-copy.ts");
+  assert.match(account,/auth\.existingOnly/);
+  assert.match(authLabels,/Вход доступен для существующих аккаунтов/);
  assert.doesNotMatch(account,/data-v134-controlled-access/);
 });
 

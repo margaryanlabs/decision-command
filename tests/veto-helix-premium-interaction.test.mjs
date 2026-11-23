@@ -4,6 +4,7 @@ import test from "node:test";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const component = read("src/components/charts/veto-helix-kinetic-story.tsx");
+const localeCopy = read("src/lib/veto-landing-scene-copy.ts");
 const styles = read("src/components/charts/veto-helix-kinetic-story.css");
 
 test("HELIX guided story plays once only while visible and respects reduced motion", () => {
@@ -27,9 +28,12 @@ test("manual interaction wins over autoplay; risk demo remains nontrading", () =
   assert.match(component, /onClick=\{\(\)=>chooseScenario\("pass"\)\}/);
   assert.match(component, /onClick=\{\(\)=>chooseScenario\("shock"\)\}/);
   assert.match(component, /onClick=\{replay\}/);
-  assert.match(component, /PAPER ROUTE BLOCKED/);
-  assert.match(component, /PAPER ROUTE AVAILABLE/);
-  assert.match(component, /Иллюстрация архитектуры · без реальных котировок и ордеров/);
+  assert.match(component, /motionText\.blockedResult/);
+  assert.match(localeCopy, /PAPER ROUTE BLOCKED/);
+  assert.match(component, /motionText\.passResult/);
+  assert.match(localeCopy, /PAPER ROUTE AVAILABLE/);
+  assert.match(component, /motionText\.caveat/);
+  assert.match(localeCopy, /Иллюстрация архитектуры · без реальных котировок и ордеров/);
   assert.doesNotMatch(component, /WebSocket|fetch\(|placeOrder|createOrder/);
 });
 
@@ -57,8 +61,12 @@ test("compact mobile PASS and VETO controls are accessible, readable and nontrad
   assert.match(styles, /\.vl-flagship \.hkg-section/);
   assert.match(component, /aria-pressed=\{scenario==="pass"\}/);
   assert.match(component, /aria-pressed=\{scenario==="shock"\}/);
-  assert.match(component, /aria-label=\{ru\?"Риск пройден":"Risk passed"\}/);
-  assert.match(component, /aria-label=\{ru\?"Шок волатильности":"Volatility shock"\}/);
+  assert.match(component, /aria-label=\{motionText\.passed\}/);
+  assert.match(localeCopy, /passed: "Риск пройден"/);
+  assert.match(localeCopy, /passed: "Risk passed"/);
+  assert.match(component, /aria-label=\{motionText\.shock\}/);
+  assert.match(localeCopy, /shock: "Шок волатильности"/);
+  assert.match(localeCopy, /shock: "Volatility shock"/);
   assert.match(component, /className="hkg-scenario-result" aria-live="polite"/);
   assert.match(component, /PAPER PATH OPEN/);
   assert.match(component, /WAIT \/ NO TRADE/);

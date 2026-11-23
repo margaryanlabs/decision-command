@@ -23,6 +23,8 @@ const PUBLIC_COPY: Record<Locale, PublicCopy> = {
   uk: { why: "Чому VETO", pricing: "Тарифи", markets: "Ринки", agent: "VETO Agent", create: "Створити мій VETO", language: "Мова" },
   hi: { why: "VETO क्यों", pricing: "मूल्य", markets: "बाज़ार", agent: "VETO Agent", create: "मेरा VETO बनाएं", language: "भाषा" },
   id: { why: "Mengapa VETO", pricing: "Harga", markets: "Pasar", agent: "VETO Agent", create: "Buat VETO Saya", language: "Bahasa" },
+  it: { why: "Perché VETO", pricing: "Prezzi", markets: "Mercati", agent: "VETO Agent", create: "Crea il mio VETO", language: "Lingua" },
+  vi: { why: "Vì sao chọn VETO", pricing: "Bảng giá", markets: "Thị trường", agent: "VETO Agent", create: "Tạo VETO của tôi", language: "Ngôn ngữ" },
 };
 
 export function PublicNav() {
@@ -106,7 +108,7 @@ export function PublicNav() {
           <label className="relative hidden h-10 items-center gap-2 rounded-xl border border-white/[.10] bg-white/[.025] px-3 text-muted-foreground sm:flex">
             <Globe2 aria-hidden="true" className="size-4" />
             <select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className="max-w-[120px] cursor-pointer appearance-none bg-transparent pr-3 text-xs font-medium text-foreground outline-none">
-              {LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.label}</option>)}
+              {LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code} className="bg-[#0b0c0f] text-foreground">{item.flag} {item.label}</option>)}
             </select><span aria-hidden="true" className="pointer-events-none absolute right-2 text-[10px]">⌄</span>
           </label>
           <Link to="/auth" aria-label={copy.create} onClick={() => trackProductEvent("signup_start", { source: "public_nav", locale })} className="veto-public-nav__cta inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition hover:-translate-y-px sm:px-4 sm:text-sm">
@@ -122,7 +124,7 @@ export function PublicNav() {
             {[...primary.slice(3), ...additional].map((item) => (
               <Link key={item.to} to={item.to} onClick={() => trackNav(item.key)}>{item.label}<ArrowRight className="size-3.5" /></Link>
             ))}
-            <label className="veto-public-nav__locale-mobile sm:hidden"><Globe2 aria-hidden="true" className="size-4" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+            <label className="veto-public-nav__locale-mobile sm:hidden"><Globe2 aria-hidden="true" className="size-4" /><select aria-label={copy.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>{LOCALE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.flag} {item.label}</option>)}</select></label>
           </div>
         </details>
       </nav>

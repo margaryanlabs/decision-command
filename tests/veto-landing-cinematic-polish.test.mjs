@@ -119,7 +119,10 @@ test("Risk veto closes outbound route and cannot show a Paper execution", () => 
 
 test("No player, fake exchange connectivity, live quotes, account calls or order placement", () => {
   assert.match(kineticStory,/id="inside-helix"/);
-  assert.match(kineticStory,/Architecture illustration/);
+  assert.match(kineticStory,/motionText\.caveat/);
+  const translatedCaveat=source("src/lib/veto-landing-scene-copy.ts");
+  assert.match(translatedCaveat,/Architecture illustration/);
+  assert.match(translatedCaveat,/Иллюстрация архитектуры/);
   // User-approved one-pass stage replay is not a video/player and must remain explicit.
   assert.match(kineticStory,/className="hkg-replay"/);
   assert.match(kineticStory,/if\(stage===4\)\{setGuided\(false\);return;\}/);
@@ -150,7 +153,11 @@ test("Native stage controls have keyboard and screenreader support in RU and EN"
   assert.match(kineticStory,/ArrowRight/);
   assert.match(kineticStory,/Home/);
   assert.match(kineticStory,/End/);
-  assert.match(kineticStory,/ru\?"Шок волатильности":"Volatility shock"/);
+  const localeCopy=source("src/lib/veto-landing-scene-copy.ts");
+  assert.match(kineticStory,/aria-label=\{motionText\.shock\}/);
+  assert.match(kineticStory,/VETO_HELIX_MOTION\[locale\]/);
+  assert.match(localeCopy,/shock: "Шок волатильности"/);
+  assert.match(localeCopy,/shock: "Volatility shock"/);
 });
 
 test("Kinetic styles stay namespaced within VETO landing", () => {

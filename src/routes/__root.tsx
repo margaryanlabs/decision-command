@@ -32,7 +32,7 @@ import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
 import { FunnelAnalytics } from "@/components/system/funnel-analytics";
 import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider, type Locale } from "@/lib/i18n";
-import { chartsProductSite, chartsSeoHead, parseChartsLocale, publicLocale, publicPage } from "@/lib/veto-charts-public-seo";
+import { chartsProductSite, chartsSeoHead, parseChartsLocale, publicLocale, publicPage, type ChartsUrlLocale } from "@/lib/veto-charts-public-seo";
 import { VetoChartsPublicFooter } from "@/components/charts/veto-charts-public-footer";
 import { ActiveAssetProvider } from "@/lib/active-asset-context";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
@@ -92,11 +92,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  validateSearch: (search): { lang?: "en" | "ru" | "hy" } => {
+  validateSearch: (search): { lang?: ChartsUrlLocale } => {
     const lang = chartsProductSite ? parseChartsLocale(search["lang"]) : undefined;
     return lang ? { lang } : {};
   },
-  ...(chartsProductSite ? { search: { middlewares: [retainSearchParams<{ lang?: "en" | "ru" | "hy" }>(["lang"])] } } : {}),
+  ...(chartsProductSite ? { search: { middlewares: [retainSearchParams<{ lang?: ChartsUrlLocale }>(["lang"])] } } : {}),
   head: ({ matches }) => {
     const current = matches.at(-1);
     const isPage = current && current.routeId !== "__root__" && current.status !== "notFound" && current.status !== "error";
@@ -167,7 +167,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function useUrlLocale() {
   return useRouterState({ select: ({ location }) =>
     chartsProductSite && (publicPage(location.pathname) || location.search.lang)
-      ? publicLocale(location.pathname, location.search.lang)
+      ? (parseChartsLocale(location.search.lang) === "hy"
+          ? publicLocale(location.pathname, "hy") === "hy" ? "hy" : undefined
+          : parseChartsLocale(location.search.lang))
       : undefined,
   });
 }
@@ -175,7 +177,7 @@ function useUrlLocale() {
 function RootShell({ children }: { children: ReactNode }) {
   const urlLocale = useUrlLocale();
   return (
-    <html lang={urlLocale ?? "en"} dir="ltr" data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
+    <html lang={urlLocale ?? "en"} dir={urlLocale === "ar" ? "rtl" : "ltr"} data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
@@ -199,7 +201,7 @@ function RootComponent() {
     if (!chartsProductSite) return;
     const current = router.history.location;
     const search = new URLSearchParams(current.search);
-    if (locale === "ru") search.set("lang", locale);
+    if (locale !== "en") search.set("lang", locale);
     else search.delete("lang");
     const query = search.toString();
     const nextHref = current.pathname + (query ? "?" + query : "") + current.hash;
