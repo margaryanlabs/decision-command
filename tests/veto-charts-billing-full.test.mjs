@@ -206,7 +206,9 @@ test("Billing status stays owner-bound and read-only when new payment acceptance
  assert.match(status,/plus\|pro\|research\|helix/);
  assert.match(server,/\.eq\("order_id",orderId\)\.eq\("user_id",userId\)/);
  assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
- assert.match(checkout,/if\(force&&!finalStates\.has\(order\.status\)\)await api\("\/api\/vc-billing\/reconcile"/);
+ assert.match(checkout,/if\(force&&\(!finalStates\.has\(order\.status\)\|\|/);
+ assert.match(checkout,/order\.status==="finished"&&order\.plan==="HELIX"&&!membershipConfirmed/);
+ assert.match(checkout,/api\("\/api\/vc-billing\/reconcile","POST"/);
 });
 test("New checkout waits for verified owner pending-order recovery",()=>{
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
