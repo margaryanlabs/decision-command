@@ -13,8 +13,8 @@ type PublicPage = {
 // account destinations stay out even when they share a pathname with a public page.
 export const PUBLIC_CHARTS_PAGES = {
   "/": {
-    en: ["VETO Intelligence | Trading Decision Intelligence", "Explore VETO Charts market structure, explainable trade scenarios, Risk Firewall, VETO Bots strategy validation and HELIX Private research."],
-    ru: ["VETO Intelligence | Аналитика торговых решений", "VETO Charts: структура рынка, сценарии LONG/SHORT/WAIT, Risk Firewall, проверка стратегий VETO Bots и исследовательский HELIX Private."],
+    en: ["VETO Intelligence | Trading Analytics & Automation", "Explore VETO Charts market analytics, explainable LONG/SHORT/WAIT scenarios, Risk Firewall, exchange connectivity, VETO Bots automation and HELIX Private."],
+    ru: ["VETO Intelligence | Торговая аналитика и автоматизация", "VETO Charts: торговая аналитика, сценарии LONG/SHORT/WAIT, Risk Firewall, подключение бирж, автоматизация VETO Bots и HELIX Private."],
   },
   "/veto-charts": {
     en: ["Crypto Charting & Market Analysis | VETO Charts", "Open the VETO terminal for crypto charts, market structure, multi-timeframe context, price levels and research evidence."],
@@ -22,12 +22,12 @@ export const PUBLIC_CHARTS_PAGES = {
     schema: "WebApplication",
   },
   "/charts-bots": {
-    en: ["VETO Bots | Strategy Automation & Validation", "Explore VETO strategy rules, risk limits and simulated forward testing. Simulated fills are not live exchange executions."],
-    ru: ["VETO Bots | Автоматизация и проверка стратегий", "Изучайте стратегии VETO Bots, правила риска и результаты симуляции. Виртуальные сделки не являются биржевым исполнением."],
+    en: ["VETO Bots | Trading Automation & Strategy Research", "Explore VETO Bots trading automation, risk controls, exchange connectivity and strategy research. Live order capabilities depend on verified venue permissions; testing uses virtual capital."],
+    ru: ["VETO Bots | Автоматизация торговли и анализ стратегий", "VETO Bots: автоматизация торговли, контроль риска, подключение бирж и исследование стратегий. LIVE зависит от подтверждённых разрешений; тестирование использует виртуальный капитал."],
   },
   "/helix-private": {
-    en: ["HELIX Private | Research Engine & Risk Mandate", "Explore HELIX research, risk mandates, decision history and exchange readiness. Simulated results are clearly separated from live trading."],
-    ru: ["HELIX Private | Исследовательский движок и контроль риска", "HELIX Private: исследование стратегий, мандаты риска, история решений и проверка подключения бирж. Симуляция отдельно от LIVE."],
+    en: ["HELIX Private | Intelligent Trading & Risk Control", "Explore HELIX Private research, automated trading controls, exchange readiness, risk mandates and decision history. Live execution status is verified per connection."],
+    ru: ["HELIX Private | Интеллектуальная торговля и контроль риска", "HELIX Private: аналитический движок, управление автоматизированной торговлей, контроль риска, биржевые подключения и история решений. Статус LIVE проверяется для каждого подключения."],
   },
   "/eye-lite": {
     en: ["Global Events & Market Context | VETO Eye Lite", "Explore market regimes and global events with timestamps, a world map and links to the original sources."],
