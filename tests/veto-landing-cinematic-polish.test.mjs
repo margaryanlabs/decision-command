@@ -150,7 +150,7 @@ test("Native stage controls have keyboard and screenreader support in RU and EN"
   assert.match(kineticStory,/ArrowRight/);
   assert.match(kineticStory,/Home/);
   assert.match(kineticStory,/End/);
-  const localeCopy=read("src/lib/veto-landing-scene-copy.ts");
+  const localeCopy=source("src/lib/veto-landing-scene-copy.ts");
   assert.match(kineticStory,/aria-label=\{motionText\.shock\}/);
   assert.match(kineticStory,/VETO_HELIX_MOTION\[locale\]/);
   assert.match(localeCopy,/shock: "Шок волатильности"/);
