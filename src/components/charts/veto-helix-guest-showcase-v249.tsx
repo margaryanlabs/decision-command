@@ -7,6 +7,7 @@ import {Link} from "@tanstack/react-router";
 import {ArrowRight, ArrowUpRight, Compass, Activity, Shield, Wallet, LockKeyhole} from "lucide-react";
 import {HELIX_MEMBERSHIP_PROPOSAL} from "@/domain/veto-helix-catalog";
 import {VetoHelixMeshArt,VetoHelixLayerArt} from "./veto-helix-visual-art-v246";
+import {HelixDecisionGraphic} from "./veto-helix-guest-decision-v250";
 import "./veto-helix-guest-showcase-v249.css";
 
 const stories={
@@ -28,6 +29,18 @@ const stories={
 
 export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
  const [stage,setStage]=useState(0);
+ const [layerStep,setLayerStep]=useState(0);
+ const layers=ru?[
+  {label:"Рынок",detail:"Источники, режимы и рыночный контекст"},
+  {label:"Интеллект",detail:"Гипотезы, аргументы и опровержения"},
+  {label:"Risk Mandate",detail:"Лимиты и подтверждение допуска"},
+  {label:"Исполнение",detail:"Подключённые биржи и рабочие операции"},
+ ]:[
+  {label:"Market",detail:"Sources, regimes and market context"},
+  {label:"Intelligence",detail:"Hypotheses, evidence and challenge"},
+  {label:"Risk Mandate",detail:"Limits and permission checks"},
+  {label:"Execution",detail:"Connected exchanges and operations"},
+ ];
  const storiesForLocale=ru?stories.ru:stories.en;
  const current=storiesForLocale[stage]??storiesForLocale[0];
  const monthlyUsd=HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd;
@@ -47,7 +60,9 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
    <div className="vh249-hero-visual" aria-label={ru?"Абстрактная геометрическая иллюстрация HELIX; не рыночные данные":"Abstract HELIX geometry; not market data"}>
     <div className="vh249-orbit" aria-hidden="true"/>
     <VetoHelixMeshArt/>
-    <span className="vh249-visual-id">MARKET / DECISION / RISK</span>
+    <div className="vh250-hero-flow" aria-hidden="true">
+      <span>MARKET</span><i/><span>DECISION</span><i/><span>RISK</span>
+    </div>
    </div>
    <span className="vh249-index" aria-hidden="true">01 / PRIVATE INTELLIGENCE</span>
   </section>
@@ -83,31 +98,24 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
       {ru?"Следующий этап":"Next stage"} <ArrowRight size={17} aria-hidden="true"/>
      </button>
     </div>
-    <div className="vh249-theatre-stage" aria-label={ru?"Иллюстративная схема процесса; не реальный сигнал":"Illustrative decision workflow, not a live signal"}>
-     <div className="vh249-stage-label"><span>HELIX / DECISION PATH</span><span>0{stage+1} — 05</span></div>
-     <svg viewBox="0 0 520 190" className="vh249-line-visual" aria-hidden="true" focusable="false">
-      <g stroke="#3A3A42" strokeWidth=".8" opacity=".6">
-       <path d="M20 24H500M20 65H500M20 106H500M20 147H500M20 185H500M25 16V185M143 16V185M261 16V185M379 16V185M497 16V185"/>
-      </g>
-      <path d="M25 131 C98 131 95 63 169 76 S270 156 328 96 S426 54 490 80"
-       className="vh249-underlay" fill="none" stroke="#777780" strokeWidth="1"/>
-      <path d="M25 131 C98 131 95 63 169 76 S270 156 328 96 S426 54 490 80"
-       className="vh249-active-line" fill="none" stroke="#C6C6CE" strokeWidth="2"/>
-      <circle className="vh249-active-node" cx={stage===0?25:stage===1?169:stage===2?328:stage===3?426:490}
-       cy={stage===0?131:stage===1?76:stage===2?96:stage===3?54:80} r="5.2" fill="#F5F5F6"/>
-     </svg>
-     <div className="vh249-flow">
-      <span><small>{ru?"ВХОД":"INPUT"}</small><strong>{current.a}</strong></span><ArrowRight size={13} aria-hidden="true"/>
-      <span><small>{ru?"ПРОВЕРКА":"CHECK"}</small><strong>{current.b}</strong></span><ArrowRight size={13} aria-hidden="true"/>
-      <span className="vh249-flow-last"><small>{ru?"РЕШЕНИЕ":"RESULT"}</small><strong>{current.c}</strong></span>
-     </div>
-     <small className="vh249-illustrative">{ru?"Демонстрация логики, не торговый сигнал и не фактическая сделка.":"Illustrative logic; not a live signal or executed trade."}</small>
+    <div className="vh249-theatre-stage">
+     <HelixDecisionGraphic stage={current.id} ru={ru}/>
     </div>
    </div>
   </section>
 
   <section className="vh249-inside" aria-labelledby="vh249-inside-title">
-   <div className="vh249-inside-art"><VetoHelixLayerArt/><small>HELIX / PRIVATE COMMAND</small></div>
+   <div className="vh249-inside-art" data-layer-active={layerStep}>
+     <VetoHelixLayerArt/>
+     <div className="vh250-layer-index" role="group" aria-label={ru?"Слои системы HELIX":"HELIX system layers"}>
+      {layers.map((item,i)=><button key={item.label} type="button" aria-pressed={layerStep===i}
+        onClick={()=>setLayerStep(i)}><span>0{i+1}</span><strong>{item.label}</strong></button>)}
+     </div>
+     <div className="vh250-layer-caption" aria-live="polite" key={layerStep}>
+      <strong>{layers[layerStep].label}</strong><span>{layers[layerStep].detail}</span>
+     </div>
+     <small>HELIX / PRIVATE COMMAND</small>
+    </div>
    <div className="vh249-inside-info">
     <span className="vh249-eyebrow">03 / INSIDE HELIX</span>
     <h2 id="vh249-inside-title">{ru?"Интеллект, контроль, действие.":"Intelligence. Control. Action."}</h2>
