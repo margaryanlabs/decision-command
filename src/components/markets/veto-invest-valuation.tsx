@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { discountedCashFlow, reverseDcfGrowth } from "@/domain/veto-invest-dcf";
+import { dcfMarginToTarget, dcfSensitivity, discountedCashFlow, reverseDcfGrowth } from "@/domain/veto-invest-dcf";
 import { useI18n } from "@/lib/i18n";
 
 const fields = [
@@ -21,6 +21,7 @@ export function VetoInvestValuation() {
   const ru = locale === "ru";
   const heading = useId();
   const [form, setForm] = useState(initial);
+  const [sensitivityStep, setSensitivityStep] = useState(1);
   const assumptions = {
     baseFcff: parse(form.baseFcff),
     growth: parse(form.growth) / 100,
@@ -30,7 +31,10 @@ export function VetoInvestValuation() {
     netDebt: form.netDebt ? parse(form.netDebt) : 0,
   };
   const valuation = discountedCashFlow(assumptions);
-  const implied = reverseDcfGrowth(assumptions, parse(form.target));
+  const target = parse(form.target);
+  const implied = reverseDcfGrowth(assumptions, target);
+  const margin = dcfMarginToTarget(valuation, target);
+  const sensitivity = dcfSensitivity(assumptions, sensitivityStep / 100);
   const tr = (en: string, translated: string) => ru ? translated : en;
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
   const pct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
@@ -52,8 +56,45 @@ export function VetoInvestValuation() {
       <div><dt>{tr("Equity value", "Стоимость собственного капитала")}</dt><dd>{amount(form.netDebt ? valuation?.equityValue : undefined)}</dd></div>
       <div><dt>{tr("Present value of terminal cash flows", "Текущая стоимость постпрогнозного потока")}</dt><dd>{amount(valuation?.presentValueOfTerminal)}</dd></div>
       <div><dt>{tr("Implied annual FCF growth", "Подразумеваемый годовой рост FCFF")}</dt><dd>{implied === null ? "—" : pct.format(implied)}</dd></div>
+      {margin !== null && <div>
+        <dt>{tr("Margin of safety vs. your target", "Запас прочности к вашей целевой оценке")}</dt><dd>{pct.format(margin)}</dd>
+      </div>}
     </dl>
     {form.target && implied === null ? <p role="status">{tr("The target needs valid assumptions and an implied growth rate between −90% and 150%.", "Для цели нужны корректные допущения и подразумеваемый рост от −90% до 150%.")}</p> : null}
     <p className="veto-invest-filings__method">{tr("Discounted annual unlevered cash flows plus perpetuity terminal value. Equity value also requires net debt. Reported operating cash flow less capital expenditure is shown separately in the filings view.", "Дисконтированные годовые FCFF плюс стоимость бессрочного постпрогнозного потока. Для оценки собственного капитала нужен чистый долг. Отчётный операционный поток за вычетом капзатрат показан отдельно.")}</p>
+    {sensitivity && <div className="veto-invest-sensitivity">
+      <h3>{tr("Valuation sensitivity", "Чувствительность оценки")}</h3>
+      <label>
+        {tr("Rate step (percentage points)", "Шаг ставок (п. п.)")}
+        <select value={sensitivityStep} onChange={event => setSensitivityStep(Number(event.target.value))}>
+          {[.5, 1, 2].map(step => <option key={step} value={step}>
+            {new Intl.NumberFormat(locale).format(step)}
+          </option>)}
+        </select>
+      </label>
+      <table>
+        <caption>{tr("Enterprise value in USD by discount rate and perpetual growth",
+          "Стоимость бизнеса в USD по ставке дисконтирования и постпрогнозному росту")}</caption>
+        <thead><tr>
+          <th scope="col">{tr("Discount", "Дисконт")}</th>
+          {sensitivity.terminalGrowthRates.map((growth, index) => <th scope="col" key={index}>
+            {pct.format(growth)}
+          </th>)}
+        </tr></thead>
+        <tbody>
+          {sensitivity.rows.map((row, index) => <tr key={index}>
+            <th scope="row">{pct.format(row.discount)}</th>
+            {row.values.map((value, column) => <td key={column}
+              data-base={index === 1 && column === 1 ? "" : undefined}>
+              {amount(value ?? undefined)}
+            </td>)}
+          </tr>)}
+        </tbody>
+      </table>
+      <p className="veto-invest-filings__method">
+        {tr("The center uses your entered rates. A dash indicates an invalid rate pair.",
+          "В центре — ваши ставки. Прочерк означает недопустимое сочетание ставок.")}
+      </p>
+    </div>}
   </section>;
 }

@@ -87,7 +87,7 @@ function Invest() {
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);
   const trailing = result?.ok && view === "trailing" ? result.trailing : null;
   const periods = result?.ok && view !== "trailing" ? view === "annual" ? result.statements : result.quarters : [];
-  const statement = trailing ?? periods.find(period => selection?.symbol === symbol && selection.view === view &&
+  const statement = trailing ?? periods.find(period => selection && selection.symbol === symbol && selection.view === view &&
     period.end === selection.end) ?? periods[0];
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });

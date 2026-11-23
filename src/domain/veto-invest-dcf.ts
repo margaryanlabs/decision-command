@@ -57,3 +57,24 @@ export function reverseDcfGrowth(a: DcfAssumptions, targetEnterpriseValue: numbe
   }
   return (low + high) / 2;
 }
+
+/** Reuse the valuation model across a symmetric discount and long-term growth grid. */
+export function dcfSensitivity(a: DcfAssumptions, step: number) {
+  if (!admissible(a) || !Number.isFinite(step) || step <= 0) return null;
+  const levels = (base: number) => [-1, 0, 1].map(offset =>
+    offset === 0 ? base : Number((base + offset * step).toFixed(10)));
+  const terminalGrowthRates = levels(a.terminalGrowth);
+  const rows = levels(a.discount).map(discount => ({
+    discount,
+    values: terminalGrowthRates.map(terminalGrowth =>
+      discountedCashFlow({ ...a, discount, terminalGrowth })?.enterpriseValue ?? null),
+  }));
+  return { terminalGrowthRates, rows };
+}
+
+/** Discount of a user-supplied enterprise value to the model's estimated enterprise value. */
+export function dcfMarginToTarget(valuation: DcfValuation | null, target: number): number | null {
+  if (!valuation || valuation.enterpriseValue <= 0 || !Number.isFinite(target) || target <= 0) return null;
+  const margin = 1 - target / valuation.enterpriseValue;
+  return Number.isFinite(margin) ? margin : null;
+}
