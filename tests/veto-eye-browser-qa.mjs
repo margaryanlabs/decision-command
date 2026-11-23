@@ -31,6 +31,21 @@ try{
     await new Promise(resolve=>setTimeout(resolve,150));
   }
   assert.ok(ready,"Built local SSR did not start: "+lines.slice(-8).join(" "));
+  // Two official NASA SVS historical textures must actually arrive as
+  // same-origin validated PNG; offline fallback is not a passing image QA.
+  for(const name of ["blue-marble.png","city-lights.png"]){
+    const texture=await fetch(base+"/earth/"+name,{
+      signal:AbortSignal.timeout(16000)
+    });
+    assert.equal(texture.status,200,"NASA "+name+" same-origin source unavailable");
+    assert.match(texture.headers.get("content-type")??"",/^image\/png/);
+    const image=new Uint8Array(await texture.arrayBuffer());
+    assert.ok(image.length>100000,
+      "NASA "+name+" was not served as an image");
+    const dimensions=new DataView(image.buffer,image.byteOffset,image.byteLength);
+    assert.equal(dimensions.getUint32(16,false),2048);
+    assert.equal(dimensions.getUint32(20,false),1024);
+  }
   browser=await chromium.launch({headless:true,
     args:["--no-sandbox","--disable-dev-shm-usage","--no-zygote"]});
   await mkdir(root+"dist/eye-browser-evidence/",{recursive:true});
