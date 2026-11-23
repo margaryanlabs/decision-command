@@ -22,7 +22,7 @@ export function cockpitReadout({
   spot: boolean;
   primaryDirection?: Direction;
   trackedDirection?: Direction;
-  evaluationState?: SetupState | null;
+  evaluationState?: SetupState | null | undefined;
   hasConditional: boolean;
 }): CockpitReadout {
   const neutral = (label: string, phase: Phase): CockpitReadout =>
