@@ -114,3 +114,21 @@
 @media(prefers-reduced-motion:reduce) {
   [data-veto-helix-workspace] .vhp-gate-actions :is(a,button) { transition: none !important; }
 }
+
+/* On-demand public Market Universe, without dominating the opening screen. */
+[data-veto-helix-workspace] .vhp-explorer-universe {
+  display:grid;gap:10px;min-width:0;
+}
+[data-veto-helix-workspace] .vhp-explorer-universe>button {
+  justify-self:start;display:inline-flex;align-items:center;
+  min-height:43px;padding:10px 16px;border-radius:9px;
+  border:1px solid var(--vhp-line);
+  background:var(--vhp-raised);color:var(--vhp-text);
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+[data-veto-helix-workspace] .vhp-explorer-universe>button:hover {
+  border-color:#a1acb6;
+}
+[data-veto-helix-workspace] .vhp-explorer-universe>button:focus-visible {
+  outline:2px solid #b4bec8;outline-offset:3px;
+}
