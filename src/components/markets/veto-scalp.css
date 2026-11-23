@@ -24,3 +24,16 @@
 .veto-scalp [data-side="ask"] td:first-child, .veto-scalp tr[data-side="ask"] td:nth-child(2) { color: #bd5e68; }
 @media (max-width: 1000px) { .veto-scalp__panels { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 380px) { .veto-scalp__summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Market and venue chips remain usable without wrapping into oversized tiles. */
+.veto-scalp__venues { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 3px 0 8px; scrollbar-width: thin; }
+.veto-scalp__venues a { flex: 0 0 auto; min-height: 36px; font-size: .8rem;
+  background: var(--card); white-space: nowrap; }
+.veto-scalp__meta h2 { font-size: clamp(1.05rem,2vw,1.45rem); }
+.veto-scalp__meta [data-scalp-source-status] { overflow-wrap: anywhere; }
+@media(max-width: 700px) {
+  .veto-scalp__venues { margin-block: 12px; gap: 6px; }
+  .veto-scalp__summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .veto-scalp__depth { gap: 8px; }
+}
