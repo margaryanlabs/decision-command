@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const hero = read("src/components/public/veto-hero-market-experience.tsx");
 const styles = read("src/components/public/veto-hero-market-experience.css");
+const theatre = read("src/components/public/veto-hero-canvas-theatre.tsx");
 const home = read("src/routes/index.tsx");
 
 test("hero replays actual closed contiguous exchange candles and does not invent orders", () => {
@@ -42,10 +43,28 @@ test("the frameless layout and responsive mode are scoped to the public hero", (
   assert.match(styles, /#F5F5F6/);
   assert.match(styles, /@media \(max-width:700px\)/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
-  assert.match(hero, /compact \? 30 : WINDOW_SIZE/);
-  assert.match(hero, /const plotEnd = compact \? 398 : 860/);
+  assert.match(theatre, /narrow \? 30 : 62/);
+  assert.match(theatre, /const right = w -/);
   assert.match(styles, /@media \(min-width:1051px\)/);
   assert.match(styles, /touch-action:pan-y/);
   assert.match(styles, /\.veto-hero-experience \.veto-hero-experience__chart-surface:disabled/);
   assert.match(hero, /to="\/markets"/);
+});
+
+test("immersive scene uses DPR-aware Canvas, verified OHLC and frame-budgeted animation", () => {
+  assert.match(hero, /<VetoHeroCanvasTheatre/);
+  assert.doesNotMatch(hero, /<svg className="veto-hero-experience__chart"/);
+  assert.match(theatre, /getContext\("2d"/);
+  assert.match(theatre, /ResizeObserver/);
+  assert.match(theatre, /IntersectionObserver/);
+  assert.match(theatre, /document\.hidden/);
+  assert.match(theatre, /cancelAnimationFrame/);
+  assert.match(theatre, /requestAnimationFrame/);
+  assert.match(theatre, /prefers-reduced-motion: reduce/);
+  assert.match(theatre, /candle\.high/);
+  assert.match(theatre, /candle\.low/);
+  assert.match(theatre, /candle\.open/);
+  assert.match(theatre, /candle\.close/);
+  assert.match(hero, /setZoom/);
+  assert.match(styles, /veto-hero-experience__camera/);
 });
