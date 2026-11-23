@@ -97,3 +97,39 @@ No merge/deploy to vetointelligence.com, no change to Render LABS production, no
 - Closed hourly candle timestamps must match UTC hour boundaries, and the client rejects values whose last exchange close is off-grid.
 - Source-verified API count, numerator, timestamp and instrument checks were tightened for strict TypeScript compatibility.
 - Standard design-system test gate includes **five** EYE regression test files; no unrelated Charts QA script is changed.
+
+
+## P1.5 — Global Impact Graph and Causal Identification Gate
+
+This section supersedes earlier statements in this delivery record that no impact-graph functionality exists. A limited **source-backed research graph** is implemented. A globally validated causal-impact model is **not** implemented.
+
+### Source-backed multi-market event graph
+- \`src/domain/eye-impact-graph.ts\`: event, economic-topic, possible-channel and asset node types. Typed edges explicitly distinguish:
+  - \`LITERAL_SOURCE_MENTION\`: an instrument literally named in a publisher headline (source-text observation, **not** market impact).
+  - \`HEURISTIC_CLASSIFICATION\`: topic assigned by existing keyword rules; may be inaccurate.
+  - \`POTENTIAL_TRANSMISSION\` and \`HYPOTHETICAL_EXPOSURE\`: research hypotheses requiring econometric verification, **not** verified causal links.
+  - \`EVENT_WINDOW_OBSERVATION\`: an already verified on-demand 15m/60m closed-candle return around a source-record time; not a causal estimator.
+  - \`MEASURED_RETURN_CORRELATION\`: an already verified, aligned hourly-return Pearson coefficient from Relationship Lab; association only.
+- The graph uses the existing fresh, publisher-grounded Eye Lite news context, not generated articles. It includes events across macroeconomics, energy, geopolitics, equities and crypto rather than only headlines naming the selected BTC/ETH asset.
+- Bounded, deterministic event selection: prioritizes direct asset mentions, then time-sorted topic diversity, then remaining recent source events; maximum 10 event nodes. Source ID, HTTPS URL, publication/index time basis and timestamp are retained.
+- Its temporal coverage is limited to the existing last-48h available RSS/GDELT context. No claim of comprehensive news or worldwide market data.
+- Market and event observations are admitted only from existing read-only verified inputs. Measurements expire after 3 minutes; missing, unsafe, stale or unmeasured edges cannot become observed.
+- \`src/components/charts/veto-eye-impact-graph.tsx\` and CSS: progressive-disclosure global event paths, linked source URLs, topic/edge filters, inspectable relationships, source-clock chronological timeline, explicit bilingual provenance and evidence inspector.
+- The timeline is **chronological, not time-to-scale**. Indexed-first-seen articles are not called original event timestamps.
+- The current visualization is a typed staged evidence graph, not a geographic causal network or inter-country monetary capital flow map.
+
+### Causality Gate (scientific review prerequisite)
+- \`src/domain/eye-causal-evidence-gate.ts\`: source clock, explicit asset connection, measured market response, missing defensible comparison baseline, and unaddressed confounders. The verdict explicitly remains **NOT_CAUSALLY_IDENTIFIED**, even when price responses or correlations are measured.
+- The graph inspector presents each check as RECORDED, LIMITED or MISSING, with bilingual evidence gaps and necessary scientific steps to attempt identification.
+- This is not an estimated treatment effect, calibrated probability, directional forecast, real-time shock propagation model or proven causal inference system. It is the fail-closed prerequisite for future empirically validated causal research.
+
+### UI integration
+- Market Pulse stores on-demand validated results from Event Reaction Study and Relationship Lab and passes them into the graph. Without real measurements, the graph shows no measured edges.
+- Events from the broader global news feed can also launch Event Reaction Study even if absent from the selected-asset Market Pulse top-news shortlist.
+- Added test files: \`tests/veto-eye-impact-graph.test.mjs\` and \`tests/veto-eye-causal-evidence-gate.test.mjs\`. Total seven EYE-domain test files registered into the existing \`test:design-system\` gate.
+- Closed-candle autopsy also gained an empty-finalized-bars guard for responses containing only an open candle.
+
+### Release boundaries and pending acceptance
+All work remains in isolated Draft PR #910. No merge, production release, payment changes, account or Supabase migrations, execution-mode changes or HELIX orders. Native TypeScript build, full automated suite, live Hyperliquid data QA, source-feed review, mobile/Fold/browser UX QA, and formal release authorization are **not yet complete**. GitHub Actions startup failures are not equivalent to passing tests.
+
+Next genuine research tasks remain: timestamped official macro releases with consensus and revisions, point-in-time historical storage, cross-asset licensed data, controlled event studies, statistical significance and multiple-testing correction, validated shocks and counterfactual baselines, geographic exposure semantics, and governance-aware HELIX analytics.
