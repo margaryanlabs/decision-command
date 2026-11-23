@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Database, RefreshCw, Search } from "lucide-react";
 import type { HelixInstrument,HelixSegment,HelixVenue } from "@/domain/veto-helix-market-universe";
+import { helixExecutionPath,helixExecutionPathMatrix } from "@/domain/veto-helix-execution-path";
 import "./veto-helix-market-universe.css";
 
 type Result = {ok:true;venue:HelixVenue;segment:HelixSegment;
@@ -90,6 +91,8 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     }
   };
   const selected=rows.find(row=>row.symbol===selectedSymbol);
+  const selectedPath=selected?helixExecutionPath(selected):null;
+  const coverage=helixExecutionPathMatrix().find(entry=>entry.venue===venue&&entry.segment===segment);
   return <section className="vhp-universe" aria-labelledby="vhp-universe-title" data-helix-market-universe>
     <header className="vhp-universe-head">
       <div>
@@ -103,6 +106,15 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
         <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
       </button>
     </header>
+    <div className="vhp-universe-coverage" aria-label={ru?"Поддержка режима HELIX":"HELIX market support"}>
+      <span className="vhp-universe-coverage-label">{ru?"Статус торгового режима HELIX":"HELIX execution pathway"}</span>
+      <strong>{coverage?.path==="CONDITIONAL"
+        ? (ru?"Серверный маршрут · требуется проверка счёта":"Server pathway · account checks required")
+        : (ru?"Исследование · реальные ордера ещё не сертифицированы":"Research only · live orders not certified")}</strong>
+      <small>{ru
+        ? "Наличие API биржи и торговой пары само по себе не разрешает HELIX отправлять ордера."
+        : "A listed market or available exchange API never grants trading permission on its own."}</small>
+    </div>
     <div className="vhp-universe-controls">
       <label>{ru?"Биржа":"Venue"}
         <select value={venue} onChange={e=>setVenue(e.target.value as HelixVenue)}>
@@ -152,6 +164,19 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       </div>
       {selected&&<section className="vhp-universe-details" aria-label={ru?"Правила инструмента":"Instrument contract rules"}>
         <strong>{selected.symbol} <small>{ru?"Биржевые параметры":"Exchange metadata"}</small></strong>
+        <div className="vhp-universe-certification">
+          <span>{ru?"Реальная торговля HELIX":"HELIX live execution"}</span>
+          <strong>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+            ? (ru?"Есть серверный путь · допуск не подтверждён":"Server path available · NOT authorized")
+            : (ru?"Только исследование · исполнение не включено":"Research only · execution not enabled")}</strong>
+          <small>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+            ? (ru
+              ? "Для реальных сделок потребуются действующая подписка, ключ биржи, проверенный аккаунт, допуск стратегии, Risk Firewall и разрешение исполняющего сервера."
+              : "Live orders require active membership, approved exchange credentials, verified account, strategy release, Risk Firewall and server execution permission.")
+            : (ru
+              ? "Этот инструмент пока доступен для изучения рыночных данных, но не для запуска торгового HELIX."
+              : "This instrument is discoverable for market research, but does not have a certified HELIX managed-bot order path.")}</small>
+        </div>
         <dl>
           {(ru?[
             ["Тип контракта",selected.contractType],["Шаг цены",selected.priceTick??"—"],
