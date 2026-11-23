@@ -98,6 +98,7 @@ export function VetoHelixMemberGate({ ru, children }: { ru: boolean; children: R
       }}><RefreshCw size={15} aria-hidden="true"/>{ru ? "Повторить проверку" : "Retry verification"}</button>}
       <a href="/account?view=membership">{ru ? "Открыть кабинет" : "Open account"} <ArrowUpRight size={14}/></a>
     </div>
+    <HelixResearchEvidence ru={ru}/>
   </section>;
 
   return <div className="vhp-explorer">
