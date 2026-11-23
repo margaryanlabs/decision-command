@@ -7,6 +7,7 @@ import {buildEyeMarketPulse} from "@/domain/eye-market-pulse";
 import {verifyEyeAutopsySnapshot,type EyeAutopsySnapshot} from "@/domain/eye-market-autopsy";
 import {VetoEyeEventResponse} from "./veto-eye-event-response";
 import {VetoEyeRelationshipLab} from "./veto-eye-relationship-lab";
+import {VetoEyeChallengeDesk} from "./veto-eye-challenge-desk";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {useOptionalI18n} from "@/lib/i18n";
@@ -220,6 +221,7 @@ export function VetoEyeMarketPulse({
     </div>
     <VetoEyeRelationshipLab ru={ru} base={selectedMarket}
       peers={pulse.peers} available={Boolean(current)}/>
+    <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
       {ru?"Факты отделены от гипотез. В этом модуле нет прогноза LONG/SHORT, причинного вывода или разрешения HELIX на сделку.":"Facts are separate from hypotheses. This module does not issue LONG/SHORT forecasts, causal verdicts, or HELIX execution approval."}
