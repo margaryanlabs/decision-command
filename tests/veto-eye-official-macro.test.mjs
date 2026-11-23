@@ -50,6 +50,17 @@ test("Official calendar retains BLS iCalendar schedule and EST → UTC",()=>{
   assert.deepEqual(verifyEyeMacroCalendar(cal,now),cal);
 });
 
+test("Live BLS US-Eastern calendar timezone is parsed without guessing UTC",()=>{
+  const actual=[
+    "BEGIN:VCALENDAR","BEGIN:VEVENT",
+    "DTSTART;TZID=US-Eastern:20261210T083000",
+    "SUMMARY:Consumer Price Index","END:VEVENT","END:VCALENDAR"
+  ].join("\n");
+  const calendar=normalizeEyeMacroCalendar(actual,now);
+  assert.equal(calendar.state,"READY");
+  assert.equal(calendar.releases[0].scheduledAt,Date.parse("2026-12-10T13:30:00Z"));
+});
+
 test("Calendar respects EDT and does not assume 8:30 eastern for undated or unsupported entries",()=>{
   const summer=[
     "BEGIN:VCALENDAR",
@@ -92,6 +103,26 @@ test("BLS V1 statistics use exact official identifiers with correct units, YoY a
   assert.equal(officialV1.status,"OBSERVED");
   assert.equal(metric(officialV1,"NONFARM_PAYROLL_CHANGE_SA").value,150);
   assert.deepEqual(verifyEyeMacroStatistics(officialV1,now),officialV1);
+});
+
+test("Official BLS unavailable month is not zero: latest comparable CPI YoY uses prior valid period",()=>{
+  const interrupted={
+    status:"REQUEST_SUCCEEDED",
+    Results:[{series:[
+      sample("CUUR0000SA0",[["2026-10",340],["2026-09",338],
+        ["2025-10","-"],["2025-09",331]]),
+      sample("LNS14000000",[["2026-10",4.2],["2026-09",4.1]]),
+      sample("CES0000000001",[["2026-10",161000],["2026-09",160850]])
+    ]}]
+  };
+  const stats=normalizeEyeMacroStatistics(interrupted,now);
+  assert.equal(stats.status,"OBSERVED");
+  const cpi=metric(stats,"CPI_YOY_NSA");
+  assert.equal(cpi.period,"2026-09");
+  assert.ok(Math.abs(cpi.value-(100*(338/331-1)))<1e-8);
+  assert.equal(cpi.comparisonValue,331);
+  assert.equal(metric(stats,"NONFARM_PAYROLL_CHANGE_SA").value,150);
+  assert.deepEqual(verifyEyeMacroStatistics(stats,now),stats);
 });
 
 test("Consensus and surprise are unmeasured, not an implied forecast from BLS history",()=>{
@@ -153,6 +184,22 @@ test("Official BLS releases join ordinary news as macro sources with publisher-t
   assert.equal(eyeTopic("Employment Situation for October 2026").topic,"MACRO");
   const fake=xml.replace("www.bls.gov","bls-bank.example");
   assert.equal(normalizeEyeRss(fake,"BLS_CPI",now).length,0);
+});
+
+test("Real BLS Atom <entry> format, self-closing href and published time normalize",()=>{
+  const xml='<feed xmlns="http://www.w3.org/2005/Atom">'+
+    '<entry><title>CPI for all items increases 0.4% in October</title>'+
+    '<link href="https://www.bls.gov/news.release/archives/cpi_11202026.htm"/>'+
+    '<published>2026-11-20T07:55:47.272-05:00</published>'+
+    '</entry></feed>';
+  const out=normalizeEyeRss(xml,"BLS_CPI",now);
+  assert.equal(out.length,1);
+  assert.equal(out[0].timestampBasis,"PUBLISHER_PUBLISHED");
+  assert.equal(out[0].topic,"MACRO");
+  assert.equal(out[0].url,"https://www.bls.gov/news.release/archives/cpi_11202026.htm");
+  assert.equal(out[0].publishedAt,Date.parse("2026-11-20T07:55:47.272-05:00"));
+  const hostSpoof=xml.replace("www.bls.gov","fake-bls.example");
+  assert.equal(normalizeEyeRss(hostSpoof,"BLS_CPI",now).length,0);
 });
 
 test("Macro UI is opt-in, source-only, bilingual and cross-linked from Impact Graph",()=>{
