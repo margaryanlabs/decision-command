@@ -39,7 +39,7 @@ export function parseHelixUniverseParams(url:string):
 async function readJsonBounded(url:string):Promise<unknown>{
   const signal=AbortSignal.timeout(8_000);
   const response=await fetch(url,{
-    signal,cache:"no-store",headers:{Accept:"application/json"},
+    signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
   if(!response.ok||!response.body)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
   const reader=response.body.getReader();
