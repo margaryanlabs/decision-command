@@ -6,7 +6,7 @@
  * VETO ZERO separate archive: PR #691, 3 x 798 hourly bars.
  */
 import { useState } from "react";
-import { BookOpen, Database, Fingerprint, ShieldCheck } from "lucide-react";
+import { BookOpen, Database, Fingerprint } from "lucide-react";
 import { VetoHelixMeshArt, VetoHelixMiniCandles } from "./veto-helix-visual-art-v246";
 import "./veto-helix-research-evidence.css";
 
