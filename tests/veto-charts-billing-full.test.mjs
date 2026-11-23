@@ -234,7 +234,8 @@ test("owner identity switching invalidates stale invoice and membership response
  assert.match(checkout,/setMembershipConfirmed\(false\)/);
  assert.match(checkout,/if\(valid\(\)\)setOrder\(result\.order\)/);
  assert.match(checkout,/if\(generation!==ownerGenerationRef\.current\)return/);
- assert.match(checkout,/generation===ownerGenerationRef\.current&&result\.active/);
+ assert.match(checkout,/generation===ownerGenerationRef\.current&&granted/);
+ assert.match(checkout,/confirmedDelivery\(order,verifiedRecoveryOwnerRef\.current/);
  assert.match(checkout,/creatingOrderRef=useRef\(false\)/);
  assert.match(checkout,/parseChartsCheckoutAvailability\(payload\)/);
  assert.match(checkout,/setAvailablePlans\(\[\.\.\.allowed\]\)/);
