@@ -152,6 +152,9 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
         return trades([event],now,e=>({id:e.a,p:e.p,s:e.q,t:e.T,side:e.m===true?"A":e.m===false?"B":null}));
       // Binance partial depth stream is a complete top-20 snapshot, not a diff.
       if (event.lastUpdateId!==undefined) {
+        // Partial depth messages lack a body symbol: the multiplexed stream
+        // name is mandatory evidence of the requested exact instrument.
+        if (raw.stream!==feed.exchangeSymbol.toLowerCase()+"@depth20@100ms") return null;
         const bidRows=rows(event.bids,25),askRows=rows(event.asks,25);
         const id=int(event.lastUpdateId),stamp=safeTime(event.E,now)??now;
         if (!bidRows||!askRows||id===null) return {kind:"gap",reason:"SCHEMA_ERROR"};
