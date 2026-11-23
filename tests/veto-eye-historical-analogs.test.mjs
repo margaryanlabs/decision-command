@@ -112,6 +112,8 @@ test("Historical analogues are opt-in, read-only and registered in Market Pulse"
   assert.match(panel,/observedPath24hPct/);
   assert.match(panel,/Not a trade|not a trade|not a historical|not a trading/i);
   assert.match(pulse,/VetoEyeHistoricalAnalogs/);
+  assert.match(pulse,/exploreRevision=\{historyExploreRevision\}/);
+  assert.match(panel,/id="eye-historical-analogs"/);
   assert.match(css,/@media\(max-width:580px\)/);
   assert.doesNotMatch(endpoint+adapter+panel,/sendOrder|placeOrder|privateKey|SUPABASE_SERVICE_ROLE|expectedProfit/);
 });
