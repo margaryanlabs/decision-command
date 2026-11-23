@@ -98,10 +98,9 @@ function HelixPrivatePage() {
             <div className="vhp-flow-steps">
               <Link className="vhp-step" to="/helix-private" search={{ view: "exchanges", mode }}><Wallet size={16}/>{ru ? "Проверить биржи" : "Review exchanges"}</Link>
               <Link className="vhp-step" to="/helix-private" search={{ view: "risk", mode }}><Shield size={16}/>{ru ? "Настроить риск" : "Configure risk"}</Link>
-              {!live && <Link className="vhp-step" to="/helix-private" search={{ view: "intelligence" }}><BrainCircuit size={16}/>{ru ? "Журнал решений" : "Decision ledger"}</Link>}
+              {!live && <Link className="vhp-step" to="/helix-private" search={{ view: "intelligence", mode: "paper" }}><BrainCircuit size={16}/>{ru ? "Журнал решений" : "Decision ledger"}</Link>}
             </div>
           </section>}
-          {view === "overview" && <HelixResearchEvidence ru={ru}/>}
           {live && ledgerView && <SynapseEntry context={synapseContext(ru,"BTC","4h",mode)} label={ru?"Спросить VETO AI":"Ask VETO AI"}/>}
           <Suspense fallback={<p role="status">{ru ? "Загрузка данных HELIX…" : "Loading HELIX data…"}</p>}>
             {ledgerView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
@@ -120,6 +119,7 @@ function HelixPrivatePage() {
               </div>
             </section>}
           </Suspense>
+          {view === "overview" && <HelixResearchEvidence ru={ru}/>}
         </div>
       </div>
     </div>
