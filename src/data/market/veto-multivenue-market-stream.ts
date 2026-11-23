@@ -5,6 +5,7 @@ import {
   createVenueFlowReducer, vetoVenueFeed,
   type VetoFlowVenue, type VetoFlowQuality, type VetoVenueFeed,
 } from "../../domain/veto-multivenue-flow.ts";
+import {parseKrakenPrecisionFrame} from "../../domain/veto-kraken-venue-flow.ts";
 import {connectVetoLiveMarket,emptyVetoLiveMarket,type VetoLiveMarketState} from "./veto-live-market-stream.ts";
 import type {VetoLiveBook,VetoLiveTrade} from "../../domain/veto-live-market.ts";
 
@@ -122,7 +123,10 @@ export function connectVetoMultiVenueMarket(
         window.clearTimeout(timeout);
         online=true;attempts=0;issue=null;openedAt=Date.now();
         clearObserved();
-        if(feed.subscribe)socket.send(JSON.stringify(feed.subscribe));
+        if(feed.subscribe){
+          for(const request of Array.isArray(feed.subscribe)?feed.subscribe:[feed.subscribe])
+            socket.send(JSON.stringify(request));
+        }
         publish();
       };
       socket.onmessage=(event)=>{
@@ -131,7 +135,8 @@ export function connectVetoMultiVenueMarket(
         receivedAt=Date.now();
         if(event.data==="pong")return;
         let payload:unknown;
-        try{payload=JSON.parse(event.data);}catch{stopWithError("INVALID_JSON");return;}
+        try{payload=feed.venue==="kraken-spot"?parseKrakenPrecisionFrame(event.data):JSON.parse(event.data);}
+        catch{stopWithError("INVALID_JSON");return;}
         if(payload&&typeof payload==="object"&&!Array.isArray(payload)){
           const ack=payload as Record<string,unknown>;
           if(ack.success===false||ack.event==="error"){
