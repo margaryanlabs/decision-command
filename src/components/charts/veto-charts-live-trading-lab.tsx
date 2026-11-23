@@ -1,7 +1,6 @@
 /**
  * VETO Charts · Exchange Command.
- * Honest capability states: 3 testnet spot adapters, other venues roadmap,
- * all live-money trading source-disabled. No paper/live bridge by implication.
+ * Separates testnet Spot, read-only mainnet access, and owner-scoped trading readiness.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Activity,AlertCircle,ArrowRight,Check,CheckCircle2,ChevronDown,
@@ -240,6 +239,10 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  const pilotAccount=pilotEnabled
   ?connections.find(c=>c.venue==="binance"&&c.mode==="live"&&c.status==="LIVE_APPROVED")
   :undefined;
+ const mainnetStatus=listState!=="ready"?"UNVERIFIED":pilotAccount?"PILOT":"ACCOUNT_GATE";
+ const mainnetLabel=mainnetStatus==="PILOT"?"BINANCE SPOT PILOT":
+  mainnetStatus==="ACCOUNT_GATE"?t(ru,"LIVE · ДОПУСК СЧЁТА","LIVE · ACCOUNT GATE"):
+   t(ru,"LIVE · УТОЧНЯЕМ СТАТУС","LIVE · STATUS UNVERIFIED");
  const readyConnections=useMemo(()=>connections.filter(c=>c.mode==="testnet"&&c.status!=="REVOKED"),[connections]);
  const active=readyConnections.find(c=>c.id===accountId&&c.status==="TESTNET_ACTIVE")??null;
  const visible=CATALOG.filter(c=>c.id!=="hyperliquid"&&c.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -448,20 +451,18 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  return <div className="vc-exchange-hub" data-veto-exchange-hub>
   <header className="vc-ex-hero">
    <div className="vc-ex-hero-top"><span className="vc-ex-eyebrow"><Waypoints size={15}/> VETO / EXCHANGE HUB</span>
-    <span className="vc-ex-live-off"><Lock size={12}/> {pilotAccount?"BINANCE SPOT PILOT":"LIVE EXECUTION OFF"}</span></div>
+    <span className="vc-ex-live-off"><Lock size={12}/> {mainnetLabel}</span></div>
    <div className="vc-ex-hero-main"><div>
     <h2>{t(ru,"Подключения бирж. Единый центр управления.","Supported exchanges. One command center.")}</h2>
     <p>{pilotAccount?t(ru,"Проверьте условия согласованной заявки и подтвердите отправку.",
      "Review the approved order and confirm its submission."):
-     sandbox?t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Адаптеры трёх Spot-бирж проходят QA; отправка тестовых ордеров закрыта до проверки защитных транзакций. Реальные деньги заблокированы.",
-     "Connections, access and execution control in one place. Three spot venue adapters are undergoing QA; test orders stay blocked until the transaction safety gates are verified. Real-money execution is disabled."):
-     t(ru,"Подключите биржевой счёт и проверьте доступ. Отправка реальных ордеров пока закрыта.",
-      "Connect an exchange account and verify access. Real-money orders are not yet enabled.")}</p>
+     t(ru,"Подключите биржевой счёт, чтобы проверить доступ. Исполнение Mainnet требует допуска сервера, счёта, рынка и конкретного ордера.",
+      "Connect an exchange account to check access. Mainnet execution depends on server, account, market and per-order authorization.")}</p>
    </div><div className="vc-ex-orbit" aria-hidden="true"><span/><span/><span/><Shield size={30}/></div></div>
    {sandbox&&<div className="vc-ex-metrics">
     <div><strong>03</strong><span>{t(ru,"Тестовых адаптера","Testnet adapters")}</span></div>
     <div><strong>{listState==="ready"?readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").length:"—"}</strong><span>{t(ru,"Активных подключений","Active testnet accounts")}</span></div>
-    <div><strong>OFF</strong><span>{t(ru,"Реальные средства","Real-money trading")}</span></div>
+    <div><strong>{mainnetLabel}</strong><span>{t(ru,"Исполнение Mainnet","Mainnet execution")}</span></div>
    </div>}
   </header>
   {executionIncidents.length>0&&<div className="vc-ex-incident-banner" role="alert">
@@ -484,6 +485,21 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
    </nav>
    <span className="vc-ex-secure"><ShieldCheck size={15}/> {t(ru,"Изолировано от VETO Intelligence","Isolated from VETO Intelligence")}</span>
   </div>
+  <details className="vc-ex-market-access" data-veto-exchange-capabilities>
+   <summary>{t(ru,"Рынки и возможности бирж","Markets and exchange capabilities")}</summary>
+   <div className="vc-ex-market-access-content">
+    <p><strong>Binance</strong> · {t(ru,"Публичные Spot и USDⓈ-M данные, чтение Mainnet. Торговое подключение Spot и Futures проверяется для отдельного счёта.",
+     "Public Spot and USDⓈ-M market data and Mainnet account reads. Spot and Futures enrollment is checked for each account.")}</p>
+    <p><strong>Bybit / OKX</strong> · {t(ru,"Публичные данные, чтение Mainnet и Spot Testnet. Статус исполнения Mainnet требует сертификации по счёту и рынку.",
+     "Public market observations, Mainnet account reads and Spot Testnet. Mainnet execution requires account and market certification.")}</p>
+    <p><strong>Hyperliquid</strong> · {t(ru,"Рыночные данные и наблюдение по публичному адресу.",
+     "Market data and public-address observation.")}</p>
+    <p><strong>Kraken / Coinbase</strong> · {t(ru,"Публичные данные для исследований. Подключение счёта в Exchange Command недоступно.",
+     "Public research data. Exchange Command account enrollment is unavailable.")}</p>
+    <p><strong>Stocks / Gold / FX</strong> · {t(ru,"Справочные и исследовательские инструменты в VETO Markets. Доступ к исполнению требует отдельного брокера.",
+     "Reference and research instruments in VETO Markets. Execution requires a separately supported broker.")} <a href="/markets">VETO Markets</a></p>
+   </div>
+  </details>
   {section==="connections"||!sandbox?<>
    <section className="vc-ex-connections" aria-label="Mainnet · Read only">
     <div className="vc-ex-heading"><div><h3>Mainnet · {t(ru,"Только чтение","Read only")}</h3>
