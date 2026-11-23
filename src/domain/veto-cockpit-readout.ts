@@ -38,8 +38,9 @@ export function cockpitReadout({
   const action = side === "up" ? (spot ? "BUY" : "LONG") : (spot ? "SELL" : "SHORT");
   const readout = (label: string, phase: Phase): CockpitReadout =>
     ({ label, phase, side, authorizesTrade: false });
-  if (evaluationState === "INVALIDATED") return readout("INVALIDATED", "invalidated");
-  if (evaluationState === "EXPIRED") return readout("EXPIRED", "expired");
+  // An invalidated or expired hypothesis must not leave a LONG/SHORT pill lit.
+  if (evaluationState === "INVALIDATED") return neutral("INVALIDATED", "invalidated");
+  if (evaluationState === "EXPIRED") return neutral("EXPIRED", "expired");
   if (evaluationState === "CONFIRMED" && trackedDirection)
     return readout(action + " SETUP", "confirmed");
   if (evaluationState === "CONFIRMING" && trackedDirection)
