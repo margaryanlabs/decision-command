@@ -1,0 +1,44 @@
+name: VETO AI P3 Official Macro FX Rates QA
+on:
+  pull_request:
+    paths:
+      - 'services/veto_research/veto_research/official_macro_evidence.py'
+      - 'services/veto_research/tests/test_official_macro_evidence.py'
+      - 'docs/veto-ai/P3_*'
+      - '.github/workflows/veto-ai-p3-official-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-ai-p3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  official-research-evidence:
+    name: Source contracts / point-in-time / provenance / research-only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/veto_research/requirements.txt
+      - name: Install VETO Research dependencies
+        run: python -m pip install -r services/veto_research/requirements.txt
+      - name: Compile and run full P0–P3 research gate
+        run: |
+          python -m compileall -q services/veto_research/veto_research
+          python -m unittest discover -s services/veto_research/tests -p 'test_official_macro_evidence.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_finance_paired_comparison.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_model_lab_api.py' -v
