@@ -18,7 +18,8 @@ type Order={
  payAmount:string|null;payExtraId:string|null;createdAt:string;paidAt:string|null;
 };
 type Api={ok?:boolean;ready?:boolean;plans?:Plan[];order?:Order;active?:boolean;tier?:string;
- membership?:{tier?:string|null}|null;code?:string};
+ membership?:{tier?:string|null}|null;code?:string;
+ delivery?:{paid:boolean;paidTermActive:boolean;accessGranted:boolean};};
 type PublicTerms={revision:string;countries:string[]};
 const COINS:ReadonlyArray<{id:Coin;name:string}>=[
  {id:"usdttrc20",name:"USDT · TRON (TRC20)"},
@@ -262,6 +263,19 @@ export function VetoChartsBillingCheckout(){
   if(!r.ok||result.ok!==true)throw Error(result.code??"BILLING_TEMPORARILY_UNAVAILABLE");
   return result;
  }
+ /**
+  * Only this owner's settled HELIX invoice plus server-paid entitlement
+  * can confirm delivery. Legacy PRO and pilot status do not count.
+  */
+ async function confirmedDelivery(currentOrder:Order,expectedOwner?:string):Promise<boolean>{
+  if(currentOrder.plan==="HELIX"){
+   const result=await api("/api/vc-billing/delivery?orderId="+encodeURIComponent(currentOrder.orderId),
+    "GET",undefined,expectedOwner);
+   return result.delivery?.paid===true&&result.delivery.accessGranted===true;
+  }
+  const membership=await api("/api/vc-billing/membership","GET",undefined,expectedOwner);
+  return membership.active===true&&membership.tier===currentOrder.plan;
+ }
  async function create(){
   if(!ready||busy||creatingOrderRef.current||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
   const expectedOwner=verifiedRecoveryOwnerRef.current;
@@ -303,7 +317,7 @@ export function VetoChartsBillingCheckout(){
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin,
     ...(terms?{policyRevision:acceptedRevision,buyerCountry}:{})},expectedOwner);
    if(!r.order)throw Error("ORDER_MISSING");
-   if(generation===ownerGenerationRef.current)setOrder(r.order);
+   if(generation===ownerGenerationRef.current){setMembershipConfirmed(false);setOrder(r.order);}
   }catch(e){if(generation===ownerGenerationRef.current)
    setError(message(e instanceof Error?e.message:"",ru));}
   finally{creatingOrderRef.current=false;setBusy(false);}
@@ -314,18 +328,18 @@ export function VetoChartsBillingCheckout(){
   if(force)setBusy(true);
   try{
    const owner=verifiedRecoveryOwnerRef.current??undefined;
-   if(force&&!finalStates.has(order.status))await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId},owner);
+   if(force&&(!finalStates.has(order.status)||
+      (order.status==="finished"&&order.plan==="HELIX"&&!membershipConfirmed)))
+      await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId},owner);
    const state=await api("/api/vc-billing/status?orderId="+encodeURIComponent(order.orderId),"GET",undefined,owner);
    if(!state.order||state.order.orderId!==order.orderId)throw Error("ORDER_MISMATCH");
    if(generation!==ownerGenerationRef.current)return;
    setOrder(state.order);
-   if(state.order.status==="finished"&&!requestedOrder){
-    const membership=await api("/api/vc-billing/membership","GET");
+   if(state.order.status==="finished"){
+    const granted=await confirmedDelivery(state.order,owner);
     if(generation!==ownerGenerationRef.current)return;
-    setMembershipConfirmed(membership.active===true&&(
-      state.order.plan==="HELIX"?membership.membership?.tier==="HELIX":
-      membership.tier===state.order.plan));
-   }
+    setMembershipConfirmed(granted);
+   }else setMembershipConfirmed(false);
    if(force)setError("");
   }catch(e){if(force&&generation===ownerGenerationRef.current)
    setError(message(e instanceof Error?e.message:"",ru));}
@@ -341,15 +355,14 @@ export function VetoChartsBillingCheckout(){
  // A verified provider finish is not the same as confirmed access; continue
  // polling the consumer membership ledger until the atomic grant is visible.
  useEffect(()=>{
-  if(order?.status!=="finished"||membershipConfirmed||requestedOrder)return;
+  if(order?.status!=="finished"||membershipConfirmed)return;
   let alive=true;
   const generation=ownerGenerationRef.current;
   const check=async()=>{
    try{
-    const result=await api("/api/vc-billing/membership","GET");
-    if(alive&&generation===ownerGenerationRef.current&&result.active===true&&(
-      order.plan==="HELIX"?result.membership?.tier==="HELIX":result.tier===order.plan))
-      setMembershipConfirmed(true);
+    const granted=await confirmedDelivery(order,verifiedRecoveryOwnerRef.current??undefined);
+    if(alive&&generation===ownerGenerationRef.current&&granted)
+     setMembershipConfirmed(true);
    }catch{/* fail closed; never infer paid access locally */}
   };
   void check();
@@ -514,7 +527,13 @@ export function VetoChartsBillingCheckout(){
       {paid?<div className="vc-billing-paid" role="status">
        <CheckCircle2 size={34}/>
        <p>{ru?"Оплата подтверждена, подписка активна.":"Your payment is verified and your membership is active."}</p>
-       <a href={billingCenter}>{ru?"Управлять подпиской":"Manage membership"}<ArrowRight size={16}/></a>
+       <a href={order.plan==="HELIX"?"/helix-private":billingCenter}>
+         {order.plan==="HELIX"?(ru?"Открыть HELIX Private":"Open HELIX Private"):
+          (ru?"Управлять подпиской":"Manage membership")}<ArrowRight size={16}/>
+        </a>
+        {order.plan==="HELIX"?<a href={billingCenter}>
+         {ru?"Подписка и квитанции":"Membership & receipts"}<ArrowRight size={14}/>
+        </a>:null}
       </div>:
       paymentDetails&&order.payAmount&&order.payAddress?<>
        <div className="vc-billing-detail"><small>{ru?"Монета и сеть":"Coin and network"}</small>
@@ -541,7 +560,18 @@ export function VetoChartsBillingCheckout(){
         (ru?"Счёт требует повторной сверки. Проверьте статус перед переводом.":"This invoice needs a status check before you transfer funds."):
         order.status!=="finished"&&(ru?"Не переводите средства повторно, пока статус не подтверждён.":"Do not resend funds until the status is verified.")}
       </div>}
-      {!finalStates.has(order.status)&&<button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
+      {order.status==="finished"&&!paid?<div className="vc-billing-warning" role="status">
+         <p>{ru
+          ?"Платёж подтверждён. Проверяем активацию доступа на сервере. Не оплачивайте второй раз."
+          :"Payment confirmed. Verifying server-side access. Do not pay again."}</p>
+         <button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
+          <RefreshCw size={16}/>{ru?"Повторить проверку доступа":"Recheck access"}
+         </button>
+         <a href={"mailto:"+CHARTS_PAYMENT_SUPPORT+"?subject="+encodeURIComponent("HELIX delivery "+order.orderId)}>
+          {ru?"Поддержка по заказу":"Order support"}
+         </a>
+        </div>:null}
+       {!finalStates.has(order.status)&&<button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
         <RefreshCw size={16}/>{ru?"Проверить оплату":"Verify payment"}</button>}
       {(["failed","expired","refunded"].includes(order.status)||order.status==="finished"&&requestedOrder)?<button
        type="button" className="vc-billing-check" disabled={busy}
