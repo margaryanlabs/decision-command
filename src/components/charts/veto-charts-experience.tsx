@@ -1952,6 +1952,11 @@ export function VetoChartsExperience() {
                   setTimelineOpen(false);}
               }}
               researchOnly={researchOnlySelected}
+              comparisonEnabled={workspace.size > 1}
+              comparisonAvailable={!replay && !focus}
+              onCompareToggle={() => setWorkspace(previous => ({
+                ...previous, size: previous.size > 1 ? 1 : 2,
+              }))}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
               mode={v60VisualMode(view.mode)}
               onMode={selectV60Mode}
