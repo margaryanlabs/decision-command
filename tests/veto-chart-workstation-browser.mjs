@@ -462,7 +462,12 @@ try {
   const mobile = await open(390, 844, true);
   const mobileCockpit = mobile.page.locator("[data-decision-cockpit]");
   await mobileCockpit.locator(":scope > details > summary").tap();
-  await mobileCockpit.getByText("Trade authorization · not requested").waitFor();
+  await mobileCockpit.getByText("Research setup · trade authorization not requested").waitFor();
+  assert.equal(await mobileCockpit.getAttribute("data-trade-authorized"), "false");
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="wait"]').count(), 1);
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="long"]').count(), 1);
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="short"]').count(), 1);
+  assert.match(await mobileCockpit.getAttribute("data-decision-phase") ?? "", /^(watch|wait|confirmed|confirming|unavailable|replay|invalidated|expired)$/);
   assert.equal(await mobileCockpit.evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
   await mobile.page.screenshot({ path: output + "decision-cockpit-mobile-fixture.png" });
   await mobileCockpit.locator(":scope > details > summary").tap();
