@@ -101,11 +101,11 @@ export function verifyEyeEventStudy(
     !Number.isSafeInteger(x["eventAt"])||Number(x["eventAt"])>now+MINUTE||
     !["OBSERVED","PARTIAL","NOT_MEASURED"].includes(String(x["status"]))||
     !Array.isArray(x["windows"])||x["windows"].length!==2)return null;
-  if(x["status"]==="NOT_MEASURED")return x["observedAt"]===0?
-    raw as EyeEventStudy:null;
   const at=x["observedAt"];
-  if(typeof at!=="number"||!Number.isSafeInteger(at)||now-at>180000||at>now+MINUTE)
-    return null;
+  if(x["status"]==="NOT_MEASURED"){
+    if(at!==0)return null;
+  }else if(typeof at!=="number"||!Number.isSafeInteger(at)||
+    now-at>180000||at>now+MINUTE)return null;
   let complete=0,partial=0;
   for(const [i,minutes] of horizons.entries()){
     const w=obj((x["windows"] as unknown[])[i]);
@@ -127,6 +127,7 @@ export function verifyEyeEventStudy(
     if(measured===2)complete++;else if(measured===1)partial++;
   }
   if(x["status"]==="OBSERVED"&&complete!==2)return null;
-  if(x["status"]==="PARTIAL"&&complete+partial===0)return null;
+  if(x["status"]==="PARTIAL"&&(complete+partial===0||complete===2))return null;
+  if(x["status"]==="NOT_MEASURED"&&(complete!==0||partial!==0))return null;
   return raw as EyeEventStudy;
 }
