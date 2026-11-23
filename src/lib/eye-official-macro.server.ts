@@ -21,13 +21,29 @@ async function loadCalendar():Promise<EyeMacroCalendar>{
   try {
     const response=await fetch(CALENDAR,{
       cache:"no-store",signal:AbortSignal.timeout(DEADLINE),
-      headers:{"Accept":"text/calendar, text/plain","User-Agent":"VETO-EYE/1.0 official macro research"}
+      headers:{"Accept":"*/*","User-Agent":"VETO-EYE-Source-QA/1.0"}
     });
-    if(!response.ok)return emptyEyeMacroCalendar();
+    if(!response.ok){
+      console.warn("[VETO_EYE_BLS_CALENDAR] upstream_http",response.status);
+      return emptyEyeMacroCalendar();
+    }
     const raw=await response.text();
-    if(raw.length>MAX_CALENDAR)return emptyEyeMacroCalendar();
-    return normalizeEyeMacroCalendar(raw,Date.now());
-  }catch{return emptyEyeMacroCalendar();}
+    if(raw.length>MAX_CALENDAR){
+      console.warn("[VETO_EYE_BLS_CALENDAR] oversized_response",raw.length);
+      return emptyEyeMacroCalendar();
+    }
+    const normalized=normalizeEyeMacroCalendar(raw,Date.now());
+    if(normalized.state==="UNAVAILABLE"){
+      console.warn("[VETO_EYE_BLS_CALENDAR] invalid_format",raw.length);
+    }else if(normalized.state==="EMPTY"){
+      console.warn("[VETO_EYE_BLS_CALENDAR] no_release_in_current_window",raw.length);
+    }
+    return normalized;
+  }catch(error){
+    const kind=error instanceof Error?error.name:"unknown";
+    console.warn("[VETO_EYE_BLS_CALENDAR] fetch_failed",kind);
+    return emptyEyeMacroCalendar();
+  }
 }
 async function loadStatistics():Promise<EyeMacroStatistics>{
   try{
@@ -53,9 +69,10 @@ export async function readEyeOfficialMacroDesk():Promise<EyeOfficialMacroDesk>{
   if(cache&&cache.until>now)return cache.data;
   if(pending)return pending;
   pending=load().catch(unavailable).then(data=>{
-    const available=data.calendar.state!=="UNAVAILABLE"||
+    const allSourcesAvailable=data.calendar.state!=="UNAVAILABLE"&&
       data.statistics.status!=="UNAVAILABLE";
-    cache={data,until:Date.now()+(available?CACHE_MS:45000)};
+    // Do not cache a partial source outage for the full normal TTL.
+    cache={data,until:Date.now()+(allSourcesAvailable?CACHE_MS:45000)};
     return data;
   }).finally(()=>{pending=null;});
   return pending;
