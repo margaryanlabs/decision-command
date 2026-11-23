@@ -4,6 +4,7 @@ import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
 import { type ChartScenario } from "@/domain/chart-scenarios";
+import { cockpitReadout } from "@/domain/veto-cockpit-readout";
 import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { VetoChartHistoricalProof } from "./veto-chart-historical-proof";
@@ -48,14 +49,16 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
   const primary = candidates.find(item => item.category === "PRIMARY");
-  const long = (currentTrack?.scenario ?? primary)?.direction === "ABOVE";
-  const setup = long ? (spot ? "BUY SETUP" : "LONG SETUP") : (spot ? "SELL SETUP" : "SHORT SETUP");
-  const status = !available || evaluation?.state === "DATA_UNAVAILABLE" ? "DATA UNAVAILABLE"
-    : evaluation?.state === "CONFIRMED" ? setup : evaluation?.state === "INVALIDATED" ? "INVALIDATED"
-      : evaluation?.state === "EXPIRED" ? "EXPIRED" : evaluation?.state === "CONFIRMING" ? "CONFIRMING"
-        : currentTrack || primary ? (long ? "WATCH LONG" : spot ? "WATCH SELL" : "WATCH SHORT")
-          : candidates.length ? "WAIT" : "NO TRADE";
-  const waiting = status.startsWith("WATCH") || status === "WAIT";
+  const readout = cockpitReadout({
+    available, replaying: context.replaying, spot,
+    primaryDirection: primary?.state === "CONDITIONAL" ? primary.direction : null,
+    trackedDirection: currentTrack?.scenario.direction ?? null,
+    evaluationState: evaluation?.state,
+    hasConditional: candidates.some(item => item.state === "CONDITIONAL"),
+  });
+  const long = readout.side === "up";
+  const status = readout.label;
+  const waiting = readout.phase === "watch" || readout.phase === "wait";
   const explanation = !available ? pick(["Ожидаем проверенные закрытые свечи выбранного рынка.", "Waiting for verified closed bars for this market."])
     : evaluation?.evidenceIssue ? pick(["Исходные свечи изменились или выпали из окна. Требуется новая проверка.", "Original bars changed or left the window. Start a fresh observation."])
       : evaluation && evaluation.events.length > 1
@@ -83,13 +86,27 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
     setLoading(false);
   }
 
-  return <section className="vdc" data-decision-cockpit data-market-state={status} aria-label="VETO Decision Cockpit">
+  return <section className="vdc" data-decision-cockpit data-market-state={status}
+    data-decision-phase={readout.phase} data-direction={readout.side}
+    data-trade-authorized="false" aria-label="VETO Decision Cockpit">
     <details>
       <summary>
         <span className="vdc-heading"><b>Decision Cockpit</b>
           <small>{context.symbol} · {context.interval.toUpperCase()}{context.replaying ? " · Replay" : ""}</small></span>
-        <strong className="vdc-state" data-side={status.includes("SETUP") ? (long ? "up" : "down") : "flat"}>
-          {status.includes("SETUP") && (long ? <ArrowUpRight size={15} aria-hidden/> : <ArrowDownRight size={15} aria-hidden/>)}
+        <span className="vdc-direction-rail" aria-label={pick(["Режим анализа, не торговая команда", "Research readout, not a trading command"])}>
+          <span data-readout-pill="wait" data-active={readout.phase === "wait"}
+            data-available={available && !context.replaying}>WAIT</span>
+          <span data-readout-pill="long" data-active={readout.side === "up"}
+            data-available={available && !context.replaying}>
+            {spot ? "BUY" : "LONG"}</span>
+          <span data-readout-pill="short" data-active={readout.side === "down"}
+            data-available={available && !context.replaying}>
+            {spot ? "SELL" : "SHORT"}</span>
+        </span>
+        <strong className="vdc-state" data-side={readout.side}
+          data-phase={readout.phase} role="status" aria-live="polite">
+          {readout.phase === "confirmed" && (long
+            ? <ArrowUpRight size={15} aria-hidden/> : <ArrowDownRight size={15} aria-hidden/>)}
           {status}
         </strong>
       </summary>
@@ -97,7 +114,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         <div className="vdc-summary">
           <p aria-live="polite">{explanation}</p>
           <small><Clock3 size={13} aria-hidden/>{last == null ? "—" : utc(last + 1)}</small>
-          <small><Shield size={13} aria-hidden/>{pick(["Торговый допуск · не запрошен", "Trade authorization · not requested"])}</small>
+          <small><Shield size={13} aria-hidden/>{pick(["Исследовательский сценарий · торговый допуск не запрошен", "Research setup · trade authorization not requested"])}</small>
           {spot && <small>{pick(["Продажа на споте относится к имеющемуся активу.", "Spot SELL refers to an asset already held."])}</small>}
         </div>
         {available && <div className="vdc-cases">
