@@ -4,6 +4,7 @@ import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
+import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
 import {eyeTopicLabel,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
 
@@ -53,6 +54,7 @@ export function VetoEyeImpactGraph({
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
   const active=shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
+  const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
   const activeEdges=active?graph.edges.filter(edge=>
     edge.from===active.eventNodeId||
     edge.from===active.topicId&&edge.to===active.channelId||
@@ -189,6 +191,29 @@ export function VetoEyeImpactGraph({
             <p>{ru?edge.noteRu:edge.noteEn}</p>
           </div>)}
         </div>
+        {causalReview?<div className="vel-impact-causal-gate">
+          <div className="vel-impact-causal-title">
+            <strong><ShieldCheck size={15} aria-hidden="true"/>
+              {ru?"Проверка причинности":"Causal identification gate"}</strong>
+            <span>{ru?"НЕ ДОКАЗАНА":"NOT IDENTIFIED"}</span>
+          </div>
+          <p>{ru?"Измеренная реакция и корреляция не равны причинному эффекту. Перед выводом необходимо пройти все этапы проверки.":"An observed response or correlation does not establish a causal effect. Required identification conditions must be tested first."}</p>
+          <div className="vel-impact-causal-checks">
+            {causalReview.criteria.map(check=><div key={check.id}>
+              <span data-state={check.state}>{check.state==="RECORDED"?
+                (ru?"ЗАПИСАНО":"RECORDED"):
+                check.state==="LIMITED"?(ru?"ОГРАНИЧЕНО":"LIMITED"):
+                (ru?"НЕТ ДАННЫХ":"MISSING")}</span>
+              <strong>{check.id.replaceAll("_"," ")}</strong>
+              <small>{ru?check.explanationRu:check.explanationEn}</small>
+            </div>)}
+          </div>
+          <details>
+            <summary>{ru?"Какие проверки нужны для причинного исследования?":"What would a causal study require?"}</summary>
+            <ol>{causalReview.nextMethods.map((step,i)=>
+              <li key={i}>{ru?step.ru:step.en}</li>)}</ol>
+          </details>
+        </div>:null}
         <div className="vel-impact-actions">
           {selectedNode.sourceUrl?<a href={selectedNode.sourceUrl} target="_blank"
             rel="noopener noreferrer"><Link2 size={13} aria-hidden="true"/>
