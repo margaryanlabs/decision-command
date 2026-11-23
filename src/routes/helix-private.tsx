@@ -1,6 +1,6 @@
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { VetoProductArt } from "@/components/charts/veto-product-art";
-import { HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
+import { HelixResearchEvidence, HelixResearchScale } from "@/components/charts/veto-helix-research-evidence";
 import "@/components/charts/veto-helix-private-premium.css";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -34,11 +34,11 @@ export const Route = createFileRoute("/helix-private")({
   },
   validateSearch: (search): Search => ({
     view: sections.find(section => section.id === search["view"])?.id,
-    mode: search["mode"] === "live" ? "live" : undefined,
+    mode: search["mode"] === "live" || search["mode"] === "paper" ? search["mode"] : undefined,
   }),
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "HELIX Private Command Center | VETO Intelligence" },
-    { name: "description", content: "Private trading intelligence, risk mandate and execution readiness for HELIX." },
+    { name: "description", content: "HELIX Private — research-backed market intelligence, explainable decisions, risk controls and verified exchange connectivity." },
   ] }),
   component: HelixPrivatePage,
 });
@@ -46,21 +46,21 @@ export const Route = createFileRoute("/helix-private")({
 function HelixPrivatePage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
-  const { view = "overview", mode = "paper" } = Route.useSearch();
+  const { view = "overview", mode = "live" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const live = mode === "live";
   const ledgerView = view === "overview" || view === "intelligence" || view === "positions" || view === "performance";
   // Older links to individual Live panels still resolve to the readiness surface.
-  const activeSection = live && ledgerView ? "overview" : view;
+  const activeSection = live && (view === "intelligence" || view === "performance") ? "overview" : view;
   const section = sections.find(item => item.id === activeSection);
-  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "risk", "settings"].includes(item.id)) : sections;
+  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "risk", "positions", "settings"].includes(item.id)) : sections;
   return <main className="vi-workspace vi-page" data-veto-helix-workspace>
     <div className="vi-container">
       <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
-          <span className="vhp-kicker">VETO / HELIX PRIVATE / COMMAND</span>
+          <span className="vhp-kicker">VETO / HELIX PRIVATE / INTELLIGENCE & EXECUTION</span>
           <h1>HELIX Private</h1>
-          <p>{ru ? "Интеллектуальная торговая аналитика, подключение бирж и мандат риска. Готовность LIVE отображается отдельно." : "Intelligent trading research, exchange connectivity and risk mandates. Live readiness is shown separately."}</p>
+          <p>{ru ? "Интеллект в каждом решении. Контроль в каждой сделке. HELIX объединяет исследовательский опыт VETO, анализ рынков и управление риском в профессиональной торговой системе." : "Intelligence behind every decision. Control behind every trade. HELIX unites the VETO research ecosystem, market context and risk-first execution design in a professional trading system."}</p>
           <div className="vi-actions">
             <a className="vi-action" href="/account?view=membership">{ru ? "Подписка и доступ" : "Membership & access"} <ArrowUpRight size={15}/></a>
             <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
@@ -68,12 +68,13 @@ function HelixPrivatePage() {
         </div>
         <VetoProductArt kind="helix"/>
       </header>
+      {activeSection === "overview" && <HelixResearchScale ru={ru}/>}
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" aria-pressed={!live}
-            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view } })}>{ru ? "Paper · Тестирование" : "Paper · Strategy Lab"}</button>
+            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view, mode: "paper" } })}>{ru ? "Исследования" : "Research Lab"}</button>
           <button type="button" className="vi-action" data-mode="preview" aria-pressed={live}
-            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>{ru ? "Live · Готовность" : "Live · Readiness"}</button>
+            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>{ru ? "Live Trading" : "Live Trading"}</button>
         </div>
         <div className="vi-helix-mode-status" role="status">
           <strong>{live ? (ru ? "Live · проверка допуска" : "Live · authorization checks") :
@@ -85,7 +86,7 @@ function HelixPrivatePage() {
       <div className="vi-layout">
         <nav className="vi-side" aria-label={ru ? "Разделы HELIX" : "HELIX sections"}>
           {visibleSections.map(({ id, icon: Icon, en, ru: label }) =>
-            <Link to="/helix-private" search={{ view: id === "overview" ? undefined : id, mode: live ? "live" : undefined }}
+            <Link to="/helix-private" search={{ view: id === "overview" ? undefined : id, mode }}
               key={id} activeOptions={{ exact: true }} aria-current={id === activeSection ? "page" : undefined}>
               <Icon size={16}/>{live && id === "overview" ? (ru ? "Готовность" : "Readiness") : ru ? label : en}
             </Link>)}
@@ -95,8 +96,8 @@ function HelixPrivatePage() {
           {activeSection === "overview" && <section className="vhp-flow" aria-label={ru ? "Рабочие действия HELIX" : "HELIX operational shortcuts"}>
             <div className="vhp-flow-title"><span>HELIX / OPERATIONS</span><strong>{ru ? "Подключение → риск → решения" : "Connect → protect → decide"}</strong></div>
             <div className="vhp-flow-steps">
-              <Link className="vhp-step" to="/helix-private" search={{ view: "exchanges", mode: live ? "live" : undefined }}><Wallet size={16}/>{ru ? "Проверить биржи" : "Review exchanges"}</Link>
-              <Link className="vhp-step" to="/helix-private" search={{ view: "risk", mode: live ? "live" : undefined }}><Shield size={16}/>{ru ? "Настроить риск" : "Configure risk"}</Link>
+              <Link className="vhp-step" to="/helix-private" search={{ view: "exchanges", mode }}><Wallet size={16}/>{ru ? "Проверить биржи" : "Review exchanges"}</Link>
+              <Link className="vhp-step" to="/helix-private" search={{ view: "risk", mode }}><Shield size={16}/>{ru ? "Настроить риск" : "Configure risk"}</Link>
               {!live && <Link className="vhp-step" to="/helix-private" search={{ view: "intelligence" }}><BrainCircuit size={16}/>{ru ? "Журнал решений" : "Decision ledger"}</Link>}
             </div>
           </section>}
@@ -115,7 +116,7 @@ function HelixPrivatePage() {
                 <a className="vi-action" href="/account?view=profile">{ru ? "Доступ и профиль" : "Account & session"}</a>
                 <a className="vi-action" href={localizedPublicHref("/support?article=helix-access", ru ? "ru" : "en")}>{ru ? "Помощь с HELIX" : "HELIX help"}</a>
                 <a className="vi-action" href="/account?view=watch">{ru ? "Уведомления" : "Notifications"}</a>
-                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode: live ? "live" : undefined }}>{ru ? "Настройки бирж" : "Exchange settings"}</Link>
+                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode }}>{ru ? "Настройки бирж" : "Exchange settings"}</Link>
               </div>
             </section>}
           </Suspense>
