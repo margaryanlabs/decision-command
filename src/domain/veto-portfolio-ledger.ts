@@ -15,7 +15,7 @@ const priceEvents = new Set<Event>(["BUY", "SELL", "MARK"]);
 
 export class LedgerError extends Error {
   readonly code: string;
-  readonly row?: number;
+  readonly row: number | undefined;
 
   constructor(code: string, row?: number) {
     super(code);
