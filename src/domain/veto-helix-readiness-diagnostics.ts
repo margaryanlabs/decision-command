@@ -43,7 +43,7 @@ export function summarizeHelixReadiness(
     const run=helix.find(r=>r.state==="EMERGENCY")??
       helix.find(r=>r.state==="RUNNING")??helix.find(r=>r.state==="ARMED")??helix[0];
     const market=run?.market==="spot"||run?.market==="futures"?run.market:null;
-    const hostState:HelixDiagnostic["hostState"]=market===null?"NOT_APPLICABLE"
+    const hostState:HelixDiagnostic["hostState"]=market===null||account.venue!=="binance"||account.status==="REVOKED"?"NOT_APPLICABLE"
       : host?.[market]===true?"ENABLED":host?.[market]===false?"DISABLED":"UNVERIFIED";
     const state:HelixDiagnostic["state"]=
       account.status==="REVOKED"?"REVOKED":
