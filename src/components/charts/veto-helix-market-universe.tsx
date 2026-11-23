@@ -183,7 +183,7 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
           </button>)}
         </div>
       </div>
-    </section>
+    </section>}
     {result&&<>
       <div className="vhp-universe-meta" role="status">
         <strong>{ru?"Найдено инструментов":"Instruments found"}: {result.total.toLocaleString(ru?"ru-RU":"en-US")}</strong>
