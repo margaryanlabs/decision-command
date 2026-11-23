@@ -307,3 +307,71 @@
 @media (prefers-reduced-motion:reduce) {
   .veto-hero-experience button {transition:none;}
 }
+
+
+/* Canvas theatre controls: independent from the live terminal and all other pages. */
+.veto-hero-experience__stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(10,10,12,.30), transparent 12%, transparent 83%, rgba(10,10,12,.24)),
+    linear-gradient(180deg, rgba(10,10,12,.02), transparent 40%, rgba(10,10,12,.10));
+}
+.veto-hero-experience__chart {
+  contain: layout paint;
+  image-rendering: auto;
+}
+.veto-hero-experience__chart-surface {
+  -webkit-touch-callout: none;
+}
+.veto-hero-experience__camera {
+  position: absolute;
+  z-index: 3;
+  right: clamp(18px,3vw,42px);
+  bottom: 66px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border: 1px solid rgba(245,245,246,.18);
+  border-radius: 8px;
+  background: rgba(14,14,17,.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.22);
+}
+.veto-hero-experience__camera button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #F5F5F6;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  transition: background .16s ease;
+}
+.veto-hero-experience__camera button:not(:disabled):hover {
+  background: rgba(104,26,43,.38);
+}
+.veto-hero-experience__camera span {
+  min-width: 44px;
+  padding-inline: 4px;
+  color: #A0A2AA;
+  font: 10px/1 ui-monospace, SFMono-Regular, monospace;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width:700px) {
+  .veto-hero-experience__camera { right: 16px; bottom: 62px; }
+  .veto-hero-experience__camera button { width: 29px; height: 29px; }
+  .veto-hero-experience__camera span { min-width: 38px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-hero-experience__camera button { transition: none; }
+}
