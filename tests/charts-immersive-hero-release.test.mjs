@@ -22,7 +22,7 @@ test("existing recorded closed-market case remains the only cinematic source",()
   assert.match(film,/data-landing-chart-source="archive"/);
   assert.match(film,/VetoV87MotionChart/);
   assert.match(motion,/archiveCase = snapshot\?\.kind === "archive"/);
-  assert.match(motion,/landingFilm\?\s*visibleCount<27/);
+  assert.match(motion,/landingFilm\s*\?\s*visibleCount<27/);
 });
 
 test("pointer hold is limited to landing film and does not affect trading controls",()=>{
