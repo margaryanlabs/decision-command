@@ -178,7 +178,8 @@ export function verifyEyeHistoricalAnalogs(
     x["anchorCloseAt"]===null&&Array.isArray(x["matches"])&&x["matches"].length===0
       ?raw as EyeHistoricalAnalogReport:null;
   const received=x["observedAt"],anchor=x["anchorCloseAt"],start=x["historyStartAt"],
-    end=x["historyEndAt"],bars=x["sourceBars"],eligible=x["eligibleCandidates"];
+    end=x["historyEndAt"],bars=x["sourceBars"],eligible=x["eligibleCandidates"],
+    span=x["sampleSpanDays"];
   if(typeof received!=="number"||!Number.isSafeInteger(received)||
     now-received>300000||received>now+60000||
     typeof anchor!=="number"||!Number.isSafeInteger(anchor)||
@@ -188,9 +189,8 @@ export function verifyEyeHistoricalAnalogs(
     (start+1)%HOUR!==0||(end+1)%HOUR!==0||
     typeof bars!=="number"||!Number.isSafeInteger(bars)||bars<75||bars>MAX_BARS||
     end-start!==(bars-1)*HOUR||
-    typeof x["sampleSpanDays"]!=="number"||
-    !Number.isFinite(x["sampleSpanDays"])||
-    Math.abs(x["sampleSpanDays"]-(end-start)/HOUR/24)>1e-9||
+    typeof span!=="number"||!Number.isFinite(span)||
+    Math.abs(span-(end-start)/HOUR/24)>1e-9||
     typeof eligible!=="number"||!Number.isSafeInteger(eligible)||
     eligible<0||eligible>bars||!Array.isArray(x["matches"])||
     x["matches"].length>5)return null;
