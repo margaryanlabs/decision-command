@@ -59,6 +59,16 @@ const routes=[
   {path:"/eye-lite",name:"Eye Lite"},
   {path:"/community",name:"Community"},
   {path:"/pricing",name:"Pricing"},
+  {path:"/billing",name:"Billing"},
+  {path:"/risk-check",name:"Risk Check"},
+  {path:"/academy",name:"Academy"},
+  {path:"/academy/book",name:"Academy Book"},
+  {path:"/academy/foundation",name:"Foundation"},
+  {path:"/academy/professional",name:"Professional"},
+  {path:"/academy/quantitative",name:"Quantitative"},
+  {path:"/support",name:"Support"},
+  {path:"/login",name:"Login"},
+  {path:"/register",name:"Registration"},
 ];
 const imagesDir=join(output,"responsive-screenshots");
 await mkdir(imagesDir,{recursive:true});
@@ -119,7 +129,8 @@ try{
         else if(measure.overflow>8)error="Page-wide horizontal overflow "+measure.overflow+"px";
         else if(measure.inaccessible.length)error="Header/dialog control outside viewport";
         else if(measure.lang!=="de")error="Selected German locale not applied: "+measure.lang;
-        if([320,390,820,1440].includes(vp.width)){
+        if([320,390,820,1440].includes(vp.width)&&
+          ["/","/veto-charts","/account","/eye-lite","/community","/pricing","/billing","/academy"].includes(route.path)){
           await page.screenshot({path:join(imagesDir,route.name.replace(/\W+/g,"-").toLowerCase()+"-"+vp.width+".png"),
             fullPage:false,animations:"disabled",timeout:15000}).catch(()=>{});
         }
@@ -141,6 +152,77 @@ try{
       error:pass?null:"Incorrect Arabic direction",...direction});
     console.log((pass?"PASS":"FAIL")+" Arabic RTL "+width+" "+JSON.stringify(direction));
   }
+
+  // Verify keyboard focus handling and real mobile-dialog bounds without writes.
+  for(const width of [320,390,820]){
+    await page.setViewportSize({width,height:740});
+    await page.goto(origin+"/community?lang=de",{waitUntil:"domcontentloaded"});
+    await page.waitForTimeout(650);
+    let ok=false,reason=null;
+    try{
+      const opener=page.locator(".vcom-create-small").first();
+      await opener.waitFor({state:"visible",timeout:8000});
+      await opener.click();
+      const modal=page.locator(".vcom-modal.vcom-studio");
+      await modal.waitFor({state:"visible",timeout:5000});
+      const geometry=await modal.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return {left:rect.left,right:rect.right,bottom:rect.bottom,
+          width:el.clientWidth,scrollWidth:el.scrollWidth};
+      });
+      await page.keyboard.press("Escape");
+      const closed=await modal.count()===0;
+      ok=closed&&geometry.left>=-8&&geometry.right<=width+8&&
+        geometry.scrollWidth<=geometry.width+8;
+      if(!ok)reason="Studio modal exceeds viewport or Escape did not close";
+    }catch(error){reason=String(error).slice(0,180);}
+    findings.push({screen:"Community studio keyboard",width,route:"/community",ok,error:reason});
+    console.log((ok?"PASS":"FAIL")+" Community studio "+width+(reason?" "+reason:""));
+  }
+  // Eye scanner is an opt-in view; opened only to inspect labels and geometry.
+  for(const width of [320,390,820]){
+    await page.setViewportSize({width,height:840});
+    await page.goto(origin+"/eye-lite?lang=de",{waitUntil:"domcontentloaded"});
+    await page.waitForTimeout(650);
+    let ok=false,reason=null;
+    try{
+      const toggle=page.locator(".vel-market-browser-trigger>button").first();
+      await toggle.waitFor({state:"visible",timeout:8000});
+      const before=await page.locator("#vel-market-browser").isHidden();
+      await toggle.click();
+      const browserPanel=page.locator("#vel-market-browser");
+      await browserPanel.waitFor({state:"visible",timeout:5000});
+      const measure=await page.evaluate(()=>{
+        const el=document.querySelector("#vel-market-browser");
+        return {open:!!el&&!el.hasAttribute("hidden"),
+          overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+          rows:[...document.querySelectorAll(".vel-market-select")].length,
+          labeled:[...document.querySelectorAll(".vel-market-select>span[data-label]")].length};
+      });
+      ok=before&&measure.open&&measure.overflow<=8&&
+        (!measure.rows||measure.labeled===measure.rows*3);
+      if(!ok)reason="Market scanner hidden/label/overflow contract failed: "+JSON.stringify(measure);
+    }catch(error){reason=String(error).slice(0,180);}
+    findings.push({screen:"Eye scanner expanded",width,route:"/eye-lite",ok,error:reason});
+    console.log((ok?"PASS":"FAIL")+" Eye scanner "+width+(reason?" "+reason:""));
+  }
+  // User-selected language remains in the URL and document; never touch login.
+  await page.setViewportSize({width:320,height:740});
+  await page.goto(origin+"/?lang=de",{waitUntil:"domcontentloaded"});
+  await page.waitForTimeout(700);
+  let switchOk=false,switchReason=null;
+  try{
+    const picker=page.locator(".vc-lang select").first();
+    await picker.waitFor({state:"visible",timeout:8000});
+    await picker.selectOption("ja");
+    await page.waitForTimeout(400);
+    const actual=await page.evaluate(()=>({lang:document.documentElement.lang,
+      query:new URLSearchParams(window.location.search).get("lang")}));
+    switchOk=actual.lang==="ja"&&actual.query==="ja";
+    if(!switchOk)switchReason=JSON.stringify(actual);
+  }catch(error){switchReason=String(error).slice(0,180);}
+  findings.push({screen:"Native locale switch",width:320,route:"/?lang=de",ok:switchOk,error:switchReason});
+  console.log((switchOk?"PASS":"FAIL")+" Native locale switch 320"+(switchReason?" "+switchReason:""));
   await context.close();
 }finally{
   await browser?.close();
