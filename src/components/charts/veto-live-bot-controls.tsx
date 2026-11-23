@@ -162,19 +162,29 @@ function FuturesPosition({owner,accountId,base,ru}:{owner:string;accountId:strin
       </button>
     </div>
     {error&&<p role="alert">{label(ru,"Binance не подтвердил данные для этого счёта.","Binance did not verify data for this account.")}</p>}
-    {snapshot&&<>
-      {snapshot.positions.length? <ul>
-        {snapshot.positions.map(p=><li key={p.side}>{p.side} · {p.quantity} · {label(ru,"Вход","Entry")} {p.entry}
-          {" · Mark "}{p.mark} · {label(ru,"Нереализованный PnL","Unrealized PnL")} {p.unrealized} USDT</li>)}
-      </ul>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
-      <p>{label(ru,"Условные заявки на бирже","Exchange conditional orders")} · {
-        snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
-        (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</p>
-      <p>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")} · {
-        snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
-        snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</p>
-      <small><time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
-    </>}
+    {snapshot&&<div className="vhp-live-position-snapshot">
+      {snapshot.positions.length?<div className="vhp-live-position-grid">
+        {snapshot.positions.map(p=><article className="vhp-live-position-card" key={p.side}>
+          <div className="vhp-live-position-head"><span>{label(ru,"Биржевая позиция","Exchange position")}</span><strong>{p.side}</strong></div>
+          <div className="vhp-live-position-amount"><strong>{p.quantity}</strong><small>{base}USDT</small></div>
+          <dl className="vhp-live-position-facts">
+            <div><dt>{label(ru,"Вход","Entry")}</dt><dd>{p.entry}</dd></div>
+            <div><dt>Mark</dt><dd>{p.mark}</dd></div>
+            <div><dt>{label(ru,"Нереализованный PnL","Unrealized PnL")}</dt>
+              <dd className={Number(p.unrealized)>0?"is-positive":Number(p.unrealized)<0?"is-negative":undefined}>{p.unrealized} USDT</dd></div>
+          </dl>
+        </article>)}
+      </div>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
+      <dl className="vhp-live-position-meta">
+        <div><dt>{label(ru,"Условные заявки на бирже","Exchange conditional orders")}</dt><dd>{
+          snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
+          (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</dd></div>
+        <div><dt>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")}</dt><dd>{
+          snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
+          snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</dd></div>
+      </dl>
+      <small className="vhp-live-position-observed">{label(ru,"Сверка биржевого состояния","Exchange state observed")}: <time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
+    </div>}
   </div>;
 }
 
