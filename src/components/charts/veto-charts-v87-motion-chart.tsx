@@ -8,7 +8,7 @@
 import {useEffect,useId,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Link} from "@tanstack/react-router";
 import {
-  ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
+  ArrowRight,ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
 } from "lucide-react";
 import "./veto-charts-v87-motion-chart.css";
 
@@ -71,6 +71,9 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   const [replayCount,setVisibleCount]=useState(archiveCase ? initialArchiveCount : compact?40:11);
   const [playing,setPlaying]=useState(!compact&&(!snapshot||!!archiveCase));
   const [filmRewinding,setFilmRewinding]=useState(false);
+  // Manual pointer exploration is restricted to the verified historical landing film.
+  const [filmHolding,setFilmHolding]=useState(false);
+  const [filmInteracted,setFilmInteracted]=useState(false);
   const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
   const [playbackSpeed,setPlaybackSpeed]=useState<V89ReplaySpeed>(1);
@@ -211,7 +214,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
   },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters,archiveCase,caseClose,landingFilm]);
 
   useEffect(()=>{
-    if(!landingFilm||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
+    if(!landingFilm||filmInteracted||reducedMotion||!inView||!pageVisible||visibleCount<total)return;
     // Visually dissolve the final frame before rewinding the historical data.
     const fade=window.setTimeout(()=>setFilmRewinding(true),4400);
     const rewind=window.setTimeout(()=>{
@@ -221,7 +224,7 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
       setPlaying(true);
     },5050);
     return()=>{window.clearTimeout(fade);window.clearTimeout(rewind);};
-  },[landingFilm,reducedMotion,inView,pageVisible,visibleCount,total]);
+  },[landingFilm,filmInteracted,reducedMotion,inView,pageVisible,visibleCount,total]);
   useEffect(()=>{
     if(!inView||!pageVisible)setFilmRewinding(false);
   },[inView,pageVisible]);
@@ -230,6 +233,38 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     const reveal=window.setTimeout(()=>setFilmRewinding(false),160);
     return()=>window.clearTimeout(reveal);
   },[filmRewinding,visibleCount,inView,pageVisible]);
+
+  useEffect(()=>{
+    if(!landingFilm||!filmHolding||reducedMotion||!inView||!pageVisible)return;
+    if(visibleCount>=total){setFilmHolding(false);return;}
+    const id=window.setInterval(()=>setVisibleCount(count=>Math.min(total,count+1)),180);
+    const stop=()=>setFilmHolding(false);
+    window.addEventListener("pointerup",stop);
+    window.addEventListener("pointercancel",stop);
+    window.addEventListener("blur",stop);
+    return()=>{
+      window.clearInterval(id);
+      window.removeEventListener("pointerup",stop);
+      window.removeEventListener("pointercancel",stop);
+      window.removeEventListener("blur",stop);
+    };
+  },[landingFilm,filmHolding,reducedMotion,inView,pageVisible,visibleCount,total]);
+
+  const beginFilmTouch=()=>{
+    if(!landingFilm||reducedMotion)return;
+    setFilmInteracted(true);
+    setPlaying(false);
+    setFilmHolding(true);
+    setVisibleCount(count=>Math.min(total,(count>=total?initialArchiveCount:count)+1));
+  };
+  const endFilmTouch=()=>setFilmHolding(false);
+  const advanceFilmOnce=()=>{
+    if(!landingFilm||reducedMotion)return;
+    setFilmInteracted(true);
+    setPlaying(false);
+    setFilmHolding(false);
+    setVisibleCount(count=>Math.min(total,(count>=total?initialArchiveCount:count)+1));
+  };
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -247,6 +282,8 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
     setResearchTab(id==="OBSERVE"?"OBSERVE":id==="TEST"?"RULE":"EVIDENCE");
   };
   const restart=()=>{
+    setFilmHolding(false);
+    setFilmInteracted(false);
     setHovered(null);setPinned(null);
     setVisibleCount(reducedMotion?total:archiveCase?initialArchiveCount:0);
     setPlaying(!reducedMotion);
@@ -379,7 +416,10 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
       </div>}
       <svg ref={plotRef} viewBox="0 0 680 355" preserveAspectRatio="xMidYMid meet"
         className="vc87-chart-svg" role="group"
-        onPointerLeave={()=>setHovered(null)}
+        onPointerDown={event=>{if(landingFilm&&(event.button===0||event.pointerType==="touch"))beginFilmTouch();}}
+        onPointerUp={endFilmTouch}
+        onPointerCancel={endFilmTouch}
+        onPointerLeave={()=>{setHovered(null);endFilmTouch();}}
         aria-label={snapshot?`${snapshot.market} · ${snapshot.frame} · Hyperliquid`:
           ru?"Демонстрационные свечи":"Animated demonstration candles, not actual market quotes"}>
         <defs>
@@ -613,6 +653,13 @@ export function VetoV87MotionChart({ru,compact=false,snapshot,mode:requestedMode
       {mode==="clean"?<span>{ru?"Только цена · без индикаторов":"Price action · no overlays"}</span>
         :mode==="smart"?<><span>{ru?"Подтверждённые экстремумы (SH/SL)":"Confirmed swings (SH/SL)"}</span><span>AutoCharts S/R</span></>
         :<><span>EMA 8 / 21</span><span>{ru?"Объём · линии экстремумов":"Volume · swing trendlines"}</span></>}
+    </div>}
+    {landingFilm&&<div className="vl-hero-touch-guide">
+      <span>{ru?"УДЕРЖИВАЙТЕ ГРАФИК — РАСКРЫВАЙТЕ РЫНОК":"HOLD THE CHART — REVEAL THE MARKET"}</span>
+      <button type="button" disabled={reducedMotion} onClick={advanceFilmOnce}
+        aria-label={ru?"Следующая закрытая свеча":"Reveal next closed candle"}>
+        {ru?"Следующая свеча":"Next candle"} <ArrowRight size={14} aria-hidden="true"/>
+      </button>
     </div>}
     {landingFilm?<div className="vl-film-summary" data-film-chapter={filmStage} role="group"
        aria-label={ru?"История рыночного решения на исторических данных":"Historical market decision story"}>
