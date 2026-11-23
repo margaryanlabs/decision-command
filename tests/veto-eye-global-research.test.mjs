@@ -53,7 +53,7 @@ test("Only real topical links are shown; suggested assets never turn macro into 
   assert.equal(lane(desk,"GEOPOLITICS").evidenceCount,1);
   assert.equal(lane(desk,"DIGITAL_ASSETS").evidenceCount,1);
   assert.equal(lane(desk,"RATES").evidenceCount,1);
-  assert.equal(lane(desk,"FX").evidenceCount,1);
+  assert.equal(lane(desk,"FX").evidenceCount,2); // macro policy is FX research context, not a quote
   assert.ok(!lane(desk,"DIGITAL_ASSETS").publishedEvidence.some(x=>x.id==="policy"));
   assert.equal(lane(desk,"MACRO").publishedEvidence[0].clock,"PUBLISHER_PUBLISHED");
   assert.ok(desk.lanes.every(x=>x.publishedEvidence.every(y=>
