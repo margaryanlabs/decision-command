@@ -57,7 +57,8 @@ export function buildEyeImpactGraph(
   pulse:EyePulse,
   marketSymbols:readonly string[],
   studies:readonly EyeEventStudy[]=[],
-  relationships:readonly EyeCrossMarketRelationship[]=[]
+  relationships:readonly EyeCrossMarketRelationship[]=[],
+  now:number=Date.now()
 ):EyeImpactGraph {
   const allNodes=new Map<string,EyeImpactNode>();
   const edges:EyeImpactEdge[]=[];
@@ -67,11 +68,11 @@ export function buildEyeImpactGraph(
   const addEdge=(edge:EyeImpactEdge)=>{if(!edges.some(item=>item.id===edge.id))edges.push(edge);};
   addNode({id:selectedId,kind:"ASSET",label:pulse.symbol});
   const instruments=uniqueSorted(marketSymbols.filter(symbol=>
-    /^[A-Z0-9_-]{2,22}$/.test(symbol))).slice(0,240);
+    /^[A-Z0-9_-]{2,22}$/.test(symbol)));
   let observedEvents=0;
   for(const [index,event] of pulse.evidence.slice(0,8).entries()){
     if(!Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
-      !event.url.startsWith("https://"))continue;
+      !/^https:\/\/[^\s/@]+/i.test(event.url))continue;
     const nodeId=stableEventId(event,index);
     addNode({id:nodeId,kind:"EVENT",label:event.title.slice(0,190),
       sourceId:event.id,sourceUrl:event.url,sourceAt:event.publishedAt,
@@ -113,7 +114,9 @@ export function buildEyeImpactGraph(
     const matchedStudy=studies.find(study=>
       study.eventId===event.id&&study.eventAt===event.publishedAt&&
       study.timestampBasis===event.timestampBasis&&
-      study.symbol===pulse.symbol&&study.status!=="NOT_MEASURED");
+      study.symbol===pulse.symbol&&study.status!=="NOT_MEASURED"&&
+      Number.isSafeInteger(study.observedAt)&&now-study.observedAt>=-60000&&
+      now-study.observedAt<=180000);
     const measured=matchedStudy?.windows.find(w=>w.minutes===15);
     const oneHour=matchedStudy?.windows.find(w=>w.minutes===60);
     const return15=measured?.afterPct!=null&&Number.isFinite(measured.afterPct)
@@ -139,7 +142,9 @@ export function buildEyeImpactGraph(
   let measuredPeers=0;
   for(const relation of relationships.slice(0,8)){
     if(relation.base!==pulse.symbol||relation.status==="UNAVAILABLE"||
-      relation.peer===pulse.symbol||!instruments.includes(relation.peer))continue;
+      relation.peer===pulse.symbol||!instruments.includes(relation.peer)||
+      !Number.isSafeInteger(relation.observedAt)||
+      now-relation.observedAt>180000||now-relation.observedAt< -60000)continue;
     const window=relation.windows.recent24h;
     if(window.status!=="MEASURED"||window.correlation===null||
       !Number.isFinite(window.correlation)||Math.abs(window.correlation)>1)continue;
