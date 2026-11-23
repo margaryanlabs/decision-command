@@ -42,7 +42,7 @@ function parseCloses(raw:unknown,now:number):Close[]|null{
     const t=val(row["t"]),T=val(row["T"]),o=val(row["o"]),
       h=val(row["h"]),l=val(row["l"]),c=val(row["c"]);
     if(!Number.isSafeInteger(t)||!Number.isSafeInteger(T)||T-t!==HOUR-1||
-      t<now-205*HOUR||t>now||
+      t%HOUR!==0||t<now-205*HOUR||t>now||
       ![o,h,l,c].every(v=>Number.isFinite(v)&&v>0)||
       h<Math.max(o,c,l)||l>Math.min(o,c,h)||seen.has(t))return null;
     seen.add(t);
@@ -152,7 +152,7 @@ export function verifyEyeCrossMarketRelationship(
   const stamp=x["observedAt"],last=x["lastAlignedCloseAt"];
   if(typeof stamp!=="number"||!Number.isSafeInteger(stamp)||now-stamp>180000||
     stamp>now+60000||typeof last!=="number"||!Number.isSafeInteger(last)||
-    now-last>2*HOUR||last>now)return null;
+    now-last>2*HOUR||last>now||(last+1)%HOUR!==0)return null;
   const delta=x["difference24h"];
   if(a["correlation"]!==null&&p["correlation"]!==null){
     if(typeof delta!=="number"||!Number.isFinite(delta)||
