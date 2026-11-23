@@ -33,7 +33,7 @@ test("Discovery is a separate opt-in product story, not a replacement paywall", 
     'view: undefined, mode: "live"',
   ]) assert.ok(route.includes(marker), "Missing product discovery element: " + marker);
   assert.match(member, /HELIX \/ PRIVATE MEMBERSHIP/);
-  assert.match(member, /href="\\/billing\\?plan=HELIX"/);
+  assert.ok(member.includes('href="/billing?plan=HELIX"'));
   assert.match(route, /<VetoHelixMemberJourney ru=\\{ru\\} placement="discover"\\/>/);
   assert.doesNotMatch(route, /HELIX \/ RESEARCH EXPLORER/);
   assert.doesNotMatch(route, /guaranteed profit|guaranteed returns|verified win rate/i);
