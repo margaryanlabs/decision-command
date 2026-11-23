@@ -3,7 +3,7 @@
  * account + managed-bot risk terms. No extra endpoint, no computed grant,
  * no order mutation and no reuse of the Paper-only Risk Mandate preview.
  */
-import {ArrowUpRight,ShieldCheck,ShieldAlert} from "lucide-react";
+import {ArrowUpRight,Shield,ShieldAlert} from "lucide-react";
 import {Link} from "@tanstack/react-router";
 import {formatHelixOperatorLimit,matchesHelixOperatorRun} from "@/domain/veto-helix-operator-v243";
 import "./veto-helix-operator-v243.css";
@@ -57,7 +57,7 @@ export function VetoHelixOperatorPassport({ru,account,market,run,hostEnabled,rec
       </div>
       <span className="vhx-operator-state" data-run-state={claimedRun?.state??"UNKNOWN"}>
         {claimedRun?.state==="EMERGENCY"?<ShieldAlert size={14} aria-hidden="true"/>:
-          <ShieldCheck size={14} aria-hidden="true"/>}
+          <Shield size={14} aria-hidden="true"/>}
         {status}
       </span>
     </header>
@@ -70,7 +70,7 @@ export function VetoHelixOperatorPassport({ru,account,market,run,hostEnabled,rec
       </div>
       <div>
         <small>{ru?"Рынок исполнения":"Execution market"}</small>
-        <strong>{market==="spot"?"Spot":"USDⓈ-M Futures"}</strong>
+        <strong>{market==="spot"?"Spot":"Futures"}</strong>
         <span>{hostEnabled?(ru?"Серверный маршрут доступен":"Server route available"):
           ru?"Маршрут исполнения недоступен":"Execution route unavailable"}</span>
       </div>
