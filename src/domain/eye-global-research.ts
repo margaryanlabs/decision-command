@@ -161,7 +161,8 @@ function stepsFor(hasSource:boolean,hasTape:boolean,id:EyeGlobalLensId):EyeResea
 }
 export function buildEyeGlobalDesk(
   context:EyeLiveContext,contextState:"loading"|"ready"|"stale"|"error",
-  market:EyeMarketReport,marketState:EyeMarketLoadState,now:number
+  market:EyeMarketReport,marketState:EyeMarketLoadState,now:number,
+  selectedSymbol:string=""
 ):EyeGlobalDesk{
   const contextAge=now-context.asOf;
   const sourceIsFresh=contextState==="ready"&&context.sources.news==="READY"&&
@@ -176,7 +177,7 @@ export function buildEyeGlobalDesk(
   for(const item of all)if(!unique.has(item.url))unique.set(item.url,item);
   const deduplicated=[...unique.values()];
   const selectedTape=marketIsFresh
-    ?market.markets.find(item=>item.symbol==="BTC"&&Number.isFinite(item.markPx)&&
+    ?market.markets.find(item=>item.symbol===selectedSymbol&&Number.isFinite(item.markPx)&&
       item.markPx>0&&item.priceObservedAt===market.observedAt)??null
     :null;
   const lanes=EYE_GLOBAL_LENS_ORDER.map(id=>{
