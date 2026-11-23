@@ -5,6 +5,7 @@ import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/
 import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {buildEyeMarketPulse} from "@/domain/eye-market-pulse";
 import {verifyEyeAutopsySnapshot,type EyeAutopsySnapshot} from "@/domain/eye-market-autopsy";
+import {VetoEyeEventResponse} from "./veto-eye-event-response";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {useOptionalI18n} from "@/lib/i18n";
@@ -24,6 +25,7 @@ export function VetoEyeMarketPulse({
 }){
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
+  const [studyEventId,setStudyEventId]=useState<string|null>(null);
   useEffect(()=>{
     let active=true;
     let controller:AbortController|null=null;
@@ -56,6 +58,7 @@ export function VetoEyeMarketPulse({
     market,marketState,data,snapshotState,selectedMarket,Date.now()
   ),[market,marketState,data,snapshotState,selectedMarket]);
   const current=pulse.snapshot;
+  const activeStudyEvent=pulse.evidence.find(item=>item.id===studyEventId)??null;
   const observed=pulse.status==="OBSERVED"||pulse.status==="PARTIAL";
   const chart=observed?chartLinkForMarketContext(selectedMarket,"1h","changes"):null;
   const statusLabel=pulse.status==="OBSERVED"?(ru?"Наблюдение":"Observed"):
@@ -160,6 +163,16 @@ export function VetoEyeMarketPulse({
             </div>
             <button type="button" onClick={()=>onInspect(item.id)}>{item.title}<ArrowUpRight size={13} aria-hidden="true"/></button>
             <div className="vel-pulse-source-bottom"><span>{item.source}</span>
+              <span className="vel-pulse-time-basis">{item.timestampBasis==="PUBLISHER_PUBLISHED"
+                ?(ru?"Время издателя":"Publisher time"):
+                item.timestampBasis==="INDEX_FIRST_SEEN"
+                  ?(ru?"Первая индексация":"First indexed"):
+                  (ru?"Тип времени неизвестен":"Time basis unknown")}</span>
+              {current?<button type="button" className="vel-pulse-measure"
+                aria-pressed={studyEventId===item.id}
+                onClick={()=>setStudyEventId(previous=>previous===item.id?null:item.id)}>
+                {studyEventId===item.id?(ru?"Закрыть":"Close"):(ru?"Измерить реакцию":"Measure reaction")}
+              </button>:null}
               <a href={item.url} target="_blank" rel="noopener noreferrer"
                 aria-label={(ru?"Источник: ":"Original source: ")+item.source}>
                 {ru?"Источник":"Source"} <ExternalLink size={12} aria-hidden="true"/></a>
@@ -169,6 +182,9 @@ export function VetoEyeMarketPulse({
             {ru?"Подтверждённых свежих публикаций для выбранного контекста нет. Не создаём вымышленные причины.":"No current source-backed publications for this context. No fabricated drivers."}
           </p>:null}
         </div>
+        {activeStudyEvent&&current?<VetoEyeEventResponse key={activeStudyEvent.id+"-"+selectedMarket}
+          event={activeStudyEvent} symbol={selectedMarket} ru={ru}
+          onClose={()=>setStudyEventId(null)}/>:null}
       </article>
     </div>
     <div className="vel-pulse-research">
