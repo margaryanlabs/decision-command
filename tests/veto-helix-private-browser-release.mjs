@@ -175,6 +175,25 @@ try{
   assert.equal(await instruments.getByLabel("Venue").inputValue(),"bybit",
     "Explicit recovery switched to a different venue without changing user-selected identity");
   await page.unroute("**/api/helix-market-universe?*");
+  // Real read-only integration check through the deployed HELIX server path:
+  // the official Binance Spot gateway must actually return matching symbols,
+  // not a Bybit/OKX alias or fabricated default market list.
+  const binanceProbe=await page.request.get(
+    "http://127.0.0.1:"+port+
+      "/api/helix-market-universe?venue=binance&segment=spot&q=BTC&offset=0&limit=60",
+    {timeout:25000},
+  );
+  assert.equal(binanceProbe.status(),200,
+    "HELIX Binance Spot server catalogue remains unavailable: "+binanceProbe.status());
+  const binancePayload=await binanceProbe.json();
+  assert.equal(binancePayload.ok,true);
+  assert.equal(binancePayload.venue,"binance");
+  assert.equal(binancePayload.segment,"spot");
+  assert.equal(binancePayload.liveExecutionAuthorized,false);
+  assert.ok(Array.isArray(binancePayload.items)&&
+    binancePayload.items.some(item=>item.symbol==="BTCUSDT"&&item.venue==="binance"),
+    "Binance Spot BTCUSDT missing from real official public catalogue");
+  console.log("PASS HELIX V248 Binance Spot live source: BTCUSDT, same-venue identity and no order authority");
   console.log("PASS HELIX V248 market errors: retry/explicit venue selection, no false Binance results");
 
   console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
