@@ -72,7 +72,7 @@ function parseIcsDate(value:string,rule:string):number|null {
   if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||
     check.getUTCDate()!==day)return null;
   if(m[7]==="Z")return localDate;
-  if(!/TZID=(America\/New_York|US\/Eastern)/i.test(rule))return null;
+  if(!/TZID=(America\/New_York|US\/Eastern|US-Eastern)/i.test(rule))return null;
   return easternToEpoch(year,month,day,hour,minute,second);
 }
 /** BLS may change its calendar. No inferred 8:30 AM defaults allowed. */
