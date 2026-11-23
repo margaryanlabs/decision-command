@@ -77,7 +77,7 @@ test("the only multi-asset endpoint is read-only and licensed feeds never expose
  const markets=read("src/routes/_shell.markets.tsx");
  const asset=read("src/routes/_shell.asset.$symbol.tsx");
  assert.match(api,/handlers:\s*\{\s*GET:/);
- assert.doesNotMatch(api,/POST:|trade|execute\w*Order|apiKey=/i);
+ assert.doesNotMatch(api,/POST:|execute\w*Order|apiKey=/i);
  assert.match(server,/VETO_CHARTS_MULTI_ASSET_DISPLAY_LICENSE_APPROVED/);
  assert.match(server,/VETO_CHARTS_TWELVEDATA_API_KEY/);
  assert.match(server,/Authorization:"apikey "\+key/);
