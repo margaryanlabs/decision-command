@@ -38,6 +38,16 @@ test("Coinbase descending bars sorted and non-completed bar excluded", () => {
   assert.equal(points[0].volume,0);
   assert.ok(points.every((point,i) => !i || point.timeMs>points[i-1].timeMs));
 });
+test("Coinbase 4h aggregation uses only complete aligned groups of four actual hourly bars",()=>{
+  const rows=Array.from({length:92},(_,i)=>[start+i*3600,99+i,102+i,100+i,101+i,1]);
+  const points=parsePublicSpotCandles(rows.reverse(),"coinbase","BTC","4h",(start+94*3600)*1000);
+  assert.equal(points.length,23);
+  assert.equal(points[0].open,100);
+  assert.equal(points[0].close,104);
+  assert.equal(points[0].volume,4);
+  assert.equal(points[0].high,105);
+  assert.equal(points[1].timeMs-points[0].timeMs,4*3600*1000);
+});
 test("Different venue pair and duplicate candles cannot be accepted", () => {
   assert.throws(() => parsePublicSpotCandles({error:[],result:{"ETHUSD":krakenRows(),last:0}},
     "kraken","BTC","1h",now),/VENUE_PAIR_MISMATCH/);
