@@ -34,7 +34,8 @@ export function VetoEyeEventResponse({
         ])});
         if(!response.ok)throw Error("EVENT_REACTION_UNAVAILABLE");
         const raw:unknown=await response.json();
-        const result=verifyEyeEventStudy(raw,symbol,event.id,Date.now());
+        const result=verifyEyeEventStudy(raw,symbol,event.id,Date.now(),
+          event.publishedAt,event.timestampBasis);
         if(active&&!controller.signal.aborted){
           setStudy(result);
           setState(result?"ready":"unavailable");
@@ -44,7 +45,7 @@ export function VetoEyeEventResponse({
       }
     })();
     return()=>{active=false;controller.abort();};
-  },[event.id,symbol,retry]);
+  },[event.id,event.publishedAt,event.timestampBasis,symbol,retry]);
   return <aside className="vel-event-study" aria-label={ru?"Измеренная реакция на событие":"Observed event-window reaction"}>
     <div className="vel-event-study-top">
       <span><Activity size={15} aria-hidden="true"/>{ru?"РЫНОЧНАЯ РЕАКЦИЯ / ИССЛЕДОВАНИЕ":"EVENT WINDOW / INVESTIGATION"}</span>
