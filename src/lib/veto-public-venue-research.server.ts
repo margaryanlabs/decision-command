@@ -55,7 +55,7 @@ export async function publicSpotResearch(
   const url = venue === "kraken"
     ? "https://api.kraken.com/0/public/OHLC?" + new URLSearchParams({pair:pair.kraken,interval:String(minutes)})
     : "https://api.exchange.coinbase.com/products/" + pair.coinbase + "/candles?" +
-      new URLSearchParams({granularity:String(minutes*60)});
+      new URLSearchParams({granularity:String(interval === "4h" ? 3600 : minutes*60)});
   try {
     const payload = await fetchPublicJson(url, fetcher);
     const points = parsePublicSpotCandles(payload, venue, symbol, interval, Date.now());
