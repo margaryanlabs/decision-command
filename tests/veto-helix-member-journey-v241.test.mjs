@@ -59,7 +59,8 @@ test("State-specific CTAs and customer copy follow one shared membership read",(
  assert.match(journey,/phase==="visitor" \|\| phase==="nonmember"/);
  assert.match(journey,/phase==="unavailable"/);
  assert.match(journey,/href="\/billing\?plan=HELIX"/);
- assert.match(journey,/href="\/account\?view=exchange"/);
+ assert.ok(journey.includes('search={{view:"markets",mode:"live"}}'),
+   "Public discovery should link to Markets while authenticated Exchange commands stay separate");
  assert.match(journey,/onAuthStateChange/);
  assert.match(journey,/controller.abort\(\)/);
 });
