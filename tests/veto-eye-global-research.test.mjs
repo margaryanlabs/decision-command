@@ -131,7 +131,7 @@ test("Bond and commodity research excludes English word-fragment false positives
 });
 
 test("No fresh news source means SOURCE role is not marked as observed",()=>{
-  const stale=build(context(baseNews,now-50*60000),"ready"==="never"?market():market(),"stale");
+  const stale=build(context(baseNews,now-50*60000),market(),"stale");
   const scope=lane(stale,"EQUITIES");
   assert.equal(scope.evidenceState,"STALE");
   assert.equal(scope.steps[0].state,"NOT_MEASURED");
