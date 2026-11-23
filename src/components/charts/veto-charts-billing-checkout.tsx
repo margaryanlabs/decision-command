@@ -9,6 +9,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
 import "./veto-charts-billing.css";
 import "./veto-charts-billing-glass.css";
+import "./veto-responsive-commerce.css";
 type Plan="PLUS"|"PRO"|"HELIX";
 type Coin="usdttrc20"|"usdterc20"|"btc"|"eth";
 type Order={
