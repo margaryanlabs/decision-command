@@ -27,7 +27,6 @@ import "./veto-landing-helix-chart-ux.css";
 import "./veto-kinetic-intelligence.css";
 import "./veto-landing-film.css";
 import "./veto-landing-film-v2.css";
-import "./veto-hero-immersive-production.css";
 import "./veto-responsive-landing.css";
 
 const existingUserOnly = import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"] === "true" ||
@@ -440,7 +439,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       <a href={account}>{signedIn ? t.account : t.login}</a>
     </header>}
     <main>
-      <section className="vl-hero vl-immersive-hero" aria-labelledby="vc86-main-heading">
+      <section className="vl-hero" aria-labelledby="vc86-main-heading">
         <div className="vl-hero-content">
           <p className="vl-kicker"><img src="/veto-mark.svg" width={26} height={26} alt=""/> VETO INTELLIGENCE</p>
           <h1 id="vc86-main-heading"><span>{t.lead}</span><span>{t.challenge}</span><span>{t.control}</span></h1>
