@@ -28,6 +28,7 @@ const formatPrice = (value: number) =>
 
 export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const contextRef = useRef<CanvasRenderingContext2D | null>(null);
   const frameRef = useRef<number | null>(null);
   const frameTimeRef = useRef(0);
   const playheadRef = useRef(shown);
@@ -58,6 +59,7 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    contextRef.current = canvas.getContext("2d", { alpha: false });
     const measure = () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -99,14 +101,14 @@ export function VetoHeroCanvasTheatre({ candles, shown, compact, zoom, active }:
       document.removeEventListener("visibilitychange", visibility);
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
+      contextRef.current = null;
     };
     // The mount-only lifecycle owns observers; render data travels via refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   drawRef.current = (time: number) => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d", { alpha: false });
+    const context = contextRef.current;
     const { candles: history, shown: target, compact: narrow, zoom: magnification, active: holding } = stateRef.current;
     const { width: w, height: h, dpr } = size;
     if (!context || w < 1 || h < 1) return false;
