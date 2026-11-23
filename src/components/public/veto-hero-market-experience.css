@@ -207,13 +207,22 @@
 .veto-hero-experience__hypothesis-note{color:#92949B;font-size:10px;line-height:1.5;max-width:300px;}
 .veto-hero-experience__advance {display:flex;gap:8px;align-items:center;min-width:0;}
 .veto-hero-experience__hold {
-  display:flex;align-items:center;justify-content:center;gap:9px;
-  min-height:48px;max-width:100%;padding:10px 18px;
-  border-radius:8px;border:1px solid #55565D;background:#232329;
-  color:#F5F5F6;font-size:11px;font-weight:720;letter-spacing:.02em;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:48px;max-width:100%;padding:10px 21px;
+  border-radius:3px;border:1px solid rgba(245,245,246,.32);
+  background:#18181B;color:#F5F5F6;
+  font-size:10px;font-weight:760;letter-spacing:.13em;
   cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  transition:background .16s ease,border-color .16s ease;
 }
-.veto-hero-experience__hold:hover:not(:disabled){border-color:#9B5969;background:#2A2228;}
+.veto-hero-experience__hold svg {color:#D8D8DD; flex:none;}
+.veto-hero-experience__hold[data-holding="true"] {
+  background:rgba(104,26,43,.29);
+  border-color:#7B3042;
+}
+.veto-hero-experience__hold:hover:not(:disabled){
+  border-color:#A06271;background:rgba(104,26,43,.20);
+}
 .veto-hero-experience__reset {
   display:grid;place-items:center;min-width:48px;height:48px;border-radius:8px;
   border:1px solid rgba(255,255,255,.12);background:#17171A;color:#DFDFE2;cursor:pointer;
@@ -294,7 +303,7 @@
   .veto-hero-experience__interaction{gap:17px;padding-block:17px;}
   .veto-hero-experience__scenario,.veto-hero-experience__advance{width:100%;}
   .veto-hero-experience__scenario > div button{flex:1;}
-  .veto-hero-experience__hold {flex:1;font-size:10px;}
+  .veto-hero-experience__hold {flex:1;min-width:0;font-size:9px;letter-spacing:.10em;}
   .veto-hero-experience__foot a {white-space:normal;}
 }
 @media (max-width:360px) {
