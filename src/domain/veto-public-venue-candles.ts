@@ -1,20 +1,60 @@
 import type { ResearchInterval, ResearchPoint } from "./veto-multi-asset-research";
 
 export type PublicSpotVenue = "kraken" | "coinbase";
-export type PublicSpotSymbol = "BTC" | "ETH" | "SOL";
-
-// Verified USD spot pairs. Never silently substitute USD-denominated perp or USDT.
-export const PUBLIC_SPOT_PAIRS: Record<PublicSpotSymbol, { kraken: string; coinbase: string; krakenKeys: readonly string[] }> = {
-  BTC: { kraken: "XBTUSD", coinbase: "BTC-USD", krakenKeys: ["XXBTZUSD", "XBTUSD"] },
-  ETH: { kraken: "ETHUSD", coinbase: "ETH-USD", krakenKeys: ["XETHZUSD", "ETHUSD"] },
-  SOL: { kraken: "SOLUSD", coinbase: "SOL-USD", krakenKeys: ["SOLUSD"] },
+export type PublicSpotSymbol = string;
+export type PublicSpotPair = {
+  symbol: string;
+  venue: PublicSpotVenue;
+  pairId: string;
+  krakenResponseKey?: string;
 };
+
+// Public exchange instruments are discovered from each venue's official listing.
+// Never derive availability from an arbitrary whitelist or silently replace USD with USDT.
 export const PUBLIC_SPOT_INTERVAL_MINUTES: Record<ResearchInterval, number> = {
   "1h": 60, "4h": 240, "1day": 1440,
 };
-
+const BASE_RE = /^[A-Z0-9]{2,20}$/;
 function obj(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null;
+}
+function standardBase(base: string): string {
+  return base === "XBT" ? "BTC" : base;
+}
+export function parsePublicSpotUniverse(raw: unknown, venue: PublicSpotVenue): PublicSpotPair[] {
+  const discovered = new Map<string, PublicSpotPair>();
+  const ambiguous = new Set<string>();
+  if (venue === "kraken") {
+    const top = obj(raw), result = obj(top?.["result"]);
+    if (!top || !result || !Array.isArray(top["error"]) || top["error"].length) throw Error("VENUE_DIRECTORY_UNAVAILABLE");
+    for (const [responseKey, unknownPair] of Object.entries(result)) {
+      const pair = obj(unknownPair);
+      if (!pair || typeof pair["wsname"] !== "string" || typeof pair["altname"] !== "string"
+          || pair["status"] !== "online") continue;
+      const parts = pair["wsname"].split("/");
+      if (parts.length !== 2 || parts[1] !== "USD" || !BASE_RE.test(parts[0]!)) continue;
+      const symbol = standardBase(parts[0]!);
+      if (!BASE_RE.test(symbol) || !/^[A-Z0-9]{3,36}$/.test(pair["altname"])) continue;
+      if (discovered.has(symbol)) {ambiguous.add(symbol); continue;}
+      discovered.set(symbol, {
+        symbol, venue, pairId:pair["altname"], krakenResponseKey:responseKey,
+      });
+    }
+  } else if (venue === "coinbase") {
+    if (!Array.isArray(raw)) throw Error("VENUE_DIRECTORY_UNAVAILABLE");
+    for (const item of raw) {
+      const pair = obj(item);
+      if (!pair || typeof pair["base_currency"] !== "string" ||
+          !BASE_RE.test(pair["base_currency"]) || pair["quote_currency"] !== "USD" ||
+          pair["id"] !== pair["base_currency"] + "-USD" ||
+          pair["status"] !== "online" || pair["trading_disabled"] === true) continue;
+      const symbol = standardBase(pair["base_currency"]);
+      if (discovered.has(symbol)) {ambiguous.add(symbol); continue;}
+      discovered.set(symbol,{symbol,venue,pairId:pair["id"] as string});
+    }
+  } else throw Error("VENUE_DIRECTORY_UNAVAILABLE");
+  for (const symbol of ambiguous) discovered.delete(symbol);
+  return [...discovered.values()].sort((a,b)=>a.symbol.localeCompare(b.symbol));
 }
 function finite(v: unknown, allowZero = false): number {
   if (typeof v !== "number" && typeof v !== "string") throw Error("INVALID_VENUE_CANDLE");
@@ -23,17 +63,20 @@ function finite(v: unknown, allowZero = false): number {
   return n;
 }
 export function parsePublicSpotCandles(
-  raw: unknown, venue: PublicSpotVenue, symbol: PublicSpotSymbol,
-  interval: ResearchInterval, now: number = Date.now(),
+  raw: unknown, pair: PublicSpotPair, interval: ResearchInterval,
+  now: number = Date.now(),
 ): ResearchPoint[] {
-  const pair = PUBLIC_SPOT_PAIRS[symbol];
-  if (!pair || !Object.hasOwn(PUBLIC_SPOT_INTERVAL_MINUTES, interval)) throw Error("UNSUPPORTED_PUBLIC_SPOT_PAIR");
+  if (!pair || !BASE_RE.test(pair.symbol) || !Object.hasOwn(PUBLIC_SPOT_INTERVAL_MINUTES, interval))
+    throw Error("UNSUPPORTED_PUBLIC_SPOT_PAIR");
+  const venue = pair.venue;
   let rows: unknown;
   if (venue === "kraken") {
     const top = obj(raw), result = obj(top?.["result"]);
-    if (!top || !Array.isArray(top["error"]) || top["error"].length || !result) throw Error("VENUE_SOURCE_UNAVAILABLE");
+    if (!top || !Array.isArray(top["error"]) || top["error"].length || !result)
+      throw Error("VENUE_SOURCE_UNAVAILABLE");
     const keys = Object.keys(result).filter(k => k !== "last");
-    if (keys.length !== 1 || !pair.krakenKeys.includes(keys[0]!)) throw Error("VENUE_PAIR_MISMATCH");
+    if (keys.length !== 1 || keys[0] !== pair.krakenResponseKey)
+      throw Error("VENUE_PAIR_MISMATCH");
     rows = result[keys[0]!];
   } else if (venue === "coinbase") {
     rows = raw;
@@ -42,7 +85,7 @@ export function parsePublicSpotCandles(
   if (!Array.isArray(rows) || rows.length > 800) throw Error("VENUE_SOURCE_UNAVAILABLE");
   const width = venue === "kraken" ? 8 : 6;
   const periodMs = PUBLIC_SPOT_INTERVAL_MINUTES[interval] * 60_000;
-  // Coinbase Exchange has no 4h granularity: request 1h and aggregate four verified closed bars.
+  // Coinbase Exchange has no 4h granularity. Request 1h and aggregate four fully completed bars.
   const inputPeriodMs = venue === "coinbase" && interval === "4h" ? 3_600_000 : periodMs;
   const points: ResearchPoint[] = [];
   for (const row of rows) {
@@ -52,7 +95,7 @@ export function parsePublicSpotCandles(
     const timeMs = stamp * 1000;
     if (!Number.isSafeInteger(timeMs) || timeMs < Date.UTC(2010,0,1) || timeMs > now + periodMs)
       throw Error("INVALID_VENUE_CANDLE");
-    if (timeMs + inputPeriodMs > now - 2_000) continue; // provider's still-forming bar is not final
+    if (timeMs + inputPeriodMs > now - 2_000) continue;
     const open = finite(row[venue === "kraken" ? 1 : 3]);
     const high = finite(row[venue === "kraken" ? 2 : 2]);
     const low = finite(row[venue === "kraken" ? 3 : 1]);
