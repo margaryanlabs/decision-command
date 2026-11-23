@@ -59,7 +59,8 @@ test("Binance Spot catalogue waits through the exchange's rate-limit window",()=
   assert.equal(binanceSpotRetrySeconds(429,"invalid"),60);
   assert.equal(binanceSpotRetrySeconds(503,"10"),null);
   assert.match(server,/response\.headers\.get\("retry-after"\)/);
-  assert.match(server,/if\(binanceSpot&&Date\.now\(\)<binanceSpotRetryAt\)break/);
+  assert.match(server,/binanceRetryUntil\.set\(binanceSegment,/);
+  assert.ok(server.includes('if(Date.now()<retryUntil()||/^UPSTREAM_HTTP_(401|403|451)$/.test(message))break;'));
 });
 test("V248 retains strict false execution grant in metadata parser",()=>{
  const rows=parseHelixInstruments("binance","spot",{symbols:[

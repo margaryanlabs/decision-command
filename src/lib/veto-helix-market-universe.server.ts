@@ -14,12 +14,12 @@ const TTL_MS=60_000;
 // Keep a bounded 32 MiB limit, restricted to fixed official venue hosts.
 const MAX_BYTES=32*1024*1024;
 const BINANCE_SPOT_QUERY="?showPermissionSets=false&symbolStatus=TRADING";
-let lastBinanceSpotWarning=0;
-let binanceSpotRetryAt=0;
-export class BinanceSpotCatalogueRateLimit extends Error {
+const lastBinanceWarning=new Map<HelixSegment,number>();
+const binanceRetryUntil=new Map<HelixSegment,number>();
+export class BinanceCatalogueRateLimit extends Error {
   readonly retryAfterSeconds: number;
   constructor(retryAfterSeconds: number) {
-    super("BINANCE_SPOT_CATALOGUE_RATE_LIMIT");
+    super("BINANCE_CATALOGUE_RATE_LIMIT");
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
@@ -49,7 +49,7 @@ export function parseHelixUniverseParams(url:string):
     q,offset:Number(offset),limit:Number(limit)};
 }
 
-async function readJsonBounded(url:string,binanceSpot:boolean):Promise<unknown>{
+async function readJsonBounded(url:string,binanceSegment:HelixSegment|null):Promise<unknown>{
   // Full public exchange catalogues can legitimately exceed 19 MiB on Binance;
   // allow a bounded source read without hiding a slow provider as a fake list.
   const signal=AbortSignal.timeout(15_000);
@@ -57,8 +57,10 @@ async function readJsonBounded(url:string,binanceSpot:boolean):Promise<unknown>{
     signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
   if(!response.ok){
-    const delay=binanceSpot?binanceSpotRetrySeconds(response.status,response.headers.get("retry-after")):null;
-    if(delay!==null)binanceSpotRetryAt=Date.now()+delay*1000;
+    if(binanceSegment!==null){
+      const delay=binanceSpotRetrySeconds(response.status,response.headers.get("retry-after"));
+      if(delay!==null)binanceRetryUntil.set(binanceSegment,Date.now()+delay*1000);
+    }
     throw Error(`UPSTREAM_HTTP_${response.status}`);
   }
   if(!response.body)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
@@ -101,8 +103,10 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const visited=new Set<string>();
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   const binanceSpot=venue==="binance"&&segment==="spot";
-  if(binanceSpot&&Date.now()<binanceSpotRetryAt)
-    throw new BinanceSpotCatalogueRateLimit(Math.ceil((binanceSpotRetryAt-Date.now())/1000));
+  const binanceSegment=venue==="binance"?segment:null;
+  const retryUntil=()=>binanceSegment===null?0:(binanceRetryUntil.get(binanceSegment)??0);
+  const blockedFor=Math.ceil((retryUntil()-Date.now())/1000);
+  if(blockedFor>0)throw new BinanceCatalogueRateLimit(blockedFor);
   for(let page=0;page<pages;page++){
     // Prefer Binance's official public market-data gateway for Spot. The
     // account API may return 451/503 from some Render regions. Both candidates
@@ -115,7 +119,7 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
     const failures:string[]=[];
     for(const endpoint of endpoints){
       try{
-        const candidate=await readJsonBounded(endpoint,binanceSpot);
+        const candidate=await readJsonBounded(endpoint,binanceSegment);
         const envelope=asObj(candidate);
         const valid=venue==="binance"?Array.isArray(envelope?.["symbols"])
           :venue==="bybit"?envelope?.["retCode"]===0&&
@@ -130,16 +134,15 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
         const message=problem instanceof Error?problem.message:"";
         failures.push(/^UPSTREAM_HTTP_\d{3}$/.test(message)||message==="MARKET_METADATA_TOO_LARGE"
           ? message : problem instanceof Error&&problem.name==="TimeoutError" ? "TIMEOUT" : "READ_FAILED");
-        if(binanceSpot&&Date.now()<binanceSpotRetryAt)break;
+        if(Date.now()<retryUntil()||/^UPSTREAM_HTTP_(401|403|451)$/.test(message))break;
       }
     }
-    if(!confirmed&&binanceSpot&&Date.now()-lastBinanceSpotWarning>=TTL_MS){
-      lastBinanceSpotWarning=Date.now();
-      const retrySeconds=Math.max(0,Math.ceil((binanceSpotRetryAt-Date.now())/1000));
-      console.warn("[HELIX_MARKET_DATA] Binance Spot exchangeInfo unavailable",failures.join(","),"retrySeconds",retrySeconds);
+    const retrySeconds=Math.max(0,Math.ceil((retryUntil()-Date.now())/1000));
+    if(!confirmed&&binanceSegment!==null&&Date.now()-(lastBinanceWarning.get(binanceSegment)??0)>=TTL_MS){
+      lastBinanceWarning.set(binanceSegment,Date.now());
+      console.warn("[HELIX_MARKET_DATA] Binance exchangeInfo unavailable",binanceSegment,failures.join(","),"retrySeconds",retrySeconds);
     }
-    const retrySeconds=binanceSpot?Math.ceil((binanceSpotRetryAt-Date.now())/1000):0;
-    if(!confirmed&&retrySeconds>0)throw new BinanceSpotCatalogueRateLimit(retrySeconds);
+    if(!confirmed&&retrySeconds>0)throw new BinanceCatalogueRateLimit(retrySeconds);
     if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
