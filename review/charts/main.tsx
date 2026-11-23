@@ -106,6 +106,27 @@ const root = createRootRoute({
   },
   search:{middlewares:[retainSearchParams<{lang?:Locale}>(["lang"])]},
   component: ReviewLanguageShell,
+  // Review-only fail-closed error view. Diagnostic text is visible exclusively
+  // when the QA operator explicitly adds ?qaError=1 to this isolated preview URL.
+  errorComponent: ({error}) => {
+    const diagnostic=typeof window!=="undefined" &&
+      new URLSearchParams(window.location.search).get("qaError")==="1";
+    return <main role="alert" style={{
+      minHeight:"100dvh",background:"#0A0A0C",color:"#F5F5F6",
+      padding:"clamp(24px,6vw,64px)",fontFamily:"system-ui,sans-serif",
+      display:"grid",alignContent:"center",gap:16}}>
+      <div style={{width:38,height:3,background:"#681A2B"}}/>
+      <h1 style={{fontSize:"clamp(20px,3vw,30px)",margin:0}}>VETO Charts QA — page unavailable</h1>
+      <p style={{maxWidth:600,color:"#bcbcc3",margin:0}}>
+        The review app could not render this page. No trading actions were sent.
+      </p>
+      <a href="/veto-charts" style={{color:"#F5F5F6",textDecoration:"underline"}}>Return to chart</a>
+      {diagnostic && <pre data-qa-error-details style={{
+        maxWidth:800,whiteSpace:"pre-wrap",wordBreak:"break-word",color:"#d1aab3"}}>
+        {error instanceof Error ? error.message.slice(0,500) : String(error).slice(0,500)}
+      </pre>}
+    </main>;
+  },
 });
 function VetoChartsLegacyRedirect({destination}:{destination:string}){
   useEffect(()=>{

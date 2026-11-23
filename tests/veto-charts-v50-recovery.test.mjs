@@ -57,8 +57,9 @@ test("market picker has a real retry button and never labels missing Spot as ver
 test("existing source and replay integrity guarantees are not weakened by resuming",()=>{
   const src=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(src,/const requestStartedAt = Date\.now\(\)/);
-  assert.match(src,/closedAutoChartCandles\(rows, interval, requestStartedAt - 1\)/);
-  assert.match(src,/return \{\s*key, rows: observedClosedRows, openSnapshot,\s*fetchedAt: now, pending: false, failed: false,\s*\}/);
+  assert.match(src,/closedAutoChartCandles\(rows, interval, requestStartedAt\)/);
+  assert.match(src,/reconcileClosedCandles\(confirmed, observedClosedRows, proposed, interval\)/);
+  assert.match(src,/fetchedAt: merged\.accepted \? now :/);
   assert.match(src,/let timeout: number \| undefined;/);
   assert.match(src,/15_000/);
   assert.match(src,/setReplay\(null\)/);

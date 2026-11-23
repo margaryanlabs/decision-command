@@ -7,6 +7,7 @@ const output = new URL("../dist/chart-workstation-evidence/", import.meta.url)
 await mkdir(output, { recursive: true });
 const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
 const browsers = [];
+let activeBrowser;
 const base = "http://127.0.0.1:4310";
 const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
 // Build with npm run build:charts-review before running this standalone browser test.
@@ -24,16 +25,16 @@ const headers = {
   "access-control-allow-headers": "*",
 };
 
-function fixtureCandles(coin, interval) {
+function fixtureCandles(coin, interval, observation = false) {
   const step = span[interval],
     boundary = Math.floor(Date.now() / step) * step;
   const center = coin === "HYPE" ? 38 : 60_000,
     drift = center * 0.03;
   return Array.from({ length: 211 }, (_, index) => {
     const t = boundary - (210 - index) * step;
-    const o = center + Math.cos(index / 8) * drift + (drift * index) / 310;
-    const c =
-      center + Math.cos((index + 1) / 8) * drift + (drift * (index + 1)) / 310;
+    const c = observation ? center + 1.1 * Math.cos(index / 8)
+      : center + Math.cos((index + 1) / 8) * drift + (drift * (index + 1)) / 310;
+    const o = observation ? c - 0.03 : center + Math.cos(index / 8) * drift + (drift * index) / 310;
     return {
       t,
       T: t + step - 1,
@@ -50,15 +51,16 @@ function fixtureCandles(coin, interval) {
 }
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
-async function open(width, height, isMobile, fixture = true) {
-  const browser = await chromium.launch({
+async function open(width, height, isMobile, fixture = true, journal = null) {
+  const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
       process.env.VETO_BROWSER_SINGLE_PROCESS === "1"
         ? ["--single-process", "--no-zygote"]
         : [],
   });
-  browsers.push(browser);
+  if (process.env.VETO_BROWSER_SINGLE_PROCESS !== "1") activeBrowser = browser;
+  if (!browsers.includes(browser)) browsers.push(browser);
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile,
@@ -75,6 +77,15 @@ async function open(width, height, isMobile, fixture = true) {
         JSON.stringify({ symbol: "HYPE", interval: "4h" }),
       );
   }, fixture);
+  const owner = { id: "22000000-0000-4000-8000-000000000022", email: "qa@example.invalid",
+    aud: "authenticated", role: "authenticated", user_metadata: {}, app_metadata: {} };
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const token = "eyJhbGciOiJIUzI1NiJ9." + Buffer.from(JSON.stringify({ sub: owner.id, exp })).toString("base64url") + ".fixture";
+  if (journal) await context.addInitScript(({owner, exp, token}) => {
+    localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token", JSON.stringify({
+      access_token: token, expires_at: exp, token_type: "bearer", refresh_token: "fixture", user: owner,
+    }));
+  }, { owner, exp, token });
   await context.route("**/*", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
@@ -84,6 +95,27 @@ async function open(width, height, isMobile, fixture = true) {
       return route
         .fulfill({ path: dist + url.pathname })
         .catch(() => route.fulfill({ status: 404, body: "" }));
+    }
+    if (journal && url.hostname === "zomtqhwbkzvgbaxfzxvs.supabase.co") {
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204,
+        headers: { ...headers, "access-control-allow-methods": "GET, POST, DELETE, OPTIONS" } });
+      if (url.pathname === "/auth/v1/user") return route.fulfill({ headers, json: owner });
+      if (url.pathname !== "/rest/v1/vc_cockpit_observations") return route.abort();
+      assert.equal(req.headers().authorization, "Bearer " + token);
+      if (req.method() === "POST") {
+        const saved = req.postDataJSON();
+        assert.equal(saved.owner_user_id, owner.id);
+        assert.equal(saved.market, "HYPE");
+        assert.equal(saved.timeframe, "4h");
+        assert.equal(saved.origin_ms, saved.snapshot.origin);
+        journal.push({ id: "11111111-1111-4111-8111-111111111111", snapshot: saved.snapshot });
+        return route.fulfill({ status: 201, headers, body: "" });
+      }
+      assert.equal(url.searchParams.get("owner_user_id"), "eq." + owner.id);
+      assert.equal(url.searchParams.get("market"), "eq.HYPE");
+      assert.equal(url.searchParams.get("timeframe"), "eq.4h");
+      const data = req.method() === "DELETE" ? journal.splice(0) : journal;
+      return route.fulfill({ headers, json: data });
     }
     if (!fixture) {
       if (
@@ -132,7 +164,7 @@ async function open(width, height, isMobile, fixture = true) {
       const { coin, interval, startTime, endTime } = body.req;
       const step = span[interval];
       const start = Math.floor(startTime / step) * step;
-      value = fixtureCandles(coin, interval).filter(({ t }) => t >= start && t <= endTime);
+      value = fixtureCandles(coin, interval, journal !== null).filter(({ t }) => t >= start && t <= endTime);
     }
     if (type === "allMids") value = { BTC: "60001", HYPE: "38" };
     if (type === "l2Book")
@@ -247,6 +279,20 @@ try {
     }
   }
   const { page, context, errors } = await open(1440, 960, false);
+  const cockpit = page.locator("[data-decision-cockpit]");
+  await cockpit.locator(":scope > details > summary").click();
+  await cockpit.getByText("Research setup · trade authorization not requested").waitFor();
+  await cockpit.getByRole("button", { name: "Check 5 intervals" }).click();
+  await cockpit.locator(".vdc-mtf").getByText("1D", { exact: true }).waitFor();
+  const historical = cockpit.locator("[data-chart-historical-proof]");
+  await historical.getByRole("button", { name: "Run study" }).click();
+  await historical.getByText("Later cohort", { exact: true }).waitFor();
+  await historical.getByText("Windows and outcomes, UTC", { exact: true }).click();
+  assert.ok(await historical.locator("li").count() > 0);
+  assert.doesNotMatch(await cockpit.getAttribute("data-market-state") ?? "", /SETUP/);
+  await cockpit.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: output + "decision-cockpit-desktop-fixture.png" });
+  await cockpit.locator(":scope > details > summary").click();
   await toggleTools(page);
   assert.equal(await page.locator("[data-v60-mode-menu]").isVisible(), false);
   await page.locator(".veto-chart-studies > summary").first().click();
@@ -290,7 +336,18 @@ try {
   await panes.first().getByLabel("Market", {exact: true}).selectOption("ETH");
   await panes.first().getByText(/ETH · Closed candles/).waitFor();
   await panes.first().getByLabel("Comparison interval").selectOption("1h");
-  await panes.first().locator("svg[data-comparison-close]").waitFor();
+  const firstCompare = panes.first().locator("svg[data-comparison-close]");
+  await firstCompare.waitFor();
+  await panes.first().getByLabel("Pane study").selectOption("ema20");
+  await panes.first().locator('[data-comparison-study="ema20"]').waitFor();
+  assert.equal(await panes.nth(1).locator("[data-comparison-study]").count(), 0);
+  await panes.first().getByRole("button", {name:"Comparison zoom"}).click();
+  const newest = await firstCompare.getAttribute("data-comparison-close");
+  await panes.first().getByRole("button", {name:"Earlier",exact:true}).click();
+  const earlier = await firstCompare.getAttribute("data-comparison-close");
+  assert.ok(Number(earlier) < Number(newest));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("veto-charts-comparison-workspace-v1")).layouts[4][0].study === "ema20");
+  await panes.first().getByRole("button", {name:"Latest",exact:true}).click();
   await panes.first().getByRole("button", {name:"Go to candle"}).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("veto-charts-comparison-workspace-v1")).layouts[4][0].market === "ETH");
   await page.screenshot({ path: output + "workstation-comparison.png", timeout: 10000 });
@@ -317,7 +374,7 @@ try {
   const planner = page.locator(".veto-chart-position-plan");
   await planner.locator("summary").click();
   await planner
-    .getByRole("button", { name: /Example from last close|Пример от закрытия/ })
+    .getByRole("button", { name: /Practice example|Учебный пример/ })
     .click();
   await planner.getByLabel(/Equity|Капитал/).fill("10000");
   await page.locator("[data-position-risk-preview]").waitFor();
@@ -403,6 +460,17 @@ try {
   await context.close();
 
   const mobile = await open(390, 844, true);
+  const mobileCockpit = mobile.page.locator("[data-decision-cockpit]");
+  await mobileCockpit.locator(":scope > details > summary").tap();
+  await mobileCockpit.getByText("Research setup · trade authorization not requested").waitFor();
+  assert.equal(await mobileCockpit.getAttribute("data-trade-authorized"), "false");
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="wait"]').count(), 1);
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="long"]').count(), 1);
+  assert.equal(await mobileCockpit.locator('[data-readout-pill="short"]').count(), 1);
+  assert.match(await mobileCockpit.getAttribute("data-decision-phase") ?? "", /^(watch|wait|confirmed|confirming|unavailable|replay|invalidated|expired)$/);
+  assert.equal(await mobileCockpit.evaluate(node => node.scrollWidth > node.clientWidth + 1), false);
+  await mobile.page.screenshot({ path: output + "decision-cockpit-mobile-fixture.png" });
+  await mobileCockpit.locator(":scope > details > summary").tap();
   const touch = await mobile.context.newCDPSession(mobile.page);
   const mobileBox = await boxOf(mobile.page);
   const touchPoint = (x, y, id = 0) => ({
@@ -450,6 +518,29 @@ try {
   });
   console.log("Mobile gestures passed");
   await mobile.context.close();
+  if (process.env.VETO_OWNER_JOURNAL_QA === "1") {
+    const saved = [];
+    const owner = await open(390, 844, true, true, saved);
+    const cockpit = owner.page.locator("[data-decision-cockpit]");
+    const journal = owner.page.locator("[data-cockpit-journal]");
+    await cockpit.locator(":scope > details > summary").tap();
+    await cockpit.getByRole("button", { name: "Track setup", exact: true }).first().tap();
+    await journal.getByRole("button", { name: "Save observation" }).tap();
+    await journal.getByText("Observation saved to your account.").waitFor();
+    assert.equal(saved.length, 1);
+    await owner.page.reload();
+    await cockpit.locator(":scope > details > summary").tap();
+    await journal.getByRole("button", { name: "Open saved observations" }).tap();
+    await journal.getByRole("button", { name: "Restore", exact: true }).tap();
+    await cockpit.getByText("Observation started").waitFor();
+    await journal.getByRole("button", { name: /Remove observation/ }).tap();
+    await journal.getByText("Observation removed.").waitFor();
+    assert.equal(saved.length, 0);
+    assert.deepEqual(owner.errors, []);
+    await owner.context.close();
+    fixtureReceipt.push({ name: "owner journal REST fixture: save, reload, restore, remove", status: "PASS" });
+    console.log("Owner journal browser passed");
+  }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
     await market.page

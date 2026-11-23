@@ -60,3 +60,39 @@ export function chartDepthHistory(history: readonly VetoLiveBook[], symbol: stri
   }
   return [...columns.values()].sort((a, b) => a.observedAt - b.observedAt);
 }
+
+/** Build the value area around the largest observed price row. Empty prices
+ * between prints never receive imputed volume or a fabricated tick size. */
+export function chartTradeValueArea(profile: readonly FlowRow[]) {
+  const rows = profile.map(row => ({ price: row.price, volume: row.buy + row.sell }))
+    .filter(row => Number.isFinite(row.price) && row.price > 0 && Number.isFinite(row.volume) && row.volume > 0)
+    .sort((a, b) => a.price - b.price);
+  if (!rows.length) return null;
+  const total = rows.reduce((sum, row) => sum + row.volume, 0);
+  if (!Number.isFinite(total)) return null;
+  const poc = rows.reduce((best, row, index) => row.volume > rows[best]!.volume ? index : best, 0);
+  let low = poc, high = poc, coverage = rows[poc]!.volume;
+  while (coverage < total * .7 && (low > 0 || high + 1 < rows.length)) {
+    if ((rows[low - 1]?.volume ?? -1) >= (rows[high + 1]?.volume ?? -1)) {
+      coverage += rows[--low]!.volume;
+    } else {
+      coverage += rows[++high]!.volume;
+    }
+  }
+  return { poc: rows[poc]!.price, low: rows[low]!.price, high: rows[high]!.price, coverage: coverage / total };
+}
+
+export function chartBookDepthReadout(book: VetoLiveBook, levels = 10) {
+  const bids = book.bids.slice(0, levels), asks = book.asks.slice(0, levels);
+  const bid = bids[0]?.price, ask = asks[0]?.price;
+  if (bid == null || ask == null || !(ask > bid && bid > 0)) return null;
+  const bidQuote = bids.reduce((sum, row) => sum + row.quoteNotional, 0);
+  const askQuote = asks.reduce((sum, row) => sum + row.quoteNotional, 0);
+  const total = bidQuote + askQuote;
+  if (!Number.isFinite(total) || total <= 0) return null;
+  return {
+    bidLevels: bids.length, askLevels: asks.length,
+    spread: ask - bid, spreadBps: 10_000 * (ask - bid) / ((bid + ask) / 2),
+    imbalance: (bidQuote - askQuote) / total,
+  };
+}

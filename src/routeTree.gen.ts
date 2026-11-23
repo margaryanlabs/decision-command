@@ -104,6 +104,7 @@ import { Route as AcademyFalsificationRouteImport } from './routes/academy.falsi
 import { Route as AcademyFoundationRouteImport } from './routes/academy.foundation'
 import { Route as AcademyProfessionalRouteImport } from './routes/academy.professional'
 import { Route as AcademyQuantitativeRouteImport } from './routes/academy.quantitative'
+import { Route as ApiChartsAssetCopilotRouteImport } from './routes/api.charts-asset-copilot'
 import { Route as ApiChartsDecisionEvidenceRouteImport } from './routes/api.charts-decision-evidence'
 import { Route as ApiChartsDerivativesRouteImport } from './routes/api.charts-derivatives'
 import { Route as ApiChartsExchangeRecoveryRouteImport } from './routes/api.charts-exchange-recovery'
@@ -629,6 +630,11 @@ const AcademyQuantitativeRoute = AcademyQuantitativeRouteImport.update({
   path: '/quantitative',
   getParentRoute: () => AcademyRoute,
 } as any)
+const ApiChartsAssetCopilotRoute = ApiChartsAssetCopilotRouteImport.update({
+  id: '/api/charts-asset-copilot',
+  path: '/api/charts-asset-copilot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChartsDecisionEvidenceRoute =
   ApiChartsDecisionEvidenceRouteImport.update({
     id: '/api/charts-decision-evidence',
@@ -973,6 +979,7 @@ export interface FileRoutesByFullPath {
   '/academy/foundation': typeof AcademyFoundationRoute
   '/academy/professional': typeof AcademyProfessionalRoute
   '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-asset-copilot': typeof ApiChartsAssetCopilotRoute
   '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
   '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
   '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
@@ -1117,6 +1124,7 @@ export interface FileRoutesByTo {
   '/academy/foundation': typeof AcademyFoundationRoute
   '/academy/professional': typeof AcademyProfessionalRoute
   '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-asset-copilot': typeof ApiChartsAssetCopilotRoute
   '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
   '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
   '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
@@ -1263,6 +1271,7 @@ export interface FileRoutesById {
   '/academy/foundation': typeof AcademyFoundationRoute
   '/academy/professional': typeof AcademyProfessionalRoute
   '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-asset-copilot': typeof ApiChartsAssetCopilotRoute
   '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
   '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
   '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
@@ -1409,6 +1418,7 @@ export interface FileRouteTypes {
     | '/academy/foundation'
     | '/academy/professional'
     | '/academy/quantitative'
+    | '/api/charts-asset-copilot'
     | '/api/charts-decision-evidence'
     | '/api/charts-derivatives'
     | '/api/charts-exchange-recovery'
@@ -1553,6 +1563,7 @@ export interface FileRouteTypes {
     | '/academy/foundation'
     | '/academy/professional'
     | '/academy/quantitative'
+    | '/api/charts-asset-copilot'
     | '/api/charts-decision-evidence'
     | '/api/charts-derivatives'
     | '/api/charts-exchange-recovery'
@@ -1698,6 +1709,7 @@ export interface FileRouteTypes {
     | '/academy/foundation'
     | '/academy/professional'
     | '/academy/quantitative'
+    | '/api/charts-asset-copilot'
     | '/api/charts-decision-evidence'
     | '/api/charts-derivatives'
     | '/api/charts-exchange-recovery'
@@ -1800,6 +1812,7 @@ export interface RootRouteChildren {
   VetoAiRoute: typeof VetoAiRoute
   VetoChartsRoute: typeof VetoChartsRoute
   WhyVetoRoute: typeof WhyVetoRoute
+  ApiChartsAssetCopilotRoute: typeof ApiChartsAssetCopilotRoute
   ApiChartsDecisionEvidenceRoute: typeof ApiChartsDecisionEvidenceRoute
   ApiChartsDerivativesRoute: typeof ApiChartsDerivativesRoute
   ApiChartsExchangeRecoveryRoute: typeof ApiChartsExchangeRecoveryRoute
@@ -2509,6 +2522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcademyQuantitativeRouteImport
       parentRoute: typeof AcademyRoute
     }
+    '/api/charts-asset-copilot': {
+      id: '/api/charts-asset-copilot'
+      path: '/api/charts-asset-copilot'
+      fullPath: '/api/charts-asset-copilot'
+      preLoaderRoute: typeof ApiChartsAssetCopilotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/charts-decision-evidence': {
       id: '/api/charts-decision-evidence'
       path: '/api/charts-decision-evidence'
@@ -3039,6 +3059,7 @@ const rootRouteChildren: RootRouteChildren = {
   VetoAiRoute: VetoAiRoute,
   VetoChartsRoute: VetoChartsRoute,
   WhyVetoRoute: WhyVetoRoute,
+  ApiChartsAssetCopilotRoute: ApiChartsAssetCopilotRoute,
   ApiChartsDecisionEvidenceRoute: ApiChartsDecisionEvidenceRoute,
   ApiChartsDerivativesRoute: ApiChartsDerivativesRoute,
   ApiChartsExchangeRecoveryRoute: ApiChartsExchangeRecoveryRoute,

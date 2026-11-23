@@ -6,6 +6,7 @@
  * claims as persisted observations. User must explicitly request read.
  * No browser Supabase service role, direct table edits, Paper PnL or orders.
  */
+import { VetoDecisionPaperLink } from "./veto-decision-paper-link";
 import {useEffect,useRef,useState} from "react";
 import {BookOpen,ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -224,6 +225,9 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
        })}
        </div>
       </details>
+      <VetoDecisionPaperLink anchor={d.anchor_id} instrument={d.instrument_id}
+        momentum={d.adaptive_trend_status==="RESEARCH_CANDIDATE"}
+        breakout={d.confirmed_breakout_status==="RESEARCH_CANDIDATE"} ru={ru}/>
     </article>)}
     <p className="v176-memory-disclaimer">{ru?
       "Изменение рыночной цены от опорного закрытия. Источник — серверная выборка свечей Hyperliquid. Исполнения и Paper PnL доступны в журнале Paper.":

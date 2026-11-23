@@ -67,3 +67,21 @@ export function verifyRequestedChartMarket(
 ):string|null{
   return resolveVerifiedSelectedMarket(symbol,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk)?.coin??null;
 }
+
+
+export function chartLinkForHistoricalCandle(market: string, interval: AutoChartInterval, close: number): string | null {
+  const href = chartLinkForMarketContext(market, interval);
+  return href && Number.isSafeInteger(close) && close > 0 &&
+    (close + 1) % AUTO_CHART_INTERVALS[interval] === 0
+    ? href + "&at=" + close : null;
+}
+
+export function readRequestedChartClose(search: string): number | null {
+  if (search.length > 256) return null;
+  const market = readRequestedChartMarket(search);
+  const interval = readRequestedChartInterval(search);
+  const values = new URLSearchParams(search).getAll("at");
+  const close = Number(values[0]);
+  return market && interval && values.length === 1 && /^\d{1,15}$/.test(values[0] ?? "") &&
+    chartLinkForHistoricalCandle(market, interval, close) ? close : null;
+}

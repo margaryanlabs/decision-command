@@ -1,6 +1,8 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
 import {useEffect,useRef,useState} from "react";
+import {VetoPaperPortfolioSummary} from "./veto-paper-portfolio-summary";
 import {VetoPaperEquityPlot} from "./veto-paper-equity-plot";
+import {VetoPaperRiskSnapshot} from "./veto-paper-risk-snapshot";
 import {VetoPaperChanges} from "./veto-paper-changes";
 import {ArrowUpRight,Bot,ChevronDown,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -20,8 +22,8 @@ const botLabel=(r:Run)=>({
 } as Record<string,string>)[r.strategy]??r.strategy;
 const currency=(n:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
-export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfolio=false}:{
-  userId:string;onOpenBots:()=>void;onOpenBot?:(runId:string)=>void;ru?:boolean;portfolio?:boolean;
+export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfolio=false,risk=false}:{
+  userId:string;onOpenBots:()=>void;onOpenBot?:(runId:string)=>void;ru?:boolean;portfolio?:boolean;risk?:boolean;
 }){
  const [state,setState]=useState<State>({kind:"loading",runs:[]});
  const [now,setNow]=useState(()=>Date.now());
@@ -67,7 +69,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
     );
     if(!active||request!==version)return;
     if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
-    const runs=parseVerifiedPrivatePaperPulse(data,portfolio,!portfolio);
+    const runs=parseVerifiedPrivatePaperPulse(data,portfolio||risk,!portfolio&&!risk);
     if(!active||request!==version)return;
     // Only the verified RPC+current getUser pair can retain a private ledger
     // across benign token refresh / INITIAL_SESSION / USER_UPDATED.
@@ -111,7 +113,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();
   };
- },[userId,retryRevision,portfolio]);
+ },[userId,retryRevision,portfolio,risk]);
  const active=state.runs.filter(r=>r.status==="RUNNING"&&fresh(r.last_observed_at,now)).length;
  const stale=state.runs.filter(r=>r.status==="RUNNING"&&!fresh(r.last_observed_at,now)).length;
  const time=(s:string|null)=>s&&Number.isFinite(Date.parse(s))?Date.parse(s):0;
@@ -119,7 +121,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
    time(b.last_observed_at)-time(a.last_observed_at)||a.id.localeCompare(b.id));
  const recent=ordered[0];
  const details=recent?.portfolio;
- const title=portfolio?(ru?"Портфель Paper Trading":"Paper Trading portfolio"):(ru?"Мои Paper-запуски":"My Paper runs");
+ const title=risk?(ru?"Риск Paper":"Paper risk"):portfolio?(ru?"Портфель Paper Trading":"Paper Trading portfolio"):(ru?"Мои Paper-запуски":"My Paper runs");
  const metrics=details&&recent?[
   [ru?"Доступный виртуальный капитал":"Available virtual cash",currency(details.cash)],
   [ru?"Реализованный PnL":"Realized PnL",currency(details.realized)],
@@ -127,7 +129,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
   [ru?"Текущая просадка":"Current drawdown",details.highWater>0
     ?Math.max(0,100*(details.highWater-recent.equity)/details.highWater).toFixed(2)+"%":"—"],
  ]:[];
- const Heading=portfolio?"h3":"h2";
+ const Heading=portfolio||risk?"h3":"h2";
  return <section className="vc125-pulse ve-paper" aria-label={title} data-v125-pulse={state.kind}>
   <header><div><Heading>{title}</Heading>
     <p>{ru?"Виртуальный капитал · журнал Paper":"Virtual capital · Paper ledger"}</p></div>
@@ -153,13 +155,14 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
       {ru?"Публичное исследование Paper":"Public Paper Research"}<ArrowUpRight size={15} aria-hidden="true"/>
     </a>
    </div>
-  :<><div className="vc125-pulse-stats">
+  :risk?<VetoPaperRiskSnapshot runs={ordered} now={now} ru={ru}/>:<><div className="vc125-pulse-stats">
    <div><small>{ru?"ЗАПУСКИ":"RUNS"}</small><strong>{state.runs.length}</strong></div>
    <div><small>{ru?"ОБНОВЛЯЮТСЯ":"REPORTING"}</small><strong>{active}</strong></div>
    <div><small>{ru?"ОЖИДАЮТ ОБНОВЛЕНИЯ":"AWAITING UPDATE"}</small><strong>{stale}</strong></div>
    <div><small>{ru?"ПОСЛЕДНЯЯ ОЦЕНКА КАПИТАЛА":"LATEST PAPER EQUITY"}</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
   {!portfolio&&state.readAt!==undefined&&<VetoPaperChanges runs={state.runs} readAt={state.readAt} ru={ru}/>}
+  {portfolio && <VetoPaperPortfolioSummary runs={state.runs} asOf={state.readAt ?? now} ru={ru}/>}
   {details&&recent&&<div className="vi-workspace vi-portfolio-readout">
    <div className="vi-panel">
     <h3>{recent.symbol} · {ru?"Последний Paper-запуск":"Latest Paper run"}</h3>

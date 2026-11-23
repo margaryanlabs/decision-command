@@ -9,6 +9,11 @@ export const CHART_STUDIES = [
   { id: "rsi", name: "RSI (Wilder)", period: 14, color: "#A8C2D6" },
   { id: "atr", name: "ATR (Wilder)", period: 14, color: "#9CB5A7" },
   { id: "macd", name: "MACD (12/26)", period: 9, color: "#9AAEBC" },
+  { id: "adx", name: "ADX / DMI (Wilder)", period: 14, color: "#9CB5A7" },
+  { id: "stoch-rsi", name: "Stochastic RSI (3/3)", period: 14, color: "#9AAEBC" },
+  { id: "supertrend", name: "Supertrend (3 × ATR)", period: 10, color: "#A5B7C6" },
+  { id: "volume-ma", name: "Volume MA", period: 20, color: "#A8C2D6" },
+  { id: "obv", name: "On-Balance Volume", period: 1, color: "#9AADA7" },
   { id: "donchian", name: "Donchian Channels", period: 20, color: "#9AAEBC" },
   { id: "vwap", name: "VWAP (HLC3 · UTC)", period: 1, color: "#9BBDCB" },
   {
@@ -25,6 +30,8 @@ export type ChartStudy = {
   period: number;
   color: string;
   dashed: boolean;
+  width?: number;
+  hidden?: boolean;
 };
 export type StudyValues = Array<number | null>;
 const MAX_STUDIES = 8;
@@ -56,13 +63,17 @@ export function readChartStudies(value: unknown): ChartStudy[] {
       period: item.period,
       color: item.color,
       dashed: item.dashed,
+      ...(typeof item.width === "number" && Number.isFinite(item.width) &&
+        item.width >= 1 && item.width <= 4 ? { width: item.width } : {}),
+      ...(item.hidden === true ? { hidden: true } : {}),
     });
   }
   return result;
 }
 
 export function isPaneStudy(id: ChartStudy["id"]): boolean {
-  return id === "rsi" || id === "atr" || id === "macd";
+  return id === "rsi" || id === "atr" || id === "macd" || id === "adx" ||
+    id === "stoch-rsi" || id === "volume-ma" || id === "obv";
 }
 
 function wilderSeries(values: StudyValues, period: number) {
@@ -103,7 +114,50 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
       } else ema += 2 * (value - ema) / (period + 1);
       return ema;
     });
-    return [line, signal];
+    return [line, signal, line.map((value, i) => value == null || signal[i] == null ? null : value - signal[i]!)];
+  }
+  if (id === "stoch-rsi") {
+    const rsi = paneStudy(rows, step, "rsi", period)[0]!;
+    const raw = rsi.map((value, i) => {
+      const window = rsi.slice(Math.max(0, i - period + 1), i + 1);
+      if (value === null || window.length !== period || window.some(item => item === null)) return null;
+      const valid = window as number[];
+      const low = Math.min(...valid);
+      const high = Math.max(...valid);
+      return high === low ? null : (value - low) / (high - low) * 100;
+    });
+    const mean3 = (values: StudyValues) => values.map((_, i) => {
+      const a = values[i - 2], b = values[i - 1], c = values[i];
+      return a == null || b == null || c == null ? null : (a + b + c) / 3;
+    });
+    const k = mean3(raw);
+    return [k, mean3(k)];
+  }
+  if (id === "obv") {
+    let balance = 0;
+    return [rows.map((row, i) => {
+      const previous = rows[i - 1];
+      if (!previous || row.openTime - previous.openTime !== step) {
+        balance = 0;
+        return null;
+      }
+      balance += Math.sign(row.close - previous.close) * row.volume;
+      return balance;
+    })];
+  }
+  if (id === "volume-ma") {
+    let sum = 0;
+    let start = 0;
+    return [rows.map((row, i) => {
+      const previous = rows[i - 1];
+      if (!previous || row.openTime - previous.openTime !== step) {
+        sum = 0;
+        start = i;
+      }
+      sum += row.volume;
+      if (i - start >= period) sum -= rows[i - period]!.volume;
+      return i - start + 1 >= period ? sum / period : null;
+    })];
   }
   const moves = rows.map((row, index) => {
     const previous = rows[index - 1];
@@ -120,12 +174,30 @@ function paneStudy(rows: readonly Candle[], step: number, id: ChartStudy["id"], 
       return 100 - 100 / (1 + value / loss);
     })];
   }
-  return [wilderSeries(rows.map((row, i) => {
+  const atr = wilderSeries(rows.map((row, i) => {
     const previous = rows[i - 1];
     return !previous || moves[i] === null ? null : Math.max(
       row.high - row.low, Math.abs(row.high - previous.close), Math.abs(row.low - previous.close),
     );
-  }), period)];
+  }), period);
+  if (id !== "adx") return [atr];
+  const directional = (upward: boolean) => wilderSeries(rows.map((row, i) => {
+    const previous = rows[i - 1];
+    if (!previous || moves[i] === null) return null;
+    const up = row.high - previous.high;
+    const down = previous.low - row.low;
+    return upward ? (up > down && up > 0 ? up : 0) : (down > up && down > 0 ? down : 0);
+  }), period).map((value, i) => {
+    const range = atr[i];
+    return range == null || value === null ? null : range === 0 ? 0 : 100 * value / range;
+  });
+  const plus = directional(true);
+  const minus = directional(false);
+  const dx = plus.map((up, i) => {
+    const down = minus[i];
+    return up === null || down == null ? null : up + down === 0 ? 0 : 100 * Math.abs(up - down) / (up + down);
+  });
+  return [wilderSeries(dx, period), plus, minus];
 }
 
 /**
@@ -156,6 +228,29 @@ export function calculateChartStudy(
     return bands ? [middle, upper, lower] : [middle];
 
   if (isPaneStudy(id)) return paneStudy(rows, step, id, period);
+  if (id === "supertrend") {
+    const atr = paneStudy(rows, step, "atr", period)[0]!;
+    let upperBand: number | null = null;
+    let lowerBand: number | null = null;
+    let rising = false;
+    return [rows.map((row, i) => {
+      const range = atr[i];
+      const previous = rows[i - 1];
+      if (range == null || !previous) {
+        upperBand = null;
+        lowerBand = null;
+        rising = false;
+        return null;
+      }
+      const mid = (row.high + row.low) / 2;
+      const upper = mid + 3 * range;
+      const lower = mid - 3 * range;
+      upperBand = upperBand === null || upper < upperBand || previous.close > upperBand ? upper : upperBand;
+      lowerBand = lowerBand === null || lower > lowerBand || previous.close < lowerBand ? lower : lowerBand;
+      rising = rising ? row.close >= lowerBand : row.close > upperBand;
+      return rising ? lowerBand : upperBand;
+    })];
+  }
 
   let start = 0;
   let weighted = 0;

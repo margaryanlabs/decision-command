@@ -67,7 +67,7 @@ export type AutoChartResult = {
 const validPrice = (v: number) => Number.isFinite(v) && v > 0;
 
 /** No fabricated, future, duplicate or malformed exchange bars. */
-export function closedAutoChartCandles(
+export function settledAutoChartHistory(
   rows: readonly Candle[],
   interval: AutoChartInterval,
   now: number,
@@ -142,7 +142,12 @@ export function closedAutoChartCandles(
     }
     byTime.set(c.openTime, c);
   }
-  const sorted = [...byTime.values()].sort((a, b) => a.openTime - b.openTime);
+  return [...byTime.values()].sort((a, b) => a.openTime - b.openTime);
+}
+
+export function closedAutoChartCandles(rows: readonly Candle[], interval: AutoChartInterval, now: number): Candle[] {
+  const sorted = settledAutoChartHistory(rows, interval, now);
+  const span = AUTO_CHART_INTERVALS[interval];
   // A missing bar cannot be silently spanned by EMA, pivots or RSI.
   let start = sorted.length - 1;
   while (start > 0 && sorted[start]!.openTime - sorted[start - 1]!.openTime === span) start--;

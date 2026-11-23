@@ -15,6 +15,7 @@ export type VetoAccountShellText = {
     quant: string;
     cloud: string;
     profile: string;
+    asset: string;
   };
   workspaceTitle: string;
   workspaceIntro: string;
@@ -30,7 +31,7 @@ export type VetoAccountShellText = {
 };
 export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
   en: {
-    sections: { overview: "Overview", bots: "My Bots", portfolio: "Portfolio & Performance", exchange: "Exchanges", journal: "Decisions & Journal", risk: "Risk Center", membership: "Membership", watch: "Watch & Notifications", watchlist: "Saved Markets", quant: "Strategy Lab", cloud: "Sync", profile: "Settings" },
+    sections: { overview: "Overview", bots: "My Bots", portfolio: "Portfolio & Performance", exchange: "Exchanges", journal: "Decisions & Journal", risk: "Risk Center", membership: "Membership", watch: "Watch & Notifications", watchlist: "Saved Markets", quant: "Strategy Lab", cloud: "Sync", profile: "Settings", asset: "Market intelligence" },
     workspaceTitle: "Your workspace",
     workspaceIntro: "Your research terminal: verified market data, saved markets and observation history in one workspace.",
     verifiedSources: "Verified sources",
@@ -44,7 +45,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Sign in",
   },
   ru: {
-    sections: { overview: "Обзор", bots: "Мои боты", portfolio: "Портфель и результаты", exchange: "Биржи", journal: "Решения и журнал", risk: "Контроль риска", membership: "Подписка", watch: "Наблюдения и уведомления", watchlist: "Мои рынки", quant: "Strategy Lab", cloud: "Синхронизация", profile: "Настройки" },
+    sections: { overview: "Обзор", bots: "Мои боты", portfolio: "Портфель и результаты", exchange: "Биржи", journal: "Решения и журнал", risk: "Контроль риска", membership: "Подписка", watch: "Наблюдения и уведомления", watchlist: "Мои рынки", quant: "Strategy Lab", cloud: "Синхронизация", profile: "Настройки", asset: "Анализ рынка" },
     workspaceTitle: "Личный кабинет",
     workspaceIntro: "Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.",
     verifiedSources: "Проверяемые источники",
@@ -58,7 +59,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Вход",
   },
   es: {
-    sections: { overview: "Resumen", bots: "Mis bots", portfolio: "Cartera y resultados", exchange: "Exchanges", journal: "Decisiones y diario", risk: "Centro de riesgo", membership: "Membresía", watch: "Seguimiento y avisos", watchlist: "Mercados guardados", quant: "Laboratorio de estrategias", cloud: "Sincronización", profile: "Ajustes" },
+    sections: { overview: "Resumen", bots: "Mis bots", portfolio: "Cartera y resultados", exchange: "Exchanges", journal: "Decisiones y diario", risk: "Centro de riesgo", membership: "Membresía", watch: "Seguimiento y avisos", watchlist: "Mercados guardados", quant: "Laboratorio de estrategias", cloud: "Sincronización", profile: "Ajustes", asset: "Análisis de mercado" },
     workspaceTitle: "Tu espacio de trabajo",
     workspaceIntro: "Terminal de investigación con datos verificados, mercados guardados e historial de observaciones.",
     verifiedSources: "Fuentes verificadas",
@@ -72,7 +73,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Iniciar sesión",
   },
   de: {
-    sections: { overview: "Übersicht", bots: "Meine Bots", portfolio: "Portfolio und Ergebnisse", exchange: "Börsen", journal: "Entscheidungen und Journal", risk: "Risikozentrum", membership: "Mitgliedschaft", watch: "Beobachtung und Meldungen", watchlist: "Gespeicherte Märkte", quant: "Strategie-Labor", cloud: "Synchronisieren", profile: "Einstellungen" },
+    sections: { overview: "Übersicht", bots: "Meine Bots", portfolio: "Portfolio und Ergebnisse", exchange: "Börsen", journal: "Entscheidungen und Journal", risk: "Risikozentrum", membership: "Mitgliedschaft", watch: "Beobachtung und Meldungen", watchlist: "Gespeicherte Märkte", quant: "Strategie-Labor", cloud: "Synchronisieren", profile: "Einstellungen", asset: "Marktanalyse" },
     workspaceTitle: "Dein Arbeitsbereich",
     workspaceIntro: "Dein Research-Terminal mit geprüften Marktdaten, gespeicherten Märkten und Beobachtungsverlauf.",
     verifiedSources: "Geprüfte Quellen",
@@ -86,7 +87,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Anmelden",
   },
   fr: {
-    sections: { overview: "Vue d’ensemble", bots: "Mes bots", portfolio: "Portefeuille et résultats", exchange: "Plateformes", journal: "Décisions et journal", risk: "Centre de risque", membership: "Abonnement", watch: "Suivi et alertes", watchlist: "Marchés enregistrés", quant: "Laboratoire de stratégies", cloud: "Synchronisation", profile: "Paramètres" },
+    sections: { overview: "Vue d’ensemble", bots: "Mes bots", portfolio: "Portefeuille et résultats", exchange: "Plateformes", journal: "Décisions et journal", risk: "Centre de risque", membership: "Abonnement", watch: "Suivi et alertes", watchlist: "Marchés enregistrés", quant: "Laboratoire de stratégies", cloud: "Synchronisation", profile: "Paramètres", asset: "Analyse de marché" },
     workspaceTitle: "Votre espace de travail",
     workspaceIntro: "Votre terminal de recherche avec données vérifiées, marchés enregistrés et historique des observations.",
     verifiedSources: "Sources vérifiées",
@@ -100,7 +101,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Se connecter",
   },
   pt: {
-    sections: { overview: "Visão geral", bots: "Meus bots", portfolio: "Portfólio e resultados", exchange: "Bolsas", journal: "Decisões e diário", risk: "Centro de risco", membership: "Assinatura", watch: "Monitorização e alertas", watchlist: "Mercados guardados", quant: "Laboratório de estratégias", cloud: "Sincronização", profile: "Definições" },
+    sections: { overview: "Visão geral", bots: "Meus bots", portfolio: "Portfólio e resultados", exchange: "Bolsas", journal: "Decisões e diário", risk: "Centro de risco", membership: "Assinatura", watch: "Monitorização e alertas", watchlist: "Mercados guardados", quant: "Laboratório de estratégias", cloud: "Sincronização", profile: "Definições", asset: "Análise de mercado" },
     workspaceTitle: "Seu espaço de trabalho",
     workspaceIntro: "Seu terminal de pesquisa com dados verificados, mercados guardados e histórico de observações.",
     verifiedSources: "Fontes verificadas",
@@ -114,7 +115,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Entrar",
   },
   tr: {
-    sections: { overview: "Genel bakış", bots: "Botlarım", portfolio: "Portföy ve performans", exchange: "Borsalar", journal: "Kararlar ve günlük", risk: "Risk merkezi", membership: "Üyelik", watch: "İzleme ve bildirimler", watchlist: "Kaydedilen piyasalar", quant: "Strateji Laboratuvarı", cloud: "Eşitleme", profile: "Ayarlar" },
+    sections: { overview: "Genel bakış", bots: "Botlarım", portfolio: "Portföy ve performans", exchange: "Borsalar", journal: "Kararlar ve günlük", risk: "Risk merkezi", membership: "Üyelik", watch: "İzleme ve bildirimler", watchlist: "Kaydedilen piyasalar", quant: "Strateji Laboratuvarı", cloud: "Eşitleme", profile: "Ayarlar", asset: "Piyasa analizi" },
     workspaceTitle: "Çalışma alanınız",
     workspaceIntro: "Doğrulanmış piyasa verileri, kaydedilen piyasalar ve gözlem geçmişiyle araştırma terminaliniz.",
     verifiedSources: "Doğrulanmış kaynaklar",
@@ -128,7 +129,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Giriş yap",
   },
   ar: {
-    sections: { overview: "نظرة عامة", bots: "روبوتاتي", portfolio: "المحفظة والأداء", exchange: "البورصات", journal: "القرارات والسجل", risk: "مركز المخاطر", membership: "العضوية", watch: "المراقبة والتنبيهات", watchlist: "الأسواق المحفوظة", quant: "مختبر الاستراتيجيات", cloud: "المزامنة", profile: "الإعدادات" },
+    sections: { overview: "نظرة عامة", bots: "روبوتاتي", portfolio: "المحفظة والأداء", exchange: "البورصات", journal: "القرارات والسجل", risk: "مركز المخاطر", membership: "العضوية", watch: "المراقبة والتنبيهات", watchlist: "الأسواق المحفوظة", quant: "مختبر الاستراتيجيات", cloud: "المزامنة", profile: "الإعدادات", asset: "تحليل السوق" },
     workspaceTitle: "مساحة عملك",
     workspaceIntro: "منصة بحثك تضم بيانات سوق موثوقة وأسواقًا محفوظة وسجلًا للملاحظات.",
     verifiedSources: "مصادر موثوقة",
@@ -142,7 +143,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "تسجيل الدخول",
   },
   zh: {
-    sections: { overview: "概览", bots: "我的机器人", portfolio: "投资组合与业绩", exchange: "交易所", journal: "决策与日志", risk: "风险中心", membership: "会员", watch: "监控与通知", watchlist: "已保存市场", quant: "策略实验室", cloud: "同步", profile: "设置" },
+    sections: { overview: "概览", bots: "我的机器人", portfolio: "投资组合与业绩", exchange: "交易所", journal: "决策与日志", risk: "风险中心", membership: "会员", watch: "监控与通知", watchlist: "已保存市场", quant: "策略实验室", cloud: "同步", profile: "设置", asset: "市场分析" },
     workspaceTitle: "你的工作区",
     workspaceIntro: "研究终端整合可核实市场数据、收藏市场和观察记录。",
     verifiedSources: "已核实来源",
@@ -156,7 +157,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "登录",
   },
   ja: {
-    sections: { overview: "概要", bots: "マイボット", portfolio: "ポートフォリオと成績", exchange: "取引所", journal: "意思決定と取引記録", risk: "リスクセンター", membership: "メンバーシップ", watch: "監視と通知", watchlist: "保存済み市場", quant: "戦略ラボ", cloud: "同期", profile: "設定" },
+    sections: { overview: "概要", bots: "マイボット", portfolio: "ポートフォリオと成績", exchange: "取引所", journal: "意思決定と取引記録", risk: "リスクセンター", membership: "メンバーシップ", watch: "監視と通知", watchlist: "保存済み市場", quant: "戦略ラボ", cloud: "同期", profile: "設定", asset: "市場分析" },
     workspaceTitle: "あなたのワークスペース",
     workspaceIntro: "検証済み市場データ、保存銘柄、観測履歴をまとめたリサーチターミナル。",
     verifiedSources: "検証済み情報源",
@@ -170,7 +171,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "ログイン",
   },
   ko: {
-    sections: { overview: "개요", bots: "내 봇", portfolio: "포트폴리오 및 성과", exchange: "거래소", journal: "의사결정 및 일지", risk: "위험 센터", membership: "멤버십", watch: "관찰 및 알림", watchlist: "저장된 시장", quant: "전략 연구실", cloud: "동기화", profile: "설정" },
+    sections: { overview: "개요", bots: "내 봇", portfolio: "포트폴리오 및 성과", exchange: "거래소", journal: "의사결정 및 일지", risk: "위험 센터", membership: "멤버십", watch: "관찰 및 알림", watchlist: "저장된 시장", quant: "전략 연구실", cloud: "동기화", profile: "설정", asset: "시장 분석" },
     workspaceTitle: "나의 작업 공간",
     workspaceIntro: "검증된 시장 데이터, 저장된 시장, 관찰 기록을 제공하는 분석 터미널입니다.",
     verifiedSources: "검증된 출처",
@@ -184,7 +185,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "로그인",
   },
   uk: {
-    sections: { overview: "Огляд", bots: "Мої боти", portfolio: "Портфель і результати", exchange: "Біржі", journal: "Рішення та журнал", risk: "Центр ризику", membership: "Підписка", watch: "Спостереження й сповіщення", watchlist: "Збережені ринки", quant: "Лабораторія стратегій", cloud: "Синхронізація", profile: "Налаштування" },
+    sections: { overview: "Огляд", bots: "Мої боти", portfolio: "Портфель і результати", exchange: "Біржі", journal: "Рішення та журнал", risk: "Центр ризику", membership: "Підписка", watch: "Спостереження й сповіщення", watchlist: "Збережені ринки", quant: "Лабораторія стратегій", cloud: "Синхронізація", profile: "Налаштування", asset: "Аналіз ринку" },
     workspaceTitle: "Ваш робочий простір",
     workspaceIntro: "Ваш дослідницький термінал: перевірені ринкові дані, збережені ринки й історія спостережень.",
     verifiedSources: "Перевірені джерела",
@@ -198,7 +199,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Вхід",
   },
   hi: {
-    sections: { overview: "अवलोकन", bots: "मेरे बॉट", portfolio: "पोर्टफोलियो और प्रदर्शन", exchange: "एक्सचेंज", journal: "निर्णय और जर्नल", risk: "जोखिम केंद्र", membership: "सदस्यता", watch: "निगरानी और अलर्ट", watchlist: "सहेजे गए बाज़ार", quant: "रणनीति प्रयोगशाला", cloud: "सिंक", profile: "सेटिंग" },
+    sections: { overview: "अवलोकन", bots: "मेरे बॉट", portfolio: "पोर्टफोलियो और प्रदर्शन", exchange: "एक्सचेंज", journal: "निर्णय और जर्नल", risk: "जोखिम केंद्र", membership: "सदस्यता", watch: "निगरानी और अलर्ट", watchlist: "सहेजे गए बाज़ार", quant: "रणनीति प्रयोगशाला", cloud: "सिंक", profile: "सेटिंग", asset: "बाज़ार विश्लेषण" },
     workspaceTitle: "आपका कार्यक्षेत्र",
     workspaceIntro: "सत्यापित बाज़ार डेटा, सहेजे गए बाज़ार और अवलोकन इतिहास के लिए आपका शोध टर्मिनल।",
     verifiedSources: "सत्यापित स्रोत",
@@ -212,7 +213,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "साइन इन",
   },
   id: {
-    sections: { overview: "Ringkasan", bots: "Bot saya", portfolio: "Portofolio dan kinerja", exchange: "Bursa", journal: "Keputusan dan jurnal", risk: "Pusat risiko", membership: "Keanggotaan", watch: "Pantauan dan notifikasi", watchlist: "Pasar tersimpan", quant: "Laboratorium strategi", cloud: "Sinkronisasi", profile: "Pengaturan" },
+    sections: { overview: "Ringkasan", bots: "Bot saya", portfolio: "Portofolio dan kinerja", exchange: "Bursa", journal: "Keputusan dan jurnal", risk: "Pusat risiko", membership: "Keanggotaan", watch: "Pantauan dan notifikasi", watchlist: "Pasar tersimpan", quant: "Laboratorium strategi", cloud: "Sinkronisasi", profile: "Pengaturan", asset: "Analisis pasar" },
     workspaceTitle: "Ruang kerja Anda",
     workspaceIntro: "Terminal riset dengan data pasar terverifikasi, pasar tersimpan, dan riwayat observasi.",
     verifiedSources: "Sumber terverifikasi",
@@ -226,7 +227,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Masuk",
   },
   it: {
-    sections: { overview: "Panoramica", bots: "I miei bot", portfolio: "Portafoglio e risultati", exchange: "Exchange", journal: "Decisioni e diario", risk: "Centro rischi", membership: "Abbonamento", watch: "Monitoraggio e avvisi", watchlist: "Mercati salvati", quant: "Laboratorio strategie", cloud: "Sincronizzazione", profile: "Impostazioni" },
+    sections: { overview: "Panoramica", bots: "I miei bot", portfolio: "Portafoglio e risultati", exchange: "Exchange", journal: "Decisioni e diario", risk: "Centro rischi", membership: "Abbonamento", watch: "Monitoraggio e avvisi", watchlist: "Mercati salvati", quant: "Laboratorio strategie", cloud: "Sincronizzazione", profile: "Impostazioni", asset: "Analisi di mercato" },
     workspaceTitle: "La tua area di lavoro",
     workspaceIntro: "Terminale di ricerca con dati verificati, mercati salvati e cronologia delle osservazioni.",
     verifiedSources: "Fonti verificate",
@@ -240,7 +241,7 @@ export const VETO_ACCOUNT_SHELL: Record<Locale, VetoAccountShellText> = {
     signIn: "Accedi",
   },
   vi: {
-    sections: { overview: "Tổng quan", bots: "Bot của tôi", portfolio: "Danh mục và hiệu suất", exchange: "Sàn giao dịch", journal: "Quyết định và nhật ký", risk: "Trung tâm rủi ro", membership: "Thành viên", watch: "Theo dõi và cảnh báo", watchlist: "Thị trường đã lưu", quant: "Phòng nghiên cứu chiến lược", cloud: "Đồng bộ", profile: "Cài đặt" },
+    sections: { overview: "Tổng quan", bots: "Bot của tôi", portfolio: "Danh mục và hiệu suất", exchange: "Sàn giao dịch", journal: "Quyết định và nhật ký", risk: "Trung tâm rủi ro", membership: "Thành viên", watch: "Theo dõi và cảnh báo", watchlist: "Thị trường đã lưu", quant: "Phòng nghiên cứu chiến lược", cloud: "Đồng bộ", profile: "Cài đặt", asset: "Phân tích thị trường" },
     workspaceTitle: "Không gian làm việc của bạn",
     workspaceIntro: "Thiết bị nghiên cứu với dữ liệu đã xác minh, thị trường đã lưu và lịch sử theo dõi.",
     verifiedSources: "Nguồn đã kiểm chứng",

@@ -3,10 +3,11 @@ import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
-  CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspaceWindow, type ChartWorkspace, type WorkspacePane,
+  CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
+  readChartWorkspace, workspaceBarAt, workspacePaneWindow, type ChartWorkspace, type WorkspacePane,
 } from "@/domain/chart-workspace";
-import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
+import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "@/domain/auto-chart-analysis";
+import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import "./veto-chart-workspace.css";
 
@@ -99,17 +100,21 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const [cursor, setCursor] = useState<number | null>(null);
   const fetched = useComparisonCandles(market?.coin ?? null, pane.interval, primary === undefined);
   const { rows, status } = primary ?? fetched;
-  const window = useMemo(() => workspaceWindow(rows, endTime, 42), [rows, endTime]);
-  const [extent, setExtent] = useState(0);
-  const start = Math.max(0, window.length - Math.max(12, 42 - extent * 6));
-  const visible = window.slice(start);
-  const low = Math.min(...visible.map(bar => bar.low));
-  const high = Math.max(...visible.map(bar => bar.high));
+  const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
+    [rows, pane, endTime]);
+  const values = useMemo(() => pane.study
+    ? calculateChartStudy(history, AUTO_CHART_INTERVALS[pane.interval], pane.study === "ema20"
+      ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
+  const prices = [...visible.flatMap(bar => [bar.low, bar.high]), ...values.slice(start).filter(value => value !== null)];
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
   const range = Math.max(high - low, high * 0.00001);
   const x = (index: number) => (index + 0.5) * (312 / visible.length);
   const y = (price: number) => 11 + (high - price) * 96 / range;
   const index = workspaceBarAt(visible, cursor ?? sharedCursor);
   const inspected = visible[index] ?? visible.at(-1);
+  const path = studyPath(values, start, history.length - 1, i => x(i - start), y);
+  const previous = start > 0 ? history[Math.max(0, history.length - 1 - Math.floor(count / 2))] : null;
   const statusText = {
     loading: ru ? "Загрузка" : "Loading",
     current: ru ? "Закрытые свечи" : "Closed candles",
@@ -119,7 +124,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   return <article className="vc-chart-comparison-pane" data-chart-comparison-pane>
     <header>
       <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
-      <select id={inputId} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null })}>
+      <select id={inputId} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
         <option value="">{ru ? "Основной рынок" : "Primary market"}</option>
         {pane.market && !markets.some(item => item.coin === pane.market) &&
           <option disabled value={pane.market}>{pane.market}</option>}
@@ -130,14 +135,24 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
       <select aria-label={ru ? "Интервал сравнения" : "Comparison interval"} value={pane.interval}
         onChange={event => {
           const interval = WORKSPACE_INTERVALS.find(item => item === event.target.value);
-          if (interval) onChange({ ...pane, interval });
+          if (interval) onChange({ ...pane, interval, end: undefined });
         }}>
         {WORKSPACE_INTERVALS.map(interval => <option key={interval} value={interval}>{interval.toUpperCase()}</option>)}
+      </select>
+      <select aria-label={ru ? "Индикатор панели" : "Pane study"} value={pane.study ?? ""}
+        onChange={event => onChange({ ...pane, study: WORKSPACE_PANE_STUDIES.find(study => study === event.target.value) })}>
+        <option value="">{ru ? "Без индикатора" : "No study"}</option>
+        <option value="ema20">EMA 20</option>
+        <option value="sma50">SMA 50</option>
       </select>
     </header>
     <span className="vc-chart-comparison-source">
       {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
     </span>
+    {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
+      <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
+      <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
+    </div>}
     {visible.length > 0 && <>
       <svg viewBox="0 0 312 122" role="img" aria-label={ru ? "Свечи сравнения" : "Comparison candles"}
         data-comparison-close={visible.at(-1)?.closeTime}
@@ -162,14 +177,24 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
               height={Math.max(1, Math.abs(y(bar.open) - y(bar.close)))} stroke="none" />
           </g>;
         })}
+        {path && <path d={path} data-comparison-study={pane.study} stroke="currentColor" opacity=".85"
+          strokeWidth="1.35" fill="none" pointerEvents="none" />}
         {index >= 0 && <line x1={x(index)} x2={x(index)} y1="0" y2="119" stroke="currentColor" strokeDasharray="3 3" />}
       </svg>
       <footer>
         <span>{inspected && <><time dateTime={new Date(inspected.closeTime).toISOString()}>
           {new Date(inspected.closeTime).toISOString().slice(5, 16).replace("T", " ")} UTC
         </time> · {formatVetoPrice(inspected.close)}</>}</span>
-        <button type="button" onClick={() => setExtent((value) => (value + 1) % 6)}
-          aria-label={ru ? "Масштаб сравнения" : "Comparison zoom"}>{ru ? "Масштаб" : "Zoom"}</button>
+        <button type="button" onClick={() => {
+          const index = WORKSPACE_PANE_RANGES.indexOf(count);
+          onChange({ ...pane, bars: WORKSPACE_PANE_RANGES[(index + 1) % WORKSPACE_PANE_RANGES.length] ?? 42 });
+        }} aria-label={ru ? "Масштаб сравнения" : "Comparison zoom"}>{count} {ru ? "свечей" : "bars"}</button>
+        <button type="button" disabled={!previous} onClick={() => previous && onChange({ ...pane, end: previous.closeTime })}>
+          {ru ? "Раньше" : "Earlier"}
+        </button>
+        {pane.end != null && <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>
+          {ru ? "К последней" : "Latest"}
+        </button>}
         <button type="button" disabled={!inspected} onClick={() => inspected && onJump(inspected.closeTime)}>
           {ru ? "К свече" : "Go to candle"}
         </button>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, chartDepthHistory, deriveChartTradeFlow, type FlowRow } from "@/domain/chart-order-flow";
+import { CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, chartBookDepthReadout, chartDepthHistory, chartTradeValueArea, deriveChartTradeFlow, type FlowRow } from "@/domain/chart-order-flow";
 import type { VetoLiveBook, VetoLiveTrade } from "@/domain/veto-live-market";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import "./veto-chart-workspace.css";
@@ -9,17 +9,22 @@ const quantity = (value: number) => new Intl.NumberFormat("en-US", {
 }).format(value);
 const time = (stamp: number) => new Date(stamp).toISOString().slice(11, 19) + " UTC";
 
-function PriceRows({ rows, ru }: { rows: FlowRow[]; ru: boolean }) {
+function PriceRows({ rows, ru, poc }: { rows: FlowRow[]; ru: boolean; poc?: number }) {
   const sorted = [...rows].sort((a, b) => b.buy + b.sell - a.buy - a.sell).slice(0, 18).sort((a,b) => b.price - a.price);
   const maximum = Math.max(1e-10, ...sorted.map(row => row.buy + row.sell));
   return <table className="vc-chart-flow-profile">
     <thead><tr><th>{ru ? "Цена" : "Price"}</th><th>{ru ? "Продажи" : "Sell"}</th>
       <th>{ru ? "Покупки" : "Buy"}</th><th>{ru ? "Объём" : "Volume"}</th></tr></thead>
-    <tbody>{sorted.map(row => <tr key={row.price}>
-      <th scope="row">{formatVetoPrice(row.price)}</th><td>{quantity(row.sell)}</td><td>{quantity(row.buy)}</td>
-      <td><span className="vc-chart-flow-bar" aria-hidden="true" style={{ width: (row.sell + row.buy) / maximum * 100 + "%" }} />
-        <span>{quantity(row.sell + row.buy)}</span></td>
-    </tr>)}</tbody>
+    <tbody>{sorted.map(row => {
+      const imbalance = row.buy >= row.sell * 3 ? "buy" : row.sell >= row.buy * 3 ? "sell" : undefined;
+      return <tr key={row.price}>
+        <th scope="row">{formatVetoPrice(row.price)}{row.price === poc && <small className="vc-flow-poc"> POC</small>}</th>
+        <td data-flow-imbalance={imbalance === "sell" ? "sell" : undefined}>{quantity(row.sell)}</td>
+        <td data-flow-imbalance={imbalance === "buy" ? "buy" : undefined}>{quantity(row.buy)}</td>
+        <td><span className="vc-chart-flow-bar" aria-hidden="true" style={{ width: (row.sell + row.buy) / maximum * 100 + "%" }} />
+          <span>{quantity(row.sell + row.buy)}</span></td>
+      </tr>;
+    })}</tbody>
   </table>;
 }
 
@@ -27,6 +32,7 @@ function DepthHeatMap({ books, symbol, now, ru }: { books: readonly VetoLiveBook
   const frames = useMemo(() => chartDepthHistory(books, symbol, now), [books, symbol, now]);
   if (!frames.length) return <p>{ru ? "Ожидаем снимки стакана." : "Awaiting book snapshots."}</p>;
   const latest = frames.at(-1)!;
+  const depth = chartBookDepthReadout(latest);
   const newestSlot = Math.floor(latest.observedAt / CHART_DEPTH_SPACING_MS);
   const firstSlot = newestSlot - CHART_FLOW_WINDOW_MS / CHART_DEPTH_SPACING_MS + 1;
   const levels = frames.flatMap(book => [...book.bids.slice(0, 10), ...book.asks.slice(0, 10)]);
@@ -35,6 +41,9 @@ function DepthHeatMap({ books, symbol, now, ru }: { books: readonly VetoLiveBook
   const maxSize = Math.max(...levels.map(level => level.size));
   return <>
     <p>{ru ? "Объём заявок · независимые снимки Hyperliquid L2" : "Resting size · independent Hyperliquid L2 snapshots"} · {frames.length}</p>
+    {depth && <p data-chart-depth-summary>{ru ? "Спред" : "Spread"} {formatVetoPrice(depth.spread)} · {quantity(depth.spreadBps)} bps
+      {" · "}{ru ? "Дисбаланс заявок" : "Resting imbalance"} {(depth.imbalance * 100).toFixed(1)}% · {
+        depth.bidLevels}/{depth.askLevels} {ru ? "уровней bid/ask" : "bid/ask levels"}</p>}
     <svg className="vc-chart-depth-plot" viewBox="0 0 600 150" role="img"
       aria-label={ru ? "Тепловая карта снимков L2" : "L2 snapshot heatmap"}>
       {frames.map(book => {
@@ -61,6 +70,7 @@ export function VetoChartFlowDetail({ symbol, trades, books, tradesCurrent, book
   const [view, setView] = useState<"footprint" | "profile" | "depth">("footprint");
   const [period, setPeriod] = useState(60_000);
   const flow = useMemo(() => deriveChartTradeFlow(tradesCurrent ? trades : [], symbol, now, period), [tradesCurrent, trades, symbol, now, period]);
+  const area = useMemo(() => chartTradeValueArea(flow.profile), [flow.profile]);
   return <div className="vc-chart-flow-detail" data-chart-flow-detail>
     <div className="v54-choices" role="group" aria-label={ru ? "Объём и ликвидность" : "Volume and liquidity"}>
       {([["footprint", "Footprint"], ["profile", ru ? "Профиль объёма" : "Volume profile"], ["depth", ru ? "Карта L2" : "L2 heatmap"]] as const)
@@ -76,8 +86,14 @@ export function VetoChartFlowDetail({ symbol, trades, books, tradesCurrent, book
           flow.count} · {time(flow.first)}–{time(flow.last)}</p>
         <small>{ru ? "Показано до 18 уровней с наибольшим объёмом. Покрытие ограничено текущим подключением." :
           "Up to 18 highest-volume price levels. Coverage is limited to the current connection."}</small>
-        {view === "profile" ? <PriceRows rows={flow.profile} ru={ru} /> :
-          <div className="vc-chart-flow-footprint">{flow.footprint.map(bar => <div key={bar.start}>
+        <small>{ru ? "Цвет выделяет дисбаланс от 3:1 на одной цене." :
+          "Color highlights imbalance of 3:1 or greater at the same price."}</small>
+        {view === "profile" ? <>
+          {area && <p data-chart-value-area>POC {formatVetoPrice(area.poc)} · {
+            ru ? "Зона наблюдаемого объёма" : "Observed value area"} {formatVetoPrice(area.low)}–{formatVetoPrice(area.high)}
+            {" · "}{(area.coverage * 100).toFixed(1)}%</p>}
+          <PriceRows rows={flow.profile} ru={ru} {...(area ? { poc: area.poc } : {})}/>
+        </> : <div className="vc-chart-flow-footprint">{flow.footprint.map(bar => <div key={bar.start}>
             <h4>{time(bar.start)} · Δ {quantity(bar.delta)} · {bar.count}</h4>
             <PriceRows rows={bar.rows} ru={ru} />
           </div>)}</div>}

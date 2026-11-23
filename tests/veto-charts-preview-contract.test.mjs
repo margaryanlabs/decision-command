@@ -29,7 +29,12 @@ test("V10 static build has the real React experience as its entry point", () => 
     "A deferred route must still import the real VETO Charts experience, not a fake visual");
   assert.match(main, /component:\s*VetoChartsExperience/);
   assert.match(main, /path:\s*"\/veto-charts"/);
-  assert.match(main, /<I18nProvider><Suspense[\s\S]*<Outlet\s*\/><\/Suspense><\/I18nProvider>/);
+  assert.match(main, /<I18nProvider\b[\s\S]*?<Suspense\b[\s\S]*?<Outlet\s*\/>[\s\S]*?<\/Suspense><\/I18nProvider>/,
+    "The review shell must keep the route Outlet inside the locale provider and Suspense");
+  assert.match(main, /urlLocale=\{urlLocale\}/,
+    "QA must apply the requested supported URL locale");
+  assert.match(main, /onLocaleChange=/,
+    "QA must preserve the locale switcher navigation callback");
   assert.match(main, /VetoChartsLegalPage/, "The same review bundle must serve actual legal routes");
   assert.doesNotMatch(main, /fixture|demoChart|mockCandles|screenshot/i);
   const html = text("review/charts/index.html");
