@@ -138,11 +138,9 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
       const retrySeconds=Math.max(0,Math.ceil((binanceSpotRetryAt-Date.now())/1000));
       console.warn("[HELIX_MARKET_DATA] Binance Spot exchangeInfo unavailable",failures.join(","),"retrySeconds",retrySeconds);
     }
-    if(!confirmed){
-      const retrySeconds=binanceSpot?Math.ceil((binanceSpotRetryAt-Date.now())/1000):0;
-      if(retrySeconds>0)throw new BinanceSpotCatalogueRateLimit(retrySeconds);
-      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
-    }
+    const retrySeconds=binanceSpot?Math.ceil((binanceSpotRetryAt-Date.now())/1000):0;
+    if(!confirmed&&retrySeconds>0)throw new BinanceSpotCatalogueRateLimit(retrySeconds);
+    if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
     const next=asObj(asObj(raw)?.["result"])?.["nextPageCursor"];
