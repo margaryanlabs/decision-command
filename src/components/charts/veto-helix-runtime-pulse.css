@@ -77,3 +77,37 @@
 @media(prefers-reduced-motion:reduce) {
  [data-veto-helix-workspace] .vhp-pulse header button{transition:none;}
 }
+
+/* Verified owner-specific Futures journal preview, not fictional performance. */
+[data-veto-helix-workspace] .vhp-pulse-ledger {
+  display:grid;gap:9px;padding:11px 13px;
+  border:1px solid var(--vhp-line);border-radius:9px;
+  background:var(--vhp-raised);color:var(--vhp-text);
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-head {
+  display:flex;justify-content:space-between;gap:10px;
+  align-items:center;flex-wrap:wrap;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-head strong {
+  color:var(--vhp-text);font-size:12px;font-weight:700;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-head small {
+  color:var(--vhp-muted);font-size:10px;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-row {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:6px 12px;padding:10px 0;border-top:1px solid var(--vhp-line);
+  font-size:11px;line-height:1.5;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-row span {
+  color:var(--vhp-text);font-weight:650;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-row strong {
+  color:var(--vhp-muted);font:700 10px/1.45 ui-monospace,Consolas,monospace;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger-row small {
+  color:var(--vhp-muted);font-size:10px;
+}
+[data-veto-helix-workspace] .vhp-pulse-ledger>p {
+  margin:0;color:var(--vhp-muted);font-size:10px;line-height:1.55;
+}
