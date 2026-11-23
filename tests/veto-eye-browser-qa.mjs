@@ -131,6 +131,40 @@ try{
     }),"Official macro source links must use HTTPS");
     assert.equal(errors.length,0,
       "Unhandled browser JavaScript error at "+width+": "+errors.join("; "));
+    // Global multi-market researcher must mount before venue-specific tape and
+    // be fully responsive, with real press state (not seven decorative cards).
+    const network=page.locator("#eye-intelligence-network");
+    await network.waitFor({state:"visible",timeout:12000});
+    const lanes=network.locator(".vel-global-lane");
+    assert.equal(await lanes.count(),7,"EYE must offer seven market research lenses");
+    assert.equal(await lanes.nth(0).getAttribute("aria-pressed"),"true",
+      "EYE defaults to macro and world context, never Bitcoin");
+    const networkSize=await network.evaluate(el=>({
+      width:el.clientWidth,scrollWidth:el.scrollWidth,
+      workstreams:el.querySelectorAll(".vel-global-steps li").length,
+      noExecution:el.textContent?.includes("RESEARCH ONLY")??false
+    }));
+    assert.ok(networkSize.width>0&&networkSize.scrollWidth<=networkSize.width+5,
+      "EYE global research panel overflows at "+width+": "+JSON.stringify(networkSize));
+    assert.equal(networkSize.workstreams,5,"Evidence-to-WAIT agent roles must be visible");
+    assert.ok(networkSize.noExecution,"Research roles must disclose non-executing status");
+    if(width===390||width===1440){
+      await lanes.nth(1).click();
+      await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[1]
+        ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
+      assert.ok(await network.locator(".vel-global-evidence-panel h3")
+        .textContent().then(t=>/Stocks|Акции/.test(t??"")));
+      await lanes.nth(6).click();
+      await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[6]
+        ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
+      await lanes.nth(0).click();
+      await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[0]
+        ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
+      await network.screenshot({
+        path:root+"dist/eye-browser-evidence/global-research-"+width+".png",
+        animations:"disabled"
+      });
+    }
     if(width===390){
       await button.focus();
       await page.keyboard.press("Enter");
@@ -143,14 +177,15 @@ try{
     if(width===390||width===1440)
       await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
         animations:"disabled",fullPage:false});
-    summary.push({width,macroOverflow:read.panelScrollWidth-read.panelWidth,
+    summary.push({width,globalOverflow:networkSize.scrollWidth-networkSize.width,
+      globalLenses:await lanes.count(),macroOverflow:read.panelScrollWidth-read.panelWidth,
       pageOverflow:read.pageScrollWidth-read.pageWidth,
       metrics:read.metricCards,calendarUnavailable:read.unavailable,
       javascriptErrors:errors.length});
     await context.close();
   }
   console.log("VETO_EYE_BROWSER_ACCEPTANCE",JSON.stringify(summary));
-  assert.ok(summary.every(x=>x.macroOverflow<=5));
+  assert.ok(summary.every(x=>x.macroOverflow<=5&&x.globalOverflow<=5));
 }finally{
   if(browser)await browser.close();
   server.kill("SIGTERM");
