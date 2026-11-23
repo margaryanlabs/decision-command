@@ -119,7 +119,10 @@ test("Risk veto closes outbound route and cannot show a Paper execution", () => 
 
 test("No player, fake exchange connectivity, live quotes, account calls or order placement", () => {
   assert.match(kineticStory,/id="inside-helix"/);
-  assert.match(kineticStory,/Architecture illustration/);
+  assert.match(kineticStory,/motionText\.caveat/);
+  const translatedCaveat=source("src/lib/veto-landing-scene-copy.ts");
+  assert.match(translatedCaveat,/Architecture illustration/);
+  assert.match(translatedCaveat,/Иллюстрация архитектуры/);
   // User-approved one-pass stage replay is not a video/player and must remain explicit.
   assert.match(kineticStory,/className="hkg-replay"/);
   assert.match(kineticStory,/if\(stage===4\)\{setGuided\(false\);return;\}/);
