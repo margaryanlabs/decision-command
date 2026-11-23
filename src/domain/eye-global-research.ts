@@ -1,0 +1,208 @@
+import type {EyeHeadline,EyeLiveContext,EyeTopic} from "./eye-lite-context";
+import type {EyeMarketLoadState,EyeMarketReport} from "./eye-lite-market";
+
+/**
+ * VETO EYE global research router.
+ * Deterministic evidence triage, NOT an LLM call, an autonomous agent run,
+ * a trading strategy, a causal forecast, or an institutional market-data feed.
+ */
+export type EyeGlobalLensId=
+  "MACRO"|"EQUITIES"|"RATES"|"FX"|"COMMODITIES"|"GEOPOLITICS"|"DIGITAL_ASSETS";
+export type EyeEvidenceState="CURRENT"|"STALE"|"NO_VERIFIED_SOURCE";
+export type EyeQuoteState="OBSERVED_PERPETUALS"|"NOT_CONNECTED";
+export type EyeResearchStepId="SOURCE"|"MACRO"|"MARKET"|"CHALLENGE"|"DECISION";
+export type EyeResearchStepState="SOURCE_OBSERVED"|"OPEN_RESEARCH"|"NOT_MEASURED"|"WAIT";
+export type EyeResearchEvidence={
+  id:string;title:string;source:string;url:string;observedAt:number;
+  clock:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
+  topic:EyeTopic;
+};
+export type EyeResearchStep={
+  id:EyeResearchStepId;state:EyeResearchStepState;
+  labelEn:string;labelRu:string;detailEn:string;detailRu:string;
+};
+export type EyeGlobalLens={
+  id:EyeGlobalLensId;
+  titleEn:string;titleRu:string;descriptionEn:string;descriptionRu:string;
+  questionsEn:string[];questionsRu:string[];
+  evidenceState:EyeEvidenceState;quoteState:EyeQuoteState;
+  evidenceCount:number;publishedEvidence:EyeResearchEvidence[];
+  quoteSymbol:string|null;observedQuoteAt:number|null;
+  researchRoute:"/markets"|"/veto-charts"|"#eye-global"|"#eye-official-macro";
+  steps:EyeResearchStep[];
+};
+export type EyeGlobalDesk={
+  asOf:number;sourceObservedAt:number|null;
+  marketObservedAt:number|null;lanes:EyeGlobalLens[];
+  sourceIsFresh:boolean;marketIsFresh:boolean;
+  policy:"HEADLINES_NOT_QUOTES_OR_CAUSAL_EFFECTS";
+};
+const NEWS_AGE=15*60_000,MAX_SOURCE_AGE=7*86400000,MARKET_AGE=180_000;
+const categories={
+  MACRO:{
+    en:"Economy & policy",ru:"Экономика и политика",
+    descriptionEn:"Official releases, inflation, growth and central-bank decisions",
+    descriptionRu:"Официальные релизы, инфляция, рост и решения центробанков",
+    questionsEn:["What was officially released?","Which expectations were known before publication?"],
+    questionsRu:["Что официально опубликовано?","Какие ожидания были известны до релиза?"],
+    route:"#eye-official-macro",topics:["MACRO"],
+    keyword:/inflation|central bank|fomc|monetary|interest rate|cpi|ppi|gdp|employment|payroll|fed|ecb|инфляц|ставк|банк|экономик|ввп|занятост/i
+  },
+  EQUITIES:{
+    en:"Stocks & indices",ru:"Акции и индексы",
+    descriptionEn:"Companies, earnings, equity indexes and sector narratives",
+    descriptionRu:"Компании, отчётность, фондовые индексы и отраслевые события",
+    questionsEn:["Is a company or index explicitly mentioned?","Is there an independently sourced price or filing?"],
+    questionsRu:["Компания или индекс указаны прямо?","Есть ли независимый источник цены или отчётности?"],
+    route:"/markets",topics:["EQUITIES"],
+    keyword:/stocks?|equities|earnings|nasdaq|s&p|shares|dividends?|nvidia|apple|microsoft|акци|индекс|компани|отчётност|прибыл/i
+  },
+  RATES:{
+    en:"Rates & bonds",ru:"Ставки и облигации",
+    descriptionEn:"Yield curves, inflation expectations and sovereign-debt research",
+    descriptionRu:"Кривые доходности, инфляционные ожидания и госдолг",
+    questionsEn:["Is there a primary rate or bond source?","Has a yield response actually been measured?"],
+    questionsRu:["Есть ли первоисточник по ставкам или облигациям?","Реакция доходности действительно измерена?"],
+    route:"#eye-official-macro",topics:["MACRO"],
+    keyword:/treasury|bonds?|yields?|rates?|fomc|fed|ecb|inflation|cpi|доходност|облигац|ставк|инфляц|фрс/i
+  },
+  FX:{
+    en:"Currencies & FX",ru:"Валюты и FX",
+    descriptionEn:"Central-bank divergence, currency moves and official FX reference rates",
+    descriptionRu:"Расхождение политики ЦБ, валютные движения и официальные справочные курсы",
+    questionsEn:["Is a currency pair and price source verified?","Is the news merely macro context?"],
+    questionsRu:["Подтверждена ли валютная пара и источник цены?","Новость — только макроконтекст?"],
+    route:"/markets",topics:["MACRO"],
+    keyword:/forex|currency|currencies|dollar|euro|yen|pound|ecb|fed|interest|fx\b|usd|eur|jpy|рубл|валют|доллар|евро|иен|ставк/i
+  },
+  COMMODITIES:{
+    en:"Energy & commodities",ru:"Энергия и сырьё",
+    descriptionEn:"Oil, gas, metals, supply shocks and physical-market evidence",
+    descriptionRu:"Нефть, газ, металлы, шоки предложения и данные физических рынков",
+    questionsEn:["Is the quoted market or contract identified?","Is the claim about supply measurable?"],
+    questionsRu:["Определён ли конкретный рынок или контракт?","Можно ли измерить изменение предложения?"],
+    route:"/markets",topics:["ENERGY","GEOPOLITICS","GENERAL"],
+    keyword:/energy|oil|brent|opec|gas prices|gold|silver|copper|metal|commodity|supply|export ban|нефт|газ|золот|серебр|металл|сырь|экспорт/i
+  },
+  GEOPOLITICS:{
+    en:"World events & risk",ru:"Мировые события и риски",
+    descriptionEn:"Sanctions, trade policy, conflict and verified geographic events",
+    descriptionRu:"Санкции, торговая политика, конфликты и проверенные мировые события",
+    questionsEn:["What happened, where and according to which source?","Which transmission channels are hypothetical?"],
+    questionsRu:["Что, где произошло и кто это подтвердил?","Какие каналы влияния пока гипотезы?"],
+    route:"#eye-global",topics:["GEOPOLITICS"],
+    keyword:/sanction|tariff|trade war|conflict|geopolitic|ceasefire|export ban|санкци|пошлин|конфликт|геополитик|войн/i
+  },
+  DIGITAL_ASSETS:{
+    en:"Digital assets",ru:"Цифровые активы",
+    descriptionEn:"Crypto headlines and observed Hyperliquid perpetuals — a distinct venue",
+    descriptionRu:"Криптоновости и наблюдаемые перпетуалы Hyperliquid — отдельная площадка",
+    questionsEn:["Does the headline explicitly mention this asset?","Does the observed venue and instrument match?"],
+    questionsRu:["Новость прямо упоминает актив?","Совпадают ли площадка и инструмент наблюдения?"],
+    route:"/veto-charts",topics:["CRYPTO"],
+    keyword:/bitcoin|ethereum|crypto|blockchain|token|solana|stablecoin|btc|eth\b|биткоин|криптовалют|блокчейн|токен|эфириум/i
+  }
+} as const;
+export const EYE_GLOBAL_LENS_ORDER:readonly EyeGlobalLensId[]=[
+  "MACRO","EQUITIES","RATES","FX","COMMODITIES","GEOPOLITICS","DIGITAL_ASSETS"
+];
+function verifiedLink(raw:string):boolean{
+  try{
+    const uri=new URL(raw);
+    return uri.protocol==="https:"&&!uri.username&&!uri.password&&
+      !["localhost","127.0.0.1"].includes(uri.hostname);
+  }catch{return false;}
+}
+function eligibleArticle(item:EyeHeadline,now:number):boolean{
+  return typeof item.id==="string"&&item.id.length>0&&
+    typeof item.title==="string"&&item.title.trim().length>5&&
+    typeof item.source==="string"&&item.source.trim().length>0&&
+    typeof item.url==="string"&&verifiedLink(item.url)&&
+    Number.isSafeInteger(item.publishedAt)&&item.publishedAt>0&&
+    item.publishedAt<=now+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
+}
+function storyMatches(item:EyeHeadline,id:EyeGlobalLensId):boolean{
+  const category=categories[id];
+  if(id==="MACRO"||id==="EQUITIES"||id==="GEOPOLITICS"||id==="DIGITAL_ASSETS")
+    return (category.topics as readonly string[]).includes(item.topic);
+  // Rates, FX and commodities: explicit headline keywords, never generated
+  // article.assets[] tags (which may be hypothetical correlations).
+  return category.keyword.test(item.title) &&
+    (category.topics as readonly string[]).includes(item.topic);
+}
+function sourceClock(item:EyeHeadline):EyeResearchEvidence["clock"]{
+  return item.timestampBasis==="PUBLISHER_PUBLISHED"?"PUBLISHER_PUBLISHED":
+    item.timestampBasis==="INDEX_FIRST_SEEN"?"INDEX_FIRST_SEEN":"UNSPECIFIED";
+}
+function stepsFor(hasSource:boolean,hasTape:boolean,id:EyeGlobalLensId):EyeResearchStep[]{
+  const macro=id==="MACRO"||id==="RATES"||id==="FX";
+  return [
+    {id:"SOURCE",state:hasSource?"SOURCE_OBSERVED":"NOT_MEASURED",
+      labelEn:"Source verification",labelRu:"Проверка источника",
+      detailEn:hasSource?"Publisher/index time and original links preserved":"No current verified headline in this lens",
+      detailRu:hasSource?"Время публикации/индексации и ссылки сохранены":"Нет актуального подтверждённого заголовка"},
+    {id:"MACRO",state:macro?"OPEN_RESEARCH":"NOT_MEASURED",
+      labelEn:"Economic context",labelRu:"Экономический контекст",
+      detailEn:macro?"Official BLS release desk can be inspected separately":"No official macro-release assertion for this lens",
+      detailRu:macro?"Можно отдельно проверить официальный релиз BLS":"Официальный макрорелиз для этого направления не заявлен"},
+    {id:"MARKET",state:hasTape?"SOURCE_OBSERVED":"NOT_MEASURED",
+      labelEn:"Market measurement",labelRu:"Рыночное измерение",
+      detailEn:hasTape?"Verified Hyperliquid perpetual snapshot, not spot":"No verified quote for this market class in EYE",
+      detailRu:hasTape?"Проверенный снимок перпетуалов Hyperliquid, не спот":"Нет подтверждённой котировки этого класса в EYE"},
+    {id:"CHALLENGE",state:hasSource?"OPEN_RESEARCH":"NOT_MEASURED",
+      labelEn:"Challenge the hypothesis",labelRu:"Оспорить гипотезу",
+      detailEn:"Headline association does not prove price impact or causality",
+      detailRu:"Совпадение с новостью не доказывает влияние на цену или причинность"},
+    {id:"DECISION",state:"WAIT",
+      labelEn:"Decision gate",labelRu:"Фильтр решения",
+      detailEn:"Research only; no autonomous agents, orders or trade permissions",
+      detailRu:"Только исследование; без автономных агентов, ордеров и торговых разрешений"}
+  ];
+}
+export function buildEyeGlobalDesk(
+  context:EyeLiveContext,contextState:"loading"|"ready"|"stale"|"error",
+  market:EyeMarketReport,marketState:EyeMarketLoadState,now:number
+):EyeGlobalDesk{
+  const contextAge=now-context.asOf;
+  const sourceIsFresh=contextState==="ready"&&context.sources.news==="READY"&&
+    context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
+  const marketAge=now-market.observedAt;
+  const marketIsFresh=marketState==="ready"&&
+    (market.status==="READY"||market.status==="PARTIAL")&&
+    market.upstreamStatus!=="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&
+    market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
+  const all=context.news.filter(article=>eligibleArticle(article,now));
+  const unique=new Map<string,EyeHeadline>();
+  for(const item of all)if(!unique.has(item.url))unique.set(item.url,item);
+  const deduplicated=[...unique.values()];
+  const selectedTape=marketIsFresh
+    ?market.markets.find(item=>item.symbol==="BTC"&&Number.isFinite(item.markPx)&&
+      item.markPx>0&&item.priceObservedAt===market.observedAt)??null
+    :null;
+  const lanes=EYE_GLOBAL_LENS_ORDER.map(id=>{
+    const category=categories[id];
+    const stories=deduplicated.filter(article=>storyMatches(article,id))
+      .sort((a,b)=>b.publishedAt-a.publishedAt||a.id.localeCompare(b.id));
+    const articles=stories.slice(0,4).map(item=>({
+      id:item.id,title:item.title,source:item.source,url:item.url,
+      observedAt:item.publishedAt,clock:sourceClock(item),topic:item.topic
+    }));
+    const tape=id==="DIGITAL_ASSETS"?selectedTape:null;
+    const evidenceState:EyeEvidenceState=!stories.length?"NO_VERIFIED_SOURCE":
+      sourceIsFresh?"CURRENT":"STALE";
+    return {
+      id,titleEn:category.en,titleRu:category.ru,
+      descriptionEn:category.descriptionEn,descriptionRu:category.descriptionRu,
+      questionsEn:[...category.questionsEn],questionsRu:[...category.questionsRu],
+      evidenceState,quoteState:tape?"OBSERVED_PERPETUALS" as const:"NOT_CONNECTED" as const,
+      evidenceCount:stories.length,publishedEvidence:articles,
+      quoteSymbol:tape?.symbol??null,
+      observedQuoteAt:tape?.priceObservedAt??null,
+      researchRoute:category.route,
+      steps:stepsFor(articles.length>0,tape!==null,id)
+    };
+  });
+  return {asOf:now,sourceObservedAt:context.asOf||null,
+    marketObservedAt:market.observedAt||null,lanes,sourceIsFresh,marketIsFresh,
+    policy:"HEADLINES_NOT_QUOTES_OR_CAUSAL_EFFECTS"};
+}
