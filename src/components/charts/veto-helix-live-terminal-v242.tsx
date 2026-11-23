@@ -130,7 +130,7 @@ export function VetoHelixLiveTerminal({ru}:{ru:boolean}) {
   useEffect(()=>{
     if(!marketKey||!market)return;
     let cancelled=false;
-    let timer:ReturnType<typeof setTimeout>|undefined;
+    let timer:number|undefined;
     let running:AbortController|null=null;
     setSnapshot(null);
     async function poll(){
