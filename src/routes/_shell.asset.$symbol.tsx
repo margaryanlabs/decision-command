@@ -24,6 +24,7 @@ import {
   type AssetObservation,
   type AssetObservationState,
 } from "@/data/market/use-asset-observations";
+import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_shell/asset/$symbol")({
@@ -297,6 +298,8 @@ function ContextAsset({ asset }: { asset: AssetDefinition }) {
           <p className="panel-footnote">{stateLabel}</p>
         )}
       </section>
+      {asset.assetClass !== "rates" && asset.assetClass !== "macro" && asset.assetClass !== "rwa" &&
+        asset.assetClass !== "crypto" ? <VetoMultiAssetResearch asset={asset} ru={ru}/> : null}
       <section className="intelligence-panel mt-5">
         <div className="intelligence-panel-heading">
           <span>01</span>
