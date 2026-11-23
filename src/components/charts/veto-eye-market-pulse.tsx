@@ -1,0 +1,146 @@
+import {useMemo} from "react";
+import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,ShieldCheck} from "lucide-react";
+import type {EyeLiveContext} from "@/domain/eye-lite-context";
+import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
+import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
+import {buildEyeMarketPulse} from "@/domain/eye-market-pulse";
+import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
+import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
+import {useOptionalI18n} from "@/lib/i18n";
+import "./veto-eye-market-pulse.css";
+
+const asUTC=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-GB",{
+  timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"
+})+" UTC";
+const signed=(n:number)=>(n>=0?"+":"")+n.toFixed(2)+"%";
+export function VetoEyeMarketPulse({
+  ru,selectedMarket,market,marketState,data,snapshotState,onInspect
+}:{
+  ru:boolean;selectedMarket:EyeMarketSymbol;market:EyeMarketReport;
+  marketState:EyeMarketLoadState;data:EyeLiveContext;
+  snapshotState:"loading"|"ready"|"stale"|"error";
+  onInspect:(id:string)=>void;
+}){
+  const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
+  const pulse=useMemo(()=>buildEyeMarketPulse(
+    market,marketState,data,snapshotState,selectedMarket,Date.now()
+  ),[market,marketState,data,snapshotState,selectedMarket]);
+  const current=pulse.snapshot;
+  const observed=pulse.status==="OBSERVED"||pulse.status==="PARTIAL";
+  const chart=observed?chartLinkForMarketContext(selectedMarket,"1h","changes"):null;
+  const statusLabel=pulse.status==="OBSERVED"?(ru?"Наблюдение":"Observed"):
+    pulse.status==="PARTIAL"?(ru?"Частичные данные":"Partial data"):
+    pulse.status==="CACHED"?(ru?"Кэш · источник недоступен":"Cached · upstream offline"):
+    pulse.status==="STALE"?(ru?"Устаревшие данные":"Stale data"):
+    ru?"Рыночные данные недоступны":"Market data unavailable";
+  return <section id="eye-pulse" className="vel-pulse-root"
+    aria-label={ru?"VETO — аналитика движения рынка":"VETO market movement intelligence"}>
+    <header className="vel-pulse-header">
+      <div className="vel-pulse-heading">
+        <span className="vel-pulse-kicker"><Activity size={14} aria-hidden="true"/> VETO / MARKET PULSE</span>
+        <h2>{ru?"Почему движется рынок?":"Why is the market moving?"}</h2>
+        <p>{ru?"Рыночные наблюдения, источники и проверяемые гипотезы — без выдуманных причин.":"Observed markets, source evidence and testable hypotheses — never invented causes."}</p>
+      </div>
+      <span className="vel-pulse-state" data-status={pulse.status}><ShieldCheck size={14} aria-hidden="true"/>{statusLabel}</span>
+    </header>
+    <div className="vel-pulse-grid">
+      <article className="vel-pulse-primary" aria-label={ru?"Состояние актива":"Asset state"}>
+        <div className="vel-pulse-eyebrow"><Globe2 size={14} aria-hidden="true"/>
+          {ru?"НАБЛЮДАЕМЫЙ АКТИВ":"SELECTED MARKET"}
+          <span>HYPERLIQUID / PERPETUAL</span>
+        </div>
+        <div className="vel-pulse-quote">
+          <div><h3>{selectedMarket}</h3><span>{ru?"Маркировочная цена":"Mark price"}</span></div>
+          <div className="vel-pulse-price">
+            <strong>{current?"$"+eyePrice(current.markPx,ru):"—"}</strong>
+            <span data-direction={current?(current.change24hPct>=0?"up":"down"):"unknown"}>
+              {current?signed(current.change24hPct):"—"}
+              <small> / 24H</small>
+            </span>
+          </div>
+        </div>
+        <div className="vel-pulse-facts">
+          <div><span>{ru?"Объём за 24 ч":"24h volume"}</span><strong>{current?eyeUsdCompact(current.volume24hUsd,ru):"—"}</strong></div>
+          <div><span>Open Interest</span><strong>{current?eyeUsdCompact(current.openInterestUsd,ru):"—"}</strong></div>
+          <div><span>Funding</span><strong>{current?(current.fundingRate*100).toFixed(4)+"%":"—"}</strong></div>
+          <div><span>{ru?"Реализ. волатильность 24 ч":"24h realized vol."}</span><strong>{current?.realizedVol24hPct!=null?current.realizedVol24hPct.toFixed(2)+"%":"—"}</strong></div>
+        </div>
+        <div className="vel-pulse-provenance"><Clock3 size={13} aria-hidden="true"/>
+          {pulse.asOf?asUTC(pulse.asOf,ru):ru?"Нет свежего снимка":"No recent snapshot"}
+          <span>· {ru?"Показатели не являются торговым сигналом":"Observations, not trading signals"}</span>
+        </div>
+        <div className="vel-pulse-interpretation">
+          <Info size={16} aria-hidden="true"/>
+          <p>{current
+            ?(ru?"Изменение за 24 часа наблюдается на Hyperliquid. Оно само по себе не устанавливает причину движения или направление следующей сделки.":"The 24-hour move is observed on Hyperliquid. It does not establish the cause of the move or the next trade direction.")
+            :(ru?"Нет проверенного свежего снимка выбранного контракта. Цена и риск не подставляются.":"No verified recent snapshot for this contract. No price or risk figures are substituted.")}</p>
+        </div>
+        {chart&&<a className="vel-pulse-charts-link" href={localizedPublicHref(chart,locale)}>
+          {ru?"Исследовать в VETO Charts":"Investigate in VETO Charts"}<ArrowUpRight size={15} aria-hidden="true"/>
+        </a>}
+      </article>
+      <article className="vel-pulse-sources" aria-label={ru?"События с источниками":"Sourced events"}>
+        <div className="vel-pulse-section-title">
+          <span><Link2 size={15} aria-hidden="true"/>{ru?"События для проверки":"Events to investigate"}</span>
+          <small>{pulse.newsAsOf?asUTC(pulse.newsAsOf,ru):ru?"Лента недоступна":"Feed unavailable"}</small>
+        </div>
+        <p className="vel-pulse-hint">{pulse.directCount>0
+          ?(ru?"Есть прямые упоминания выбранного актива. Влияние на цену не доказано.":"Direct mentions found; price impact is not established.")
+          :(ru?"Прямых упоминаний в доступной выборке нет. Общие события не являются объяснением цены.":"No direct asset mentions in the available sample. Broader events do not explain price action.")}</p>
+        <div className="vel-pulse-source-list">
+          {pulse.evidence.slice(0,4).map(item=><div className="vel-pulse-source" key={item.id}>
+            <div className="vel-pulse-source-top">
+              <span data-relation={item.relation}>{item.relation==="EXPLICIT_ASSET_MENTION"
+                ?(ru?"УПОМИНАНИЕ АКТИВА":"ASSET MENTION")
+                :(ru?"ШИРОКИЙ КОНТЕКСТ":"BROAD CONTEXT")}</span>
+              <time dateTime={new Date(item.publishedAt).toISOString()}>{asUTC(item.publishedAt,ru)}</time>
+            </div>
+            <button type="button" onClick={()=>onInspect(item.id)}>{item.title}<ArrowUpRight size={13} aria-hidden="true"/></button>
+            <div className="vel-pulse-source-bottom"><span>{item.source}</span>
+              <a href={item.url} target="_blank" rel="noopener noreferrer"
+                aria-label={(ru?"Источник: ":"Original source: ")+item.source}>
+                {ru?"Источник":"Source"} <ExternalLink size={12} aria-hidden="true"/></a>
+            </div>
+          </div>)}
+          {!pulse.evidence.length?<p className="vel-pulse-empty" role="status">
+            {ru?"Подтверждённых свежих публикаций для выбранного контекста нет. Не создаём вымышленные причины.":"No current source-backed publications for this context. No fabricated drivers."}
+          </p>:null}
+        </div>
+      </article>
+    </div>
+    <div className="vel-pulse-research">
+      <article className="vel-pulse-paths">
+        <h3><GitBranch size={16} aria-hidden="true"/>{ru?"Возможные каналы влияния":"Potential impact pathways"}</h3>
+        <p>{ru?"Исследовательские гипотезы по темам публикаций, не доказанная причинность.":"Research paths derived from headline topics, not established causal effects."}</p>
+        <div className="vel-pulse-path-list">
+          {pulse.paths.map(path=><details key={path.topic}>
+            <summary><span>{path.topic}</span><small>{path.sourceIds.length} {ru?"источн.":"sources"}</small></summary>
+            <div className="vel-pulse-steps">{(ru?path.stepsRu:path.stepsEn).map((step,i)=>
+              <span key={step}><b>{i+1}</b>{step}</span>)}</div>
+            <small>{ru?"Верификация: сопоставить временные метки, ожидания и фактические цены.":"Verify publication timing, expectations and observed market response."}</small>
+          </details>)}
+          {!pulse.paths.length?<p className="vel-pulse-empty">{ru?"Недостаточно контекста для построения проверяемых путей.":"Insufficient source context for research pathways."}</p>:null}
+        </div>
+      </article>
+      <article className="vel-pulse-peers">
+        <h3><Activity size={16} aria-hidden="true"/>{ru?"Соседние рынки":"Cross-market observation"}</h3>
+        <p>{ru?"Синхронные снимки 24-часового изменения на одной площадке; не корреляция и не причинный граф.":"Same-venue 24h observations; not a correlation estimate or causal graph."}</p>
+        <div className="vel-pulse-peer-list">
+          {pulse.peers.map(peer=><div key={peer.symbol}>
+            <span>{peer.symbol}</span><strong data-direction={peer.change24hPct>=0?"up":"down"}>{signed(peer.change24hPct)}</strong>
+          </div>)}
+          {!pulse.peers.length?<p className="vel-pulse-empty">{ru?"Недостаточно свежих рыночных данных для сравнения.":"Insufficient fresh market observations for comparison."}</p>:null}
+        </div>
+        {pulse.divergentPeers.length>0?<p className="vel-pulse-divergence">
+          {ru?"Разные направления изменения за 24 ч: ":"Opposite 24h move direction: "}
+          <strong>{pulse.divergentPeers.join(", ")}</strong>.
+          {ru?" Требуется отдельная проверка связи.":" Relationship requires separate testing."}
+        </p>:null}
+      </article>
+    </div>
+    <footer className="vel-pulse-footer">
+      <ShieldCheck size={14} aria-hidden="true"/>
+      {ru?"Факты отделены от гипотез. В этом модуле нет прогноза LONG/SHORT, причинного вывода или разрешения HELIX на сделку.":"Facts are separate from hypotheses. This module does not issue LONG/SHORT forecasts, causal verdicts, or HELIX execution approval."}
+    </footer>
+  </section>;
+}
