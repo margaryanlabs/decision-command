@@ -14,6 +14,7 @@ const VENUES = [
   ["binance-spot","Binance Spot"],["binance-usdm","Binance Futures"],
   ["bybit-spot","Bybit Spot"],["bybit-linear","Bybit Perpetual"],
   ["okx-spot","OKX Spot"],["okx-swap","OKX SWAP"],
+  ["kraken-spot","Kraken Spot"],
   ["hyperliquid","Hyperliquid"]
 ] as const satisfies readonly (readonly [VetoFlowVenue,string])[];
 const venueLabel = (venue:VetoFlowVenue) => VENUES.find(([id])=>id===venue)?.[1] ?? venue;
@@ -96,6 +97,7 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
       <div><h2>{symbol} · {label}</h2><p>{feed.exchangeSymbol} · {feed.quote} · {
         state.quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
         state.quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
+        state.quality==="KRAKEN_CRC32_VERIFIED"?tr("L2 depth 25 · CRC32 validated","L2 25 уровней · проверка CRC32"):
         tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
       }</p></div>
       {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
@@ -104,7 +106,7 @@ function ScalpStream({ symbol,venue }: { symbol: ScalpSymbol;venue:VetoFlowVenue
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
       <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
-      <div><dt>{tr("Session CVD · USD", "CVD сессии · USD")}</dt>
+      <div><dt>{tr("Session CVD", "CVD сессии")} · {feed.quote}</dt>
         <dd>{!inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
     {state.depthFrames.length > 1 && <div className="veto-scalp__replay">
