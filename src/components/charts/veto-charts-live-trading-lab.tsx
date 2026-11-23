@@ -456,6 +456,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
     <h2>{t(ru,"Подключения бирж. Единый центр управления.","Supported exchanges. One command center.")}</h2>
     <p>{pilotAccount?t(ru,"Проверьте условия согласованной заявки и подтвердите отправку.",
      "Review the approved order and confirm its submission."):
+     sandbox?t(ru,"Тестовые ордера доступны после проверки защитных транзакций. Исполнение Mainnet требует допуска сервера, счёта, рынка и конкретного ордера.",
+      "Spot test orders stay blocked until the transaction safety gates are verified. Mainnet execution depends on server, account, market and per-order authorization."):
      t(ru,"Подключите биржевой счёт, чтобы проверить доступ. Исполнение Mainnet требует допуска сервера, счёта, рынка и конкретного ордера.",
       "Connect an exchange account to check access. Mainnet execution depends on server, account, market and per-order authorization.")}</p>
    </div><div className="vc-ex-orbit" aria-hidden="true"><span/><span/><span/><Shield size={30}/></div></div>

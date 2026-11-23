@@ -30,8 +30,8 @@ export const PUBLIC_CHARTS_PAGES = {
     ru: ["HELIX Private | Интеллектуальная торговля и контроль риска", "HELIX Private: аналитический движок, управление автоматизированной торговлей, контроль риска, биржевые подключения и история решений. Статус LIVE проверяется для каждого подключения."],
   },
   "/eye-lite": {
-    en: ["Global Events & Market Context | VETO Eye Lite", "Explore market regimes and global events with timestamps, a world map and links to the original sources."],
-    ru: ["Мировые события и контекст рынка | VETO Eye Lite", "Изучайте рыночные режимы и мировые события со временем публикации, картой и ссылками на первоисточники."],
+    en: ["Global Events & Market Context | VETO Eye", "Explore market regimes and global events with timestamps, a world map and links to the original sources."],
+    ru: ["Мировые события и контекст рынка | VETO Eye", "Изучайте рыночные режимы и мировые события со временем публикации, картой и ссылками на первоисточники."],
   },
   "/academy": {
     en: ["Trading, Finance & Risk Education | VETO Academy", "Study finance, crypto markets, trading risk and research methods with the VETO book, lessons and interactive labs."],

@@ -16,6 +16,13 @@ const MAX_BYTES=32*1024*1024;
 const BINANCE_SPOT_QUERY="?showPermissionSets=false&symbolStatus=TRADING";
 let lastBinanceSpotWarning=0;
 let binanceSpotRetryAt=0;
+export class BinanceSpotCatalogueRateLimit extends Error {
+  readonly retryAfterSeconds: number;
+  constructor(retryAfterSeconds: number) {
+    super("BINANCE_SPOT_CATALOGUE_RATE_LIMIT");
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
 const PAGE_LIMIT=8;
 const allowedVenues=new Set(["binance","bybit","okx"]);
 const allowedSegments=new Set(["spot","usd_m","coin_m"]);
@@ -94,7 +101,8 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const visited=new Set<string>();
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   const binanceSpot=venue==="binance"&&segment==="spot";
-  if(binanceSpot&&Date.now()<binanceSpotRetryAt)throw Error("EXCHANGE_RETRY_DELAY");
+  if(binanceSpot&&Date.now()<binanceSpotRetryAt)
+    throw new BinanceSpotCatalogueRateLimit(Math.ceil((binanceSpotRetryAt-Date.now())/1000));
   for(let page=0;page<pages;page++){
     // Prefer Binance's official public market-data gateway for Spot. The
     // account API may return 451/503 from some Render regions. Both candidates
@@ -130,7 +138,11 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
       const retrySeconds=Math.max(0,Math.ceil((binanceSpotRetryAt-Date.now())/1000));
       console.warn("[HELIX_MARKET_DATA] Binance Spot exchangeInfo unavailable",failures.join(","),"retrySeconds",retrySeconds);
     }
-    if(!confirmed)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    if(!confirmed){
+      const retrySeconds=binanceSpot?Math.ceil((binanceSpotRetryAt-Date.now())/1000):0;
+      if(retrySeconds>0)throw new BinanceSpotCatalogueRateLimit(retrySeconds);
+      throw Error("EXCHANGE_METADATA_UNAVAILABLE");
+    }
     rows.push(...parseHelixInstruments(venue,segment,raw));
     if(venue!=="bybit"||segment==="spot")break;
     const next=asObj(asObj(raw)?.["result"])?.["nextPageCursor"];

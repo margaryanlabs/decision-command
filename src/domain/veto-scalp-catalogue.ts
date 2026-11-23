@@ -17,7 +17,7 @@ export const SCALP_CEX_SEGMENT = {
   "bybit-spot": ["bybit", "spot", "SPOT"],
   "bybit-linear": ["bybit", "usd_m", "LinearPerpetual"],
   "okx-spot": ["okx", "spot", "SPOT"],
-  "okx-swap": ["okx", "usd_m", "SWAP"],
+  "okx-swap": ["okx", "usd_m", "LINEAR_SWAP"],
 } as const satisfies Partial<Record<VetoFlowVenue, readonly [HelixVenue, HelixSegment, string]>>;
 
 export function scalpVenue(input: unknown): VetoFlowVenue | null {

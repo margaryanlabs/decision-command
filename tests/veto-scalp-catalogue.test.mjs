@@ -43,3 +43,15 @@ test("Hyperliquid main perpetual catalogue rejects delisted, malformed and build
   assert.equal(scalpVenue("unknown"), null);
   assert.equal(vetoVenueFeed("binance-spot", "../BTC"), null);
 });
+
+test("OKX linear USDT swaps use the canonical catalogue contract type", () => {
+  const instrument = (instId, ctType, settleCcy) => ({
+    instType: "SWAP", instId, ctType, settleCcy, state: "live", ctVal: "10",
+  });
+  const normalized = parseHelixInstruments("okx", "usd_m", { code: "0", data: [
+    instrument("XRP-USDT-SWAP", "linear", "USDT"),
+    instrument("DOGE-USD-SWAP", "inverse", "DOGE"),
+    instrument("ETH-USDC-SWAP", "linear", "USDC"),
+  ] });
+  assert.deepEqual(scalpCexSymbols("okx-swap", normalized), ["XRP"]);
+});

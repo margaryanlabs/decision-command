@@ -85,6 +85,8 @@ export function VetoEyeLitePage() {
         <a href="#eye-impact">{eye.impact}</a>
         <a href="#eye-lite-context">{eye.news}</a>
         <a href="#eye-global">{eye.map}</a>
+        <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
+        <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
       </nav>
       <div className="vi-eye-section">
         <VetoEyeGlobalResearch ru={ru} context={liveContext} contextState={liveState}
