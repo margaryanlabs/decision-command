@@ -280,10 +280,22 @@ def public_challenges(pack: dict[str, Any]) -> dict[str, Any]:
 
 
 def score_numeric(pack: dict[str, Any], outputs: list[dict[str, Any]],
-                  *, train_source_hashes: list[str] | None = None) -> dict[str, Any]:
+                  *, train_source_hashes: list[str] | None = None,
+                  expected_gold_sha256: str | None = None) -> dict[str, Any]:
     from .finance_benchmark import validate_case
     if pack.get("version") != VERSION or pack.get("case_sha256") != digest(pack.get("cases")):
         raise ValueError("private SEC benchmark pack has been modified")
+    if (not isinstance(pack.get("case_count"), int) or
+            pack["case_count"] != len(pack["cases"])):
+        raise ValueError("private SEC benchmark case count has been modified")
+    if (not isinstance(pack.get("source_snapshot_sha256"), str) or
+            SHA256.fullmatch(pack["source_snapshot_sha256"]) is None):
+        raise ValueError("invalid SEC source snapshot checksum")
+    if expected_gold_sha256 is not None:
+        if (not isinstance(expected_gold_sha256, str) or
+                SHA256.fullmatch(expected_gold_sha256) is None or
+                digest(pack) != expected_gold_sha256):
+            raise ValueError("gold checksum fails independent pinned attestation")
     cases = pack["cases"]
     if not cases:
         raise ValueError("no eligible SEC cases")
@@ -360,6 +372,7 @@ def score_numeric(pack: dict[str, Any], outputs: list[dict[str, Any]],
         "outputs_sha256": digest(outputs), "total_cases": len(cases),
         "models": aggregate, "gold_labels_exposed_to_model": False,
         "training_source_overlap_gate": "CHECKED" if declared else "NOT_DECLARED",
+        "gold_checksum_attestation": "PINNED_CHECKSUM_MATCHED" if expected_gold_sha256 else "NOT_DECLARED",
         "independent_historical_data_certified": False,
         "quality_claim": "NOT_ESTABLISHED",
         "grants_model_promotion_authority": False,
@@ -381,6 +394,8 @@ def main() -> None:
     score.add_argument("--gold", type=Path, required=True)
     score.add_argument("--outputs", type=Path, required=True)
     score.add_argument("--train-source-hashes", type=Path)
+    score.add_argument("--gold-sha256", required=True,
+                       help="Previously trusted SHA-256 from an independent private release ledger")
     args = parser.parse_args()
     if args.command == "create":
         paths = {args.gold.resolve(), args.challenges.resolve(), args.raw_snapshot.resolve()}
@@ -404,12 +419,14 @@ def main() -> None:
         write_new(args.gold, canonical(pack), 0o600)
         write_new(args.challenges, canonical(public_challenges(pack)), 0o644)
         print(json.dumps({"cases": pack["case_count"], "snapshot_sha256": pack["source_snapshot_sha256"],
+                          "gold_sha256": digest(pack),
                           "gold_file": str(args.gold), "challenge_file": str(args.challenges)}))
     else:
         pack = json.loads(args.gold.read_text(encoding="utf-8"))
         outputs = json.loads(args.outputs.read_text(encoding="utf-8"))
         hashes = json.loads(args.train_source_hashes.read_text(encoding="utf-8")) if args.train_source_hashes else None
-        print(canonical(score_numeric(pack, outputs, train_source_hashes=hashes)).decode("utf-8"))
+        print(canonical(score_numeric(pack, outputs, train_source_hashes=hashes,
+                                      expected_gold_sha256=args.gold_sha256)).decode("utf-8"))
 
 
 if __name__ == "__main__":
