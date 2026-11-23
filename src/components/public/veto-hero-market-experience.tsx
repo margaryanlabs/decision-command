@@ -94,7 +94,8 @@ export function VetoHeroMarketExperience() {
   const end = Math.min(shown, candles.length);
   const windowSize = compact ? 30 : WINDOW_SIZE;
   const chartWidth = compact ? 510 : VIEW_WIDTH;
-  const plotEnd = compact ? 465 : 950;
+  // Leave enough room for the longest visible price-scale labels on narrow screens.
+  const plotEnd = compact ? 398 : 860;
   const start = Math.max(0, end - windowSize);
   const visible = candles.slice(start, end);
   const complete = candles.length > 0 && end >= candles.length;
@@ -211,10 +212,16 @@ export function VetoHeroMarketExperience() {
           <strong data-direction={movement !== null && movement < 0 ? "down" : "neutral"}>{result}</strong>
         </div>
       </div>
-      {geometry ? <svg className="veto-hero-experience__chart" viewBox={"0 0 " + chartWidth + " " + VIEW_HEIGHT}
-        role="img" aria-label={ru ? "Подтверждённые исторические свечи " + symbol + ", " + visible.length + " отображено"
-          : "Verified closed " + symbol + " candles, " + visible.length + " displayed"}
-        preserveAspectRatio="none">
+      {geometry ? <button type="button" className="veto-hero-experience__chart-surface"
+        disabled={complete}
+        aria-label={ru ? "График " + symbol + ". Нажмите и удерживайте для воспроизведения следующих свечей; короткое нажатие раскрывает одну свечу."
+          : symbol + " chart. Press and hold to reveal closed candles; tap once to reveal one candle."}
+        onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") setHolding(true); }}
+        onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
+        onPointerLeave={() => setHolding(false)} onBlur={() => setHolding(false)}
+        onClick={step}>
+        <svg className="veto-hero-experience__chart" viewBox={"0 0 " + chartWidth + " " + VIEW_HEIGHT}
+          aria-hidden="true" focusable="false" preserveAspectRatio="none">
         <defs>
           <linearGradient id="veto-hero-stage-shade" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#681A2B" stopOpacity=".12"/>
@@ -224,7 +231,7 @@ export function VetoHeroMarketExperience() {
         <rect x="0" y="0" width={chartWidth} height={VIEW_HEIGHT} fill="url(#veto-hero-stage-shade)"/>
         {geometry.lines.map((line, index) => <g key={index}>
           <line x1="0" y1={line.y} x2={plotEnd} y2={line.y} stroke="#FFFFFF" strokeOpacity=".075" strokeDasharray="3 7"/>
-          <text x={plotEnd + 10} y={line.y + 4} fill="#93959A" fontSize="11" fontFamily="monospace">{currency(line.price)}</text>
+          <text x={plotEnd + 12} y={line.y + 4} fill="#A8AAB0" fontSize={compact ? 15 : 12} fontFamily="monospace">{currency(line.price)}</text>
         </g>)}
         {geometry.bars.map((bar, index) => <g key={visible[index]!.at}>
           <line x1={bar.x} y1={bar.wickTop} x2={bar.x} y2={bar.wickBottom}
@@ -241,7 +248,8 @@ export function VetoHeroMarketExperience() {
           stroke="#F5F5F6" strokeOpacity=".28" strokeDasharray="5 7"/>
         <circle cx={geometry.markerX} cy={geometry.markerY} r="4.4" fill="#F5F5F6" stroke="#0A0A0C" strokeWidth="2"/>
         <text x="26" y="429" fontSize="10" letterSpacing="2" fill="#85878D">VETO / OBSERVED MARKET HISTORY</text>
-      </svg> : <div className="veto-hero-experience__empty" role="status">
+        </svg>
+      </button> : <div className="veto-hero-experience__empty" role="status">
         <span className="veto-hero-experience__empty-mark">V.</span>
         <strong>{market.status === "LOADING" ? (ru ? "Подключаем наблюдаемые свечи" : "Connecting to observed candles")
           : (ru ? "Нет проверенного непрерывного ряда" : "Verified contiguous history is unavailable")}</strong>
