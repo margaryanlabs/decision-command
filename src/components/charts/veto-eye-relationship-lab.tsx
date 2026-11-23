@@ -108,6 +108,18 @@ export function VetoEyeRelationshipLab({
           </span>
           <span>{ru?"Статистика доходностей":"Return statistics"}</span>
         </div>
+        {result.windows.recent24h.correlation!==null?<div className="vel-rel-link-graph"
+          aria-label={(ru?"Наблюдаемая связь часовых доходностей: ":"Measured hourly-return relationship: ")+
+            base+" / "+peer}>
+          <div className="vel-rel-node"><span>{base}</span><small>PERP</small></div>
+          <div className="vel-rel-connector">
+            <span className="vel-rel-link-kicker">{ru?"ЛИНЕЙНАЯ СВЯЗЬ · 24 Ч":"LINEAR ASSOCIATION · 24H"}</span>
+            <i data-sign={result.windows.recent24h.correlation<0?"inverse":"same"}
+              style={{opacity:.24+.7*Math.abs(result.windows.recent24h.correlation)}}/>
+            <strong>r = {result.windows.recent24h.correlation.toFixed(3)}</strong>
+          </div>
+          <div className="vel-rel-node"><span>{peer}</span><small>PERP</small></div>
+        </div>:null}
         <div className="vel-rel-metrics">
           <Coefficient item={result.windows.recent24h} ru={ru}
             label={ru?"Последние 24 часа":"Last 24 hours"}/>
