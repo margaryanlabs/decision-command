@@ -97,9 +97,9 @@ export function VetoHeroMarketExperience() {
     setSymbol(next);
   };
   const step = () => setShown(n => Math.min(n + 1, candles.length));
-  const beginHold = () => { holdAdvancedRef.current = false; setHolding(true); };
+  const beginHold = () => { if (complete || candles.length === 0) return; holdAdvancedRef.current = false; setHolding(true); };
   const releaseHold = () => setHolding(false);
-  const clickStep = () => { if (!holdAdvancedRef.current) step(); holdAdvancedRef.current = false; };
+  const clickStep = () => { if (!complete && !holdAdvancedRef.current) step(); holdAdvancedRef.current = false; };
   const reset = () => {
     setHolding(false);
     setShown(replayStart);
@@ -164,7 +164,7 @@ export function VetoHeroMarketExperience() {
         </div>
       </div>
       {candles.length ? <button type="button" className="veto-hero-experience__chart-surface"
-        disabled={complete}
+        aria-disabled={complete}
         aria-label={ru ? "График " + symbol + ". Нажмите и удерживайте для воспроизведения следующих свечей; короткое нажатие раскрывает одну свечу."
           : symbol + " chart. Press and hold to reveal closed candles; tap once to reveal one candle."}
         onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
