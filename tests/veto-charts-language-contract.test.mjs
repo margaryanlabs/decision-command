@@ -369,3 +369,10 @@ test("independent Watch, Decision and Eye previews retain the EN or RU fallback 
   for (const panel of [decision, eye])
     assert.match(panel, /useOptionalI18n\(\)\?\.locale\?\?\(ru\?"ru":"en"\)/);
 });
+
+test("account deep-link tab and bot-mode changes retain the selected URL language", () => {
+  const source = read("src/components/charts/veto-charts-account.tsx");
+  assert.match(source, /localizedPublicHref\(accountHref\(next,null,next==="bots"\?botMode:"paper"\),locale\)/);
+  assert.match(source, /localizedPublicHref\(accountHref\("bots",null,next\),locale\)/);
+  assert.match(source, /window\.addEventListener\("popstate",onPop\)/);
+});
