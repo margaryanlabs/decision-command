@@ -111,3 +111,50 @@
 [data-veto-helix-workspace] .vhp-pulse-ledger>p {
   margin:0;color:var(--vhp-muted);font-size:10px;line-height:1.55;
 }
+
+/* Authenticated account-by-account HELIX observability, NOT a trade-permission badge. */
+[data-veto-helix-workspace] .vhp-pulse-readiness {
+  display:grid;gap:9px;min-width:0;
+  padding:12px 14px;
+  border:1px solid var(--vhp-line);
+  border-radius:9px;
+  background:var(--vhp-raised);
+  color:var(--vhp-text);
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px 14px;flex-wrap:wrap;
+  min-width:0;
+  padding:11px 0;
+  border-top:1px solid var(--vhp-line);
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row>div {
+  display:grid;gap:5px;min-width:0;
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row strong {
+  color:var(--vhp-text);font-size:11px;line-height:1.4;
+  font-weight:710;overflow-wrap:anywhere;
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row strong small {
+  color:var(--vhp-muted);
+  font-size:9px;font-weight:650;margin-left:6px;
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row span {
+  color:var(--vhp-muted);font-size:10px;line-height:1.5;
+  overflow-wrap:anywhere;
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness-row .vhp-pulse-readiness-status {
+  text-align:right;justify-items:end;
+}
+[data-veto-helix-workspace] .vhp-pulse-readiness>p {
+  margin:0;color:var(--vhp-muted);
+  font-size:10px;line-height:1.65;
+}
+@media(max-width:590px) {
+  [data-veto-helix-workspace] .vhp-pulse-readiness-row {
+    flex-direction:column;align-items:stretch;
+  }
+  [data-veto-helix-workspace] .vhp-pulse-readiness-row .vhp-pulse-readiness-status {
+    text-align:left;justify-items:start;
+  }
+}
