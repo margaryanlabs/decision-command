@@ -61,7 +61,7 @@ function HelixPrivatePage() {
           <h1>HELIX Private</h1>
           <p>{ru ? "Интеллектуальная торговая аналитика, подключение бирж и мандат риска. Готовность LIVE отображается отдельно." : "Intelligent trading research, exchange connectivity and risk mandates. Live readiness is shown separately."}</p>
           <div className="vi-actions">
-            <a className="vi-action" href="/billing?plan=HELIX">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
+            <a className="vi-action" href="/account?view=membership">{ru ? "Подписка и доступ" : "Membership & access"} <ArrowUpRight size={15}/></a>
             <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
           </div>
         </div>
