@@ -111,3 +111,19 @@
 .vc-flow-poc { font-size: .64rem; letter-spacing: .03em; }
 .vc-chart-flow-profile [data-flow-imbalance="buy"] { color: var(--v19-up, #52aa91); font-weight: 600; }
 .vc-chart-flow-profile [data-flow-imbalance="sell"] { color: var(--v19-down, #cf7881); font-weight: 600; }
+
+/* Compact active state in the existing command bar; no second floating toolbar. */
+.v10-workspace[data-theme] .v18-chart-buttons button[data-comparison-toggle][aria-pressed="true"] {
+  color: #f5f5f6;
+  background: #681a2b;
+  border-color: #874151;
+  box-shadow: inset 0 0 0 1px #874151;
+}
+.v10-workspace[data-theme] .v18-chart-buttons button[data-comparison-toggle]:focus-visible {
+  outline: 2px solid #ab6170;
+  outline-offset: 2px;
+}
+.v10-workspace[data-theme] .v18-chart-buttons button[data-comparison-toggle]:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
