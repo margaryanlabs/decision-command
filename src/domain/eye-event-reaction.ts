@@ -96,12 +96,13 @@ export function verifyEyeEventStudy(
   expectedEventAt?:number,expectedTimeBasis?:EyeHeadlineTimeBasis
 ):EyeEventStudy|null{
   const x=obj(raw);
+  const eventTime=x["eventAt"];
   if(x["source"]!=="Hyperliquid"||x["instrumentType"]!=="PERPETUAL"||
     x["symbol"]!==symbol||x["eventId"]!==eventId||
-    (expectedEventAt!==undefined&&x["eventAt"]!==expectedEventAt)||
+    (expectedEventAt!==undefined&&eventTime!==expectedEventAt)||
     (expectedTimeBasis!==undefined&&x["timestampBasis"]!==expectedTimeBasis)||
     x["methodology"]!==METHOD||!allowedBasis(x["timestampBasis"])||
-    !Number.isSafeInteger(x["eventAt"])||Number(x["eventAt"])>now+MINUTE||
+    typeof eventTime!=="number"||!Number.isSafeInteger(eventTime)||eventTime>now+MINUTE||
     !["OBSERVED","PARTIAL","NOT_MEASURED"].includes(String(x["status"]))||
     !Array.isArray(x["windows"])||x["windows"].length!==2)return null;
   const at=x["observedAt"];
@@ -115,15 +116,16 @@ export function verifyEyeEventStudy(
     if(w["minutes"]!==minutes||
       !["COMPLETE","PARTIAL","NOT_MEASURED"].includes(String(w["status"])))return null;
     for(const [value,time] of [["beforePct","beforeCloseAt"],["afterPct","afterCloseAt"]] as const){
-      const has=w[value]!==null;
-      if(has!==(w[time]!==null))return null;
-      if(has&&(typeof w[value]!=="number"||!Number.isFinite(w[value])||
-        typeof w[time]!=="number"||!Number.isSafeInteger(w[time])||Number(w[time])>now))
+      const amount=w[value],timestamp=w[time],has=amount!==null;
+      if(has!==(timestamp!==null))return null;
+      if(has&&(typeof amount!=="number"||!Number.isFinite(amount)||
+        typeof timestamp!=="number"||!Number.isSafeInteger(timestamp)||timestamp>now))
         return null;
     }
     const measured=Number(w["beforePct"]!==null)+Number(w["afterPct"]!==null);
-    if(measured>0&&(typeof w["anchorCloseAt"]!=="number"||
-      !Number.isSafeInteger(w["anchorCloseAt"])||Number(w["anchorCloseAt"])>now))return null;
+    const anchor=w["anchorCloseAt"];
+    if(measured>0&&(typeof anchor!=="number"||
+      !Number.isSafeInteger(anchor)||anchor>now))return null;
     if(measured===0&&w["anchorCloseAt"]!==null)return null;
     if(w["status"]!==(measured===2?"COMPLETE":measured===1?"PARTIAL":"NOT_MEASURED"))
       return null;
