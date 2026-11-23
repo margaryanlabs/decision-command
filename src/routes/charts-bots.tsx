@@ -15,8 +15,8 @@ export const Route = createFileRoute("/charts-bots")({
     mode: search["mode"] === "live" ? "live" : undefined,
   }),
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
-    { title: "VETO Bots — Strategy Automation & Validation | VETO Intelligence" },
-    { name: "description", content: "Explore VETO strategy logic, risk checks and simulated forward testing. Live execution is separately gated." },
+    { title: "VETO Bots — Trading Automation & Strategy Research | VETO Intelligence" },
+    { name: "description", content: "Explore VETO Bots trading automation, exchange access, risk controls and separate strategy testing. Live trading is subject to verified permissions." },
   ] }),
   component: VetoBotModesPage,
 });
@@ -33,7 +33,7 @@ function VetoBotModesPage() {
       <header className="vi-heading vi-product-masthead vi-product-masthead--bots vi-compact-heading" data-mode={mode}>
         <div>
           <h1>VETO Bots</h1>
-          <p>{ru ? "Стратегии, правила риска и автоматизация. Симуляция на виртуальном капитале." : "Explore strategy logic, risk controls and simulation. Live execution is separately gated."}</p>
+          <p>{ru ? "Автоматизация торговых стратегий, подключение бирж и контроль риска." : "Explore trading automation, exchange connections and risk controls. Verify LIVE availability for your account."}</p>
         </div>
         <VetoProductArt kind="lanes"/>
       </header>
@@ -43,7 +43,7 @@ function VetoBotModesPage() {
           <div className="vi-mode vi-bot-options">
             <button type="button" className="vi-action" aria-pressed={mode === "paper"}
               onClick={() => void navigate({ search: { engine } })}>
-              <strong><FlaskConical size={16} aria-hidden="true"/> {ru ? "Симуляция" : "Simulation"}</strong>
+              <strong><FlaskConical size={16} aria-hidden="true"/> {ru ? "Тестирование" : "Strategy Testing"}</strong>
               <span>{ru ? "Торговля на виртуальном капитале" : "Trade with virtual capital"}</span>
             </button>
             <button type="button" className="vi-action" data-mode="preview" aria-pressed={mode === "live"}
@@ -72,8 +72,8 @@ function VetoBotModesPage() {
       </section>}
       <section className="vi-panel vi-bots-secondary">
         <h2>HELIX Private</h2>
-        <p>{ru ? "Исследовательский движок HELIX: решения, мандат риска, история симуляции и готовность подключений."
-          : "HELIX research workspace for decision evidence, risk mandates, simulation history and exchange readiness."}</p>
+        <p>{ru ? "HELIX Private: анализ решений, контроль риска, биржевые подключения и готовность к торговле."
+          : "HELIX Private combines decision research, risk mandates, exchange connectivity and execution-readiness controls."}</p>
         <div className="vi-actions"><Link className="vi-action" to="/helix-private" search={mode === "live" ? { mode } : {}}>
           {ru ? "Открыть HELIX Private" : "Open HELIX Private"} <ArrowRight size={16}/>
         </Link></div>
