@@ -9,6 +9,7 @@ import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-cont
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
+import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -78,6 +79,7 @@ export function VetoEyeLitePage() {
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы Eye Lite":"Eye Lite sections"}>
         <a href="#eye-market">{eye.market}</a>
+        <a href="#eye-pulse">Market Pulse</a>
         <a href="#eye-impact">{eye.impact}</a>
         <a href="#eye-lite-context">{eye.news}</a>
         <a href="#eye-global">{eye.map}</a>
@@ -85,6 +87,10 @@ export function VetoEyeLitePage() {
       <section id="eye-market" className="vi-eye-section">
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
           marketState={marketState} onRetry={reloadMarket}/>
+      </section>
+      <section className="vi-eye-section" aria-label="Market Pulse">
+        <VetoEyeMarketPulse ru={ru} selectedMarket={selectedMarket} market={marketReport}
+          marketState={marketState} data={liveContext} snapshotState={liveState} onInspect={inspectNews}/>
       </section>
       <section id="eye-impact" className="vi-eye-section">
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} marketState={marketState}
