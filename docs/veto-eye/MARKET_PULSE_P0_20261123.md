@@ -89,3 +89,11 @@ No merge/deploy to vetointelligence.com, no change to Render LABS production, no
 - This lab currently compares **Hyperliquid perpetual contracts only**. It does not yet imply access to Nasdaq, Treasury yields, gold, FX, capital-flow networks or licensed news events.
 - Challenge Desk uses real observations to propose tests; it is not an autonomous causal discovery agent, a validated prediction model or permission for HELIX to trade.
 - CI/TypeScript/browser/live integration gates remain mandatory prior to merge or production deployment.
+
+
+### Latest UX and integrity refinements
+- Relationship Lab selects from the entire *observed* Hyperliquid perpetual universe, while the overview continues to show only a compact selection.
+- An inline two-node financial relationship graph is drawn **only when a 24-hour Pearson coefficient is actually measured**. The edge's opacity reflects absolute measured r; no arrowhead, claimed causal direction, guessed market linkage or fake asset is permitted.
+- Closed hourly candle timestamps must match UTC hour boundaries, and the client rejects values whose last exchange close is off-grid.
+- Source-verified API count, numerator, timestamp and instrument checks were tightened for strict TypeScript compatibility.
+- Standard design-system test gate includes **five** EYE regression test files; no unrelated Charts QA script is changed.
