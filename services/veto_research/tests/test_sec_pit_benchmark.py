@@ -19,6 +19,7 @@ from veto_research.sec_pit_benchmark import (
     MAX_SOURCE_BYTES, build_growth_cases, concept_url, fetch_concept,
     public_challenges, score_numeric,
 )
+from veto_research.finance_benchmark import digest
 
 
 def stamp(day):
@@ -145,6 +146,22 @@ class SECPointInTime(unittest.TestCase):
         self.assertEqual(report["models"]["VETO_P2"]["citation_complete"], 1)
         self.assertFalse(report["grants_execution_authority"])
         self.assertEqual(report["training_source_overlap_gate"], "NOT_DECLARED")
+
+    def test_pinned_external_gold_digest_enforced(self):
+        result = pack()
+        actual = digest(result)
+        valid = score_numeric(result,[model_output(result)],
+                              expected_gold_sha256=actual)
+        self.assertEqual(valid["gold_checksum_attestation"],"PINNED_CHECKSUM_MATCHED")
+        with self.assertRaisesRegex(ValueError,"gold checksum"):
+            score_numeric(result,[model_output(result)],
+                          expected_gold_sha256="a"*64)
+
+    def test_manifest_case_count_tampering_rejected(self):
+        result = pack()
+        result["case_count"] += 1
+        with self.assertRaisesRegex(ValueError,"case count has been modified"):
+            score_numeric(result,[model_output(result)])
 
     def test_correct_number_without_complete_citations_fails(self):
         result = pack()
