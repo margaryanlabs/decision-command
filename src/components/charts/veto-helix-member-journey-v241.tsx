@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
 import "./veto-helix-member-journey-v241.css";
+import {HelixGuestShowcase} from "./veto-helix-guest-showcase-v249";
 
 type Identity = { owner: string; token: string } | null;
 type Access = "member" | "nonmember" | "unavailable";
@@ -153,6 +154,26 @@ const HelixMembershipContext=createContext<ReturnType<typeof useHelixAccess>|nul
 export function HelixMembershipProvider({children}:{children:ReactNode}) {
   const value=useHelixAccess();
   return <HelixMembershipContext.Provider value={value}>{children}</HelixMembershipContext.Provider>;
+}
+
+/** The route defaults to the product experience only for confirmed guest states.
+ * Members keep the restored operational workspace. Unknown/verifier-error states
+ * are never reclassified as nonmembers, and no server order gates are changed.
+ */
+export function HelixGuestPresentationGate({ru,enabled,children}:{
+  ru:boolean;enabled:boolean;children:ReactNode;
+}) {
+  const access=useContext(HelixMembershipContext);
+  if (!enabled || !access) return <>{children}</>;
+  if (access.phase==="visitor" || access.phase==="nonmember")
+    return <HelixGuestShowcase ru={ru} signedIn={access.phase==="nonmember"}/>;
+  if (access.phase==="checking") return <section className="vh249-pending" role="status" aria-busy="true">
+    <h1>HELIX Private</h1>
+    <p>{ru?"Проверяем доступ к вашему торговому центру…":"Verifying access to your trading workspace…"}</p>
+  </section>;
+  // Verified members and verification errors retain access to the existing
+  // interface. Real execution still independently requires server permission.
+  return <>{children}</>;
 }
 
 export function VetoHelixMemberJourney({ru, placement}: {ru:boolean;placement:Placement}) {
