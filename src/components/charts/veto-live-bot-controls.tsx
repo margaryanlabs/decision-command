@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowUpRight, RefreshCw, ShieldAlert } from "lucide-react";
 import { HELIX_BOT_CATALOG, type HelixBotId } from "@/domain/veto-helix-catalog";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import { VetoHelixOperatorPassport } from "./veto-helix-operator-v243";
 import "./veto-live-bot-controls.css";
 
 type Market = "spot" | "futures";
@@ -77,14 +78,14 @@ function useLiveOwner(){
   },[]);
   return auth;
 }
-export function VetoLiveBotControls({ru,helix=false}:{ru:boolean;helix?:boolean}) {
+export function VetoLiveBotControls({ru,helix=false,focusRisk=false}:{ru:boolean;helix?:boolean;focusRisk?:boolean}) {
   const auth=useLiveOwner();
   if (!auth.ready) return <p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>;
   if (!auth.owner) return <div className="vi-panel">
     <p>{label(ru,"Войди в кабинет, чтобы подключить свой биржевой счёт и сохранить мандат.","Sign in to connect your exchange account and save a mandate.")}</p>
     <a className="vi-action" href="/account?view=exchange">{label(ru,"Открыть кабинет","Open Account")} <ArrowUpRight size={14}/></a>
   </div>;
-  return <AuthenticatedControls key={auth.owner} owner={auth.owner} ru={ru} helix={helix}/>;
+  return <AuthenticatedControls key={auth.owner} owner={auth.owner} ru={ru} helix={helix} focusRisk={focusRisk}/>;
 }
 
 export function VetoManagedFuturesLedger({ru,helix=false}:{ru:boolean;helix?:boolean}){
@@ -178,7 +179,7 @@ function FuturesPosition({owner,accountId,base,ru}:{owner:string;accountId:strin
   </div>;
 }
 
-function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:boolean}) {
+function AuthenticatedControls({owner,ru,helix,focusRisk}:{owner:string;ru:boolean;helix:boolean;focusRisk:boolean}) {
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [runs,setRuns]=useState<Run[]>([]);
   const [host,setHost]=useState<Record<Market,boolean>>({spot:false,futures:false});
@@ -214,6 +215,7 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
   },[refresh]);
   useEffect(()=>{reload();return ()=>request.current?.abort();},[reload]);
   const current=runs.find(r=>r.accountId===accountId&&r.market===market);
+  const activeAccount=accounts.find(a=>a.id===accountId);
   return <div className="vi-panel vi-bot-controls">
     <div className="vi-section-heading">
       <h3>{label(ru,"Управление Live-ботом","Live bot controls")}</h3>
@@ -233,18 +235,22 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
         </label>
         <label>{label(ru,"Рынок","Market")}<select value={market} onChange={e=>setMarket(e.target.value as Market)}><option value="spot">Spot</option><option value="futures">Futures</option></select></label>
       </div>
+      {helix&&activeAccount&&<VetoHelixOperatorPassport
+        ru={ru} account={activeAccount} market={market}
+        run={current?.strategy==="HELIX"?current:null}
+        hostEnabled={host[market]} recordAvailable={load==="ready"}/>}
       {current&&(current.strategy==="HELIX")!==helix
         ?<p>{label(ru,"Этот счёт и рынок уже настроены в другом разделе.","This account and market are already configured in another workspace.")}{" "}
           <a href={helix?"/charts-bots?mode=live":"/helix-private?mode=live"}>{helix?"VETO Bots":"HELIX Private"}</a></p>
         :<BotForm key={[accountId,market,current?.revision??0,helix].join(":")}
           owner={owner} accountId={accountId} market={market} run={current} ru={ru} helix={helix}
-          enabled={host[market]} onChanged={reload}/>}
+          enabled={host[market]} onChanged={reload} focusRisk={focusRisk}/>}
     </>}
   </div>;
 }
 
-function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
-  owner:string;accountId:string;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;
+function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged,focusRisk}:{
+  owner:string;accountId:string;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;focusRisk:boolean;
 }) {
   const [terms,setTerms]=useState<Terms>(()=>run??defaults(helix));
   const [releases,setReleases]=useState<Release[]>([]);
@@ -285,10 +291,7 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
     maxDailyLoss:terms.maxDailyLoss,maxDrawdown:terms.maxDrawdown,leverage:market==="spot"?1:terms.leverage,
     stopBps:terms.stopBps,takeProfitBps:terms.takeProfitBps,
   });};
-  return <>
-    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
-      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
-      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+  const editor = (
     <form onSubmit={submit}>
       <fieldset disabled={busy||!canEdit}>
         <legend>Risk Mandate</legend>
@@ -313,6 +316,15 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
         {canEdit&&<button className="vi-action" type="submit">{label(ru,"Сохранить мандат","Save mandate")}</button>}
       </fieldset>
     </form>
+  );
+  return <>
+    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
+      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
+      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+    {helix?<details className="vhx-live-mandate-editor" open={focusRisk||!run}>
+      <summary>{label(ru,"Параметры реального торгового мандата","Live mandate configuration")}</summary>
+      {editor}
+    </details>:editor}
     <div className="vi-actions">
       <button className="vi-action" type="button" disabled={busy} onClick={()=>void act("verify-bot-trade-permission")}>
         {label(ru,"Проверить права ключа","Verify key permissions")}

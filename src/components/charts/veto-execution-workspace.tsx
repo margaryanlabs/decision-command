@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { VetoLiveBotControls, VetoManagedFuturesLedger } from "./veto-live-bot-controls";
 import { VetoHelixRuntimePulse } from "./veto-helix-runtime-pulse";
+import { VetoHelixExchangeGuide } from "./veto-helix-operator-v243";
 import "./veto-platform.css";
 
 // HELIX and Account share the same authenticated exchange-manager API and state.
@@ -48,6 +49,7 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
 /** A single Exchange Hub, also used by Account, instead of HELIX-only mock statuses. */
 export function VetoHelixVenues({ ru }: { ru: boolean }) {
   return <section className="vi-workspace" data-veto-shared-exchange-hub="helix">
+    <VetoHelixExchangeGuide ru={ru}/>
     <div className="vhp-hub-intro">
       <strong>{ru ? "Один центр подключения. Разные рынки." : "One Exchange Hub. Multiple market types."}</strong>
       <p>{ru
