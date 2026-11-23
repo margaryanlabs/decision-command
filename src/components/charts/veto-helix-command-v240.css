@@ -9,7 +9,7 @@
   --hx-text: #F5F5F6;
   --hx-muted: #ADAEB5;
   --hx-brand: #681A2B;
-  --hx-brand-light: #B38B95;
+  --hx-brand-light: #D4D4D8;
   background: var(--hx-bg);
   color: var(--hx-text);
   min-width: 0;
@@ -71,7 +71,7 @@
   text-decoration:none; white-space:normal; text-align:center;
 }
 [data-veto-helix-workspace] .vhx-primary {
-  color:#F5F5F6; background:var(--hx-brand); border:1px solid #844254;
+  color:#F5F5F6; background:var(--hx-brand); border:1px solid #681A2B;
 }
 [data-veto-helix-workspace] .vhx-primary:hover { background:#7A263B; color:#fff; }
 [data-veto-helix-workspace] .vhx-secondary {
@@ -97,7 +97,7 @@
   font-size:12px; font-weight:700; white-space:nowrap; cursor:pointer;
 }
 [data-veto-helix-workspace] .vi-helix-mode .vi-action[aria-pressed="true"] {
-  color:var(--hx-text); background:#302126; border-color:#784254;
+  color:var(--hx-text); background:#302126; border-color:#681A2B;
 }
 [data-veto-helix-workspace] .vi-helix-mode-status {
   display:flex; flex-direction:column; align-items:flex-end;
@@ -124,7 +124,7 @@
 }
 [data-veto-helix-workspace] .vi-side a svg { width:16px; height:16px; flex:0 0 16px; }
 [data-veto-helix-workspace] .vi-side a[aria-current="page"] {
-  background:#21191D; border-color:#52313A; color:var(--hx-text);
+  background:#21191D; border-color:#681A2B; color:var(--hx-text);
   box-shadow:inset 2px 0 0 var(--hx-brand);
 }
 [data-veto-helix-workspace] .vi-side a:hover { color:var(--hx-text); background:#222225; }
@@ -144,7 +144,7 @@
   color:var(--hx-text); background:var(--hx-rise); text-decoration:none;
   font-size:11px; line-height:1.4; font-weight:650;
 }
-[data-veto-helix-workspace] .vhx-quicklink:hover { border-color:#8E5D69; color:var(--hx-text); }
+[data-veto-helix-workspace] .vhx-quicklink:hover { border-color:#73737C; color:var(--hx-text); }
 [data-veto-helix-workspace] .vhx-quicklink svg { flex:0 0 16px; color:var(--hx-brand-light); }
 [data-veto-helix-workspace] .vhx-discovery { display:grid; gap:16px; min-width:0; }
 [data-veto-helix-workspace] .vhx-discovery-lead,
@@ -179,7 +179,7 @@
 [data-veto-helix-workspace] .vhx-discovery-access .vi-actions { margin-top:12px; display:flex; gap:9px; flex-wrap:wrap; }
 [data-veto-helix-workspace] .vhx-research { min-width:0; }
 [data-veto-helix-workspace] :is(a,button,input,select,summary):focus-visible {
-  outline:2px solid #E2B7C3; outline-offset:3px;
+  outline:2px solid #F5F5F6; outline-offset:3px;
 }
 /* Risk: sober charcoal, a burgundy selection rather than pink-filled panels. */
 [data-veto-helix-workspace] .vhr-preset {
@@ -187,7 +187,7 @@
   border-color:#38383F; color:var(--hx-text);
 }
 [data-veto-helix-workspace] .vhr-preset.is-selected {
-  background:#21191D; border-color:#784254; box-shadow:inset 0 2px 0 #681A2B;
+  background:#21191D; border-color:#681A2B; box-shadow:inset 0 2px 0 #681A2B;
 }
 [data-veto-helix-workspace] .vhr-slider input { accent-color:#681A2B; }
 [data-veto-helix-workspace] .vhr-code,
