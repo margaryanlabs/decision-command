@@ -33,7 +33,7 @@ No separate huge Binance Spot / Futures buttons in the main experience. Use exis
 | HELIX-Q-002 Klines | HELIX Quantum / Binance USD-M | 4,380 **closed BTC+ETH 4h candles** | 2025-01-01 to 2026-01-01 | BTC/ETH 2,190 each; historical chronological windows | archived input, final candidates not promoted after costs |
 | HELIX-Q-002 Funding | HELIX Quantum / Binance USD-M | 2,190 **published funding records** | 2025 | 1,095 per instrument, modeled cashflows | rate history, not executed trades |
 | VETO ZERO Archive | Decision Command / separate research | 2,394 **frozen 1h BTC/ETH/SOL candles** | 2026-09-29 to 2026-11-01 | 798 per instrument; stored manifest + hashes | research lineage only; NOT deployed HELIX feature proof |
-| ClickHouse historic claim | VETO Intelligence / Decision Command | 674,802,060 historically reported rows, including market trades/books/derived features | reported 2026-10-10 | REQUIRES physical parts/count/retention/source-rights reconciliation | unverified current availability; do **not** expose public number |
+| ClickHouse historic claim | VETO Intelligence / Decision Command | 674,802,060 historically reported rows, including market trades/books/derived features | reported 2026-10-10 | REQUIRES physical parts/count/retention/source-rights reconciliation | historical owner-reported metric; display with dated context and scope; active storage verification pending |
 
 Source pointers:
 - `docs/veto-mainnet-release/HELIX_PROJECT_QUANTUM.md`, research branch `feat/veto-helix-quantum-20261119` (PR #853);
@@ -74,7 +74,7 @@ Evidence stages: `RESEARCH_ONLY`, `SHADOW_VERIFIED`, `FORWARD_PAPER`, `LIVE_EXCH
 
 ## Owner-aligned positioning freeze — 2026-11-23
 
-**Decision status: DESIGN + COPY DIRECTION RECORDED ONLY. No new feature implementation, no production release, no PR merge until owner explicitly authorizes execution after final design agreement.** This section supersedes the previous outward-facing feature-first copy where it conflicts.
+**Decision status: implementation authorized by the owner on 2026-11-23; QA/production/merge still require acceptance.** This section supersedes the previous outward-facing feature-first copy where it conflicts.
 
 ### Messaging hierarchy
 
@@ -91,7 +91,7 @@ Owner recalls **600M+ historical market observations**, and an earlier project p
 - Previous Railway ClickHouse had no persistent Volume; historical data was later described as unrecoverable. Hence **historical cumulative processed records ≠ currently stored records**.
 - The HELIX product and Decision Command are separate systems with distinct database/auth and research/strategy permissions. Do not imply that HELIX trades directly on every archived row unless that connection is independently demonstrated.
 
-**Marketing requirement:** preserve owner-requested historical 600M+/674,802,060 scale as a proposed premium research proof point in this plan. **Public release rule:** before displaying it as fact, recover a dated immutable record, SQL aggregation, authenticated audit or alternative reproducible proof of the count and its definition, and confirm permitted data usage. Then one exact consistent count may appear with label `historical market-data records processed by VETO research infrastructure`, as-of date, methodology, and a separate indication that current active data volume may differ. Never claim it is `674M profitable trades`, `674M independent tests`, `live HELIX fills`, or `current real-time rows`.
+**Owner-approved publication decision (2026-11-23):** show the historical 674,802,060 reported records prominently in the HELIX UI as a **dated historical VETO research metric**, with a small nearby scope/source note, not as a live counter. The exact original aggregation and current retained record count are **still unverified**; do not present independent auditing as complete. If a dated immutable record or SQL aggregation is recovered, replace the annotation with that exact provenance and count. Separately display the most recent authenticated smaller study datasets, without adding them to the historical total because overlap is unknown. Never claim it is `674M profitable trades`, `674M independent tests`, `live HELIX fills`, or `current real-time rows`.
 
 If this verification cannot be completed, retain the strong nonnumeric headline **"Built on extensive recorded market data and disciplined quantitative research"** and expose existing verifiable study numbers in the methodology layer instead.
 
@@ -144,4 +144,12 @@ Avoid exaggerated or unsupported claims: proven alpha, guaranteed profit, all ve
 ### Owner decision record
 - **Accepted:** international premium, sophisticated yet approachable, confidence from historical research scale, data-driven visuals, user value first, trading terminal primary, unified exchanges, separate visitor/member experience.
 - **Pending verification:** exact historical 674,802,060 figure, how the historical aggregate was calculated, persistence, source rights, research-to-runtime linkage.
-- **Explicit defer:** code implementation, QA deployment, PR merge, Render production. Resume only on owner's next explicit execution instruction after design consensus.
+- **Implementation now authorized:** on 2026-11-23 the owner explicitly requested code work. HELIX luxury UI and dated historical-research proof are being implemented in Draft PR #915. **QA deployment, PR merge, Render production and any live order authority remain gated** until verified.
+
+## Implementation checkpoint — November 23, 2026
+
+- Owner approved displaying historical VETO metric `674,802,060` with dated historical scope and concise source note. No claim of currently active 674M database rows.
+- The most recent separate archived studies are shown in a small secondary line: HELIX-Q-001 `240` 4h bars through Nov 3, 2026, and VETO ZERO `2,394` 1h bars through Nov 1, 2026. **Do not add** to historic metric without verified deduplication and aggregation semantics.
+- Live workspace is now the default HELIX mode; Research Lab remains accessible, with explicit mode preservation across navigation. This is a routing change, not a real-order server authorization change.
+- New `HelixResearchScale` hero and interactive `HelixResearchEvidence` observe/research/challenge/decide protocol, both in RU/EN, with original paper ledger and live workspace still separate.
+- New source-contract tests in `tests/veto-helix-research-scale-v23.test.mjs`; package test:helix includes them. Tests have not yet been run in actual CI; no deployment.
