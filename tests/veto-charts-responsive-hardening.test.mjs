@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const root="src/components/charts/";
+const css={
+  global:read(root+"veto-responsive-global.css"),
+  account:read(root+"veto-responsive-account.css"),
+  terminal:read(root+"veto-responsive-terminal.css"),
+  eye:read(root+"veto-responsive-eye.css"),
+  community:read(root+"veto-responsive-community.css"),
+  landing:read(root+"veto-responsive-landing.css"),
+};
+const wired={
+  global:"veto-charts-global-nav.tsx",
+  account:"veto-charts-account.tsx",
+  terminal:"veto-charts-experience.tsx",
+  eye:"veto-eye-lite.tsx",
+  community:"veto-charts-community.tsx",
+  landing:"veto-charts-v86-landing.tsx",
+};
+test("all six VETO product surfaces import scoped hardening AFTER their legacy styling",()=>{
+  for(const [surface,component] of Object.entries(wired)){
+    const source=read(root+component);
+    const cssImport='import "./veto-responsive-'+surface+'.css";';
+    assert.equal(source.split(cssImport).length-1,1,component);
+    const cssImports=source.split("\n").filter(line=>/^import "\.\/.*\.css";$/.test(line));
+    assert.equal(cssImports.at(-1),cssImport,component);
+  }
+});
+test("Fold-width global menu preserves language control and keyboard reachable scroll",()=>{
+  assert.match(css.global,/@media\(max-width:1120px\)/);
+  assert.match(css.global,/\.vc-global-nav__links \{display:none\}/);
+  assert.match(css.global,/max-block-size:100dvh/);
+  assert.match(css.global,/overflow-y:auto/);
+  assert.match(css.global,/safe-area-inset-right/);
+  assert.match(css.global,/@media\(max-height:480px\) and \(orientation:landscape\)/);
+  assert.match(read(root+"veto-charts-global-nav.tsx"),/onCancel=\{event =>/);
+});
+test("account keeps 44px-plus controls, clear auth fields and bottom safe area",()=>{
+  assert.match(css.account,/padding-block-end:calc\(108px \+ env\(safe-area-inset-bottom/);
+  assert.match(css.account,/\.vc111-mobile-nav :is\(button,a\)/);
+  assert.match(css.account,/min-block-size:50px/);
+  assert.match(css.account,/font-size:max\(16px,1em\)/);
+  assert.match(css.account,/\.vc210-bot-modes \{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css.account,/\.vc110-stats,/);
+  assert.match(css.account,/\.vc-ex-order-row/);
+});
+test("chart never transforms its price canvas and makes risk inputs reflow",()=>{
+  assert.match(css.terminal,/\.v17-price-canvas/);
+  assert.doesNotMatch(css.terminal,/\.v17-price-canvas[^\n]*\{[^}]*transform\s*:/);
+  assert.match(css.terminal,/\.v125-risk-fields \{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css.terminal,/\.v18-chart-caption>strong/);
+  assert.match(css.terminal,/max-block-size:min\(60dvh/);
+  assert.match(css.terminal,/overscroll-behavior:contain/);
+});
+test("Eye scanner is a genuinely labeled stacked data card at Fold width",()=>{
+  const market=read(root+"veto-eye-market-lens.tsx");
+  for(const label of ['data-label={ru?"Цена":"Price"}','data-label={ru?"24 ч":"24h"}','data-label={ru?"Объём":"Volume"}'])
+    assert.ok(market.includes(label),label);
+  assert.match(css.eye,/\.vel-market-browser\[hidden\] \{display:none!important\}/);
+  assert.match(css.eye,/\.vel-market-select>span::before/);
+  assert.match(css.eye,/content:attr\(data-label\)/);
+  assert.match(css.eye,/\.vel-market-directory-head \{display:none\}/);
+  assert.match(css.eye,/max-block-size:min\(55dvh,440px\)/);
+  assert.match(market,/percent\(item\.change24hPct\)/);
+  assert.match(market,/eyeUsdCompact\(item\.volume24hUsd,ru\)/);
+});
+test("Community dialog content/steps remain reachable at 320px and mobile landscape",()=>{
+  assert.match(css.community,/\.vcom-studio-actions :is\(button,a\)/);
+  assert.match(css.community,/max-block-size:calc\(100dvh - env\(safe-area-inset-top/);
+  assert.match(css.community,/\.vcom-studio-steps \{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css.community,/max-height:500px/);
+  const community=read(root+"veto-charts-community.tsx");
+  assert.match(community,/role="dialog" aria-modal="true"/);
+});
+test("international landing CTAs and pricing copy wrap without hiding content",()=>{
+  assert.match(css.landing,/\.vl-hero \.vl-actions,/);
+  assert.match(css.landing,/overflow-wrap:anywhere/);
+  assert.match(css.landing,/\.vl-plan-list>li/);
+  assert.match(css.landing,/max-width:360px/);
+});
+test("all requested viewport widths map to a mobile, tablet or desktop strategy",()=>{
+  const widths=[320,360,375,390,430,600,700,820,1024,1440];
+  const ranges=[
+    {from:0,to:350,kind:"Fold narrow"},
+    {from:351,to:430,kind:"phone"},
+    {from:431,to:700,kind:"mobile"},
+    {from:701,to:1120,kind:"tablet/Fold unfolded"},
+    {from:1121,to:Infinity,kind:"desktop"},
+  ];
+  assert.deepEqual(widths.map(width=>ranges.filter(x=>width>=x.from&&width<=x.to).length),widths.map(()=>1));
+  assert.match(css.global,/max-width:1120px/);
+  assert.match(css.account,/max-width:430px/);
+  assert.match(css.terminal,/max-width:390px/);
+  assert.match(css.eye,/max-width:430px/);
+  assert.match(css.community,/max-width:375px/);
+  assert.match(css.landing,/max-width:360px/);
+});
+test("no app-wide overflow masking, style scope escape or forbidden accent is introduced",()=>{
+  for(const [name,source] of Object.entries(css)){
+    assert.doesNotMatch(source,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
+    assert.doesNotMatch(source,/(?:#f0f|#ff0|#f80|#f0a)/i,name);
+    assert.ok(!/!important\s*;?\s*\n?\s*\.?v17-price-canvas/.test(source),name);
+  }
+});
