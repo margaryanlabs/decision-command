@@ -46,7 +46,7 @@ const errors:Record<string,readonly [string,string]> = {
   INVALID_BOT_TERMS:["Проверь размеры лимитов и порядок риск-ограничений.","Check the amounts and the order of the risk limits."],
 };
 const states:Record<string,readonly [string,string]> = {
-  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Допуск сохранён","Armed"],
+  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Цикл активен · проверь исполнения","Automation running · verify fills"],
   PAUSED:["На паузе","Paused"],STOPPED:["Остановлен","Stopped"],EMERGENCY:["Аварийная остановка","Emergency stop"],
   ACCOUNT_CHANGED:["Подключение изменилось","Connection changed"],
   AWAITING_RISK_EVIDENCE:["Ожидает данных риска","Awaiting risk evidence"],
@@ -333,6 +333,11 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
       {run&&state!=="EMERGENCY"&&<button className="vi-action vi-bot-emergency" type="button"
         onClick={()=>void act("bot-emergency",{},true)}><ShieldAlert size={15}/>{label(ru,"Аварийная остановка","Emergency stop")}</button>}
     </div>
+    {run&&["RUNNING","PAUSED","STOPPED","EMERGENCY"].includes(state)&&<p className="vhp-position-caution" role="note">
+      <ShieldAlert size={15} aria-hidden="true"/>
+      {label(ru,"Пауза и остановка алгоритма не подтверждают закрытие биржевой позиции. Перед новым запуском проверь открытые позиции, защитные заявки и исполнения на бирже.",
+        "Pausing or stopping automation is not proof that the exchange position is closed. Verify open positions, protective orders and fills before restarting.")}
+    </p>}
     {run&&["DRAFT","PAUSED","STOPPED"].includes(state)&&<>
       <label>{label(ru,"Допуск версии стратегии","Strategy release")}
         <select value={releaseId} onChange={e=>{setRelease(e.target.value);setConsent(false);}}>
