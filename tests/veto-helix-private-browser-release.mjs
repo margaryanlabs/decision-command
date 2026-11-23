@@ -59,6 +59,27 @@ try{
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
     await page.locator('[data-veto-helix-workspace]').waitFor({state:"visible"});
+    // V249: signed-out visitors are introduced to HELIX rather than shown
+    // operational controls; if identity cannot be checked, the historic
+    // recovery cockpit is preserved with its independent server order gates.
+    await page.locator('[data-helix-guest-v249], [data-helix-live-terminal]').first().waitFor({state:"visible",timeout:16000});
+    const guestVisible=await page.locator('[data-helix-guest-v249]').isVisible();
+    if(guestVisible){
+      assert.equal(await page.locator('.vh249-chapter').count(),5,
+        "HELIX decision explainer stages are missing for visitor");
+      assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,
+        "Anonymous visitor must not see the full live terminal");
+      assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0);
+      const dims=await page.evaluate(()=>({
+        viewport:document.documentElement.clientWidth,
+        scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
+      }));
+      assert.ok(dims.scrollWidth-dims.viewport<=8,
+        "Guest page document overflow at "+width+"px: "+(dims.scrollWidth-dims.viewport));
+      findings.push({width,overflow:dims.scrollWidth-dims.viewport,guestVisible:true});
+      console.log("PASS HELIX V249 guest "+width+"px: stages and no private terminal");
+      continue;
+    }
     await page.getByRole("heading",{name:"HELIX Private",exact:true}).waitFor({state:"visible"});
     // Public market context remains accessible without exposing any user trading authority.
     await page.locator('[data-helix-live-terminal]').waitFor({state:"visible",timeout:16000});
