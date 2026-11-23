@@ -131,9 +131,9 @@ export function verifyEyeCrossMarketRelationship(
       !["MEASURED","INSUFFICIENT_HISTORY","ZERO_VARIANCE"].includes(String(w["status"]))||
       typeof samples!=="number"||!Number.isSafeInteger(samples)||samples<0||
       samples>hours)return null;
-    const measured=w["status"]==="MEASURED";
-    if(measured&&(w["samples"]!==hours||typeof w["correlation"]!=="number"||
-      !Number.isFinite(w["correlation"])||Math.abs(Number(w["correlation"]))>1))return null;
+    const measured=w["status"]==="MEASURED",corr=w["correlation"];
+    if(measured&&(samples!==hours||typeof corr!=="number"||
+      !Number.isFinite(corr)||Math.abs(corr)>1))return null;
     if(!measured&&w["correlation"]!==null)return null;
     if(w["status"]==="ZERO_VARIANCE"&&w["samples"]!==hours)return null;
     if(w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===hours)return null;
