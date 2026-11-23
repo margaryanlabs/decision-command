@@ -9,24 +9,27 @@ const workflow = read("src/components/charts/veto-landing-product-scenes.tsx");
 const bots = read("src/routes/charts-bots.tsx");
 const helix = read("src/routes/helix-private.tsx");
 
-test("public product positioning leads with decision intelligence and source-linked research", () => {
-  assert.match(seo, /VETO Intelligence \| Trading Decision Intelligence/);
-  assert.match(seo, /VETO Bots \| Strategy Automation & Validation/);
-  assert.match(seo, /HELIX Private \| Research Engine & Risk Mandate/);
+test("public positioning leads with trading analysis and automation", () => {
+  assert.match(seo, /VETO Intelligence \| Trading Analytics & Automation/);
+  assert.match(seo, /VETO Bots \| Trading Automation & Strategy Research/);
+  assert.match(seo, /HELIX Private \| Intelligent Trading & Risk Control/);
   assert.doesNotMatch(seo, /VETO Intelligence \| Crypto Charts, Risk & Paper Trading/);
   assert.doesNotMatch(seo, /Explore Hyperliquid candles with VETO Charts/);
-  assert.match(landing, /AutoCharts, test LONG\/SHORT\/WAIT scenarios/);
-  assert.match(workflow, /Strategy Validation/);
+  assert.match(seo, /exchange connectivity/);
+  assert.match(landing, /AutoCharts, assess LONG\/SHORT\/WAIT scenarios/);
+  assert.match(workflow, /Strategy Testing/);
 });
 
-test("bot and HELIX UI labels simulation without implying real execution", () => {
-  assert.match(bots, /Simulation/);
-  assert.match(bots, /Trade with virtual capital/);
+test("LIVE discovery is visible without claiming unauthorized exchange execution", () => {
+  assert.match(bots, /exchange connections and risk controls/);
   assert.match(bots, /Execution disabled/);
+  assert.match(bots, /Trade with virtual capital/);
   assert.match(bots, /simulation ledger/);
-  assert.match(helix, /Simulation/);
+  assert.match(bots, /Strategy Testing/);
+  assert.match(helix, /Live readiness is shown separately/);
   assert.match(helix, /No orders sent to an exchange/);
   assert.match(helix, /Execution disabled/);
+  assert.match(helix, /Strategy Test/);
   assert.match(workflow, /not exchange executions/);
-  assert.match(seo, /Simulated fills are not live exchange executions/);
+  assert.match(seo, /Live execution status is verified per connection/);
 });
