@@ -29,7 +29,7 @@ export function VetoHelixProtectiveAccess({ru,identity}:{ru:boolean;identity:Own
   const [busyId,setBusyId]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
   const reload=useCallback(async(signal:AbortSignal)=>{
-    setPhase("loading");setRuns([]);setNotice("");
+    setPhase("loading");setRuns([]);
     try{
       const response=await fetch("/api/charts-live?view=bots",{
         headers:{Authorization:"Bearer "+identity.token},
