@@ -171,7 +171,8 @@ try{
           width:el.clientWidth,scrollWidth:el.scrollWidth};
       });
       await page.keyboard.press("Escape");
-      const closed=await modal.count()===0;
+      await modal.waitFor({state:"hidden",timeout:5000});
+      const closed=true;
       ok=closed&&geometry.left>=-8&&geometry.right<=width+8&&
         geometry.scrollWidth<=geometry.width+8;
       if(!ok)reason="Studio modal exceeds viewport or Escape did not close";
