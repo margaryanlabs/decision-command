@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
-import { HelixMembershipProvider, VetoHelixMemberJourney } from "@/components/charts/veto-helix-member-journey-v241";
+import { HelixMembershipProvider, VetoHelixMemberJourney, HelixGuestPresentationGate } from "@/components/charts/veto-helix-member-journey-v241";
 import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
 import { VetoHelixMarketUniverse } from "@/components/charts/veto-helix-market-universe";
 import "@/components/charts/veto-helix-command-v240.css";
@@ -63,6 +63,7 @@ function HelixPrivatePage() {
   return <main className="vi-workspace vi-page" data-veto-helix-workspace data-helix-visual-v246 data-helix-showcase-v248>
     <div className="vi-container">
       <HelixMembershipProvider>
+      <HelixGuestPresentationGate ru={ru} enabled={live && view === "overview"}>
       {live && view !== "explore" && <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
           <span className="vhx-eyebrow">VETO / PRIVATE TRADING INTELLIGENCE</span>
@@ -143,6 +144,7 @@ function HelixPrivatePage() {
         </div>
       </div>
       </>}
+      </HelixGuestPresentationGate>
       </HelixMembershipProvider>
     </div>
   </main>;
