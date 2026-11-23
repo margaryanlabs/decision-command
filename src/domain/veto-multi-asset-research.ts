@@ -2,7 +2,7 @@ import type { ResearchInstrument } from "./veto-global-instrument-registry";
 
 /** VETO Charts multi-asset research: source-agnostic, non-executable evidence. */
 export type ResearchInterval = "1day" | "1h" | "4h";
-export type ResearchClass = "fx" | "stocks" | "etfs" | "indices" | "commodities";
+export type ResearchClass = "fx" | "stocks" | "etfs" | "indices" | "commodities" | "crypto";
 export type ResearchPoint = {
   date: string;
   timeMs: number;
@@ -12,7 +12,7 @@ export type ResearchPoint = {
   low: number | null;
   volume: number | null;
 };
-export type ResearchSource = "ECB_REFERENCE" | "TWELVE_DATA";
+export type ResearchSource = "ECB_REFERENCE" | "TWELVE_DATA" | "KRAKEN_PUBLIC" | "COINBASE_PUBLIC";
 export type ResearchSeries = {
   symbol: string;
   instrument: ResearchInstrument;

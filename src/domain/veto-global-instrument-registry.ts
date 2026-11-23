@@ -12,7 +12,7 @@ interface ListedInstrument {
   underlying?: string;
 }
 
-export type ResearchInstrumentKind = ListedKind | "fx_pair" | "cash_index" | "spot_reference" | "commodity_reference";
+export type ResearchInstrumentKind = ListedKind | "fx_pair" | "cash_index" | "spot_reference" | "commodity_reference" | "crypto_spot";
 
 export interface ResearchInstrument {
   id: string;
@@ -122,6 +122,7 @@ const KIND_LABELS: Record<ResearchInstrumentKind, { en: string; ru: string }> = 
   etf: { en: "ETF", ru: "ETF" },
   exchange_traded_product: { en: "Exchange-traded product", ru: "Биржевой продукт" },
   fx_pair: { en: "Currency pair", ru: "Валютная пара" },
+  crypto_spot: { en: "Spot cryptocurrency", ru: "Криптовалюта спот" },
   cash_index: { en: "Cash index", ru: "Спотовый индекс" },
   spot_reference: { en: "Spot reference", ru: "Спотовый ориентир" },
   commodity_reference: { en: "Commodity reference", ru: "Сырьевой ориентир" },
