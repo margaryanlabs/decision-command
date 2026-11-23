@@ -26,7 +26,7 @@ test("Discovery is a separate opt-in product story, not a replacement paywall", 
   for (const marker of [
     'view === "explore" ? <HelixDiscover ru={ru}/>',
     'data-helix-discover',
-    'HELIX / THE DECISION SYSTEM',
+    '<VetoHelixLayerArt small/>',
     'HELIX / CONNECTED EXECUTION',
     '<HelixResearchScale ru={ru}/>',
     '<HelixResearchEvidence ru={ru}/>',
