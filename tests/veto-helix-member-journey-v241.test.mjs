@@ -33,7 +33,7 @@ test("V241 preserves the old operator cockpit in all access states",()=>{
  assert.match(route,/<VetoHelixMemberJourney ru=\{ru\} placement="discover"\/>/);
  assert.match(route,/<VetoLiveWorkspace ru=\{ru\} helix positionsOnly=\{view === "positions"\}\/>/);
  assert.match(route,/<VetoHelixVenues ru=\{ru\}\/>/);
- assert.match(route,/<VetoLiveBotControls ru=\{ru\} helix\/>/);
+ assert.match(route,/<VetoLiveBotControls ru=\{ru\} helix focusRisk\/>/);
  assert.match(route,/<Ledger ru=\{ru\} view=\{view\}\/>/);
  assert.doesNotMatch(route,/<VetoHelixMemberGate ru=\{ru\}>/);
  assert.doesNotMatch(route,/HELIX \/ RESEARCH EXPLORER/);
