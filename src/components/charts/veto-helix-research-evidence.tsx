@@ -69,11 +69,9 @@ export function HelixResearchScale({ru}:{ru:boolean}) {
           <p>{ru
             ? "Число 674 802 060 относится к ранее зафиксированному историческому показателю VETO Intelligence / Decision Command. В него входили рыночные и производные аналитические записи; оно не показывает активное количество строк сейчас, прибыльность или число сделок HELIX. Независимая сверка прежнего ClickHouse ещё не завершена."
             : "674,802,060 is a previously reported historical VETO Intelligence / Decision Command metric covering market and derived analytical records. It is not a current live-row count, trading-performance metric or HELIX executed-order count. Independent reconciliation of the former ClickHouse storage remains outstanding."}</p>
-          <a href="https://github.com/margaryanlabs/decision-command/blob/feat/veto-helix-quantum-20261119/docs/veto-mainnet-release/HELIX_PROJECT_QUANTUM.md"
-            target="_blank" rel="noopener noreferrer">{ru?"Исследование HELIX Quantum":"HELIX Quantum methodology"}</a>
-          <span aria-hidden="true"> · </span>
-          <a href="https://github.com/margaryanlabs/decision-command/pull/691"
-            target="_blank" rel="noopener noreferrer">{ru?"Архив VETO ZERO":"VETO ZERO archive"}</a>
+          <p>{ru
+            ? "Исследовательские реестры: HELIX-Q-001, HELIX-Q-002, VETO ZERO. Методологии и исходные архивы хранятся в исследовательском контуре VETO."
+            : "Research dossiers: HELIX-Q-001, HELIX-Q-002 and VETO ZERO. The methods and original archives are maintained in the VETO research program."}</p>
         </div>
       </details>
     </div>
