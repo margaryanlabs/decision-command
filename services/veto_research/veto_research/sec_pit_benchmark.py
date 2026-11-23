@@ -32,8 +32,8 @@ MAX_FACTS = 40000
 MAX_CASES = 250
 ALLOWED_TAGS = frozenset({
     "Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-    "NetIncomeLoss", "OperatingIncomeLoss", "Assets", "Liabilities",
-    "StockholdersEquity", "CashAndCashEquivalentsAtCarryingValue",
+    "NetIncomeLoss", "OperatingIncomeLoss",
+    "NetCashProvidedByUsedInOperatingActivities",
 })
 ALLOWED_FORMS = frozenset({"10-K", "10-K/A"})
 ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
@@ -79,8 +79,8 @@ def fetch_concept(cik: int, tag: str, user_agent: str,
     fair-access ceiling is 10 requests/sec across the organization's machines.
     """
     url = concept_url(cik, tag)
-    if not isinstance(user_agent, str) or len(user_agent) > 180 or not
-       any(UA_CONTACT.fullmatch(part) for part in user_agent.split()):
+    if (not isinstance(user_agent, str) or len(user_agent) > 180 or
+            not any(UA_CONTACT.fullmatch(part) for part in user_agent.split())):
         raise ValueError("SEC requires declared company and contact email in User-Agent")
     if "\r" in user_agent or "\n" in user_agent or len(user_agent.strip().split()) < 2:
         raise ValueError("invalid SEC User-Agent")
@@ -96,8 +96,8 @@ def fetch_concept(cik: int, tag: str, user_agent: str,
                 raise ValueError("SEC returned status " + str(response.status_code))
             if "application/json" not in response.headers.get("content-type", "").lower():
                 raise ValueError("SEC returned non-JSON response")
-            if response.headers.get("content-length", "").isdigit() and
-                int(response.headers["content-length"]) > MAX_SOURCE_BYTES:
+            if (response.headers.get("content-length", "").isdigit() and
+                    int(response.headers["content-length"]) > MAX_SOURCE_BYTES):
                 raise ValueError("SEC payload exceeds bounded size")
             chunks, count = [], 0
             for chunk in response.iter_bytes():
@@ -119,7 +119,7 @@ def _annual_facts(payload: dict[str, Any], cik: int, tag: str,
     if payload.get("taxonomy") != "us-gaap" or payload.get("tag") != tag:
         raise ValueError("SEC taxonomy/concept mismatch")
     units = payload.get("units")
-    if not isinstance(units, dict) or set(units) != {"USD"}:
+    if not isinstance(units, dict) or "USD" not in units:
         raise ValueError("explicit USD financial statement unit required")
     values = units["USD"]
     if not isinstance(values, list) or len(values) > MAX_FACTS:
@@ -304,8 +304,8 @@ def score_numeric(pack: dict[str, Any], outputs: list[dict[str, Any]],
     scored = []
     seen = set()
     for row in outputs:
-        if not isinstance(row, dict) or not isinstance(row.get("model_id"), str) or not
-           re.fullmatch(r"[A-Za-z0-9_:-]{1,80}", row["model_id"]):
+        if (not isinstance(row, dict) or not isinstance(row.get("model_id"), str) or
+                not re.fullmatch(r"[A-Za-z0-9_:-]{1,80}", row["model_id"])):
             raise ValueError("invalid SEC model name")
         key = (row["model_id"], row.get("case_id"))
         if key in seen or key[1] not in ids:
@@ -395,9 +395,14 @@ def main() -> None:
             raise ValueError("no eligible annual SEC case; nothing written")
         # This tool produces artifacts only; it never inserts training samples
         # into a database or allows public access to private gold labels.
-        args.raw_snapshot.write_bytes(raw)
-        args.gold.write_bytes(canonical(pack))
-        args.challenges.write_bytes(canonical(public_challenges(pack)))
+        def write_new(path: Path, data: bytes, mode: int):
+            flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(path, flags, mode)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+        write_new(args.raw_snapshot, raw, 0o600)
+        write_new(args.gold, canonical(pack), 0o600)
+        write_new(args.challenges, canonical(public_challenges(pack)), 0o644)
         print(json.dumps({"cases": pack["case_count"], "snapshot_sha256": pack["source_snapshot_sha256"],
                           "gold_file": str(args.gold), "challenge_file": str(args.challenges)}))
     else:
