@@ -10,6 +10,7 @@ const DAY_MS = 86_400_000;
 const MAX_ROWS = 3_661;
 export const MAX_PORTFOLIO_PERFORMANCE_INPUT = 220_000;
 export const PORTFOLIO_BENCHMARK_HEADER = "date,total_return_index,currency";
+export const MIN_MONTHLY_RISK_RETURNS = 12;
 const AMOUNT = /^[+-]?(?:\d+)(?:\.\d{1,12})?$/;
 const DECIMAL_LIMIT = 1e15;
 const amount = (raw: string | undefined) => {
@@ -107,9 +108,55 @@ export function summarizePortfolioPerformance(input: string) {
   };
 }
 
+type Performance = ReturnType<typeof summarizePortfolioPerformance>;
+type MonthMark = { date: string; logIndex: number; benchmarkLevel: number };
+
+/** Use the latest contiguous run of completed months with common observations near month-end. */
+function benchmarkRisk(portfolio: Performance, levels: ReadonlyMap<number, number>) {
+  const closingTime = portfolioDate(portfolio.closeDate);
+  const marks = new Map<number, MonthMark>();
+  function trackMonth(timeMs: number, date: string, logIndex: number) {
+    const benchmarkLevel = levels.get(timeMs);
+    if (benchmarkLevel === undefined) return;
+    const observation = new Date(timeMs);
+    const year = observation.getUTCFullYear();
+    const month = observation.getUTCMonth();
+    const end = new Date(timeMs);
+    end.setUTCMonth(month + 1, 0);
+    if (end.valueOf() > closingTime || end.valueOf() - timeMs > 7 * DAY_MS) return;
+    marks.set(year * 12 + month, { date, logIndex, benchmarkLevel });
+  }
+
+  trackMonth(portfolioDate(portfolio.openDate), portfolio.openDate, 0);
+  let runningLog = 0;
+  for (const { date, timeMs, periodReturn } of portfolio.history) {
+    runningLog += Math.log1p(periodReturn);
+    trackMonth(timeMs, date, runningLog);
+  }
+  const lastMonth = [...marks.keys()].at(-1) ?? 0;
+  const sample: MonthMark[] = [];
+  for (let month = lastMonth; marks.has(month); month--) sample.push(marks.get(month)!);
+  sample.reverse();
+  const months = Math.max(0, sample.length - 1);
+  if (months < MIN_MONTHLY_RISK_RETURNS) return { status: "insufficient" as const, months };
+  const activeReturns = sample.slice(1).map((mark, i) => {
+    const previous = sample[i]!;
+    return Math.expm1(mark.logIndex - previous.logIndex) - (mark.benchmarkLevel / previous.benchmarkLevel - 1);
+  });
+  const mean = activeReturns.reduce((total, value) => total + value, 0) / months;
+  const variance = activeReturns.reduce((total, value) => total + (value - mean) ** 2, 0) / (months - 1);
+  const annualizedError = Math.sqrt(12 * variance);
+  if (!Number.isFinite(annualizedError)) return { status: "out-of-range" as const, months };
+  const trackingError = annualizedError <= 1e-12 ? 0 : annualizedError;
+  return {
+    status: "ready" as const, months, start: sample[0]!.date, end: sample.at(-1)!.date,
+    trackingError, informationRatio: trackingError === 0 ? null : (12 * mean) / trackingError,
+  };
+}
+
 /** Compare with user-supplied total-return index levels in the portfolio reporting currency. */
 export function comparePortfolioBenchmark(
-  portfolio: ReturnType<typeof summarizePortfolioPerformance>,
+  portfolio: Performance,
   input: string,
   currency: string,
 ) {
@@ -151,5 +198,6 @@ export function comparePortfolioBenchmark(
     matchedDates: points.length,
     valuationDates: portfolio.history.length + 1,
     points,
+    risk: benchmarkRisk(portfolio, levels),
   };
 }

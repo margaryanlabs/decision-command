@@ -66,3 +66,47 @@ test("rejects mixed currency, duplicate dates, zero levels and invalid dates", (
     assert.throws(() => comparePortfolioBenchmark(example, benchmark(open, row), "EUR"), { message: code });
   }
 });
+
+function monthlyComparison(returns, { staleMonth = -1, omitMonth = -1, partial = false } = {}) {
+  const book = [];
+  const index = [];
+  let value = 1000;
+  for (let month = 0; month <= returns.length; month++) {
+    const end = new Date(Date.UTC(2024, month + 1, 0));
+    if (staleMonth === month) end.setUTCDate(end.getUTCDate() - 8);
+    const date = end.toISOString().slice(0, 10);
+    const flow = month === 0 ? 0 : 100;
+    if (month > 0) value = value * (1 + returns[month - 1]) + flow;
+    book.push(`${date},${value.toFixed(10)},${flow}`);
+    if (omitMonth !== month) index.push(`${date},100,EUR`);
+  }
+  if (partial) {
+    book.push("2025-02-26,1200,0");
+    index.push("2025-02-26,100,EUR");
+  }
+  return comparePortfolioBenchmark(summarizePortfolioPerformance(valuations(...book)), benchmark(...index), "EUR");
+}
+
+test("uses sample tracking error and an arithmetic information ratio over 12 full months", () => {
+  const returns = Array.from({ length: 12 }, (_, i) => i % 2 === 0 ? .01 : .03);
+  const { risk } = monthlyComparison(returns, { partial: true });
+  assert.equal(risk.status, "ready");
+  assert.deepEqual([risk.start, risk.end, risk.months], ["2024-01-31", "2025-01-31", 12]);
+  const expected = Math.sqrt(12 * .0012 / 11);
+  assert.ok(Math.abs(risk.trackingError - expected) < 1e-12);
+  assert.ok(Math.abs(risk.informationRatio - .24 / expected) < 1e-11);
+});
+
+test("skips incomplete months and stops at stale or missing monthly matches", () => {
+  const returns = Array(12).fill(.01);
+  assert.deepEqual(monthlyComparison(returns, { staleMonth: 4 }).risk, { status: "insufficient", months: 7 });
+  assert.deepEqual(monthlyComparison(returns, { omitMonth: 5 }).risk, { status: "insufficient", months: 6 });
+  assert.deepEqual(monthlyComparison(returns.slice(1)).risk, { status: "insufficient", months: 11 });
+});
+
+test("constant monthly active return has zero tracking error and undefined information ratio", () => {
+  const { risk } = monthlyComparison(Array(12).fill(.01));
+  assert.equal(risk.status, "ready");
+  assert.equal(risk.trackingError, 0);
+  assert.equal(risk.informationRatio, null);
+});

@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { LEDGER_CURRENCIES, PORTFOLIO_PERFORMANCE_TRANSFER, type LedgerCurrency } from "@/domain/veto-portfolio-ledger";
 import {
-  MAX_PORTFOLIO_PERFORMANCE_INPUT, PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark, summarizePortfolioPerformance,
+  MAX_PORTFOLIO_PERFORMANCE_INPUT, MIN_MONTHLY_RISK_RETURNS, PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark,
+  summarizePortfolioPerformance,
 } from "@/domain/veto-portfolio-performance";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -49,6 +50,9 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
   const [error, setError] = useState<string | null>(null);
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const points = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const calendar = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const risk = result?.risk;
 
   function compare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,8 +86,8 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
       : tr("Flow-adjusted cumulative returns over the imported dates", "Накопленная доходность с учётом денежных потоков по датам оценок")} />
     {result && <section aria-label={tr("Benchmark results", "Результаты сравнения")} className="grid gap-3">
       <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2" />{tr("Portfolio TWR", "Доходность портфеля (TWR)")}</li>
-        <li className="flex min-w-0 items-center gap-2"><span aria-hidden className="w-5 shrink-0 border-t-2 border-dashed opacity-65" />
+        <li className="flex items-center gap-2"><span aria-hidden className="w-5 border-t-2 border-current" />{tr("Portfolio TWR", "Доходность портфеля (TWR)")}</li>
+        <li className="flex min-w-0 items-center gap-2"><span aria-hidden className="w-5 shrink-0 border-t-2 border-dashed border-current opacity-65" />
           <span className="break-all">{source.trim()}</span></li>
       </ul>
       <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-3">
@@ -96,6 +100,40 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
           <dd className="break-words font-medium tabular-nums">{value}</dd>
         </div>)}
       </dl>
+      {risk && <div className="grid gap-2 border-t border-current/15 pt-3">
+        <h3 className="font-medium">{tr("Benchmark-relative risk", "Риск относительно бенчмарка")}</h3>
+        {risk.status === "ready" && <>
+          <p className="text-sm text-muted-foreground">
+            {calendar.format(new Date(risk.start))} – {calendar.format(new Date(risk.end))} ·{" "}
+            {tr(`${risk.months} monthly returns`, `Месячные доходности: ${risk.months}`)}
+          </p>
+          <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-2">
+            {[
+              [tr("Annualized tracking error", "Ошибка слежения в годовом выражении"), percent.format(risk.trackingError)],
+              [tr("Information ratio", "Коэффициент информации"),
+                risk.informationRatio === null ? "—" : decimal.format(risk.informationRatio)],
+            ].map(([label, value]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="break-words font-medium tabular-nums">{value}</dd>
+            </div>)}
+          </dl>
+          {risk.informationRatio === null && <p className="text-sm text-muted-foreground">
+            {tr("The information ratio is undefined at zero tracking error.",
+              "При нулевой ошибке слежения коэффициент информации не определён.")}
+          </p>}
+        </>}
+        {risk.status === "insufficient" && <p className="text-sm text-muted-foreground">
+          {tr(`${risk.months} of ${MIN_MONTHLY_RISK_RETURNS} required consecutive monthly returns available.`,
+            `Доступно последовательных месячных доходностей: ${risk.months} из ${MIN_MONTHLY_RISK_RETURNS}.`)}
+        </p>}
+        {risk.status === "out-of-range" && <p className="text-sm text-muted-foreground">
+          {tr("Monthly returns exceed the risk calculation range.", "Месячные доходности выходят за диапазон расчёта риска.")}
+        </p>}
+        <p className="text-sm text-muted-foreground">
+          {tr("Uses the latest common observation within seven days of each completed month-end. The information ratio divides annualized average active return by tracking error.",
+            "Для каждого завершённого месяца используется последняя общая оценка в пределах семи дней до конца месяца. Коэффициент информации делит среднюю активную доходность в годовом выражении на ошибку слежения.")}
+        </p>
+      </div>}
     </section>}
     <details className="rounded border border-current/20 p-3">
       <summary className="cursor-pointer font-medium">{tr("Compare with a benchmark", "Сравнить с бенчмарком")}</summary>
