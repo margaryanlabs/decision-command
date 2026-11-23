@@ -153,3 +153,27 @@ Avoid exaggerated or unsupported claims: proven alpha, guaranteed profit, all ve
 - Live workspace is now the default HELIX mode; Research Lab remains accessible, with explicit mode preservation across navigation. This is a routing change, not a real-order server authorization change.
 - New `HelixResearchScale` hero and interactive `HelixResearchEvidence` observe/research/challenge/decide protocol, both in RU/EN, with original paper ledger and live workspace still separate.
 - New source-contract tests in `tests/veto-helix-research-scale-v23.test.mjs`; package test:helix includes them. Tests have not yet been run in actual CI; no deployment.
+
+## HELIX member/explorer & safety completion — November 23, 2026
+
+The owner continued development after the luxury research-scale release proposal.
+
+### Newly implemented in Draft PR #915
+- `src/domain/veto-helix-verified-access.ts`: a fail-closed view entitlement adapter using the already-existing server billing snapshot parser; HELIX monthly, active server term, start/end dates, revocation and cancellation semantics must match.
+- `src/components/charts/veto-helix-member-gate.tsx`: public research Explorer for visitors and registered nonmembers; paid private HELIX shell only after authenticated `GET /api/vc-billing/membership`; never unlock from local storage, client plan string or merely being PRO.
+- `src/components/charts/veto-helix-runtime-pulse.tsx`: read-only owner-scoped `/api/charts-live` and `/api/charts-live?view=bots` status panel with reported Mainnet records, HELIX run configurations and dispatch-host mode; unknowns remain unverified, a bot being ARMED/RUNNING is not a verified exchange fill.
+- `src/components/charts/veto-execution-workspace.tsx`: HELIX-specific Execution Desk, preserving shared Account/Exchange Hub behavior. HELIX Exchange section explains market-specific Spot and Futures permissions in one unified exchange entry.
+- `src/components/charts/veto-helix-protective-access.tsx`: owner-only read and **existing server bot-emergency action** available while membership is pending/unavailable/expired. The protective path does not grant Start, configure, execution or renewed subscription. It does not assert open exchange positions have been closed. Exchange Hub remains available for connection/key management.
+- Separate route-scoped luxury/accessible CSS for member gate, runtime pulse and protective access; public evidence remains visible when billing data is down.
+- Regression files `tests/veto-helix-member-access-v24.test.mjs` and `tests/veto-helix-protective-access-v25.test.mjs` registered with `test:helix`, together with research-scale v23.
+
+### Parallel-stream protection
+
+PR #913 independently updates the shared `veto-charts-live-trading-lab.tsx`. The earlier minor shared copy edit on the HELIX draft has been **reverted to the release base**; HELIX-specific copy now lives in `veto-execution-workspace.tsx`. Integrate #913 via the release owner later; do not silently replace that multi-asset capability work.
+
+### Outstanding before release
+- TypeScript `tsc`, Vite/Nitro, `npm run test:helix`, Charts Commerce and Live contract regression tests, authenticated browser QA, mobile/Fold screenshots and accessibility are **not yet executed** against the current PR head.
+- Frontend entitlement verification is only presentation. The server's actual `checkHelixPrivateAccess`, exchange permissions, database run states, revocation, owner isolation, risk mandate, emergency recovery and live-order lifecycle remain the authority; verify them in a funded acceptance environment before shipping.
+- The research counts are distinct studies; physical 674,802,060 historical ClickHouse row count remains an earlier reported metric with a dated disclosure and incomplete independent verification.
+- Active positions and actual executed-order statistics must use genuine per-account exchange receipts; never infer execution from host readiness or ARMED/RUNNING state.
+- No actual exchange order, payment, database migration, Render deployment or external service change was performed by this PR.
