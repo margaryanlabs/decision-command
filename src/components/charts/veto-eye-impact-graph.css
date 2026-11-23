@@ -121,3 +121,31 @@
 }
 @media(max-width:350px){.vel-impact-evidence{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.vel-impact-root *{animation:none!important;transition:none!important}}
+
+
+/* Chronological event sequence: ordered by actual source clock, not proportional time. */
+.vel-impact-timeline{display:grid;gap:12px;padding:14px 15px;border:1px solid #503743;
+  border-radius:12px;background:#171116}
+.vel-impact-timeline-top{display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap}
+.vel-impact-timeline-top strong{display:inline-flex;align-items:center;gap:8px;
+  color:#f1dfe6;font-size:12px}
+.vel-impact-timeline-top small{color:#b4a7ae;font-size:9px;line-height:1.5}
+.vel-impact-timeline-track{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;
+  padding:6px 2px 12px;scrollbar-width:thin;scrollbar-color:#775260 #191317}
+.vel-impact-timeline-marker{position:relative;flex:0 0 clamp(150px,21vw,245px);
+  min-height:105px;display:grid;gap:7px;align-content:start;text-align:left;
+  border:1px solid #4e3841;background:#1d161b;color:#eadde2;border-radius:10px;
+  padding:10px 11px;cursor:pointer}
+.vel-impact-timeline-marker:hover,.vel-impact-timeline-marker[aria-pressed=true]{
+  border-color:#9a5c70;background:#2a1922}
+.vel-impact-timeline-marker time{font:700 9px/1.4 ui-monospace,monospace;color:#d0b1bc}
+.vel-impact-timeline-dot{width:8px;height:8px;border-radius:50%;
+  border:2px solid #e4cbd3;background:#71374b}
+.vel-impact-timeline-marker strong{font-size:10px;line-height:1.45;color:#f0e5e9;
+  font-weight:690;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vel-impact-timeline-marker small{font-size:9px;line-height:1.35;color:#a9a0a5}
+@media(max-width:580px){
+  .vel-impact-timeline{padding:11px}
+  .vel-impact-timeline-marker{flex-basis:166px}
+}
