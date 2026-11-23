@@ -19,8 +19,16 @@ export function helixChartSource(market:VetoMarket):string|null {
   if(market.venue==="Hyperliquid" &&
      (market.kind==="spot"||market.kind==="perp") &&
      isChartMarketCoin(market.coin) &&
-     (market.binanceMarket==null && market.binanceSymbol==null))
-    return "Hyperliquid / candleSnapshot";
+     !market.coin.startsWith("BINANCE:") &&
+     (market.binanceMarket==null && market.binanceSymbol==null)) {
+    // HIP-3 assets must remain tied to their reported DEX namespace.
+    const hasDex=typeof market.dex==="string"&&market.dex.length>0;
+    const namespaceOk=hasDex
+      ? market.coin.startsWith(market.dex+":") &&
+        market.coin.indexOf(":")===market.dex.length
+      : !market.coin.includes(":");
+    if(namespaceOk) return "Hyperliquid / candleSnapshot";
+  }
   if(market.venue==="Binance" &&
      (market.kind==="spot"||market.kind==="perp")) {
     const parsed=parseBinanceInstrumentId(market.coin);
