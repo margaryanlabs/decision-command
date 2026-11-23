@@ -246,11 +246,13 @@ class SECPointInTime(unittest.TestCase):
                            "--gold", str(gold),
                            "--challenges", str(challenges)]
             capture = io.StringIO()
-            with patch.dict(os.environ, {"VETO_SEC_USER_AGENT":
-                    "VETO Research research@example.org"}), \\
-                    patch.object(sec_pit_benchmark, "fetch_concept",
-                                 return_value=(original,stamp("2026-11-23"))), \\
-                    patch.object(sys, "argv", create_args), redirect_stdout(capture):
+            with (
+                patch.dict(os.environ, {"VETO_SEC_USER_AGENT": "VETO Research research@example.org"}),
+                patch.object(sec_pit_benchmark, "fetch_concept",
+                             return_value=(original,stamp("2026-11-23"))),
+                patch.object(sys, "argv", create_args),
+                redirect_stdout(capture),
+            ):
                 sec_pit_benchmark.main()
             metadata = json.loads(capture.getvalue())
             self.assertEqual(metadata["cases"], 1)
@@ -269,11 +271,12 @@ class SECPointInTime(unittest.TestCase):
             self.assertEqual(result["models"]["VETO_P2"]["accuracy"],1)
             self.assertEqual(result["gold_checksum_attestation"],"PINNED_CHECKSUM_MATCHED")
             # A second create must refuse to overwrite any existing private files.
-            with patch.dict(os.environ, {"VETO_SEC_USER_AGENT":
-                    "VETO Research research@example.org"}), \\
-                    patch.object(sec_pit_benchmark, "fetch_concept",
-                                 return_value=(original,stamp("2026-11-23"))), \\
-                    patch.object(sys, "argv", create_args):
+            with (
+                patch.dict(os.environ, {"VETO_SEC_USER_AGENT": "VETO Research research@example.org"}),
+                patch.object(sec_pit_benchmark, "fetch_concept",
+                             return_value=(original,stamp("2026-11-23"))),
+                patch.object(sys, "argv", create_args),
+            ):
                 with self.assertRaisesRegex(ValueError,"distinct and new"):
                     sec_pit_benchmark.main()
 
