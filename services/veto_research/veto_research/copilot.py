@@ -9,7 +9,16 @@ import httpx
 from .market import canonical
 
 PROVIDER = "https://api.openai.com/v1/responses"
+# Preserve the previously pinned working default. Model choice is server-side
+# and must be explicitly validated for Responses/tool-calling compatibility.
 MODEL = "gpt-5.4-mini-2026-03-17"
+
+
+def configured_model():
+    model = os.getenv("VETO_SYNAPSE_OPENAI_MODEL", MODEL).strip()
+    if not re.fullmatch(r"gpt-[A-Za-z0-9][A-Za-z0-9._-]{2,80}", model):
+        raise ValueError("invalid external LLM model identifier")
+    return model
 MAX_ROUNDS = 4
 TOOL_NAMES = ("market_regime", "decision_memory", "historical_analogues", "compare_strategies", "compare_models")
 TOOLS = [{
@@ -95,9 +104,10 @@ def answer_copilot(client: httpx.Client, key: str, question: str, context: dict,
         raise ValueError("sensitive text must be removed")
     input_items = [{"role":"user","content":canonical({"context":context,"question":question}).decode()}]
     evidence, used = [], set()
+    selected_model = configured_model()
     for step in range(MAX_ROUNDS):
         response = client.post(PROVIDER, headers={"Authorization":f"Bearer {key}"}, json={
-            "model": MODEL,
+            "model": selected_model,
             "instructions": SYSTEM,
             "input": input_items,
             "max_output_tokens": 650,
@@ -114,7 +124,7 @@ def answer_copilot(client: httpx.Client, key: str, question: str, context: dict,
             result = "\n".join(part["text"] for item in output if item.get("type") == "message"
                                for part in item.get("content", []) if part.get("type") == "output_text")
             if result and evidence:
-                return {"answer": result, "evidence": evidence, "model": MODEL, "tool_evidence_present": True}
+                return {"answer": result, "evidence": evidence, "model": selected_model, "tool_evidence_present": True}
             raise ValueError("model returned no grounded response")
         if len(calls) != 1 or step == MAX_ROUNDS - 1:
             raise ValueError("invalid tool request")
