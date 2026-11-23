@@ -67,7 +67,7 @@ const explicitMentions:Record<string,RegExp>={
   BNB:/(?:\bbnb\b|\bbinance coin\b)/i,
   SUI:/(?:\bsui\b|\bsui network\b)/i
 };
-function mentionsAsset(title:string,symbol:string):boolean {
+export function eyeHeadlineMentionsAsset(title:string,symbol:string):boolean {
   const mapped=explicitMentions[symbol];
   if(mapped)return mapped.test(title);
   // Avoid accidental common-word matches for the long-tail universe.
@@ -111,7 +111,7 @@ export function buildEyeMarketPulse(
     seen.add(item.url);
     return true;
   }).map(item=>({...item,timestampBasis:item.timestampBasis??"UNSPECIFIED",
-    relation:mentionsAsset(item.title,symbol)
+    relation:eyeHeadlineMentionsAsset(item.title,symbol)
     ?"EXPLICIT_ASSET_MENTION" as const:"BROAD_MARKET_CONTEXT" as const}))
     // Broad market headlines are a research lens, not evidence of asset impact.
     .filter(item=>item.relation==="EXPLICIT_ASSET_MENTION" ||
