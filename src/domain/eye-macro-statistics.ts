@@ -101,8 +101,11 @@ function metricOf(
 }
 export function normalizeEyeMacroStatistics(raw:unknown,now:number):EyeMacroStatistics{
   const unavailable=emptyEyeMacroStatistics();
-  const x=obj(raw);
-  const series=obj(x["Results"])["series"];
+  const x=obj(raw),results=x["Results"];
+  // Official BLS v1 examples wrap Results in a one-item array; some
+  // gateway variants expose the same series object directly.
+  const series=Array.isArray(results)&&results.length===1
+    ?obj(results[0])["series"]:obj(results)["series"];
   if(!Number.isSafeInteger(now)||x["status"]!=="REQUEST_SUCCEEDED"||
     !Array.isArray(series)||series.length>8)return unavailable;
   const output:EyeMacroMetric[]=[];
