@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
@@ -8,6 +8,9 @@ import {verifyEyeAutopsySnapshot,type EyeAutopsySnapshot} from "@/domain/eye-mar
 import {VetoEyeEventResponse} from "./veto-eye-event-response";
 import {VetoEyeRelationshipLab} from "./veto-eye-relationship-lab";
 import {VetoEyeChallengeDesk} from "./veto-eye-challenge-desk";
+import {VetoEyeImpactGraph} from "./veto-eye-impact-graph";
+import type {EyeEventStudy} from "@/domain/eye-event-reaction";
+import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {useOptionalI18n} from "@/lib/i18n";
@@ -28,6 +31,18 @@ export function VetoEyeMarketPulse({
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
   const [studyEventId,setStudyEventId]=useState<string|null>(null);
+  const [observedStudies,setObservedStudies]=useState<Record<string,EyeEventStudy>>({});
+  const [observedRelationships,setObservedRelationships]=useState<Record<string,EyeCrossMarketRelationship>>({});
+  const onEventMeasured=useCallback((study:EyeEventStudy)=>{
+    setObservedStudies(previous=>({...previous,[study.symbol+"|"+study.eventId]:study}));
+  },[]);
+  const onRelationshipMeasured=useCallback((relation:EyeCrossMarketRelationship)=>{
+    setObservedRelationships(previous=>({...previous,[relation.base+"|"+relation.peer]:relation}));
+  },[]);
+  const investigateGraphEvent=useCallback((eventId:string)=>{
+    setStudyEventId(eventId);
+    document.getElementById("eye-pulse-sources")?.scrollIntoView({behavior:"smooth",block:"center"});
+  },[]);
   useEffect(()=>{
     let active=true;
     let controller:AbortController|null=null;
@@ -147,7 +162,7 @@ export function VetoEyeMarketPulse({
           {ru?"Исследовать в VETO Charts":"Investigate in VETO Charts"}<ArrowUpRight size={15} aria-hidden="true"/>
         </a>}
       </article>
-      <article className="vel-pulse-sources" aria-label={ru?"События с источниками":"Sourced events"}>
+      <article id="eye-pulse-sources" className="vel-pulse-sources" aria-label={ru?"События с источниками":"Sourced events"}>
         <div className="vel-pulse-section-title">
           <span><Link2 size={15} aria-hidden="true"/>{ru?"События для проверки":"Events to investigate"}</span>
           <small>{pulse.newsAsOf?asUTC(pulse.newsAsOf,ru):ru?"Лента недоступна":"Feed unavailable"}</small>
@@ -186,7 +201,7 @@ export function VetoEyeMarketPulse({
         </div>
         {activeStudyEvent&&current?<VetoEyeEventResponse key={activeStudyEvent.id+"-"+selectedMarket}
           event={activeStudyEvent} symbol={selectedMarket} ru={ru}
-          onClose={()=>setStudyEventId(null)}/>:null}
+          onClose={()=>setStudyEventId(null)} onMeasured={onEventMeasured}/>:null}
       </article>
     </div>
     <div className="vel-pulse-research">
@@ -219,12 +234,17 @@ export function VetoEyeMarketPulse({
         </p>:null}
       </article>
     </div>
-    <VetoEyeRelationshipLab ru={ru} base={selectedMarket}
+    <VetoEyeRelationshipLab ru={ru} base={selectedMarket} onMeasured={onRelationshipMeasured}
       peers={current?market.markets.filter(item=>item.symbol!==selectedMarket&&
         item.priceObservedAt===market.observedAt).map(item=>({
         symbol:item.symbol,change24hPct:item.change24hPct,
         priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
+    <VetoEyeImpactGraph ru={ru} pulse={pulse}
+      marketSymbols={market.markets.map(item=>item.symbol)}
+      studies={Object.values(observedStudies)}
+      relations={Object.values(observedRelationships)}
+      onInvestigate={investigateGraphEvent}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
       {ru?"Факты отделены от гипотез. В этом модуле нет прогноза LONG/SHORT, причинного вывода или разрешения HELIX на сделку.":"Facts are separate from hypotheses. This module does not issue LONG/SHORT forecasts, causal verdicts, or HELIX execution approval."}
