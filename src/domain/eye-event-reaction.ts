@@ -92,11 +92,14 @@ export function measureEyeEventStudy(
     timestampBasis,observedAt:now,status,windows,methodology:METHOD};
 }
 export function verifyEyeEventStudy(
-  raw:unknown,symbol:string,eventId:string,now:number
+  raw:unknown,symbol:string,eventId:string,now:number,
+  expectedEventAt?:number,expectedTimeBasis?:EyeHeadlineTimeBasis
 ):EyeEventStudy|null{
   const x=obj(raw);
   if(x["source"]!=="Hyperliquid"||x["instrumentType"]!=="PERPETUAL"||
     x["symbol"]!==symbol||x["eventId"]!==eventId||
+    (expectedEventAt!==undefined&&x["eventAt"]!==expectedEventAt)||
+    (expectedTimeBasis!==undefined&&x["timestampBasis"]!==expectedTimeBasis)||
     x["methodology"]!==METHOD||!allowedBasis(x["timestampBasis"])||
     !Number.isSafeInteger(x["eventAt"])||Number(x["eventAt"])>now+MINUTE||
     !["OBSERVED","PARTIAL","NOT_MEASURED"].includes(String(x["status"]))||
