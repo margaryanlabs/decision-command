@@ -126,11 +126,11 @@ export function verifyEyeCrossMarketRelationship(
     !["OBSERVED","PARTIAL","UNAVAILABLE"].includes(String(x["status"])))return null;
   const windows=obj(x["windows"]);
   for(const [id,hours] of Object.entries(req) as [EyeRelationWindowId,24|168][]){
-    const w=obj(windows[id]);
+    const w=obj(windows[id]),samples=w["samples"];
     if(w["hours"]!==hours||
       !["MEASURED","INSUFFICIENT_HISTORY","ZERO_VARIANCE"].includes(String(w["status"]))||
-      !Number.isSafeInteger(w["samples"])||Number(w["samples"])<0||
-      Number(w["samples"])>hours)return null;
+      typeof samples!=="number"||!Number.isSafeInteger(samples)||samples<0||
+      samples>hours)return null;
     const measured=w["status"]==="MEASURED";
     if(measured&&(w["samples"]!==hours||typeof w["correlation"]!=="number"||
       !Number.isFinite(w["correlation"])||Math.abs(Number(w["correlation"]))>1))return null;
