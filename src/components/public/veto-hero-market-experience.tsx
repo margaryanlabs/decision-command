@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Pause, RotateCcw, ShieldCheck } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { observedClosedCandles, type PublicCandleObservation } from "@/domain/observed-closed-candles";
@@ -40,6 +40,7 @@ export function VetoHeroMarketExperience() {
   const [shown, setShown] = useState(0);
   const [compact, setCompact] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const holdAdvancedRef = useRef(false);
   const [market, setMarket] = useState<MarketState>({
     symbol: "BTC", status: "LOADING", candles: [], checkedAt: null,
   });
@@ -96,6 +97,9 @@ export function VetoHeroMarketExperience() {
     setSymbol(next);
   };
   const step = () => setShown(n => Math.min(n + 1, candles.length));
+  const beginHold = () => { holdAdvancedRef.current = false; setHolding(true); };
+  const releaseHold = () => setHolding(false);
+  const clickStep = () => { if (!holdAdvancedRef.current) step(); holdAdvancedRef.current = false; };
   const reset = () => {
     setHolding(false);
     setShown(replayStart);
@@ -104,6 +108,7 @@ export function VetoHeroMarketExperience() {
   useEffect(() => {
     if (!holding || complete || candles.length === 0) return;
     const interval = window.setInterval(() => {
+      holdAdvancedRef.current = true;
       setShown(n => Math.min(n + 1, candles.length));
     }, 170);
     const stop = () => setHolding(false);
@@ -162,10 +167,10 @@ export function VetoHeroMarketExperience() {
         disabled={complete}
         aria-label={ru ? "График " + symbol + ". Нажмите и удерживайте для воспроизведения следующих свечей; короткое нажатие раскрывает одну свечу."
           : symbol + " chart. Press and hold to reveal closed candles; tap once to reveal one candle."}
-        onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") setHolding(true); }}
-        onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
-        onPointerLeave={() => setHolding(false)} onBlur={() => setHolding(false)}
-        onClick={step}>
+        onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+        onPointerUp={releaseHold} onPointerCancel={releaseHold}
+        onPointerLeave={releaseHold} onBlur={releaseHold}
+        onClick={clickStep}>
         <VetoHeroCanvasTheatre key={symbol} candles={candles} shown={end} compact={compact} zoom={zoom} active={holding} />
 
       </button> : <div className="veto-hero-experience__empty" role="status">
@@ -201,11 +206,11 @@ export function VetoHeroMarketExperience() {
       <div className="veto-hero-experience__advance">
         <button className="veto-hero-experience__hold" type="button" disabled={candles.length === 0 || complete}
           aria-label={instruction}
-          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") setHolding(true); }}
-          onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
-          onKeyDown={event => { if (event.key === " " || event.key === "Enter") setHolding(true); }}
-          onKeyUp={event => { if (event.key === " " || event.key === "Enter") setHolding(false); }}
-          onBlur={() => setHolding(false)} onClick={() => step()}>
+          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+          onPointerUp={releaseHold} onPointerCancel={releaseHold}
+          onKeyDown={event => { if (!event.repeat && (event.key === " " || event.key === "Enter")) beginHold(); }}
+          onKeyUp={event => { if (event.key === " " || event.key === "Enter") releaseHold(); }}
+          onBlur={releaseHold} onClick={clickStep}>
           <Pause size={15} aria-hidden="true"/>{instruction}
         </button>
         <button type="button" className="veto-hero-experience__reset" disabled={candles.length === 0}
