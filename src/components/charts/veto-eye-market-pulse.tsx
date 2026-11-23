@@ -220,7 +220,10 @@ export function VetoEyeMarketPulse({
       </article>
     </div>
     <VetoEyeRelationshipLab ru={ru} base={selectedMarket}
-      peers={pulse.peers} available={Boolean(current)}/>
+      peers={current?market.markets.filter(item=>item.symbol!==selectedMarket&&
+        item.priceObservedAt===market.observedAt).map(item=>({
+        symbol:item.symbol,change24hPct:item.change24hPct,
+        priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
