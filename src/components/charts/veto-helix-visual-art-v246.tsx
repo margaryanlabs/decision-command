@@ -56,7 +56,11 @@ export function VetoHelixMeshArt({compact=false}:{compact?:boolean}){
       {transversal.map((d,i)=><path d={d} key={"t"+i} opacity={.35+(i%4)*.11}/>)}
     </g>
     <path d={longitudinal[15]} fill="none" stroke="#B5B5BE" strokeWidth="1.05" opacity=".58"/>
-    <path d={longitudinal[9]} fill="none" stroke="#681A2B" strokeWidth="1.3/**
+    <path d={longitudinal[9]} fill="none" stroke="#681A2B" strokeWidth="1.3" opacity=".65"/>
+  </svg>;
+}
+
+/**
  * Exact-to-approved Paper empty-state motif: three floating rounded lozenges.
  * The upper layer uses VETO Burgundy; the lower two are translucent graphite.
  * No clock/time, trading PnL, simulated position or fake order is depicted.
@@ -133,10 +137,6 @@ export function VetoHelixLayerArt({small=false}:{small?:boolean}){
       fill="none" stroke="#B7B7BE" strokeOpacity=".25" strokeWidth=".7"/>
   </svg>;
 }
- strokeWidth="2"/>
-  </svg>;
-}
-
 export function VetoHelixMiniCandles(){
   return <svg className="vh246-mini-candles" viewBox="0 0 260 110" focusable="false"
     aria-hidden="true">
