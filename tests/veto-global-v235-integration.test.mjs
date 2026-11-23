@@ -24,5 +24,5 @@ test("Treasury and SEC Invest are independent GET-only research interfaces",()=>
  assert.match(issuer,/GET:/);
  assert.doesNotMatch(treasury+issuer,/POST:|executeOrder|sendOrder/);
  assert.match(statements,/loadSecIssuers/);
- assert.match(statements,/annualStatements/);
+ assert.match(statements,/financialResearch\(JSON\.parse\(content\), issuer\.cik, asOf\)/);
 });
