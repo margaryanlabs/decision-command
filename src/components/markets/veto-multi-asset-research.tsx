@@ -61,8 +61,9 @@ export function VetoMultiAssetResearch({asset,ru=false}:{asset:AssetDefinition;r
    const controller=new AbortController();
    setLoading(true);setData(null);
    const crypto=asset.assetClass==="crypto";
-   const url=(crypto?"/api/charts-public-crypto?":"/api/charts-multi-asset?")+
-     new URLSearchParams(crypto?{symbol:asset.symbol,interval,venue}:{symbol:asset.symbol,interval});
+   const params=new URLSearchParams({symbol:asset.symbol,interval});
+   if(crypto)params.set("venue",venue);
+   const url=(crypto?"/api/charts-public-crypto?":"/api/charts-multi-asset?")+params.toString();
    void fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}})
      .then(async(response)=>{
        const value:unknown=await response.json();
