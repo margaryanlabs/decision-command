@@ -43,7 +43,7 @@ test("valid FREE billing snapshot retains public Research Explorer",()=>{
   assert.equal(verifiedHelixDisplayAccess(visitor,NOW),"OTHER_PLAN");
 });
 
-test("HELIX route wraps private trading controls in server membership verification",()=>{
+test("HELIX route wraps private trading controls in owner server access verification",()=>{
   const route=readFileSync("src/routes/helix-private.tsx","utf8");
   const gate=readFileSync("src/components/charts/veto-helix-member-gate.tsx","utf8");
   assert.match(route,/<VetoHelixMemberGate ru=\{ru\}>/);
@@ -51,9 +51,10 @@ test("HELIX route wraps private trading controls in server membership verificati
   const controls=route.indexOf("<VetoLiveWorkspace ru={ru} helix");
   const after=route.indexOf("</VetoHelixMemberGate>");
   assert.ok(before>=0 && controls>before && after>controls);
-  assert.match(gate,/fetch\("\/api\/vc-billing\/membership"/);
+  assert.match(gate,/fetch\("\/api\/helix-access"/);
   assert.match(gate,/Authorization: "Bearer " \+ identity.token/);
-  assert.match(gate,/verifiedHelixDisplayAccess\(payload\)/);
+  assert.match(gate,/data\["helixGranted"\] \? "member" : "nonmember"/);
+  assert.match(gate,/data\["liveOrderAuthorized"\]!==false/);
   assert.match(gate,/if \(phase === "member"\) return <>{children}<\/>/);
   assert.match(gate,/setIdentity\(session\?\.user\.id/);
   assert.match(gate,/request.abort\(\)/);
