@@ -1,0 +1,270 @@
+/* VETO HELIX V248 — product storytelling and resilient market exploration.
+   Scoped to HELIX. Original risk, venue authorization and source data remain intact. */
+[data-veto-helix-workspace][data-helix-showcase-v248]{
+  --vh248-ink:#F5F5F6;--vh248-muted:#B4B4BC;--vh248-dim:#8E8E98;
+  --vh248-line:#38383E;--vh248-surface:#151518;--vh248-raised:#1B1B1F;
+  --vh248-brand:#681A2B;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-main{
+  position:relative;isolation:isolate;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-heading h2{
+  max-width:17ch;letter-spacing:-.057em;font-weight:790;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-heading p{
+  color:#BFC0C6;font-size:clamp(13px,1.4vw,16px);line-height:1.75;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-figure{
+  position:relative;isolation:isolate;
+  padding:clamp(20px,3.2vw,38px);
+  border:1px solid #38383F;border-radius:18px;
+  background:linear-gradient(115deg,#17171A 0%,#111113 70%,#0D0D10 100%);
+  box-shadow:inset 0 1px 0 #ffffff07,0 16px 42px #00000027;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-stat{
+  gap:10px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-number{
+  font-size:clamp(30px,6vw,86px);letter-spacing:-.061em;overflow-wrap:normal;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-caption{
+  color:#BDBDC5;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-stat .vhe-scale-caption:first-child{
+  color:#E2E2E8;letter-spacing:.11em;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-provenance{
+  width:max-content;max-width:100%;padding:0 2px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-provenance summary{
+  color:#BBBBBF;font-size:11px;letter-spacing:.02em;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-evidence-head h2{
+  font-weight:790;max-width:24ch;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-evidence-item{
+  position:relative;isolation:isolate;overflow:hidden;
+  border-radius:14px;background:#17171A;border-color:#38383F;
+  box-shadow:inset 0 1px 0 #ffffff08;
+  padding:clamp(13px,1.7vw,19px);
+  transition:border-color .22s ease,transform .22s ease,background .22s ease;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-evidence-item::before{
+  content:"";position:absolute;left:0;top:15px;bottom:15px;width:2px;
+  background:#681A2B;border-radius:2px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-evidence-item:hover{
+  background:#1B1B1F;border-color:#66666E;transform:translateY(-2px);
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-steps button{
+  position:relative;min-height:145px;justify-items:start;align-content:space-between;
+  border-color:#404047;box-shadow:inset 0 1px 0 #ffffff09;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-steps button:hover{
+  transform:translateY(-2px);
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-steps button[aria-pressed="true"]{
+  background:linear-gradient(155deg,#301D24 0%,#1B191C 100%);
+  box-shadow:inset 0 2px 0 #681A2B,0 0 0 1px #681A2B44;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-mark{margin-top:auto;width:100%}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-detail{
+  border-color:#414147;border-radius:13px;padding:16px 20px;background:#17171A;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-detail strong{
+  color:#F5F5F6;font-size:14px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-protocol-detail p{
+  font-size:12px;line-height:1.7;color:#B9B9C1;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh246-mesh{
+  filter:drop-shadow(0 16px 28px #00000065);
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh248-orbit-motion{
+    transform-box:view-box;transform-origin:449px 112px;
+    animation:vh248-orbit 70s linear infinite;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] :is(.vh248-sphere,.vh248-sphere-dots){
+    animation:vh248-float 8.5s ease-in-out infinite;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh248-mesh-light{
+    animation:vh248-breathe 9s ease-in-out infinite;
+  }
+  @keyframes vh248-orbit{to{transform:rotate(360deg)}}
+  @keyframes vh248-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes vh248-breathe{0%,100%{opacity:.72}50%{opacity:1}}
+}
+/* Market explorer: an institutional research surface, never an execution grant. */
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe{
+  --vhp-panel:#101012;--vhp-raised:#1B1B1F;--vhp-line:#404048;
+  --vhp-text:#F5F5F6;--vhp-muted:#B2B2BC;--vhp-selection:#24191E;
+  padding:clamp(17px,3vw,32px);border-radius:18px;
+  background:#111113;border:1px solid #37373F;gap:20px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-head{
+  padding:4px 2px 17px;border-bottom:1px solid #35353C;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-head h2{
+  font-size:clamp(26px,3.8vw,44px);letter-spacing:-.048em;
+  font-weight:790;line-height:1.1;max-width:22ch;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-head p{
+  font-size:13px;color:#BDBDC5;max-width:65ch;line-height:1.75;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-highlights{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-highlights span{
+  display:inline-flex;gap:8px;align-items:center;
+  padding:8px 13px;min-height:34px;border-radius:24px;
+  border:1px solid #3A3A41;background:#19191C;
+  font-size:11px;color:#D4D4DA;font-weight:670;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-highlights svg{color:#B1B1B7}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-coverage{
+  display:block;padding:0;border:0;background:transparent;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-coverage summary{
+  cursor:pointer;font-size:12px;color:#B6B6BE;
+  padding:9px 0;font-weight:660;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-coverage-details{
+  display:grid;gap:8px;border:1px solid #424249;border-radius:12px;
+  padding:13px;background:#19191C;margin:7px 0 0;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-coverage-details strong{
+  color:#E4E4E9;font-size:12px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-coverage-details small{
+  color:#B3B3BB;font-size:11px;line-height:1.6;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-controls{
+  gap:13px;align-items:end;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-controls :is(select,input){
+  min-height:48px;background:#17171A;color:#F5F5F6;
+  border-color:#484850;border-radius:11px;font-size:13px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-controls form>div{
+  min-height:48px;border-radius:11px;background:#17171A;border-color:#484850;
+  gap:9px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-controls form button{
+  border-radius:9px;background:#681A2B;border-color:#681A2B;
+  color:#F5F5F6;min-width:39px;min-height:39px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-controls form button:hover{
+  background:#7B263B;border-color:#7B263B;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-refresh{
+  border-radius:10px;background:#1D1D21;border-color:#45454D;
+  min-height:43px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-table{
+  border-radius:12px;border-color:#424249;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-table thead{
+  background:#202024;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-table tbody tr:hover{
+  background:#211B1F;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-symbol[aria-pressed="true"]{
+  text-decoration-color:#681A2B;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-market-matrix-grid button[aria-pressed="true"]{
+  background:#281A21;border-color:#681A2B;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery{
+  display:flex;align-items:flex-start;gap:17px;
+  background:#17171A;border:1px solid #48484F;
+  border-radius:15px;padding:clamp(18px,3vw,28px);
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-symbol{
+  display:grid;place-items:center;min-width:50px;min-height:50px;
+  border:1px solid #681A2B;background:#271B20;border-radius:13px;color:#E4D4D8;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-copy{
+  display:grid;gap:9px;min-width:0;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery strong{
+  font-size:clamp(17px,2vw,24px);color:#F5F5F6;font-weight:750;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery p{
+  max-width:55ch;margin:0;font-size:12px;color:#B6B6BE;line-height:1.75;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-actions{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-actions button,
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-empty button,
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-pagination-warning button{
+  display:inline-flex;justify-content:center;align-items:center;gap:7px;
+  padding:10px 15px;min-height:41px;border:1px solid #51515A;
+  border-radius:10px;background:#252529;color:#F5F5F6;
+  cursor:pointer;font-weight:700;font-size:12px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-actions button:first-child{
+  border-color:#681A2B;background:#681A2B;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-empty{
+  display:grid;justify-items:center;gap:10px;text-align:center;
+  background:#18181B;border:1px solid #43434A;border-radius:14px;padding:35px 18px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-empty strong{color:#F5F5F6;font-size:16px}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-empty p{color:#B8B8BF;margin:0;font-size:12px}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-pagination-warning{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid #4D4D55;border-radius:11px;padding:12px 15px;
+  background:#1A1A1D;color:#CDCDD3;font-size:11px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-terms{
+  padding:13px 0 4px;border-top:1px solid #393940;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-terms summary{
+  cursor:pointer;color:#B7B7C0;font-size:11px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-terms p{
+  color:#B0B0B9;font-size:11px;line-height:1.75;margin:12px 0;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe :is(button,select,input,summary):focus-visible{
+  outline:2px solid #F5F5F6;outline-offset:3px;
+}
+@media(max-width:700px){
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-figure{
+    padding:21px 15px;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-number{
+    font-size:clamp(27px,7.9vw,46px);
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-evidence-head h2{
+    font-size:clamp(23px,6vw,31px);
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery{
+    padding:18px 15px;gap:11px;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-recovery-symbol{
+    min-width:39px;min-height:39px;
+  }
+}
+@media(max-width:390px){
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh246-discovery .vhe-scale-number{
+    font-size:clamp(26px,7.8vw,34px);
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-highlights span{
+    padding:7px 10px;font-size:10px;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe{
+    padding:14px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  [data-veto-helix-workspace][data-helix-showcase-v248] :is(.vh248-orbit-motion,.vh248-sphere,.vh248-sphere-dots,.vh248-mesh-light){
+    animation:none!important;transform:none!important;
+  }
+  [data-veto-helix-workspace][data-helix-showcase-v248] .vhe-evidence-item{
+    transition:none!important;
+  }
+}
