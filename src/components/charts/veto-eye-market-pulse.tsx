@@ -32,6 +32,7 @@ export function VetoEyeMarketPulse({
   const locale=useOptionalI18n()?.locale??(ru?"ru":"en");
   const [autopsy,setAutopsy]=useState<EyeAutopsySnapshot|null>(null);
   const [studyEventId,setStudyEventId]=useState<string|null>(null);
+  const [historyExploreRevision,setHistoryExploreRevision]=useState(0);
   const [observedStudies,setObservedStudies]=useState<Record<string,EyeEventStudy>>({});
   const [observedRelationships,setObservedRelationships]=useState<Record<string,EyeCrossMarketRelationship>>({});
   const onEventMeasured=useCallback((study:EyeEventStudy)=>{
@@ -39,6 +40,10 @@ export function VetoEyeMarketPulse({
   },[]);
   const onRelationshipMeasured=useCallback((relation:EyeCrossMarketRelationship)=>{
     setObservedRelationships(previous=>({...previous,[relation.base+"|"+relation.peer]:relation}));
+  },[]);
+  const exploreHistoricalFromGraph=useCallback(()=>{
+    setHistoryExploreRevision(revision=>revision+1);
+    document.getElementById("eye-historical-analogs")?.scrollIntoView({behavior:"smooth",block:"start"});
   },[]);
   const investigateGraphEvent=useCallback((eventId:string)=>{
     setStudyEventId(eventId);
@@ -250,13 +255,14 @@ export function VetoEyeMarketPulse({
         symbol:item.symbol,change24hPct:item.change24hPct,
         priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
-    <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}/>
+    <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}
+      exploreRevision={historyExploreRevision}/>
     <VetoEyeImpactGraph ru={ru} pulse={pulse}
       marketSymbols={market.markets.map(item=>item.symbol)}
       studies={Object.values(observedStudies)}
       relations={Object.values(observedRelationships)}
       headlines={data.news}
-      onInvestigate={investigateGraphEvent}/>
+      onInvestigate={investigateGraphEvent} onExploreHistory={exploreHistoricalFromGraph}/>
     <footer className="vel-pulse-footer">
       <ShieldCheck size={14} aria-hidden="true"/>
       {ru?"Факты отделены от гипотез. В этом модуле нет прогноза LONG/SHORT, причинного вывода или разрешения HELIX на сделку.":"Facts are separate from hypotheses. This module does not issue LONG/SHORT forecasts, causal verdicts, or HELIX execution approval."}
