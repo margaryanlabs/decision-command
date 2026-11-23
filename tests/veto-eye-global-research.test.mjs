@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {buildEyeGlobalDesk,EYE_GLOBAL_LENS_ORDER} from "../src/domain/eye-global-research.ts";
+import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "../src/domain/eye-evidence-passport.ts";
 
 const now=Date.parse("2026-11-23T08:00:00Z");
 const at=now-90_000;
@@ -111,6 +112,68 @@ test("Multi-agent workstreams disclose that tasks are NOT autonomous models or t
   }
 });
 
+
+test("Bond and commodity research excludes English word-fragment false positives",()=>{
+  const stories=[
+    story("corporate","MACRO","Corporate governance report released"),
+    story("trailer","MACRO","Retail trailer sales increase"),
+    story("logistics","GENERAL","Global supply chain delays in package deliveries"),
+    story("commodity","ENERGY","OPEC crude oil supply report"),
+    story("bond","MACRO","US Treasury yield curve briefing")
+  ];
+  const data=build(context(stories));
+  assert.equal(lane(data,"RATES").evidenceCount,1);
+  assert.equal(lane(data,"RATES").publishedEvidence[0].id,"bond");
+  assert.equal(lane(data,"COMMODITIES").evidenceCount,1);
+  assert.equal(lane(data,"COMMODITIES").publishedEvidence[0].id,"commodity");
+  assert.equal(lane(data,"COMMODITIES").publishedEvidence[0].matchBasis,"HEADLINE_KEYWORD");
+  assert.equal(lane(data,"MACRO").publishedEvidence[0].matchBasis,"TOPIC_CLASSIFICATION");
+});
+
+test("No fresh news source means SOURCE role is not marked as observed",()=>{
+  const stale=build(context(baseNews,now-50*60000),"ready"==="never"?market():market(),"stale");
+  const scope=lane(stale,"EQUITIES");
+  assert.equal(scope.evidenceState,"STALE");
+  assert.equal(scope.steps[0].state,"NOT_MEASURED");
+  assert.equal(scope.steps[4].state,"WAIT");
+});
+
+test("Evidence Passport preserves provenance and suppresses unsupported market quotations",()=>{
+  const desk=build();
+  const eq=buildEyeEvidencePassport(desk,"EQUITIES");
+  assert.ok(eq);
+  assert.equal(eq.product,"VETO EYE");
+  assert.equal(eq.lens,"EQUITIES");
+  assert.equal(eq.classification,"HEURISTIC_TOPIC_ROUTING_NOT_FACT_CHECKED");
+  assert.equal(eq.quote,null);
+  assert.equal(eq.quoteStatus,"NOT_CONNECTED");
+  assert.equal(eq.publicSources.length,1);
+  assert.equal(eq.publicSources[0].clock,"PUBLISHER_PUBLISHED");
+  assert.equal(eq.publicSources[0].matchBasis,"TOPIC_CLASSIFICATION");
+  assert.ok(eq.constraints.includes("NOT_AN_ORDER_OR_TRADE_SIGNAL"));
+  assert.ok(eq.constraints.includes("NO_UNLICENSED_CROSS_ASSET_QUOTE"));
+  const crypto=buildEyeEvidencePassport(desk,"DIGITAL_ASSETS");
+  assert.ok(crypto);
+  assert.deepEqual(crypto.quote,{venue:"Hyperliquid",kind:"PERPETUAL",
+    symbol:"ETH",observedAt:marketAt});
+  const serial=JSON.parse(formatEyeEvidencePassport(eq));
+  assert.equal(serial.quote,null);
+  assert.ok(!("profit" in serial));
+  assert.ok(!("autonomousRunId" in serial));
+  assert.equal(serial.workflow.at(-1).state,"WAIT");
+  const unavailable=buildEyeEvidencePassport(build(context([])),"MACRO");
+  assert.equal(unavailable.headlineStatus,"NO_VERIFIED_SOURCE");
+  assert.equal(unavailable.publicSources.length,0);
+});
+
+test("Evidence Passport captures stale-source state instead of claiming verified agency",()=>{
+  const desk=build(context(baseNews,now-80*60000),market(),"stale");
+  const passport=buildEyeEvidencePassport(desk,"EQUITIES");
+  assert.equal(passport.contextFresh,false);
+  assert.equal(passport.headlineStatus,"STALE");
+  assert.equal(passport.workflow[0].state,"NOT_MEASURED");
+});
+
 test("Integrated customer UI puts global research before the crypto-specific tape",()=>{
   const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
   const page=read("src/components/charts/veto-eye-lite.tsx");
@@ -128,6 +191,10 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.match(component,/href="\/markets"/);
   assert.match(component,/href="\/helix-private"/);
   assert.match(component,/rel="noopener noreferrer"/);
+  assert.match(component,/Copy JSON/);
+  assert.match(component,/buildEyeEvidencePassport/);
+  assert.match(component,/navigator.clipboard.writeText/);
+  assert.match(component,/Keyword-based association/);
   assert.match(css,/@media\(max-width:520px\)/);
   assert.match(copy,/multi-asset research/);
   assert.doesNotMatch(component,/placeOrder|sendOrder|privateKey|NOWPayments|StripeCheckout/);
