@@ -432,7 +432,7 @@ export function VetoChartsLanding({ standalone = false }: { standalone?: boolean
       <a href="/" aria-label="VETO Intelligence"><img src="/veto-mark.svg" width={26} height={26} alt=""/></a>
       <nav aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
         <a href={local("/veto-charts")}>Charts</a>
-        <a href={local("/veto-ai")}>VETO AI</a>
+        <a href={local("/eye-lite")}>VETO EYE</a>
         <a href={local("/pricing")}>{tr("chartNavPricing")}</a>
       </nav>
       <VetoLanguageSwitcher mode="compact" />
