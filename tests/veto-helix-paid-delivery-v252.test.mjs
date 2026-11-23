@@ -43,7 +43,7 @@ test("V252: paid invoice authenticity and recording must be complete",()=>{
   {price_usd_cents:12900},{billing_cycle:"annual"},{plan_code:"PRO"},
   {provider_payment_id:"none"},{completed_at:null},{paid_period_from:null},
   {paid_period_until:null},{paid_period_until:order.paid_period_from},
-  {order_id:"vc_helix_monthly_"+another},
+  {order_id:"vc_helix_monthly_broken"},
   {order_id:"vc_helix_annual_"+orderId.slice("vc_helix_monthly_".length)},
  ])assert.equal(resolveHelixPaidDelivery(owner,{...order,...variant},membership,now).integrityOk,false,JSON.stringify(variant));
 });
