@@ -220,6 +220,24 @@ export function VetoHeroMarketExperience() {
         <p>{ru ? "Исторические цены не подменяются искусственным графиком." : "Historical prices are never replaced with synthetic candles."}</p>
         {market.status === "UNAVAILABLE" && <button type="button" onClick={() => setRevision(n => n + 1)}>{ru ? "Повторить" : "Retry"}</button>}
       </div>}
+      {isImmersive && candles.length > 0 && <div className="veto-hero-experience__immersive-actions"
+        role="group" aria-label={ru ? "Управление воспроизведением" : "Replay controls"}>
+        <button type="button" className="veto-hero-experience__immersive-hold" disabled={complete}
+          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+          onPointerUp={releaseHold} onPointerCancel={releaseHold} onBlur={releaseHold}
+          onKeyDown={event => { if (!event.repeat && (event.key === " " || event.key === "Enter")) beginHold(); }}
+          onKeyUp={event => { if (event.key === " " || event.key === "Enter") releaseHold(); }}
+          onClick={clickStep}
+          aria-label={instruction} data-holding={holding}>
+          {holding ? <Pause size={14} aria-hidden="true"/> : <Play size={14} aria-hidden="true"/>}
+          {holding ? (ru ? "ИСТОРИЯ..." : "REVEALING...") : complete
+            ? (ru ? "ЗАВЕРШЕНО" : "COMPLETE") : (ru ? "УДЕРЖИВАЙТЕ" : "HOLD TO REVEAL")}
+        </button>
+        <button type="button" onClick={reset} className="veto-hero-experience__immersive-reset"
+          aria-label={ru ? "Вернуться к началу реплея" : "Restart replay"}>
+          <RotateCcw size={15} aria-hidden="true"/>
+        </button>
+      </div>}
       {candles.length > 0 && <div className="veto-hero-experience__camera" role="group"
         aria-label={ru ? "Масштаб графика" : "Chart zoom"}>
         <button type="button" disabled={zoom <= .75} onClick={() => setZoom(current => Math.max(.75, current - .25))}
