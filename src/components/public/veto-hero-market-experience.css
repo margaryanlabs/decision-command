@@ -16,6 +16,22 @@
   width: 100%;
   align-self: start;
 }
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__eyebrow::before {
+  background:#681A2B;box-shadow:none;
+}
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__eyebrow em {color:#B6B7BD;}
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__method-shortcut {
+  color:#F5F5F6 !important;border-color:rgba(132,61,78,.75) !important;
+}
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__subroutes > a:hover,
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__more > summary:hover {
+  color:#F5F5F6;border-color:rgba(132,61,78,.7);
+  background:rgba(104,26,43,.13);
+}
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__more-panel > a:hover,
+.veto-public-home .veto-home-hero--immersive .veto-home-hero__more-panel > button:hover {
+  color:#F5F5F6;background:rgba(104,26,43,.26);
+}
 .veto-public-home .veto-home-hero--immersive .veto-home-hero__name {
   font-size: clamp(85px,11.2vw,174px);
   line-height: .83;
