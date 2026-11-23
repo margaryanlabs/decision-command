@@ -6,6 +6,7 @@ import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-clie
 import {
   SCALP_BASE_SYMBOL, SCALP_BOOTSTRAP_SYMBOLS, SCALP_VENUES, scalpCatalogueSymbols, scalpVenue,
 } from "@/domain/veto-scalp-catalogue";
+import { BYBIT_REST_FRESH_MS, type BybitRestSnapshot } from "@/domain/veto-multivenue-flow";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { VetoLiveLevel } from "@/domain/veto-live-market";
@@ -125,6 +126,8 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const feed = vetoVenueFeed(venue,symbol)!;
   const [state, setState] = useState(() => emptyVetoMultiVenueMarket(feed));
   const [replayAt, setReplayAt] = useState<number | null>(null);
+  const [bybitSnapshot, setBybitSnapshot] = useState<BybitRestSnapshot | null>(null);
+  const needsSnapshot = (venue === "bybit-spot" || venue === "bybit-linear") && state.status === "DEGRADED";
   useEffect(() => {
     const currentFeed = vetoVenueFeed(venue,symbol)!;
     setState(emptyVetoMultiVenueMarket(currentFeed));
@@ -133,12 +136,51 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
       ? connectVetoMarketGateway(currentFeed,setState)
       : connectVetoMultiVenueMarket(currentFeed,setState);
   }, [venue,symbol]);
-  const replayIndex = replayAt === null ? -1 : state.depthFrames.findIndex(frame => frame.observedAt === replayAt);
+  useEffect(() => {
+    setBybitSnapshot(null);
+    if (!needsSnapshot) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ venue, symbol });
+    let timer: number | undefined;
+    async function poll() {
+      let delay = 8_000;
+      try {
+        const response = await fetch("/api/charts-bybit-snapshot?" + query, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
+        });
+        const retry = Number(response.headers.get("Retry-After"));
+        if (Number.isFinite(retry) && retry > 0) delay = Math.max(delay, retry * 1_000);
+        const data = response.ok ? await response.json() as {
+          transport?: string; snapshot?: BybitRestSnapshot;
+        } : null;
+        const snapshot = data?.snapshot;
+        if (!controller.signal.aborted) setBybitSnapshot(
+          data?.transport === "REST_SNAPSHOT" && snapshot?.venue === venue &&
+          snapshot.exchangeSymbol === feed.exchangeSymbol ? snapshot : null,
+        );
+      } catch {
+        if (!controller.signal.aborted) setBybitSnapshot(null);
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(() => void poll(), delay);
+    }
+    void poll();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [needsSnapshot, venue, symbol, feed.exchangeSymbol]);
+
+  const currentTime = Date.now();
+  const isFresh = (timestamp: number) => timestamp <= currentTime + 5_000 &&
+    currentTime - timestamp <= BYBIT_REST_FRESH_MS;
+  const restBook = needsSnapshot && bybitSnapshot?.book && isFresh(bybitSnapshot.book.observedAt)
+    ? bybitSnapshot.book : null;
+  const restTrades = needsSnapshot && bybitSnapshot ? bybitSnapshot.trades.filter(trade => isFresh(trade.time)) : [];
+  const usingRest = restBook !== null || restTrades.length > 0;
+
+  const replayIndex = replayAt === null || usingRest ? -1 : state.depthFrames.findIndex(frame => frame.observedAt === replayAt);
   const inReplay = replayIndex >= 0;
-  const book = inReplay ? state.depthFrames[replayIndex] ?? null : state.book;
+  const book = usingRest ? restBook : inReplay ? state.depthFrames[replayIndex] ?? null : state.book;
   const replayFrames = inReplay ? state.depthFrames.slice(0, replayIndex + 1) : state.depthFrames;
   const flow = inReplay ? state.flowPrints.filter(print => print.time <= replayAt!) : state.flowPrints;
-  const prints = inReplay ? flow.slice().sort((a, b) => b.time - a.time || a.id.localeCompare(b.id)).slice(0, 12) : state.tradesCurrent ? state.trades : [];
+  const prints = usingRest ? restTrades.slice(0, 12) : inReplay ? flow.slice().sort((a, b) => b.time - a.time || a.id.localeCompare(b.id)).slice(0, 12) : state.tradesCurrent ? state.trades : [];
   const readout = book && chartBookDepthReadout(book);
   const now = inReplay ? replayAt! : Date.now();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 7 });
@@ -163,6 +205,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   return <>
     <div className="veto-scalp__meta">
       <div><h2>{symbol} · {label}</h2><p>{feed.exchangeSymbol} · {feed.quote} · {
+        usingRest?tr("Periodic Bybit REST snapshots","Периодические снимки Bybit REST"):
         state.quality==="BINANCE_SEQUENCED_20"?tr("Sequence-verified top 20","20 уровней, последовательность проверена"):
         state.quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
         state.quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
@@ -170,15 +213,18 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
       }</p></div>
       {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
-      <span role="status" data-scalp-source-status={state.status}>{inReplay ? tr("Session replay", "Повтор сессии") : status}{state.issue?" · "+state.issue:""}</span>
+      <span role="status" data-scalp-source-status={state.status} data-scalp-transport={usingRest ? "rest" : undefined}>
+        {usingRest ? tr("REST snapshot · WebSocket unavailable","Снимок REST · WebSocket недоступен") :
+          (inReplay ? tr("Session replay", "Повтор сессии") : status) + (state.issue ? " · " + state.issue : "")}
+      </span>
     </div>
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
       <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
       <div><dt>{tr("Session CVD", "CVD сессии") + " · " + feed.quote}</dt>
-        <dd>{!inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
+        <dd>{!usingRest && !inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
-    {state.depthFrames.length > 1 && <div className="veto-scalp__replay">
+    {!usingRest && state.depthFrames.length > 1 && <div className="veto-scalp__replay">
       <button type="button" onClick={() => setReplayAt(inReplay ? null : state.depthFrames[0]?.observedAt ?? null)}>
         {inReplay ? tr("Return to live", "К текущему потоку") : tr("Replay this session", "Повторить эту сессию")}
       </button>
@@ -212,12 +258,15 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         </table> : <p>{tr("Waiting for recent confirmed trades.", "Ожидаем свежие подтверждённые сделки.")}</p>}
       </section>
     </div>
-    <section className="veto-scalp__analysis" aria-label={tr("Order-flow analytics", "Анализ потока заявок")}>
+    {usingRest ? <p className="veto-scalp__analysis">{tr(
+      "Session CVD, replay and order-flow analytics require the streaming feed.",
+      "Для CVD сессии, повтора и анализа потока заявок требуется WebSocket.",
+    )}</p> : <section className="veto-scalp__analysis" aria-label={tr("Order-flow analytics", "Анализ потока заявок")}>
       <h3>{tr("Order-flow analytics", "Анализ потока заявок")}</h3>
       <VetoChartFlowDetail symbol={feed.symbol} venueLabel={label} trades={flow} books={replayFrames}
         tradesCurrent={inReplay || state.tradesCurrent} bookCurrent={inReplay || state.bookCurrent} now={now} ru={ru}/>
       <p>{tr("Order-book depth represents only the selected venue and feed quality. Replay covers observed session frames only; CVD resets on reconnect. No order execution or cross-venue blending.",
         "Стакан относится только к выбранной бирже и качеству её потока. Повтор показывает записанные кадры сессии; CVD сбрасывается при переподключении. Ордеров и смешения бирж здесь нет.")}</p>
-    </section>
+    </section>}
   </>;
 }

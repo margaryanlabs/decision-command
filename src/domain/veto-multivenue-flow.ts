@@ -209,3 +209,55 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
   }
   return {push,reset};
 }
+
+/** Standalone observations from Bybit V5 public REST. Never inputs to the delta reducer. */
+export const BYBIT_REST_FRESH_MS = 15_000;
+export type BybitRestSnapshot = {
+  venue: "bybit-spot" | "bybit-linear";
+  exchangeSymbol: string;
+  book: VetoLiveBook | null;
+  trades: VetoLiveTrade[];
+};
+
+export function parseBybitRestSnapshot(
+  feed: VetoVenueFeed, rawBook: unknown, rawTrades: unknown, now: number,
+): BybitRestSnapshot | null {
+  const venue = feed.venue;
+  if (venue !== "bybit-spot" && venue !== "bybit-linear") return null;
+  const category = venue === "bybit-spot" ? "spot" : "linear";
+  const read = (raw: unknown) => obj(raw) && raw["retCode"] === 0 && obj(raw["result"])
+    ? raw["result"] : null;
+  const fresh = (value: unknown) => {
+    const time = safeTime(value, now);
+    return time !== null && now - time <= BYBIT_REST_FRESH_MS ? time : null;
+  };
+
+  let book: VetoLiveBook | null = null;
+  const depth = read(rawBook);
+  if (depth?.["s"] === feed.exchangeSymbol) {
+    const stampedAt = depth["cts"] ?? depth["ts"];
+    const observedAt = fresh(stampedAt === 0 ? depth["ts"] : stampedAt);
+    const bids = rows(depth["b"], 50), asks = rows(depth["a"], 50);
+    if (observedAt !== null && bids && asks)
+      book = makeBook(feed.symbol, observedAt, new Map(bids), new Map(asks));
+  }
+
+  const tape = read(rawTrades);
+  const trades: VetoLiveTrade[] = [];
+  const seen = new Set<string>();
+  if (tape?.["category"] === category && Array.isArray(tape["list"]) && tape["list"].length <= 24) {
+    for (const item of tape["list"]) {
+      if (!obj(item) || item["symbol"] !== feed.exchangeSymbol || item["isBlockTrade"] === true ||
+          typeof item["execId"] !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(item["execId"]) ||
+          seen.has(item["execId"])) continue;
+      const price = positive(item["price"]), size = positive(item["size"]);
+      const action = side(item["side"]), time = fresh(item["time"]);
+      if (price === null || size === null || action === null || time === null || !Number.isFinite(price * size)) continue;
+      seen.add(item["execId"]);
+      trades.push({id: feed.symbol + ":" + item["execId"], symbol: feed.symbol,
+        price, size, quoteNotional: price * size, side: action, time});
+    }
+  }
+  trades.sort((a,b) => b.time - a.time);
+  return book || trades.length ? {venue, exchangeSymbol: feed.exchangeSymbol, book, trades} : null;
+}

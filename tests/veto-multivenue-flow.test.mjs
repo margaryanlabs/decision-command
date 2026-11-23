@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {createVenueFlowReducer,vetoVenueFeed} from "../src/domain/veto-multivenue-flow.ts";
+import {createVenueFlowReducer,parseBybitRestSnapshot,vetoVenueFeed} from "../src/domain/veto-multivenue-flow.ts";
 const now=1_800_000_000_000;
 const toString=String(now);
 const feed=(venue,base="BTC")=>{
@@ -143,4 +143,38 @@ test("market panels share one USD-M depth/tape pair without sharing another mark
       else delete globalThis[key];
     }
   }
+});
+
+test("Bybit REST admits only recent exact-market source observations", () => {
+  const feed = vetoVenueFeed("bybit-linear", "XRP");
+  const stamp = 1_784_000_000_000;
+  const envelope = result => ({retCode: 0, result});
+  const depth = envelope({s: "XRPUSDT", ts: stamp, cts: stamp - 100, b: [["2","4"]], a: [["3","5"]]});
+  const trade = {symbol: "XRPUSDT", execId: "id-1", side: "Buy", price: "2.5", size: "3", time: String(stamp)};
+  const tape = envelope({category: "linear", list: [trade, trade,
+    {...trade, execId: "wrong", symbol: "BTCUSDT"},
+    {...trade, execId: "block", isBlockTrade: true},
+    {...trade, execId: "old", time: String(stamp - 16_000)},
+  ]});
+  const result = parseBybitRestSnapshot(feed, depth, tape, stamp);
+  assert.equal(result.exchangeSymbol, "XRPUSDT");
+  assert.equal(result.book.observedAt, stamp - 100);
+  assert.equal(result.book.bids[0].quoteNotional, 8);
+  assert.deepEqual(result.trades.map(trade => trade.id), ["bybit-linear:XRP:id-1"]);
+  assert.equal(parseBybitRestSnapshot(feed, depth, tape, stamp + 16_000), null);
+  assert.equal(parseBybitRestSnapshot(feed, envelope({...depth.result, s:"BTCUSDT"}),
+    envelope({...tape.result, category:"spot"}), stamp), null);
+});
+
+test("Bybit REST rejects crossed books and keeps a valid tape independent", () => {
+  const feed = vetoVenueFeed("bybit-spot", "XRP");
+  const stamp = 1_784_000_000_000;
+  const book = {retCode:0, result:{s:"XRPUSDT", ts:stamp, b:[["3","1"]], a:[["2","1"]]}};
+  const tape = {retCode:0, result:{category:"spot", list:[
+    {symbol:"XRPUSDT", execId:"one", side:"Sell", price:"2", size:"1", time:String(stamp)},
+  ]}};
+  const parsed = parseBybitRestSnapshot(feed, book, tape, stamp);
+  assert.equal(parsed.book, null);
+  assert.equal(parsed.trades[0].side, "A");
+  assert.equal(parseBybitRestSnapshot(vetoVenueFeed("okx-spot", "XRP"), book, tape, stamp), null);
 });
