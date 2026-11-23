@@ -9,6 +9,7 @@ import {VetoEyeEventResponse} from "./veto-eye-event-response";
 import {VetoEyeRelationshipLab} from "./veto-eye-relationship-lab";
 import {VetoEyeChallengeDesk} from "./veto-eye-challenge-desk";
 import {VetoEyeImpactGraph} from "./veto-eye-impact-graph";
+import {VetoEyeHistoricalAnalogs} from "./veto-eye-historical-analogs";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
@@ -249,6 +250,7 @@ export function VetoEyeMarketPulse({
         symbol:item.symbol,change24hPct:item.change24hPct,
         priceObservedAt:item.priceObservedAt})):[]} available={Boolean(current)}/>
     <VetoEyeChallengeDesk ru={ru} pulse={pulse} autopsy={autopsy}/>
+    <VetoEyeHistoricalAnalogs ru={ru} symbol={selectedMarket} available={Boolean(current)}/>
     <VetoEyeImpactGraph ru={ru} pulse={pulse}
       marketSymbols={market.markets.map(item=>item.symbol)}
       studies={Object.values(observedStudies)}
