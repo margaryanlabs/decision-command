@@ -21,13 +21,15 @@ const allowedUsdM=new Set(["BTCUSDT","ETHUSDT","SOLUSDT"]);
 
 export function helixExecutionPath(item:HelixInstrument):HelixExecutionPath {
   if(item.venue==="binance"&&item.segment==="spot"&&item.contractType==="SPOT"&&
-    allowedSpot.has(item.symbol)&&item.quote==="USDT"&&item.settlement===null)
+    allowedSpot.has(item.symbol)&&item.base+"USDT"===item.symbol&&
+    item.quote==="USDT"&&item.settlement===null)
     return {
       status:"CONDITIONAL_SERVER_PATH",requiresOwnerVerification:true,
       authorizedForLive:false,serverMarket:"spot",reason:"MANAGED_BINANCE_SPOT",
     };
   if(item.venue==="binance"&&item.segment==="usd_m"&&
     item.contractType==="PERPETUAL"&&allowedUsdM.has(item.symbol)&&
+    item.base+"USDT"===item.symbol&&
     item.settlement==="USDT"&&item.quote==="USDT")
     return {
       status:"CONDITIONAL_SERVER_PATH",requiresOwnerVerification:true,
