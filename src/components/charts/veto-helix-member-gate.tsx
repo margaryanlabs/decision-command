@@ -6,7 +6,7 @@
  * The /api/charts-live handlers STILL enforce independent trading permissions,
  * risk rules, strategy releases and account-specific approval.
  *
- * No user-controlled plan string, localStorage tier or JWT client claim
+ * No user-controlled plan string, browser-stored tier or JWT client claim
  * can unlock these premium UI components.
  */
 import { useEffect, useState, type ReactNode } from "react";
