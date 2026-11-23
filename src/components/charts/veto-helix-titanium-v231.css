@@ -188,3 +188,18 @@
 [data-veto-helix-workspace] .vhp-position-caution svg{
  flex:none;margin-top:1px;color:#aeb8c3;
 }
+
+
+[data-veto-helix-workspace] .vhc-empty-actions{
+ display:flex;align-items:center;justify-content:flex-start;
+ gap:8px;flex-wrap:wrap;margin-top:5px;
+}
+[data-veto-helix-workspace] .vhc-empty-actions .vi-action{
+ min-height:40px;border:1px solid #4f5a66;background:#252b32;
+ border-radius:8px;color:var(--vhp-text);padding:9px 13px;
+ text-decoration:none;font-size:12px;font-weight:700;
+}
+[data-veto-helix-workspace] .vhc-empty-actions .vi-action:hover{background:#303841;border-color:#8e9da9}
+[data-veto-helix-workspace] .vhc-empty-context{
+ font-size:11px;line-height:1.6;color:var(--vhp-muted);max-width:75ch;margin-top:8px;
+}
