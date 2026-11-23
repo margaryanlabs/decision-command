@@ -16,6 +16,8 @@ export type EyeResearchEvidence={
   id:string;title:string;source:string;url:string;observedAt:number;
   clock:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
   topic:EyeTopic;
+  /** Heuristic association for the research lens; never independent fact-checking. */
+  matchBasis:"TOPIC_CLASSIFICATION"|"HEADLINE_KEYWORD";
 };
 export type EyeResearchStep={
   id:EyeResearchStepId;state:EyeResearchStepState;
@@ -64,7 +66,7 @@ const categories={
     questionsEn:["Is there a primary rate or bond source?","Has a yield response actually been measured?"],
     questionsRu:["Есть ли первоисточник по ставкам или облигациям?","Реакция доходности действительно измерена?"],
     route:"#eye-official-macro",topics:["MACRO"],
-    keyword:/treasury|bonds?|yields?|rates?|fomc|fed|ecb|inflation|cpi|доходност|облигац|ставк|инфляц|фрс/i
+    keyword:/\b(?:treasury|bonds?|yields?|interest rates?|rate cuts?|fomc|fed|ecb|inflation|cpi)\b|доходност|облигац|ставк|инфляц|фрс/i
   },
   FX:{
     en:"Currencies & FX",ru:"Валюты и FX",
@@ -73,7 +75,7 @@ const categories={
     questionsEn:["Is a currency pair and price source verified?","Is the news merely macro context?"],
     questionsRu:["Подтверждена ли валютная пара и источник цены?","Новость — только макроконтекст?"],
     route:"/markets",topics:["MACRO"],
-    keyword:/forex|currency|currencies|dollar|euro|yen|pound|ecb|fed|interest|fx\b|usd|eur|jpy|рубл|валют|доллар|евро|иен|ставк/i
+    keyword:/\b(?:forex|currency|currencies|dollar|euro|yen|pound|ecb|fed|interest rates?|fx|usd|eur|jpy)\b|рубл|валют|доллар|евро|иен|ставк/i
   },
   COMMODITIES:{
     en:"Energy & commodities",ru:"Энергия и сырьё",
@@ -82,7 +84,7 @@ const categories={
     questionsEn:["Is the quoted market or contract identified?","Is the claim about supply measurable?"],
     questionsRu:["Определён ли конкретный рынок или контракт?","Можно ли измерить изменение предложения?"],
     route:"/markets",topics:["ENERGY","GEOPOLITICS","GENERAL"],
-    keyword:/energy|oil|brent|opec|gas prices|gold|silver|copper|metal|commodity|supply|export ban|нефт|газ|золот|серебр|металл|сырь|экспорт/i
+    keyword:/\b(?:energy|crude|oil|brent|opec|natural gas|gas prices?|gold|silver|copper|metals?|commodit(?:y|ies))\b|нефт|природн.{0,7}газ|золот|серебр|металл|сырь/i
   },
   GEOPOLITICS:{
     en:"World events & risk",ru:"Мировые события и риски",
@@ -91,7 +93,7 @@ const categories={
     questionsEn:["What happened, where and according to which source?","Which transmission channels are hypothetical?"],
     questionsRu:["Что, где произошло и кто это подтвердил?","Какие каналы влияния пока гипотезы?"],
     route:"#eye-global",topics:["GEOPOLITICS"],
-    keyword:/sanction|tariff|trade war|conflict|geopolitic|ceasefire|export ban|санкци|пошлин|конфликт|геополитик|войн/i
+    keyword:/\b(?:sanctions?|tariffs?|trade war|conflict|geopolitic(?:s|al)?|ceasefire|export ban)\b|санкци|пошлин|конфликт|геополитик|войн/i
   },
   DIGITAL_ASSETS:{
     en:"Digital assets",ru:"Цифровые активы",
@@ -121,14 +123,18 @@ function eligibleArticle(item:EyeHeadline,now:number):boolean{
     Number.isSafeInteger(item.publishedAt)&&item.publishedAt>0&&
     item.publishedAt<=now+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
 }
-function storyMatches(item:EyeHeadline,id:EyeGlobalLensId):boolean{
+function storyMatchBasis(
+  item:EyeHeadline,id:EyeGlobalLensId
+):EyeResearchEvidence["matchBasis"]|null{
   const category=categories[id];
   if(id==="MACRO"||id==="EQUITIES"||id==="GEOPOLITICS"||id==="DIGITAL_ASSETS")
-    return (category.topics as readonly string[]).includes(item.topic);
-  // Rates, FX and commodities: explicit headline keywords, never generated
-  // article.assets[] tags (which may be hypothetical correlations).
-  return category.keyword.test(item.title) &&
-    (category.topics as readonly string[]).includes(item.topic);
+    return (category.topics as readonly string[]).includes(item.topic)
+      ?"TOPIC_CLASSIFICATION":null;
+  // Rates, FX and commodities: explicit bounded headline keywords, never
+  // hypothetical article.assets[] tags or arbitrary substring matches.
+  return category.keyword.test(item.title)&&
+    (category.topics as readonly string[]).includes(item.topic)
+      ?"HEADLINE_KEYWORD":null;
 }
 function sourceClock(item:EyeHeadline):EyeResearchEvidence["clock"]{
   return item.timestampBasis==="PUBLISHER_PUBLISHED"?"PUBLISHER_PUBLISHED":
@@ -139,8 +145,8 @@ function stepsFor(hasSource:boolean,hasTape:boolean,id:EyeGlobalLensId):EyeResea
   return [
     {id:"SOURCE",state:hasSource?"SOURCE_OBSERVED":"NOT_MEASURED",
       labelEn:"Source verification",labelRu:"Проверка источника",
-      detailEn:hasSource?"Publisher/index time and original links preserved":"No current verified headline in this lens",
-      detailRu:hasSource?"Время публикации/индексации и ссылки сохранены":"Нет актуального подтверждённого заголовка"},
+      detailEn:hasSource?"Source-linked headlines with publisher/index timestamps; no independent fact verification":"No fresh, source-linked headline in this lens",
+      detailRu:hasSource?"Ссылки и время издателя/индексации сохранены; факты отдельно не проверены":"Нет свежего заголовка с источником"},
     {id:"MACRO",state:macro?"OPEN_RESEARCH":"NOT_MEASURED",
       labelEn:"Economic context",labelRu:"Экономический контекст",
       detailEn:macro?"Official BLS release desk can be inspected separately":"No official macro-release assertion for this lens",
@@ -182,11 +188,16 @@ export function buildEyeGlobalDesk(
     :null;
   const lanes=EYE_GLOBAL_LENS_ORDER.map(id=>{
     const category=categories[id];
-    const stories=deduplicated.filter(article=>storyMatches(article,id))
-      .sort((a,b)=>b.publishedAt-a.publishedAt||a.id.localeCompare(b.id));
-    const articles=stories.slice(0,4).map(item=>({
-      id:item.id,title:item.title,source:item.source,url:item.url,
-      observedAt:item.publishedAt,clock:sourceClock(item),topic:item.topic
+    const stories=deduplicated
+      .map(article=>({article,basis:storyMatchBasis(article,id)}))
+      .filter((record):record is {article:EyeHeadline;basis:EyeResearchEvidence["matchBasis"]}=>
+        record.basis!==null)
+      .sort((a,b)=>b.article.publishedAt-a.article.publishedAt||
+        a.article.id.localeCompare(b.article.id));
+    const articles=stories.slice(0,4).map(({article,basis})=>({
+      id:article.id,title:article.title,source:article.source,url:article.url,
+      observedAt:article.publishedAt,clock:sourceClock(article),
+      topic:article.topic,matchBasis:basis
     }));
     const tape=id==="DIGITAL_ASSETS"?selectedTape:null;
     const evidenceState:EyeEvidenceState=!stories.length?"NO_VERIFIED_SOURCE":
@@ -200,7 +211,7 @@ export function buildEyeGlobalDesk(
       quoteSymbol:tape?.symbol??null,
       observedQuoteAt:tape?.priceObservedAt??null,
       researchRoute:category.route,
-      steps:stepsFor(articles.length>0,tape!==null,id)
+      steps:stepsFor(articles.length>0&&sourceIsFresh,tape!==null,id)
     };
   });
   return {asOf:now,sourceObservedAt:context.asOf||null,
