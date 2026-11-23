@@ -81,3 +81,9 @@ test("account evidence is scoped to owner, account, venue/status, market and ins
  assert.match(bots,/Owner-wide HELIX Futures ledger/);
  assert.doesNotMatch(evidence,/execute-mainnet-pilot|action:"bot-start"|method:"POST"|Math.random/);
 });
+
+test("standalone application typecheck regenerates TanStack route types",()=>{
+ const pkg=JSON.parse(read("package.json"));
+ assert.equal(pkg.scripts.pretypecheck,"node scripts/generate-route-tree.mjs");
+ assert.match(pkg.scripts["build:charts-server-v124"],/node scripts\/generate-route-tree\.mjs/);
+});
