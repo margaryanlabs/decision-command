@@ -33,7 +33,8 @@ test("pointer, keyboard and touch interactions can reveal, stop and reset the re
   assert.match(hero, /onClick=\{reset\}/);
   assert.match(hero, /className="veto-hero-experience__chart-surface"/);
   assert.match(hero, /onPointerLeave=/);
-  assert.match(hero, /onClick=\{step\}/);
+  assert.match(hero, /onClick=\{clickStep\}/);
+  assert.match(hero, /holdAdvancedRef\.current = true/);
 });
 
 test("the frameless layout and responsive mode are scoped to the public hero", () => {
