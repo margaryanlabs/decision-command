@@ -86,7 +86,7 @@ export function normalizeEyeMacroCalendar(raw:unknown,now:number):EyeMacroCalend
   const releases:EyeMacroRelease[]=[];
   const seen=new Set<string>();
   for(const block of blocks){
-    const text=block.split("END:VEVENT",1)[0];
+    const text=block.split("END:VEVENT",1)[0]??"";
     const summary=text.match(/(?:^|\r?\n)SUMMARY:(.*?)(?:\r?\n|$)/i)?.[1]?.trim()??"";
     const kind=parseKind(summary);
     if(!kind)continue;
