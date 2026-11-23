@@ -165,7 +165,9 @@ test("V134 controlled public access never creates accounts in browser",()=>{
  assert.match(account,/\{!existingUserOnly&&<button type="button"/);
  // V172 replaces the obsolete public-access badge with a focused sign-in state.
  assert.match(account,/!authenticated&&existingUserOnly&&/);
- assert.match(account,/Вход доступен для существующих аккаунтов/);
+ const authLabels=read("src/lib/veto-account-auth-copy.ts");
+  assert.match(account,/auth\.existingOnly/);
+  assert.match(authLabels,/Вход доступен для существующих аккаунтов/);
  assert.doesNotMatch(account,/data-v134-controlled-access/);
 });
 
