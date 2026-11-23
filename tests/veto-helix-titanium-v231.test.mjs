@@ -57,3 +57,11 @@ test("Live Execution Desk exposes lifecycle and real position/readout fields but
   assert.match(style,/max-width:620px/);
   assert.doesNotMatch(controls,/MOCK_PNL|FAKE_PNL|GUARANTEED_RETURN/);
 });
+
+
+test("automation RUNNING is not misrepresented as merely armed; STOP does not imply flat",()=>{
+ const source=read("src/components/charts/veto-live-bot-controls.tsx");
+ assert.match(source,/Automation running · verify fills/);
+ assert.match(source,/Pausing or stopping automation is not proof that the exchange position is closed/);
+ assert.match(source,/vhp-position-caution/);
+});
