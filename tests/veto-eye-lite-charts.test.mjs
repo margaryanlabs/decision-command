@@ -9,7 +9,7 @@ test("VETO Eye remains a public independent Charts route",()=>{
   const page=read("src/components/charts/veto-eye-lite.tsx");
   assert.match(route,/createFileRoute\("\/eye-lite"\)/);
   assert.match(page,/<VetoWorldEye[^>]*publicMode liteMode\s+context=\{liveContext\}/);
-  assert.match(page,/VETO Eye/);
+  assert.match(page,/<h1>VETO EYE<\/h1>/);
   assert.doesNotMatch(page,/service_role|serviceRole|getSession\(|placeOrder\(|createOrder\(/i);
 });
 
