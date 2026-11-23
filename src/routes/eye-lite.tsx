@@ -4,8 +4,8 @@ import { VetoEyeLitePage } from "@/components/charts/veto-eye-lite";
 export const Route = createFileRoute("/eye-lite")({
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
-      { title: "VETO AI — Global Intelligence & Multi-Asset Research | VETO" },
-      { name: "description", content: "VETO AI connects global economic events, market research and evidence across asset classes. Explore source-backed world intelligence, economic releases and transparent market observations." },
+      { title: "VETO EYE — Global Intelligence & Multi-Asset Research | VETO" },
+      { name: "description", content: "VETO EYE connects global economic events, market research and evidence across asset classes. Explore source-backed world intelligence, economic releases and transparent market observations." },
     ],
   }),
   component: VetoEyeLitePage,
