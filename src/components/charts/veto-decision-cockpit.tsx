@@ -59,6 +59,15 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const long = readout.side === "up";
   const status = readout.label;
   const waiting = readout.phase === "watch" || readout.phase === "wait";
+  // WATCH is a market hypothesis. The independent trade-admission HUD may still
+  // say WAIT even after the price-only SETUP confirms: these are not competing orders.
+  const authorityExplanation = readout.phase === "watch" || readout.phase === "confirming"
+    ? pick(["WATCH — это лишь наблюдение за условным сценарием. Верхний VETO WAIT означает, что вход не подтверждён. Нужны два закрытия; торговый допуск проверяется отдельно.",
+            "WATCH means an unconfirmed scenario under observation. The main VETO WAIT is correct: no trade is confirmed. Two candle closes are required; trade authorization is separate."])
+    : readout.phase === "confirmed"
+      ? pick(["SETUP подтверждает только условие на графике. Это не ордер: допуск по риску и исполнению проверяется отдельно.",
+              "SETUP confirms the chart condition only. It is not an order: risk and execution approval remain separate."])
+      : null;
   const explanation = !available ? pick(["Ожидаем проверенные закрытые свечи выбранного рынка.", "Waiting for verified closed bars for this market."])
     : evaluation?.evidenceIssue ? pick(["Исходные свечи изменились или выпали из окна. Требуется новая проверка.", "Original bars changed or left the window. Start a fresh observation."])
       : evaluation && evaluation.events.length > 1
@@ -104,13 +113,18 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             {spot ? "SELL" : "SHORT"}</span>
         </span>
         <strong className="vdc-state" data-side={readout.side}
-          data-phase={readout.phase} role="status" aria-live="polite">
+          data-phase={readout.phase} role="status" aria-live="polite"
+          title={authorityExplanation ?? undefined}>
           {readout.phase === "confirmed" && (long
             ? <ArrowUpRight size={15} aria-hidden/> : <ArrowDownRight size={15} aria-hidden/>)}
           {status}
         </strong>
       </summary>
       <div className="vdc-body">
+        {authorityExplanation && <div className="vdc-authority-note" data-cockpit-authority-note role="note">
+          <strong>{pick(["VETO · НАБЛЮДЕНИЕ, НЕ СДЕЛКА", "VETO · OBSERVATION, NOT AN ORDER"])}</strong>
+          <span>{authorityExplanation}</span>
+        </div>}
         <div className="vdc-summary">
           <p aria-live="polite">{explanation}</p>
           <small><Clock3 size={13} aria-hidden/>{last == null ? "—" : utc(last + 1)}</small>
