@@ -73,7 +73,10 @@ function Invest() {
     </nav>
     <div className="veto-invest-filings__issuer">
       <h2>{issuer?.name ?? symbol}</h2>
-      {issuer && <Link to="/asset/$symbol" params={{ symbol }}>{title("Open market profile", "Профиль инструмента")}</Link>}
+      {issuer && <div className="veto-invest-filings__crosslinks">
+        <Link to="/asset/$symbol" params={{ symbol }}>{title("Open market profile", "Профиль инструмента")}</Link>
+        <Link to="/portfolio-scenarios" search={{ symbol }}>{title("Portfolio scenario", "Сценарий портфеля")}</Link>
+      </div>}
     </div>
     {!issuer ? <p role="status">{title("Choose a company with verified SEC filing coverage.", "Выберите компанию с проверенным покрытием SEC.")}</p> : null}
     {issuer && !result ? <p role="status">{title("Loading filings…", "Загружаем отчётность…")}</p> : null}
