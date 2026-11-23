@@ -82,7 +82,7 @@ test("OKX USDT swap and coin inverse swap do not mix with spot",()=>{
   const results={code:"0",data:[
     {instType:"SWAP",instId:"BTC-USDT-SWAP",ctType:"linear",ctValCcy:"BTC",
       quoteCcy:"USDT",settleCcy:"USDT",state:"live",lotSz:"1",minSz:"1",tickSz:"0.1"},
-    {instType:"SWAP",instId:"BTC-USD-SWAP",ctType:"inverse",ctValCcy:"BTC",
+    {instType:"SWAP",instId:"BTC-USD-SWAP",ctType:"inverse",ctValCcy:"USD",
       quoteCcy:"USD",settleCcy:"BTC",state:"live",lotSz:"1",minSz:"1",tickSz:"0.1"},
     {instType:"SWAP",instId:"ETH-USDT-SWAP",ctType:"linear",ctValCcy:"ETH",
       quoteCcy:"USDT",settleCcy:"USDT",state:"suspend",lotSz:"1",minSz:"1",tickSz:"0.1"},
@@ -91,6 +91,7 @@ test("OKX USDT swap and coin inverse swap do not mix with spot",()=>{
   const inverse=parseHelixInstruments("okx","coin_m",results);
   assert.deepEqual(linear.map(x=>x.symbol),["BTC-USDT-SWAP"]);
   assert.deepEqual(inverse.map(x=>x.symbol),["BTC-USD-SWAP"]);
+  assert.equal(inverse[0].base,"BTC");
   assert.equal(linear[0].quantityUnit,"CONTRACTS");
   assert.equal(inverse[0].settlement,"BTC");
   assert.deepEqual(parseHelixInstruments("okx","coin_m",{code:"502",data:[]}),[]);
