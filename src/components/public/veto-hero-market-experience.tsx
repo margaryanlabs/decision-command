@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, Pause, RotateCcw, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, Maximize2, Minimize2, Pause, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { observedClosedCandles, type PublicCandleObservation } from "@/domain/observed-closed-candles";
 import { useI18n } from "@/lib/i18n";
 import "./veto-hero-market-experience.css";
+import { VetoHeroCanvasTheatre } from "./veto-hero-canvas-theatre";
 
 /**
  * Editorial-only market replay. Uses the existing verified, contiguous CLOSED
@@ -20,9 +21,6 @@ type MarketState = {
   candles: PublicCandleObservation[];
   checkedAt: number | null;
 };
-const VIEW_WIDTH = 1000;
-const VIEW_HEIGHT = 440;
-const WINDOW_SIZE = 62;
 const REVEAL_RESERVE = 26;
 const MIN_CANDLES = 36;
 
@@ -31,19 +29,6 @@ const currency = (price: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: price < 1 ? 5 : 2,
   }).format(price);
-
-function drawPath(values: Array<{ x: number; y: number }>) {
-  return values.map((point, index) =>
-    (index === 0 ? "M" : "L") + point.x.toFixed(1) + " " + point.y.toFixed(1),
-  ).join(" ");
-}
-
-function sma(candles: readonly PublicCandleObservation[], index: number, period: number) {
-  if (index + 1 < period) return null;
-  let total = 0;
-  for (let i = index - period + 1; i <= index; i++) total += candles[i]!.close;
-  return total / period;
-}
 
 export function VetoHeroMarketExperience() {
   const { locale } = useI18n();
@@ -54,6 +39,11 @@ export function VetoHeroMarketExperience() {
   const [holding, setHolding] = useState(false);
   const [shown, setShown] = useState(0);
   const [compact, setCompact] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const holdAdvancedRef = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+  const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
   const [market, setMarket] = useState<MarketState>({
     symbol: "BTC", status: "LOADING", candles: [], checkedAt: null,
   });
@@ -65,6 +55,43 @@ export function VetoHeroMarketExperience() {
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setBrowserFullscreen(document.fullscreenElement === stageRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  useEffect(() => {
+    if (!fallbackFullscreen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const exitFallback = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFallbackFullscreen(false);
+    };
+    window.addEventListener("keydown", exitFallback);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", exitFallback);
+    };
+  }, [fallbackFullscreen]);
+
+  const isImmersive = browserFullscreen || fallbackFullscreen;
+  const toggleFullscreen = () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (fallbackFullscreen) {
+      setFallbackFullscreen(false);
+    } else if (document.fullscreenElement === stage) {
+      void document.exitFullscreen();
+    } else if (stage.requestFullscreen) {
+      void stage.requestFullscreen().catch(() => setFallbackFullscreen(true));
+    } else {
+      setFallbackFullscreen(true);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -92,12 +119,6 @@ export function VetoHeroMarketExperience() {
 
   const candles = market.symbol === symbol && market.status === "OBSERVED" ? market.candles : [];
   const end = Math.min(shown, candles.length);
-  const windowSize = compact ? 30 : WINDOW_SIZE;
-  const chartWidth = compact ? 510 : VIEW_WIDTH;
-  // Leave enough room for the longest visible price-scale labels on narrow screens.
-  const plotEnd = compact ? 398 : 860;
-  const start = Math.max(0, end - windowSize);
-  const visible = candles.slice(start, end);
   const complete = candles.length > 0 && end >= candles.length;
   const replayStart = candles.length ? Math.max(24, candles.length - REVEAL_RESERVE) : 0;
   const reference = candles[replayStart - 1]?.close ?? null;
@@ -112,9 +133,13 @@ export function VetoHeroMarketExperience() {
     if (next === symbol) return;
     setHolding(false);
     setView("WAIT");
+    setZoom(1);
     setSymbol(next);
   };
   const step = () => setShown(n => Math.min(n + 1, candles.length));
+  const beginHold = () => { if (complete || candles.length === 0) return; holdAdvancedRef.current = false; setHolding(true); };
+  const releaseHold = () => setHolding(false);
+  const clickStep = () => { if (!complete && !holdAdvancedRef.current) step(); holdAdvancedRef.current = false; };
   const reset = () => {
     setHolding(false);
     setShown(replayStart);
@@ -123,6 +148,7 @@ export function VetoHeroMarketExperience() {
   useEffect(() => {
     if (!holding || complete || candles.length === 0) return;
     const interval = window.setInterval(() => {
+      holdAdvancedRef.current = true;
       setShown(n => Math.min(n + 1, candles.length));
     }, 170);
     const stop = () => setHolding(false);
@@ -136,41 +162,6 @@ export function VetoHeroMarketExperience() {
       window.removeEventListener("blur", stop);
     };
   }, [holding, complete, candles.length]);
-
-  const geometry = useMemo(() => {
-    if (visible.length === 0) return null;
-    const rawMin = Math.min(...visible.map(c => c.low));
-    const rawMax = Math.max(...visible.map(c => c.high));
-    const range = Math.max(rawMax - rawMin, rawMax * 0.001);
-    const min = rawMin - range * 0.15;
-    const max = rawMax + range * 0.15;
-    const y = (price: number) => 36 + (max - price) / (max - min) * 299;
-    const pitch = (plotEnd - 35) / windowSize;
-    const bodyWidth = Math.max(5, pitch * 0.58);
-    const bars = visible.map((c, index) => {
-      const x = 30 + (windowSize - visible.length + index) * pitch;
-      return {
-        x, wickTop: y(c.high), wickBottom: y(c.low),
-        bodyTop: y(Math.max(c.open, c.close)),
-        bodyHeight: Math.max(1.8, Math.abs(y(c.open) - y(c.close))),
-        up: c.close >= c.open,
-        volume: c.volume,
-      };
-    });
-    const average = visible.flatMap((_, index) => {
-      const avg = sma(candles, start + index, 20);
-      return avg === null ? [] : [{ x: bars[index]!.x, y: y(avg) }];
-    });
-    return {
-      bars, bodyWidth, average: drawPath(average),
-      lines: Array.from({ length: 5 }, (_, index) => ({
-        y: 36 + index * 74.75, price: max - index / 4 * (max - min),
-      })),
-      maxVolume: Math.max(...visible.map(c => c.volume), 1),
-      markerY: last ? y(last.close) : 0,
-      markerX: bars.at(-1)?.x ?? 0,
-    };
-  }, [visible, candles, start, last, plotEnd, windowSize]);
 
   const status = market.status === "LOADING"
     ? (ru ? "ЗАГРУЗКА НАБЛЮДЕНИЙ" : "LOADING OBSERVATIONS")
@@ -203,7 +194,7 @@ export function VetoHeroMarketExperience() {
         className={symbol === asset ? "is-active" : ""} onClick={() => selectAsset(asset)}>{asset}</button>)}
       <Link to="/markets">{ru ? "ВСЕ РЫНКИ" : "ALL MARKETS"} <ArrowUpRight size={13}/></Link>
     </div>
-    <div className="veto-hero-experience__stage">
+    <div ref={stageRef} className={"veto-hero-experience__stage" + (fallbackFullscreen ? " is-immersive-fallback" : "")}>
       <div className="veto-hero-experience__topline">
         <div><small>HYPERLIQUID <i>/</i> {symbol} / USD <i>/</i> 15M</small>
           <strong>{last ? currency(last.close) : "—"}</strong></div>
@@ -212,49 +203,61 @@ export function VetoHeroMarketExperience() {
           <strong data-direction={movement !== null && movement < 0 ? "down" : "neutral"}>{result}</strong>
         </div>
       </div>
-      {geometry ? <button type="button" className="veto-hero-experience__chart-surface"
-        disabled={complete}
+      {candles.length ? <button type="button" className="veto-hero-experience__chart-surface"
+        aria-disabled={complete}
         aria-label={ru ? "График " + symbol + ". Нажмите и удерживайте для воспроизведения следующих свечей; короткое нажатие раскрывает одну свечу."
           : symbol + " chart. Press and hold to reveal closed candles; tap once to reveal one candle."}
-        onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") setHolding(true); }}
-        onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
-        onPointerLeave={() => setHolding(false)} onBlur={() => setHolding(false)}
-        onClick={step}>
-        <svg className="veto-hero-experience__chart" viewBox={"0 0 " + chartWidth + " " + VIEW_HEIGHT}
-          aria-hidden="true" focusable="false" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="veto-hero-stage-shade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#681A2B" stopOpacity=".12"/>
-            <stop offset="1" stopColor="#681A2B" stopOpacity="0"/>
-          </linearGradient>
-        </defs>
-        <rect x="0" y="0" width={chartWidth} height={VIEW_HEIGHT} fill="url(#veto-hero-stage-shade)"/>
-        {geometry.lines.map((line, index) => <g key={index}>
-          <line x1="0" y1={line.y} x2={plotEnd} y2={line.y} stroke="#FFFFFF" strokeOpacity=".075" strokeDasharray="3 7"/>
-          <text x={plotEnd + 12} y={line.y + 4} fill="#A8AAB0" fontSize={compact ? 15 : 12} fontFamily="monospace">{currency(line.price)}</text>
-        </g>)}
-        {geometry.bars.map((bar, index) => <g key={visible[index]!.at}>
-          <line x1={bar.x} y1={bar.wickTop} x2={bar.x} y2={bar.wickBottom}
-            stroke={bar.up ? "#F5F5F6" : "#AF3F50"} strokeWidth="1.4" vectorEffect="non-scaling-stroke"/>
-          <rect x={bar.x - geometry.bodyWidth / 2} y={bar.bodyTop} width={geometry.bodyWidth}
-            height={bar.bodyHeight} fill={bar.up ? "#F5F5F6" : "#AF3F50"} rx=".5"/>
-          <rect x={bar.x - geometry.bodyWidth / 2} y={420 - bar.volume / geometry.maxVolume * 57}
-            width={geometry.bodyWidth} height={bar.volume / geometry.maxVolume * 57}
-            fill={bar.up ? "#F5F5F6" : "#8A2D3E"} fillOpacity=".23"/>
-        </g>)}
-        {geometry.average && <path d={geometry.average} stroke="#A5A8B0" strokeWidth="1.75"
-          fill="none" opacity=".72" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>}
-        <line x1="0" x2={plotEnd} y1={geometry.markerY} y2={geometry.markerY}
-          stroke="#F5F5F6" strokeOpacity=".28" strokeDasharray="5 7"/>
-        <circle cx={geometry.markerX} cy={geometry.markerY} r="4.4" fill="#F5F5F6" stroke="#0A0A0C" strokeWidth="2"/>
-        <text x="26" y="429" fontSize="10" letterSpacing="2" fill="#85878D">VETO / OBSERVED MARKET HISTORY</text>
-        </svg>
+        onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+        onPointerUp={releaseHold} onPointerCancel={releaseHold}
+        onPointerLeave={releaseHold} onBlur={releaseHold}
+        onWheel={event => {
+          // Avoid hijacking normal page scrolling; wheel zoom is opt-in in fullscreen.
+          if (!isImmersive) return;
+          // A fullscreen stage has no page scroll. Do not invoke preventDefault on React's passive wheel listener.
+          setZoom(current => Math.min(2, Math.max(.75, current + (event.deltaY < 0 ? .1 : -.1))));
+        }}
+        onClick={clickStep}>
+        <VetoHeroCanvasTheatre key={symbol} candles={candles} shown={end} compact={compact} zoom={zoom} active={holding} />
+
       </button> : <div className="veto-hero-experience__empty" role="status">
         <span className="veto-hero-experience__empty-mark">V.</span>
         <strong>{market.status === "LOADING" ? (ru ? "Подключаем наблюдаемые свечи" : "Connecting to observed candles")
           : (ru ? "Нет проверенного непрерывного ряда" : "Verified contiguous history is unavailable")}</strong>
         <p>{ru ? "Исторические цены не подменяются искусственным графиком." : "Historical prices are never replaced with synthetic candles."}</p>
         {market.status === "UNAVAILABLE" && <button type="button" onClick={() => setRevision(n => n + 1)}>{ru ? "Повторить" : "Retry"}</button>}
+      </div>}
+      {isImmersive && candles.length > 0 && <div className="veto-hero-experience__immersive-actions"
+        role="group" aria-label={ru ? "Управление воспроизведением" : "Replay controls"}>
+        <button type="button" className="veto-hero-experience__immersive-hold" disabled={complete}
+          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+          onPointerUp={releaseHold} onPointerCancel={releaseHold} onBlur={releaseHold}
+          onKeyDown={event => { if (!event.repeat && (event.key === " " || event.key === "Enter")) beginHold(); }}
+          onKeyUp={event => { if (event.key === " " || event.key === "Enter") releaseHold(); }}
+          onClick={clickStep}
+          aria-label={instruction} data-holding={holding}>
+          {holding ? <Pause size={14} aria-hidden="true"/> : <Play size={14} aria-hidden="true"/>}
+          {holding ? (ru ? "ИСТОРИЯ..." : "REVEALING...") : complete
+            ? (ru ? "ЗАВЕРШЕНО" : "COMPLETE") : (ru ? "УДЕРЖИВАЙТЕ" : "HOLD TO REVEAL")}
+        </button>
+        <button type="button" onClick={reset} className="veto-hero-experience__immersive-reset"
+          aria-label={ru ? "Вернуться к началу реплея" : "Restart replay"}>
+          <RotateCcw size={15} aria-hidden="true"/>
+        </button>
+      </div>}
+      {candles.length > 0 && <div className="veto-hero-experience__camera" role="group"
+        aria-label={ru ? "Масштаб графика" : "Chart zoom"}>
+        <button type="button" disabled={zoom <= .75} onClick={() => setZoom(current => Math.max(.75, current - .25))}
+          aria-label={ru ? "Уменьшить масштаб" : "Zoom out"}>−</button>
+        <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+        <button type="button" disabled={zoom >= 2} onClick={() => setZoom(current => Math.min(2, current + .25))}
+          aria-label={ru ? "Увеличить масштаб" : "Zoom in"}>+</button>
+        <span className="veto-hero-experience__camera-divider" aria-hidden="true"/>
+        <button type="button" onClick={toggleFullscreen} aria-label={isImmersive
+          ? (ru ? "Выйти из полноэкранного режима" : "Exit fullscreen")
+          : (ru ? "Полноэкранный график" : "Fullscreen chart")}
+          title={isImmersive ? (ru ? "Свернуть" : "Exit fullscreen") : (ru ? "Развернуть" : "Fullscreen")}>
+          {isImmersive ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}
+        </button>
       </div>}
       <div className="veto-hero-experience__stage-bottom">
         <div className="veto-hero-experience__legend"><span><i/>{ru ? "Рост" : "Up"}</span>
@@ -272,14 +275,17 @@ export function VetoHeroMarketExperience() {
         <small className="veto-hero-experience__hypothesis-note">{hypothesisNote}</small>
       </div>
       <div className="veto-hero-experience__advance">
-        <button className="veto-hero-experience__hold" type="button" disabled={candles.length === 0 || complete}
+        <button className="veto-hero-experience__hold" type="button" data-holding={holding} disabled={candles.length === 0 || complete}
           aria-label={instruction}
-          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") setHolding(true); }}
-          onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
-          onKeyDown={event => { if (event.key === " " || event.key === "Enter") setHolding(true); }}
-          onKeyUp={event => { if (event.key === " " || event.key === "Enter") setHolding(false); }}
-          onBlur={() => setHolding(false)} onClick={() => step()}>
-          <Pause size={15} aria-hidden="true"/>{instruction}
+          onPointerDown={event => { if (event.button === 0 || event.pointerType === "touch") beginHold(); }}
+          onPointerUp={releaseHold} onPointerCancel={releaseHold}
+          onKeyDown={event => { if (!event.repeat && (event.key === " " || event.key === "Enter")) beginHold(); }}
+          onKeyUp={event => { if (event.key === " " || event.key === "Enter") releaseHold(); }}
+          onBlur={releaseHold} onClick={clickStep}>
+          {holding ? <Pause size={15} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+          <span>{complete ? (ru ? "СЕРИЯ ЗАВЕРШЕНА" : "REPLAY COMPLETE") : holding
+            ? (ru ? "РАСКРЫВАЕМ РЫНОК" : "REVEALING MARKET")
+            : (ru ? "УДЕРЖИВАЙТЕ" : "PRESS & HOLD")}</span>
         </button>
         <button type="button" className="veto-hero-experience__reset" disabled={candles.length === 0}
           onClick={reset} aria-label={ru ? "С начала реплея" : "Restart replay"} title={ru ? "Сначала" : "Restart"}>
