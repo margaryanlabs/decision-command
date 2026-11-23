@@ -10,6 +10,7 @@ import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens"
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
 import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
+import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -78,13 +79,25 @@ export function VetoEyeLitePage() {
         <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
-        <a href="#eye-market">{eye.market}</a>
+        <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
+        <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
         <a href="#eye-pulse">Market Pulse</a>
         <a href="#eye-impact">{eye.impact}</a>
         <a href="#eye-lite-context">{eye.news}</a>
         <a href="#eye-global">{eye.map}</a>
       </nav>
-      <section id="eye-market" className="vi-eye-section">
+      <div className="vi-eye-section">
+        <VetoEyeGlobalResearch ru={ru} context={liveContext} contextState={liveState}
+          market={marketReport} marketState={marketState}
+          selectedMarket={selectedMarket} onInspect={inspectNews}/>
+      </div>
+      <section id="eye-market" className="vi-eye-section"
+        aria-label={ru?"Цифровые активы: подтверждённые данные площадки":"Digital assets: verified venue observations"}>
+        <div className="vel-global-tape-heading">
+          <h2>{ru?"Цифровые активы · торговая площадка":"Digital assets · venue observations"}</h2>
+          <p>{ru?"Следующие котировки относятся только к перпетуалам Hyperliquid, не ко всем мировым рынкам.":
+            "The following quotes are Hyperliquid perpetuals only — not a proxy for all global markets."}</p>
+        </div>
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
           marketState={marketState} onRetry={reloadMarket}/>
       </section>
