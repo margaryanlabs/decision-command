@@ -80,3 +80,11 @@ test("camera jumps to real reset frame and the axis uses verified timestamps", (
   assert.match(hero, /data-holding=\{holding\}/);
   assert.match(hero, /PRESS & HOLD/);
 });
+
+test("history inspection remains available after the sequence has completed", () => {
+  assert.match(hero, /aria-disabled=\{complete\}/);
+  assert.match(hero, /if \(complete \|\| candles\.length === 0\) return/);
+  assert.match(hero, /if \(!complete && !holdAdvancedRef\.current\) step\(\)/);
+  assert.match(theatre, /onPointerMove=\{pointerMove\}/);
+  assert.match(theatre, /hoverRef\.current/);
+});
