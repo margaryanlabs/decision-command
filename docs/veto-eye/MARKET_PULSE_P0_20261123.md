@@ -133,3 +133,28 @@ This section supersedes earlier statements in this delivery record that no impac
 All work remains in isolated Draft PR #910. No merge, production release, payment changes, account or Supabase migrations, execution-mode changes or HELIX orders. Native TypeScript build, full automated suite, live Hyperliquid data QA, source-feed review, mobile/Fold/browser UX QA, and formal release authorization are **not yet complete**. GitHub Actions startup failures are not equivalent to passing tests.
 
 Next genuine research tasks remain: timestamped official macro releases with consensus and revisions, point-in-time historical storage, cross-asset licensed data, controlled event studies, statistical significance and multiple-testing correction, validated shocks and counterfactual baselines, geographic exposure semantics, and governance-aware HELIX analytics.
+
+## P2 — Historical Parallels: observed market-pattern analogues
+
+This implements historical market-pattern similarity for a confirmed Hyperliquid perpetual instrument, NOT historical news-event matches or an econometric causal forecast.
+
+### Technical scope
+- src/domain/eye-historical-analogs.ts: continuity and UTC-alignment checks for completed 1h candles; calculates at-anchor 4h and 24h returns, and 24h realized log-return volatility. Candidate similarity uses only past features, with predeclared scaling.
+- Selection: up to 5 anchors at least 48 hours apart, with completed subsequent 4h and 24h outcomes. Requires at least 48 eligible anchors and at least 3 separated matches; selection uses no future outcome.
+- Outcomes: observed follow-through 4h / 24h, 25-point path for each sample; median / min / max and positive count are descriptive, not an expected-profit figure or win probability.
+- src/lib/eye-historical-analogs.server.ts: on-demand 1h Hyperliquid candleSnapshot (up to approximately 39 days), provider universe guard, timeout, response cap and bounded server cache.
+- src/routes/api.eye-historical-analogs.tsx: source-guarded, read-only research endpoint; no auth changes, secrets, live orders, payments, Supabase or HELIX execution code.
+- src/components/charts/veto-eye-historical-analogs.tsx and .css: responsive opt-in evidence panel, verified historical dates, 24h trajectory sparkline, sample counts, source and methodology disclosure, English/Russian.
+- src/components/charts/veto-eye-market-pulse.tsx and veto-eye-impact-graph.tsx: navigate from impact inspector to the historical analogue panel; reset results on market switch.
+- tests/veto-eye-historical-analogs.test.mjs: sample selection, outcome validation, gaps, invalid OHLC, open candles, duplicate records, stale/symbol-mismatched response and UI integration.
+
+### Research limitations
+- These are market-regime patterns, not time-verified analogues of the economic event in the headline.
+- 48h anchor spacing reduces overlap; it does not guarantee statistical independence. A small selected sample cannot justify a forecast, calibrated confidence or trading edge.
+- Similarity weights are heuristic and require walk-forward out-of-sample calibration and comparisons with naive baselines.
+- No licensed historical stocks/bonds/commodities/FX, macro consensus, macro revisions, historical event archive or counterfactual estimator is claimed.
+
+### Current release gate
+- Executed seven targeted calculation assertions over the actual GitHub domain source after stripping TS-only annotations: five matches with valid report, short history, duplicate, open hour, stale and symbol mismatch all passed.
+- Full native TypeScript compile, complete automated regression, live Hyperliquid verification and cross-device UX acceptance remain unverified.
+- PR stays Draft, production unchanged.
