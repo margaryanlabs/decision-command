@@ -75,7 +75,10 @@ function PortfolioPerformance() {
 
   return <main className="veto-portfolio-what-if">
     <header>
-      <Link to="/portfolio-scenarios">{tr("Portfolio What-If", "Сценарии портфеля")}</Link>
+      <nav className="flex flex-wrap gap-4" aria-label={tr("Portfolio analysis", "Анализ портфеля")}>
+        <Link to="/portfolio-scenarios">{tr("Portfolio What-If", "Сценарии портфеля")}</Link>
+        <Link to="/portfolio-ledger">{tr("Holdings & Ledger", "Позиции и журнал")}</Link>
+      </nav>
       <h1>{tr("Portfolio Performance", "Доходность портфеля")}</h1>
       <p>{tr("Measure returns from your own portfolio valuations and external cash flows.",
         "Рассчитайте доходность по своим оценкам портфеля и внешним денежным потокам.")}</p>

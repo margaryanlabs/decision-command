@@ -56,6 +56,7 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
     <header>
       <nav aria-label={tr("Portfolio workspaces", "Разделы портфеля")} className="flex flex-wrap gap-4">
         <Link to="/portfolio">{tr("Portfolio", "Портфель")}</Link>
+        <Link to="/portfolio-ledger">{tr("Holdings & Ledger", "Позиции и журнал")}</Link>
         <Link to="/portfolio-performance">{tr("Performance analysis", "Анализ доходности")}</Link>
       </nav>
       <h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>
