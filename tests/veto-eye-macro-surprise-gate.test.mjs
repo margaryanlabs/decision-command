@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {calculateEyeMacroSurprise} from "../src/domain/eye-macro-surprise-gate.ts";
 
 const releaseAt=Date.parse("2026-11-23T13:30:00Z");
@@ -62,7 +63,6 @@ test("Surprise is unavailable before actual official release time",()=>{
 });
 
 test("Macro surprise gate contains no causal forecasts, trading orders or fake model scores",()=>{
-  const {readFileSync}=await import("node:fs");
   const source=readFileSync(new URL("../src/domain/eye-macro-surprise-gate.ts",import.meta.url),"utf8");
   assert.match(source,/OBSERVED_SURPRISE_NOT_CAUSAL_EFFECT/);
   assert.match(source,/approvedProviders\.length/);
