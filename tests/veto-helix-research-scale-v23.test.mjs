@@ -23,7 +23,7 @@ test("recent source-specific studies are separated from historical ClickHouse co
   }
   assert.match(evidence,/HELIX Q-001/);
   assert.match(evidence,/VETO ZERO/);
-  assert.match(evidence,/methodology/);
+  assert.match(evidence,/How our research works/);
   assert.match(evidence,/historical VETO Intelligence \/ Decision Command metric/i);
   assert.doesNotMatch(evidence,/simulated 100% win rate|guaranteed return/i);
 });
