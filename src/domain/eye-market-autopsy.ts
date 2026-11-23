@@ -52,6 +52,9 @@ export function buildEyeAutopsySnapshot(raw:unknown,symbol:string,now:number):Ey
     bars.push(bar);seen.add(bar.t);
   }
   bars.sort((a,b)=>a.t-b.t);
+  // The provider may supply only the still-open bar; fail closed without
+  // dereferencing an absent fully closed candle.
+  if(!bars.length)return unavailable(symbol);
   const latest=bars.at(-1)!;
   if(now-latest.T>2*HOUR)return unavailable(symbol);
   const continuous=[latest];
