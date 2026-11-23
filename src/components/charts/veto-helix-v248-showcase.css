@@ -174,6 +174,21 @@
 [data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-symbol[aria-pressed="true"]{
   text-decoration-color:#681A2B;
 }
+[data-veto-helix-workspace][data-helix-showcase-v248] .vhp-universe-certification{
+  border-color:#44444C;background:#1C1C20;gap:9px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-eligibility{
+  border-top:1px solid #3E3E46;padding-top:11px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-eligibility summary{
+  color:#C7C7CE;font-size:11px;cursor:pointer;padding:3px 0;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-eligibility strong{
+  display:block;color:#E2E2E6;font-size:11px;margin:8px 0 3px;
+}
+[data-veto-helix-workspace][data-helix-showcase-v248] .vh248-market-eligibility small{
+  font-size:11px;line-height:1.65;color:#B9B9C1;
+}
 [data-veto-helix-workspace][data-helix-showcase-v248] .vhp-market-matrix-grid button[aria-pressed="true"]{
   background:#281A21;border-color:#681A2B;
 }
