@@ -3,6 +3,8 @@
  * Deliberately schematic: no synthetic market ticks, exchange balances,
  * live positions, performance figures, or implied order execution.
  */
+import type {ReactNode} from "react";
+
 type DecisionStage = "observe" | "research" | "challenge" | "control" | "execute";
 
 function Grid() {
@@ -14,7 +16,7 @@ function Grid() {
 function Caption({value,sub}:{value:string;sub:string}){
  return <span className="vh250-legend-item"><strong>{value}</strong><small>{sub}</small></span>;
 }
-function VisualShell({children}:{children:React.ReactNode}){
+function VisualShell({children}:{children:ReactNode}){
  return <svg className="vh250-visual" viewBox="0 0 520 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
   <Grid/>{children}
  </svg>;
@@ -36,10 +38,10 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
   {stage==="observe" && <>
    <VisualShell>
     <g className="vh250-paths">
-     <path className="vh250-wire" d="M49 47C125 47 145 96 222 106" />
-     <path className="vh250-wire vh250-delay-1" d="M49 110H222"/>
-     <path className="vh250-wire vh250-delay-2" d="M49 173C125 173 145 125 222 113"/>
-     <path className="vh250-wire vh250-delay-3" d="M252 111H438"/>
+     <path className="vh250-wire" pathLength="1" d="M49 47C125 47 145 96 222 106" />
+     <path className="vh250-wire vh250-delay-1" pathLength="1" d="M49 110H222"/>
+     <path className="vh250-wire vh250-delay-2" pathLength="1" d="M49 173C125 173 145 125 222 113"/>
+     <path className="vh250-wire vh250-delay-3" pathLength="1" d="M252 111H438"/>
     </g>
     {[47,110,173].map((y,i)=><g key={y}>
      <circle className={"vh250-node vh250-node-"+i} cx="49" cy={y} r="6"/>
@@ -63,9 +65,9 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
   {stage==="research" && <>
    <VisualShell>
     <g className="vh250-paths">
-     <path className="vh250-wire" d="M92 57C173 57 170 111 235 111"/>
-     <path className="vh250-wire vh250-delay-1" d="M92 167C173 167 170 111 235 111"/>
-     <path className="vh250-wire vh250-delay-2" d="M235 111H315"/>
+     <path className="vh250-wire" pathLength="1" d="M92 57C173 57 170 111 235 111"/>
+     <path className="vh250-wire vh250-delay-1" pathLength="1" d="M92 167C173 167 170 111 235 111"/>
+     <path className="vh250-wire vh250-delay-2" pathLength="1" d="M235 111H315"/>
     </g>
     <rect x="42" y="34" width="105" height="47" rx="9" className="vh250-soft-panel"/>
     <rect x="42" y="143" width="105" height="47" rx="9" className="vh250-soft-panel"/>
@@ -86,10 +88,10 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
   {stage==="challenge" && <>
    <VisualShell>
     <g className="vh250-paths">
-     <path className="vh250-wire" d="M54 109H194"/>
-     <path className="vh250-wire vh250-delay-1" d="M194 109C232 109 240 42 290 42H338"/>
-     <path className="vh250-wire vh250-delay-2" d="M194 109H338"/>
-     <path className="vh250-wire vh250-delay-3" d="M194 109C232 109 240 175 290 175H338"/>
+     <path className="vh250-wire" pathLength="1" d="M54 109H194"/>
+     <path className="vh250-wire vh250-delay-1" pathLength="1" d="M194 109C232 109 240 42 290 42H338"/>
+     <path className="vh250-wire vh250-delay-2" pathLength="1" d="M194 109H338"/>
+     <path className="vh250-wire vh250-delay-3" pathLength="1" d="M194 109C232 109 240 175 290 175H338"/>
     </g>
     <rect x="40" y="78" width="130" height="62" rx="10" className="vh250-soft-panel"/>
     <text x="105" y="105" textAnchor="middle" className="vh250-svg-strong">{ru?"ГИПОТЕЗА":"HYPOTHESIS"}</text>
@@ -111,9 +113,9 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
   {stage==="control" && <>
    <VisualShell>
     <g className="vh250-paths">
-     <path className="vh250-wire" d="M65 79H181"/>
-     <path className="vh250-wire vh250-delay-1" d="M65 145H181"/>
-     <path className="vh250-wire vh250-delay-2" d="M344 111H442"/>
+     <path className="vh250-wire" pathLength="1" d="M65 79H181"/>
+     <path className="vh250-wire vh250-delay-1" pathLength="1" d="M65 145H181"/>
+     <path className="vh250-wire vh250-delay-2" pathLength="1" d="M344 111H442"/>
     </g>
     <rect x="32" y="54" width="135" height="50" rx="9" className="vh250-soft-panel"/>
     <rect x="32" y="119" width="135" height="50" rx="9" className="vh250-soft-panel"/>
@@ -136,8 +138,8 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
   {stage==="execute" && <>
    <VisualShell>
     <g className="vh250-paths">
-     <path className="vh250-wire" d="M151 112H191"/>
-     <path className="vh250-wire vh250-delay-1" d="M311 112H355"/>
+     <path className="vh250-wire" pathLength="1" d="M151 112H191"/>
+     <path className="vh250-wire vh250-delay-1" pathLength="1" d="M311 112H355"/>
     </g>
     <rect x="25" y="68" width="135" height="88" rx="11" className="vh250-soft-panel"/>
     <rect x="191" y="68" width="120" height="88" rx="11" fill="#25191E" stroke="#681A2B" strokeWidth="1.5"/>
