@@ -8,6 +8,8 @@ import {
   type LedgerCurrency,
 } from "@/domain/veto-portfolio-ledger";
 import { useI18n } from "@/lib/i18n";
+import {ScenarioEditor} from "@/components/markets/veto-portfolio-scenario-editor";
+import {ledgerScenarioSeed} from "@/domain/veto-portfolio-ledger-scenario";
 import "@/components/markets/veto-portfolio-what-if.css";
 import "@/components/markets/veto-portfolio-ledger.css";
 
@@ -47,6 +49,8 @@ function PortfolioLedger() {
   const [committed, setCommitted] = useState(LEDGER_HEADER);
   const [csv, setCsv] = useState(LEDGER_HEADER);
   const [report, setReport] = useState<Ledger | null>(null);
+  const [showScenario,setShowScenario]=useState(false);
+  const seed=useMemo(()=>report?ledgerScenarioSeed(report,listings):null,[report]);
   const [eventType, setEventType] = useState<EventType>("DEPOSIT");
   const [symbol, setSymbol] = useState(listings[0]?.id ?? "");
   const [cashCurrency, setCashCurrency] = useState<LedgerCurrency>("USD");
@@ -73,6 +77,7 @@ function PortfolioLedger() {
       setCommitted(clean);
       setCsv(clean);
       setReport(result);
+      setShowScenario(false);
     } catch (problem) {
       setError(problem instanceof LedgerError ? problem : new LedgerError("INVALID_IMPORT"));
     }
@@ -176,7 +181,7 @@ function PortfolioLedger() {
       <button type="button" disabled={!report} onClick={save}>{tr("Save on this device", "Сохранить на устройстве")}</button>
       <button type="button" onClick={restore}>{tr("Restore saved ledger", "Загрузить сохранённый журнал")}</button>
       {report && <button type="button" onClick={() => {
-        setCommitted(LEDGER_HEADER); setCsv(LEDGER_HEADER); setReport(null); setError(null);
+        setCommitted(LEDGER_HEADER); setCsv(LEDGER_HEADER); setReport(null); setShowScenario(false); setError(null);
         setNotice(tr("Started a blank ledger. Your saved copy is still available.", "Открыт пустой журнал. Сохранённая копия доступна."));
       }}>{tr("Start blank", "Новый журнал")}</button>}
     </div>
@@ -275,6 +280,11 @@ function PortfolioLedger() {
       {performance?.status === "insufficient-valuations" &&
         <p>{tr("Ledger returns require closing valuations on at least two dates.",
           "Для расчёта доходности нужны итоговые оценки минимум на две даты.")}</p>}
+      <div className="veto-portfolio-ledger__controls">
+        <button type="button" disabled={!seed} onClick={()=>setShowScenario(value=>!value)}>{showScenario?tr("Close scenario","Закрыть сценарий"):tr("Assess investment policy","Проверить инвестиционный мандат")}</button>
+        {!seed&&<small>{tr("Requires USD reporting, up to 30 holdings and reconciled marks on the ledger date.","Требуются отчёт в USD, до 30 позиций и сверенные оценки на дату журнала.")}</small>}
+      </div>
+      {showScenario&&seed&&<ScenarioEditor seed={seed}/>}
       <h3>{tr("Open positions", "Открытые позиции")}</h3>
       {report.positions.length ? <ul className="veto-portfolio-ledger__positions">
         {report.positions.map(position => {
