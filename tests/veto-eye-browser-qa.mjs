@@ -138,6 +138,10 @@ try{
     const briefing=network.locator("#eye-world-brief");
     assert.equal(await briefing.locator(":scope > .vel-world-brief-metrics article").count(),4);
     assert.equal(await briefing.locator(".vel-world-energy-metrics article").count(),3);
+    assert.equal(await briefing.locator("#eye-world-economy select").count(),3);
+    assert.equal(await briefing.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
+    assert.equal(await briefing.locator("#eye-world-economy select").nth(2).locator("option").count(),4);
+    assert.equal(await briefing.locator("#eye-daily-relationships select").count(),3);
     const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
     const lanes=network.locator(".vel-global-lane");
