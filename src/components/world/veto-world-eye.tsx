@@ -152,13 +152,13 @@ function drawSphere(
   }
   tc.putImageData(data,0,0);
   ctx.save();
-  ctx.shadowColor=obsidian?"rgba(152,52,91,.40)":"rgba(48,163,204,.54)";
+  ctx.shadowColor=obsidian?"rgba(80,80,84,.30)":"rgba(48,163,204,.54)";
   ctx.shadowBlur=35;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);
-  ctx.fillStyle=obsidian?"#09060c":"#0c344b";ctx.fill();
+  ctx.fillStyle=obsidian?"#0a0a0c":"#0c344b";ctx.fill();
   ctx.shadowBlur=0;
   ctx.drawImage(tile,x-r,y-r,r*2,r*2);
-  ctx.strokeStyle=obsidian?"rgba(180,90,121,.30)":"rgba(144,207,226,.36)";
+  ctx.strokeStyle=obsidian?"rgba(145,145,149,.30)":"rgba(144,207,226,.36)";
   ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.stroke();
   ctx.restore();
@@ -199,17 +199,17 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.clearRect(0,0,w,h);
   if(!webglActive){
   const bg=ctx.createLinearGradient(0,0,w,h);
-  bg.addColorStop(0,obsidian?"#020103":"#080e16");bg.addColorStop(.55,obsidian?"#090407":"#101c2a");bg.addColorStop(1,obsidian?"#000000":"#071018");
+  bg.addColorStop(0,obsidian?"#0a0a0c":"#080e16");bg.addColorStop(.55,obsidian?"#171719":"#101c2a");bg.addColorStop(1,obsidian?"#000000":"#071018");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   // Stable starfield, drawn procedurally; no false event markers.
   for(let i=0;i<88;i++){
     const sx=((i*127.13+19)%w),sy=((i*71.41+17)%h);
     const opacity=.11+((i*17)%33)/170;
-    ctx.fillStyle=(obsidian?"rgba(195,148,175,":"rgba(178,216,231,")+opacity.toFixed(3)+")";
+    ctx.fillStyle=(obsidian?"rgba(190,190,193,":"rgba(178,216,231,")+opacity.toFixed(3)+")";
     ctx.beginPath();ctx.arc(sx,sy,i%9===0?1.1:.5,0,PI*2);ctx.fill();
   }
   ctx.save();
-  ctx.strokeStyle=obsidian?"rgba(150,77,105,.12)":"rgba(126,190,213,.085)";ctx.lineWidth=1;
+  ctx.strokeStyle=obsidian?"rgba(150,150,154,.12)":"rgba(126,190,213,.085)";ctx.lineWidth=1;
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
@@ -229,7 +229,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const color=EVENT_COLORS[observation.category];
     ctx.save();
     ctx.beginPath();ctx.arc(p.x,p.y,active?15:8.5,0,PI*2);
-    ctx.fillStyle=obsidian?"rgba(190,102,133,.11)":"rgba(224,232,238,.09)";ctx.fill();
+    ctx.fillStyle=obsidian?"rgba(170,170,174,.11)":"rgba(224,232,238,.09)";ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?5.7:3.4,0,PI*2);
     ctx.fillStyle=color;ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.1;ctx.stroke();
@@ -249,7 +249,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const active=published.id===activePolicyId ||
       policyDocs.some(doc=>doc.id===activePolicyId&&doc.source===source);
     ctx.save();
-    ctx.fillStyle=obsidian?(active?"#f4d8e3":"#bc607b"):(active?"#ffe0af":"#f4c68d");ctx.strokeStyle=obsidian?"#a4506b":"#f4c68d";
+    ctx.fillStyle=obsidian?(active?"#f5f5f6":"#a0a0a4"):(active?"#ffe0af":"#f4c68d");ctx.strokeStyle=obsidian?"#681a2b":"#f4c68d";
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
@@ -306,8 +306,8 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
       ctx.lineWidth=active?1.5:1;ctx.stroke();
     }
     ctx.beginPath();ctx.arc(p.x,p.y,active?5.2:3.8,0,PI*2);
-    ctx.fillStyle=obsidian?(active?"#f4c4d7":"#d8cbd3"):(active?"#ffbba7":"#96d6de");ctx.fill();
-    ctx.strokeStyle=obsidian?"#4f3743":"rgba(180,226,231,.7)";ctx.lineWidth=1.1;ctx.stroke();
+    ctx.fillStyle=obsidian?(active?"#f5f5f6":"#b5b5b8"):(active?"#ffbba7":"#96d6de");ctx.fill();
+    ctx.strokeStyle=obsidian?"#555558":"rgba(180,226,231,.7)";ctx.lineWidth=1.1;ctx.stroke();
     const topCities=["nyc","ldn","tyo","sgp","hkg","dxb","sha","mum","sao","fra"];
     if(active||obsidian&&(p.depth>.38&&(compact?topCities.includes(hub.id):true))){
       const name=(ru?hub.ru:hub.en).toUpperCase();
@@ -316,7 +316,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
       const spaced=!labels.some(other=>Math.abs(other.x-xx)<Math.max(64,textWidth*.8)&&Math.abs(other.y-yy)<20);
       if((active||spaced)&&xx+textWidth<w-8&&yy>48&&yy<h-31){
         ctx.font=(active?"750 11px":compact?"600 9px":"650 10px")+" system-ui, sans-serif";
-        ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#f7dee9":"#c4b7c0"):(active?"#f9d6c7":"#bfd8e1");
+        ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#f5f5f6":"#b5b5b8"):(active?"#f9d6c7":"#bfd8e1");
         ctx.shadowColor="rgba(0,0,0,.95)";ctx.shadowBlur=6;
         ctx.fillText(name,xx,yy);labels.push({x:xx,y:yy});
       }
@@ -332,7 +332,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.moveTo(w-pad-30,h-pad);ctx.lineTo(w-pad,h-pad);ctx.lineTo(w-pad,h-pad-30);ctx.stroke();
   ctx.font="600 10px ui-monospace, monospace";ctx.fillStyle="rgba(179,209,222,.67)";
   ctx.fillText(obsidian?(ru?"VETO / ГЛОБАЛЬНЫЙ ОБЗОР":"VETO / OBSIDIAN EARTH"):"VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
-  if(obsidian){ctx.font="600 9px ui-monospace,monospace";ctx.fillStyle="rgba(220,198,211,.72)";
+  if(obsidian){ctx.font="600 9px ui-monospace,monospace";ctx.fillStyle="rgba(210,210,213,.72)";
     ctx.fillText(ru?"● ФИНЦЕНТРЫ   ◉ РЕГУЛЯТОРЫ":"● MARKET HUBS   ◉ PUBLISHERS",pad+12,pad+52);}
   ctx.restore();
 }
@@ -591,6 +591,9 @@ export function VetoWorldEye({
               <button type="button" aria-pressed={liteLayer==="world"} onClick={()=>setLiteLayer("world")}>
                 {ru?"Природные события":"World events"}</button>
             </div>
+          </div>
+          <div className="vel-globe-hub-nav" role="group" aria-label={ru?"Финансовые центры":"Financial centers"}>
+            {HUBS.map(hub=><button type="button" key={hub.id} aria-pressed={selected===hub.id&&!selectedEventId&&!activePolicyId} onClick={()=>focus(hub)}>{ru?hub.ru:hub.en}</button>)}
           </div>
           <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
             <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
