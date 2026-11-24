@@ -128,3 +128,11 @@
 .veto-invest-thesis__history details{padding:12px;border:1px solid var(--border);border-radius:8px}
 .veto-invest-thesis__history summary{cursor:pointer;font-weight:650}
 .veto-invest-thesis__history p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.veto-invest-quality__history { display:grid; gap:10px; margin-block:12px; }
+.veto-invest-quality__history article { min-width:0; border:1px solid var(--border); background:var(--card); border-radius:8px; padding:12px; }
+.veto-invest-quality__history header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+.veto-invest-quality__history header h4 { font-size:.95rem; font-weight:650; }
+.veto-invest-quality__history header a { text-decoration:underline; font-size:.8rem; }
+.veto-invest-quality__history dl { margin-bottom:0; }
+.veto-invest-quality__history dl>div { background:var(--background); }

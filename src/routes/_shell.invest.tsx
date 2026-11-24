@@ -1,3 +1,5 @@
+import {investCashQuality} from "@/domain/veto-invest-quality";
+import {portfolioScenarioSupports} from "@/components/markets/veto-portfolio-scenario-editor";
 import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -94,6 +96,7 @@ function Invest() {
   const statement = trailing ?? periods.find(period => selection && selection.symbol === symbol && selection.view === view &&
     period.end === selection.end) ?? periods[0];
   const ratios = statement ? financialStatementRatios(statement) : null;
+  const cashQuality=result?.ok?investCashQuality(result.statements,result.issuer.cik,new Date().toISOString().slice(0,10)):null;
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
@@ -140,7 +143,7 @@ function Invest() {
         {ASSETS[symbol]&&<Link to="/asset/$symbol" params={{symbol}}>
           {title("Open market profile","Профиль инструмента")}
         </Link>}
-        {["AAPL","MSFT","NVDA","SPY","IWM","TLT","GLD"].includes(symbol)&&
+        {portfolioScenarioSupports(symbol)&&
           <Link to="/portfolio-scenarios" search={{symbol}}>
             {title("Portfolio scenario","Сценарий портфеля")}
           </Link>}
@@ -241,6 +244,14 @@ function Invest() {
               "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
+    {result?.ok&&<section className="veto-invest-filings__ratios veto-invest-quality" aria-labelledby="veto-invest-quality-heading">
+      <h3 id="veto-invest-quality-heading">{title("Cash quality · annual history","Качество прибыли · годовая история")}</h3>
+      <p>{title("Compare reported profits and operating cash flows over up to five fiscal years. Missing data are not treated as zero.","Сравнение чистой прибыли и операционного денежного потока за период до пяти финансовых лет. Пропуски не заменяются нулями.")}</p>
+      {cashQuality?.history.length?<><p>{title("Positive free cash flow periods","Периоды с положительным свободным денежным потоком")}: <strong>{cashQuality.positiveFcfPeriods} / {cashQuality.observedFcfPeriods}</strong> ({title("observed","с доступными данными")}; {cashQuality.history.length} {title("reported periods","отчётных периодов")}).</p>
+      <div className="veto-invest-quality__history">{cashQuality.history.map(period=><article key={period.end}><header><h4>{period.end}</h4><a href={period.filingUrl} target="_blank" rel="noreferrer">SEC · {period.filed}</a></header><dl>
+        {([[title("Net income","Чистая прибыль"),valueLabel(period.netIncome)],[title("Operating cash flow","Операционный поток"),valueLabel(period.operatingCashFlow)],[title("Free cash flow","Свободный поток"),valueLabel(period.freeCashFlow)],[title("Cash conversion (OCF / positive net income)","Конверсия прибыли в деньги (OCF / прибыль)"),period.cashConversion===null?"—":period.cashConversion.toFixed(2)+"×"],[title("Capex / revenue","Капзатраты / выручка"),period.capexIntensity===null?"—":percent.format(period.capexIntensity)],[title("(Net income − OCF) / closing assets","(Прибыль − OCF) / активы на конец периода"),period.accrualToClosingAssets===null?"—":percent.format(period.accrualToClosingAssets)]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl></article>)}</div><p>{title("Historical accounting ratios, not a rating or cash-flow forecast. The accrual measure uses closing assets, not average assets; cash conversion is omitted for nonpositive net income. Earlier figures may be restated in later filings.","Исторические бухгалтерские показатели, а не рейтинг или прогноз. Показатель начислений использует активы на конец периода, а не средние активы; конверсия не рассчитывается при неположительной прибыли. Прежние значения могут быть пересмотрены в последующих отчётах.")}</p></>:<p role="status">{title("Verified annual history unavailable.","Подтверждённая годовая история недоступна.")}</p>}
+    </section>}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}

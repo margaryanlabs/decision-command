@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {investCashQuality} from "../src/domain/veto-invest-quality.ts";
+const s={start:"2025-01-01",end:"2025-12-31",filed:"2026-02-01",filingUrl:"https://www.sec.gov/Archives/edgar/data/320193/123/report.htm",values:{revenue:100,netIncome:20,operatingCashFlow:25,capex:10,assets:100}};
+const run=(rows)=>investCashQuality(rows,320193,"2026-11-24");
+test("cash quality derives signed accruals, capex and FCF from reported facts",()=>{const r=run([s]);assert.equal(r.history[0].cashConversion,1.25);assert.equal(r.history[0].capexIntensity,.1);assert.equal(r.history[0].accrualToClosingAssets,-.05);assert.equal(r.history[0].freeCashFlow,15);assert.equal(r.positiveFcfPeriods,1);});
+test("loss-making or missing profit does not produce a cash conversion ratio",()=>{for(const netIncome of [-20,0,null])assert.equal(run([{...s,values:{...s.values,netIncome}}]).history[0].cashConversion,null);});
+test("negative or missing capex leaves FCF and intensity unknown",()=>{for(const capex of [-10,null]){const r=run([{...s,values:{...s.values,capex}}]);assert.equal(r.history[0].freeCashFlow,null);assert.equal(r.history[0].capexIntensity,null);assert.equal(r.observedFcfPeriods,0);}});
+test("rejects future filings, nonannual windows, duplicate periods and foreign issuer links",()=>{for(const patch of [{filed:"2027-01-01"},{start:"2025-10-01"},{filingUrl:"https://www.sec.gov/Archives/edgar/data/123/abc"}])assert.equal(run([{...s,...patch}]),null);assert.equal(run([s,s]),null);});
+test("sorts history and counts only observed positive FCF",()=>{const prior={...s,start:"2024-01-01",end:"2024-12-31",filed:"2025-02-01",values:{...s.values,operatingCashFlow:5}};const r=run([prior,s]);assert.deepEqual(r.history.map(x=>x.end),[s.end,prior.end]);assert.equal(r.positiveFcfPeriods,1);assert.equal(r.observedFcfPeriods,2);});
