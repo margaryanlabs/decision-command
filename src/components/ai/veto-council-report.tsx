@@ -1,4 +1,4 @@
-export type CouncilResult={evidence_coverage?:{status:"COMPLETE"|"PARTIAL"|"NONE";requested:number;observed:number;missing_ids:string[];geopolitics_status:string};archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+export type CouncilResult={evidence_coverage?:{status:"COMPLETE"|"PARTIAL"|"NONE";requested:number;observed:number;missing_ids:string[];geopolitics_status:string};archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;retrievedAt?:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 
 const roles=[
   ["analyst","Macro & Markets","Макроэкономика и рынки"],
@@ -51,7 +51,7 @@ export function CouncilPipeline({ru,result}:{ru:boolean;result:CouncilResult|nul
 
 export function CouncilReport({ru,result}:{ru:boolean;result:CouncilResult}){
   const synthesis=result.stages.find(stage=>stage.role==="synthesizer");
-  const observed=result.observations.filter(o=>o.status==="OBSERVED"&&o.value!==null).length;
+  const observed=result.observations.filter(o=>o.status==="OBSERVED"&&o.value!==null&&Number.isFinite(o.value)).length;
   const geoStatus=result.geopolitics?.status??"NOT_REQUESTED";
   const coverage=result.evidence_coverage?.status??(observed===0&&geoStatus!=="OBSERVED"?"NONE":observed<result.observations.length||geoStatus==="EMPTY"||geoStatus==="UNAVAILABLE"?"PARTIAL":"COMPLETE");
   const formatter=new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:4});
@@ -73,9 +73,9 @@ export function CouncilReport({ru,result}:{ru:boolean;result:CouncilResult}){
         const available=o.status==="OBSERVED"&&o.value!==null&&Number.isFinite(o.value);
         return <article key={o.id}>
           <div className="vrc-metric-head"><h4>{name?(ru?name[1]:name[0]):o.id}</h4><span data-tone={statusTone(o.status)}>{statusLabel(o.status,ru)}</span></div>
-          <strong className="vrc-value">{available?formatter.format(o.value!):"—"}</strong>
+          <strong className="vrc-value">{available?(o.value!==0&&Math.abs(o.value!)<0.0001?new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:5}).format(o.value!):formatter.format(o.value!)):"—"}</strong>
           <span className="vrc-unit">{available?o.unit:""}</span>
-          <div className="vrc-source"><span>{o.source}{o.period?" · "+o.period:""}</span>{o.detail&&<span>{o.detail}</span>}{o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr(ru,"Source ↗","Источник ↗")}</a>}</div>
+          <div className="vrc-source"><span>{o.source}{o.period?" · "+o.period:""}</span>{o.detail&&<span>{o.detail}</span>}{available&&o.retrievedAt&&<span>{tr(ru,"Retrieved UTC","Получено UTC")}: {o.retrievedAt}</span>}{o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr(ru,"Source ↗","Источник ↗")}</a>}</div>
         </article>;
       })}</div>
     </section>

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {selectCouncilAnnual} from '../src/domain/veto-council-sec-selection.ts';
+const report={start:'2025-01-01',end:'2025-12-31',filed:'2026-02-01',filingUrl:'https://www.sec.gov/Archives/edgar/data/320193/123/report.htm'};
+const prior={...report,start:'2024-01-01',end:'2024-12-31',filed:'2025-02-01'};
+const run=rows=>selectCouncilAnnual(rows,320193,'2026-11-24');
+test('selects latest annual report regardless of order',()=>assert.equal(run([prior,report]),report));
+test('stale latest report does not represent current context',()=>assert.equal(run([prior]),null));
+test('future or malformed report does not fall back to older data',()=>{assert.equal(run([prior,{...report,filed:'2027-01-01'}]),null);assert.equal(run([prior,{...report,start:'2025-06-01'}]),null);});
+test('duplicate fiscal periods and wrong issuer source fail closed',()=>{assert.equal(run([report,report]),null);assert.equal(run([{...report,filingUrl:'https://www.sec.gov/Archives/edgar/data/123/abc'}]),null);});
