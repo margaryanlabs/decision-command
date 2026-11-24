@@ -1,7 +1,7 @@
 /* EYE-only shared palette. Brand accent is limited to actions and selection. */
 .vel-shell[data-veto-eye-lite]{--eye-base:#0a0a0c;--eye-surface:#171719;--eye-raised:#242426;--eye-line:#39393c;--eye-line-strong:#555558;--eye-secondary:#929296;--eye-muted:#b5b5b8;--eye-text:#f5f5f6;--eye-accent:#681a2b}
 /* VETO EYE Global Research · Obsidian Institutional */
-.vel-global-root{--eg-line:var(--eye-raised,#242426);--eg-muted:var(--eye-muted,#b5b5b8);--eg-text:#f5f5f6;
+.vel-global-root{--eg-line:var(--eye-raised,#242426);--eg-muted:var(--eye-muted,#b5b5b8);--eg-text:var(--eye-text,#f5f5f6);
   --eg-burgundy:#681a2b;display:grid;gap:0;min-width:0;overflow-wrap:anywhere;
   background:var(--eye-base,#0a0a0c);color:var(--eg-text);border:1px solid var(--eye-line,#39393c);border-radius:15px;
   box-shadow:0 12px 30px #00000022}
@@ -165,3 +165,8 @@
 .vel-global-disclosure .vel-global-passport{margin:12px clamp(15px,2vw,29px)}
 .vel-global-workflow{padding-top:16px}
 @media(max-width:520px){.vel-global-lane{min-height:76px;padding:10px}.vel-global-lane strong{font-size:12px}.vel-global-story>strong{font-size:13px}}
+
+.vel-global-manual-research{border-top:1px solid var(--eye-line);background:var(--eye-base)}
+.vel-global-manual-research>summary{cursor:pointer;padding:15px clamp(15px,2vw,29px);font-size:13px;font-weight:650;color:var(--eye-text)}
+.vel-global-manual-research>summary:focus-visible{outline:2px solid var(--eye-text);outline-offset:-3px}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite]{--eye-base:#f5f5f6;--eye-surface:#ffffff;--eye-raised:#ededee;--eye-line:#d5d5d5;--eye-line-strong:#929296;--eye-secondary:#555558;--eye-muted:#555558;--eye-text:#242426}
