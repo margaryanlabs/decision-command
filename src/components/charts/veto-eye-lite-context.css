@@ -103,7 +103,7 @@
 @media(max-width:680px){.vel-shell .vel-pulse-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.vel-shell .vel-stat{padding:10px;min-height:63px;gap:8px}.vel-shell .vel-stat>svg{width:14px}.vel-shell .vel-stat strong{font-size:18px}.vel-shell .vel-stat-connect strong{font-size:11px}.vel-context-heading{display:grid;gap:9px;padding-top:11px}.vel-context-heading h2{font-size:25px}.vel-context-top{grid-template-columns:1fr;gap:7px}.vel-context-top>article{min-height:0;padding:14px}.vel-research-card{grid-column:auto}.vel-brief-layout{gap:7px}.vel-feed-panel,.vel-impact-panel{padding:13px;min-height:0}.vel-feed-header h3{font-size:18px}.vel-news-meta{gap:5px}.vel-news-meta time{margin-left:0}.vel-topic-filters{gap:4px}.vel-topic-filters button{font-size:9px}.vel-feed-header{align-items:flex-end}.vel-feed-tabs button{padding:6px 8px}.vel-stat small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.vel-shell *{scroll-behavior:auto!important;transition:none!important}}
 /* Original Eye Lite screenshots had maroon on every surface and a theme switch obscuring account. */
-body:has([data-veto-eye-lite]) .veto-appearance-toggle{display:none!important}
+body:has([data-veto-eye-lite]) .veto-appearance-fallback{display:none!important}
 .vel-shell .vel-wordmark,.vel-shell .vel-account{position:relative;z-index:91}
 .vel-shell .vel-top{background:#020203;border-bottom-color:#272b30}
 .vel-shell .vel-world-frame{border-color:#2c3037;box-shadow:none}

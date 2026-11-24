@@ -18,7 +18,7 @@ export function VetoEyeResearchRun({ru}:{ru:boolean}){
   };
   const cancel=()=>{active.current?.abort();active.current=null;setBusy(false);};
   return <section className="vel-run" aria-label={ru?"Исполняемое исследование":"Executable research"}>
-    <header><div><small>VETO EYE / RESEARCH RUN</small><h3>{ru?"Исследовательская сессия":"Research session"}</h3></div><span>{ru?"Параллельные источники · без LLM":"Parallel source workers · no LLM"}</span></header>
+    <header><div><small>VETO EYE</small><h3>{ru?"Исследовательская сессия":"Research session"}</h3></div><span>{ru?"Официальные источники":"Official data sources"}</span></header>
     <form onSubmit={e=>{e.preventDefault();void start();}}>
       <label>{ru?"Страна (ISO3)":"Country (ISO3)"}<input value={country} onChange={e=>setCountry(e.target.value.toUpperCase())} maxLength={3} pattern="[A-Z]{3}" required disabled={busy}/></label>
       <label>{ru?"Валютная пара":"FX pair"}<select value={pair} onChange={e=>setPair(e.target.value)} disabled={busy}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -27,6 +27,6 @@ export function VetoEyeResearchRun({ru}:{ru:boolean}){
       {busy&&<button type="button" onClick={cancel}>{ru?"Отмена":"Cancel"}</button>}
     </form>
     <div role="status" aria-live="polite">{error&&(ru?"Исследование не завершилось. Проверьте параметры.":"Research did not complete. Check inputs.")}{run&&(ru?"Получено источников: ":"Sources observed: ")+run.observed+"/"+run.requested}</div>
-    {run&&<><div className="vel-run-receipts">{run.receipts.map(x=><article key={x.id}><small>{names[x.id][ru?0:1]} · {x.source}</small><strong>{x.status==="OBSERVED"?(x.value===null?x.detail:x.value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:6})+" "+x.unit):x.status==="NOT_REQUESTED"?(ru?"Не запрошено":"Not requested"):(ru?"Недоступно":"Unavailable")}</strong>{x.period&&<span>{x.period} · {x.detail}</span>}{x.sourceUrl&&<a href={x.sourceUrl} target="_blank" rel="noopener noreferrer">{ru?"Первоисточник":"Primary source"}</a>}</article>)}</div><p><b>WAIT</b> · {ru?"Периоды наблюдений различаются. Эти данные не доказывают причинность и не являются торговой рекомендацией.":"Observation periods differ. These data do not establish causality or a trade recommendation."}</p></>}
+    {run&&<><div className="vel-run-receipts">{run.receipts.filter(x=>x.status!=="NOT_REQUESTED").map(x=><article key={x.id}><small>{names[x.id][ru?0:1]} · {x.source}</small><strong>{x.status==="OBSERVED"?(x.value===null?x.detail:x.value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:6})+" "+x.unit):(ru?"Недоступно":"Unavailable")}</strong>{x.period&&<span>{x.period} · {x.detail}</span>}{x.sourceUrl&&<a href={x.sourceUrl} target="_blank" rel="noopener noreferrer">{ru?"Первоисточник":"Primary source"}</a>}</article>)}</div><p> {ru?"Периоды наблюдений различаются. Эти данные не доказывают причинность и не являются торговой рекомендацией.":"Observation periods differ. These data do not establish causality or a trade recommendation."}</p></>}
   </section>;
 }

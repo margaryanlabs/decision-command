@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Maximize, Minimize } from "lucide-react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
 import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue, type VetoMultiVenueState } from "@/data/market/veto-multivenue-market-stream";
 import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-client";
@@ -31,9 +32,40 @@ function ScalpPage() {
   const { symbol, venue } = Route.useSearch();
   const { locale } = useI18n();
   const ru = locale === "ru";
-  return <main className="veto-scalp">
+  const workspace = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
+
+  useEffect(() => {
+    setFullscreenAvailable(Boolean(document.fullscreenEnabled && workspace.current?.requestFullscreen));
+    function syncFullscreen() {
+      setFullscreen(document.fullscreenElement === workspace.current);
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    setFullscreenError(false);
+    try {
+      if (fullscreen) await document.exitFullscreen();
+      else await workspace.current?.requestFullscreen();
+    } catch {
+      setFullscreenError(true);
+    }
+  }
+
+  return <main className="veto-scalp" ref={workspace}>
     <header>
-      <Link to="/markets">{ru ? "Рынки" : "Markets"}</Link>
+      <div className="veto-scalp__tools">
+        <Link to="/markets">{ru ? "Рынки" : "Markets"}</Link>
+        {fullscreenAvailable && <button type="button" onClick={() => void toggleFullscreen()}>
+          {fullscreen ? <Minimize size={15} aria-hidden="true"/> : <Maximize size={15} aria-hidden="true"/>}
+          {fullscreen ? (ru ? "Выйти из полного экрана" : "Exit full screen") : (ru ? "На весь экран" : "Full screen")}
+        </button>}
+      </div>
+      {fullscreenError && <p role="status">{ru ? "Не удалось переключить полноэкранный режим." : "Full-screen mode could not be changed."}</p>}
       <h1>VETO Scalp</h1>
       <p>{ru ? "Реальные стаканы и сделки выбранной биржи" : "Venue-specific live order books and executions"}</p>
     </header>
@@ -131,6 +163,9 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const [largeThreshold,setLargeThreshold]=useState("10000");
   const [bybitSnapshot, setBybitSnapshot] = useState<BybitRestSnapshot | null>(null);
   const [streamInterrupted, setStreamInterrupted] = useState(false);
+  const [showDepth, setShowDepth] = useState(true);
+  const [showTape, setShowTape] = useState(true);
+  const [depthWidth, setDepthWidth] = useState(55);
   const needsSnapshot = (venue === "bybit-spot" || venue === "bybit-linear") && streamInterrupted;
   useEffect(() => {
     const currentFeed = vetoVenueFeed(venue,symbol)!;
@@ -235,8 +270,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
       }</p></div>
       <div className="veto-scalp__source">
         <span role="status" data-scalp-source-status={state.status}
-          data-scalp-transport={usingRest ? "rest" : undefined}
-          title={state.issue ?? undefined}>
+          data-scalp-transport={usingRest ? "rest" : undefined}>
           {usingRest ? tr("REST snapshot · WebSocket unavailable", "Снимок REST · WebSocket недоступен") :
             inReplay ? tr("Session replay", "Повтор сессии") : status}
         </span>
@@ -264,8 +298,21 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
       <button type="button" disabled={replayIndex>=capture.frames.length-1} onClick={()=>setReplayAt(capture.frames[replayIndex+1]?.observedAt??null)}>{tr("Next","Вперёд")}</button>
       <small>{tr("Frozen session capture; not a historical exchange archive.","Зафиксированная сессия, не исторический архив биржи.")}</small></>}
     </div>}
-    <div className="veto-scalp__panels">
-      <section aria-label={tr("Depth of market", "Стакан заявок")}>
+    <div className="veto-scalp__tools" role="group" aria-label={tr("Panel layout", "Панели рабочего пространства")}>
+      <button type="button" aria-pressed={showDepth} aria-controls="veto-scalp-depth-panel"
+        onClick={() => setShowDepth(value => !value)}>{tr("Order book", "Стакан")}</button>
+      <button type="button" aria-pressed={showTape} aria-controls="veto-scalp-tape-panel"
+        onClick={() => setShowTape(value => !value)}>{tr("Trade tape", "Лента сделок")}</button>
+      {showDepth && showTape && <label className="veto-scalp__resize">
+        {tr("Book width", "Ширина стакана")}
+        <input type="range" min={40} max={70} value={depthWidth}
+          onChange={event => setDepthWidth(Number(event.target.value))}
+          aria-valuetext={depthWidth + "%"}/>
+      </label>}
+    </div>
+    <div className="veto-scalp__panels" data-side-by-side={showDepth && showTape}
+      style={{ "--veto-scalp-book-share": depthWidth / 100 } as CSSProperties}>
+      <section id="veto-scalp-depth-panel" hidden={!showDepth} aria-label={tr("Depth of market", "Стакан заявок")}>
         <h3>{tr("Depth of market", "Стакан заявок")}</h3>
         {book ? <div className="veto-scalp__depth" data-scalp-book>
           {depthGroups.map(group => <table key={group.side} data-side={group.side}>
@@ -281,7 +328,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
           </table>)}
         </div> : <p>{tr("Waiting for a current L2 snapshot.", "Ожидаем свежий снимок стакана.")}</p>}
       </section>
-      <section aria-label={tr("Time and sales", "Лента сделок")}>
+      <section id="veto-scalp-tape-panel" hidden={!showTape} aria-label={tr("Time and sales", "Лента сделок")}>
         <h3>{tr("Time and sales", "Лента сделок")}</h3>
         {(venue === "binance-usdm" || venue === "okx-spot" || venue === "okx-swap") &&
           <p>{tr("Venue-aggregated prints", "Сделки сгруппированы биржей")}</p>}

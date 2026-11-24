@@ -135,6 +135,10 @@ try{
     // be fully responsive, with real press state (not seven decorative cards).
     const network=page.locator("#eye-intelligence-network");
     await network.waitFor({state:"visible",timeout:12000});
+    const briefing=network.locator("#eye-world-brief");
+    assert.equal(await briefing.locator(".vel-world-brief-metrics article").count(),4);
+    const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
     const lanes=network.locator(".vel-global-lane");
     assert.equal(await lanes.count(),7,"EYE must offer seven market research lenses");
     assert.equal(await lanes.nth(0).getAttribute("aria-pressed"),"true",
@@ -148,6 +152,8 @@ try{
       "EYE global research panel overflows at "+width+": "+JSON.stringify(networkSize));
     assert.equal(networkSize.workstreams,5,"Evidence-to-WAIT agent roles must be visible");
     assert.ok(networkSize.noExecution,"Research roles must disclose non-executing status");
+    assert.equal(await network.locator(".vel-global-disclosure").getAttribute("open"),null);
+    assert.equal(await network.locator(".vel-global-passport button").isVisible(),false);
     if(width===390||width===1440){
       await lanes.nth(1).click();
       await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[1]
@@ -157,6 +163,7 @@ try{
       // Evidence exports must actually copy a provenance-preserving ledger,
       // without invented global-equity quotes or autonomous agent results.
       await context.grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
+      await network.locator(".vel-global-disclosure > summary").click();
       await network.locator(".vel-global-passport button").click();
       await page.waitForFunction(()=>
         document.querySelector(".vel-global-copy-status")?.textContent?.includes("Copied"),
@@ -168,6 +175,7 @@ try{
       assert.equal(exported.classification,"HEURISTIC_TOPIC_ROUTING_NOT_FACT_CHECKED");
       assert.equal(exported.workflow.at(-1).state,"WAIT");
       assert.ok(exported.constraints.includes("NOT_AN_ORDER_OR_TRADE_SIGNAL"));
+      await network.locator(".vel-global-disclosure > summary").click();
       await lanes.nth(6).click();
       await page.waitForFunction(()=>document.querySelectorAll(".vel-global-lane")[6]
         ?.getAttribute("aria-pressed")==="true",null,{timeout:5000});

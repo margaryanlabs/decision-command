@@ -301,3 +301,16 @@ export function SynapseEntry({context,label,paperRunId}:{context:MarketContext;l
     </dialog>
   </>;
 }
+
+/** Reuse the existing authorized Council; never run models on page load. */
+export function EyeCouncilEntry({ru}:{ru:boolean}){
+  const allowed=useOperatorAccess();
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{if(!allowed)setOpen(false);},[allowed]);
+  if(!allowed)return null;
+  return <section className="vel-eye-council-entry" aria-label={ru?"Исследовательский совет VETO":"VETO research council"}>
+    <header><div><h2>{ru?"Исследовательский совет VETO":"VETO Research Council"}</h2><p>{ru?"Сопоставьте официальные данные, события и независимые оценки специалистов.":"Compare official observations, events and independent specialist assessments."}</p></div>
+      <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?(ru?"Свернуть":"Collapse"):(ru?"Начать исследование":"Start research")}</button></header>
+    {open&&<div className="synapse-panel"><GlobalCouncil ru={ru}/></div>}
+  </section>;
+}

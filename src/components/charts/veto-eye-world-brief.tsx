@@ -1,0 +1,62 @@
+import {useEffect,useState} from "react";
+import {ArrowUpRight,RefreshCw} from "lucide-react";
+import {Link} from "@tanstack/react-router";
+import {runEyeResearch,type EyeResearchRun} from "@/domain/eye-research-run";
+import type {EyeGlobalDesk,EyeResearchEvidence} from "@/domain/eye-global-research";
+import type {EyeMarketReport} from "@/domain/eye-lite-market";
+import "./veto-eye-world-brief.css";
+
+const format=(value:number,ru:boolean,digits:number)=>value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:digits});
+const date=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
+export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:boolean;desk:EyeGlobalDesk;market:EyeMarketReport;selectedMarket:string;onInspect:(id:string)=>void}){
+  const [data,setData]=useState<EyeResearchRun|null>(null);
+  const [revision,setRevision]=useState(0);
+  const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
+  useEffect(()=>{
+    const controller=new AbortController();
+    setStatus("loading");setData(null);
+    void runEyeResearch({country:"USA",pair:"EURUSD",ticker:"",year:new Date().getUTCFullYear()},controller.signal).then(result=>{
+      if(!controller.signal.aborted){setData(result);setStatus("ready");}
+    }).catch(()=>{if(!controller.signal.aborted)setStatus("error");});
+    return ()=>controller.abort();
+  },[revision]);
+  const metrics=[
+    {id:"MACRO",title:ru?"Рост ВВП США":"US GDP growth",digits:2,suffix:"%",fallback:"World Bank"},
+    {id:"RATES",title:ru?"Доходность США · 10 лет":"US Treasury · 10Y",digits:2,suffix:"%",fallback:"US Treasury"},
+    {id:"FX",title:"EUR/USD",digits:4,suffix:"",fallback:"ECB"}
+  ] as const;
+  const unique=new Map<string,EyeResearchEvidence>();
+  if(desk.sourceIsFresh){
+    for(const lane of desk.lanes)for(const item of lane.publishedEvidence)if(!unique.has(item.url))unique.set(item.url,item);
+  }
+  const events=[...unique.values()].sort((a,b)=>b.observedAt-a.observedAt||a.id.localeCompare(b.id)).slice(0,3);
+  const tape=desk.marketIsFresh?market.markets.find(x=>x.symbol===selectedMarket&&x.priceObservedAt===market.observedAt&&Number.isFinite(x.markPx)&&x.markPx>0&&Number.isFinite(x.change24hPct)):undefined;
+  const observed=metrics.filter(m=>data?.receipts.some(x=>x.id===m.id&&x.status==="OBSERVED"&&x.value!==null)).length;
+  return <section id="eye-world-brief" className="vel-world-brief" aria-label={ru?"Мировая сводка":"World briefing"}>
+    <header><div><small>VETO EYE</small><h2>{ru?"Мировая сводка":"World briefing"}</h2><p>{ru?"Экономика, ставки, валюты и события — в одном обзоре.":"Economy, rates, FX and events at a glance."}</p></div>
+      <button type="button" disabled={status==="loading"} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}</button></header>
+    <div className="vel-world-brief-metrics">
+      {metrics.map(m=>{
+        const receipt=data?.receipts.find(x=>x.id===m.id&&x.status==="OBSERVED");
+        return <article key={m.id}><h3>{m.title}</h3><strong>{receipt?.value!=null?format(receipt.value,ru,m.digits)+m.suffix:"—"}</strong>
+          <span>{receipt?.period??(status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Нет данных":"Unavailable"))}</span>
+          {receipt?.sourceUrl?<a href={receipt.sourceUrl} target="_blank" rel="noopener noreferrer">{receipt.source} <ArrowUpRight size={12} aria-hidden="true"/></a>:<small>{m.fallback}</small>}
+        </article>;
+      })}
+      <article><h3>{selectedMarket} · {ru?"перпетуал":"perpetual"}</h3><strong>{tape?"$"+format(tape.markPx,ru,4):"—"}</strong>
+        <span data-direction={tape?tape.change24hPct>=0?"up":"down":"unknown"}>{tape?(tape.change24hPct>0?"+":"")+format(tape.change24hPct,ru,2)+"% · 24h":ru?"Нет свежей цены":"No recent price"}</span>
+        <small>{tape?date(tape.priceObservedAt,ru)+" · ":""}Hyperliquid</small>
+      </article>
+    </div>
+    <p className="vel-world-brief-status" role="status">{status==="loading"?(ru?"Загружаем официальные данные…":"Loading official observations…"):(ru?"Доступно официальных показателей: ":"Official indicators available: ")+observed+"/3"} · {ru?"Периоды наблюдений различаются.":"Observation periods differ."}</p>
+    <div className="vel-world-brief-events"><h3>{ru?"Последние события":"Recent events"}</h3>
+      {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
+    </div>
+    <nav aria-label={ru?"Дальнейший анализ":"Further research"}>
+      <Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
+      <Link to="/world-macro">{ru?"Экономика":"Economy"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
+      <Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
+      <a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a>
+    </nav>
+  </section>;
+}

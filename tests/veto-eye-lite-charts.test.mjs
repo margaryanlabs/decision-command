@@ -19,7 +19,8 @@ test("VETO Eye stays in landing, terminal and personal member navigation",()=>{
   assert.match(read("src/routes/__root.tsx"),/chartsProductSite\?<VetoChartsGlobalNav\/>:null/);
   const nav=read("src/components/charts/veto-charts-global-nav.tsx");
   assert.match(nav,/\["\/eye-lite", "VETO EYE", "VETO EYE"\]/);
-  assert.match(nav,/labels\.map\(\(\[to,/);
+  assert.match(nav,/const primary = \[trade, scalp, invest, portfolio, eye\]/);
+  assert.match(nav,/\["\/markets",[^\n]+\],\s*eye,/);
   assert.match(read("src/components/charts/veto-eye-lite.tsx"),/Link to="\/veto-charts"/);
 });
 
