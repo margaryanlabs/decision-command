@@ -211,6 +211,9 @@ export function VetoEyeGlobalResearch({
       <nav aria-label={ru?"Исследовательские продукты VETO":"VETO research products"}>
         <a href="/markets">{ru?"VETO Markets":"VETO Markets"} <ArrowUpRight size={12} aria-hidden="true"/></a>
         <a href="/veto-charts">VETO Charts <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/invest">VETO Invest <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/scalp">VETO Scalp <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/portfolio">VETO Portfolio <ArrowUpRight size={12} aria-hidden="true"/></a>
         <a href="/helix-private">HELIX Private <ArrowUpRight size={12} aria-hidden="true"/></a>
       </nav>
     </footer>
