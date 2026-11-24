@@ -192,7 +192,7 @@
     "test:charts-responsive": "node --test tests/veto-charts-responsive-hardening.test.mjs",
     "test:charts-responsive-browser": "node tests/veto-charts-responsive-browser.mjs",
     "test:charts-multivenue": "node --experimental-strip-types --test tests/veto-multivenue-flow.test.mjs tests/veto-binance-spot-depth.test.mjs tests/veto-kraken-venue-flow.test.mjs tests/veto-market-data-gateway.test.mjs tests/veto-market-gateway-client.test.mjs tests/veto-scalp-catalogue.test.mjs",
-    "test:eye-intelligence": "node --experimental-strip-types --test tests/veto-eye-*.test.mjs"
+    "test:eye-intelligence": "node --experimental-strip-types --test tests/veto-eye-*.test.mjs tests/veto-eye-research-run.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

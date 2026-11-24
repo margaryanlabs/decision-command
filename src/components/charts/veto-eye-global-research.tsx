@@ -7,6 +7,7 @@ import {buildEyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
   type EyeResearchStepState} from "@/domain/eye-global-research";
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "@/domain/eye-evidence-passport";
 import "./veto-eye-global-research.css";
+import {VetoEyeResearchRun} from "./veto-eye-research-run";
 
 const dateUTC=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
   timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"
@@ -203,6 +204,7 @@ export function VetoEyeGlobalResearch({
         </div>
       </article>
     </div>
+    <VetoEyeResearchRun ru={ru}/>
     <footer className="vel-global-footer">
       <div><Activity size={15} aria-hidden="true"/>
         <span>{ru?
