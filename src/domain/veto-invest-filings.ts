@@ -22,9 +22,16 @@ export const ANNUAL_METRICS = {
   liabilities: { tags: ["Liabilities"], unit: "USD", duration: false },
   cash: { tags: ["CashAndCashEquivalentsAtCarryingValue"], unit: "USD", duration: false },
   dilutedEps: { tags: ["EarningsPerShareDiluted"], unit: "USD/shares", duration: true },
+  grossProfit: { tags: ["GrossProfit"], unit: "USD", duration: true },
+  equity: { tags: ["StockholdersEquity"], unit: "USD", duration: false },
+  currentAssets: { tags: ["AssetsCurrent"], unit: "USD", duration: false },
+  currentLiabilities: { tags: ["LiabilitiesCurrent"], unit: "USD", duration: false },
+  dividendsPaid: { tags: ["PaymentsOfDividendsCommonStock"], unit: "USD", duration: true },
+  repurchases: { tags: ["PaymentsForRepurchaseOfCommonStock"], unit: "USD", duration: true },
 } as const;
 
 type Metric = keyof typeof ANNUAL_METRICS;
+type ExtendedMetric = "grossProfit" | "equity" | "currentAssets" | "currentLiabilities" | "dividendsPaid" | "repurchases";
 type FinancialMetrics = Record<Metric, Fact[]>;
 export type AnnualStatement = {
   start: string;
@@ -32,7 +39,7 @@ export type AnnualStatement = {
   filed: string;
   accession: string;
   filingUrl: string;
-  values: Record<Metric, number | null>;
+  values: Record<Exclude<Metric, ExtendedMetric>, number | null> & Partial<Record<ExtendedMetric, number | null>>;
   freeCashFlow: number | null;
   comparableRevenue?: { end: string; change: number } | null;
 };
@@ -166,6 +173,20 @@ export function financialStatementRatios(report: AnnualStatement) {
   };
 }
 
+/** Same-filing ratios; do not infer missing balance items or annualize quarterly flows. */
+export function extendedFinancialRatios(report: AnnualStatement) {
+  const ratio = (a: number | null | undefined, b: number | null | undefined) => {
+    if (typeof a !== "number" || typeof b !== "number" || !Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return null;
+    const value = a / b;
+    return Number.isFinite(value) ? value : null;
+  };
+  const {grossProfit, revenue, currentAssets, currentLiabilities, equity, assets} = report.values;
+  return {
+    grossMargin: ratio(grossProfit, revenue),
+    currentRatio: typeof currentAssets === "number" && currentAssets >= 0 ? ratio(currentAssets, currentLiabilities) : null,
+    equityToAssets: ratio(equity, assets),
+  };
+}
 export function annualStatements(payload: unknown, cik: number, asOf: string): AnnualStatement[] {
   const gaap = filings(payload, cik, asOf);
   if (!gaap) return [];
