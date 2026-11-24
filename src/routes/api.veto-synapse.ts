@@ -1,10 +1,10 @@
+import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
@@ -25,6 +25,58 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
   }
   const item: unknown = JSON.parse(text + decoder.decode());
   return item && typeof item === "object" && !Array.isArray(item) ? item as Record<string,unknown> : null;
+}
+
+async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
+  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue","riskSecond","riskWeight","energy","geopolitics","requestKey","equity"].includes(k)))return null;
+  const requestKey=fields["requestKey"];
+  if(typeof requestKey!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey))return null;
+  const country=fields["country"],pair=fields["pair"],locale=fields["locale"],ticker=fields["ticker"]??"",crypto=fields["crypto"]??"",venue=fields["venue"]??"kraken",riskSecond=fields["riskSecond"]??"",riskWeight=fields["riskWeight"]??50,energy=fields["energy"]??"",geopolitics=fields["geopolitics"]??false,equity=fields["equity"]??"";
+  if(typeof country!=="string"||!/^[A-Z]{3}$/.test(country)||typeof pair!=="string"||
+    !["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].includes(pair)||
+    (locale!=="en"&&locale!=="ru")||typeof ticker!=="string"||(ticker!==""&&!/^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(ticker))||typeof crypto!=="string"||(crypto!==""&&!/^[A-Z0-9]{2,20}$/.test(crypto))||(venue!=="kraken"&&venue!=="coinbase")||typeof riskSecond!=="string"||(riskSecond!==""&&(!crypto||riskSecond===crypto||!/^[A-Z0-9]{2,20}$/.test(riskSecond)))||typeof riskWeight!=="number"||!Number.isInteger(riskWeight)||riskWeight<1||riskWeight>99||(energy!==""&&energy!=="WTI"&&energy!=="BRENT"&&energy!=="NATGAS")||typeof geopolitics!=="boolean"||typeof equity!=="string"||(equity!==""&&!["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AMD","TSLA","PLTR","NFLX","COST","TSM","JPM","BAC","V","MA","KO","XOM","UNH","SPY","QQQ","DIA","IWM","TLT"].includes(equity)))return null;
+  const [{worldMacroResearch},{treasuryRateResearch},{getMultiAssetResearch},{readEyeWorkerReceipt}]=await Promise.all([
+    import("@/lib/veto-world-macro.server"),import("@/lib/veto-us-treasury-rates.server"),
+    import("@/lib/veto-global-market-data.server"),import("@/domain/eye-research-run")
+  ]);
+  const year=new Date().getUTCFullYear(),input={country,pair,ticker:"",year};
+  const results=await Promise.allSettled([
+    worldMacroResearch("series",country,"NY.GDP.MKTP.KD.ZG"),
+    treasuryRateResearch(String(year)),getMultiAssetResearch(pair,"1day")
+  ]);
+  const ids=["MACRO","RATES","FX"] as const;
+  const observations=results.map((result,i)=>readEyeWorkerReceipt(ids[i]!,result.status==="fulfilled"?result.value:null,input,Date.now()));
+  const [secRows,cryptoRows,energyRows,geo,equityRows]=await Promise.all([
+    (async()=>{if(!ticker)return [];
+      const [{secAnnualResearch},{councilSecReceipts}]=await Promise.all([import("@/lib/veto-invest-filings.server"),import("@/domain/veto-council-sec")]);
+      return councilSecReceipts(await secAnnualResearch(ticker).catch(()=>null),ticker,Date.now());
+    })(),
+    (async()=>{if(!crypto)return [];
+      const [{publicSpotResearch},{councilCryptoReceipts},{councilPortfolioRisk}]=await Promise.all([import("@/lib/veto-public-venue-research.server"),import("@/domain/veto-council-crypto"),import("@/domain/veto-council-portfolio-risk")]);
+      const [first,second]=await Promise.all([publicSpotResearch(crypto,"1day",venue).catch(()=>null),riskSecond?publicSpotResearch(riskSecond,"1day",venue).catch(()=>null):Promise.resolve(null)]);
+      const now=Date.now();
+      const receipts=councilCryptoReceipts(first,crypto,venue,now);
+      return [...receipts,...(riskSecond?councilPortfolioRisk(first,second,crypto,riskSecond,venue,riskWeight,now):[])];
+    })(),
+    (async()=>{if(!energy)return [];
+      const {councilEnergyResearch}=await import("@/lib/veto-council-energy.server");
+      return councilEnergyResearch(energy);
+    })(),
+    (async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
+      const [{readEyeLiteContext},{projectCouncilGeopolitics}]=await Promise.all([import("@/lib/eye-lite-context.server"),import("@/domain/veto-council-geopolitics")]);
+      return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
+    })(),
+    (async()=>{if(!equity)return [];
+      const [{ASSETS},{researchInstrument},{councilEquityReceipts}]=await Promise.all([import("@/domain/asset-catalog"),import("@/domain/veto-global-instrument-registry"),import("@/domain/veto-council-equity")]);
+      const asset=ASSETS[equity],identity=asset?researchInstrument(asset):null;
+      if(!identity)return [];
+      const permitted=process.env["VETO_GLOBAL_COUNCIL_LICENSED_EQUITY_APPROVED"]==="true";
+      return councilEquityReceipts(permitted?await getMultiAssetResearch(equity,"1day").catch(()=>null):null,identity,Date.now());
+    })()
+  ]);
+  const {createHash}=await import("node:crypto");
+  const scope_hash=createHash("sha256").update(JSON.stringify({country,pair,locale,ticker,crypto,venue,riskSecond,riskWeight,energy,geopolitics,equity})).digest("hex");
+  return JSON.stringify({locale,observations:[...observations,...secRows,...cryptoRows,...energyRows,...equityRows],geopolitics:geo,request_key:requestKey,scope_hash});
 }
 
 async function gateway(request: Request, readOnly: boolean) {
@@ -52,16 +104,24 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
-      if (!input || !Object.hasOwn(actions, String(input["action"]))) return reply("INVALID_REQUEST", 400);
-      path = actions[input["action"] as keyof typeof actions];
-      const payload = input["payload"];
-      if (!payload || typeof payload!=="object" || Array.isArray(payload)) return reply("INVALID_REQUEST",400);
-      const fields=payload as Record<string,unknown>;
-      if (input["action"]==="ask") {
+      const envelope=parseSynapseEnvelope(input);
+      if(!envelope)return reply("INVALID_REQUEST",400);
+      const {action,fields}=envelope;
+      path=envelope.path;
+      if (action==="ask") {
         const context=fields["context"] as Record<string,unknown>|undefined;
         const receipts=context?.["mode"]==="paper"
           ?await readHelixPaperEvidence(request,user.id,context["symbol"],context["interval"],fields["paperRunId"]):[];
         body=JSON.stringify({context,question:fields["question"],paper_receipts:receipts});
+      } else if(action==="council"){
+        if(process.env["VETO_GLOBAL_COUNCIL_ENABLED"]!=="true")return reply("COUNCIL_NOT_CONFIGURED",503);
+        const projected=await councilPayload(fields);
+        if(projected===null)return reply("INVALID_REQUEST",400);
+        body=projected;
+      } else if(action==="council_history"){
+        if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
+        if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
+        body=JSON.stringify(fields);
       } else body=JSON.stringify(fields);
     }
     const response = await fetch(new URL(path, origin), {

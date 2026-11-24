@@ -81,7 +81,7 @@ export function VetoEyeTraderBrief({ru,data,market,marketState,selectedMarket,on
                  <small key={reason}>{eyePriorityReason(reason,ru)}</small>)}
              </div>
              <div className="vel-trader-meta"><span>{article.source}</span>
-               <time dateTime={new Date(article.publishedAt).toISOString()}>{clock(article.publishedAt,locale)}</time>
+               <time dateTime={new Date(article.publishedAt).toISOString()}>{clock(article.publishedAt,locale)}{article.timestampBasis==="INDEX_FIRST_SEEN"? (ru?" · первая индексация":" · first indexed") : ""}</time>
                {article.assets.length?<small>{article.assets.join(" · ")}</small>:null}
                {article.url.startsWith("https://")?<a href={article.url} target="_blank" rel="noopener noreferrer"
                  aria-label={copy.source}>

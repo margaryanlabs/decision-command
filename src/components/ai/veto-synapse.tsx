@@ -71,6 +71,81 @@ function useOperatorAccess() {
   return allowed;
 }
 
+type CouncilResult={archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+function GlobalCouncil({ru}:{ru:boolean}){
+  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
+  const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
+  const [energy,setEnergy]=useState("");
+  const [geopolitics,setGeopolitics]=useState(false);
+  const [equity,setEquity]=useState("");
+  const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+  const pending=useRef<AbortController|null>(null);
+  const requestIdentity=useRef<{scope:string;key:string}|null>(null);
+  const [history,setHistory]=useState<{run_id:string;finished_at:string;status:string;model:string}[]>([]);
+  const [archiveError,setArchiveError]=useState(false);
+  useEffect(()=>{
+    const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);}
+    });
+    return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
+  },[]);
+  const run=async(event:FormEvent)=>{
+    event.preventDefault();if(pending.current)return;
+    const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
+    try{
+      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
+      const serialized=JSON.stringify(scope);
+      if(requestIdentity.current?.scope!==serialized)requestIdentity.current={scope:serialized,key:globalThis.crypto.randomUUID()};
+      const data=await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal) as CouncilResult;
+      if(pending.current===c){setResult(data);requestIdentity.current=null;}
+    }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
+  const loadArchive=async(run_id?:string)=>{
+    if(pending.current)return;
+    const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);
+    try{
+      const data=await call({action:"council_history",payload:run_id?{run_id}:{}},c.signal);
+      if(pending.current===c){if(run_id)setResult(data as CouncilResult);else setHistory(data.runs??[]);}
+    }catch{if(pending.current===c)setArchiveError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
+  const tr=(en:string,translated:string)=>ru?translated:en;
+  return <section className="synapse-council" aria-label="Global Research Council">
+    <h2>Global Research Council</h2>
+    <p>{tr("Independent market analyst, challenger and optional SEC investment and digital asset specialists, followed by synthesis.","Независимый рыночный аналитик, критик и специалисты по SEC и цифровым активам при выборе инструмента, затем синтез.")}</p>
+    <form onSubmit={e=>void run(e)}>
+      <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
+      <label>{tr("FX pair","Валютная пара")}<select value={pair} disabled={busy} onChange={e=>setPair(e.target.value)}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>{tr("SEC company ticker (optional)","Тикер компании SEC (необязательно)")}<input value={ticker} maxLength={12} disabled={busy} placeholder="AAPL" onChange={e=>setTicker(e.target.value.toUpperCase())}/></label>
+      <label>{tr("Digital asset (optional)","Цифровой актив (необязательно)")}<input value={crypto} maxLength={20} disabled={busy} placeholder="BTC" onChange={e=>setCrypto(e.target.value.toUpperCase())}/></label>
+      <label>{tr("USD spot venue","Спотовая биржа USD")}<select value={venue} disabled={busy} onChange={e=>setVenue(e.target.value==="coinbase"?"coinbase":"kraken")}><option value="kraken">Kraken</option><option value="coinbase">Coinbase Exchange</option></select></label>
+      {crypto&&<><label>{tr("Hypothetical basket: second USD spot asset (optional)","Гипотетический портфель: второй спотовый актив USD (необязательно)")}<input value={riskSecond} maxLength={20} disabled={busy} placeholder="ETH" onChange={e=>setRiskSecond(e.target.value.toUpperCase())}/></label>
+      {riskSecond&&<label>{tr("Initial weight of first asset (%)","Начальная доля первого актива (%)")}<input type="number" min="1" max="99" step="1" required value={riskWeight} disabled={busy} onChange={e=>setRiskWeight(e.target.value)}/></label>}</>}
+      <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
+      <label>{tr("Listed stock or ETF (optional)","Акция или ETF (необязательно)")}<select value={equity} disabled={busy} onChange={e=>setEquity(e.target.value)}><option value="">{tr("None","Не выбран")}</option>{["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AMD","TSLA","PLTR","NFLX","COST","TSM","JPM","BAC","V","MA","KO","XOM","UNH","SPY","QQQ","DIA","IWM","TLT"].map(s=><option key={s}>{s}</option>)}</select></label>
+      <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye","Добавить геополитические заголовки VETO Eye")}</label>
+      <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
+    </form>
+    <p>{tr("Up to nine model calls, subject to operator quota. Only approved source observations and hypothetical basket metrics are sent; do not enter actual holdings.","До девяти вызовов модели в рамках квоты оператора. Передаются разрешённые наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
+    {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
+    {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
+    <details><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>
+      <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
+      {archiveError&&<p role="status">{tr("Archive unavailable or not configured.","Архив недоступен или не настроен.")}</p>}
+      {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
+      <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
+    </details>
+    {result&&<div className="synapse-answer">
+      <p>{result.status} · {result.model} · WAIT · {result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</p>
+      {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
+      {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
+      {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
+      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
+    </div>}
+  </section>;
+}
+
 export function SynapsePanel({context,workspace=false,paperRunId}:{context:MarketContext;workspace?:boolean;paperRunId?:string}) {
   const ru = context.locale === "ru";
   const [question,setQuestion] = useState("");
@@ -181,6 +256,7 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
       </details>
     </div>}
     {workspace ? <>
+      <GlobalCouncil ru={ru}/>
       <h2>{ru?"Исследовательские задачи":"Research jobs"}</h2>
       <button type="button" onClick={()=>{
         pending.current?.abort();

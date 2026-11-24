@@ -39,7 +39,9 @@ test("Touch and safe-area safeguards load after every visual layer", () => {
   const links = [...source.matchAll(/href:\s*(\w+Css)\s*\}/g)].map((m) => m[1]);
   assert.ok(links.length >= 11, "expected all VETO stylesheets");
   assert.equal(links.at(-1), "responsiveSafetyCss");
-  assert.equal(links.at(-2), "vetoDesignSystemCss");
+  assert.ok(links.indexOf("vetoDesignSystemCss")>=0, "shared design tokens must load");
+  assert.ok(links.indexOf("vetoDesignSystemCss")<links.lastIndexOf("responsiveSafetyCss"),
+    "responsive safety CSS must override the design layer even when product themes are added");
   assert.equal(links.filter((name) => name === "responsiveSafetyCss").length, 1);
 });
 
@@ -851,7 +853,7 @@ test("VETO Eye has a standalone public route with real globe, public navigation 
   assert.match(globe, /publicMode \? \(/);
   assert.match(globe, /<WorldEventsDesk/);
   assert.match(globe, /<WorldPolicyDesk/);
-  assert.match(rootRoute, /pathname === "\/eye" \? null : <CloudMemoryHydrator \/>/);
+  assert.match(rootRoute, /!chartsProductSite&&pathname!=="\/eye"\?<CloudMemoryHydrator\/>:null/);
   assert.match(shell, /pathname === "\/gods-eye" && !auth\.authenticated/);
   assert.match(shell, /<Navigate to="\/eye" replace \/>/);
   assert.ok(shell.indexOf('pathname === "/gods-eye" && !auth.authenticated') <
