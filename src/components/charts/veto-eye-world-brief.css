@@ -53,3 +53,22 @@
 .vel-world-energy-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vel-world-equity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:720px){.vel-world-energy-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.vel-eye-daily-relation{display:grid;gap:14px;padding:16px;border:1px solid var(--eye-line,#39393c);border-radius:8px;background:var(--eye-surface,#171719);min-width:0}
+.vel-eye-daily-relation header h3{margin:0 0 5px;font-size:17px}
+.vel-eye-daily-relation form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:10px}
+.vel-eye-daily-relation label{display:grid;gap:6px;font-size:12px;color:var(--eye-muted,#b5b5b8)}
+.vel-eye-daily-relation select{min-width:0;width:100%;padding:9px;border-radius:6px;border:1px solid var(--eye-line,#39393c);background:var(--eye-base,#0a0a0c);color:var(--eye-text,#f5f5f6);font:inherit}
+.vel-eye-daily-relation select:focus-visible{outline:2px solid var(--eye-text,#f5f5f6);outline-offset:2px}
+.vel-eye-daily-relation form button{background:#681a2b;color:#f5f5f6;justify-content:center}
+.vel-daily-result{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vel-daily-chart{display:grid;gap:6px;padding:12px;margin-top:12px;border:1px solid var(--eye-line,#39393c);border-radius:8px;background:var(--eye-base,#0a0a0c)}
+.vel-daily-chart>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.vel-daily-chart small{color:var(--eye-muted,#b5b5b8)}
+.vel-daily-chart svg{display:block;width:100%;max-height:220px}
+.vel-daily-sources{display:flex;gap:12px;flex-wrap:wrap;padding-top:10px}
+.vel-daily-sources a{color:var(--eye-muted,#b5b5b8);text-decoration:underline}
+.vel-eye-daily-relation details summary{cursor:pointer;font-size:12px;color:var(--eye-muted,#b5b5b8)}
+.vel-eye-daily-relation details p{padding-top:8px}
+@media(max-width:720px){.vel-eye-daily-relation form{grid-template-columns:repeat(2,minmax(0,1fr))}.vel-daily-result{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.vel-eye-daily-relation{padding:10px}.vel-daily-result article{padding:8px}}
