@@ -123,3 +123,50 @@ def ask(question: Question, actor: Actor):
             return copilot.answer_copilot(client,key,question.question,context,read_tool)
     except (httpx.HTTPError,ValueError,KeyError):
         raise HTTPException(503,"AI_OR_EVIDENCE_UNAVAILABLE") from None
+
+
+class CouncilObservation(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    id: Literal["MACRO", "RATES", "FX"]
+    status: Literal["OBSERVED", "UNAVAILABLE"]
+    source: Annotated[str, Field(max_length=40)]
+    sourceUrl: Annotated[str, Field(max_length=240)] | None
+    period: Annotated[str, Field(max_length=16)] | None
+    retrievedAt: Annotated[str, Field(max_length=40)] | None
+    value: float | None
+    unit: Annotated[str, Field(max_length=32)] | None
+    detail: Annotated[str, Field(max_length=32)] | None
+
+
+class CouncilRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    locale: Literal["en", "ru"]
+    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=3)]
+
+
+@app.post("/v1/global-council")
+def global_council(request: CouncilRequest, actor: Actor):
+    from .research_council import run_council
+    key = copilot.active_provider()
+    if os.getenv("VETO_GLOBAL_COUNCIL_ENABLED") != "true" or not key:
+        raise HTTPException(503, "COUNCIL_NOT_CONFIGURED")
+    rows = [r.model_dump() for r in request.observations]
+    if [r["id"] for r in rows] != ["MACRO", "RATES", "FX"]:
+        raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
+    from urllib.parse import urlsplit
+    hosts = {"MACRO": "data.worldbank.org", "RATES": "home.treasury.gov", "FX": "data.ecb.europa.eu"}
+    for r in rows:
+        if r["status"] == "OBSERVED":
+            url = urlsplit(r["sourceUrl"] or "")
+            if url.scheme != "https" or url.netloc != hosts[r["id"]] or r["value"] is None or not r["period"] or not r["retrievedAt"]:
+                raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
+        elif any(r[field] is not None for field in ("sourceUrl", "period", "retrievedAt", "value", "unit", "detail")):
+            raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
+    if sum(r["status"] == "OBSERVED" for r in rows) >= 2:
+        # Share existing operator daily quota; reserve three calls atomically.
+        with db.session(actor) as conn:
+            for _ in range(3):
+                if not db.quota(conn, actor, "copilot", 30):
+                    raise HTTPException(429, "AI_QUOTA")
+    with httpx.Client(timeout=httpx.Timeout(12), follow_redirects=False, trust_env=False) as client:
+        return run_council(client, key, os.getenv("VETO_SYNAPSE_OPENAI_MODEL") or copilot.MODEL, request.locale, rows)

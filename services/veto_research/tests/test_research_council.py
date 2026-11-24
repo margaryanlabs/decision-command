@@ -1,0 +1,58 @@
+import json
+import unittest
+from threading import Lock
+from veto_research.research_council import run_council
+
+class Response:
+    def __init__(self, role, status="completed"):
+        self.role, self.status = role, status
+    def raise_for_status(self):
+        pass
+    def json(self):
+        return {"status": self.status, "id": "resp_" + self.role, "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": "Evidence assessment " + self.role}]}
+        ]}
+
+class FakeClient:
+    def __init__(self, fail=None):
+        self.calls, self.lock, self.fail = [], Lock(), fail
+    def post(self, url, headers, json):
+        content = __import__("json").loads(json["input"])
+        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "challenger"
+        with self.lock:
+            self.calls.append((role, content, json))
+        return Response(role, "incomplete" if role == self.fail else "completed")
+
+class CouncilTest(unittest.TestCase):
+    def setUp(self):
+        self.rows = [{"id":"MACRO","status":"OBSERVED","value":2.1},
+                     {"id":"RATES","status":"OBSERVED","value":4.2},
+                     {"id":"FX","status":"UNAVAILABLE","value":None}]
+    def test_independence_and_synthesis(self):
+        client = FakeClient()
+        result = run_council(client, "fixture-key", "fixture-model", "en", self.rows)
+        self.assertEqual(result["status"], "COMPLETED")
+        self.assertEqual({c[0] for c in client.calls[:2]}, {"analyst", "challenger"})
+        self.assertNotIn("analyses", client.calls[0][1])
+        self.assertNotIn("analyses", client.calls[1][1])
+        self.assertEqual(client.calls[2][0], "synthesizer")
+        self.assertEqual(len(client.calls[2][1]["analyses"]), 2)
+        self.assertTrue(all(c[2]["store"] is False for c in client.calls))
+        self.assertEqual(result["decision"], "WAIT")
+        self.assertFalse(result["authorizes_trade"])
+        self.assertEqual(len(result["evidence_hash"]), 64)
+    def test_failed_agent_blocks_synthesis(self):
+        client = FakeClient("challenger")
+        result = run_council(client, "fixture", "fixture", "ru", self.rows)
+        self.assertEqual(len(client.calls), 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["stages"][-1]["status"], "BLOCKED")
+    def test_no_evidence_no_model_calls(self):
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", self.rows[:1])
+        self.assertEqual(client.calls, [])
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertTrue(all(s["status"] == "BLOCKED" for s in result["stages"]))
+
+if __name__ == "__main__":
+    unittest.main()

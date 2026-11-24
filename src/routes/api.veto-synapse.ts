@@ -4,7 +4,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs"} as const;
+const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",council:"/v1/global-council"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
@@ -25,6 +25,26 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
   }
   const item: unknown = JSON.parse(text + decoder.decode());
   return item && typeof item === "object" && !Array.isArray(item) ? item as Record<string,unknown> : null;
+}
+
+async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
+  if(Object.keys(fields).some(k=>!["country","pair","locale"].includes(k)))return null;
+  const country=fields["country"],pair=fields["pair"],locale=fields["locale"];
+  if(typeof country!=="string"||!/^[A-Z]{3}$/.test(country)||typeof pair!=="string"||
+    !["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].includes(pair)||
+    (locale!=="en"&&locale!=="ru"))return null;
+  const [{worldMacroResearch},{treasuryRateResearch},{getMultiAssetResearch},{readEyeWorkerReceipt}]=await Promise.all([
+    import("@/lib/veto-world-macro.server"),import("@/lib/veto-us-treasury-rates.server"),
+    import("@/lib/veto-global-market-data.server"),import("@/domain/eye-research-run")
+  ]);
+  const year=new Date().getUTCFullYear(),input={country,pair,ticker:"",year};
+  const results=await Promise.allSettled([
+    worldMacroResearch("series",country,"NY.GDP.MKTP.KD.ZG"),
+    treasuryRateResearch(String(year)),getMultiAssetResearch(pair,"1day")
+  ]);
+  const ids=["MACRO","RATES","FX"] as const;
+  const observations=results.map((result,i)=>readEyeWorkerReceipt(ids[i]!,result.status==="fulfilled"?result.value:null,input,Date.now()));
+  return JSON.stringify({locale,observations});
 }
 
 async function gateway(request: Request, readOnly: boolean) {
@@ -62,6 +82,11 @@ async function gateway(request: Request, readOnly: boolean) {
         const receipts=context?.["mode"]==="paper"
           ?await readHelixPaperEvidence(request,user.id,context["symbol"],context["interval"],fields["paperRunId"]):[];
         body=JSON.stringify({context,question:fields["question"],paper_receipts:receipts});
+      } else if(input["action"]==="council"){
+        if(process.env["VETO_GLOBAL_COUNCIL_ENABLED"]!=="true")return reply("COUNCIL_NOT_CONFIGURED",503);
+        const projected=await councilPayload(fields);
+        if(projected===null)return reply("INVALID_REQUEST",400);
+        body=projected;
       } else body=JSON.stringify(fields);
     }
     const response = await fetch(new URL(path, origin), {

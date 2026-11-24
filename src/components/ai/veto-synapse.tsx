@@ -71,6 +71,47 @@ function useOperatorAccess() {
   return allowed;
 }
 
+type CouncilResult={status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+function GlobalCouncil({ru}:{ru:boolean}){
+  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD");
+  const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>{
+    const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;setBusy(false);setResult(null);}
+    });
+    return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
+  },[]);
+  const run=async(event:FormEvent)=>{
+    event.preventDefault();if(pending.current)return;
+    const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
+    try{
+      const data=await call({action:"council",payload:{country,pair,locale:ru?"ru":"en"}},c.signal) as CouncilResult;
+      if(pending.current===c)setResult(data);
+    }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
+  const tr=(en:string,translated:string)=>ru?translated:en;
+  return <section className="synapse-council" aria-label="Global Research Council">
+    <h2>Global Research Council</h2>
+    <p>{tr("Independent analyst and challenger, then a synthesis using official GDP, Treasury rates and ECB FX reference data.","Независимый аналитик и критик, затем синтез на основе ВВП, ставок Казначейства США и справочных курсов ЕЦБ.")}</p>
+    <form onSubmit={e=>void run(e)}>
+      <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
+      <label>{tr("FX pair","Валютная пара")}<select value={pair} disabled={busy} onChange={e=>setPair(e.target.value)}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <button type="submit" disabled={busy}>{tr("Run research council","Запустить исследовательский совет")}</button>
+    </form>
+    <p>{tr("Up to three model calls, subject to operator quota. Only public source observations are sent to the model.","До трёх вызовов модели в рамках квоты оператора. В модель передаются только публичные наблюдения.")}</p>
+    {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
+    {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
+    {result&&<div className="synapse-answer">
+      <p>{result.status} · {result.model} · WAIT</p>
+      {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
+      {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
+      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
+    </div>}
+  </section>;
+}
+
 export function SynapsePanel({context,workspace=false,paperRunId}:{context:MarketContext;workspace?:boolean;paperRunId?:string}) {
   const ru = context.locale === "ru";
   const [question,setQuestion] = useState("");
@@ -181,6 +222,7 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
       </details>
     </div>}
     {workspace ? <>
+      <GlobalCouncil ru={ru}/>
       <h2>{ru?"Исследовательские задачи":"Research jobs"}</h2>
       <button type="button" onClick={()=>{
         pending.current?.abort();
