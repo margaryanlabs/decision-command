@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reportedCommonShares,observedDailyClose} from '../src/domain/veto-invest-observed-inputs.ts';
+const row={end:'2026-10-30',filed:'2026-11-01',accn:'0000320193-26-000001',val:1000000,form:'10-K'};
+const payload=(rows)=>({cik:320193,facts:{dei:{EntityCommonStockSharesOutstanding:{units:{shares:rows}}}}});
+const run=rows=>reportedCommonShares(payload(rows),320193,'2026-11-24');
+test('reported shares use latest observed date and SEC accession',()=>{const r=run([{...row,end:'2026-09-30',val:900000},row]);assert.equal(r.shares,1000000);assert.equal(r.date,row.end);assert.match(r.filingUrl,/320193\/000032019326000001\//);});
+test('conflicts, stale shares and future filings are unavailable',()=>{assert.equal(run([row,{...row,val:2000000}]),null);assert.equal(run([{...row,end:'2025-10-30'}]),null);assert.equal(run([{...row,filed:'2027-01-01'}]),null);assert.equal(reportedCommonShares(payload([row]),1,'2026-11-24'),null);});
+const now=Date.parse('2026-11-24T17:00:00Z'),id={id:'equity:XNAS:AAPL',symbol:'AAPL',mic:'XNAS',currency:'USD',kind:'equity'};
+const series={instrument:id,symbol:id.symbol,source:'TWELVE_DATA',sourceUrl:'https://twelvedata.com/docs',interval:'1day',kind:'OHLC',adjustment:'splits',retrievedAt:new Date(now-1000).toISOString(),points:[{date:'2026-11-23',timeMs:Date.parse('2026-11-23'),close:100}]};
+const quote=s=>observedDailyClose({ok:true,series:s},id,now);
+test('validated completed daily close preserves provenance',()=>{assert.deepEqual(quote(series),{date:'2026-11-23',close:100,retrievedAt:series.retrievedAt,sourceUrl:series.sourceUrl});});
+test('stale retrieval, wrong identity, live session and invalid adjustment rejected',()=>{for(const patch of [{retrievedAt:new Date(now-600001).toISOString()},{instrument:{...id,symbol:'MSFT'}},{adjustment:'none'},{points:[{date:'2026-11-24',timeMs:Date.parse('2026-11-24'),close:100}]}])assert.equal(quote({...series,...patch}),null);});
+test('duplicate candles and stale observation rejected',()=>{assert.equal(quote({...series,points:[...series.points,...series.points]}),null);assert.equal(quote({...series,points:[{date:'2026-11-01',timeMs:Date.parse('2026-11-01'),close:100}]}),null);});

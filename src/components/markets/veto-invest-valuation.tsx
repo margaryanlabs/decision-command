@@ -1,4 +1,7 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {observedDailyClose,type ReportedShares} from "@/domain/veto-invest-observed-inputs";
+import {ASSETS} from "@/domain/asset-catalog";
+import {researchInstrument} from "@/domain/veto-global-instrument-registry";
 import {shareValuation,annualMultiples} from "@/domain/veto-invest-share-value";
 import type {AnnualStatement} from "@/domain/veto-invest-filings";
 import {dcfScenarios} from "@/domain/veto-invest-dcf-scenarios";
@@ -19,7 +22,7 @@ type Form = Record<(typeof fields)[number]["key"], string>;
 const initial = Object.fromEntries(fields.map(field => [field.key, field.initial])) as Form;
 const parse = (value: string) => value.trim() ? Number(value) : NaN;
 
-export function VetoInvestValuation({annual=null}:{annual?:AnnualStatement|null}={}) {
+export function VetoInvestValuation({annual=null,symbol="",reportedShares=null}:{annual?:AnnualStatement|null;symbol?:string;reportedShares?:ReportedShares|null}={}) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const heading = useId();
@@ -27,6 +30,25 @@ export function VetoInvestValuation({annual=null}:{annual?:AnnualStatement|null}
   const [sensitivityStep, setSensitivityStep] = useState(1);
   const [shares,setShares]=useState("");
   const [referencePrice,setReferencePrice]=useState("");
+  const [priceState,setPriceState]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
+  const [observed,setObserved]=useState<ReturnType<typeof observedDailyClose>>(null);
+  const priceRequest=useRef<AbortController|null>(null);
+  const asset=ASSETS[symbol],instrument=asset?researchInstrument(asset):null;
+  useEffect(()=>()=>{const active=priceRequest.current;priceRequest.current=null;active?.abort();},[]);
+  async function loadReference(){
+    if(!instrument||instrument.kind!=="equity"||instrument.currency!=="USD"||!instrument.mic)return;
+    priceRequest.current?.abort();
+    const controller=new AbortController();priceRequest.current=controller;setObserved(null);setPriceState("loading");
+    const timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      const response=await fetch("/api/charts-multi-asset?"+new URLSearchParams({symbol,interval:"1day"}),{signal:controller.signal});
+      const data:unknown=response.ok?await response.json():null;
+      if(priceRequest.current!==controller||controller.signal.aborted)return;
+      const value=observedDailyClose(data,{id:instrument.id,symbol:instrument.symbol,mic:instrument.mic,currency:instrument.currency,kind:instrument.kind},Date.now());
+      setObserved(value);setPriceState(value?"ready":"unavailable");
+    }catch{if(priceRequest.current===controller&&!controller.signal.aborted)setPriceState("unavailable");}
+    finally{clearTimeout(timer);if(priceRequest.current===controller&&controller.signal.aborted)setPriceState("unavailable");}
+  }
   const [scenarioInputs,setScenarioInputs]=useState({bear:{growth:"",discount:"",terminalGrowth:""},bull:{growth:"",discount:"",terminalGrowth:""}});
   const assumptions = {
     baseFcff: parse(form.baseFcff),
@@ -90,6 +112,10 @@ export function VetoInvestValuation({annual=null}:{annual?:AnnualStatement|null}
       <h3>{tr("Per-share value & market multiples","Стоимость акции и рыночные мультипликаторы")}</h3>
       <p>{tr("Enter an assumed USD share price and total equivalent common shares outstanding in millions, on the same share basis. Adjust for share classes, splits and ADR ratios yourself. These are manual inputs, not live market data.","Введите предполагаемую цену акции в USD и общее число эквивалентных обыкновенных акций в миллионах на одинаковой базе. Самостоятельно учтите классы акций, сплиты и коэффициенты ADR. Это ручные данные, а не текущие котировки.")}</p>
       <div className="veto-invest-filings__inputs"><label>{tr("Common shares outstanding (millions)","Обыкновенные акции в обращении (млн)")}<input type="number" inputMode="decimal" min="0" step="any" value={shares} onChange={e=>setShares(e.target.value)}/></label><label>{tr("Assumed reference price (USD)","Предполагаемая цена акции (USD)")}<input type="number" inputMode="decimal" min="0" step="any" value={referencePrice} onChange={e=>setReferencePrice(e.target.value)}/></label></div>
+      <div className="veto-invest-scenario__grid">
+        <article><h4>{tr("SEC reported shares","Акции по отчётности SEC")}</h4>{reportedShares?<><strong>{new Intl.NumberFormat(locale).format(reportedShares.shares)}</strong><p>{reportedShares.date} · <a href={reportedShares.filingUrl} target="_blank" rel="noreferrer">SEC · {reportedShares.filed}</a></p><p>{tr("Issuer-reported fact; confirm all share classes, ADR ratios and subsequent splits before use.","Факт из отчётности эмитента: проверьте классы акций, коэффициенты ADR и последующие сплиты.")}</p><button type="button" onClick={()=>setShares(String(reportedShares.shares/1e6))}>{tr("Use as assumption","Использовать как допущение")}</button></>:<p>{tr("No recent unambiguous SEC share fact.","Нет свежего однозначного значения SEC.")}</p>}</article>
+        <article><h4>{tr("Observed daily close","Подтверждённое дневное закрытие")}</h4>{instrument?.kind==="equity"&&instrument.mic&&instrument.currency==="USD"?<><button type="button" disabled={priceState==="loading"} onClick={()=>void loadReference()}>{priceState==="loading"?tr("Loading…","Загрузка…"):tr("Check daily close","Проверить закрытие")}</button>{observed&&<><strong>{sharePrice(observed.close)}</strong><p>{observed.date} · <a href={observed.sourceUrl} target="_blank" rel="noreferrer">Twelve Data</a></p><small>{tr("Retrieved UTC","Получено UTC")}: {observed.retrievedAt}</small><p>{tr("Split-adjusted historical close. Verify compatibility with the share count.","Историческое закрытие с учётом сплитов. Проверьте совместимость с числом акций.")}</p><button type="button" onClick={()=>setReferencePrice(String(observed.close))}>{tr("Use as assumption","Использовать как допущение")}</button></>}{priceState==="unavailable"&&<p role="status">{tr("Verified price unavailable. Manual assumptions remain available.","Подтверждённая цена недоступна. Возможен ручной ввод.")}</p>}</>:<p>{tr("No supported USD equity listing.","Нет поддерживаемого листинга акций в USD.")}</p>}</article>
+      </div>
       <dl className="veto-invest-filings__valuation-output" aria-live="polite">
         <div><dt>{tr("Base model value per share","Базовая модельная стоимость акции")}</dt><dd>{sharePrice(shareValue?.perShare)}</dd></div>
         <div><dt>{tr("Difference vs. assumed price","Отклонение от предполагаемой цены")}</dt><dd>{shareValue?.relativeToReference==null?"—":pct.format(shareValue.relativeToReference)}</dd></div>

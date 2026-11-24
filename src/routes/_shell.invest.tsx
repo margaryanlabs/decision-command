@@ -1,3 +1,4 @@
+import type {ReportedShares} from "@/domain/veto-invest-observed-inputs";
 import {investAnnualTrend} from "@/domain/veto-invest-trend";
 import {investCashQuality} from "@/domain/veto-invest-quality";
 import {portfolioScenarioSupports} from "@/components/markets/veto-portfolio-scenario-editor";
@@ -15,7 +16,7 @@ import "@/components/markets/veto-invest-filings.css";
 
 type Issuer = SecIssuer;
 type Result = { ok: true; issuer: Issuer; sourceUrl: string; statements: AnnualStatement[];
-  quarters: AnnualStatement[]; trailing: TrailingStatement | null }
+  quarters: AnnualStatement[]; trailing: TrailingStatement | null; reportedShares?:ReportedShares|null }
   | { ok: false; code: string };
 type View = "annual" | "quarterly" | "trailing";
 
@@ -264,6 +265,6 @@ function Invest() {
     </section>}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
-    {issuer ? <VetoInvestValuation key={symbol} annual={result?.ok?result.statements[0]??null:null} /> : null}
+    {issuer ? <VetoInvestValuation key={symbol} symbol={symbol} reportedShares={result?.ok?result.reportedShares??null:null} annual={result?.ok?result.statements[0]??null:null} /> : null}
   </main>;
 }

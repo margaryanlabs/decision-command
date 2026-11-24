@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import {reportedCommonShares,type ReportedShares} from "../domain/veto-invest-observed-inputs";
 import { financialResearch, SEC_COMPANIES } from "../domain/veto-invest-filings";
 import { readSecText, secUserAgent } from "./veto-charts-sec-source.server";
 import {findSecIssuer, validSecTicker} from "../domain/veto-sec-issuer-directory";
@@ -9,7 +10,7 @@ const TTL_MS = 3_600_000;
 const MAX_CACHED_ISSUERS = 64;
 const MAX_PENDING_READS = 3;
 let pendingReads = 0;
-type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;retrievedAt:number}> };
+type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;retrievedAt:number;reportedShares:ReportedShares|null}> };
 const requestCache = new Map<number, CachedResearch>();
 
 export async function secAnnualResearch(symbol: string) {
@@ -47,9 +48,10 @@ export async function secAnnualResearch(symbol: string) {
       if (content === null) throw new Error("SEC_SOURCE_UNAVAILABLE");
       const retrievedAt=Date.now();
       const asOf = new Date(retrievedAt).toISOString().slice(0, 10);
-      const research = financialResearch(JSON.parse(content), issuer.cik, asOf);
+      const payload:unknown=JSON.parse(content);
+      const research = financialResearch(payload, issuer.cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
-      return {research,retrievedAt};
+      return {research,retrievedAt,reportedShares:reportedCommonShares(payload,cik,asOf)};
     }).finally(() => {
       pendingReads--;
       const entry = requestCache.get(cik);
@@ -61,7 +63,7 @@ export async function secAnnualResearch(symbol: string) {
   requestCache.set(cik, current);
   try {
     const snapshot=await current.data;
-    return { ok: true as const, issuer, sourceUrl, ...snapshot.research,retrievedAt:snapshot.retrievedAt };
+    return { ok: true as const, issuer, sourceUrl, ...snapshot.research,retrievedAt:snapshot.retrievedAt,reportedShares:snapshot.reportedShares };
   } catch {
     // Keep a short failure cooldown to protect SEC's fair-access limits.
     current.expires = Math.min(current.expires, now + 30_000);
