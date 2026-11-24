@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import {cashAwarePortfolio,cashAwareRebalance,cashAwarePolicy} from "@/domain/veto-portfolio-cash";
+import {portfolioExposure} from "@/domain/veto-portfolio-exposure";
 import type {LedgerScenarioSeed} from "@/domain/veto-portfolio-ledger-scenario";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -36,6 +37,9 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
   const cash={baseUsd:Number(cashInputs.baseUsd),proposedUsd:Number(cashInputs.proposedUsd)};
   const populated=(rows.length>0||cash.baseUsd>0||cash.proposedUsd>0)&&Object.values(cashInputs).every(v=>v.trim()!=="")&&rows.every(row=>row.shockPct.trim()&&(row.baseUsd.trim()||row.proposedUsd.trim()));
   const positions=rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)}));
+  const allocationReady=Object.values(cashInputs).every(v=>v.trim()!=="")&&rows.every(row=>row.baseUsd.trim()||row.proposedUsd.trim());
+  const exposure=allocationReady?portfolioExposure(rows.map(row=>{const instrument=lookup.get(row.symbol)!;return {instrumentId:instrument.id,kind:instrument.kind,sector:instrument.sector,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd)};}),cash):null;
+  const exposureLabels:Record<string,string>={cash:tr("Cash","Деньги"),direct_equity:tr("Direct equities & ADRs","Акции и расписки"),etf:"ETF",etp:tr("Other exchange-traded products","Прочие биржевые продукты"),other:tr("Other assets","Прочие активы"),technology:tr("Technology","Технологии"),consumer_discretionary:tr("Consumer discretionary","Потребительские товары длительного спроса"),consumer_staples:tr("Consumer staples","Товары первой необходимости"),communication:tr("Communication services","Коммуникации"),financials:tr("Financials","Финансы"),energy:tr("Energy","Энергетика"),health_care:tr("Health care","Здравоохранение"),fund_unresolved:tr("Fund/ETP holdings unresolved","Состав ETF/ETP не раскрыт"),unknown_direct:tr("Unclassified direct equities","Акции без классификации"),other_unresolved:tr("Other unresolved","Прочие без классификации")};
   const result=populated?cashAwarePortfolio(positions,cash):null;
   const rebalance=populated&&feeBps.trim()!==""?cashAwareRebalance(positions,cash,Number(feeBps)):null;
   const policyReady=Object.values(limits).every(value=>value.trim()!=="");
@@ -109,6 +113,13 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
         </dl>
       </section>)}
     </div>
+    <section className="veto-portfolio-what-if__position" aria-label={tr("Exposure analysis","Анализ структуры капитала")}>
+      <h2>{tr("Exposure analysis","Структура капитала")}</h2>
+      <p>{tr("Compare allocations before shocks using instrument registry classifications. Fund holdings and overlapping exposures are not available.","Сравните распределения до ценовых шоков по классификации реестра инструментов. Состав фондов и пересечение их позиций не учтены.")}</p>
+      {exposure?<><div className="veto-portfolio-exposure__grid">
+        {([{title:tr("Asset types","Типы активов"),groups:exposure.kinds},{title:tr("Direct sector allocation","Прямое отраслевое распределение"),groups:exposure.sectors}]).map(section=><div key={section.title} className="veto-portfolio-exposure__panel"><h3>{section.title}</h3><p>{tr("Current → target share of NAV","Текущая → целевая доля NAV")}</p>{section.groups.map(group=><div key={group.id} className="veto-portfolio-exposure__row"><div className="veto-portfolio-exposure__label"><span>{exposureLabels[group.id]??group.id}</span><strong>{ratio(group.basePct)} → {ratio(group.proposedPct)}</strong></div><div className="veto-portfolio-exposure__track" aria-hidden="true"><div className="veto-portfolio-exposure__base" style={{width:Math.min(100,group.basePct)+"%"}}/></div><div className="veto-portfolio-exposure__track" aria-hidden="true"><div className="veto-portfolio-exposure__target" style={{width:Math.min(100,group.proposedPct)+"%"}}/></div></div>)}</div>)}
+      </div><p>{tr("Classified direct sectors plus cash (share of NAV):","Классифицированные прямые сектора плюс деньги (доля NAV):")} {ratio(exposure.coveragePct.base)} → {ratio(exposure.coveragePct.proposed)}. {tr("Unresolved funds may materially change true sector exposure; this is not a diversification guarantee.","Нераскрытый состав фондов может существенно изменить реальную отраслевую концентрацию. Это не гарантия диверсификации.")}</p></>:<p role="status">{tr("Enter nonnegative allocations with positive NAV in both scenarios.","Введите неотрицательные суммы с положительной стоимостью обоих портфелей.")}</p>}
+    </section>
     <section className="veto-portfolio-what-if__position" aria-label={tr("Rebalance analysis","Анализ ребалансировки")}>
       <div className="veto-portfolio-what-if__position-head"><div><h2>{tr("Rebalance analysis","Анализ ребалансировки")}</h2><p>{tr("Compare equal-capital allocations before fees. No orders are created.","Сравнение распределений одинакового капитала до комиссий. Ордера не создаются.")}</p></div></div>
       <div className="veto-portfolio-what-if__inputs"><label>{tr("Estimated fees (basis points)","Расчётная комиссия (б.п.)")}<input type="number" min="0" max="1000" step="any" value={feeBps} onChange={e=>setFeeBps(e.target.value)}/></label></div>

@@ -24,3 +24,16 @@
 .veto-portfolio-policy__checks small { font-weight: 600; }
 .veto-portfolio-policy input { min-height: 44px; }
 @media(max-width:600px) { .veto-portfolio-policy__checks { grid-template-columns: minmax(0,1fr); } }
+
+.veto-portfolio-exposure__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-block:14px; }
+.veto-portfolio-exposure__panel { min-width:0; padding:12px; border:1px solid var(--border); border-radius:8px; }
+.veto-portfolio-exposure__panel h3 { font-size:1rem; }
+.veto-portfolio-exposure__panel p { font-size:.8rem; }
+.veto-portfolio-exposure__row { margin-block:14px; }
+.veto-portfolio-exposure__label { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; font-size:.85rem; overflow-wrap:anywhere; }
+.veto-portfolio-exposure__label strong { font-variant-numeric:tabular-nums; }
+.veto-portfolio-exposure__track { height:5px; background:var(--border); margin-top:4px; border-radius:3px; }
+.veto-portfolio-exposure__base,.veto-portfolio-exposure__target { height:100%; border-radius:3px; }
+.veto-portfolio-exposure__base { background:#85858b; }
+.veto-portfolio-exposure__target { background:#681a2b; }
+@media(max-width:600px){ .veto-portfolio-exposure__grid { grid-template-columns:minmax(0,1fr); } }
