@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {summarizeEyeCouncil,eyeCouncilRole} from "../src/domain/eye-council-summary.ts";
+import {summarizeEyeCouncil,eyeCouncilRole,readEyeCouncilReport} from "../src/domain/eye-council-summary.ts";
 const completed=role=>({role,status:"COMPLETED",text:"Observed evidence."});
 const valid=["analyst","challenger","synthesizer"].map(completed);
 test("complete synthesis requires all core assessments and successful status",()=>{
@@ -16,4 +16,20 @@ test("blocked, partial, duplicate or unknown roles never become final synthesis"
 test("role labels localize without exposing raw unknown keys",()=>{
   assert.equal(eyeCouncilRole("challenger",true),"Независимая проверка");
   assert.equal(eyeCouncilRole("unknown",false),"Researcher");
+});
+
+const observation=id=>({id,status:"OBSERVED",source:"Official",sourceUrl:"https://data.worldbank.org/indicator/example",period:"2025",unit:"%",detail:null,value:1});
+const envelope={schema:"veto-research-council/v1",decision:"WAIT",authorizes_trade:false,status:"COMPLETED",run_id:"11111111-1111-4111-8111-111111111111",evidence_hash:"a".repeat(64),model:"model",observations:["MACRO","RATES","FX"].map(observation),stages:valid,geopolitics:{status:"NOT_REQUESTED",headlines:[]}};
+test("Council response schema rejects malformed data and trade authority",()=>{
+  assert.ok(readEyeCouncilReport(envelope));
+  for(const raw of [null,{...envelope,stages:null},{...envelope,authorizes_trade:true},{...envelope,decision:"BUY"},{...envelope,evidence_hash:"bad"},{...envelope,observations:[]},{...envelope,stages:[...valid,valid[0]]}])assert.equal(readEyeCouncilReport(raw),null);
+});
+test("unsafe source and headline links cannot reach the report",()=>{
+  for(const sourceUrl of ["javascript:alert(1)","http://example.com","https://example.com@evil.test/","https://127.0.0.1/"])assert.equal(readEyeCouncilReport({...envelope,observations:[{...observation("MACRO"),sourceUrl},...envelope.observations.slice(1)]}),null);
+  assert.equal(readEyeCouncilReport({...envelope,geopolitics:{status:"OBSERVED",headlines:[{id:"GEO_1",title:"Headline",source:"Example",url:"javascript:alert(1)",observedAt:"2026-11-24T00:00:00Z",clock:"PUBLISHER_PUBLISHED"}]}}),null);
+});
+test("valid incomplete research may be displayed, never as completed synthesis",()=>{
+  const incomplete={...envelope,status:"INCOMPLETE",stages:[valid[0],{role:"challenger",status:"UNAVAILABLE",text:null},{role:"synthesizer",status:"BLOCKED",text:null}]};
+  assert.ok(readEyeCouncilReport(incomplete));assert.equal(summarizeEyeCouncil(incomplete.status,incomplete.stages).synthesis,null);
+  assert.equal(readEyeCouncilReport({...incomplete,status:"COMPLETED"}),null);
 });

@@ -1,7 +1,7 @@
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
-import {eyeCouncilRole,summarizeEyeCouncil} from "@/domain/eye-council-summary";
+import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -72,7 +72,6 @@ function useOperatorAccess() {
   return allowed;
 }
 
-type CouncilResult={archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 function GlobalCouncil({ru}:{ru:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
@@ -97,7 +96,8 @@ function GlobalCouncil({ru}:{ru:boolean}){
       const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
       const serialized=JSON.stringify(scope);
       if(requestIdentity.current?.scope!==serialized)requestIdentity.current={scope:serialized,key:globalThis.crypto.randomUUID()};
-      const data=await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal) as CouncilResult;
+      const data=readEyeCouncilReport(await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal));
+      if(!data)throw Error("INVALID_COUNCIL_REPORT");
       if(pending.current===c){setResult(data);requestIdentity.current=null;}
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
@@ -107,7 +107,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);
     try{
       const data=await call({action:"council_history",payload:run_id?{run_id}:{}},c.signal);
-      if(pending.current===c){if(run_id)setResult(data as CouncilResult);else setHistory(data.runs??[]);}
+      if(pending.current===c){if(run_id){const report=readEyeCouncilReport(data);if(!report)throw Error("INVALID_COUNCIL_REPORT");setResult(report);}else setHistory(Array.isArray(data?.runs)?data.runs.filter((h:unknown)=>h!==null&&typeof h==="object"&&["run_id","finished_at","status","model"].every(k=>typeof (h as Record<string,unknown>)[k]==="string")).slice(0,50):[]);}
     }catch{if(pending.current===c)setArchiveError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
@@ -140,6 +140,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     </details>
     {result&&report&&<div className="synapse-answer synapse-council-report">
       <header><div><h3>{tr("Research findings","Результат исследования")}</h3><p>{report.complete?tr("Synthesis completed","Итоговый анализ готов"):tr("Research incomplete","Исследование не завершено")} · {report.completed}/{report.total} {tr("assessments","оценок")}</p></div><small>{result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</small></header>
+      {result.observations.some(o=>o.status!=="OBSERVED")&&<p role="status">{tr("Some source observations are unavailable. Interpret the research within available evidence.","Часть исходных данных недоступна. Вывод ограничен полученными наблюдениями.")}</p>}
       {report.synthesis?<p className="synapse-council-synthesis">{report.synthesis}</p>:<p role="status">{tr("A complete synthesis is unavailable. Completed specialist assessments remain accessible below.","Полного аналитического вывода пока нет. Завершённые оценки специалистов доступны ниже.")}</p>}
       <details><summary>{tr("Source observations","Данные и источники")} · {result.observations.filter(o=>o.status==="OBSERVED").length}/{result.observations.length}</summary>
       {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
