@@ -49,9 +49,16 @@ class CouncilIntegrationTest(unittest.TestCase):
         self.assertEqual(len(client.calls), 9)
         self.assertEqual({role for role, _ in client.calls}, set(ROLES))
         self.assertEqual(client.calls[-1][0], "synthesizer")
-        for _, request in client.calls[:-1]:
-            self.assertNotIn("analyses", json.loads(request["input"]))
+        for role, request in client.calls[:-1]:
+            payload = json.loads(request["input"])
+            self.assertNotIn("analyses", payload)
             self.assertFalse(request["store"])
+            if role == "investment":
+                self.assertEqual([row["id"] for row in payload["observations"]],
+                                 ["SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN"])
+                self.assertEqual(payload["geopolitics"]["status"], "NOT_REQUESTED")
+            if role == "challenger":
+                self.assertEqual(len(payload["observations"]), 19)
         self.assertEqual(len(json.loads(client.calls[-1][1]["input"])["analyses"]), 8)
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(result["evidence_coverage"]["status"], "COMPLETE")

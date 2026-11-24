@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from uuid import uuid4
+from .council_scope import specialist_evidence
 
 ROLES = {
     "analyst": "Describe the observed economy, rates and FX context. Distinguish measurements from hypotheses.",
@@ -84,7 +85,7 @@ def run_council(client, key, model, locale, observations, geopolitics=None):
     roles = council_roles(observations, geo)
     if roles:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            futures = [pool.submit(_stage, client, key, model, role, public)
+            futures = [pool.submit(_stage, client, key, model, role, specialist_evidence(role, public))
                        for role in roles]
             stages = [f.result() for f in futures]
         if all(stage["status"] == "COMPLETED" for stage in stages):
