@@ -18,7 +18,7 @@ class FakeClient:
         self.calls, self.lock, self.fail = [], Lock(), fail
     def post(self, url, headers, json):
         content = __import__("json").loads(json["input"])
-        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "digital_assets" if "Independently assess only" in json["instructions"] else "portfolio_risk" if "Assess only the hypothetical" in json["instructions"] else "commodities" if "Analyze only the EIA" in json["instructions"] else "challenger"
+        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "digital_assets" if "Independently assess only" in json["instructions"] else "portfolio_risk" if "Assess only the hypothetical" in json["instructions"] else "commodities" if "Analyze only the EIA" in json["instructions"] else "geopolitics" if "Assess only the supplied GEO" in json["instructions"] else "challenger"
         with self.lock:
             self.calls.append((role, content, json))
         return Response(role, "incomplete" if role == self.fail else "completed")
@@ -110,6 +110,16 @@ class CouncilTest(unittest.TestCase):
         self.assertIn("commodities", {c[0] for c in client.calls[:3]})
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(council_roles(rows[-2:]), [])
+
+    def test_geopolitics_uses_attributed_headlines(self):
+        geo = {"status":"OBSERVED","headlines":[{"id":"GEO_1","title":"Tariffs discussed"}]}
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", self.rows, geo)
+        self.assertEqual(len(client.calls), 4)
+        self.assertIn("geopolitics", {c[0] for c in client.calls[:3]})
+        self.assertEqual(result["geopolitics"], geo)
+        self.assertEqual(council_roles(self.rows, {"status":"EMPTY","headlines":[]}), ["analyst","challenger"])
+        self.assertEqual(council_roles(self.rows[:1], geo), [])
 
 if __name__ == "__main__":
     unittest.main()

@@ -138,10 +138,27 @@ class CouncilObservation(BaseModel):
     detail: Annotated[str, Field(max_length=96)] | None
 
 
+class CouncilHeadline(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: Annotated[str, Field(pattern="^GEO_[1-6]$")]
+    title: Annotated[str, Field(min_length=8, max_length=210)]
+    source: Annotated[str, Field(min_length=3, max_length=253)]
+    url: Annotated[str, Field(max_length=512)]
+    observedAt: Annotated[str, Field(max_length=40)]
+    clock: Literal["PUBLISHER_PUBLISHED", "INDEX_FIRST_SEEN"]
+
+
+class CouncilGeopolitics(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["NOT_REQUESTED", "UNAVAILABLE", "EMPTY", "OBSERVED"]
+    headlines: Annotated[list[CouncilHeadline], Field(max_length=6)]
+
+
 class CouncilRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locale: Literal["en", "ru"]
     observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=16)]
+    geopolitics: CouncilGeopolitics = Field(default_factory=lambda: CouncilGeopolitics(status="NOT_REQUESTED", headlines=[]))
 
 
 @app.post("/v1/global-council")
@@ -191,7 +208,32 @@ def global_council(request: CouncilRequest, actor: Actor):
                                     r["sourceUrl"] == "https://fred.stlouisfed.org/series/" + series
                                     for symbol, series in energy_urls.items()) for r in energy_rows)):
         raise HTTPException(400, "INVALID_ENERGY_PROVENANCE")
-    roles = council_roles(rows)
+    from datetime import timezone
+    import re
+    geo = request.geopolitics.model_dump()
+    headlines = geo["headlines"]
+    if bool(headlines) != (geo["status"] == "OBSERVED"):
+        raise HTTPException(400, "INVALID_GEOPOLITICAL_EVIDENCE")
+    urls, titles, hosts_seen = set(), set(), {}
+    now = datetime.now(timezone.utc)
+    for i, h in enumerate(headlines, 1):
+        try:
+            url = urlsplit(h["url"])
+            host = (url.hostname or "").removeprefix("www.")
+            at = datetime.fromisoformat(h["observedAt"].replace("Z", "+00:00"))
+            age = (now - at).total_seconds()
+            title = " ".join(h["title"].lower().split())
+            if (h["id"] != f"GEO_{i}" or url.scheme != "https" or url.username or url.password or url.port
+                or url.query or url.fragment or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*\.[a-z]{2,}", host)
+                or host.endswith((".local", ".internal", ".localhost", ".test", ".invalid")) or host != h["source"]
+                or not 0 <= age <= 172800 or h["url"] in urls or title in titles or hosts_seen.get(host, 0) >= 2):
+                raise ValueError()
+            urls.add(h["url"])
+            titles.add(title)
+            hosts_seen[host] = hosts_seen.get(host, 0) + 1
+        except (ValueError, TypeError):
+            raise HTTPException(400, "INVALID_GEOPOLITICAL_EVIDENCE") from None
+    roles = council_roles(rows, geo)
     if roles:
         # Reserve the full bounded call budget atomically before calling the provider.
         with db.session(actor) as conn:
@@ -199,4 +241,4 @@ def global_council(request: CouncilRequest, actor: Actor):
                 if not db.quota(conn, actor, "copilot", 30):
                     raise HTTPException(429, "AI_QUOTA")
     with httpx.Client(timeout=httpx.Timeout(12), follow_redirects=False, trust_env=False) as client:
-        return run_council(client, key, os.getenv("VETO_SYNAPSE_OPENAI_MODEL") or copilot.MODEL, request.locale, rows)
+        return run_council(client, key, os.getenv("VETO_SYNAPSE_OPENAI_MODEL") or copilot.MODEL, request.locale, rows, geo)

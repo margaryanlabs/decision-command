@@ -71,11 +71,12 @@ function useOperatorAccess() {
   return allowed;
 }
 
-type CouncilResult={status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+type CouncilResult={geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 function GlobalCouncil({ru}:{ru:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
   const [energy,setEnergy]=useState("");
+  const [geopolitics,setGeopolitics]=useState(false);
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>{
@@ -88,7 +89,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
-      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,energy,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"}},c.signal) as CouncilResult;
+      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,energy,geopolitics,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"}},c.signal) as CouncilResult;
       if(pending.current===c)setResult(data);
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
@@ -106,14 +107,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
       {crypto&&<><label>{tr("Hypothetical basket: second USD spot asset (optional)","Гипотетический портфель: второй спотовый актив USD (необязательно)")}<input value={riskSecond} maxLength={20} disabled={busy} placeholder="ETH" onChange={e=>setRiskSecond(e.target.value.toUpperCase())}/></label>
       {riskSecond&&<label>{tr("Initial weight of first asset (%)","Начальная доля первого актива (%)")}<input type="number" min="1" max="99" step="1" required value={riskWeight} disabled={busy} onChange={e=>setRiskWeight(e.target.value)}/></label>}</>}
       <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
+      <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye","Добавить геополитические заголовки VETO Eye")}</label>
       <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
-    <p>{tr("Up to seven model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До семи вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
+    <p>{tr("Up to eight model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До восьми вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
     {result&&<div className="synapse-answer">
       <p>{result.status} · {result.model} · WAIT</p>
       {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
+      {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
       {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
       <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
     </div>}
