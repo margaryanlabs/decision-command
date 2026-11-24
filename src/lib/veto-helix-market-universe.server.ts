@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import {canReuseBinanceCatalogue} from "../domain/veto-binance-catalogue-recovery.ts";
 import {binanceSpotPublicGuard} from "../domain/veto-binance-public-guard.ts";
 import {catalogueSnapshotFresh} from "../domain/veto-catalogue-cache-policy";
 import {
@@ -163,10 +164,13 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
 
 export async function readHelixUniverse(
   venue:HelixVenue,segment:HelixSegment,q:string,offset:number,limit:number,
+  allowStaleDiscovery=false,
 ){
   const key=venue+":"+segment;
   const now=Date.now();
   let snapshot=cache.get(key);
+  let stale=false;
+  let retryAfterSeconds:number|null=null;
   if(!snapshot||!catalogueSnapshotFresh(venue,snapshot.fetchedAt,now)){
     let promise=pending.get(key);
     if(!promise){
@@ -176,10 +180,14 @@ export async function readHelixUniverse(
     try{
       snapshot=await promise;
       cache.set(key,snapshot);
+    }catch(error){
+      if(!allowStaleDiscovery||!(error instanceof BinanceCatalogueRateLimit)||!snapshot||!canReuseBinanceCatalogue(venue,snapshot.fetchedAt,Date.now(),error.retryAfterSeconds))throw error;
+      stale=true;retryAfterSeconds=error.retryAfterSeconds;
     }finally{
       if(pending.get(key)===promise)pending.delete(key);
     }
   }
+  if(!snapshot)throw Error("EXCHANGE_METADATA_UNAVAILABLE");
   const all=searchHelixInstruments(snapshot.rows,q,snapshot.rows.length);
   const items=all.slice(offset,offset+limit);
   return {
@@ -187,6 +195,7 @@ export async function readHelixUniverse(
     hasMore:offset+items.length<all.length,
     complete:snapshot.complete,
     observedAt:new Date(snapshot.fetchedAt).toISOString(),
+    stale,retryAfterSeconds,
     liveExecutionAuthorized:false as const,
     disclosure:"Public exchange instrument listings only. Live order authority is independently verified per account, strategy, risk mandate, market and server release.",
   };

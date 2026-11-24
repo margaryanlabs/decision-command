@@ -16,8 +16,8 @@ export const Route=createFileRoute("/api/helix-market-universe")({
       const q=parseHelixUniverseParams(request.url);
       if(!q.ok)return reply({ok:false,code:q.code},400);
       try{
-        const result=await readHelixUniverse(q.venue,q.segment,q.q,q.offset,q.limit);
-        return reply(result);
+        const result=await readHelixUniverse(q.venue,q.segment,q.q,q.offset,q.limit,true);
+        return result.stale?Response.json(result,{headers:{...headers,"Cache-Control":"no-store"}}):reply(result);
       }catch(error){
         if(error instanceof BinanceCatalogueRateLimit){
           return Response.json({ok:false,code:"MARKET_UNIVERSE_RATE_LIMIT"},{status:429,headers:{...headers,"Cache-Control":"no-store","Retry-After":String(error.retryAfterSeconds)}});

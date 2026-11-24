@@ -9,7 +9,8 @@ class CatalogueCooldown extends Error { constructor(readonly until:number){super
 
 type Result = {ok:true;venue:HelixVenue;segment:HelixSegment;
   q:string;items:HelixInstrument[];total:number;offset:number;limit:number;
-  complete:boolean;hasMore:boolean;observedAt:string;liveExecutionAuthorized:false};
+  complete:boolean;hasMore:boolean;observedAt:string;liveExecutionAuthorized:false;
+  stale?:boolean;retryAfterSeconds?:number|null};
 type Load = "loading"|"ready"|"failed";
 const segmentLabels:Record<HelixSegment,readonly [string,string]>={
   spot:["Spot","Spot"],
@@ -52,6 +53,7 @@ async function fetchUniverse(
     !Number.isFinite(Date.parse(x.observedAt)))
     throw Error("UNIVERSE_INVALID");
   if(!validHelixCataloguePage(x,{venue,segment,q:q.trim().toUpperCase(),offset,limit:60}))throw Error("UNIVERSE_INVALID");
+  if(x.stale===true&&(venue!=="binance"||typeof x.retryAfterSeconds!=="number"||!Number.isSafeInteger(x.retryAfterSeconds)||x.retryAfterSeconds<=0||x.retryAfterSeconds>999999))throw Error("UNIVERSE_INVALID");
   return x as Result;
 }
 
@@ -219,6 +221,7 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       </div>
     </section>}
     {result&&<>
+      {result.stale===true&&<div className="vh248-market-recovery" role="status"><div className="vh248-market-recovery-copy"><strong>{ru?"Сохранённый каталог Binance":"Last available Binance catalogue"}</strong><p>{ru?"Биржа временно ограничила запросы. Показаны ранее полученные параметры инструментов, не текущие котировки и не подтверждение торгового доступа.":"The exchange is temporarily limiting requests. Previously retrieved instrument metadata is shown, not current quotes or trading authorization."}</p><small>{ru?"Получено: ":"Observed: "}{new Date(result.observedAt).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC"})} UTC</small></div></div>}
       <div className="vhp-universe-meta" role="status">
         <strong>{ru?"Найдено инструментов":"Instruments found"}: {result.total.toLocaleString(ru?"ru-RU":"en-US")}</strong>
         <span>{ru?"Снимок метаданных":"Exchange snapshot"} · {new Date(result.observedAt).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC"})} UTC</span>
