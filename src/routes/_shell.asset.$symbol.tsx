@@ -27,6 +27,7 @@ import {
 import {researchInstrument} from "@/domain/veto-global-instrument-registry";
 import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
 
 export const Route = createFileRoute("/_shell/asset/$symbol")({
   head: ({ params }) => ({
@@ -99,7 +100,7 @@ function DecisionHydration({ symbol }: { symbol: string }) {
           </div>
           <p className="decision-thesis">
             {ru
-              ? "Загружаем последнее подтверждённое evidence. Отсутствие данных ещё не зафиксировано."
+              ? "Загружаем последние подтверждённые данные."
               : "Loading the latest trusted evidence. Data has not been declared unavailable."}
           </p>
         </div>
@@ -120,6 +121,7 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
   const events = useDecisionPulse(radar.snapshots);
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const commercialHref = (path: string) => locale === "en" ? path : `${path}?lang=${encodeURIComponent(locale)}`;
   const unresolvedHydration = snapshot.hydrating && snapshot.state === "UNAVAILABLE";
   return (
     <>
@@ -131,7 +133,7 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
         <details className="deep-evidence-disclosure asset-decision-details">
           <summary>
             <span>{ru ? "Полный разбор актива" : "Full asset analysis"}</span>
-            <small>{ru ? "Evidence, история и payload" : "Evidence, history and payload"}</small>
+            <small>{ru ? "Доказательства и история" : "Evidence and history"}</small>
           </summary>
           <div className="deep-evidence-stack">
             <DecisionEvidence snapshot={snapshot} />
@@ -151,10 +153,11 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
               ? "Проверьте размер, корреляции портфеля и условия исполнения перед сделкой."
               : "Review size, portfolio correlations and execution conditions before a trade."}
           </p>
-          <Link className="radar-open mt-4" to="/terminal/$symbol" params={{ symbol: asset.symbol }}>
-            {ru ? "Открыть проверку сделки" : "Open trade review"}
-            <ArrowUpRight />
-          </Link>
+          {chartsProductSite ? <a className="radar-open mt-4" href={commercialHref("/veto-charts")}>
+            {ru ? "Открыть терминал" : "Open trading terminal"}<ArrowUpRight />
+          </a> : <Link className="radar-open mt-4" to="/terminal/$symbol" params={{ symbol: asset.symbol }}>
+            {ru ? "Открыть проверку сделки" : "Open trade review"}<ArrowUpRight />
+          </Link>}
         </section>
         <section className="intelligence-panel">
           <div className="observatory-label">VETO MEMORY</div>
@@ -164,10 +167,11 @@ function LiveAsset({ asset }: { asset: AssetDefinition }) {
               ? "Журнал хранит наблюдаемые исходы и отдельно показывает неподтверждённые результаты."
               : "The journal retains observed outcomes and distinguishes unresolved results."}
           </p>
-          <Link className="radar-open mt-4" to="/journal">
-            {ru ? "Открыть журнал решений" : "Open decision journal"}
-            <ArrowUpRight />
-          </Link>
+          {chartsProductSite ? <a className="radar-open mt-4" href={commercialHref("/account")}>
+            {ru ? "Открыть кабинет VETO" : "Open VETO account"}<ArrowUpRight />
+          </a> : <Link className="radar-open mt-4" to="/journal">
+            {ru ? "Открыть журнал решений" : "Open decision journal"}<ArrowUpRight />
+          </Link>}
         </section>
       </div>
     </>
