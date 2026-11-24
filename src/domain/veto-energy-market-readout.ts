@@ -1,4 +1,4 @@
-import { ENERGY_SERIES, type EnergySymbol } from "./veto-council-energy";
+import { ENERGY_SERIES, type EnergySymbol } from "./veto-council-energy.ts";
 
 export type EnergyMarketReadout = {
   date: string; retrievedAt: string; spot: number; return20: number | null; range20: number | null;
