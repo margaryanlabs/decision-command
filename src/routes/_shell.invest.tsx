@@ -264,6 +264,6 @@ function Invest() {
     </section>}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
-    {issuer ? <VetoInvestValuation key={symbol} /> : null}
+    {issuer ? <VetoInvestValuation key={symbol} annual={result?.ok?result.statements[0]??null:null} /> : null}
   </main>;
 }

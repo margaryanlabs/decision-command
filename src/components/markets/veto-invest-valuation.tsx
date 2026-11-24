@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import {shareValuation,annualMultiples} from "@/domain/veto-invest-share-value";
+import type {AnnualStatement} from "@/domain/veto-invest-filings";
 import {dcfScenarios} from "@/domain/veto-invest-dcf-scenarios";
 import { dcfMarginToTarget, dcfSensitivity, discountedCashFlow, reverseDcfGrowth } from "@/domain/veto-invest-dcf";
 import { useI18n } from "@/lib/i18n";
@@ -17,12 +19,14 @@ type Form = Record<(typeof fields)[number]["key"], string>;
 const initial = Object.fromEntries(fields.map(field => [field.key, field.initial])) as Form;
 const parse = (value: string) => value.trim() ? Number(value) : NaN;
 
-export function VetoInvestValuation() {
+export function VetoInvestValuation({annual=null}:{annual?:AnnualStatement|null}={}) {
   const { locale } = useI18n();
   const ru = locale === "ru";
   const heading = useId();
   const [form, setForm] = useState(initial);
   const [sensitivityStep, setSensitivityStep] = useState(1);
+  const [shares,setShares]=useState("");
+  const [referencePrice,setReferencePrice]=useState("");
   const [scenarioInputs,setScenarioInputs]=useState({bear:{growth:"",discount:"",terminalGrowth:""},bull:{growth:"",discount:"",terminalGrowth:""}});
   const assumptions = {
     baseFcff: parse(form.baseFcff),
@@ -35,6 +39,9 @@ export function VetoInvestValuation() {
   const valuation = discountedCashFlow(assumptions);
   const rates=(id:"bear"|"bull")=>({growth:parse(scenarioInputs[id].growth)/100,discount:parse(scenarioInputs[id].discount)/100,terminalGrowth:parse(scenarioInputs[id].terminalGrowth)/100});
   const scenarios=dcfScenarios(assumptions,rates("bear"),rates("bull"));
+  const netDebt=form.netDebt.trim()?parse(form.netDebt):null;
+  const shareValue=shareValuation(valuation?.enterpriseValue??null,netDebt,parse(shares),parse(referencePrice));
+  const multiples=annualMultiples(parse(referencePrice),parse(shares),netDebt,annual?.values??null);
   const target = parse(form.target);
   const implied = reverseDcfGrowth(assumptions, target);
   const margin = dcfMarginToTarget(valuation, target);
@@ -42,6 +49,9 @@ export function VetoInvestValuation() {
   const tr = (en: string, translated: string) => ru ? translated : en;
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
   const pct = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
+  const priceFmt=new Intl.NumberFormat(locale,{style:"currency",currency:"USD",maximumFractionDigits:4});
+  const sharePrice=(n:number|null|undefined)=>n==null?"—":priceFmt.format(n);
+  const multiple=(n:number|null|undefined)=>n==null?"—":n.toFixed(2)+"×";
   const amount = (value: number | undefined) => value === undefined || !Number.isFinite(value * 1e6) ? "—" : money.format(value * 1e6);
 
   return <section className="veto-invest-filings__valuation" aria-labelledby={heading}>
@@ -75,6 +85,21 @@ export function VetoInvestValuation() {
         <dl><div><dt>{tr("Enterprise value","Стоимость бизнеса")}</dt><dd>{amount(row.value?.enterpriseValue)}</dd></div><div><dt>{tr("Equity value","Стоимость капитала")}</dt><dd>{amount(form.netDebt?row.value?.equityValue:undefined)}</dd></div><div><dt>{tr("Terminal value share","Доля постпрогнозной стоимости")}</dt><dd>{row.terminalShare===null?"—":pct.format(row.terminalShare)}</dd></div></dl>
       </article>)}</div>
       <div aria-live="polite" className="veto-invest-scenario__summary">{scenarios.range?<><strong>{tr("Scenario enterprise value range","Сценарный диапазон стоимости бизнеса")}: {amount(scenarios.range.low)} – {amount(scenarios.range.high)}</strong><p>{tr("This is an assumption-dependent range, not a confidence interval or market price target.","Диапазон зависит от допущений и не является доверительным интервалом или целевой рыночной ценой.")}</p></>:<p role="status">{scenarios.status==="UNORDERED"?tr("Scenario values are not ordered Bear ≤ Base ≤ Bull. Review assumptions.","Оценки не упорядочены: негативный ≤ базовый ≤ позитивный. Проверьте допущения."):tr("Enter valid assumptions for all three cases to compare the range.","Введите корректные допущения для всех трёх сценариев.")}</p>}</div>
+    </div>
+    <div className="veto-invest-scenario" aria-label={tr("Per-share value and multiples","Стоимость акции и мультипликаторы")}>
+      <h3>{tr("Per-share value & market multiples","Стоимость акции и рыночные мультипликаторы")}</h3>
+      <p>{tr("Enter an assumed USD share price and total equivalent common shares outstanding in millions, on the same share basis. Adjust for share classes, splits and ADR ratios yourself. These are manual inputs, not live market data.","Введите предполагаемую цену акции в USD и общее число эквивалентных обыкновенных акций в миллионах на одинаковой базе. Самостоятельно учтите классы акций, сплиты и коэффициенты ADR. Это ручные данные, а не текущие котировки.")}</p>
+      <div className="veto-invest-filings__inputs"><label>{tr("Common shares outstanding (millions)","Обыкновенные акции в обращении (млн)")}<input type="number" inputMode="decimal" min="0" step="any" value={shares} onChange={e=>setShares(e.target.value)}/></label><label>{tr("Assumed reference price (USD)","Предполагаемая цена акции (USD)")}<input type="number" inputMode="decimal" min="0" step="any" value={referencePrice} onChange={e=>setReferencePrice(e.target.value)}/></label></div>
+      <dl className="veto-invest-filings__valuation-output" aria-live="polite">
+        <div><dt>{tr("Base model value per share","Базовая модельная стоимость акции")}</dt><dd>{sharePrice(shareValue?.perShare)}</dd></div>
+        <div><dt>{tr("Difference vs. assumed price","Отклонение от предполагаемой цены")}</dt><dd>{shareValue?.relativeToReference==null?"—":pct.format(shareValue.relativeToReference)}</dd></div>
+        <div><dt>{tr("Assumed market capitalization","Предполагаемая капитализация")}</dt><dd>{multiples?money.format(multiples.marketCap):"—"}</dd></div>
+        <div><dt>{tr("Simplified market EV","Упрощённая рыночная стоимость бизнеса")}</dt><dd>{multiples?.enterpriseValue==null?"—":money.format(multiples.enterpriseValue)}</dd></div>
+        <div><dt>P/E</dt><dd>{multiple(multiples?.priceEarnings)}</dd></div><div><dt>P/S</dt><dd>{multiple(multiples?.priceSales)}</dd></div><div><dt>P/FCF</dt><dd>{multiple(multiples?.priceFcf)}</dd></div><div><dt>EV/Sales</dt><dd>{multiple(multiples?.evSales)}</dd></div>
+      </dl>
+      <div className="veto-invest-scenario__grid">{scenarios.rows.map(row=><article key={row.id}><h4>{row.id==="bear"?tr("Bear","Негативный"):row.id==="bull"?tr("Bull","Позитивный"):tr("Base","Базовый")}</h4><p>{tr("Model value per share","Модельная стоимость акции")}</p><strong>{sharePrice(shareValuation(row.value?.enterpriseValue??null,netDebt,parse(shares),parse(referencePrice))?.perShare)}</strong></article>)}</div>
+      {annual?<p>{tr("Annual SEC denominator, not TTM:","Годовая отчётность SEC, не TTM:")} {annual.end} · <a href={annual.filingUrl} target="_blank" rel="noreferrer">SEC · {annual.filed}</a></p>:<p>{tr("Annual filing unavailable; filing-based multiples remain blank.","Годовой отчёт недоступен; мультипликаторы по отчётности не рассчитаны.")}</p>}
+      <p className="veto-invest-filings__method">{tr("Per-share DCF requires explicit net debt and positive equity value. Simplified EV adds net debt to assumed market cap; it excludes other equity claims and nonoperating adjustments. Multiples use positive annual denominators only. P/FCF uses reported OCF less capex, not FCFF. Values are hypothetical, not trading signals.","DCF на акцию требует явно указанного чистого долга и положительной стоимости капитала. Упрощённый EV прибавляет чистый долг к предполагаемой капитализации, без прочих требований к капиталу и внеоперационных корректировок. Мультипликаторы используют только положительные годовые знаменатели. P/FCF использует OCF минус капзатраты, а не FCFF. Это гипотетические оценки, не торговые сигналы.")}</p>
     </div>
     {sensitivity && <div className="veto-invest-sensitivity">
       <h3>{tr("Valuation sensitivity", "Чувствительность оценки")}</h3>
