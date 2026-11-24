@@ -9,7 +9,7 @@ const TTL_MS = 3_600_000;
 const MAX_CACHED_ISSUERS = 64;
 const MAX_PENDING_READS = 3;
 let pendingReads = 0;
-type CachedResearch = { expires: number; pending: boolean; data: Promise<ReturnType<typeof financialResearch>> };
+type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;retrievedAt:number}> };
 const requestCache = new Map<number, CachedResearch>();
 
 export async function secAnnualResearch(symbol: string) {
@@ -45,10 +45,11 @@ export async function secAnnualResearch(symbol: string) {
     pendingReads++;
     const data: CachedResearch["data"] = readSecText(sourceUrl, userAgent, "application/json", MAX_BYTES).then(content => {
       if (content === null) throw new Error("SEC_SOURCE_UNAVAILABLE");
-      const asOf = new Date(now).toISOString().slice(0, 10);
+      const retrievedAt=Date.now();
+      const asOf = new Date(retrievedAt).toISOString().slice(0, 10);
       const research = financialResearch(JSON.parse(content), issuer.cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
-      return research;
+      return {research,retrievedAt};
     }).finally(() => {
       pendingReads--;
       const entry = requestCache.get(cik);
@@ -59,7 +60,8 @@ export async function secAnnualResearch(symbol: string) {
   requestCache.delete(cik);
   requestCache.set(cik, current);
   try {
-    return { ok: true as const, issuer, sourceUrl, ...await current.data };
+    const snapshot=await current.data;
+    return { ok: true as const, issuer, sourceUrl, ...snapshot.research,retrievedAt:snapshot.retrievedAt };
   } catch {
     // Keep a short failure cooldown to protect SEC's fair-access limits.
     current.expires = Math.min(current.expires, now + 30_000);

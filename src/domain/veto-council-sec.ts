@@ -1,6 +1,7 @@
+import {councilSourceClock} from "./veto-council-source-clock.ts";
 /** A bounded, issuer-verified projection of annual SEC facts for the research council. */
 import type {AnnualStatement} from "./veto-invest-filings.ts";
-type IssuerResult={ok:true;issuer:{symbol:string;cik:number};statements:AnnualStatement[]}|{ok:false};
+type IssuerResult={ok:true;issuer:{symbol:string;cik:number};statements:AnnualStatement[];retrievedAt:number}|{ok:false};
 const ids=["SEC_REVENUE","SEC_OP_MARGIN","SEC_FCF_MARGIN"] as const;
 type Id=typeof ids[number];
 type Receipt={id:Id;status:"OBSERVED"|"UNAVAILABLE";source:"SEC EDGAR";sourceUrl:string|null;period:string|null;retrievedAt:string|null;value:number|null;unit:string|null;detail:string|null};
@@ -9,7 +10,9 @@ const validDate=(x:string)=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.
 export function councilSecReceipts(result:IssuerResult|null,symbol:string,now:number):Receipt[]{
   const blank=ids.map(empty);
   if(!Number.isSafeInteger(now)||now<=0||!result?.ok||result.issuer.symbol!==symbol||!Number.isSafeInteger(result.issuer.cik)||result.issuer.cik<=0)return blank;
-  const today=new Date(now).toISOString().slice(0,10);
+  const sourceClock=councilSourceClock(result.retrievedAt,now,3600000);
+  if(sourceClock===null)return blank;
+  const today=sourceClock.slice(0,10);
   const report=result.statements.filter(s=>validDate(s.start)&&validDate(s.end)&&validDate(s.filed)&&s.start<=s.end&&s.end<=s.filed&&s.filed<=today&&
     (Date.parse(s.end)-Date.parse(s.start))/86400000+1>=350&&(Date.parse(s.end)-Date.parse(s.start))/86400000+1<=380).sort((a,b)=>b.end.localeCompare(a.end)||b.filed.localeCompare(a.filed))[0];
   if(!report)return blank;
@@ -21,6 +24,6 @@ export function councilSecReceipts(result:IssuerResult|null,symbol:string,now:nu
   return ids.map((id,i)=>{
     const value=values[i];
     if(value===undefined||!finite(value))return empty(id);
-    return {id,status:"OBSERVED",source:"SEC EDGAR",sourceUrl:report.filingUrl,period:report.end,retrievedAt:new Date(now).toISOString(),value,unit:i===0?"USD revenue":"% margin",detail:symbol+" · "+report.filed};
+    return {id,status:"OBSERVED",source:"SEC EDGAR",sourceUrl:report.filingUrl,period:report.end,retrievedAt:sourceClock,value,unit:i===0?"USD revenue":"% margin",detail:symbol+" · "+report.filed};
   });
 }

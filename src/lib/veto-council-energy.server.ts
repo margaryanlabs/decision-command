@@ -1,10 +1,11 @@
 import "@tanstack/react-start/server-only";
 import {ENERGY_SERIES,energyReceipts,type EnergySymbol} from "../domain/veto-council-energy";
-const cache=new Map<EnergySymbol,{until:number;csv:string}>();
-const pending=new Map<EnergySymbol,Promise<string|null>>();
-async function load(symbol:EnergySymbol,now:number):Promise<string|null>{
+type Snapshot={until:number;csv:string;retrievedAt:number};
+const cache=new Map<EnergySymbol,Snapshot>();
+const pending=new Map<EnergySymbol,Promise<Snapshot|null>>();
+async function load(symbol:EnergySymbol,now:number):Promise<Snapshot|null>{
   const prior=cache.get(symbol);
-  if(prior&&prior.until>now)return prior.csv;
+  if(prior&&prior.until>now)return prior;
   const current=pending.get(symbol);if(current)return current;
   const task=(async()=>{
     try{
@@ -16,12 +17,13 @@ async function load(symbol:EnergySymbol,now:number):Promise<string|null>{
         while(true){const chunk=await reader.read();if(chunk.done)break;bytes+=chunk.value.byteLength;if(bytes>100000)return null;body+=decoder.decode(chunk.value,{stream:true});}
         body+=decoder.decode();
       }finally{await reader.cancel().catch(()=>undefined);reader.releaseLock();}
-      if(energyReceipts(body,symbol,Date.now())[0]?.status!=="OBSERVED")return null;
-      cache.set(symbol,{until:Date.now()+900000,csv:body});return body;
+      const retrievedAt=Date.now();
+      if(energyReceipts(body,symbol,retrievedAt,retrievedAt)[0]?.status!=="OBSERVED")return null;
+      const snapshot={until:retrievedAt+900000,csv:body,retrievedAt};cache.set(symbol,snapshot);return snapshot;
     }catch{return null;}
   })().finally(()=>pending.delete(symbol));
   pending.set(symbol,task);return task;
 }
 export async function councilEnergyResearch(symbol:EnergySymbol){
-  const csv=await load(symbol,Date.now());return energyReceipts(csv,symbol,Date.now());
+  const snapshot=await load(symbol,Date.now());return energyReceipts(snapshot?.csv??null,symbol,Date.now(),snapshot?.retrievedAt??0);
 }

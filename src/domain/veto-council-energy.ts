@@ -1,12 +1,14 @@
+import {councilSourceClock} from "./veto-council-source-clock.ts";
 /** Official EIA spot price series via FRED; historical observations, not futures. */
 export const ENERGY_SERIES = {WTI:{id:"DCOILWTICO",unit:"USD/barrel"},BRENT:{id:"DCOILBRENTEU",unit:"USD/barrel"},NATGAS:{id:"DHHNGSP",unit:"USD/MMBtu"}} as const;
 export type EnergySymbol=keyof typeof ENERGY_SERIES;
 const ids=["ENERGY_SPOT","ENERGY_RETURN20","ENERGY_RANGE20"] as const;
 type Receipt={id:typeof ids[number];status:"OBSERVED"|"UNAVAILABLE";source:string;sourceUrl:string|null;period:string|null;retrievedAt:string|null;value:number|null;unit:string|null;detail:string|null};
 const DAY=86400000;
-export function energyReceipts(csv:string|null,symbol:EnergySymbol,now:number):Receipt[]{
+export function energyReceipts(csv:string|null,symbol:EnergySymbol,now:number,retrievedAt=now):Receipt[]{
   const blank=():Receipt[]=>ids.map(id=>({id,status:"UNAVAILABLE",source:"EIA via FRED",sourceUrl:null,period:null,retrievedAt:null,value:null,unit:null,detail:null}));
-  if(!csv||csv.length>100000||!Number.isSafeInteger(now)||now<=0)return blank();
+  const sourceClock=councilSourceClock(retrievedAt,now,900000);
+  if(!csv||csv.length>100000||sourceClock===null)return blank();
   const spec=ENERGY_SERIES[symbol],lines=csv.trim().replace(/^\uFEFF/,"").split(/\r?\n/);
   if(lines.length>1000||!["observation_date,"+spec.id,"DATE,"+spec.id].includes(lines[0]??""))return blank();
   const rows:{date:string;time:number;price:number}[]=[];
@@ -15,7 +17,7 @@ export function energyReceipts(csv:string|null,symbol:EnergySymbol,now:number):R
     const fields=line.split(","),date=fields[0],raw=fields[1];
     if(fields.length!==2||!date||raw===undefined||!/^\d{4}-\d{2}-\d{2}$/.test(date))return blank();
     const time=Date.parse(date+"T00:00:00Z");
-    if(!Number.isFinite(time)||time<=previous||time>now||new Date(time).toISOString().slice(0,10)!==date)return blank();
+    if(!Number.isFinite(time)||time<=previous||time>retrievedAt||new Date(time).toISOString().slice(0,10)!==date)return blank();
     previous=time;
     if(raw===""||raw===".")continue;
     if(!/^-?\d+(?:\.\d+)?$/.test(raw))return blank();
@@ -32,6 +34,6 @@ export function energyReceipts(csv:string|null,symbol:EnergySymbol,now:number):R
   const values=[last.price,ret,range];
   return blank().map((r,i)=>{
     const value=values[i];if(value==null||!Number.isFinite(value))return r;
-    return {...r,status:"OBSERVED",sourceUrl:"https://fred.stlouisfed.org/series/"+spec.id,period:last.date,retrievedAt:new Date(now).toISOString(),value,unit:i===1?"% 20 observation return":spec.unit,detail:symbol+(i===2?" · 21 observation range":"")};
+    return {...r,status:"OBSERVED",sourceUrl:"https://fred.stlouisfed.org/series/"+spec.id,period:last.date,retrievedAt:sourceClock,value,unit:i===1?"% 20 observation return":spec.unit,detail:symbol+(i===2?" · 21 observation range":"")};
   });
 }
