@@ -135,6 +135,10 @@ try{
     // be fully responsive, with real press state (not seven decorative cards).
     const network=page.locator("#eye-intelligence-network");
     await network.waitFor({state:"visible",timeout:12000});
+    const briefing=network.locator("#eye-world-brief");
+    assert.equal(await briefing.locator(".vel-world-brief-metrics article").count(),4);
+    const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
     const lanes=network.locator(".vel-global-lane");
     assert.equal(await lanes.count(),7,"EYE must offer seven market research lenses");
     assert.equal(await lanes.nth(0).getAttribute("aria-pressed"),"true",
