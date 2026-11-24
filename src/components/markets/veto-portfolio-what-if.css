@@ -37,3 +37,11 @@
 .veto-portfolio-exposure__base { background:#85858b; }
 .veto-portfolio-exposure__target { background:#681a2b; }
 @media(max-width:600px){ .veto-portfolio-exposure__grid { grid-template-columns:minmax(0,1fr); } }
+
+.veto-portfolio-attribution { display:grid; gap:8px; margin-block:12px; }
+.veto-portfolio-attribution article { min-width:0; border:1px solid var(--border); padding:12px; border-radius:8px; }
+.veto-portfolio-attribution h3 { font-size:.95rem; }
+.veto-portfolio-attribution dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:8px 0; }
+.veto-portfolio-attribution dt { font-size:.76rem; }
+.veto-portfolio-attribution dd { margin:4px 0 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+@media(max-width:600px){ .veto-portfolio-attribution dl { grid-template-columns:minmax(0,1fr); } }

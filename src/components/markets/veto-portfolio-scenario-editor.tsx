@@ -4,6 +4,7 @@ import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import {cashAwarePortfolio,cashAwareRebalance,cashAwarePolicy} from "@/domain/veto-portfolio-cash";
 import {portfolioExposure} from "@/domain/veto-portfolio-exposure";
+import {stressAttribution} from "@/domain/veto-portfolio-stress-attribution";
 import type {LedgerScenarioSeed} from "@/domain/veto-portfolio-ledger-scenario";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -41,6 +42,8 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
   const exposure=allocationReady?portfolioExposure(rows.map(row=>{const instrument=lookup.get(row.symbol)!;return {instrumentId:instrument.id,kind:instrument.kind,sector:instrument.sector,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd)};}),cash):null;
   const exposureLabels:Record<string,string>={cash:tr("Cash","Деньги"),direct_equity:tr("Direct equities & ADRs","Акции и расписки"),etf:"ETF",etp:tr("Other exchange-traded products","Прочие биржевые продукты"),other:tr("Other assets","Прочие активы"),technology:tr("Technology","Технологии"),consumer_discretionary:tr("Consumer discretionary","Потребительские товары длительного спроса"),consumer_staples:tr("Consumer staples","Товары первой необходимости"),communication:tr("Communication services","Коммуникации"),financials:tr("Financials","Финансы"),energy:tr("Energy","Энергетика"),health_care:tr("Health care","Здравоохранение"),fund_unresolved:tr("Fund/ETP holdings unresolved","Состав ETF/ETP не раскрыт"),unknown_direct:tr("Unclassified direct equities","Акции без классификации"),other_unresolved:tr("Other unresolved","Прочие без классификации")};
   const result=populated?cashAwarePortfolio(positions,cash):null;
+  const attribution=result?.base&&result.proposed?stressAttribution(positions.map((position,i)=>({instrumentId:position.instrumentId,baseImpactUsd:result.base!.impact[i]!,proposedImpactUsd:result.proposed!.impact[i]!})),result.base.total,result.proposed.total):null;
+  const symbolById=new Map(assets.map(asset=>[asset.id,asset.symbol]));
   const rebalance=populated&&feeBps.trim()!==""?cashAwareRebalance(positions,cash,Number(feeBps)):null;
   const policyReady=Object.values(limits).every(value=>value.trim()!=="");
   const policy=populated&&policyReady?cashAwarePolicy(positions,cash,{maxWeightPct:Number(limits.maxWeightPct),maxStressLossPct:Number(limits.maxStressLossPct),maxTurnoverPct:Number(limits.maxTurnoverPct)}):null;
@@ -113,6 +116,24 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
         </dl>
       </section>)}
     </div>
+    <section className="veto-portfolio-what-if__position" aria-label={tr("Stress attribution","Источники стрессового риска")}>
+      <h2>{tr("Stress attribution","Источники стрессового риска")}</h2>
+      <p>{tr("Separate losses from gains under your specified shocks. Contributions use each portfolio's full NAV, including cash.","Разделение убытков и прибыли при заданных вами шоках. Вклад рассчитывается от полной стоимости каждого портфеля, включая деньги.")}</p>
+      {attribution?<><div className="veto-portfolio-what-if__comparison">{([{label:tr("Current portfolio","Текущий портфель"),data:attribution.base},{label:tr("Target portfolio","Целевой портфель"),data:attribution.proposed}]).map(item=><section key={item.label}><h3>{item.label}</h3><dl>
+        <div><dt>{tr("Gross losses","Валовые убытки")}</dt><dd>{money(item.data.grossLossUsd)}</dd></div>
+        <div><dt>{tr("Offsetting gains","Компенсирующая прибыль")}</dt><dd>{money(item.data.grossGainUsd)}</dd></div>
+        <div><dt>{tr("Net scenario P&L","Итоговый результат")}</dt><dd>{money(item.data.netUsd)}</dd></div>
+      </dl></section>)}</div>
+      <div className="veto-portfolio-attribution" role="list" aria-label={tr("Instrument contributions, worst target impact first","Вклад инструментов, сначала наибольший целевой убыток")}>
+        {attribution.contributions.map(row=><article role="listitem" key={row.instrumentId}>
+          <h3>{symbolById.get(row.instrumentId)??row.instrumentId}</h3><dl>
+          <div><dt>{tr("P&L · current → target","Результат · текущий → целевой")}</dt><dd>{money(row.baseImpactUsd)} → {money(row.proposedImpactUsd)}</dd></div>
+          <div><dt>{tr("NAV contribution (pp)","Вклад в NAV (п.п.)")}</dt><dd>{row.basePctPoints.toFixed(2)} → {row.proposedPctPoints.toFixed(2)}</dd></div>
+          <div><dt>{tr("Share of target gross losses","Доля целевых валовых убытков")}</dt><dd>{ratio(row.proposedGrossLossSharePct??undefined)}</dd></div></dl>
+          {row.proposedGrossLossSharePct!==null&&<div className="veto-portfolio-exposure__track" aria-hidden="true"><div className="veto-portfolio-exposure__target" style={{width:Math.min(100,row.proposedGrossLossSharePct)+"%"}}/></div>}
+        </article>)}
+      </div><p>{tr("Hypothetical attribution only; not a probability forecast, covariance-based risk model or trading recommendation.","Гипотетическая декомпозиция; не прогноз вероятности, не ковариационная модель риска и не торговая рекомендация.")}</p></>:<p role="status">{tr("Complete both allocations and all price shocks to see their contributions.","Заполните оба распределения и ценовые шоки для расчёта вклада.")}</p>}
+    </section>
     <section className="veto-portfolio-what-if__position" aria-label={tr("Exposure analysis","Анализ структуры капитала")}>
       <h2>{tr("Exposure analysis","Структура капитала")}</h2>
       <p>{tr("Compare allocations before shocks using instrument registry classifications. Fund holdings and overlapping exposures are not available.","Сравните распределения до ценовых шоков по классификации реестра инструментов. Состав фондов и пересечение их позиций не учтены.")}</p>
