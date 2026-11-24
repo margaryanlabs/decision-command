@@ -43,7 +43,13 @@ test("Charts route and UX disclose limitations and preserve bilingual sources",(
   assert.match(ui,/role="img"/);
   assert.match(main,/VetoEyeMarketBar/);
   assert.match(main,/useEyeLiteMarketReport/);
-  assert.match(main,/marketReport=\{marketReport\}/);
+  // Digital asset observations remain in the market tape, not on geographic pins.
+  assert.match(main,/<VetoEyeMarketBar\s+report=\{marketReport\}/);
+  assert.match(main,/<VetoEyeWorldBrief[^>]*market=\{marketReport\}/);
+  const globe=main.match(/<VetoWorldEye\b[\s\S]*?\/>/)?.[0];
+  assert.ok(globe,"Global map must remain mounted");
+  assert.match(globe,/context=\{liveContext\}/);
+  assert.doesNotMatch(globe,/marketReport=/,"Venue quotes must not be shown as geographic evidence");
   assert.match(main,/VetoEyeContextBoard/);
   assert.match(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-fallback/);
   assert.doesNotMatch(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-toggle/);

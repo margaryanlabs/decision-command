@@ -44,7 +44,13 @@ test("globally geolocated pins are reference-only, and market lens is not a fake
  assert.match(world,/links>=6/);
  assert.match(world,/not capital flow|never evidence of cash movement/i);
  assert.match(page,/VetoEyeMarketBar/);
- assert.match(page,/marketReport=\{marketReport\}/);
+ // Digital asset observations remain in the market tape, not on geographic pins.
+  assert.match(page,/<VetoEyeMarketBar\s+report=\{marketReport\}/);
+  assert.match(page,/<VetoEyeWorldBrief[^>]*market=\{marketReport\}/);
+  const globe=page.match(/<VetoWorldEye\b[\s\S]*?\/>/)?.[0];
+  assert.ok(globe,"Global map must remain mounted");
+  assert.match(globe,/context=\{liveContext\}/);
+  assert.doesNotMatch(globe,/marketReport=/,"Venue quotes must not be shown as geographic evidence");
  assert.match(page,/selectedMarket=\{selectedMarket\}/);
  assert.match(css,/\.vel-shell \.vel-context-top>article/);
  assert.match(css,/background:#080809!important/);
