@@ -123,3 +123,11 @@ VETO Scalp и терминал Charts принимают Binance Spot Top 20 sna
 Charts сохраняет полный исходный каталог Binance, если он возвращается. При техническом сбое браузер может принять свежие Binance Spot USDT листинги из существующего публичного каталога VETO. Такой результат помечен как частичное покрытие. Точный канонический ID всё равно проверяется. Срок наблюдения ограничен пятью минутами. При отказе в доступе и rate limit этот путь не активируется.
 
 30 целевых тестов и строгая TypeScript-проверка проходят. В Chromium после искусственного обрыва Spot exchangeInfo существующий production каталог подтвердил `BINANCE:SPOT:BTCUSDT` и `BINANCE:SPOT:ETHUSDT`. Внешняя пара BTCUSDC осталась за пределами частичного каталога.
+
+
+## Continuation — Energy Markets and commercial route isolation (PR #961)
+- Current candidate includes WTI, Brent, Henry Hub source-bound readouts from the existing EIA/FRED API; independent loading/error states, date/unit/source validation, bounded client requests (15 seconds), RU/EN and light/dark responsive styles.
+- Commercial Markets and individual asset review no longer link into legacy Intelligence terminal/risk/bots/journal routes; they open the existing Charts, Portfolio, Bots and Account destinations. The original institutional routes remain in the Intelligence branch. Terminal links are general workspace links, not claims of exact asset preselection.
+- Focused local Node tests: **6/6 passed**, including round-trip with the actual server receipt generator for all three energy series using controlled CSV fixtures. Verified exact Git blob SHA for the two domain modules and the test file. Strict TypeScript for the two domain modules passed. These are not live-source or browser results.
+- Production remains de02dd1383289b0e9ed1893bd9898f2f97e53a8a per Render at audit; no deployment triggered. Direct public endpoint fetch through available web tool was inaccessible. Full app typecheck/build, real-source acceptance, commercial route browser QA and release remain pending.
+- No new dependencies, paid feeds, trading permissions, database mutations or infrastructure changes.
