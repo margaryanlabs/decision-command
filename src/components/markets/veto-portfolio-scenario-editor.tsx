@@ -2,9 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
-import { portfolioWhatIf, portfolioRebalance } from "@/domain/veto-portfolio-what-if";
+import {cashAwarePortfolio,cashAwareRebalance,cashAwarePolicy} from "@/domain/veto-portfolio-cash";
 import type {LedgerScenarioSeed} from "@/domain/veto-portfolio-ledger-scenario";
-import {portfolioPolicyReview} from "@/domain/veto-portfolio-policy";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
@@ -30,19 +29,17 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [rows, setRows] = useState<Row[]>(()=>seed?seed.rows.map(row=>({...row})):symbol ? [empty(symbol)] : []);
   const [feeBps,setFeeBps]=useState("0");
+  const [cashInputs,setCashInputs]=useState(()=>({baseUsd:String(seed?.excludedCash??0),proposedUsd:String(seed?.excludedCash??0)}));
   const [limits,setLimits]=useState({maxWeightPct:"",maxStressLossPct:"",maxTurnoverPct:""});
   const policyFields=[{id:"maxWeightPct",label:tr("Maximum single holding (%)","Максимальный вес позиции (%)")},{id:"maxStressLossPct",label:tr("Maximum scenario loss (%)","Максимальный стрессовый убыток (%)")},{id:"maxTurnoverPct",label:tr("Maximum one-way turnover (%)","Максимальный односторонний оборот (%)")}] as const;
   const available = rows.length>=30?[]:assets.filter(asset => !rows.some(row => row.symbol === asset.symbol));
-  const populated = rows.length && rows.every(row => row.shockPct.trim() && (row.baseUsd.trim() || row.proposedUsd.trim()));
-  const result = populated ? portfolioWhatIf(rows.map(row => ({
-    instrumentId: lookup.get(row.symbol)!.id,
-    baseUsd: Number(row.baseUsd),
-    proposedUsd: Number(row.proposedUsd),
-    shockPct: Number(row.shockPct),
-  }))) : null;
-  const rebalance=populated&&feeBps.trim()!==""?portfolioRebalance(rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)})),Number(feeBps)):null;
+  const cash={baseUsd:Number(cashInputs.baseUsd),proposedUsd:Number(cashInputs.proposedUsd)};
+  const populated=(rows.length>0||cash.baseUsd>0||cash.proposedUsd>0)&&Object.values(cashInputs).every(v=>v.trim()!=="")&&rows.every(row=>row.shockPct.trim()&&(row.baseUsd.trim()||row.proposedUsd.trim()));
+  const positions=rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)}));
+  const result=populated?cashAwarePortfolio(positions,cash):null;
+  const rebalance=populated&&feeBps.trim()!==""?cashAwareRebalance(positions,cash,Number(feeBps)):null;
   const policyReady=Object.values(limits).every(value=>value.trim()!=="");
-  const policy=populated&&policyReady?portfolioPolicyReview(rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)})),{maxWeightPct:Number(limits.maxWeightPct),maxStressLossPct:Number(limits.maxStressLossPct),maxTurnoverPct:Number(limits.maxTurnoverPct)}):null;
+  const policy=populated&&policyReady?cashAwarePolicy(positions,cash,{maxWeightPct:Number(limits.maxWeightPct),maxStressLossPct:Number(limits.maxStressLossPct),maxTurnoverPct:Number(limits.maxTurnoverPct)}):null;
   const policyNames={concentration:tr("Position concentration","Концентрация позиций"),stress:tr("Scenario loss","Стрессовый убыток"),turnover:tr("One-way turnover","Односторонний оборот")};
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
@@ -56,10 +53,15 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
         <Link to="/portfolio-ledger">{tr("Holdings & Ledger", "Позиции и журнал")}</Link>
         <Link to="/portfolio-performance">{tr("Performance analysis", "Анализ доходности")}</Link>
       </nav>}
-      {seed?<h2>{tr("Invested sleeve scenario","Сценарий инвестированной части")}</h2>:<h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>}
-      {seed&&<p>{tr("Starting values from your ledger on","Исходные оценки журнала на")} {seed.asOf}. {tr("Cash excluded from all scenario metrics:","Денежный остаток исключён из всех показателей сценария:")} {money(seed.excludedCash)}. {tr("Enter your own shocks and targets. Changes are hypothetical.","Введите свои шоки и целевые суммы. Изменения гипотетические.")}</p>}
+      {seed?<h2>{tr("Whole portfolio scenario","Сценарий всего портфеля")}</h2>:<h1>{tr("Portfolio What-If", "Сценарии портфеля")}</h1>}
+      {seed&&<p>{tr("Starting values from your ledger on","Исходные оценки журнала на")} {seed.asOf}. {tr("Initial cash included:","Учтён исходный денежный остаток:")} {money(seed.excludedCash)}. {tr("This is an editable hypothetical copy, not a change to the ledger.","Это редактируемая гипотетическая копия, а не изменение журнала.")}</p>}
       <p>{tr("Compare two hypothetical USD allocations against the same price shocks.", "Сравните два гипотетических портфеля в USD при одинаковых изменениях цен.")}</p>
     </header>
+    <section className="veto-portfolio-what-if__position" aria-label={tr("USD cash allocation","Денежный остаток в USD")}>
+      <h2>{tr("Cash allocation","Денежный остаток")}</h2>
+      <p>{tr("Cash contributes to NAV with a zero price shock. Cash movements are not security trades.","Деньги входят в стоимость портфеля с нулевым ценовым шоком. Перемещение денег не считается сделкой.")}</p>
+      <div className="veto-portfolio-what-if__inputs">{(["baseUsd","proposedUsd"] as const).map(id=><label key={id}>{id==="baseUsd"?tr("Current cash (USD)","Текущий остаток (USD)"):tr("Target cash before fees (USD)","Целевой остаток до комиссий (USD)")}<input type="number" inputMode="decimal" min="0" step="any" value={cashInputs[id]} onChange={e=>setCashInputs(previous=>({...previous,[id]:e.target.value}))}/></label>)}</div>
+    </section>
     {rows.map((row, i) => {
       const identity = lookup.get(row.symbol)!;
       return <section className="veto-portfolio-what-if__position" aria-label={identity.symbol} key={identity.id}>
@@ -100,7 +102,8 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
         <h2>{title}</h2>
         <dl>
           <div><dt>{tr("Allocated capital", "Распределённый капитал")}</dt><dd>{money(model?.total)}</dd></div>
-          <div><dt>{tr("Largest weight", "Наибольший вес")}</dt><dd>{ratio(model?.largestWeightPct)}</dd></div>
+          <div><dt>{tr("Cash weight","Доля денег")}</dt><dd>{ratio(model?.cashWeightPct)}</dd></div>
+          <div><dt>{tr("Largest security weight", "Наибольший вес актива")}</dt><dd>{ratio(model?.largestWeightPct)}</dd></div>
           <div><dt>{tr("Scenario return", "Изменение портфеля")}</dt><dd>{ratio(model?.returnPct)}</dd></div>
           <div><dt>{tr("Value after shocks", "Капитал после изменений")}</dt><dd>{money(model?.stressedTotal)}</dd></div>
         </dl>
@@ -109,7 +112,7 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
     <section className="veto-portfolio-what-if__position" aria-label={tr("Rebalance analysis","Анализ ребалансировки")}>
       <div className="veto-portfolio-what-if__position-head"><div><h2>{tr("Rebalance analysis","Анализ ребалансировки")}</h2><p>{tr("Compare equal-capital allocations before fees. No orders are created.","Сравнение распределений одинакового капитала до комиссий. Ордера не создаются.")}</p></div></div>
       <div className="veto-portfolio-what-if__inputs"><label>{tr("Estimated fees (basis points)","Расчётная комиссия (б.п.)")}<input type="number" min="0" max="1000" step="any" value={feeBps} onChange={e=>setFeeBps(e.target.value)}/></label></div>
-      {rebalance?<><div className="veto-portfolio-what-if__comparison"><section><h2>{tr("Hypothetical allocation changes","Гипотетические изменения")}</h2><dl><div><dt>{tr("Buys","Покупки")}</dt><dd>{money(rebalance.buys)}</dd></div><div><dt>{tr("Sells","Продажи")}</dt><dd>{money(rebalance.sells)}</dd></div><div><dt>{tr("One-way turnover","Односторонний оборот")}</dt><dd>{ratio(rebalance.oneWayTurnoverPct)}</dd></div><div><dt>{tr("Estimated fees / extra cash needed","Комиссия / дополнительный остаток")}</dt><dd>{money(rebalance.feeUsd)}</dd></div></dl></section><section><h2>{tr("Allocation drift","Изменение долей")}</h2><dl>{rows.map((row,i)=><div key={row.symbol}><dt>{row.symbol} · {rebalance.changes[i]!.driftPctPoints.toFixed(2)} pp</dt><dd>{money(rebalance.changes[i]!.deltaUsd)}</dd></div>)}</dl></section></div><p>{tr("Fee funding is not included in the target allocation. To preserve targets, reserve the stated extra cash; otherwise recalculate target amounts. Excludes taxes, spreads, slippage and lot constraints.","Комиссия не включена в целевое распределение. Для сохранения долей нужен дополнительный остаток либо перерасчёт целевых сумм. Налоги, спреды, проскальзывание и лоты не учтены.")}</p></>:<p role="status">{tr("Enter equal positive totals for both allocations and a fee between 0 and 1000 basis points.","Укажите одинаковую положительную сумму обоих портфелей и комиссию от 0 до 1000 б.п.")}</p>}
+      {rebalance?<><div className="veto-portfolio-what-if__comparison"><section><h2>{tr("Hypothetical allocation changes","Гипотетические изменения")}</h2><dl><div><dt>{tr("Buys","Покупки")}</dt><dd>{money(rebalance.buys)}</dd></div><div><dt>{tr("Sells","Продажи")}</dt><dd>{money(rebalance.sells)}</dd></div><div><dt>{tr("One-way turnover","Односторонний оборот")}</dt><dd>{ratio(rebalance.oneWayTurnoverPct)}</dd></div><div><dt>{tr("Estimated fees","Расчётная комиссия")}</dt><dd>{money(rebalance.feeUsd)}</dd></div><div><dt>{tr("Cash after fees","Деньги после комиссий")}</dt><dd>{money(rebalance.cashAfterFees)}</dd></div><div><dt>{tr("Funding shortfall","Дефицит средств")}</dt><dd>{money(rebalance.additionalCashRequiredUsd)}</dd></div><div><dt>{tr("Cash target shortfall","Недостача до целевого остатка")}</dt><dd>{money(rebalance.cashTargetShortfallUsd)}</dd></div></dl></section><section><h2>{tr("Allocation drift","Изменение долей")}</h2><dl>{rows.map((row,i)=><div key={row.symbol}><dt>{row.symbol} · {rebalance.changes[i]!.driftPctPoints.toFixed(2)} pp</dt><dd>{money(rebalance.changes[i]!.deltaUsd)}</dd></div>)}</dl></section></div><p>{tr("Fees reduce the target cash balance. A negative balance means the allocation is not fully funded. Excludes taxes, spreads, slippage and lot constraints.","Комиссия уменьшает целевой остаток денег. Отрицательный остаток означает дефицит финансирования. Налоги, спреды, проскальзывание и лоты не учтены.")}</p></>:<p role="status">{tr("Enter equal positive totals for both allocations and a fee between 0 and 1000 basis points.","Укажите одинаковую положительную сумму обоих портфелей и комиссию от 0 до 1000 б.п.")}</p>}
     </section>
     <section className="veto-portfolio-what-if__position veto-portfolio-policy" aria-label={tr("Investment policy","Инвестиционный мандат")}>
       <h2>{tr("Investment policy","Инвестиционный мандат")}</h2>
@@ -118,7 +121,7 @@ export function ScenarioEditor({ symbol, seed }: { symbol?: string | undefined; 
       {policy?<div aria-live="polite">
         <p className="veto-portfolio-policy__summary">{policy.status==="BREACH"?tr("At least one limit is exceeded","Превышен один или несколько лимитов"):policy.status==="INCOMPLETE"?tr("Assessment incomplete","Проверка неполная"):tr("Within the specified limits","В пределах заданных лимитов")}</p>
         <div className="veto-portfolio-policy__checks">{policy.checks.map(check=><article key={check.id} data-status={check.status}><h3>{policyNames[check.id]}</h3><strong>{ratio(check.value??undefined)}</strong><p>{tr("Limit","Лимит")}: {ratio(check.limit)}</p><small>{check.status==="BREACH"?tr("Exceeded","Превышен"):check.status==="UNAVAILABLE"?tr("Not comparable","Несопоставимо"):tr("Within limit","В пределах лимита")}</small></article>)}</div>
-        <p>{tr("Effective holdings (inverse sum of squared weights)","Эффективное число позиций (обратная сумма квадратов весов)")}: {policy.base.effectiveHoldings.toFixed(2)} → {policy.proposed.effectiveHoldings.toFixed(2)}. {tr("Turnover requires equal allocated capital. Correlations, liquidity and fees are not included in these policy checks.","Оборот сравнивается при одинаковом капитале. Корреляции, ликвидность и комиссии в этой проверке не учитываются.")}</p>
+        <p>{tr("Effective invested holdings (cash excluded)","Эффективное число инвестированных позиций (без денег)")}: {policy.base.effectiveHoldings?.toFixed(2)??"—"} → {policy.proposed.effectiveHoldings?.toFixed(2)??"—"}. {tr("Turnover requires equal allocated capital. Correlations, liquidity and fees are not included in these policy checks.","Оборот сравнивается при одинаковом капитале. Корреляции, ликвидность и комиссии в этой проверке не учитываются.")}</p>
       </div>:<p role="status">{tr("Enter both allocations, all price shocks and three limits from 0 to 100%.","Введите оба распределения, все ценовые шоки и три лимита от 0 до 100%.")}</p>}
     </section>
     <p>{tr("You supply USD values for long holdings and the change in each price. The result weights each shock by allocated capital and excludes fees, leverage and currency conversion.", "Вы указываете долларовую стоимость длинных позиций и изменения цен. Расчёт учитывает вес каждой позиции. Комиссии, плечо и конвертация валют не учитываются.")}</p>
