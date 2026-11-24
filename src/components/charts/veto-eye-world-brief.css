@@ -34,7 +34,7 @@
 .vel-eye-council-entry header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
 .vel-eye-council-entry h2{font-size:clamp(19px,2.4vw,25px);margin:0 0 6px}
 .vel-eye-council-entry p{color:var(--eye-muted,#b5b5b8);font-size:13px;line-height:1.55;margin:0}
-.vel-eye-council-entry header button{background:var(--eye-accent,#681a2b);color:var(--eye-text,#f5f5f6);border:1px solid var(--eye-line,#39393c);border-radius:7px;padding:10px 14px;cursor:pointer;font:inherit}
+.vel-eye-council-entry header button{background:var(--eye-accent,#681a2b);color:#f5f5f6;border:1px solid var(--eye-accent,#681a2b);border-radius:7px;padding:10px 14px;cursor:pointer;font:inherit}
 .vel-eye-council-entry .synapse-council{display:grid;gap:14px}
 .vel-eye-council-entry .synapse-panel{padding:0;min-width:0}
 .vel-eye-council-entry .synapse-council input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--eye-line,#39393c);border-radius:6px;background:var(--eye-surface,#171719);color:inherit;padding:9px;font:inherit}
@@ -43,7 +43,7 @@
 @media(max-width:620px){.vel-eye-council-entry .synapse-council form{grid-template-columns:1fr}}
 
 .vel-globe-hub-nav{display:flex;flex-wrap:wrap;gap:7px;padding:12px;border-block:1px solid var(--eye-line,#39393c);background:var(--eye-base,#0a0a0c)}
-.vel-globe-hub-nav button{font:inherit;font-size:12px;min-height:38px;padding:7px 12px;border-radius:6px;border:1px solid var(--eye-line,#39393c);background:var(--eye-surface,#171719);color:var(--eye-text,#f5f5f6);cursor:pointer}
+.vel-globe-hub-nav button{font:inherit;font-size:12px;min-height:44px;padding:7px 12px;border-radius:6px;border:1px solid var(--eye-line,#39393c);background:var(--eye-surface,#171719);color:var(--eye-text,#f5f5f6);cursor:pointer}
 .vel-globe-hub-nav button[aria-pressed=true]{border-color:var(--eye-accent,#681a2b);box-shadow:inset 0 -2px var(--eye-accent,#681a2b)}
 .vel-globe-hub-nav button:focus-visible{outline:2px solid var(--eye-text,#f5f5f6);outline-offset:2px}
 

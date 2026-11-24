@@ -10,7 +10,7 @@ export const Route=createFileRoute("/api/eye-energy")({
     if(query.size!==1||query.getAll("symbol").length!==1||(symbol!=="WTI"&&symbol!=="BRENT"&&symbol!=="NATGAS"))
       return Response.json({ok:false},{status:400,headers:HEADERS});
     const {receipts,history}=await eyeEnergySnapshot(symbol);
-    if(receipts[0]?.status!=="OBSERVED"||!history.length)return Response.json({ok:false,code:"ENERGY_SOURCE_UNAVAILABLE"},{status:503,headers:HEADERS});
+    if(receipts[0]?.status!=="OBSERVED"||!history.length)return Response.json({ok:false,code:"ENERGY_SOURCE_UNAVAILABLE",symbol,receipts},{status:503,headers:{...HEADERS,"Retry-After":"60"}});
     return Response.json({ok:true,symbol,receipts,history},{headers:{...HEADERS,"Cache-Control":"public, max-age=60"}});
   }}},
 });

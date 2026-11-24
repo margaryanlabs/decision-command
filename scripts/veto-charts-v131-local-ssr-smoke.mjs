@@ -126,6 +126,28 @@ try{
         "Charts storefront must not render institutional landing");
     }
     console.log("PASS V135 actual storefront SSR: Charts home, OTP login/register, account, legal pages, support, FAQ and onboarding");
+    for(const [path,marker] of [
+      ["/charts","VETO"],
+      ["/markets","data-veto-global-workspace"],
+      ["/scalp","data-veto-global-workspace"],
+      ["/invest","data-veto-global-workspace"],
+      ["/portfolio","data-veto-global-workspace"],
+      ["/portfolio-ledger","data-veto-global-workspace"],
+      ["/portfolio-performance","data-veto-global-workspace"],
+      ["/portfolio-scenarios","data-veto-global-workspace"],
+      ["/eye","VETO Eye research"],
+      ["/eye-lite","VETO Eye"],
+      ["/veto-ai","VETO AI"],
+      ["/helix-private","HELIX"],
+    ]){
+      const response=await fetch(origin+path,{redirect:"follow",signal:AbortSignal.timeout(7000)});
+      assert.equal(response.status,200,"Commercial workspace status for "+path);
+      const html=await response.text();
+      assert.equal((html.match(/data-vc-global-nav="true"/g)??[]).length,1,"Shared header for "+path);
+      assert.ok(html.includes(marker),"Commercial workspace content for "+path);
+      assert.doesNotMatch(html,/class="veto-client-shell relative flex/,"Institutional shell mounted for "+path);
+    }
+    console.log("PASS VETO Global storefront SSR: shared header, commercial workspaces and compatible public URLs");
   }
   console.log("PASS V131 local Nitro SSR: Charts-only identity, health 200, private APIs 401, malformed IDs 400, Pages 200, no real orders or writes");
 }catch(error){

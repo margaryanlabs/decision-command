@@ -70,5 +70,6 @@ test("Read-only endpoint, required provenance, independent route, not existing E
   assert.match(route,/World Development Indicators/);
   assert.match(route,/\/api\/charts-world-macro/);
   assert.match(route,/CC BY 4\.0/);
-  assert.match(read("src/routes/_shell.tsx"), /pathname === "\/world-macro"/);
+  assert.match(read("src/routes/_shell.tsx"), /isPublicResearchWorkspace\(pathname\)/);
+  assert.match(read("src/domain/veto-charts-workspaces.ts"), /"\/world-macro"/);
 });

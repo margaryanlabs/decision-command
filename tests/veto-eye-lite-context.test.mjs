@@ -45,7 +45,8 @@ test("Charts route and UX disclose limitations and preserve bilingual sources",(
   assert.match(main,/useEyeLiteMarketReport/);
   assert.match(main,/marketReport=\{marketReport\}/);
   assert.match(main,/VetoEyeContextBoard/);
-  assert.match(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-toggle/);
+  assert.match(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-fallback/);
+  assert.doesNotMatch(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-toggle/);
   assert.match(css,/@media\(max-width:680px\)/);
 });
 

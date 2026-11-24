@@ -34,6 +34,59 @@ html[data-veto-charts-glass="true"] .v10-workspace .v18-header-edition{color:#91
 html[data-veto-charts-glass="true"] .v10-workspace .v18-header-actions {gap:7px}
 html[data-veto-charts-glass="true"] .veto-appearance-fallback{display:none!important}
 
+.vi-nav .vi-nav-sheet .vi-nav-products {
+  gap: 16px;
+  margin-block: 12px 20px;
+}
+
+.vi-nav-products h3 {
+  margin: 0 0 4px;
+  padding-inline: 10px;
+  color: var(--vi-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vi-nav-products ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vi-nav .vi-nav-products a {
+  min-block-size: 44px;
+  padding-inline: 10px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.vi-nav-products a svg { color: var(--vi-muted); }
+.vi-nav .vi-nav-menu[aria-haspopup="dialog"] {
+  border: 1px solid var(--vi-line);
+  background: var(--vi-surface);
+}
+
+.veto-global-workspace {
+  --background: var(--vi-bg);
+  --foreground: var(--vi-text);
+  --card: var(--vi-surface);
+  --card-foreground: var(--vi-text);
+  --muted: var(--vi-raised);
+  --muted-foreground: var(--vi-muted);
+  --border: var(--vi-line);
+  --input: var(--vi-line);
+  --accent: var(--vi-raised);
+  --accent-foreground: var(--vi-text);
+  --primary: var(--vi-accent);
+  --primary-foreground: #f5f5f6;
+  --ring: var(--vi-accent-ink);
+}
+
+.veto-global-workspace > main { min-inline-size: 0; }
+
 html[data-veto-appearance="light"][data-veto-charts-glass="true"] .veto-charts-academy-nav__subnav {
   background: #fff; border-color: #dedadc;
 }

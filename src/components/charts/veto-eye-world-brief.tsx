@@ -1,5 +1,6 @@
 import {useEffect,useState} from "react";
 import {ArrowUpRight,RefreshCw} from "lucide-react";
+import {Link} from "@tanstack/react-router";
 import {runEyeResearch,type EyeResearchRun} from "@/domain/eye-research-run";
 import type {EyeGlobalDesk,EyeResearchEvidence} from "@/domain/eye-global-research";
 import type {EyeMarketReport} from "@/domain/eye-lite-market";
@@ -54,7 +55,7 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect,onRef
     <div className="vel-world-brief-events"><h3>{ru?"Последние публикации":"Recent publications"}</h3>
       {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)} · {item.clock==="PUBLISHER_PUBLISHED"?(ru?"Публикация":"Published"):item.clock==="INDEX_FIRST_SEEN"?(ru?"Обнаружено":"First indexed"):(ru?"Время источника":"Source time")}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
     </div>
-    <nav aria-label={ru?"Дальнейший анализ":"Further research"}><a href="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
+    <nav aria-label={ru?"Дальнейший анализ":"Further research"}><Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link><Link to="/world-macro">{ru?"Макроэкономика":"World macro"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
   </section>;
 }
 

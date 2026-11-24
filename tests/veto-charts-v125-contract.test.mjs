@@ -252,7 +252,7 @@ test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",
  assert.match(root,/!chartsProductSite&&pathname!==/);
  assert.match(root,/landing&&!chartsProductSite/);
  assert.match(account,/chartsProductSite\)return <VetoChartsAccountPage/);
- assert.match(shell,/pathname==="\/account"/);
+ assert.match(shell,/pathname\s*===\s*"\/account"/);
  assert.match(login,/VetoChartsAccountPage initialMode="login"/);
  assert.match(register,/VetoChartsAccountPage initialMode="register"/);
  assert.match(smoke,/PASS V135 actual storefront SSR/);
