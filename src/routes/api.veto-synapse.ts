@@ -4,7 +4,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",council:"/v1/global-council"} as const;
+const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",council:"/v1/global-council",council_history:"/v1/council-history"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
@@ -28,7 +28,9 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
 }
 
 async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
-  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue","riskSecond","riskWeight","energy","geopolitics"].includes(k)))return null;
+  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue","riskSecond","riskWeight","energy","geopolitics","requestKey"].includes(k)))return null;
+  const requestKey=fields["requestKey"];
+  if(typeof requestKey!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey))return null;
   const country=fields["country"],pair=fields["pair"],locale=fields["locale"],ticker=fields["ticker"]??"",crypto=fields["crypto"]??"",venue=fields["venue"]??"kraken",riskSecond=fields["riskSecond"]??"",riskWeight=fields["riskWeight"]??50,energy=fields["energy"]??"",geopolitics=fields["geopolitics"]??false;
   if(typeof country!=="string"||!/^[A-Z]{3}$/.test(country)||typeof pair!=="string"||
     !["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].includes(pair)||
@@ -65,7 +67,9 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
       return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
     })()
   ]);
-  return JSON.stringify({locale,observations:[...observations,...secRows,...cryptoRows,...energyRows],geopolitics:geo});
+  const {createHash}=await import("node:crypto");
+  const scope_hash=createHash("sha256").update(JSON.stringify({country,pair,locale,ticker,crypto,venue,riskSecond,riskWeight,energy,geopolitics})).digest("hex");
+  return JSON.stringify({locale,observations:[...observations,...secRows,...cryptoRows,...energyRows],geopolitics:geo,request_key:requestKey,scope_hash});
 }
 
 async function gateway(request: Request, readOnly: boolean) {
@@ -108,6 +112,10 @@ async function gateway(request: Request, readOnly: boolean) {
         const projected=await councilPayload(fields);
         if(projected===null)return reply("INVALID_REQUEST",400);
         body=projected;
+      } else if(input["action"]==="council_history"){
+        if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
+        if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
+        body=JSON.stringify(fields);
       } else body=JSON.stringify(fields);
     }
     const response = await fetch(new URL(path, origin), {

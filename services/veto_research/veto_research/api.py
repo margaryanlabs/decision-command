@@ -159,6 +159,8 @@ class CouncilRequest(BaseModel):
     locale: Literal["en", "ru"]
     observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=16)]
     geopolitics: CouncilGeopolitics = Field(default_factory=lambda: CouncilGeopolitics(status="NOT_REQUESTED", headlines=[]))
+    request_key: UUID | None = None
+    scope_hash: Annotated[str, Field(pattern="^[a-f0-9]{64}$")] | None = None
 
 
 @app.post("/v1/global-council")
@@ -234,11 +236,56 @@ def global_council(request: CouncilRequest, actor: Actor):
         except (ValueError, TypeError):
             raise HTTPException(400, "INVALID_GEOPOLITICAL_EVIDENCE") from None
     roles = council_roles(rows, geo)
-    if roles:
-        # Reserve the full bounded call budget atomically before calling the provider.
+    budget = len(roles) + 1 if roles else 0
+    archive = os.getenv("VETO_GLOBAL_COUNCIL_MEMORY_ENABLED") == "true"
+    from . import council_memory
+    if archive:
+        if not request.request_key or not request.scope_hash:
+            raise HTTPException(400, "ARCHIVE_REQUEST_KEY_REQUIRED")
+        try:
+            with db.session(actor) as conn:
+                state, previous = council_memory.reserve(conn, actor, request.request_key, request.scope_hash, budget, db.quota)
+                if state == "REPLAY":
+                    previous = council_memory.read(conn, actor, previous["run_id"])
+                    if previous is None:
+                        raise ValueError("ARCHIVE_REPORT_MISSING")
+                    return {**previous, "archive_status": "SAVED"}
+                if state == "PENDING":
+                    raise HTTPException(409, "COUNCIL_ALREADY_PENDING")
+        except OverflowError:
+            raise HTTPException(429, "AI_QUOTA") from None
+        except ValueError:
+            raise HTTPException(409, "ARCHIVE_REQUEST_CONFLICT") from None
+    elif roles:
         with db.session(actor) as conn:
-            for _ in range(len(roles) + 1):
+            for _ in range(budget):
                 if not db.quota(conn, actor, "copilot", 30):
                     raise HTTPException(429, "AI_QUOTA")
     with httpx.Client(timeout=httpx.Timeout(12), follow_redirects=False, trust_env=False) as client:
-        return run_council(client, key, os.getenv("VETO_SYNAPSE_OPENAI_MODEL") or copilot.MODEL, request.locale, rows, geo)
+        report = run_council(client, key, os.getenv("VETO_SYNAPSE_OPENAI_MODEL") or copilot.MODEL, request.locale, rows, geo)
+    if archive:
+        with db.session(actor) as conn:
+            council_memory.finish(conn, actor, request.request_key, report)
+    return {**report, "archive_status": "SAVED" if archive else "NOT_CONFIGURED"}
+
+
+class CouncilHistoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_id: UUID | None = None
+
+
+@app.post("/v1/council-history")
+def council_history(request: CouncilHistoryRequest, actor: Actor):
+    from . import council_memory
+    if os.getenv("VETO_GLOBAL_COUNCIL_MEMORY_ENABLED") != "true":
+        raise HTTPException(503, "ARCHIVE_NOT_CONFIGURED")
+    try:
+        with db.session(actor) as conn:
+            if request.run_id:
+                report = council_memory.read(conn, actor, request.run_id)
+                if report is None:
+                    raise HTTPException(404, "REPORT_NOT_FOUND")
+                return {**report, "archive_status": "SAVED"}
+            return {"runs": council_memory.history(conn, actor)}
+    except ValueError:
+        raise HTTPException(409, "ARCHIVE_INTEGRITY_ERROR") from None

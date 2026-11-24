@@ -71,7 +71,7 @@ function useOperatorAccess() {
   return allowed;
 }
 
-type CouncilResult={geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+type CouncilResult={archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 function GlobalCouncil({ru}:{ru:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
@@ -79,9 +79,12 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const [geopolitics,setGeopolitics]=useState(false);
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
+  const requestIdentity=useRef<{scope:string;key:string}|null>(null);
+  const [history,setHistory]=useState<{run_id:string;finished_at:string;status:string;model:string}[]>([]);
+  const [archiveError,setArchiveError]=useState(false);
   useEffect(()=>{
     const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
-      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;setBusy(false);setResult(null);}
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);}
     });
     return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
   },[]);
@@ -89,9 +92,21 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
-      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,energy,geopolitics,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"}},c.signal) as CouncilResult;
-      if(pending.current===c)setResult(data);
+      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
+      const serialized=JSON.stringify(scope);
+      if(requestIdentity.current?.scope!==serialized)requestIdentity.current={scope:serialized,key:globalThis.crypto.randomUUID()};
+      const data=await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal) as CouncilResult;
+      if(pending.current===c){setResult(data);requestIdentity.current=null;}
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
+  const loadArchive=async(run_id?:string)=>{
+    if(pending.current)return;
+    const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);
+    try{
+      const data=await call({action:"council_history",payload:run_id?{run_id}:{}},c.signal);
+      if(pending.current===c){if(run_id)setResult(data as CouncilResult);else setHistory(data.runs??[]);}
+    }catch{if(pending.current===c)setArchiveError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
   const tr=(en:string,translated:string)=>ru?translated:en;
@@ -113,8 +128,14 @@ function GlobalCouncil({ru}:{ru:boolean}){
     <p>{tr("Up to eight model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До восьми вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
+    <details><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>
+      <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
+      {archiveError&&<p role="status">{tr("Archive unavailable or not configured.","Архив недоступен или не настроен.")}</p>}
+      {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
+      <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
+    </details>
     {result&&<div className="synapse-answer">
-      <p>{result.status} · {result.model} · WAIT</p>
+      <p>{result.status} · {result.model} · WAIT · {result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</p>
       {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
       {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
       {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
