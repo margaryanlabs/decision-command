@@ -157,7 +157,8 @@ class CouncilGeopolitics(BaseModel):
 class CouncilRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locale: Literal["en", "ru"]
-    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=16)]
+    # Full scope: macro/rates/FX + SEC + crypto + portfolio risk + energy + equities.
+    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=19)]
     geopolitics: CouncilGeopolitics = Field(default_factory=lambda: CouncilGeopolitics(status="NOT_REQUESTED", headlines=[]))
     request_key: UUID | None = None
     scope_hash: Annotated[str, Field(pattern="^[a-f0-9]{64}$")] | None = None

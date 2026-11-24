@@ -5,10 +5,13 @@ import {runEyeResearch,type EyeResearchRun} from "@/domain/eye-research-run";
 import type {EyeGlobalDesk,EyeResearchEvidence} from "@/domain/eye-global-research";
 import type {EyeMarketReport} from "@/domain/eye-lite-market";
 import "./veto-eye-world-brief.css";
+import {VetoEyeMarketOverview} from "./veto-eye-market-overview";
+import {VetoEyeDailyRelationship} from "./veto-eye-daily-relationship";
+import {VetoEyeWorldEconomy} from "./veto-eye-world-economy";
 
 const format=(value:number,ru:boolean,digits:number)=>value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:digits});
 const date=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
-export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:boolean;desk:EyeGlobalDesk;market:EyeMarketReport;selectedMarket:string;onInspect:(id:string)=>void}){
+export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect,onRefresh}:{ru:boolean;desk:EyeGlobalDesk;market:EyeMarketReport;selectedMarket:string;onInspect:(id:string)=>void;onRefresh:()=>void}){
   const [data,setData]=useState<EyeResearchRun|null>(null);
   const [revision,setRevision]=useState(0);
   const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
@@ -34,7 +37,7 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:
   const observed=metrics.filter(m=>data?.receipts.some(x=>x.id===m.id&&x.status==="OBSERVED"&&x.value!==null)).length;
   return <section id="eye-world-brief" className="vel-world-brief" aria-label={ru?"Мировая сводка":"World briefing"}>
     <header><div><small>VETO EYE</small><h2>{ru?"Мировая сводка":"World briefing"}</h2><p>{ru?"Экономика, ставки, валюты и события — в одном обзоре.":"Economy, rates, FX and events at a glance."}</p></div>
-      <button type="button" disabled={status==="loading"} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}</button></header>
+      <button type="button" disabled={status==="loading"} onClick={()=>{setRevision(v=>v+1);onRefresh();}}><RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}</button></header>
     <div className="vel-world-brief-metrics">
       {metrics.map(m=>{
         const receipt=data?.receipts.find(x=>x.id===m.id&&x.status==="OBSERVED");
@@ -44,19 +47,25 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:
         </article>;
       })}
       <article><h3>{selectedMarket} · {ru?"перпетуал":"perpetual"}</h3><strong>{tape?"$"+format(tape.markPx,ru,4):"—"}</strong>
-        <span data-direction={tape?tape.change24hPct>=0?"up":"down":"unknown"}>{tape?(tape.change24hPct>0?"+":"")+format(tape.change24hPct,ru,2)+"% · 24h":ru?"Нет свежей цены":"No recent price"}</span>
+        <span data-direction={tape?tape.change24hPct>0?"up":tape.change24hPct<0?"down":"unknown":"unknown"}>{tape?(tape.change24hPct>0?"+":"")+format(tape.change24hPct,ru,2)+"% · 24h":ru?"Нет свежей цены":"No recent price"}</span>
         <small>{tape?date(tape.priceObservedAt,ru)+" · ":""}Hyperliquid</small>
       </article>
     </div>
     <p className="vel-world-brief-status" role="status">{status==="loading"?(ru?"Загружаем официальные данные…":"Loading official observations…"):(ru?"Доступно официальных показателей: ":"Official indicators available: ")+observed+"/3"} · {ru?"Периоды наблюдений различаются.":"Observation periods differ."}</p>
-    <div className="vel-world-brief-events"><h3>{ru?"Последние события":"Recent events"}</h3>
-      {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
+    <div className="vel-world-brief-events"><h3>{ru?"Последние публикации":"Recent publications"}</h3>
+      {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)} · {item.clock==="PUBLISHER_PUBLISHED"?(ru?"Публикация":"Published"):item.clock==="INDEX_FIRST_SEEN"?(ru?"Обнаружено":"First indexed"):(ru?"Время источника":"Source time")}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
     </div>
-    <nav aria-label={ru?"Дальнейший анализ":"Further research"}>
-      <Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
-      <Link to="/world-macro">{ru?"Экономика":"Economy"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
-      <Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link>
-      <a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a>
-    </nav>
+    <nav aria-label={ru?"Дальнейший анализ":"Further research"}><Link to="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><Link to="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></Link><Link to="/world-macro">{ru?"Макроэкономика":"World macro"} <ArrowUpRight size={13} aria-hidden="true"/></Link><a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
+  </section>;
+}
+
+/** Explicit research workspace, kept outside the first-screen briefing. */
+export function VetoEyeResearchTools({ru}:{ru:boolean}){
+  const [revision,setRevision]=useState(0);
+  return <section id="eye-research-tools" className="vel-world-brief vel-world-research-tools" aria-label={ru?"Исследования мировых рынков":"Global market research"}>
+    <header><div><h2>{ru?"Исследования мировых рынков":"Global market research"}</h2><p>{ru?"Сравнивайте экономические показатели, цены и связи между активами.":"Compare economies, prices and relationships between assets."}</p></div><button type="button" onClick={()=>setRevision(v=>v+1)}><RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить цены":"Refresh prices"}</button></header>
+    <VetoEyeMarketOverview ru={ru} revision={revision}/>
+    <VetoEyeWorldEconomy ru={ru}/>
+    <VetoEyeDailyRelationship ru={ru}/>
   </section>;
 }

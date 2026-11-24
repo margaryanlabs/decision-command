@@ -23,6 +23,7 @@ test("Market tape shows a wider genuine sample without synthetic prices",()=>{
 });
 test("No burgundy canvas; brand is limited to an action highlight",()=>{
   assert.match(css,/background:#0a0a0c!important/);
+  assert.match(css,/--v6-red:#681a2b/);
   assert.doesNotMatch(css,/background:#0b0e12!important/);
   assert.match(css,/\.vel-mkt-assets>button\[data-active=true\]/);
   assert.ok(!css.includes("background:#28141f"));

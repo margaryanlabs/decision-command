@@ -181,6 +181,9 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   const css=read("src/components/charts/veto-eye-global-research.css");
   const copy=read("src/lib/veto-eye-lite-copy.ts");
   assert.ok(page.indexOf("<VetoEyeGlobalResearch")>=0);
+  assert.ok(page.indexOf("<VetoEyeWorldBrief")<page.indexOf('<section id="eye-global"'));
+  assert.ok(page.indexOf('<section id="eye-global"')<page.indexOf("<VetoEyeGlobalResearch"));
+  assert.ok(page.indexOf("<VetoEyeGlobalResearch")<page.indexOf("<VetoEyeResearchTools"));
   assert.ok(page.indexOf("<VetoEyeGlobalResearch")<page.indexOf("<VetoEyeMarketBar"));
   assert.match(page,/Digital assets · venue observations/);
   assert.match(page,/Hyperliquid perpetuals only/);
@@ -192,6 +195,7 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.match(component,/onInspect\(item.id\)/);
   assert.match(component,/href="\/markets"/);
   assert.match(component,/href="\/helix-private"/);
+  for(const route of ["/invest","/scalp","/portfolio"])assert.ok(component.includes('href="'+route+'"'));
   assert.match(component,/rel="noopener noreferrer"/);
   assert.match(component,/Copy evidence/);
   assert.match(component,/buildEyeEvidencePassport/);

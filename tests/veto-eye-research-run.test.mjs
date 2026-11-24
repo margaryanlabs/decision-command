@@ -35,3 +35,11 @@ test("treasury and issuer exact identity",()=>{
   assert.equal(readEyeWorkerReceipt("ISSUER",sec,input,now).status,"OBSERVED");
   assert.equal(readEyeWorkerReceipt("ISSUER",{...sec,issuers:[{...sec.issuers[0],symbol:"MSFT"}]},input,now).status,"UNAVAILABLE");
 });
+
+test("old daily observations and stale retrieval cannot appear as current context",()=>{
+  assert.equal(readEyeWorkerReceipt("FX",{...fx,readout:{...fx.readout,latestDate:"2026-11-01"}},input,now).status,"UNAVAILABLE");
+  assert.equal(readEyeWorkerReceipt("FX",{...fx,series:{...fx.series,retrievedAt:"2026-11-23T00:00:00Z"}},input,now).status,"UNAVAILABLE");
+  const treasury={ok:true,rates:{source:"US_TREASURY_PAR",year:2026,latest:{date:"2026-11-01",yields:{"10Y":4.25}},sourceUrl:"https://home.treasury.gov/resource-center",retrievedAt:at}};
+  assert.equal(readEyeWorkerReceipt("RATES",treasury,input,now).status,"UNAVAILABLE");
+  assert.equal(readEyeWorkerReceipt("RATES",{...treasury,rates:{...treasury.rates,year:2025,latest:{date:"2025-12-31",yields:{"10Y":4.25}}}},{...input,year:2025},now).status,"OBSERVED");
+});

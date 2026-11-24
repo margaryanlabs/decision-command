@@ -132,8 +132,8 @@ function drawSphere(
       if(obsidian){
         const tone=land?(coast?126:66):12;
         out[k]=Math.round(tone*lit+(land?18:5));
-        out[k+1]=Math.round(tone*lit*.86+(land?14:5));
-        out[k+2]=Math.round(tone*lit*.99+(land?20:9));
+        out[k+1]=Math.round(tone*lit+(land?18:5));
+        out[k+2]=Math.round(tone*lit+(land?20:7));
       }else if(land){
         out[k]=Math.round((coast?102:30)*lit+12);
         out[k+1]=Math.round((coast?181:102)*lit+11);
@@ -253,7 +253,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
-    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
+    if(active){ctx.fillStyle=obsidian?"#f5f5f6":"#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
     if(obsidian){
       const n=policyDocs.filter(doc=>doc.source===source).length;
       const label=source==="FED_MONETARY"?(ru?"ФРС":"FED"):(ru?"ЕС":"EU");
@@ -262,11 +262,11 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
       const width=Math.min(132,ctx.measureText(badge).width+20);
       const tx=Math.max(8,Math.min(w-width-8,p.x+12));
       const ty=Math.max(73,Math.min(h-35,p.y+16));
-      ctx.fillStyle="rgba(22,6,13,.95)";
-      ctx.strokeStyle=active?"#ee9fbe":"#9e5a76";
+      ctx.fillStyle="rgba(23,23,25,.95)";
+      ctx.strokeStyle=active?"#681a2b":"#555558";
       ctx.lineWidth=active?1.5:1;
       ctx.beginPath();ctx.roundRect(tx,ty,width,23,7);ctx.fill();ctx.stroke();
-      ctx.fillStyle=active?"#ffdae9":"#eeb1c9";
+      ctx.fillStyle=active?"#f5f5f6":"#b5b5b8";
       ctx.textBaseline="middle";ctx.fillText(badge,tx+10,ty+11.5);
     }
     ctx.restore();
@@ -286,7 +286,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
         ctx.save();
         ctx.beginPath();ctx.moveTo(a.x,a.y);
         ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(36,span*.12),b.x,b.y);
-        ctx.strokeStyle="rgba(177,139,153,.25)";ctx.lineWidth=.9;
+        ctx.strokeStyle="rgba(155,155,158,.25)";ctx.lineWidth=.9;
         ctx.setLineDash([2,6]);ctx.stroke();
         ctx.restore();links++;
       }
@@ -300,9 +300,9 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     ctx.save();
     if(obsidian){
       ctx.beginPath();ctx.arc(p.x,p.y,active?17:11,0,PI*2);
-      ctx.fillStyle=active?"rgba(185,88,126,.21)":"rgba(187,155,169,.12)";ctx.fill();
+      ctx.fillStyle=active?"rgba(104,26,43,.21)":"rgba(187,187,190,.12)";ctx.fill();
       ctx.beginPath();ctx.arc(p.x,p.y,active?11:7.4,0,PI*2);
-      ctx.strokeStyle=active?"rgba(231,162,189,.85)":"rgba(211,196,204,.55)";
+      ctx.strokeStyle=active?"rgba(104,26,43,.85)":"rgba(205,205,208,.55)";
       ctx.lineWidth=active?1.5:1;ctx.stroke();
     }
     ctx.beginPath();ctx.arc(p.x,p.y,active?5.2:3.8,0,PI*2);
