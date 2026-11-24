@@ -145,6 +145,8 @@ try{
     assert.equal(await research.locator("#eye-daily-relationships select").count(),3);
     const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
     assert.ok(order.every((top,i)=>i===0||top>order[i-1]),"EYE briefing and globe must precede detailed research");
+    const researchSize=await research.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    assert.ok(researchSize.scroll<=researchSize.width+5,"Research tools overflow at "+width);
     const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
     const lanes=network.locator(".vel-global-lane");
