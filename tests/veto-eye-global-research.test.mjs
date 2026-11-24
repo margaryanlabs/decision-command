@@ -184,14 +184,16 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.ok(page.indexOf("<VetoEyeGlobalResearch")<page.indexOf("<VetoEyeMarketBar"));
   assert.match(page,/Digital assets · venue observations/);
   assert.match(page,/Hyperliquid perpetuals only/);
-  assert.match(component,/Multi-agent research architecture/);
+  assert.match(component,/How evidence is reviewed/);
+  assert.match(component,/<details className="vel-global-disclosure">/);
+  assert.ok(page.indexOf('<section id="eye-global"')<page.indexOf('<section id="eye-market"'));
   assert.match(component,/does not autonomously run LLM agents/);
   assert.match(component,/data-active=\{lane.id===selected.id\}/);
   assert.match(component,/onInspect\(item.id\)/);
   assert.match(component,/href="\/markets"/);
   assert.match(component,/href="\/helix-private"/);
   assert.match(component,/rel="noopener noreferrer"/);
-  assert.match(component,/Copy JSON/);
+  assert.match(component,/Copy evidence/);
   assert.match(component,/buildEyeEvidencePassport/);
   assert.match(component,/navigator.clipboard.writeText/);
   assert.match(component,/Keyword-based association/);
