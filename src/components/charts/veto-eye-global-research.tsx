@@ -8,6 +8,7 @@ import {buildEyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "@/domain/eye-evidence-passport";
 import "./veto-eye-global-research.css";
 import {VetoEyeResearchRun} from "./veto-eye-research-run";
+import {VetoEyeWorldBrief} from "./veto-eye-world-brief";
 
 const dateUTC=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
   timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"
@@ -58,11 +59,12 @@ export function VetoEyeGlobalResearch({
   if(!selected)return null;
   return <section className="vel-global-root" id="eye-intelligence-network"
     aria-label={ru?"Глобальная исследовательская сеть VETO EYE":"VETO EYE global research network"}>
+    <VetoEyeWorldBrief ru={ru} desk={desk} market={market} selectedMarket={selectedMarket} onInspect={onInspect}/>
     <header className="vel-global-header">
       <div className="vel-global-heading">
         <span className="vel-global-kicker"><Globe2 size={15} aria-hidden="true"/>
           {ru?"VETO EYE / МИРОВЫЕ РЫНКИ":"VETO EYE / GLOBAL INTELLIGENCE"}</span>
-        <h2>{ru?"Обзор мировых рынков":"Global market overview"}</h2>
+        <h2>{ru?"Исследовать рынок":"Explore a market"}</h2>
         <p>{ru?
           "Выберите рынок, чтобы увидеть последние события, источники и направления анализа.":
           "Choose a market to explore recent events, sources and research questions."}</p>
