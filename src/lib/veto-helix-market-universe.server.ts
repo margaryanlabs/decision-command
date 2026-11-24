@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import {catalogueSnapshotFresh} from "../domain/veto-catalogue-cache-policy";
 import {
   binanceSpotRetrySeconds,parseHelixInstruments,searchHelixInstruments,
   type HelixVenue,type HelixSegment,type HelixInstrument,
@@ -164,7 +165,7 @@ export async function readHelixUniverse(
   const key=venue+":"+segment;
   const now=Date.now();
   let snapshot=cache.get(key);
-  if(!snapshot||now-snapshot.fetchedAt>TTL_MS){
+  if(!snapshot||!catalogueSnapshotFresh(venue,snapshot.fetchedAt,now)){
     let promise=pending.get(key);
     if(!promise){
       promise=collect(venue,segment);

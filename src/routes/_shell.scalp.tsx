@@ -1,3 +1,4 @@
+import {catalogueRetryUntil} from "@/domain/veto-helix-catalogue-retry";
 import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -57,13 +58,24 @@ function ScalpVenue({ symbol, venue }: { symbol: string; venue: VetoFlowVenue })
   const [catalogue, setCatalogue] = useState<CatalogueState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState("");
+  const [retryUntil,setRetryUntil]=useState<number|null>(null);
+  const blocked=retryUntil!==null&&retryUntil>Date.now();
+  useEffect(()=>{
+    if(retryUntil===null)return;
+    const timer=setTimeout(()=>setRetryUntil(null),Math.max(0,retryUntil-Date.now())+10);
+    return ()=>clearTimeout(timer);
+  },[retryUntil]);
 
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ venue });
     fetch("/api/charts-scalp-catalogue?" + query, { signal: controller.signal })
       .then(async response => {
-        if (!response.ok) throw Error("SCALP_CATALOGUE_UNAVAILABLE");
+        if (!response.ok) {
+          const until=catalogueRetryUntil(response.status,response.headers.get("Retry-After"),Date.now());
+          if(!controller.signal.aborted&&until!==null)setRetryUntil(until);
+          throw Error("SCALP_CATALOGUE_UNAVAILABLE");
+        }
         const result = await response.json();
         if (result?.ok !== true || result.venue !== venue || result.authorizesTrade !== false ||
           !Array.isArray(result.symbols) || result.symbols.length === 0)
@@ -106,7 +118,9 @@ function ScalpVenue({ symbol, venue }: { symbol: string; venue: VetoFlowVenue })
     </p>}
     {catalogue.status === "unavailable" && <div className="veto-scalp__catalogue-status">
       <p role="status">{ru ? "Список инструментов биржи временно недоступен." : "The venue catalogue is temporarily unavailable."}</p>
-      <button type="button" onClick={() => {
+      {blocked&&retryUntil!==null&&<p role="status">{ru?"Следующая попытка после ":"Try again after "}{new Date(retryUntil).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC"})} UTC.</p>}
+      <button type="button" disabled={blocked} onClick={() => {
+        if(blocked)return;
         setCatalogue({ status: "loading" });
         setAttempt(value => value + 1);
       }}>{ru ? "Повторить" : "Retry"}</button>
