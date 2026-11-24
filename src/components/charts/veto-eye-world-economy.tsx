@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState} from "react";
-import {EYE_COUNTRIES,EYE_MACRO_METRICS,compareEyeAnnual,fetchEyeAnnualSeries,type EyeCountry,type EyeMacroIndicator,type EyeAnnualSeries} from "@/domain/eye-world-economy";
+import {EYE_COUNTRIES,EYE_MACRO_METRICS,eyeAnnualAvailability,fetchEyeAnnualSeries,type EyeCountry,type EyeMacroIndicator,type EyeAnnualSeries} from "@/domain/eye-world-economy";
 export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
   const [left,setLeft]=useState<EyeCountry>("USA"),[right,setRight]=useState<EyeCountry>("CHN");
   const [metric,setMetric]=useState<EyeMacroIndicator>("NY.GDP.MKTP.KD.ZG");
-  const [data,setData]=useState<{a:EyeAnnualSeries;b:EyeAnnualSeries}|null>(null);
-  const [status,setStatus]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
+  const [data,setData]=useState<{a:EyeAnnualSeries|null;b:EyeAnnualSeries|null}|null>(null);
+  const [status,setStatus]=useState<"idle"|"loading"|"ready"|"partial"|"unavailable">("idle");
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
   const reset=()=>{pending.current?.abort();pending.current=null;setData(null);setStatus("idle");};
@@ -14,10 +14,9 @@ export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
     const [a,b]=await Promise.all([fetchEyeAnnualSeries(left,metric,c.signal),fetchEyeAnnualSeries(right,metric,c.signal)]);
     if(c.signal.aborted||pending.current!==c)return;
     pending.current=null;
-    if(!a||!b){setStatus("unavailable");return;}
-    setData({a,b});setStatus("ready");
+    setData({a,b});setStatus(eyeAnnualAvailability(a,b).status);
   };
-  const compare=data?compareEyeAnnual(data.a,data.b):null;
+  const compare=data?eyeAnnualAvailability(data.a,data.b).comparison:null;
   const countries=Object.keys(EYE_COUNTRIES) as EyeCountry[];
   const indicators=Object.keys(EYE_MACRO_METRICS) as EyeMacroIndicator[];
   const label=(c:EyeCountry)=>EYE_COUNTRIES[c][ru?0:1];
@@ -36,9 +35,18 @@ export function VetoEyeWorldEconomy({ru}:{ru:boolean}){
       <button type="submit" disabled={left===right||status==="loading"}>{status==="loading"?(ru?"Загрузка…":"Loading…"):(ru?"Сравнить":"Compare")}</button>
     </form>
     {left===right&&<p role="status">{ru?"Выберите разные страны.":"Choose different economies."}</p>}
-    {status==="unavailable"&&<p role="status">{ru?"Не удалось получить оба ряда.":"Unable to retrieve both series."}</p>}
+    {status==="unavailable"&&<p role="status">{ru?"Оба источника сейчас недоступны. Повторите запрос.":"Neither series is available. Please retry."}</p>}
+    {status==="partial"&&data&&<div aria-live="polite">
+      <p role="status">{ru?"Доступен только один ряд. Сравнение станет возможным после получения второго.":"Only one series is available. A comparison requires both."}</p>
+      <div className="vel-world-brief-metrics vel-daily-result">
+        {([{country:left,series:data.a},{country:right,series:data.b}]).map(({country,series})=>{
+          const point=series?.points.at(-1);
+          return <article key={country}><h3>{label(country)}</h3><strong>{point?fmt(point.value)+"%":"—"}</strong><span>{point?String(point.year):(ru?"Нет данных":"Unavailable")}</span>{series&&<a href={series.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a>}</article>;
+        })}
+      </div>
+    </div>}
     {status==="ready"&&!compare&&<p role="status">{ru?"Нет совпадающего года наблюдений.":"No common observation year."}</p>}
-    {compare&&data&&<div aria-live="polite">
+    {compare&&data?.a&&data.b&&<div aria-live="polite">
       <p>{ru?"Последний общий год":"Latest common year"} · {compare.latest.year}</p>
       <div className="vel-world-brief-metrics vel-daily-result">
         <article><h3>{label(left)}</h3><strong>{fmt(compare.latest.left)}%</strong><a href={data.a.sourceUrl} target="_blank" rel="noopener noreferrer">World Bank</a></article>

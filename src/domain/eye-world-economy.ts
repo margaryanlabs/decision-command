@@ -40,3 +40,8 @@ export async function fetchEyeAnnualSeries(country:EyeCountry,indicator:EyeMacro
     return signal.aborted?null:readEyeAnnualSeries(raw,country,indicator,clock());
   }catch{return null;}
 }
+
+/** Preserve valid individual observations during a partial source failure, without a synthetic comparison. */
+export function eyeAnnualAvailability(a:EyeAnnualSeries|null,b:EyeAnnualSeries|null){
+  return {status:a&&b?"ready" as const:a||b?"partial" as const:"unavailable" as const,comparison:a&&b?compareEyeAnnual(a,b):null,latest:[a?.points.at(-1)??null,b?.points.at(-1)??null] as const};
+}
