@@ -34,6 +34,7 @@ export type AnnualStatement = {
   filingUrl: string;
   values: Record<Metric, number | null>;
   freeCashFlow: number | null;
+  comparableRevenue?: { end: string; change: number } | null;
 };
 export type TrailingStatement = AnnualStatement & {
   annual: { filed: string; filingUrl: string };
@@ -127,13 +128,42 @@ function statement(cik: number, anchor: Fact, values: AnnualStatement["values"])
     start: anchor.start!, end: anchor.end, filed: anchor.filed, accession: anchor.accession,
     filingUrl: `https://www.sec.gov/Archives/edgar/data/${cik}/${anchor.accession.replace(/-/g, "")}/${anchor.accession}-index.htm`,
     values,
+    comparableRevenue: null,
     freeCashFlow: operatingCashFlow !== null && capex !== null && capex >= 0 ? operatingCashFlow - capex : null,
   };
 }
 
-function reportedStatement(cik: number, anchor: Fact, metrics: FinancialMetrics) {
+function reportedStatement(cik: number, anchor: Fact, metrics: FinancialMetrics): AnnualStatement {
   const values = Object.fromEntries(metricKeys.map(metric => [metric, matchingValue(metrics, metric, anchor)])) as AnnualStatement["values"];
-  return statement(cik, anchor, values);
+  const reported = statement(cik, anchor, values);
+  if (values.revenue === null || values.revenue <= 0 || values.revenue !== anchor.value) return reported;
+  const days = lengthInDays(anchor.start!, anchor.end);
+  const comparative = metrics.revenue.filter(fact => fact.start && fact.accession === anchor.accession &&
+    fact.filed === anchor.filed && fact.tag === anchor.tag && fact.value > 0 &&
+    Math.abs(lengthInDays(fact.start, fact.end) - days) <= 7 &&
+    lengthInDays(nextDay(fact.end), anchor.end) >= YEAR_MIN &&
+    lengthInDays(nextDay(fact.end), anchor.end) <= YEAR_MAX);
+  const windows = new Set(comparative.map(fact => fact.start + "/" + fact.end));
+  const value = uniqueValue(comparative.map(fact => fact.value));
+  if (windows.size !== 1 || value === null) return reported;
+  const change = values.revenue / value - 1;
+  return Number.isFinite(change) ? {...reported, comparableRevenue: {end: comparative[0]!.end, change}} : reported;
+}
+
+export function financialStatementRatios(report: AnnualStatement) {
+  const ratio = (numerator: number | null, denominator: number | null) => {
+    if (numerator === null || denominator === null || denominator <= 0) return null;
+    const value = numerator / denominator;
+    return Number.isFinite(value) ? value : null;
+  };
+  const { revenue, operatingIncome, netIncome, cash, assets, liabilities } = report.values;
+  return {
+    operatingMargin: ratio(operatingIncome, revenue),
+    netMargin: ratio(netIncome, revenue),
+    freeCashFlowMargin: ratio(report.freeCashFlow, revenue),
+    cashToAssets: ratio(cash, assets),
+    liabilitiesToAssets: ratio(liabilities, assets),
+  };
 }
 
 export function annualStatements(payload: unknown, cik: number, asOf: string): AnnualStatement[] {

@@ -1,7 +1,7 @@
 import "./veto-sec-issuer-directory.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { annualStatements, financialResearch } from "../src/domain/veto-invest-filings.ts";
+import { annualStatements, financialResearch, financialStatementRatios } from "../src/domain/veto-invest-filings.ts";
 
 const cik = 320193;
 const fact = (val, over = {}) => ({
@@ -122,4 +122,27 @@ test("withholds trailing values for conflicting tags and absent comparable perio
     Revenues: metric([fact(50, priorYtd)]),
   });
   assert.equal(financialResearch(differentTag, cik, "2026-05-01").trailing, null);
+});
+
+test("ratios use paired values and revenue compares only periods reported in the same SEC filing", () => {
+  const prior = {start: "2023-10-01", end: "2024-09-28"};
+  const document = payload({
+    RevenueFromContractWithCustomerExcludingAssessedTax: metric([
+      fact(120), fact(100, prior), fact(10, {...prior, accn: "0000320193-25-000001"}),
+      fact(110, {...prior, accn: "0000320193-25-000090", filed: "2025-12-01", form: "10-K/A"}),
+    ]),
+    OperatingIncomeLoss: metric([fact(30)]),
+    Assets: metric([fact(300, {start: undefined})]),
+    CashAndCashEquivalentsAtCarryingValue: metric([fact(60, {start: undefined})]),
+  });
+  const [reported] = annualStatements(document, cik, "2025-10-30");
+  assert.equal(reported.comparableRevenue.end, prior.end);
+  assert.ok(Math.abs(reported.comparableRevenue.change - .2) < 1e-12);
+  assert.deepEqual(financialStatementRatios(reported), {
+    operatingMargin: .25, netMargin: null, freeCashFlowMargin: .25,
+    cashToAssets: .2, liabilitiesToAssets: null,
+  });
+  document.facts["us-gaap"].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD.push(fact(101, prior));
+  const [conflict] = annualStatements(document, cik, "2025-10-30");
+  assert.equal(conflict.comparableRevenue, null);
 });

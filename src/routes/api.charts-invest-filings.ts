@@ -12,7 +12,8 @@ export const Route = createFileRoute("/api/charts-invest-filings")({
         }
         const result = await secAnnualResearch(params.get("symbol") ?? "");
         const status = result.ok ? 200 : result.code === "INVEST_ISSUER_UNSUPPORTED" ? 404 : 503;
-        return Response.json(result, { status, headers });
+        return Response.json(result, { status, headers: !result.ok && result.code === "SEC_SOURCE_BUSY"
+          ? {...headers, "Retry-After": "2"} : headers });
       },
     },
   },

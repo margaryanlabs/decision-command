@@ -181,10 +181,10 @@ function HistoricalTailRisk({ performance }: { performance: Performance }) {
         {tr(`${risk.observations} daily returns`, `Дневных доходностей: ${risk.observations}`)}
       </p>
       <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-2">
-        {[
+        {([
           [tr("1-day VaR", "VaR за 1 день"), risk.valueAtRisk],
           [tr("1-day expected shortfall", "Ожидаемые потери в хвосте за 1 день"), risk.expectedShortfall],
-        ].map(([label, metric]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
+        ] as const).map(([label, metric]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
           <dt className="text-sm text-muted-foreground">{label + " · " + percent.format(risk.confidence)}</dt>
           <dd className="font-medium tabular-nums">{percent.format(metric)}</dd>
         </div>)}

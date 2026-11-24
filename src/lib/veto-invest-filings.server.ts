@@ -6,7 +6,11 @@ import {loadSecIssuers} from "./veto-sec-issuer-directory.server";
 
 const MAX_BYTES = 12_000_000;
 const TTL_MS = 3_600_000;
-const requestCache = new Map<number, { expires: number; data: Promise<ReturnType<typeof financialResearch>> }>();
+const MAX_CACHED_ISSUERS = 64;
+const MAX_PENDING_READS = 3;
+let pendingReads = 0;
+type CachedResearch = { expires: number; pending: boolean; data: Promise<ReturnType<typeof financialResearch>> };
+const requestCache = new Map<number, CachedResearch>();
 
 export async function secAnnualResearch(symbol: string) {
   if (!validSecTicker(symbol)) return { ok: false as const, code: "INVEST_ISSUER_UNSUPPORTED" };
@@ -28,18 +32,32 @@ export async function secAnnualResearch(symbol: string) {
   }
   const sourceUrl = `https://data.sec.gov/api/xbrl/companyfacts/CIK${String(issuer.cik).padStart(10, "0")}.json`;
   const now = Date.now();
-  let current = requestCache.get(issuer.cik);
-  if (!current || current.expires <= now) {
-    const data = readSecText(sourceUrl, userAgent, "application/json", MAX_BYTES).then(content => {
+  const cik = issuer.cik;
+  let current = requestCache.get(cik);
+  if (!current || (!current.pending && current.expires <= now)) {
+    if (pendingReads >= MAX_PENDING_READS) return {ok: false as const, code: "SEC_SOURCE_BUSY"};
+    requestCache.delete(cik);
+    if (requestCache.size >= MAX_CACHED_ISSUERS) {
+      const oldest = [...requestCache].find(([, entry]) => !entry.pending);
+      if (!oldest) return {ok: false as const, code: "SEC_SOURCE_BUSY"};
+      requestCache.delete(oldest[0]);
+    }
+    pendingReads++;
+    const data: CachedResearch["data"] = readSecText(sourceUrl, userAgent, "application/json", MAX_BYTES).then(content => {
       if (content === null) throw new Error("SEC_SOURCE_UNAVAILABLE");
       const asOf = new Date(now).toISOString().slice(0, 10);
       const research = financialResearch(JSON.parse(content), issuer.cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
       return research;
+    }).finally(() => {
+      pendingReads--;
+      const entry = requestCache.get(cik);
+      if (entry?.data === data) entry.pending = false;
     });
-    current = { expires: now + TTL_MS, data };
-    requestCache.set(issuer.cik, current);
+    current = { expires: now + TTL_MS, pending: true, data };
   }
+  requestCache.delete(cik);
+  requestCache.set(cik, current);
   try {
     return { ok: true as const, issuer, sourceUrl, ...await current.data };
   } catch {

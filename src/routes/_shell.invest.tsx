@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
+import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
@@ -40,6 +40,7 @@ function Invest() {
   const title = (en: string, translated: string) => ru ? translated : en;
   const [state, setState] = useState<{ symbol: string; result: Result } | null>(null);
   const [view, setView] = useState<View>("annual");
+  const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<{ symbol: string; view: View; end: string } | null>(null);
   const [query,setQuery] = useState("");
   const [matches,setMatches] = useState<SecIssuer[]>([]);
@@ -81,7 +82,7 @@ function Invest() {
         if (!controller.signal.aborted) setState({ symbol, result: { ok: false, code: "SEC_SOURCE_UNAVAILABLE" } });
       });
     return () => controller.abort();
-  }, [symbol]);
+  }, [symbol, attempt]);
 
   const result = state && state.symbol === symbol ? state.result : null;
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);
@@ -89,6 +90,8 @@ function Invest() {
   const periods = result?.ok && view !== "trailing" ? view === "annual" ? result.statements : result.quarters : [];
   const statement = trailing ?? periods.find(period => selection && selection.symbol === symbol && selection.view === view &&
     period.end === selection.end) ?? periods[0];
+  const ratios = statement ? financialStatementRatios(statement) : null;
+  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
   const valueLabel = (value: number | null, perShare = false) =>
@@ -141,11 +144,17 @@ function Invest() {
     </div>
     {!issuer && !result ? <p role="status">{title("Checking the issuer and its SEC filing identity…","Проверяем эмитента и его SEC идентификатор…")}</p> : null}
     {issuer && !result ? <p role="status">{title("Loading filings…", "Загружаем отчётность…")}</p> : null}
-    {result && !result.ok ? <p role="status">{result.code==="INVEST_ISSUER_UNSUPPORTED"?
-      title("Company not listed in the SEC ticker directory.","Компании нет в справочнике тикеров SEC."):
-      result.code==="SEC_ACCESS_NOT_CONFIGURED"?
-        title("SEC source contact is not configured on the server.","На сервере не настроен контакт SEC."):
-        title("SEC financial statements are unavailable for this issuer.","Для этого эмитента отчётность SEC недоступна.")}</p> : null}
+    {result && !result.ok ? <div className="veto-invest-filings__retry">
+      <p role="status">{result.code === "INVEST_ISSUER_UNSUPPORTED"
+        ? title("Company not listed in the SEC ticker directory.", "Компании нет в справочнике тикеров SEC.")
+        : result.code === "SEC_SOURCE_BUSY"
+          ? title("Several filings are loading. Try again shortly.", "Сейчас загружаются другие отчёты. Повторите через несколько секунд.")
+          : title("SEC financial statements are unavailable for this issuer.", "Для этого эмитента отчётность SEC недоступна.")}</p>
+      {result.code !== "INVEST_ISSUER_UNSUPPORTED" && <button type="button" onClick={() => {
+        setState(null);
+        setAttempt(value => value + 1);
+      }}>{title("Retry", "Повторить")}</button>}
+    </div> : null}
     {result?.ok && <div className="veto-invest-filings__period">
       <label>{title("Statement period", "Вид отчётности")}
         <select value={view} onChange={event => setView(event.target.value as View)}>
@@ -198,6 +207,23 @@ function Invest() {
           </div> : null}</dl>
         </section>)}
       </div>
+      {ratios && <section className="veto-invest-filings__ratios" aria-labelledby="veto-invest-ratios-heading">
+        <h3 id="veto-invest-ratios-heading">{title("Operating and balance-sheet ratios", "Рентабельность и баланс")}</h3>
+        <dl>{([
+          [title("Revenue growth · YoY", "Рост выручки · год к году"), statement.comparableRevenue?.change ?? null, statement.comparableRevenue?.end],
+          [title("Operating margin", "Операционная маржа"), ratios.operatingMargin],
+          [title("Net margin", "Чистая маржа"), ratios.netMargin],
+          [title("Free cash flow margin", "Маржа свободного денежного потока"), ratios.freeCashFlowMargin],
+          [title("Cash / assets", "Денежные средства / активы"), ratios.cashToAssets],
+          [title("Liabilities / assets", "Обязательства / активы"), ratios.liabilitiesToAssets],
+        ] as const).map(([label, value, comparativeEnd]) => <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value === null ? "—" : percent.format(value)}</dd>
+          {comparativeEnd && <small>{title("Compared with period ending", "К периоду на")} {comparativeEnd}</small>}
+        </div>)}</dl>
+        <p>{title("Revenue growth uses the prior-year comparison in the same SEC filing. Missing or conflicting facts remain blank.",
+          "Рост выручки рассчитан по сопоставимому периоду из того же отчёта SEC. При отсутствии или расхождении данных значение не выводится.")}</p>
+      </section>}
       <p className="veto-invest-filings__method">
         {title("USD. Free cash flow equals operating cash flow less capital expenditure.",
           "USD. Свободный денежный поток равен операционному потоку за вычетом капитальных затрат.")}{" "}
