@@ -46,13 +46,13 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect,onRef
         </article>;
       })}
       <article><h3>{selectedMarket} · {ru?"перпетуал":"perpetual"}</h3><strong>{tape?"$"+format(tape.markPx,ru,4):"—"}</strong>
-        <span data-direction={tape?tape.change24hPct>=0?"up":"down":"unknown"}>{tape?(tape.change24hPct>0?"+":"")+format(tape.change24hPct,ru,2)+"% · 24h":ru?"Нет свежей цены":"No recent price"}</span>
+        <span data-direction={tape?tape.change24hPct>0?"up":tape.change24hPct<0?"down":"unknown":"unknown"}>{tape?(tape.change24hPct>0?"+":"")+format(tape.change24hPct,ru,2)+"% · 24h":ru?"Нет свежей цены":"No recent price"}</span>
         <small>{tape?date(tape.priceObservedAt,ru)+" · ":""}Hyperliquid</small>
       </article>
     </div>
     <p className="vel-world-brief-status" role="status">{status==="loading"?(ru?"Загружаем официальные данные…":"Loading official observations…"):(ru?"Доступно официальных показателей: ":"Official indicators available: ")+observed+"/3"} · {ru?"Периоды наблюдений различаются.":"Observation periods differ."}</p>
-    <div className="vel-world-brief-events"><h3>{ru?"Последние события":"Recent events"}</h3>
-      {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
+    <div className="vel-world-brief-events"><h3>{ru?"Последние публикации":"Recent publications"}</h3>
+      {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)} · {item.clock==="PUBLISHER_PUBLISHED"?(ru?"Публикация":"Published"):item.clock==="INDEX_FIRST_SEEN"?(ru?"Обнаружено":"First indexed"):(ru?"Время источника":"Source time")}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
     </div>
     <nav aria-label={ru?"Дальнейший анализ":"Further research"}><a href="/markets">{ru?"Рынки":"Markets"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="#eye-research-tools">{ru?"Исследования":"Research"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="/treasury-rates">{ru?"Ставки":"Rates"} <ArrowUpRight size={13} aria-hidden="true"/></a><a href="#eye-global">{ru?"Карта мира":"World map"} <ArrowUpRight size={13} aria-hidden="true"/></a></nav>
   </section>;
