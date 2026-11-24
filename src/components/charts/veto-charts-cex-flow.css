@@ -1,0 +1,24 @@
+.veto-cex-flow{margin-block:16px;padding:clamp(12px,2vw,20px);border:1px solid var(--border);
+  border-radius:10px;background:var(--card);min-width:0;color:var(--foreground)}
+.veto-cex-flow__head,.veto-cex-flow__meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.veto-cex-flow__head strong{font-size:.9rem;letter-spacing:.07em}
+.veto-cex-flow__head p{margin:3px 0;color:var(--muted-foreground);font-size:.76rem}
+.veto-cex-flow__head a{color:var(--foreground);font-size:.8rem;text-decoration:underline;text-underline-offset:3px}
+.veto-cex-flow__meta{margin-block:14px;font-size:.75rem;color:var(--muted-foreground);justify-content:flex-start}
+.veto-cex-flow__meta>*{padding:6px 9px;border-radius:5px;border:1px solid var(--border)}
+.veto-cex-flow__meta [data-state="LIVE"]{color:#45a185}
+.veto-cex-flow__panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.veto-cex-flow__panes>section{min-width:0;padding:12px;border-radius:7px;border:1px solid var(--border)}
+.veto-cex-flow__panes h3{font-size:.85rem;margin:0 0 10px}
+.veto-cex-flow__panes p,.veto-cex-flow>small{font-size:.76rem;color:var(--muted-foreground)}
+.veto-cex-flow table{width:100%;border-collapse:collapse;font-size:.75rem;font-variant-numeric:tabular-nums}
+.veto-cex-flow th,.veto-cex-flow td{text-align:right;padding:4px 2px;border-bottom:1px solid var(--border);white-space:nowrap}
+.veto-cex-flow th:first-child,.veto-cex-flow td:first-child{text-align:left}
+.veto-cex-flow__depth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.veto-cex-flow [data-side="bid"]{color:#45a185}
+.veto-cex-flow [data-side="ask"]{color:#bd5e68}
+.veto-cex-flow details{margin-block:12px}
+.veto-cex-flow summary{cursor:pointer;font-size:.82rem;min-height:38px}
+.veto-cex-flow>small{display:block;line-height:1.5}
+@media(max-width:820px){.veto-cex-flow__panes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.veto-cex-flow{padding:10px}.veto-cex-flow__panes>section{padding:8px}}
