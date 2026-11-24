@@ -11,6 +11,7 @@ import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
 import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
 import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
+import {EyeCouncilEntry} from "@/components/ai/veto-synapse";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -79,6 +80,7 @@ export function VetoEyeLitePage() {
         <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
+        <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>
         <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
         <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
         <a href="#eye-pulse">{ru?"Движение рынка":"Market Pulse"}</a>
@@ -93,6 +95,7 @@ export function VetoEyeLitePage() {
           market={marketReport} marketState={marketState}
           selectedMarket={selectedMarket} onInspect={inspectNews}/>
       </div>
+      <EyeCouncilEntry ru={ru}/>
       <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
         <h2 id="eye-globe-title" className="sr-only">{eye.map}</h2>
         <div className="vel-world-frame">
