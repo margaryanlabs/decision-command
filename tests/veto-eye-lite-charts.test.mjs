@@ -4,21 +4,21 @@ import { readFileSync } from "node:fs";
 
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
-test("Eye Lite remains a public independent Charts route",()=>{
+test("VETO Eye remains a public independent Charts route",()=>{
   const route=read("src/routes/eye-lite.tsx");
   const page=read("src/components/charts/veto-eye-lite.tsx");
   assert.match(route,/createFileRoute\("\/eye-lite"\)/);
   assert.match(page,/<VetoWorldEye[^>]*publicMode liteMode\s+context=\{liveContext\}/);
-  assert.match(page,/VETO Eye/);
+  assert.match(page,/<h1>VETO EYE<\/h1>/);
   assert.doesNotMatch(page,/service_role|serviceRole|getSession\(|placeOrder\(|createOrder\(/i);
 });
 
-test("Eye Lite stays in landing, terminal and personal member navigation",()=>{
+test("VETO Eye stays in landing, terminal and personal member navigation",()=>{
   assert.match(read("src/components/charts/veto-landing-product-scenes.tsx"),/<TextLink ru=\{ru\} href="\/eye-lite"/);
   assert.match(read("src/components/charts/veto-terminal-v18.tsx"),/Link to="\/eye-lite" className="v18-eye-lite-link"/);
   assert.match(read("src/routes/__root.tsx"),/chartsProductSite\?<VetoChartsGlobalNav\/>:null/);
   const nav=read("src/components/charts/veto-charts-global-nav.tsx");
-  assert.match(nav,/\["\/eye-lite", "Eye Lite", "Eye Lite"\]/);
+  assert.match(nav,/\["\/eye-lite", "VETO EYE", "VETO EYE"\]/);
   assert.match(nav,/labels\.map\(\(\[to,/);
   assert.match(read("src/components/charts/veto-eye-lite.tsx"),/Link to="\/veto-charts"/);
 });

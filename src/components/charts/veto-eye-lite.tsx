@@ -9,6 +9,8 @@ import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-cont
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
+import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
+import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -52,11 +54,11 @@ export function VetoEyeLitePage() {
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
         <img src="/veto-mark.svg" alt="" width={34} height={34}/>
-        <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
+        <span><strong>VETO</strong><small>EYE</small></span>
       </Link>
       <nav className="vel-nav" aria-label={ru?"Продукты VETO":"VETO products"}>
         <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>
-        <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> Eye Lite</Link>
+        <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> VETO EYE</Link>
       </nav>
       <div className="vel-top-actions">
         <div className="vel-language"><VetoLanguageSwitcher mode="compact" /></div>
@@ -67,7 +69,7 @@ export function VetoEyeLitePage() {
       <div className="vel-intro vi-product-masthead vi-customer-compact">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
-          <h1>VETO Eye Lite</h1>
+          <h1>VETO EYE</h1>
           <p>{eye.description}</p>
           <div className="vel-intro-rail">
             <span><ShieldCheck size={14} aria-hidden="true"/>{eye.sources}</span>
@@ -76,15 +78,34 @@ export function VetoEyeLitePage() {
         </div>
         <VetoProductArt kind="eye"/>
       </div>
-      <nav className="vi-eye-index" aria-label={ru?"Разделы Eye Lite":"Eye Lite sections"}>
-        <a href="#eye-market">{eye.market}</a>
+      <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
+        <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
+        <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
+        <a href="#eye-pulse">Market Pulse</a>
         <a href="#eye-impact">{eye.impact}</a>
         <a href="#eye-lite-context">{eye.news}</a>
         <a href="#eye-global">{eye.map}</a>
+        <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
+        <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
       </nav>
-      <section id="eye-market" className="vi-eye-section">
+      <div className="vi-eye-section">
+        <VetoEyeGlobalResearch ru={ru} context={liveContext} contextState={liveState}
+          market={marketReport} marketState={marketState}
+          selectedMarket={selectedMarket} onInspect={inspectNews}/>
+      </div>
+      <section id="eye-market" className="vi-eye-section"
+        aria-label={ru?"Цифровые активы: подтверждённые данные площадки":"Digital assets: verified venue observations"}>
+        <div className="vel-global-tape-heading">
+          <h2>{ru?"Цифровые активы · торговая площадка":"Digital assets · venue observations"}</h2>
+          <p>{ru?"Следующие котировки относятся только к перпетуалам Hyperliquid, не ко всем мировым рынкам.":
+            "The following quotes are Hyperliquid perpetuals only — not a proxy for all global markets."}</p>
+        </div>
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
           marketState={marketState} onRetry={reloadMarket}/>
+      </section>
+      <section className="vi-eye-section" aria-label="Market Pulse">
+        <VetoEyeMarketPulse ru={ru} selectedMarket={selectedMarket} market={marketReport}
+          marketState={marketState} data={liveContext} snapshotState={liveState} onInspect={inspectNews}/>
       </section>
       <section id="eye-impact" className="vi-eye-section">
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} marketState={marketState}
@@ -114,6 +135,6 @@ export function VetoEyeLitePage() {
         <Link to="/veto-charts">{eye.openTerminal}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>VETO / EYE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
   </div>;
 }

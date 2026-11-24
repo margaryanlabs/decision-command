@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { portfolioWhatIf } from "../src/domain/veto-portfolio-what-if.ts";
+
+const equity = { instrumentId: "equity:XNAS:AAPL", baseUsd: 7500, proposedUsd: 3000, shockPct: -20 };
+const fund = { instrumentId: "etf:XNAS:TLT", baseUsd: 2500, proposedUsd: 7000, shockPct: 5 };
+
+test("weight and stress reconcile to position contributions and post-shock values", () => {
+  const result = portfolioWhatIf([equity, fund]);
+  assert.deepEqual(result.base.weights, [75, 25]);
+  assert.equal(result.base.pnl, -1375);
+  assert.equal(result.base.stressedTotal, 8625);
+  assert.deepEqual(result.proposed.weights, [30, 70]);
+  assert.equal(result.proposed.pnl, -250);
+  assert.equal(result.proposed.returnPct, -2.5);
+});
+
+test("duplicate IDs and invalid long-only accounting are rejected", () => {
+  assert.equal(portfolioWhatIf([equity, {...equity,shockPct:10}]), null);
+  assert.equal(portfolioWhatIf([{...equity,baseUsd:-42}]), null);
+  assert.equal(portfolioWhatIf([{...equity,shockPct:-101}]), null);
+  assert.equal(portfolioWhatIf([{...equity,shockPct:Infinity}]), null);
+});
+
+test("missing capital stays unavailable and a complete loss goes to zero", () => {
+  const result = portfolioWhatIf([{...equity,baseUsd:0,shockPct:-100}]);
+  assert.equal(result.base, null);
+  assert.equal(result.proposed.stressedTotal, 0);
+  assert.equal(result.proposed.returnPct, -100);
+});
+
+import {portfolioRebalance} from "../src/domain/veto-portfolio-what-if.ts";
+const rows=[{instrumentId:"A",baseUsd:800,proposedUsd:500,shockPct:0},{instrumentId:"B",baseUsd:200,proposedUsd:500,shockPct:0}];
+test("equal NAV reallocation separates both sides and fees",()=>{
+  const r=portfolioRebalance(rows,10);
+  assert.ok(r);assert.equal(r.buys,300);assert.equal(r.sells,300);assert.equal(r.grossTradedUsd,600);assert.equal(r.oneWayTurnoverPct,30);assert.equal(r.feeUsd,.6);assert.equal(r.netCapitalUsd,999.4);assert.equal(r.additionalCashRequiredUsd,.6);
+  assert.deepEqual(r.changes.map(x=>x.driftPctPoints),[-30,30]);
+});
+test("capital flows and invalid fees are not rebalances",()=>{
+  assert.equal(portfolioRebalance([{...rows[0],proposedUsd:600},rows[1]],10),null);
+  assert.equal(portfolioRebalance(rows,-1),null);assert.equal(portfolioRebalance(rows,NaN),null);assert.equal(portfolioRebalance([rows[0],rows[0]],10),null);
+});
+test("unchanged allocation incurs no cost",()=>{
+  const r=portfolioRebalance(rows.map(x=>({...x,proposedUsd:x.baseUsd})),25);
+  assert.ok(r);assert.equal(r.grossTradedUsd,0);assert.equal(r.feeUsd,0);
+});

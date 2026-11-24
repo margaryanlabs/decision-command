@@ -537,14 +537,14 @@ export function VetoLandingEye({ ru }: LocaleProps) {
   const headline = headlines.find(item => item.language === preferredLanguage) ?? headlines[0];
   return <section id="veto-eye" className="vl-section vl-split vl-eye" ref={ref} data-scene-visible={visible}>
     <div>
-      <SceneHeading product="EYE LITE" title={story.eyeTitle}>
+      <SceneHeading product="VETO EYE" title={story.eyeTitle}>
         {story.eyeBody}
       </SceneHeading>
       <TextLink ru={ru} href="/eye-lite">{story.openEye}</TextLink>
     </div>
     <div className="vl-panel vl-eye-panel">
       <div className="vl-panel-bar"><span>HYPERLIQUID · MARK</span><span role="status">{eyeMarketObservationLabel(state, ru)}</span></div>
-      <div className="vl-controls vl-eye-asset-controls" role="group" aria-label={ru ? "Актив Eye Lite" : "Eye Lite asset"}>
+      <div className="vl-controls vl-eye-asset-controls" role="group" aria-label={ru ? "Актив VETO Eye" : "VETO Eye asset"}>
         {[
           { symbol: "BTC", mark: "/assets/marks/btc.svg" },
           { symbol: "ETH", mark: "/assets/marks/eth.svg" },
