@@ -1,3 +1,4 @@
+import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
@@ -241,6 +242,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
             inReplay ? tr("Session replay", "Повтор сессии") : status}
         </span>
         {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
+        <CouncilWorkspaceLink origin="scalp" context={symbol} ru={ru}/>
       </div>
     </div>
     <dl className="veto-scalp__summary">

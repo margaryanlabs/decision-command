@@ -1,3 +1,4 @@
+import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
@@ -135,6 +136,7 @@ function Invest() {
     <div className="veto-invest-filings__issuer">
       <h2>{issuer?.name ?? symbol}</h2>
       {issuer && <div className="veto-invest-filings__crosslinks">
+        <CouncilWorkspaceLink origin="invest" context={symbol} ru={locale==="ru"}/>
         {ASSETS[symbol]&&<Link to="/asset/$symbol" params={{symbol}}>
           {title("Open market profile","Профиль инструмента")}
         </Link>}

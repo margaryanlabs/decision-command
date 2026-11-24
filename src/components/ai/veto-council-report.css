@@ -71,3 +71,11 @@
   .synapse-council .vrc-fields {grid-template-columns:minmax(0,1fr)}
   .synapse-council .vrc-agents,.synapse-council .vrc-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 }
+
+.synapse-council .vrc-context {display:grid;gap:6px;padding:12px;border:1px solid var(--vrc-line);border-inline-start:3px solid var(--vrc-accent);background:var(--vrc-surface);border-radius:7px}
+.synapse-council .vrc-context strong {font-size:.85rem}
+.synapse-council .vrc-context p {font-size:.78rem;line-height:1.5;color:var(--vrc-muted)}
+a.veto-council-context-link {display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;white-space:normal;overflow-wrap:anywhere;border:1px solid #681a2b;border-radius:6px;padding:7px 10px;background:#681a2b;color:#f5f5f6;font-size:.78rem;font-weight:600;text-decoration:none}
+a.veto-council-context-link svg {flex:none}
+a.veto-council-context-link:hover {text-decoration:underline}
+a.veto-council-context-link:focus-visible {outline:2px solid currentColor;outline-offset:3px}

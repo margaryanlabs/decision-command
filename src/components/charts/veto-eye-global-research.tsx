@@ -1,3 +1,4 @@
+import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import {useMemo,useState} from "react";
 import {Activity,ArrowRight,ArrowUpRight,BookOpenCheck,ClipboardCopy,ExternalLink,Globe2,
   GitBranch,Link2,LockKeyhole,SearchCheck,ShieldCheck} from "lucide-react";
@@ -75,6 +76,7 @@ export function VetoEyeGlobalResearch({
         </span>
         <small>{ru?"Ссылки на события ≠ котировки или причинность":
           "Linked headlines ≠ market quotes or causal proof"}</small>
+        <CouncilWorkspaceLink origin="eye" context={selected.id} ru={ru}/>
       </div>
     </header>
     <div className="vel-global-lanes" role="group"

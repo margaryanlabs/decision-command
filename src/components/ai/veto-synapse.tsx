@@ -1,3 +1,4 @@
+import {councilWorkspaceHref,type CouncilOrigin,type CouncilPreset} from "@/domain/veto-council-navigation";
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
@@ -73,12 +74,12 @@ function useOperatorAccess() {
   return allowed;
 }
 
-function GlobalCouncil({ru}:{ru:boolean}){
-  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
+function GlobalCouncil({ru,preset}:{ru:boolean;preset:CouncilPreset}){
+  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(preset.ticker??""),[crypto,setCrypto]=useState(preset.crypto??""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
   const [energy,setEnergy]=useState("");
-  const [geopolitics,setGeopolitics]=useState(false);
-  const [equity,setEquity]=useState("");
+  const [geopolitics,setGeopolitics]=useState(preset.geopolitics??false);
+  const [equity,setEquity]=useState(preset.equity??"");
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
   const requestIdentity=useRef<{scope:string;key:string}|null>(null);
@@ -130,6 +131,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const tr=(en:string,translated:string)=>ru?translated:en;
   return <section className="synapse-council" aria-label="Global Research Council">
     <header className="vrc-header"><div><span className="vrc-kicker">VETO AI / RESEARCH COUNCIL</span><h2>{tr("Global Research Council","Глобальный исследовательский совет")}</h2><p>{tr("Independent assessments. Source-backed analysis. One research synthesis.","Независимые оценки. Анализ на основе источников. Единый исследовательский вывод.")}</p></div><span className="vrc-brand-mark" aria-hidden="true"><Mark/></span></header>
+    {preset.origin&&<aside className="vrc-context"><strong>{tr("Research context","Контекст исследования")} · {preset.origin==="eye"?"VETO Eye":preset.origin==="invest"?"VETO Invest":preset.origin==="scalp"?"VETO Scalp":"VETO Portfolio"}</strong><p>{preset.origin==="invest"?tr("Issuer selection is prefilled. The council retrieves its own source observations.","Эмитент выбран. Совет самостоятельно загружает данные источников."):preset.origin==="scalp"?tr("Base asset only. Choose a USD spot venue; this is not an analysis of the original order book or perpetual contract.","Передан только базовый актив. Выберите спотовую площадку USD; это не анализ исходного стакана или бессрочного контракта."):preset.origin==="portfolio"?tr("Enter a hypothetical basket below. Your account positions and balances are not transferred.","Задайте гипотетический портфель. Позиции и балансы вашего счёта не передаются."):tr("Selected research lens: ","Выбранная область: ")+preset.eyeLens+". "+tr("Select the relevant instruments before running.","Выберите нужные инструменты перед запуском.")}</p></aside>}
     <CouncilPipeline ru={ru} result={result}/>
     <form className="vrc-config" onSubmit={e=>void run(e)}>
       <div className="vrc-section-head"><h3>{tr("Research scope","Область исследования")}</h3><span>{tr("Select markets","Выберите рынки")}</span></div>
@@ -165,7 +167,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
   </section>;
 }
 
-export function SynapsePanel({context,workspace=false,paperRunId}:{context:MarketContext;workspace?:boolean;paperRunId?:string}) {
+export function SynapsePanel({context,workspace=false,paperRunId,councilPreset}:{context:MarketContext;workspace?:boolean;paperRunId?:string;councilPreset?:CouncilPreset}) {
   const ru = context.locale === "ru";
   const [question,setQuestion] = useState("");
   const [answer,setAnswer] = useState<Reply|null>(null);
@@ -257,6 +259,7 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
 
   if (workspace && !operatorAllowed) return <p>{ru?"Требуется сессия оператора.":"An operator session is required."}</p>;
   return <section className="synapse-panel">
+    {!councilPreset?.origin&&<>
     <p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
     <form onSubmit={event=>void ask(event)}>
       <label htmlFor={questionId}>{ru?"Вопрос по данным VETO":"Ask about VETO evidence"}</label>
@@ -274,8 +277,9 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
         {answer.evidence.map(item=><div key={item.tool}><h3>{item.tool}</h3><pre>{JSON.stringify(item.payload,null,2)}</pre></div>)}
       </details>
     </div>}
+    </>}
     {workspace ? <>
-      <GlobalCouncil ru={ru}/>
+      <GlobalCouncil key={JSON.stringify(councilPreset??{})} ru={ru} preset={councilPreset??{}}/>
       <h2>{ru?"Исследовательские задачи":"Research jobs"}</h2>
       <button type="button" onClick={()=>{
         pending.current?.abort();
@@ -319,4 +323,12 @@ export function SynapseEntry({context,label,paperRunId}:{context:MarketContext;l
       {opened && <SynapsePanel context={context} {...(paperRunId?{paperRunId}:{})}/>}
     </dialog>
   </>;
+}
+
+/** Only offer a research entry to an authenticated allowlisted operator. */
+export function CouncilWorkspaceLink({origin,context,ru}:{origin:CouncilOrigin;context?:string;ru:boolean}){
+  const allowed=useOperatorAccess();
+  const href=councilWorkspaceHref(origin,context);
+  if(!allowed||!href)return null;
+  return <a className="veto-council-context-link" href={href}><Mark/>{ru?"Исследовать в VETO AI":"Research in VETO AI"}</a>;
 }

@@ -1,3 +1,4 @@
+import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, DatabaseZap, Gauge, ShieldCheck, TrendingUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -75,6 +76,7 @@ function PortfolioWorkspace() {
           <Link to="/connections"><span><DatabaseZap size={15} /></span>{ru ? "Подключить счёт" : "Connect account"}</Link>
         )}
         <Link to="/portfolio-scenarios">{ru ? "Сценарии портфеля" : "What-if scenarios"}</Link>
+        <CouncilWorkspaceLink origin="portfolio" ru={ru}/>
         <Link to="/analytics"><span><TrendingUp size={15} /></span>{ru ? "История результатов" : "Outcomes"}</Link>
         <Link to="/risk"><span><Gauge size={15} /></span>Risk Gate</Link>
       </nav>
