@@ -104,3 +104,14 @@
 @container (max-width: 320px) {
   .veto-invest-filings__ratios dl, .veto-invest-filings__inputs, .veto-invest-filings__valuation-output { grid-template-columns: minmax(0, 1fr); }
 }
+
+.veto-invest-peers{min-width:0;overflow-wrap:anywhere}
+.veto-invest-peers form button{align-self:end;min-height:40px;padding:8px 14px;border:1px solid #85384a;border-radius:7px;background:#681a2b;color:#f5f5f6;font-weight:650;cursor:pointer}
+.veto-invest-peers form button:disabled{opacity:.55;cursor:default}
+.veto-invest-peers__dates,.veto-invest-peers__metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-block:12px}
+.veto-invest-peers__dates>div,.veto-invest-peers__metrics article{min-width:0;border:1px solid var(--border);border-radius:8px;padding:12px}
+.veto-invest-peers__dates a{display:block;margin-top:6px;text-decoration:underline}
+.veto-invest-peers__metrics h3{font-size:13px;margin:0 0 10px}
+.veto-invest-peers__metrics dl{display:grid;gap:6px;margin:0}
+.veto-invest-peers__metrics dl>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.veto-invest-peers__metrics dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}

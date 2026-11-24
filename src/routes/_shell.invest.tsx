@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
+import { VetoInvestPeers } from "@/components/markets/veto-invest-peers";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-invest-filings.css";
@@ -237,6 +238,7 @@ function Invest() {
               "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
+    {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}
   </main>;
 }
