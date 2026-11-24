@@ -28,11 +28,11 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
 }
 
 async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
-  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue"].includes(k)))return null;
-  const country=fields["country"],pair=fields["pair"],locale=fields["locale"],ticker=fields["ticker"]??"",crypto=fields["crypto"]??"",venue=fields["venue"]??"kraken";
+  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue","riskSecond","riskWeight"].includes(k)))return null;
+  const country=fields["country"],pair=fields["pair"],locale=fields["locale"],ticker=fields["ticker"]??"",crypto=fields["crypto"]??"",venue=fields["venue"]??"kraken",riskSecond=fields["riskSecond"]??"",riskWeight=fields["riskWeight"]??50;
   if(typeof country!=="string"||!/^[A-Z]{3}$/.test(country)||typeof pair!=="string"||
     !["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].includes(pair)||
-    (locale!=="en"&&locale!=="ru")||typeof ticker!=="string"||(ticker!==""&&!/^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(ticker))||typeof crypto!=="string"||(crypto!==""&&!/^[A-Z0-9]{2,20}$/.test(crypto))||(venue!=="kraken"&&venue!=="coinbase"))return null;
+    (locale!=="en"&&locale!=="ru")||typeof ticker!=="string"||(ticker!==""&&!/^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(ticker))||typeof crypto!=="string"||(crypto!==""&&!/^[A-Z0-9]{2,20}$/.test(crypto))||(venue!=="kraken"&&venue!=="coinbase")||typeof riskSecond!=="string"||(riskSecond!==""&&(!crypto||riskSecond===crypto||!/^[A-Z0-9]{2,20}$/.test(riskSecond)))||typeof riskWeight!=="number"||!Number.isInteger(riskWeight)||riskWeight<1||riskWeight>99)return null;
   const [{worldMacroResearch},{treasuryRateResearch},{getMultiAssetResearch},{readEyeWorkerReceipt}]=await Promise.all([
     import("@/lib/veto-world-macro.server"),import("@/lib/veto-us-treasury-rates.server"),
     import("@/lib/veto-global-market-data.server"),import("@/domain/eye-research-run")
@@ -50,8 +50,11 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
       return councilSecReceipts(await secAnnualResearch(ticker).catch(()=>null),ticker,Date.now());
     })(),
     (async()=>{if(!crypto)return [];
-      const [{publicSpotResearch},{councilCryptoReceipts}]=await Promise.all([import("@/lib/veto-public-venue-research.server"),import("@/domain/veto-council-crypto")]);
-      return councilCryptoReceipts(await publicSpotResearch(crypto,"1day",venue).catch(()=>null),crypto,venue,Date.now());
+      const [{publicSpotResearch},{councilCryptoReceipts},{councilPortfolioRisk}]=await Promise.all([import("@/lib/veto-public-venue-research.server"),import("@/domain/veto-council-crypto"),import("@/domain/veto-council-portfolio-risk")]);
+      const [first,second]=await Promise.all([publicSpotResearch(crypto,"1day",venue).catch(()=>null),riskSecond?publicSpotResearch(riskSecond,"1day",venue).catch(()=>null):Promise.resolve(null)]);
+      const now=Date.now();
+      const receipts=councilCryptoReceipts(first,crypto,venue,now);
+      return [...receipts,...(riskSecond?councilPortfolioRisk(first,second,crypto,riskSecond,venue,riskWeight,now):[])];
     })()
   ]);
   return JSON.stringify({locale,observations:[...observations,...secRows,...cryptoRows]});
