@@ -72,3 +72,8 @@
 .vel-eye-daily-relation details p{padding-top:8px}
 @media(max-width:720px){.vel-eye-daily-relation form{grid-template-columns:repeat(2,minmax(0,1fr))}.vel-daily-result{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.vel-eye-daily-relation{padding:10px}.vel-daily-result article{padding:8px}}
+
+.vel-eye-economy-table{min-width:0;overflow-x:auto;margin-top:10px}
+.vel-eye-economy-table table{width:100%;border-collapse:collapse;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.vel-eye-economy-table th,.vel-eye-economy-table td{padding:8px;border-bottom:1px solid var(--eye-line,#39393c);white-space:normal}
+.vel-eye-economy-table th:first-child,.vel-eye-economy-table td:first-child{text-align:left}
