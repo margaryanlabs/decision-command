@@ -22,7 +22,7 @@ function date(value:unknown,now:number):string|null{
 }
 function retrieved(value:unknown,now:number):string|null{
   const s=str(value);if(!s)return null;const t=Date.parse(s);
-  return Number.isFinite(t)&&t>0&&t<=now+60000?new Date(t).toISOString():null;
+  return Number.isFinite(t)&&t>0&&t<=now+60000&&now-t<=4*3600000?new Date(t).toISOString():null;
 }
 export function validateEyeResearchInput(input:EyeResearchInput,now:number):boolean{
   return /^[A-Z]{3}$/.test(input.country)&&/^[A-Z]{6}$/.test(input.pair)&&
@@ -39,12 +39,12 @@ export function readEyeWorkerReceipt(id:EyeWorkerId,raw:unknown,input:EyeResearc
   }
   if(id==="RATES"){
     const s=obj(r["rates"]),l=obj(s["latest"]),y=obj(l["yields"]),value=finite(y["10Y"]),period=date(l["date"],now),url=sourceLink(s["sourceUrl"],"home.treasury.gov"),at=retrieved(s["retrievedAt"],now);
-    if(s["source"]!=="US_TREASURY_PAR"||s["year"]!==input.year||value===null||value< -5||value>30||!period||!period.startsWith(String(input.year))||!url||!at)return fail;
+    if(s["source"]!=="US_TREASURY_PAR"||s["year"]!==input.year||value===null||value< -5||value>30||!period||!period.startsWith(String(input.year))||(input.year===new Date(now).getUTCFullYear()&&now-Date.parse(period+"T00:00:00Z")>7*86400000)||!url||!at)return fail;
     return {...fail,status:"OBSERVED",sourceUrl:url,period,retrievedAt:at,value,unit:"% 10Y par yield",detail:"USD"};
   }
   if(id==="FX"){
     const s=obj(r["series"]),read=obj(r["readout"]),value=finite(read["lastClose"]),period=date(read["latestDate"],now),url=sourceLink(s["sourceUrl"],"data.ecb.europa.eu"),at=retrieved(s["retrievedAt"],now);
-    if(s["source"]!=="ECB_REFERENCE"||s["kind"]!=="REFERENCE_CLOSE"||s["symbol"]!==input.pair||s["interval"]!=="1day"||value===null||value<=0||!period||!url||!at)return fail;
+    if(s["source"]!=="ECB_REFERENCE"||s["kind"]!=="REFERENCE_CLOSE"||s["symbol"]!==input.pair||s["interval"]!=="1day"||value===null||value<=0||!period||now-Date.parse(period+"T00:00:00Z")>7*86400000||!url||!at)return fail;
     return {...fail,status:"OBSERVED",sourceUrl:url,period,retrievedAt:at,value,unit:input.pair.slice(3),detail:input.pair.slice(0,3)+"/"+input.pair.slice(3)};
   }
   if(!input.ticker)return blank(id,"NOT_REQUESTED");
