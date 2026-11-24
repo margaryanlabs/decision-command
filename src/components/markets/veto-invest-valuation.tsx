@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import {dcfScenarios} from "@/domain/veto-invest-dcf-scenarios";
 import { dcfMarginToTarget, dcfSensitivity, discountedCashFlow, reverseDcfGrowth } from "@/domain/veto-invest-dcf";
 import { useI18n } from "@/lib/i18n";
 
@@ -22,6 +23,7 @@ export function VetoInvestValuation() {
   const heading = useId();
   const [form, setForm] = useState(initial);
   const [sensitivityStep, setSensitivityStep] = useState(1);
+  const [scenarioInputs,setScenarioInputs]=useState({bear:{growth:"",discount:"",terminalGrowth:""},bull:{growth:"",discount:"",terminalGrowth:""}});
   const assumptions = {
     baseFcff: parse(form.baseFcff),
     growth: parse(form.growth) / 100,
@@ -31,6 +33,8 @@ export function VetoInvestValuation() {
     netDebt: form.netDebt ? parse(form.netDebt) : 0,
   };
   const valuation = discountedCashFlow(assumptions);
+  const rates=(id:"bear"|"bull")=>({growth:parse(scenarioInputs[id].growth)/100,discount:parse(scenarioInputs[id].discount)/100,terminalGrowth:parse(scenarioInputs[id].terminalGrowth)/100});
+  const scenarios=dcfScenarios(assumptions,rates("bear"),rates("bull"));
   const target = parse(form.target);
   const implied = reverseDcfGrowth(assumptions, target);
   const margin = dcfMarginToTarget(valuation, target);
@@ -62,6 +66,16 @@ export function VetoInvestValuation() {
     </dl>
     {form.target && implied === null ? <p role="status">{tr("The target needs valid assumptions and an implied growth rate between −90% and 150%.", "Для цели нужны корректные допущения и подразумеваемый рост от −90% до 150%.")}</p> : null}
     <p className="veto-invest-filings__method">{tr("Discounted annual unlevered cash flows plus perpetuity terminal value. Equity value also requires net debt. Reported operating cash flow less capital expenditure is shown separately in the filings view.", "Дисконтированные годовые FCFF плюс стоимость бессрочного постпрогнозного потока. Для оценки собственного капитала нужен чистый долг. Отчётный операционный поток за вычетом капзатрат показан отдельно.")}</p>
+    <div className="veto-invest-scenario">
+      <h3>{tr("Bear / Base / Bull","Негативный / базовый / позитивный")}</h3>
+      <p>{tr("Set separate growth and discount assumptions. All three cases share your base FCFF, forecast horizon and net debt. No probabilities are assigned.","Укажите отдельные допущения роста и дисконтирования. Все три сценария используют общий базовый FCFF, горизонт и чистый долг. Вероятности не назначаются.")}</p>
+      <div className="veto-invest-scenario__grid">{scenarios.rows.map(row=><article key={row.id} data-case={row.id}>
+        <h4>{row.id==="bear"?tr("Bear case","Негативный сценарий"):row.id==="bull"?tr("Bull case","Позитивный сценарий"):tr("Base case","Базовый сценарий")}</h4>
+        {row.id==="base"?<p>{tr("Uses the main assumptions above.","Используются основные допущения выше.")}</p>:<div className="veto-invest-scenario__fields">{([{id:"growth",label:tr("FCFF growth (%)","Рост FCFF (%)")},{id:"discount",label:tr("Discount rate (%)","Дисконт (%)")},{id:"terminalGrowth",label:tr("Perpetual growth (%)","Бессрочный рост (%)")}] as const).map(field=><label key={field.id}>{field.label}<input type="number" inputMode="decimal" step="0.1" value={scenarioInputs[row.id as "bear"|"bull"][field.id]} onChange={event=>setScenarioInputs(previous=>({...previous,[row.id]:{...previous[row.id as "bear"|"bull"],[field.id]:event.target.value}}))}/></label>)}</div>}
+        <dl><div><dt>{tr("Enterprise value","Стоимость бизнеса")}</dt><dd>{amount(row.value?.enterpriseValue)}</dd></div><div><dt>{tr("Equity value","Стоимость капитала")}</dt><dd>{amount(form.netDebt?row.value?.equityValue:undefined)}</dd></div><div><dt>{tr("Terminal value share","Доля постпрогнозной стоимости")}</dt><dd>{row.terminalShare===null?"—":pct.format(row.terminalShare)}</dd></div></dl>
+      </article>)}</div>
+      <div aria-live="polite" className="veto-invest-scenario__summary">{scenarios.range?<><strong>{tr("Scenario enterprise value range","Сценарный диапазон стоимости бизнеса")}: {amount(scenarios.range.low)} – {amount(scenarios.range.high)}</strong><p>{tr("This is an assumption-dependent range, not a confidence interval or market price target.","Диапазон зависит от допущений и не является доверительным интервалом или целевой рыночной ценой.")}</p></>:<p role="status">{scenarios.status==="UNORDERED"?tr("Scenario values are not ordered Bear ≤ Base ≤ Bull. Review assumptions.","Оценки не упорядочены: негативный ≤ базовый ≤ позитивный. Проверьте допущения."):tr("Enter valid assumptions for all three cases to compare the range.","Введите корректные допущения для всех трёх сценариев.")}</p>}</div>
+    </div>
     {sensitivity && <div className="veto-invest-sensitivity">
       <h3>{tr("Valuation sensitivity", "Чувствительность оценки")}</h3>
       <label>

@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {dcfScenarios} from "../src/domain/veto-invest-dcf-scenarios.ts";
+import {discountedCashFlow} from "../src/domain/veto-invest-dcf.ts";
+const base={baseFcff:100,growth:.05,discount:.1,terminalGrowth:.02,years:5,netDebt:70};
+const bear={growth:-.05,discount:.12,terminalGrowth:.01};
+const bull={growth:.12,discount:.08,terminalGrowth:.03};
+test("ordered cases use one consistent DCF and net debt bridge",()=>{const r=dcfScenarios(base,bear,bull);assert.equal(r.status,"READY");assert.equal(r.range.base,discountedCashFlow(base).enterpriseValue);assert.ok(r.range.low<r.range.base&&r.range.base<r.range.high);for(const row of r.rows){assert.equal(row.value.equityValue,row.value.enterpriseValue-70);assert.ok(row.terminalShare>0&&row.terminalShare<1);}});
+test("invalid or missing rates do not invent a scenario range",()=>{const r=dcfScenarios(base,{...bear,growth:NaN},bull);assert.equal(r.status,"INCOMPLETE");assert.equal(r.range,null);assert.equal(r.rows[0].value,null);assert.ok(r.rows[1].value);});
+test("inconsistent labels are surfaced rather than silently reordered",()=>{const r=dcfScenarios(base,bull,bear);assert.equal(r.status,"UNORDERED");assert.equal(r.range,null);});
+test("terminal growth must remain below discount in every case",()=>{assert.equal(dcfScenarios(base,bear,{...bull,terminalGrowth:bull.discount}).rows[2].value,null);});
+test("identical rates yield identical valuations without invented dispersion",()=>{const r=dcfScenarios(base,base,base);assert.equal(r.status,"READY");assert.equal(r.range.low,r.range.high);});

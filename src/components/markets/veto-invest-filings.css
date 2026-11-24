@@ -144,3 +144,16 @@
 .veto-invest-trend__history dl{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
 @container(max-width:640px){.veto-invest-trend__history dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:320px){.veto-invest-trend__history dl{grid-template-columns:minmax(0,1fr)}}
+
+.veto-invest-scenario{display:grid;gap:12px;margin-block:20px;min-width:0}
+.veto-invest-scenario__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.veto-invest-scenario__grid article{min-width:0;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--border);background:var(--card);border-radius:8px;overflow-wrap:anywhere}
+.veto-invest-scenario__grid article[data-case="base"]{border-color:#681a2b}
+.veto-invest-scenario__fields{display:grid;gap:8px}
+.veto-invest-scenario__fields label{display:grid;gap:4px;font-size:.8rem}
+.veto-invest-scenario__fields input{min-width:0;width:100%;min-height:44px;border:1px solid var(--border);background:var(--background);color:var(--foreground);padding:8px;border-radius:6px}
+.veto-invest-scenario__grid dl{display:grid;gap:8px;margin-top:auto}
+.veto-invest-scenario__grid dt{font-size:.8rem;color:var(--muted-foreground)}
+.veto-invest-scenario__grid dd{margin:2px 0;font-weight:650;font-variant-numeric:tabular-nums}
+.veto-invest-scenario__summary{border-top:1px solid var(--border);padding-top:10px;overflow-wrap:anywhere}
+@container(max-width:680px){.veto-invest-scenario__grid{grid-template-columns:minmax(0,1fr)}}
