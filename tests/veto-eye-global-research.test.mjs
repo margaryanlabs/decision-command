@@ -195,6 +195,7 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.match(component,/onInspect\(item.id\)/);
   assert.match(component,/href="\/markets"/);
   assert.match(component,/href="\/helix-private"/);
+  for(const route of ["/invest","/scalp","/portfolio"])assert.ok(component.includes('href="'+route+'"'));
   assert.match(component,/rel="noopener noreferrer"/);
   assert.match(component,/Copy evidence/);
   assert.match(component,/buildEyeEvidencePassport/);
