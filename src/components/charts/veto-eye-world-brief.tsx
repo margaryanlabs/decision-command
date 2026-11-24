@@ -5,6 +5,7 @@ import type {EyeGlobalDesk,EyeResearchEvidence} from "@/domain/eye-global-resear
 import type {EyeMarketReport} from "@/domain/eye-lite-market";
 import "./veto-eye-world-brief.css";
 import {VetoEyeMarketOverview} from "./veto-eye-market-overview";
+import {VetoEyeDailyRelationship} from "./veto-eye-daily-relationship";
 
 const format=(value:number,ru:boolean,digits:number)=>value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:digits});
 const date=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
@@ -50,6 +51,7 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:
     </div>
     <p className="vel-world-brief-status" role="status">{status==="loading"?(ru?"Загружаем официальные данные…":"Loading official observations…"):(ru?"Доступно официальных показателей: ":"Official indicators available: ")+observed+"/3"} · {ru?"Периоды наблюдений различаются.":"Observation periods differ."}</p>
     <VetoEyeMarketOverview ru={ru} revision={revision}/>
+    <VetoEyeDailyRelationship ru={ru}/>
     <div className="vel-world-brief-events"><h3>{ru?"Последние события":"Recent events"}</h3>
       {events.length?events.map(item=><article key={item.url}><div><small>{item.source} · {date(item.observedAt,ru)}</small><button type="button" onClick={()=>onInspect(item.id)}>{item.title}</button></div><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={(ru?"Источник: ":"Source: ")+item.source}><ArrowUpRight size={16} aria-hidden="true"/></a></article>):<p>{ru?"Свежие публикации пока недоступны.":"Recent publications are currently unavailable."}</p>}
     </div>
