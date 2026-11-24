@@ -1,6 +1,8 @@
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
+import {CouncilPipeline,CouncilReport,type CouncilResult} from "./veto-council-report";
+import "./veto-council-report.css";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -71,7 +73,6 @@ function useOperatorAccess() {
   return allowed;
 }
 
-type CouncilResult={archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 function GlobalCouncil({ru}:{ru:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
@@ -94,7 +95,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);setRecoveryStatus(null);
     try{
-      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
+      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:crypto&&riskSecond?Number(riskWeight):50,locale:ru?"ru":"en"};
       const serialized=JSON.stringify(scope);
       if(requestIdentity.current?.scope!==serialized)requestIdentity.current={scope:serialized,key:globalThis.crypto.randomUUID()};
       const data=await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal) as CouncilResult;
@@ -128,9 +129,11 @@ function GlobalCouncil({ru}:{ru:boolean}){
   };
   const tr=(en:string,translated:string)=>ru?translated:en;
   return <section className="synapse-council" aria-label="Global Research Council">
-    <h2>Global Research Council</h2>
-    <p>{tr("Independent market analyst, challenger and optional SEC investment and digital asset specialists, followed by synthesis.","Независимый рыночный аналитик, критик и специалисты по SEC и цифровым активам при выборе инструмента, затем синтез.")}</p>
-    <form onSubmit={e=>void run(e)}>
+    <header className="vrc-header"><div><span className="vrc-kicker">VETO AI / RESEARCH COUNCIL</span><h2>{tr("Global Research Council","Глобальный исследовательский совет")}</h2><p>{tr("Independent assessments. Source-backed analysis. One research synthesis.","Независимые оценки. Анализ на основе источников. Единый исследовательский вывод.")}</p></div><span className="vrc-brand-mark" aria-hidden="true"><Mark/></span></header>
+    <CouncilPipeline ru={ru} result={result}/>
+    <form className="vrc-config" onSubmit={e=>void run(e)}>
+      <div className="vrc-section-head"><h3>{tr("Research scope","Область исследования")}</h3><span>{tr("Select markets","Выберите рынки")}</span></div>
+      <div className="vrc-fields">
       <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
       <label>{tr("FX pair","Валютная пара")}<select value={pair} disabled={busy} onChange={e=>setPair(e.target.value)}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
       <label>{tr("SEC company ticker (optional)","Тикер компании SEC (необязательно)")}<input value={ticker} maxLength={12} disabled={busy} placeholder="AAPL" onChange={e=>setTicker(e.target.value.toUpperCase())}/></label>
@@ -141,12 +144,13 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
       <label>{tr("Listed stock or ETF (optional)","Акция или ETF (необязательно)")}<select value={equity} disabled={busy} onChange={e=>setEquity(e.target.value)}><option value="">{tr("None","Не выбран")}</option>{["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AMD","TSLA","PLTR","NFLX","COST","TSM","JPM","BAC","V","MA","KO","XOM","UNH","SPY","QQQ","DIA","IWM","TLT"].map(s=><option key={s}>{s}</option>)}</select></label>
       <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye","Добавить геополитические заголовки VETO Eye")}</label>
-      <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
+      </div>
+      <button className="vrc-run" type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
     <p>{tr("Up to nine model calls, subject to operator quota. Only approved source observations and hypothetical basket metrics are sent; do not enter actual holdings.","До девяти вызовов модели в рамках квоты оператора. Передаются разрешённые наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
-    <details><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>
+    <details className="vrc-fold vrc-archive" open={error||undefined}><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>
       <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
       {archiveError&&<p role="status">{tr("Archive unavailable or not configured.","Архив недоступен или не настроен.")}</p>}
       {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
@@ -157,13 +161,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <button type="button" disabled={busy} onClick={()=>{requestIdentity.current=null;setRecoveryStatus(null);setError(false);}}>{tr("Prepare new request (uses quota when submitted)","Подготовить новый запрос (квота при запуске)")}</button></>}
       <p>{tr("Recovery reads the archive without sending evidence to the model or reserving quota.","Восстановление читает архив без отправки данных модели и резервирования квоты.")}</p>
     </details>
-    {result&&<div className="synapse-answer">
-      <p>{result.status} · {result.model} · WAIT · {result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</p>
-      {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
-      {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
-      {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
-      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
-    </div>}
+    {result&&<CouncilReport ru={ru} result={result}/>}
   </section>;
 }
 

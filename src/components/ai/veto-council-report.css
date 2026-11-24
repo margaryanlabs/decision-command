@@ -1,0 +1,73 @@
+/* Global Research Council only. No overrides to HELIX, Charts or Eye. */
+.synapse-panel .synapse-council {
+  --vrc-bg:#0a0a0c;--vrc-surface:#141416;--vrc-raised:#1c1c1f;--vrc-ink:#f5f5f6;
+  --vrc-muted:#b6b6bb;--vrc-line:#39393e;--vrc-accent:#681a2b;
+  display:grid;gap:18px;min-width:0;max-width:100%;margin-block:24px;padding:clamp(12px,2.2vw,24px);
+  background:var(--vrc-bg);color:var(--vrc-ink);border:1px solid var(--vrc-line);border-radius:12px;
+}
+:where(.light,[data-theme="light"]) .synapse-panel .synapse-council {
+  --vrc-bg:#f5f5f6;--vrc-surface:#fff;--vrc-raised:#eaeaec;--vrc-ink:#171719;
+  --vrc-muted:#54545a;--vrc-line:#c8c8cd;
+}
+.synapse-council *, .synapse-council *::before,.synapse-council *::after {box-sizing:border-box;min-width:0}
+.synapse-council h2,.synapse-council h3,.synapse-council h4,.synapse-council p {margin:0}
+.synapse-council .vrc-header {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--vrc-line)}
+.synapse-council .vrc-header h2 {font-size:clamp(1.45rem,3vw,2.15rem);line-height:1.16;letter-spacing:-.045em;margin:8px 0}
+.synapse-council .vrc-header p,.synapse-council .vrc-note,.synapse-council>p {font-size:.82rem;color:var(--vrc-muted);line-height:1.55}
+.synapse-council .vrc-kicker {display:block;color:var(--vrc-muted);font-size:.68rem;font-weight:700;letter-spacing:.11em}
+.synapse-council .vrc-brand-mark {display:grid;place-items:center;flex:0 0 44px;height:44px;background:var(--vrc-accent);color:#f5f5f6;border-radius:9px}
+.synapse-council .vrc-section-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.synapse-council .vrc-section-head h3 {font-size:1rem;letter-spacing:-.02em;font-weight:650}
+.synapse-council .vrc-section-head>span {font-size:.75rem;color:var(--vrc-muted)}
+.synapse-council .vrc-agents {list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:7px;margin:0;padding:0}
+.synapse-council .vrc-agents li {display:flex;align-items:flex-start;gap:8px;padding:11px;border:1px solid var(--vrc-line);border-radius:7px;background:var(--vrc-surface)}
+.synapse-council .vrc-agents li[data-tone=complete] {border-inline-start:3px solid var(--vrc-accent)}
+.synapse-council .vrc-node-number {font:600 .73rem/1.6 ui-monospace,monospace;color:var(--vrc-muted)}
+.synapse-council .vrc-agents strong {font-size:.8rem;line-height:1.4;display:block}
+.synapse-council .vrc-agents small {display:block;font-size:.69rem;color:var(--vrc-muted);margin-top:3px;line-height:1.35}
+.synapse-council .vrc-config {display:grid;gap:12px;padding:14px;border:1px solid var(--vrc-line);background:var(--vrc-surface);border-radius:9px}
+.synapse-council .vrc-config .vrc-section-head {margin:0}
+.synapse-council .vrc-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr));gap:12px;align-items:start}
+.synapse-council .vrc-fields label {font-size:.76rem;font-weight:550;line-height:1.4;color:var(--vrc-muted);gap:6px}
+.synapse-council .vrc-fields input:not([type=checkbox]),.synapse-council .vrc-fields select {width:100%;min-height:44px;border:1px solid var(--vrc-line);border-radius:6px;background:var(--vrc-bg);color:var(--vrc-ink);padding:9px 10px;font:inherit;font-size:.9rem}
+.synapse-council .vrc-fields input[type=checkbox] {width:17px;height:17px;flex:none;accent-color:var(--vrc-accent)}
+.synapse-council .vrc-fields label:has(input[type=checkbox]) {grid-column:1/-1;min-height:44px}
+.synapse-panel .synapse-council button {min-height:44px;white-space:normal;justify-content:center;max-width:100%;line-height:1.35;background:var(--vrc-raised);color:var(--vrc-ink);border:1px solid var(--vrc-line);border-radius:6px;font-size:.82rem;font-weight:600}
+.synapse-panel .synapse-council .vrc-run {background:var(--vrc-accent);color:#f5f5f6;border-color:var(--vrc-accent);width:100%}
+.synapse-council button:not(:disabled):hover {border-color:var(--vrc-muted)}
+.synapse-council :focus-visible {outline:2px solid var(--vrc-ink);outline-offset:3px}
+.synapse-council .vrc-report,.synapse-council .vrc-assessments {display:grid;gap:10px}
+.synapse-council .vrc-summary {padding:clamp(12px,2vw,18px);border:1px solid var(--vrc-line);border-top:3px solid var(--vrc-accent);background:var(--vrc-surface);border-radius:8px}
+.synapse-council .vrc-summary h3 {font-size:1.1rem;margin-top:4px}
+.synapse-council .vrc-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-block:14px}
+.synapse-council .vrc-kpis>div {padding:11px;background:var(--vrc-bg);border:1px solid var(--vrc-line);border-radius:7px}
+.synapse-council .vrc-kpis small {display:block;font-size:.72rem;color:var(--vrc-muted);margin-bottom:7px}
+.synapse-council .vrc-kpis strong {font-size:1.3rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.25}
+.synapse-council .vrc-kpis strong span,.synapse-council .vrc-kpis .vrc-kpi-text {font-size:.9rem}
+.synapse-council .vrc-synthesis {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:.89rem}
+.synapse-council .vrc-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.synapse-council .vrc-metrics article {display:grid;align-content:start;gap:5px;padding:12px;background:var(--vrc-surface);border:1px solid var(--vrc-line);border-radius:7px}
+.synapse-council .vrc-metric-head {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.synapse-council .vrc-metric-head h4 {font-size:.8rem;font-weight:600}
+.synapse-council [data-tone] {font-variant-numeric:tabular-nums}
+.synapse-council span[data-tone] {font-size:.7rem;color:var(--vrc-muted)}
+.synapse-council span[data-tone=complete] {color:var(--vrc-ink);font-weight:650}
+.synapse-council .vrc-value {font-size:1.2rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.synapse-council .vrc-unit,.synapse-council .vrc-source {font-size:.72rem;color:var(--vrc-muted)}
+.synapse-council .vrc-source {display:grid;gap:4px;border-top:1px solid var(--vrc-line);padding-top:8px;margin-top:3px;overflow-wrap:anywhere}
+.synapse-panel .synapse-council a {display:inline;margin:0;color:inherit;text-underline-offset:3px}
+.synapse-panel .synapse-council .vrc-fold {display:block;margin:0;padding:12px;border:1px solid var(--vrc-line);background:var(--vrc-surface);border-radius:7px}
+.synapse-council .vrc-fold summary {cursor:pointer;font-size:.83rem;line-height:1.4;font-weight:600;min-height:24px}
+.synapse-council .vrc-fold summary span {float:inline-end;margin-inline-start:8px}
+.synapse-council .vrc-fold[open]>summary {margin-bottom:12px}
+.synapse-council .vrc-fold>p,.synapse-council .vrc-fold>button {margin-top:8px}
+.synapse-council .vrc-headline {padding-block:10px;border-top:1px solid var(--vrc-line);font-size:.83rem}
+.synapse-council .vrc-headline small {display:block;margin-top:5px;color:var(--vrc-muted);font-size:.72rem}
+.synapse-council .vrc-audit dl {margin:0;display:grid;gap:6px;font-size:.75rem}
+.synapse-council .vrc-audit dt {color:var(--vrc-muted)}
+.synapse-council .vrc-audit dd {margin:0;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+@media(max-width:600px) {
+  .synapse-panel .synapse-council {padding:12px;gap:14px}
+  .synapse-council .vrc-fields {grid-template-columns:minmax(0,1fr)}
+  .synapse-council .vrc-agents,.synapse-council .vrc-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+}
