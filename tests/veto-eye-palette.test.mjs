@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=name=>readFileSync(new URL("../src/components/charts/veto-eye-"+name+".css",import.meta.url),"utf8");
-const modules=["global-research","market-pulse","challenge-desk","historical-analogs","impact-graph","official-macro","relationship-lab","research-run"];
+const modules=["global-research","market-pulse","challenge-desk","historical-analogs","impact-graph","official-macro","relationship-lab","research-run","world-brief"];
 const allowed=new Set(["#681a2b","#72b58a","#df7777"]);
 test("EYE research modules reject non-neutral unapproved hex colors",()=>{
   for(const name of modules){
