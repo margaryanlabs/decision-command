@@ -1,10 +1,10 @@
+import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",council:"/v1/global-council",council_history:"/v1/council-history"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
@@ -104,22 +104,21 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
-      if (!input || !Object.hasOwn(actions, String(input["action"]))) return reply("INVALID_REQUEST", 400);
-      path = actions[input["action"] as keyof typeof actions];
-      const payload = input["payload"];
-      if (!payload || typeof payload!=="object" || Array.isArray(payload)) return reply("INVALID_REQUEST",400);
-      const fields=payload as Record<string,unknown>;
-      if (input["action"]==="ask") {
+      const envelope=parseSynapseEnvelope(input);
+      if(!envelope)return reply("INVALID_REQUEST",400);
+      const {action,fields}=envelope;
+      path=envelope.path;
+      if (action==="ask") {
         const context=fields["context"] as Record<string,unknown>|undefined;
         const receipts=context?.["mode"]==="paper"
           ?await readHelixPaperEvidence(request,user.id,context["symbol"],context["interval"],fields["paperRunId"]):[];
         body=JSON.stringify({context,question:fields["question"],paper_receipts:receipts});
-      } else if(input["action"]==="council"){
+      } else if(action==="council"){
         if(process.env["VETO_GLOBAL_COUNCIL_ENABLED"]!=="true")return reply("COUNCIL_NOT_CONFIGURED",503);
         const projected=await councilPayload(fields);
         if(projected===null)return reply("INVALID_REQUEST",400);
         body=projected;
-      } else if(input["action"]==="council_history"){
+      } else if(action==="council_history"){
         if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
         if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
         body=JSON.stringify(fields);

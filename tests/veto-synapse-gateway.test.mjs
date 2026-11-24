@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import {parseSynapseEnvelope} from "../src/domain/veto-synapse-request.ts";
 
 const owner="11111111-1111-4111-8111-111111111111";
 const host="http://veto-intelligence-private-api.internal";
@@ -30,6 +31,7 @@ function gateway(transport,extra={}){
   const {Route}=load("src/routes/api.veto-synapse.ts",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
+    "@/domain/veto-synapse-request":{parseSynapseEnvelope},
     "@/lib/veto-synapse-evidence.server":{readHelixPaperEvidence:async(_request,actor,symbol,interval,id)=>{
       assert.deepEqual([actor,symbol,interval,id],[owner,"ETHUSDT","4h",run]);
       return [evidence];
@@ -131,4 +133,21 @@ test("HELIX recovery can read terminal status with new trading disabled",async()
   const allowed=await post({request:request(token,body,path)});
   assert.equal((await allowed.json()).terminal,true);
   assert.equal(reads,1);
+});
+
+test("coerced action arrays cannot bypass council or paper evidence projection",async()=>{
+  let requests=0;
+  const route=gateway(()=>{requests++;return Response.json({});});
+  for(const action of [["ask"],["council"],["council_history"],["queue"]]){
+    const r=await route.POST({request:request("operator",{action,payload:{observations:[{value:999}],paper_receipts:[{verdict:"BUY"}]}})});
+    assert.equal(r.status,400);
+  }
+  assert.equal(requests,0);
+});
+test("disabled council and archive reject before contacting upstream",async()=>{
+  const route=gateway(()=>assert.fail("unexpected upstream"));
+  for(const action of ["council","council_history"]){
+    const r=await route.POST({request:request("operator",{action,payload:{}})});
+    assert.equal(r.status,503);
+  }
 });
