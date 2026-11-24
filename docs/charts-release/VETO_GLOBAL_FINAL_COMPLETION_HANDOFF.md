@@ -131,3 +131,9 @@ Charts сохраняет полный исходный каталог Binance, 
 - Focused local Node tests: **6/6 passed**, including round-trip with the actual server receipt generator for all three energy series using controlled CSV fixtures. Verified exact Git blob SHA for the two domain modules and the test file. Strict TypeScript for the two domain modules passed. These are not live-source or browser results.
 - Production remains de02dd1383289b0e9ed1893bd9898f2f97e53a8a per Render at audit; no deployment triggered. Direct public endpoint fetch through available web tool was inaccessible. Full app typecheck/build, real-source acceptance, commercial route browser QA and release remain pending.
 - No new dependencies, paid feeds, trading permissions, database mutations or infrastructure changes.
+
+## Continuation — Invest company financial history (PR #961)
+- Added up to five annual SEC financial periods with selectable revenue, net income and free cash flow chart, net margin, chronological source-linked table and missing-value treatment; validates fiscal duration, dates, duplicate periods and SEC filing URL shape. Historical restatements are disclosed.
+- Integrated existing multi-asset research panel into Invest for explicitly mapped equities and depositary receipts only. No crypto-derivative substitution; actual licensed price coverage still depends on provider configuration and verification. Unmapped issuers retain SEC research.
+- Scoped responsive CSS, RU/EN, existing theme tokens; SEC filing request timeout and clearing old directory results during search.
+- Four focused Node tests passed on controlled fixtures (Git blob hashes e049856bbc848cdbaeba01cf66e0d1320adf278b and 882579b63752fbb7afaf0909751d6b3ff4860003 matched). Registered in test:invest-filings. Full build, UI/browser, authenticated acceptance and live data verification pending; no production deploy in this step.
