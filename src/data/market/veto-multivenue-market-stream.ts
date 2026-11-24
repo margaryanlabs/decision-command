@@ -1,4 +1,4 @@
-import { createBinanceSpotSession } from "./veto-binance-spot-depth.ts";
+import { binanceSpotSnapshotTopic, createBinanceSpotSession } from "./veto-binance-spot-depth.ts";
 import {
   CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS,
 } from "../../domain/chart-order-flow.ts";
@@ -81,14 +81,19 @@ function openVenueMarket(
   let spotSession:ReturnType<typeof createBinanceSpotSession>|null=null;
   let tick:number|null=null,aborter:AbortController|null=null;
   let openedAt=0,bookAt:number|null=null,tradesAt:number|null=null,online=false;
+  let waitingForBookSince=0,quality:VetoFlowQuality=feed.quality;
   let book:VetoLiveBook|null=null,bookHistory:VetoLiveBook[]=[],depthFrames:VetoLiveBook[]=[];
   let prints:VetoLiveTrade[]=[],newest:VetoLiveTrade[]=[];
   let count=0,buy=0,sell=0,sessionStartedAt:number|null=null;
   let attempts=0,issue:string|null=null,receivedAt=0,lastPingAt=0;
   const seen=new Set<string>(),fifo:string[]=[];
   let reducer=createVenueFlowReducer(feed);
+  const clearDepth=()=>{
+    book=null;bookAt=null;bookHistory=[];depthFrames=[];
+    waitingForBookSince=Date.now();
+  };
   const clearObserved=()=>{
-    reducer.reset();book=null;bookAt=null;tradesAt=null;bookHistory=[];depthFrames=[];
+    reducer.reset();clearDepth();tradesAt=null;quality=feed.quality;
     prints=[];newest=[];count=0;buy=0;sell=0;sessionStartedAt=null;
     seen.clear();fifo.length=0;
   };
@@ -104,7 +109,7 @@ function openVenueMarket(
       !online?(issue?"DEGRADED":"CONNECTING"):
       bookCurrent&&tradesCurrent?"LIVE":now-openedAt>=15_000?"DEGRADED":"CONNECTING";
     listener({
-      status,venue:feed.venue,quality:feed.quality,issue,
+      status,venue:feed.venue,quality,issue,
       tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:tradesCurrent?[...newest]:[],
       book:bookCurrent?book:null,
@@ -174,8 +179,16 @@ function openVenueMarket(
     }
     const result=spotSession ? spotSession.read(payload,receivedAt) : reducer.push(payload,receivedAt);
     if(!result)return;
-    if(result.kind==="gap"){stopWithError(result.reason);return;}
+    if(result.kind==="gap"){
+      if (spotSession) {
+        clearDepth();
+        publish();
+      } else stopWithError(result.reason);
+      return;
+    }
     if(result.kind==="book"){
+      if (quality !== result.quality) clearDepth();
+      quality=result.quality;
       book=result.book;bookAt=result.book.observedAt;
       const previous=depthFrames.at(-1);
       if(!previous || Math.floor(previous.observedAt/CHART_DEPTH_SPACING_MS)
@@ -210,8 +223,8 @@ function openVenueMarket(
       if(stopped||!visible())return;
       clearObserved();
       reducer=createVenueFlowReducer(feed,multiplier);
-      spotSession=feed.venue==="binance-spot" ? createBinanceSpotSession(feed) : null;
-      const primary=new WebSocket(feed.wsUrl);
+      spotSession=feed.venue==="binance-spot" ? createBinanceSpotSession(feed, true) : null;
+      const primary=new WebSocket(spotSession ? feed.wsUrl + "/" + binanceSpotSnapshotTopic(feed) : feed.wsUrl);
       ws=primary;
       tapeSocket=feed.tradesWsUrl ? new WebSocket(feed.tradesWsUrl) : null;
       const sockets=tapeSocket?[primary,tapeSocket]:[primary];
@@ -232,7 +245,7 @@ function openVenueMarket(
           if(sockets.every(current=>current.readyState===WebSocket.OPEN)){
             if(connectDeadline!==null)window.clearTimeout(connectDeadline);
             connectDeadline=null;
-            online=true;issue=null;openedAt=Date.now();lastPingAt=openedAt;
+            online=true;issue=null;openedAt=Date.now();lastPingAt=openedAt;waitingForBookSince=openedAt;
             publish();
           }
         };
@@ -259,7 +272,10 @@ function openVenueMarket(
       stopWithError("FEED_IDLE");
       return;
     }
-    if (online && bookAt === null && now - openedAt > 20_000) {
+    const depthUnavailable = spotSession
+      ? now - (bookAt ?? waitingForBookSince) > 20_000
+      : bookAt === null && now - openedAt > 20_000;
+    if (online && depthUnavailable) {
       stopWithError("SNAPSHOT_UNAVAILABLE");
       return;
     }

@@ -7,7 +7,7 @@ import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-clie
 import {
   SCALP_BASE_SYMBOL, SCALP_BOOTSTRAP_SYMBOLS, SCALP_VENUES, scalpCatalogueSymbols, scalpVenue,
 } from "@/domain/veto-scalp-catalogue";
-import { BYBIT_REST_FRESH_MS, type BybitRestSnapshot } from "@/domain/veto-multivenue-flow";
+import { BYBIT_REST_FRESH_MS, type BybitRestSnapshot, type VetoFlowQuality } from "@/domain/veto-multivenue-flow";
 import { captureScalpReplay,readScalpReplay,scalpLargePrints,type ScalpReplay } from "@/domain/veto-scalp-replay";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
@@ -159,7 +159,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const feed = vetoVenueFeed(venue,symbol)!;
   const [state, setState] = useState(() => emptyVetoMultiVenueMarket(feed));
   const [replayAt, setReplayAt] = useState<number | null>(null);
-  const [capture,setCapture]=useState<ScalpReplay|null>(null);
+  const [capture,setCapture]=useState<(ScalpReplay & { quality: VetoFlowQuality })|null>(null);
   const [largeThreshold,setLargeThreshold]=useState("10000");
   const [bybitSnapshot, setBybitSnapshot] = useState<BybitRestSnapshot | null>(null);
   const [streamInterrupted, setStreamInterrupted] = useState(false);
@@ -224,6 +224,8 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const replayIndex = capture?.frames.findIndex(frame=>frame.observedAt===replayAt)??-1;
   const inReplay = replay!==null;
   const book = usingRest ? restBook : replay ? replay.book : state.book;
+  const quality = capture?.quality ?? state.quality;
+  const binanceSpotSnapshot = venue === "binance-spot" && quality === "BINANCE_SNAPSHOT_20";
   const replayFrames = replay ? replay.frames : state.depthFrames;
   const flow = replay ? replay.prints : state.flowPrints;
   const prints = usingRest ? restTrades.slice(0, 12) : inReplay ? flow.slice().sort((a, b) => b.time - a.time || a.id.localeCompare(b.id)).slice(0, 12) : state.tradesCurrent ? state.trades : [];
@@ -262,10 +264,12 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
     <div className="veto-scalp__meta">
       <div><h2>{symbol} · {label}</h2><p>{feed.exchangeSymbol} · {feed.quote} · {
         usingRest?tr("Periodic Bybit REST snapshots","Периодические снимки Bybit REST"):
-        state.quality==="BINANCE_SEQUENCED_20"?tr("Sequence-verified top 20","20 уровней, последовательность проверена"):
-        state.quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
-        state.quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
-        state.quality==="KRAKEN_CRC32_VERIFIED"?tr("L2 depth 25 · CRC32 on top 10","L2 25 уровней · CRC32 для первых 10"):
+        !book ? tr("Waiting for market depth","Ожидаем стакан"):
+        quality==="BINANCE_SEQUENCED_20"?tr("Sequence-verified top 20","20 уровней, последовательность проверена"):
+        binanceSpotSnapshot ? tr("Top 20 · WebSocket snapshots","20 уровней · снимки WebSocket"):
+        quality==="BINANCE_SNAPSHOT_20"?tr("Top 20 depth snapshots","Снимки 20 уровней"):
+        quality==="HL_SNAPSHOT_20"?tr("Venue snapshots","Снимки площадки"):
+        quality==="KRAKEN_CRC32_VERIFIED"?tr("L2 depth 25 · CRC32 on top 10","L2 25 уровней · CRC32 для первых 10"):
         tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
       }</p></div>
       <div className="veto-scalp__source">
@@ -279,7 +283,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
     </div>
     <dl className="veto-scalp__summary">
       <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? size.format(readout.spreadBps) + " bps" : "—"}</dd></div>
-      <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
+      <div><dt>{binanceSpotSnapshot ? tr("Snapshot received", "Снимок получен") : tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
       <div><dt>{tr("Session CVD", "CVD сессии") + " · " + feed.quote}</dt>
         <dd>{!usingRest && !inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
@@ -287,7 +291,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
       <button type="button" onClick={()=>{
         if(capture){setCapture(null);setReplayAt(null);return;}
         const frozen=captureScalpReplay(feed.symbol,state.depthFrames,state.flowPrints,Date.now());
-        if(frozen){setCapture(frozen);setReplayAt(frozen.frames[0]!.observedAt);}
+        if(frozen){setCapture({...frozen,quality:state.quality});setReplayAt(frozen.frames[0]!.observedAt);}
       }}>{inReplay ? tr("Return to live", "К текущему потоку") : tr("Freeze & replay session", "Зафиксировать и повторить сессию")}</button>
       {inReplay && capture && <><label>{tr("Recorded L2 snapshot", "Записанный снимок стакана")}
         <input type="range" min={0} max={capture.frames.length - 1} value={replayIndex}
