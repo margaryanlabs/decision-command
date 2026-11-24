@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
-import { portfolioWhatIf } from "@/domain/veto-portfolio-what-if";
+import { portfolioWhatIf, portfolioRebalance } from "@/domain/veto-portfolio-what-if";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
@@ -40,6 +40,7 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
   const ru = locale === "ru";
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [rows, setRows] = useState<Row[]>(symbol ? [empty(symbol)] : []);
+  const [feeBps,setFeeBps]=useState("0");
   const available = assets.filter(asset => !rows.some(row => row.symbol === asset.symbol));
   const populated = rows.length && rows.every(row => row.shockPct.trim() && (row.baseUsd.trim() || row.proposedUsd.trim()));
   const result = populated ? portfolioWhatIf(rows.map(row => ({
@@ -48,6 +49,7 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
     proposedUsd: Number(row.proposedUsd),
     shockPct: Number(row.shockPct),
   }))) : null;
+  const rebalance=populated&&feeBps.trim()!==""?portfolioRebalance(rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)})),Number(feeBps)):null;
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = (value: number | undefined) => value === undefined ? "—" : currency.format(value);
@@ -108,6 +110,11 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
         </dl>
       </section>)}
     </div>
+    <section className="veto-portfolio-what-if__position" aria-label={tr("Rebalance analysis","Анализ ребалансировки")}>
+      <div className="veto-portfolio-what-if__position-head"><div><h2>{tr("Rebalance analysis","Анализ ребалансировки")}</h2><p>{tr("Compare equal-capital allocations before fees. No orders are created.","Сравнение распределений одинакового капитала до комиссий. Ордера не создаются.")}</p></div></div>
+      <div className="veto-portfolio-what-if__inputs"><label>{tr("Estimated fees (basis points)","Расчётная комиссия (б.п.)")}<input type="number" min="0" max="1000" step="any" value={feeBps} onChange={e=>setFeeBps(e.target.value)}/></label></div>
+      {rebalance?<><div className="veto-portfolio-what-if__comparison"><section><h2>{tr("Hypothetical allocation changes","Гипотетические изменения")}</h2><dl><div><dt>{tr("Buys","Покупки")}</dt><dd>{money(rebalance.buys)}</dd></div><div><dt>{tr("Sells","Продажи")}</dt><dd>{money(rebalance.sells)}</dd></div><div><dt>{tr("One-way turnover","Односторонний оборот")}</dt><dd>{ratio(rebalance.oneWayTurnoverPct)}</dd></div><div><dt>{tr("Estimated fees / extra cash needed","Комиссия / дополнительный остаток")}</dt><dd>{money(rebalance.feeUsd)}</dd></div></dl></section><section><h2>{tr("Allocation drift","Изменение долей")}</h2><dl>{rows.map((row,i)=><div key={row.symbol}><dt>{row.symbol} · {rebalance.changes[i]!.driftPctPoints.toFixed(2)} pp</dt><dd>{money(rebalance.changes[i]!.deltaUsd)}</dd></div>)}</dl></section></div><p>{tr("Fee funding is not included in the target allocation. To preserve targets, reserve the stated extra cash; otherwise recalculate target amounts. Excludes taxes, spreads, slippage and lot constraints.","Комиссия не включена в целевое распределение. Для сохранения долей нужен дополнительный остаток либо перерасчёт целевых сумм. Налоги, спреды, проскальзывание и лоты не учтены.")}</p></>:<p role="status">{tr("Enter equal positive totals for both allocations and a fee between 0 and 1000 basis points.","Укажите одинаковую положительную сумму обоих портфелей и комиссию от 0 до 1000 б.п.")}</p>}
+    </section>
     <p>{tr("You supply USD values for long holdings and the change in each price. The result weights each shock by allocated capital and excludes fees, leverage and currency conversion.", "Вы указываете долларовую стоимость длинных позиций и изменения цен. Расчёт учитывает вес каждой позиции. Комиссии, плечо и конвертация валют не учитываются.")}</p>
   </main>;
 }

@@ -31,3 +31,25 @@ export function portfolioWhatIf(positions: readonly WhatIfPosition[]) {
   }
   return { base: measure(positions, "baseUsd"), proposed: measure(positions, "proposedUsd") };
 }
+
+/** Self-financing hypothetical allocation changes, without execution or share rounding.
+ * Assumes same USD mark time, no cash flow and fees proportional to absolute traded notional.
+ * Target amounts must represent allocations of the original capital, not post-fee wealth.
+ */
+export function portfolioRebalance(positions: readonly WhatIfPosition[], feeBps: number) {
+  const scenarios=portfolioWhatIf(positions);
+  if(!scenarios?.base||!scenarios.proposed||!Number.isFinite(feeBps)||feeBps<0||feeBps>1000)return null;
+  const capital=scenarios.base.total;
+  // Require equal capital to distinguish allocation changes from external funding.
+  if(Math.abs(capital-scenarios.proposed.total)>0.005)return null;
+  const changes=positions.map((row,i)=>({
+    instrumentId:row.instrumentId,deltaUsd:row.proposedUsd-row.baseUsd,
+    driftPctPoints:scenarios.proposed!.weights[i]!-scenarios.base!.weights[i]!,
+  }));
+  const buys=changes.reduce((n,r)=>n+Math.max(0,r.deltaUsd),0);
+  const sells=changes.reduce((n,r)=>n+Math.max(0,-r.deltaUsd),0);
+  const grossTradedUsd=buys+sells, feeUsd=grossTradedUsd*feeBps/10000;
+  if(![buys,sells,grossTradedUsd,feeUsd].every(Number.isFinite)||feeUsd>capital)return null;
+  return {capital,changes,buys,sells,grossTradedUsd,oneWayTurnoverPct:Math.max(buys,sells)/capital*100,
+    feeUsd,netCapitalUsd:capital-feeUsd,additionalCashRequiredUsd:feeUsd};
+}
