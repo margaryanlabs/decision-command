@@ -11,6 +11,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import copilot, db
+from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
 
@@ -87,6 +88,14 @@ def workspace(actor: Actor):
             order by created_at desc limit 20
         """).fetchall()
     return {"datasets":manifests,"jobs":jobs}
+
+
+@app.get("/v1/model-lab")
+def model_lab(actor: Actor):
+    # Uses the same verified operator principal and actor-scoped Genesis RLS
+    # as the existing workspace. Read-only: no training, promotion or orders.
+    with db.session(actor) as conn:
+        return model_lab_snapshot(conn)
 
 
 @app.post("/v1/research/jobs",status_code=202)

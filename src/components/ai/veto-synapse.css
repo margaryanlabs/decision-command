@@ -31,3 +31,14 @@
   padding:max(1rem,env(safe-area-inset-top)) clamp(1rem,5vw,4rem);box-sizing:border-box;
 }
 .synapse-workspace .synapse-panel {width:min(100%,62rem);padding-inline:0}
+
+/* VETO AI Model Development: compact operator-only evidence cards, no ornamental
+   gradients, no trading controls and no fabricated candidate metrics. */
+.synapse-model-lab {margin-block:1.3rem;padding:1rem;border:1px solid #ffffff24;border-radius:12px;background:#111114}
+.synapse-model-lab h2 {font-size:1.12rem;font-weight:700;margin:0 0 .45rem}
+.synapse-model-grid {list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:.7rem;padding:0;margin:.9rem 0}
+.synapse-model-grid > li {border:1px solid #ffffff2a;border-radius:10px;padding:.8rem;background:#0a0a0c;min-width:0}
+.synapse-model-grid p {margin:.45rem 0;font-size:.83rem;line-height:1.45}
+.synapse-model-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem}
+.synapse-model-head span {font-size:.68rem;color:#d7bdc5;letter-spacing:.04em}
+.synapse-model-lab code {font:inherit;color:#f5f5f6;overflow-wrap:anywhere}

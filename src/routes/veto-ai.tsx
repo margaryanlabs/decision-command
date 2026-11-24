@@ -5,7 +5,8 @@ import {useI18n} from "@/lib/i18n";
 export const Route = createFileRoute("/veto-ai")({
   beforeLoad:() => { if (!synapseUiEnabled) throw notFound(); },
   validateSearch:search=>({
-    symbol:search["symbol"]==="ETHUSDT"?"ETH":undefined,
+    // Normalization must be idempotent: TanStack can validate already-normalized search.
+    symbol:search["symbol"]==="ETHUSDT"||search["symbol"]==="ETH"?"ETH":undefined,
     interval:search["interval"]==="15m"||search["interval"]==="1h"?search["interval"]:undefined,
     mode:search["mode"]==="paper"||search["mode"]==="live"?search["mode"]:undefined,
   } as const),

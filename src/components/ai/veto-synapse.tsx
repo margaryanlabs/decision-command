@@ -12,6 +12,61 @@ type Dataset = {id:string;symbol:string;market:string;interval:string};
 type Job = {id:string;kind:string;status:string;evidence?:{passport_hash:string;summary:unknown}};
 type Workspace = {datasets:Dataset[];jobs:Job[]};
 type Reply = {answer:string;evidence:{tool:string;payload:unknown}[]};
+type ModelLabCandidate = {
+  candidate_id:string|null;status:string;
+  scope:{venue:string|null;symbol:string|null;market:string|null;interval:string|null};
+  metrics:{train_n:number|null;holdout_n:number|null;brier:number|null;
+    baseline_brier:number|null;holdout_improvement:number|null};
+  evidence:{passport_hash:string|null;source_commit:string|null};
+  reason_codes:string[];next_research_step:string;automatically_queued:false;
+  approved_for_live_trading:false;grants_execution_authority:false;
+};
+type ModelLab = {status:"NO_REGISTERED_MODELS"|"MODEL_REVIEW_AVAILABLE";
+  quality_claim:"NOT_ESTABLISHED";candidate_count:number;
+  models:ModelLabCandidate[];limitations:string[];grants_execution_authority:false;};
+
+const modelLabStates=new Set(["OFFLINE_CANDIDATE","HOLD","SHADOW_REVIEWED",
+  "RESEARCH_CHAMPION_REVIEWED","REJECTED","REVOKED"]);
+const record=(x:unknown):Record<string,unknown>|null=>
+  x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
+const finiteOrNull=(x:unknown):boolean=>x===null||
+  (typeof x==="number"&&Number.isFinite(x));
+const nonnegativeIntegerOrNull=(x:unknown):boolean=>x===null||
+  (typeof x==="number"&&Number.isSafeInteger(x)&&x>=0);
+const textOrNull=(x:unknown):boolean=>x===null||
+  (typeof x==="string"&&x.length<=96);
+const hashOrNull=(x:unknown,length:number):boolean=>x===null||
+  (typeof x==="string"&&new RegExp("^[0-9a-f]{"+length+"}$").test(x));
+
+/** Untrusted 200 responses cannot become verified candidate evidence in the UI. */
+function parseModelLab(input:unknown):ModelLab|null {
+  const v=record(input);
+  if(!v||(v["status"]!=="NO_REGISTERED_MODELS"&&v["status"]!=="MODEL_REVIEW_AVAILABLE")||
+    v["quality_claim"]!=="NOT_ESTABLISHED"||v["grants_execution_authority"]!==false||
+    typeof v["candidate_count"]!=="number"||!Number.isSafeInteger(v["candidate_count"])||
+    v["candidate_count"]<0||v["candidate_count"]>30||
+    !Array.isArray(v["models"])||v["models"].length!==v["candidate_count"]||
+    !Array.isArray(v["limitations"])||v["limitations"].length>12||
+    v["limitations"].some((x:unknown)=>typeof x!=="string"||x.length>320)||
+    (v["status"]==="NO_REGISTERED_MODELS"&&v["candidate_count"]!==0)||
+    (v["status"]==="MODEL_REVIEW_AVAILABLE"&&v["candidate_count"]===0))return null;
+  for(const item of v["models"]){
+    const m=record(item),scope=record(m?.["scope"]),metrics=record(m?.["metrics"]),proof=record(m?.["evidence"]);
+    if(!m||!scope||!metrics||!proof||!modelLabStates.has(String(m["status"]))||
+      !textOrNull(m["candidate_id"])||!hashOrNull(m["candidate_id"],64)||
+      m["grants_execution_authority"]!==false||m["automatically_queued"]!==false||
+      m["approved_for_live_trading"]!==false||
+      typeof m["next_research_step"]!=="string"||
+      !/^[A-Z][A-Z0-9_]{1,80}$/.test(m["next_research_step"])||
+      !Array.isArray(m["reason_codes"])||m["reason_codes"].length>32||
+      m["reason_codes"].some((x:unknown)=>typeof x!=="string"||x.length>128)||
+      !["symbol","market","venue","interval"].every(k=>textOrNull(scope[k]))||
+      !["train_n","holdout_n"].every(k=>nonnegativeIntegerOrNull(metrics[k]))||
+      !["brier","baseline_brier","holdout_improvement"].every(k=>finiteOrNull(metrics[k]))||
+      !hashOrNull(proof["passport_hash"],64)||!hashOrNull(proof["source_commit"],40))return null;
+  }
+  return input as ModelLab;
+}
 
 export const synapseUiEnabled = import.meta.env["VITE_VETO_SYNAPSE_OPERATOR_UI"] === "true";
 
@@ -29,8 +84,8 @@ function Mark() {
   </svg>;
 }
 
-async function requestSynapse(token:string, payload?:object, signal?:AbortSignal, access=false) {
-  const response = await fetch(access?"/api/veto-synapse?access=1":"/api/veto-synapse",{
+async function requestSynapse(token:string, payload?:object, signal?:AbortSignal, access=false, view?: "model_lab") {
+  const response = await fetch(access?"/api/veto-synapse?access=1":view==="model_lab"?"/api/veto-synapse?view=model_lab":"/api/veto-synapse",{
     method:payload?"POST":"GET", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     ...(payload?{body:JSON.stringify(payload)}:{}), ...(signal?{signal}:{}),
   });
@@ -38,11 +93,11 @@ async function requestSynapse(token:string, payload?:object, signal?:AbortSignal
   return response.json();
 }
 
-async function call(payload?:object, signal?:AbortSignal) {
+async function call(payload?:object, signal?:AbortSignal, view?: "model_lab") {
   const client = vetoChartsSupabase();
   const {data} = await client?.auth.getSession() ?? {data:null};
   if (!data?.session?.access_token) throw new Error("AUTH_REQUIRED");
-  return requestSynapse(data.session.access_token,payload,signal);
+  return requestSynapse(data.session.access_token,payload,signal,false,view);
 }
 
 function useOperatorAccess() {
@@ -76,6 +131,8 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
   const [question,setQuestion] = useState("");
   const [answer,setAnswer] = useState<Reply|null>(null);
   const [list,setList] = useState<Workspace|null>(null);
+  const [modelLab,setModelLab] = useState<ModelLab|null>(null);
+  const [modelLabUnavailable,setModelLabUnavailable] = useState(false);
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
   const pending = useRef<AbortController|null>(null);
@@ -90,6 +147,8 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
         pending.current?.abort();
         setAnswer(null);
         setList(null);
+        setModelLab(null);
+        setModelLabUnavailable(false);
         setBusy(false);
       }
     });
@@ -136,6 +195,15 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
     try {
       const result:Workspace=await call(undefined,signal);
       if (!signal?.aborted) setList(result);
+      // Separate read-only request. An unavailable lab must never hide existing
+      // workspace data or imply fabricated model results.
+      try {
+        const models=parseModelLab(await call(undefined,signal,"model_lab"));
+        if(!models)throw Error("INVALID_MODEL_LAB_RESPONSE");
+        if (!signal?.aborted) {setModelLab(models);setModelLabUnavailable(false);}
+      } catch {
+        if (!signal?.aborted) {setModelLab(null);setModelLabUnavailable(true);}
+      }
     } catch (error) { if (!signal?.aborted) explainFailure(error); }
   }
 
@@ -187,6 +255,34 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
         pending.current=new AbortController();
         void refresh(pending.current.signal);
       }}>{ru?"Загрузить задачи и датасеты":"Load jobs and datasets"}</button>
+      {modelLab && <section className="synapse-model-lab" aria-label="VETO AI Model Development">
+        <h2>VETO AI / Model Development</h2>
+        <p className="synapse-scope">{ru?"Собственная модель · независимая проверка · управление версиями":
+          "Proprietary models · independent evaluation · version governance"}</p>
+        <p>{ru?"Зарегистрированные кандидаты":"Registered candidates"}: <strong>{modelLab.candidate_count}</strong>
+          {" · "}{ru?"Глобальное превосходство не подтверждено":"Global superiority not established"}</p>
+        {modelLab.models.length===0 && <p>{ru?"Пока нет подтверждённых записей обучения в этом исследовательском контуре.":
+          "No registered training outputs in this research environment yet."}</p>}
+        <ul className="synapse-model-grid">
+          {modelLab.models.map((model,index)=><li key={model.candidate_id??index}>
+            <div className="synapse-model-head">
+              <strong>{model.scope.symbol??"UNKNOWN"} · {model.scope.market??"—"} · {model.scope.interval??"—"}</strong>
+              <span>{model.status.replaceAll("_"," ")}</span>
+            </div>
+            <p>{ru?"Обучение":"Train"}: {model.metrics.train_n??"—"} · {ru?"Независимый отрезок":"Holdout"}: {model.metrics.holdout_n??"—"}</p>
+            <p>Brier {model.metrics.brier?.toFixed(4)??"—"} · baseline {model.metrics.baseline_brier?.toFixed(4)??"—"}</p>
+            <p>{ru?"Разница с baseline":"Baseline difference"}: {model.metrics.holdout_improvement?.toFixed(5)??"—"}
+              {" · "}{ru?"Только исследование":"Research only"}</p>
+            <p className="synapse-scope">{ru?"Следующая проверка":"Next research check"}: {model.next_research_step.replaceAll("_"," ")}</p>
+            {model.reason_codes.length>0 && <p className="synapse-scope">{model.reason_codes.join(" · ")}</p>}
+            {model.evidence.passport_hash && <p className="synapse-scope">Evidence Passport: <code>{model.evidence.passport_hash.slice(0,16)}</code></p>}
+          </li>)}
+        </ul>
+        <p className="synapse-scope">{ru?"Ни один результат лаборатории не разрешает торговлю или автоматическое изменение моделей.":
+          "Model Lab results cannot authorize orders or automatic model changes."}</p>
+      </section>}
+      {modelLabUnavailable && <p role="status" className="synapse-scope">{ru?"Model Lab недоступна; исследовательский кабинет сохранён.":
+        "Model Lab unavailable; existing research workspace remains accessible."}</p>}
       {list && <>
         {list.datasets.length>0 && <form onSubmit={event=>void queue(event)}>
           <label>{ru?"Снимок данных":"Dataset"}<select name="dataset" required>{list.datasets.map(item=>
