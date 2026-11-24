@@ -6,6 +6,7 @@ import type {EyeMarketReport} from "@/domain/eye-lite-market";
 import "./veto-eye-world-brief.css";
 import {VetoEyeMarketOverview} from "./veto-eye-market-overview";
 import {VetoEyeDailyRelationship} from "./veto-eye-daily-relationship";
+import {VetoEyeWorldEconomy} from "./veto-eye-world-economy";
 
 const format=(value:number,ru:boolean,digits:number)=>value.toLocaleString(ru?"ru-RU":"en-US",{maximumFractionDigits:digits});
 const date=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
@@ -50,6 +51,7 @@ export function VetoEyeWorldBrief({ru,desk,market,selectedMarket,onInspect}:{ru:
       </article>
     </div>
     <p className="vel-world-brief-status" role="status">{status==="loading"?(ru?"Загружаем официальные данные…":"Loading official observations…"):(ru?"Доступно официальных показателей: ":"Official indicators available: ")+observed+"/3"} · {ru?"Периоды наблюдений различаются.":"Observation periods differ."}</p>
+    <VetoEyeWorldEconomy ru={ru}/>
     <VetoEyeMarketOverview ru={ru} revision={revision}/>
     <VetoEyeDailyRelationship ru={ru}/>
     <div className="vel-world-brief-events"><h3>{ru?"Последние события":"Recent events"}</h3>
