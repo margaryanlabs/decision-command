@@ -6,6 +6,9 @@ import {ASSETS} from "@/domain/asset-catalog";
 import { VetoInvestThesis } from "@/components/markets/veto-invest-thesis";
 import { VetoInvestPeers } from "@/components/markets/veto-invest-peers";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
+import { VetoInvestFinancialHistory } from "@/components/markets/veto-invest-financial-history";
+import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
+import { researchInstrument } from "@/domain/veto-global-instrument-registry";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-invest-filings.css";
 
@@ -51,6 +54,7 @@ function Invest() {
     const cleaned=query.trim();
     if(cleaned.length<2){setMatches([]);setSearchState("idle");return;}
     const controller=new AbortController();
+    setMatches([]);
     setSearchState("searching");
     const timer=setTimeout(()=>{
       void fetch("/api/charts-sec-issuers?"+new URLSearchParams({q:cleaned}),{
@@ -74,6 +78,7 @@ function Invest() {
   },[query]);
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(()=>{controller.abort();setState({symbol,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
     const query = new URLSearchParams({ symbol });
     void fetch("/api/charts-invest-filings?" + query, { signal: controller.signal })
       .then(response => response.json() as Promise<Result>)
@@ -82,11 +87,13 @@ function Invest() {
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ symbol, result: { ok: false, code: "SEC_SOURCE_UNAVAILABLE" } });
-      });
-    return () => controller.abort();
+      }).finally(()=>clearTimeout(timeout));
+    return () => {clearTimeout(timeout);controller.abort();};
   }, [symbol, attempt]);
 
   const result = state && state.symbol === symbol ? state.result : null;
+  const marketAsset=ASSETS[symbol];
+  const listing=marketAsset?researchInstrument(marketAsset):null;
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);
   const trailing = result?.ok && view === "trailing" ? result.trailing : null;
   const periods = result?.ok && view !== "trailing" ? view === "annual" ? result.statements : result.quarters : [];
@@ -105,7 +112,7 @@ function Invest() {
         <Link to="/markets">{title("Markets", "Рынки")}</Link>
         <Link to="/ipo">{title("IPO filings", "Регистрации IPO")}</Link>
       </div>
-      <h1>{title("Financial statements", "Финансовая отчётность")}</h1>
+      <h1>{title("VETO Invest · Company research", "VETO Invest · Анализ компаний")}</h1>
       <p>{title("Annual, quarterly and trailing financials from SEC EDGAR",
         "Годовые, квартальные и скользящие финансовые данные из SEC EDGAR")}</p>
     </header>
@@ -239,6 +246,8 @@ function Invest() {
               "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
+    {result?.ok && <VetoInvestFinancialHistory key={symbol} statements={result.statements}/>}
+    {marketAsset && listing && (listing.kind==="equity"||listing.kind==="depositary_receipt") && <VetoMultiAssetResearch key={symbol} asset={marketAsset} ru={ru}/>}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}
