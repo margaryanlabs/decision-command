@@ -128,3 +128,27 @@
 .veto-invest-thesis__history details{padding:12px;border:1px solid var(--border);border-radius:8px}
 .veto-invest-thesis__history summary{cursor:pointer;font-weight:650}
 .veto-invest-thesis__history p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Company history: scoped neutral VETO surfaces, signed bars around zero. */
+.veto-invest-history{margin-block:24px;padding:clamp(12px,2.5vw,24px);border:1px solid var(--border);border-radius:12px;background:var(--card);min-width:0}
+.veto-invest-history header small{font-size:10px;letter-spacing:.1em;font-weight:650;color:var(--muted-foreground)}
+.veto-invest-history h2{font-size:clamp(19px,2.5vw,25px);margin:5px 0;font-weight:650}
+.veto-invest-history p{font-size:12px;line-height:1.6;color:var(--muted-foreground)}
+.veto-invest-history__metrics{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.veto-invest-history__metrics button{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:7px;color:var(--foreground);background:var(--background)}
+.veto-invest-history__metrics button[aria-pressed=true]{color:#f5f5f6;background:#681a2b;border-color:#681a2b}
+.veto-invest-history__metrics button:focus-visible,.veto-invest-history__table:focus-visible{outline:2px solid #681a2b;outline-offset:3px}
+.veto-invest-history__bars{display:grid;gap:12px;margin:20px 0}
+.veto-invest-history__barrow{display:grid;grid-template-columns: minmax(80px,auto) minmax(0,1fr) minmax(65px,auto);gap:10px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.veto-invest-history__barrow strong{text-align:right;overflow-wrap:anywhere}
+.veto-invest-history__track{height:20px;position:relative;background:var(--background);border-radius:3px;min-width:0}
+.veto-invest-history__track:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--muted-foreground);opacity:.6}
+.veto-invest-history__track i{position:absolute;left:50%;height:100%;background:#77777d;border-radius:2px}
+.veto-invest-history__track i[data-negative=true]{left:auto;right:50%;background:#a44b4b}
+.veto-invest-history__table{overflow-x:auto;max-width:100%;margin-top:14px}
+.veto-invest-history__table table{width:100%;min-width:580px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.veto-invest-history__table :is(th,td){padding:12px 10px;text-align:right;border-top:1px solid var(--border);white-space:nowrap}
+.veto-invest-history__table th:first-child{text-align:left}
+.veto-invest-history__table thead th{color:var(--muted-foreground);font-weight:500}
+.veto-invest-history__table a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){.veto-invest-history__barrow{gap:5px;font-size:10px;grid-template-columns:74px minmax(0,1fr) 64px}}
