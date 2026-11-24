@@ -98,7 +98,7 @@ export function VetoEyeLitePage() {
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
       </div>
       <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
-        <h2 id="eye-globe-title" className="sr-only">{eye.map}</h2>
+        <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
         <div className="vel-world-frame">
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
             <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
