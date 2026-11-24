@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
+import { extendedFinancialRatios, financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
 import { VetoInvestThesis } from "@/components/markets/veto-invest-thesis";
@@ -36,6 +36,12 @@ const labels = {
   cash: ["Cash and cash equivalents", "Денежные средства и их эквиваленты"],
   operatingCashFlow: ["Operating cash flow", "Операционный денежный поток"],
   capex: ["Capital expenditure", "Капитальные затраты"],
+  grossProfit: ["Gross profit", "Валовая прибыль"],
+  equity: ["Stockholders’ equity", "Собственный капитал акционеров"],
+  currentAssets: ["Current assets", "Оборотные активы"],
+  currentLiabilities: ["Current liabilities", "Краткосрочные обязательства"],
+  dividendsPaid: ["Common stock dividends paid", "Выплаченные дивиденды по обыкновенным акциям"],
+  repurchases: ["Common stock repurchases", "Выкуп обыкновенных акций"],
 } as const;
 
 function Invest() {
@@ -100,11 +106,13 @@ function Invest() {
   const statement = trailing ?? periods.find(period => selection && selection.symbol === symbol && selection.view === view &&
     period.end === selection.end) ?? periods[0];
   const ratios = statement ? financialStatementRatios(statement) : null;
+  const extended = statement ? extendedFinancialRatios(statement) : null;
+  const multiple = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-  const valueLabel = (value: number | null, perShare = false) =>
-    value === null ? "—" : perShare ? money.format(value) : compact.format(value);
+  const valueLabel = (value: number | null | undefined, perShare = false) =>
+    value == null || !Number.isFinite(value) ? "—" : perShare ? money.format(value) : compact.format(value);
 
   return <main className="veto-invest-filings">
     <header>
@@ -202,9 +210,9 @@ function Invest() {
       </div>
       <div className="veto-invest-filings__statements">
         {[
-          { title: title("Income statement", "Отчёт о прибылях и убытках"), metrics: ["revenue", "operatingIncome", "netIncome", "dilutedEps"] as const },
-          { title: title("Balance sheet", "Баланс"), metrics: ["assets", "liabilities", "cash"] as const },
-          { title: title("Cash flow statement", "Отчёт о движении денежных средств"), metrics: ["operatingCashFlow", "capex"] as const },
+          { title: title("Income statement", "Отчёт о прибылях и убытках"), metrics: ["revenue", "grossProfit", "operatingIncome", "netIncome", "dilutedEps"] as const },
+          { title: title("Balance sheet", "Баланс"), metrics: ["assets", "liabilities", "cash", "equity", "currentAssets", "currentLiabilities"] as const },
+          { title: title("Cash flow statement", "Отчёт о движении денежных средств"), metrics: ["operatingCashFlow", "capex", "dividendsPaid", "repurchases"] as const },
         ].map(group => <section key={group.title}>
           <h3>{group.title}</h3>
           <dl>{group.metrics.map(metric => <div key={metric}>
@@ -232,6 +240,16 @@ function Invest() {
         </div>)}</dl>
         <p>{title("Revenue growth uses the prior-year comparison in the same SEC filing. Missing or conflicting facts remain blank.",
           "Рост выручки рассчитан по сопоставимому периоду из того же отчёта SEC. При отсутствии или расхождении данных значение не выводится.")}</p>
+      </section>}
+      {extended && <section className="veto-invest-filings__ratios" aria-labelledby="veto-invest-capital-quality">
+        <h3 id="veto-invest-capital-quality">{title("Capital and liquidity quality", "Структура капитала и ликвидность")}</h3>
+        <dl>
+          <div><dt>{title("Gross margin", "Валовая маржа")}</dt><dd>{extended.grossMargin===null?"—":percent.format(extended.grossMargin)}</dd></div>
+          <div><dt>{title("Current ratio", "Коэффициент текущей ликвидности")}</dt><dd>{extended.currentRatio===null?"—":multiple.format(extended.currentRatio)+"×"}</dd></div>
+          <div><dt>{title("Equity / assets", "Собственный капитал / активы")}</dt><dd>{extended.equityToAssets===null?"—":percent.format(extended.equityToAssets)}</dd></div>
+        </dl>
+        <p>{title("Reported common-stock cash distributions are not dividend yield. Ratios use matched filing facts; missing data remain blank.",
+          "Выплаты по обыкновенным акциям не являются дивидендной доходностью. Коэффициенты используют сопоставимые данные отчётности; пропуски не заменяются нулём.")}</p>
       </section>}
       <p className="veto-invest-filings__method">
         {title("USD. Free cash flow equals operating cash flow less capital expenditure.",
