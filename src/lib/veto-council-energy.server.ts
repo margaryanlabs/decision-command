@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import {ENERGY_SERIES,energyReceipts,type EnergySymbol} from "../domain/veto-council-energy";
+import {ENERGY_SERIES,energyReceipts,energyHistory,type EnergySymbol} from "../domain/veto-council-energy";
 type EnergySnapshot={csv:string;retrievedAt:number};
 const cache=new Map<EnergySymbol,EnergySnapshot&{until:number}>();
 const pending=new Map<EnergySymbol,Promise<EnergySnapshot|null>>();
@@ -28,4 +28,11 @@ async function load(symbol:EnergySymbol,now:number):Promise<EnergySnapshot|null>
 export async function councilEnergyResearch(symbol:EnergySymbol){
   const snapshot=await load(symbol,Date.now());
   return energyReceipts(snapshot?.csv??null,symbol,Date.now()).map(row=>row.status==="OBSERVED"&&snapshot?{...row,retrievedAt:new Date(snapshot.retrievedAt).toISOString()}:row);
+}
+
+export async function eyeEnergySnapshot(symbol:EnergySymbol){
+  const snapshot=await load(symbol,Date.now()),now=Date.now();
+  const receipts=energyReceipts(snapshot?.csv??null,symbol,now).map(row=>row.status==="OBSERVED"&&snapshot?{...row,retrievedAt:new Date(snapshot.retrievedAt).toISOString()}:row);
+  const history=energyHistory(snapshot?.csv??null,symbol,now)?.slice(-90).map(row=>({date:row.date,close:row.price}))??[];
+  return {receipts,history};
 }
