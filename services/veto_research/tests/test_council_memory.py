@@ -1,6 +1,6 @@
 import unittest
 from uuid import UUID
-from veto_research.council_memory import reserve, finish, history, read, report_digest
+from veto_research.council_memory import reserve, finish, history, read, report_digest, recover
 
 ACTOR = UUID("11111111-1111-4111-8111-111111111111")
 KEY = UUID("22222222-2222-4222-8222-222222222222")
@@ -44,6 +44,23 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(read(conn, ACTOR, RUN), REPORT)
         conn.row["report_hash"]="f"*64
         with self.assertRaises(ValueError): read(conn, ACTOR, RUN)
+    def test_recover_pending_stale_missing_without_writes(self):
+        for row, status in ((None, "NOT_FOUND"),
+                            ({"status":"pending","expired":False}, "PENDING"),
+                            ({"status":"pending","expired":True}, "STALE")):
+            conn = Conn(row)
+            self.assertEqual(recover(conn, ACTOR, KEY), {"recovery_status":status})
+            self.assertEqual(len(conn.calls), 1)
+            self.assertEqual(conn.calls[0][1], (ACTOR, KEY))
+            self.assertTrue(conn.calls[0][0].startswith("select "))
+
+    def test_recover_saved_verifies_integrity(self):
+        conn = Conn({"status":"finished","report":REPORT,"report_hash":report_digest(REPORT)[0]})
+        self.assertEqual(recover(conn, ACTOR, KEY), {"recovery_status":"SAVED","report":{**REPORT,"archive_status":"SAVED"}})
+        conn.row["report_hash"] = "f"*64
+        with self.assertRaises(ValueError):
+            recover(conn, ACTOR, KEY)
+
     def test_unsafe_report_and_missing_run(self):
         conn=Conn()
         with self.assertRaises(ValueError): finish(conn, ACTOR, KEY, {**REPORT,"authorizes_trade":True})

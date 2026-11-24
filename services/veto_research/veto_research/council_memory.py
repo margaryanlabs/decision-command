@@ -58,3 +58,21 @@ def read(conn, actor, run_id):
     if digest != row["report_hash"]:
         raise ValueError("ARCHIVE_HASH_MISMATCH")
     return row["report"]
+
+
+def recover(conn, actor, request_key):
+    """Read-only recovery. Never reserves quota or retries an uncertain provider call."""
+    row = conn.execute("""select status,report,report_hash,
+        (created_at <= clock_timestamp() - interval '10 minutes') as expired
+        from genesis.council_runs where actor=%s and request_key=%s""",
+        (actor, request_key)).fetchone()
+    if row is None:
+        return {"recovery_status": "NOT_FOUND"}
+    if row["status"] == "pending":
+        return {"recovery_status": "STALE" if row["expired"] else "PENDING"}
+    if row["status"] != "finished" or not isinstance(row["report"], dict):
+        raise ValueError("ARCHIVE_INVALID_STATE")
+    digest, _ = report_digest(row["report"])
+    if digest != row["report_hash"]:
+        raise ValueError("ARCHIVE_HASH_MISMATCH")
+    return {"recovery_status": "SAVED", "report": {**row["report"], "archive_status": "SAVED"}}

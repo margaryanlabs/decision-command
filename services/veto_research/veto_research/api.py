@@ -276,6 +276,7 @@ def global_council(request: CouncilRequest, actor: Actor):
 class CouncilHistoryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run_id: UUID | None = None
+    request_key: UUID | None = None
 
 
 @app.post("/v1/council-history")
@@ -283,8 +284,12 @@ def council_history(request: CouncilHistoryRequest, actor: Actor):
     from . import council_memory
     if os.getenv("VETO_GLOBAL_COUNCIL_MEMORY_ENABLED") != "true":
         raise HTTPException(503, "ARCHIVE_NOT_CONFIGURED")
+    if request.run_id and request.request_key:
+        raise HTTPException(400, "AMBIGUOUS_ARCHIVE_LOOKUP")
     try:
         with db.session(actor) as conn:
+            if request.request_key:
+                return council_memory.recover(conn, actor, request.request_key)
             if request.run_id:
                 report = council_memory.read(conn, actor, request.run_id)
                 if report is None:
