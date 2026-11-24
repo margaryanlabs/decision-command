@@ -18,7 +18,7 @@ class FakeClient:
         self.calls, self.lock, self.fail = [], Lock(), fail
     def post(self, url, headers, json):
         content = __import__("json").loads(json["input"])
-        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "digital_assets" if "Independently assess only" in json["instructions"] else "portfolio_risk" if "Assess only the hypothetical" in json["instructions"] else "commodities" if "Analyze only the EIA" in json["instructions"] else "geopolitics" if "Assess only the supplied GEO" in json["instructions"] else "challenger"
+        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "digital_assets" if "Independently assess only" in json["instructions"] else "portfolio_risk" if "Assess only the hypothetical" in json["instructions"] else "commodities" if "Analyze only the EIA" in json["instructions"] else "geopolitics" if "Assess only the supplied GEO" in json["instructions"] else "equities" if "Assess only EQUITY_CLOSE" in json["instructions"] else "challenger"
         with self.lock:
             self.calls.append((role, content, json))
         return Response(role, "incomplete" if role == self.fail else "completed")
@@ -120,6 +120,16 @@ class CouncilTest(unittest.TestCase):
         self.assertEqual(result["geopolitics"], geo)
         self.assertEqual(council_roles(self.rows, {"status":"EMPTY","headlines":[]}), ["analyst","challenger"])
         self.assertEqual(council_roles(self.rows[:1], geo), [])
+
+    def test_equities_specialist_and_family(self):
+        rows = self.rows + [{"id":"EQUITY_CLOSE","status":"OBSERVED","value":120},
+                            {"id":"EQUITY_RETURN20","status":"OBSERVED","value":5}]
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", rows)
+        self.assertEqual(len(client.calls), 4)
+        self.assertIn("equities", {c[0] for c in client.calls[:3]})
+        self.assertEqual(result["status"], "COMPLETED")
+        self.assertEqual(council_roles(rows[-2:]), [])
 
 if __name__ == "__main__":
     unittest.main()

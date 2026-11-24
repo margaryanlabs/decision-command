@@ -12,6 +12,7 @@ ROLES = {
     "portfolio_risk": "Assess only the hypothetical two-asset USD spot buy-and-hold basket. Discuss Pearson daily log-return correlation, twenty-day drawdown, concentration and the explicit first-asset -20%/second-asset -10% scenario. These are not actual holdings, forecasts or probabilities.",
     "commodities": "Analyze only the EIA via FRED ENERGY_SPOT, ENERGY_RETURN20 and ENERGY_RANGE20 observations. Distinguish WTI, Brent and Henry Hub units, historical publication lag and observation-count windows; do not infer futures curves, inventory, OPEC decisions or current executable prices.",
     "geopolitics": "Assess only the supplied GEO headline records as reported claims. Identify trade and supply transmission hypotheses, uncertainty, and primary-source verification needed. Do not infer event occurrence, direction, magnitude, or causality from headline counts; distinguish publisher time from index-first-seen.",
+    "equities": "Assess only EQUITY_CLOSE, EQUITY_RETURN20 and EQUITY_DRAWDOWN20. Identify listing and split-adjusted price-only observations, distinguish ETFs and stocks, acknowledge missing dividends and exchange-session validation, and do not infer valuation or executable prices.",
     "challenger": "Independently identify contradictory interpretations, missing evidence and timing mismatches.",
     "synthesizer": "Compare the independent assessments. Separate supported observations from uncertain hypotheses and give next research steps.",
 }
@@ -50,16 +51,16 @@ def _stage(client, key, model, role, payload):
 
 def council_roles(observations, geopolitics=None):
     """Count distinct evidence families, not correlated metrics from the same filing."""
-    families = {"SEC" if row["id"].startswith("SEC_") else "CRYPTO" if row["id"].startswith(("CRYPTO_", "RISK_")) else "ENERGY" if row["id"].startswith("ENERGY_") else row["id"]
+    families = {"SEC" if row["id"].startswith("SEC_") else "CRYPTO" if row["id"].startswith(("CRYPTO_", "RISK_")) else "ENERGY" if row["id"].startswith("ENERGY_") else "EQUITY" if row["id"].startswith("EQUITY_") else row["id"]
                 for row in observations if row["status"] == "OBSERVED"}
     if len(families) < 2:
         return []
     risk = any(row["id"].startswith("RISK_") and row["status"] == "OBSERVED" for row in observations)
-    return ["analyst", "challenger"] + (["investment"] if "SEC" in families else []) + (["digital_assets"] if "CRYPTO" in families else []) + (["portfolio_risk"] if risk else []) + (["commodities"] if "ENERGY" in families else []) + (["geopolitics"] if geopolitics and geopolitics.get("status") == "OBSERVED" and geopolitics.get("headlines") else [])
+    return ["analyst", "challenger"] + (["investment"] if "SEC" in families else []) + (["digital_assets"] if "CRYPTO" in families else []) + (["portfolio_risk"] if risk else []) + (["commodities"] if "ENERGY" in families else []) + (["geopolitics"] if geopolitics and geopolitics.get("status") == "OBSERVED" and geopolitics.get("headlines") else []) + (["equities"] if "EQUITY" in families else [])
 
 
 def run_council(client, key, model, locale, observations, geopolitics=None):
-    """At most eight calls. Independent specialists finish before synthesis."""
+    """At most nine calls. Independent specialists finish before synthesis."""
     started = datetime.now(timezone.utc).isoformat()
     geo = geopolitics or {"status": "NOT_REQUESTED", "headlines": []}
     public = {"locale": locale, "observations": observations, "geopolitics": geo}
@@ -67,7 +68,7 @@ def run_council(client, key, model, locale, observations, geopolitics=None):
     stages = []
     roles = council_roles(observations, geo)
     if roles:
-        with ThreadPoolExecutor(max_workers=7) as pool:
+        with ThreadPoolExecutor(max_workers=8) as pool:
             futures = [pool.submit(_stage, client, key, model, role, public)
                        for role in roles]
             stages = [f.result() for f in futures]

@@ -77,6 +77,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
   const [energy,setEnergy]=useState("");
   const [geopolitics,setGeopolitics]=useState(false);
+  const [equity,setEquity]=useState("");
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
   const requestIdentity=useRef<{scope:string;key:string}|null>(null);
@@ -92,7 +93,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
-      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
+      const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
       const serialized=JSON.stringify(scope);
       if(requestIdentity.current?.scope!==serialized)requestIdentity.current={scope:serialized,key:globalThis.crypto.randomUUID()};
       const data=await call({action:"council",payload:{...scope,requestKey:requestIdentity.current.key}},c.signal) as CouncilResult;
@@ -122,10 +123,11 @@ function GlobalCouncil({ru}:{ru:boolean}){
       {crypto&&<><label>{tr("Hypothetical basket: second USD spot asset (optional)","Гипотетический портфель: второй спотовый актив USD (необязательно)")}<input value={riskSecond} maxLength={20} disabled={busy} placeholder="ETH" onChange={e=>setRiskSecond(e.target.value.toUpperCase())}/></label>
       {riskSecond&&<label>{tr("Initial weight of first asset (%)","Начальная доля первого актива (%)")}<input type="number" min="1" max="99" step="1" required value={riskWeight} disabled={busy} onChange={e=>setRiskWeight(e.target.value)}/></label>}</>}
       <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
+      <label>{tr("Listed stock or ETF (optional)","Акция или ETF (необязательно)")}<select value={equity} disabled={busy} onChange={e=>setEquity(e.target.value)}><option value="">{tr("None","Не выбран")}</option>{["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AMD","TSLA","PLTR","NFLX","COST","TSM","JPM","BAC","V","MA","KO","XOM","UNH","SPY","QQQ","DIA","IWM","TLT"].map(s=><option key={s}>{s}</option>)}</select></label>
       <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye","Добавить геополитические заголовки VETO Eye")}</label>
       <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
-    <p>{tr("Up to eight model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До восьми вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
+    <p>{tr("Up to nine model calls, subject to operator quota. Only approved source observations and hypothetical basket metrics are sent; do not enter actual holdings.","До девяти вызовов модели в рамках квоты оператора. Передаются разрешённые наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
     <details><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>

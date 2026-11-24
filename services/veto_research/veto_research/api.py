@@ -127,11 +127,11 @@ def ask(question: Question, actor: Actor):
 
 class CouncilObservation(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN", "CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20", "RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION", "ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20"]
+    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN", "CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20", "RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION", "ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20", "EQUITY_CLOSE", "EQUITY_RETURN20", "EQUITY_DRAWDOWN20"]
     status: Literal["OBSERVED", "UNAVAILABLE"]
     source: Annotated[str, Field(max_length=40)]
     sourceUrl: Annotated[str, Field(max_length=240)] | None
-    period: Annotated[str, Field(max_length=16)] | None
+    period: Annotated[str, Field(max_length=19)] | None
     retrievedAt: Annotated[str, Field(max_length=40)] | None
     value: float | None
     unit: Annotated[str, Field(max_length=32)] | None
@@ -176,11 +176,13 @@ def global_council(request: CouncilRequest, actor: Actor):
     risk_ids = ["RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION"]
     energy_ids = ["ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20"]
     layouts = (base_ids, base_ids + sec_ids, base_ids + crypto_ids, base_ids + sec_ids + crypto_ids, base_ids + crypto_ids + risk_ids, base_ids + sec_ids + crypto_ids + risk_ids)
-    if [r["id"] for r in rows] not in (*layouts, *(layout + energy_ids for layout in layouts)):
+    equity_ids = ["EQUITY_CLOSE", "EQUITY_RETURN20", "EQUITY_DRAWDOWN20"]
+    layouts = (*layouts, *(layout + energy_ids for layout in layouts))
+    if [r["id"] for r in rows] not in (*layouts, *(layout + equity_ids for layout in layouts)):
         raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
     from urllib.parse import urlsplit
     hosts = {"MACRO": "data.worldbank.org", "RATES": "home.treasury.gov", "FX": "data.ecb.europa.eu",
-             **{name: "www.sec.gov" for name in sec_ids}, **{name: "fred.stlouisfed.org" for name in energy_ids}}
+             **{name: "www.sec.gov" for name in sec_ids}, **{name: "fred.stlouisfed.org" for name in energy_ids}, **{name: "twelvedata.com" for name in equity_ids}}
     for r in rows:
         if r["status"] == "OBSERVED":
             url = urlsplit(r["sourceUrl"] or "")
@@ -210,6 +212,12 @@ def global_council(request: CouncilRequest, actor: Actor):
                                     r["sourceUrl"] == "https://fred.stlouisfed.org/series/" + series
                                     for symbol, series in energy_urls.items()) for r in energy_rows)):
         raise HTTPException(400, "INVALID_ENERGY_PROVENANCE")
+    equity_rows = [r for r in rows if r["id"] in equity_ids and r["status"] == "OBSERVED"]
+    if equity_rows and os.getenv("VETO_GLOBAL_COUNCIL_LICENSED_EQUITY_APPROVED") != "true":
+        raise HTTPException(403, "EQUITY_MODEL_USE_NOT_APPROVED")
+    if equity_rows and (len({(r["sourceUrl"], r["period"], r["detail"]) for r in equity_rows}) != 1 or
+                        any(r["source"] != "Twelve Data" or r["sourceUrl"] != "https://twelvedata.com/docs" for r in equity_rows)):
+        raise HTTPException(400, "INVALID_EQUITY_PROVENANCE")
     from datetime import timezone
     import re
     geo = request.geopolitics.model_dump()
