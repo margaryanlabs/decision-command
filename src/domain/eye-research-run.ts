@@ -31,25 +31,25 @@ export function validateEyeResearchInput(input:EyeResearchInput,now:number):bool
 }
 export function readEyeWorkerReceipt(id:EyeWorkerId,raw:unknown,input:EyeResearchInput,now:number):EyeWorkerReceipt{
   const fail=blank(id,"UNAVAILABLE"),r=obj(raw);
-  if(r.ok!==true)return fail;
+  if(r["ok"]!==true)return fail;
   if(id==="MACRO"){
-    const s=obj(r.series),l=obj(s.latest),value=finite(l.value),year=finite(l.year),url=sourceLink(s.sourceUrl,"data.worldbank.org"),at=retrieved(s.retrievedAt,now);
-    if(r.view!=="series"||s.source!=="WORLD_BANK_WDI"||s.country!==input.country||s.indicator!=="NY.GDP.MKTP.KD.ZG"||year===null||!Number.isInteger(year)||year<1960||year>new Date(now).getUTCFullYear()||value===null||!url||!at)return fail;
+    const s=obj(r["series"]),l=obj(s["latest"]),value=finite(l["value"]),year=finite(l["year"]),url=sourceLink(s["sourceUrl"],"data.worldbank.org"),at=retrieved(s["retrievedAt"],now);
+    if(r["view"]!=="series"||s["source"]!=="WORLD_BANK_WDI"||s["country"]!==input.country||s["indicator"]!=="NY.GDP.MKTP.KD.ZG"||year===null||!Number.isInteger(year)||year<1960||year>new Date(now).getUTCFullYear()||value===null||!url||!at)return fail;
     return {...fail,status:"OBSERVED",sourceUrl:url,period:String(year),retrievedAt:at,value,unit:"% GDP growth",detail:input.country};
   }
   if(id==="RATES"){
-    const s=obj(r.rates),l=obj(s.latest),y=obj(l.yields),value=finite(y["10Y"]),period=date(l.date,now),url=sourceLink(s.sourceUrl,"home.treasury.gov"),at=retrieved(s.retrievedAt,now);
-    if(s.source!=="US_TREASURY_PAR"||s.year!==input.year||value===null||value< -5||value>30||!period||!period.startsWith(String(input.year))||!url||!at)return fail;
+    const s=obj(r["rates"]),l=obj(s["latest"]),y=obj(l["yields"]),value=finite(y["10Y"]),period=date(l["date"],now),url=sourceLink(s["sourceUrl"],"home.treasury.gov"),at=retrieved(s["retrievedAt"],now);
+    if(s["source"]!=="US_TREASURY_PAR"||s["year"]!==input.year||value===null||value< -5||value>30||!period||!period.startsWith(String(input.year))||!url||!at)return fail;
     return {...fail,status:"OBSERVED",sourceUrl:url,period,retrievedAt:at,value,unit:"% 10Y par yield",detail:"USD"};
   }
   if(id==="FX"){
-    const s=obj(r.series),read=obj(r.readout),value=finite(read.lastClose),period=date(read.latestDate,now),url=sourceLink(s.sourceUrl,"data.ecb.europa.eu"),at=retrieved(s.retrievedAt,now);
-    if(s.source!=="ECB_REFERENCE"||s.kind!=="REFERENCE_CLOSE"||s.symbol!==input.pair||s.interval!=="1day"||value===null||value<=0||!period||!url||!at)return fail;
+    const s=obj(r["series"]),read=obj(r["readout"]),value=finite(read["lastClose"]),period=date(read["latestDate"],now),url=sourceLink(s["sourceUrl"],"data.ecb.europa.eu"),at=retrieved(s["retrievedAt"],now);
+    if(s["source"]!=="ECB_REFERENCE"||s["kind"]!=="REFERENCE_CLOSE"||s["symbol"]!==input.pair||s["interval"]!=="1day"||value===null||value<=0||!period||!url||!at)return fail;
     return {...fail,status:"OBSERVED",sourceUrl:url,period,retrievedAt:at,value,unit:input.pair.slice(3),detail:input.pair.slice(0,3)+"/"+input.pair.slice(3)};
   }
   if(!input.ticker)return blank(id,"NOT_REQUESTED");
-  const list=Array.isArray(r.issuers)?r.issuers:[],issuer=obj(list[0]),cik=finite(issuer.cik),name=str(issuer.name),url=sourceLink(r.sourceUrl,"www.sec.gov");
-  if(list.length!==1||issuer.symbol!==input.ticker||cik===null||!Number.isSafeInteger(cik)||cik<=0||cik>9999999999||!name||!url)return fail;
+  const list=Array.isArray(r["issuers"])?r["issuers"]:[],issuer=obj(list[0]),cik=finite(issuer["cik"]),name=str(issuer["name"]),url=sourceLink(r["sourceUrl"],"www.sec.gov");
+  if(list.length!==1||issuer["symbol"]!==input.ticker||cik===null||!Number.isSafeInteger(cik)||cik<=0||cik>9999999999||!name||!url)return fail;
   return {...fail,status:"OBSERVED",sourceUrl:url,detail:input.ticker+" · "+name+" · CIK "+String(cik)};
 }
 export async function runEyeResearch(input:EyeResearchInput,signal:AbortSignal,fetcher:typeof fetch=fetch,clock:()=>number=Date.now):Promise<EyeResearchRun>{
