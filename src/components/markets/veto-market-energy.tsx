@@ -13,6 +13,10 @@ function EnergyCard({symbol,ru,name,attempt}:{symbol:EnergySymbol;ru:boolean;nam
   const [result,setResult] = useState<Result>({state:"loading"});
   useEffect(()=>{
     const controller = new AbortController();
+    const timeout = window.setTimeout(()=>{
+      controller.abort();
+      setResult({state:"unavailable"});
+    },15000);
     setResult({state:"loading"});
     void fetch("/api/eye-energy?" + new URLSearchParams({symbol}), {
       signal:controller.signal, headers:{Accept:"application/json"},
@@ -20,8 +24,9 @@ function EnergyCard({symbol,ru,name,attempt}:{symbol:EnergySymbol;ru:boolean;nam
       if(!response.ok) throw Error("Unavailable");
       const parsed = parseEnergyMarketReadout(await response.json(),symbol,Date.now());
       if(!controller.signal.aborted) setResult(parsed ? {state:"observed",data:parsed} : {state:"unavailable"});
-    }).catch(()=>{if(!controller.signal.aborted)setResult({state:"unavailable"});});
-    return ()=>controller.abort();
+    }).catch(()=>{if(!controller.signal.aborted)setResult({state:"unavailable"});})
+      .finally(()=>window.clearTimeout(timeout));
+    return ()=>{window.clearTimeout(timeout);controller.abort();};
   },[symbol,attempt]);
   const fmt=(value:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
   const unit=ru?(symbol==="NATGAS"?"USD / млн БТЕ":"USD / барр."):symbol==="NATGAS"?"USD / MMBtu":"USD / bbl";
