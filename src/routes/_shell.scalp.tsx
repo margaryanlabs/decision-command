@@ -7,6 +7,7 @@ import {
   SCALP_BASE_SYMBOL, SCALP_BOOTSTRAP_SYMBOLS, SCALP_VENUES, scalpCatalogueSymbols, scalpVenue,
 } from "@/domain/veto-scalp-catalogue";
 import { BYBIT_REST_FRESH_MS, type BybitRestSnapshot } from "@/domain/veto-multivenue-flow";
+import { captureScalpReplay,readScalpReplay,scalpLargePrints,type ScalpReplay } from "@/domain/veto-scalp-replay";
 import { chartBookDepthReadout } from "@/domain/chart-order-flow";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { VetoLiveLevel } from "@/domain/veto-live-market";
@@ -126,6 +127,8 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const feed = vetoVenueFeed(venue,symbol)!;
   const [state, setState] = useState(() => emptyVetoMultiVenueMarket(feed));
   const [replayAt, setReplayAt] = useState<number | null>(null);
+  const [capture,setCapture]=useState<ScalpReplay|null>(null);
+  const [largeThreshold,setLargeThreshold]=useState("10000");
   const [bybitSnapshot, setBybitSnapshot] = useState<BybitRestSnapshot | null>(null);
   const [streamInterrupted, setStreamInterrupted] = useState(false);
   const needsSnapshot = (venue === "bybit-spot" || venue === "bybit-linear") && streamInterrupted;
@@ -133,6 +136,7 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
     const currentFeed = vetoVenueFeed(venue,symbol)!;
     setState(emptyVetoMultiVenueMarket(currentFeed));
     setReplayAt(null);
+    setCapture(null);
     const receive = (next: VetoMultiVenueState) => {
       setState(next);
       if (next.status === "DEGRADED") setStreamInterrupted(true);
@@ -179,16 +183,18 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const restBook = needsSnapshot && bybitSnapshot?.book && isFresh(bybitSnapshot.book.observedAt)
     ? bybitSnapshot.book : null;
   const restTrades = needsSnapshot && bybitSnapshot ? bybitSnapshot.trades.filter(trade => isFresh(trade.time)) : [];
-  const usingRest = restBook !== null || restTrades.length > 0;
+  const usingRest = capture===null && (restBook !== null || restTrades.length > 0);
 
-  const replayIndex = replayAt === null || usingRest ? -1 : state.depthFrames.findIndex(frame => frame.observedAt === replayAt);
-  const inReplay = replayIndex >= 0;
-  const book = usingRest ? restBook : inReplay ? state.depthFrames[replayIndex] ?? null : state.book;
-  const replayFrames = inReplay ? state.depthFrames.slice(0, replayIndex + 1) : state.depthFrames;
-  const flow = inReplay ? state.flowPrints.filter(print => print.time <= replayAt!) : state.flowPrints;
+  const replay= capture && replayAt!==null ? readScalpReplay(capture,replayAt):null;
+  const replayIndex = capture?.frames.findIndex(frame=>frame.observedAt===replayAt)??-1;
+  const inReplay = replay!==null;
+  const book = usingRest ? restBook : replay ? replay.book : state.book;
+  const replayFrames = replay ? replay.frames : state.depthFrames;
+  const flow = replay ? replay.prints : state.flowPrints;
   const prints = usingRest ? restTrades.slice(0, 12) : inReplay ? flow.slice().sort((a, b) => b.time - a.time || a.id.localeCompare(b.id)).slice(0, 12) : state.tradesCurrent ? state.trades : [];
   const readout = book && chartBookDepthReadout(book);
   const now = inReplay ? replayAt! : Date.now();
+  const alerts= !usingRest&&(inReplay||state.tradesCurrent)&&largeThreshold.trim()!==""?scalpLargePrints(flow,feed.symbol,now,Number(largeThreshold)):[];
   const { price, size, compact, tiny, money, date } = useMemo(() => ({
     price: new Intl.NumberFormat(locale, { maximumFractionDigits: 16, useGrouping: false }),
     size: new Intl.NumberFormat(locale, { maximumSignificantDigits: 8 }),
@@ -243,15 +249,20 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
       <div><dt>{tr("Session CVD", "CVD сессии") + " · " + feed.quote}</dt>
         <dd>{!usingRest && !inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
     </dl>
-    {!usingRest && state.depthFrames.length > 1 && <div className="veto-scalp__replay">
-      <button type="button" onClick={() => setReplayAt(inReplay ? null : state.depthFrames[0]?.observedAt ?? null)}>
-        {inReplay ? tr("Return to live", "К текущему потоку") : tr("Replay this session", "Повторить эту сессию")}
-      </button>
-      {inReplay && <label>{tr("Recorded L2 snapshot", "Записанный снимок стакана")}
-        <input type="range" min={0} max={state.depthFrames.length - 1} value={replayIndex}
-          onChange={event => setReplayAt(state.depthFrames[Number(event.target.value)]?.observedAt ?? null)}
+    {!usingRest && (capture || state.depthFrames.length>1) && <div className="veto-scalp__replay">
+      <button type="button" onClick={()=>{
+        if(capture){setCapture(null);setReplayAt(null);return;}
+        const frozen=captureScalpReplay(feed.symbol,state.depthFrames,state.flowPrints,Date.now());
+        if(frozen){setCapture(frozen);setReplayAt(frozen.frames[0]!.observedAt);}
+      }}>{inReplay ? tr("Return to live", "К текущему потоку") : tr("Freeze & replay session", "Зафиксировать и повторить сессию")}</button>
+      {inReplay && capture && <><label>{tr("Recorded L2 snapshot", "Записанный снимок стакана")}
+        <input type="range" min={0} max={capture.frames.length - 1} value={replayIndex}
+          onChange={event => setReplayAt(capture.frames[Number(event.target.value)]?.observedAt ?? null)}
           aria-valuetext={time(replayAt!)}/>
-      </label>}
+      </label><span>{time(replayAt!)} · {replayIndex+1}/{capture.frames.length}</span>
+      <button type="button" disabled={replayIndex<=0} onClick={()=>setReplayAt(capture.frames[replayIndex-1]?.observedAt??null)}>{tr("Previous","Назад")}</button>
+      <button type="button" disabled={replayIndex>=capture.frames.length-1} onClick={()=>setReplayAt(capture.frames[replayIndex+1]?.observedAt??null)}>{tr("Next","Вперёд")}</button>
+      <small>{tr("Frozen session capture; not a historical exchange archive.","Зафиксированная сессия, не исторический архив биржи.")}</small></>}
     </div>}
     <div className="veto-scalp__panels">
       <section aria-label={tr("Depth of market", "Стакан заявок")}>
@@ -284,6 +295,14 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         </table></div> : <p>{tr("Waiting for recent confirmed trades.", "Ожидаем свежие подтверждённые сделки.")}</p>}
       </section>
     </div>
+    {!usingRest && <section className="veto-scalp__analysis veto-scalp-alerts" aria-label={tr("Large prints","Крупные сделки")}>
+      <h3>{tr("Large prints monitor","Монитор крупных сделок")}</h3>
+      <label>{tr("Minimum print notional","Минимальный объём сделки")} · {feed.quote}
+        <input type="number" inputMode="decimal" min="0.01" step="any" value={largeThreshold} onChange={e=>setLargeThreshold(e.target.value)}/>
+      </label>
+      <p>{tr("Observed executions in the preceding 30 seconds; venue aggregates may represent several trades. No inference of trader identity.","Наблюдаемые сделки за предыдущие 30 секунд; агрегаты биржи могут включать несколько сделок. Личность участников не определяется.")}</p>
+      {alerts.length?<div className="veto-scalp__table" role="region" aria-label={tr("Large executions","Крупные исполнения")} tabIndex={0}><table><thead><tr><th>UTC</th><th>{tr("Side","Сторона")}</th><th>{tr("Price","Цена")}</th><th>{feed.quote}</th></tr></thead><tbody>{alerts.map(t=><tr key={t.id} data-side={t.side==="B"?"bid":"ask"}><td>{date.format(t.time)}</td><td>{t.side==="B"?tr("Buy","Покупка"):tr("Sell","Продажа")}</td><td>{quotePrice(t.price)}</td><td>{money.format(t.quoteNotional)}</td></tr>)}</tbody></table></div>:<p role="status">{tr("No qualifying observed prints.","Нет наблюдаемых сделок выше порога.")}</p>}
+    </section>}
     {usingRest ? <p className="veto-scalp__analysis">{tr(
       "Session CVD, replay and order-flow analytics require the streaming feed.",
       "Для CVD сессии, повтора и анализа потока заявок требуется WebSocket.",
