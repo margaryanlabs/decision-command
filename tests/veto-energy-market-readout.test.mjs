@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {energyReceipts,ENERGY_SERIES} from "../src/domain/veto-council-energy.ts";
 import {parseEnergyMarketReadout} from "../src/domain/veto-energy-market-readout.ts";
 
 const now=Date.parse("2026-11-24T15:00:00Z");
@@ -30,4 +31,18 @@ test("secondary metrics independently fail closed",()=>{
 test("negative WTI and missing metrics stay distinct from zero",()=>{
   const p=payload();p.receipts[0].value=-10;p.receipts=p.receipts.slice(0,1);
   const r=parseEnergyMarketReadout(p,"WTI",now);assert.equal(r.spot,-10);assert.equal(r.return20,null);
+});
+
+test("all three official server receipt shapes round-trip without substitution",()=>{
+  for(const symbol of ["WTI","BRENT","NATGAS"]){
+    const spec=ENERGY_SERIES[symbol];
+    const rows=Array.from({length:21},(_,i)=>new Date(now-(21-i)*86400000).toISOString().slice(0,10)+","+(100+i));
+    const receipts=energyReceipts(["observation_date,"+spec.id,...rows].join("\n"),symbol,now);
+    const r=parseEnergyMarketReadout({ok:true,symbol,receipts},symbol,now);
+    assert.equal(r.spot,120);assert.equal(r.range20,20);assert.equal(r.unit,spec.unit);
+    assert.equal(r.sourceUrl,"https://fred.stlouisfed.org/series/"+spec.id);
+    for(const other of ["WTI","BRENT","NATGAS"].filter(s=>s!==symbol)){
+      assert.equal(parseEnergyMarketReadout({ok:true,symbol:other,receipts},other,now),null);
+    }
+  }
 });
