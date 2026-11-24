@@ -74,6 +74,7 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
   Object.assign(process.env, env);
 
   const orders = new Map();
+  const memberships = new Map();
   const settled = [];
   const invoiceRequests = [];
   let providerReads = 0;
@@ -121,6 +122,19 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     if (url.pathname === "/rest/v1/rpc/vc_billing_commit_verified_payment") {
       const payload = JSON.parse(init.body);
       settled.push(payload);
+      // Simulate the real SQL transaction: invoice + HELIX membership are
+      // both committed before webhook success, never separately.
+      if(payload.p_state==="finished"){
+       const row=orders.get(payload.p_order_id);
+       assert.ok(row,"settled invoice must exist");
+       const from=new Date();
+       const until=new Date(from.getTime()+32*86400_000);
+       Object.assign(row,{status:"finished",completed_at:from.toISOString(),
+        paid_period_from:from.toISOString(),paid_period_until:until.toISOString()});
+       memberships.set(row.user_id,{user_id:row.user_id,plan_code:row.plan_code,
+        billing_cycle:row.billing_cycle,status:"active",
+        active_from:from.toISOString(),active_until:until.toISOString()});
+      }
       return Response.json({ status: payload.p_state, activated: true, revoked: false });
     }
     if (url.pathname === "/rest/v1/vc_billing_events") {
@@ -131,9 +145,12 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     if (url.pathname === "/rest/v1/vc_helix_paper_runs") {
       return paperReady ? Response.json([]) : Response.json({ code: "42P01" }, { status: 404 });
     }
-    if (["/rest/v1/vc_billing_memberships", "/rest/v1/vc_entitlements"].includes(url.pathname)) {
-      return Response.json([]);
+    if(url.pathname==="/rest/v1/vc_billing_memberships"){
+      const userId=url.searchParams.get("user_id")?.slice(3);
+      const rows=[...memberships.values()].filter(row=>!userId||row.user_id===userId);
+      return Response.json(object?rows[0]??null:rows);
     }
+    if(url.pathname==="/rest/v1/vc_entitlements")return Response.json([]);
     assert.equal(url.pathname, "/rest/v1/vc_billing_orders");
     const id = url.searchParams.get("order_id")?.slice(3);
     if (method === "POST") {

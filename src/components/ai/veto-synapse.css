@@ -31,3 +31,10 @@
   padding:max(1rem,env(safe-area-inset-top)) clamp(1rem,5vw,4rem);box-sizing:border-box;
 }
 .synapse-workspace .synapse-panel {width:min(100%,62rem);padding-inline:0}
+
+.synapse-council-report{display:grid;gap:12px;border:1px solid #39393c;background:#171719;border-radius:8px;padding:clamp(12px,2vw,20px);min-width:0}
+.synapse-council-report header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.synapse-council-report h3{font-size:18px;margin:0 0 6px;color:#f5f5f6}
+.synapse-council-report .synapse-council-synthesis{font-size:15px;line-height:1.7;color:#f5f5f6;white-space:pre-wrap;overflow-wrap:anywhere}
+.synapse-council-report details{border-top:1px solid #39393c;padding-top:10px;margin:0}
+.synapse-council-report summary{font-size:13px;cursor:pointer;color:#f5f5f6}

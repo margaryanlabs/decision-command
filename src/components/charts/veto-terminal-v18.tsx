@@ -30,7 +30,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
       <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
     </a>
     <span className="v18-header-edition">VETO Charts</span>
-    <Link to="/eye-lite" className="v18-eye-lite-link" aria-label="Open VETO Eye Lite"><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
+    <Link to="/eye-lite" className="v18-eye-lite-link" aria-label="Open VETO Eye"><Globe2 size={15} aria-hidden="true"/><span>VETO Eye</span></Link>
     <div className="v18-header-actions">{actions}</div>
   </header>;
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Read-only real Chromium QA of the built HELIX SSR experience.
+ * Read-only real Chromium QA of the restored original HELIX cockpit.
  * Run after npm run build:charts-server-v124 and
  * npx playwright install chromium --only-shell.
  *
@@ -10,8 +10,10 @@
  */
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {mkdirSync} from "node:fs";
 import {chromium} from "playwright";
 
+mkdirSync("qa-artifact",{recursive:true});
 const port=18456;
 const url="http://127.0.0.1:"+port+"/helix-private";
 const runtime=spawn(process.execPath,[".output/server/index.mjs"],{
@@ -52,52 +54,181 @@ try{
     return route.abort("blockedbyclient");
   });
 
-  for(const width of [320,360,390,430,820,1440]){
+  for(const width of [320,344,360,375,390,430,600,700,733,768,820,1024,1440]){
     await page.setViewportSize({width,height:width<=430?840:900});
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
     await page.locator('[data-veto-helix-workspace]').waitFor({state:"visible"});
-    await page.getByRole("heading",{name:"HELIX Private",exact:true}).first().waitFor({state:"visible"});
-    await page.locator(".vhe-scale-number").waitFor({state:"visible"});
-    const metric=(await page.locator(".vhe-scale-number").first().innerText()).replace(/\s/g,"");
-    assert.equal(metric,"674,802,060","Historical research count wrong at "+width);
-    // The auth provider initially shows a short "checking" state. Wait for
-    // the final public Explorer, not just the shared loading wrapper.
-    await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
-    const content=await page.locator(".vhp-explorer").innerText();
-    assert.match(content,/Explore the intelligence|Research remains available|Research Explorer/i,
-      "Public Explorer did not appear at "+width);
-    const unauthorizedTradeActions=await page.locator(".vi-live-preview button,.vi-bot-emergency").filter({visible:true}).count();
-    assert.equal(unauthorizedTradeActions,0,"Private trade controls visible to anonymous user");
+    // V249: signed-out visitors are introduced to HELIX rather than shown
+    // operational controls; if identity cannot be checked, the historic
+    // recovery cockpit is preserved with its independent server order gates.
+    await page.locator('[data-helix-guest-v249], [data-helix-live-terminal]').first().waitFor({state:"visible",timeout:16000});
+    const guestVisible=await page.locator('[data-helix-guest-v249]').isVisible();
+    if(guestVisible){
+      assert.equal(await page.locator('.vh249-chapter').count(),5,
+        "HELIX decision explainer stages are missing for visitor");
+      assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,
+        "Anonymous visitor must not see the full live terminal");
+      assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0);
+      const dims=await page.evaluate(()=>({
+        viewport:document.documentElement.clientWidth,
+        scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
+      }));
+      assert.ok(dims.scrollWidth-dims.viewport<=8,
+        "Guest page document overflow at "+width+"px: "+(dims.scrollWidth-dims.viewport));
+      findings.push({width,overflow:dims.scrollWidth-dims.viewport,guestVisible:true});
+      console.log("PASS HELIX V249 guest "+width+"px: stages and no private terminal");
+      continue;
+    }
+    await page.getByRole("heading",{name:"HELIX Private",exact:true}).waitFor({state:"visible"});
+    // Public market context remains accessible without exposing any user trading authority.
+    await page.locator('[data-helix-live-terminal]').waitFor({state:"visible",timeout:16000});
+    assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0,
+      "Private account execution evidence must not appear without an authenticated selected account");
+    const nav=page.locator('nav.vi-side');
+    await nav.waitFor({state:"visible"});
+    const labels=await nav.innerText();
+    assert.match(labels,/Overview|Readiness/);
+    assert.match(labels,/Exchanges/);
+    assert.match(labels,/Risk Mandate/);
+    assert.match(labels,/Positions/);
+    assert.match(labels,/Markets/);
+    assert.equal(await page.locator("#vhp-explorer-title").count(),0,
+      "The paid-only Research Explorer displaced the original cockpit at "+width);
+    assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),1,
+      "Live section is not initially selected at "+width);
     const widths=await page.evaluate(()=>({
       viewport:document.documentElement.clientWidth,
       scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
     }));
     const overflow=widths.scrollWidth-widths.viewport;
     assert.ok(overflow<=8,"Horizontal document overflow "+overflow+"px at "+width);
-    findings.push({width,metric,overflow,guest:true});
-    console.log("PASS HELIX browser "+width+"px: dated metric, guest Explorer, private controls hidden, overflow "+overflow+"px");
+    findings.push({width,overflow,cockpitVisible:true});
+    console.log("PASS HELIX restored cockpit "+width+"px: original side navigation, Live selected, no paid gate, overflow "+overflow+"px");
+  }
+
+  // V246 approved Explore mockup: one research/data-scale section, not duplicated in Paper.
+  for(const width of [320,360,390,430,600,820,1440]){
+    await page.setViewportSize({width,height:width<=430?844:900});
+    const research=await page.goto(url+"?view=explore&mode=live",{waitUntil:"domcontentloaded"});
+    assert.ok(research?.ok(),"HELIX Discover route failed at "+width);
+    await page.locator("[data-helix-research-scale]").waitFor({state:"visible"});
+    const scale=page.locator(".vhe-scale-number");
+    assert.equal((await scale.innerText()).trim(),"674,802,060","Historical research archive changed");
+    assert.equal(await scale.count(),1,"Research archive counter appears more than once");
+    const steps=page.locator(".vhe-protocol-steps button");
+    assert.equal(await steps.count(),5,"Approved five-stage decision process absent");
+    assert.equal(await page.locator(".vh246-mesh").count(),1,"Original research mesh illustration missing");
+    const viewport=await page.evaluate(()=>document.documentElement.clientWidth);
+    const widthOfDocument=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0));
+    assert.ok(widthOfDocument-viewport<=8,"Discover document overflow at "+width+"px: "+(widthOfDocument-viewport));
+    if(width===390)await page.screenshot({path:"qa-artifact/helix-v248-discover-390.png",fullPage:true});
+    console.log("PASS HELIX V246 Discover "+width+"px: research isolated, five interactive stages, mesh and no overflow");
   }
   await page.setViewportSize({width:390,height:844});
-  await page.goto(url,{waitUntil:"domcontentloaded"});
-  await page.locator("#vhp-explorer-title").waitFor({state:"visible",timeout:22000});
-  const browse=page.getByRole("button",{name:"Browse exchange markets"});
-  await browse.waitFor({state:"visible"});
-  await browse.click();
+  await page.locator(".vhe-protocol-steps button").last().click();
+  assert.equal(await page.locator('.vhe-protocol-steps button[aria-pressed="true"]').count(),1,
+    "Decision-stage selection not interactive");
+
+  for(const width of [320,390,820]){
+    await page.setViewportSize({width,height:900});
+    const paper=await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
+    assert.ok(paper?.ok(),"HELIX Paper route failed at "+width);
+    await page.locator("[data-helix-command-center]").waitFor({state:"visible"});
+    assert.equal(await page.locator("[data-helix-research-scale]").count(),0,
+      "Duplicated historical research appeared in Paper at "+width);
+    assert.equal(await page.locator("[data-helix-research-evidence]").count(),0,
+      "Research dossier must live only in Discover");
+    assert.equal(await page.locator(".vh246-paper-hero-art .vh246-mesh").count(),1,
+      "Paper geometric visual missing");
+    assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),0,
+      "Paper page unexpectedly switched to Live");
+    const widths=await page.evaluate(()=>({
+      viewport:document.documentElement.clientWidth,
+      scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
+    }));
+    assert.ok(widths.scrollWidth-widths.viewport<=8,
+      "Paper document overflow at "+width+"px: "+(widths.scrollWidth-widths.viewport));
+    console.log("PASS HELIX V246 Paper "+width+"px: no research duplication, genuine Paper ledger, mesh and no overflow");
+  }
+  await page.setViewportSize({width:390,height:844});
+  const risk=await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
+  assert.ok(risk?.ok(),"HELIX Paper risk route unavailable");
+  await page.locator(".vhr-root").waitFor({state:"visible",timeout:15000});
+  const selected=page.locator(".vhr-preset.is-selected");
+  assert.equal(await selected.count(),1,"Selected Paper risk profile not rendered");
+  const accent=await page.locator(".vhr-slider input").first().evaluate(el=>getComputedStyle(el).accentColor);
+  assert.ok(/104, 26, 43|#681a2b/i.test(accent),"Risk slider does not use VETO Burgundy: "+accent);
+  console.log("PASS HELIX V246 Paper Risk: selected profile and Burgundy slider");
+
+  const market=await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
+  assert.ok(market?.ok(),"Restored markets route failed");
   const instruments=page.locator('[data-helix-market-universe]');
   await instruments.waitFor({state:"visible"});
+  // Wait until client hydration has settled before changing controlled selects.
+  await page.waitForTimeout(600);
   await instruments.getByLabel("Venue").selectOption("okx");
   await instruments.getByLabel("Market type").selectOption("coin_m");
-  await instruments.getByText("Research only · live orders not certified").first().waitFor({state:"visible"});
+  await page.waitForTimeout(350);
+  const venueValue=await instruments.getByLabel("Venue").inputValue();
+  const segmentValue=await instruments.getByLabel("Market type").inputValue();
+  await instruments.locator(".vhp-universe-coverage summary").click();
+  const coverage=await instruments.locator(".vh248-market-coverage-details > strong").innerText();
+  assert.equal(venueValue,"okx","Venue control did not retain OKX selection");
+  assert.equal(segmentValue,"coin_m","Market type control did not retain COIN-M selection");
+  assert.match(coverage,/Research catalogue|Каталог для изучения/, "Exchange capability disclosure mismatch: "+coverage);
   const matrix=instruments.locator(".vhp-market-matrix");
   await matrix.locator("summary").click();
-  assert.equal(await matrix.locator("button").count(),9,"Missing 3×3 market matrix");
+  assert.equal(await matrix.locator("button").count(),9,"Restored cockpit lost the 3×3 market matrix");
   await instruments.getByRole("textbox",{name:"Find instruments"}).fill("BTC");
   await instruments.getByRole("button",{name:"Search",exact:true}).click();
-  assert.equal(await browse.getAttribute("aria-expanded"),"true");
-  console.log("PASS HELIX public Markets: OKX coin-margin research classification, search, 9-cell coverage picker");
+  // V248: test the real user-visible failure recovery, not a mocked successful market feed.
+  await page.route("**/api/helix-market-universe?*",route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get("venue")==="binance")return route.fulfill({
+      status:503,contentType:"application/json",
+      body:JSON.stringify({ok:false,code:"MARKET_UNIVERSE_UNAVAILABLE"}),
+    });
+    return route.continue();
+  });
+  await instruments.getByLabel("Venue").selectOption("binance");
+  await page.locator(".vh248-market-recovery").waitFor({state:"visible",timeout:15000});
+  await page.screenshot({path:"qa-artifact/helix-v248-market-recovery-390.png",fullPage:false});
+  assert.equal(await page.locator(".vh248-market-recovery-actions button").count(),3,
+    "Failure must show retry and two explicitly labelled other venues");
+  await page.locator(".vh248-market-recovery-actions button").filter({hasText:"Bybit"}).click();
+  assert.equal(await instruments.getByLabel("Venue").inputValue(),"bybit",
+    "Explicit recovery switched to a different venue without changing user-selected identity");
+  await page.unroute("**/api/helix-market-universe?*");
+  // Real read-only integration check through the deployed HELIX server path:
+  // the official Binance Spot gateway must actually return matching symbols,
+  // not a Bybit/OKX alias or fabricated default market list.
+  const binanceProbe=await page.request.get(
+    "http://127.0.0.1:"+port+
+      "/api/helix-market-universe?venue=binance&segment=spot&q=BTC&offset=0&limit=60",
+    {timeout:25000},
+  );
+  assert.equal(binanceProbe.status(),200,
+    "HELIX Binance Spot server catalogue remains unavailable: "+binanceProbe.status());
+  const binancePayload=await binanceProbe.json();
+  assert.equal(binancePayload.ok,true);
+  assert.equal(binancePayload.venue,"binance");
+  assert.equal(binancePayload.segment,"spot");
+  assert.equal(binancePayload.liveExecutionAuthorized,false);
+  assert.ok(Array.isArray(binancePayload.items)&&
+    binancePayload.items.some(item=>item.symbol==="BTCUSDT"&&item.venue==="binance"),
+    "Binance Spot BTCUSDT missing from real official public catalogue");
+  console.log("PASS HELIX V248 Binance Spot live source: BTCUSDT, same-venue identity and no order authority");
+  await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
+  await page.locator(".vhp-universe-meta").waitFor({state:"visible",timeout:24000});
+  await page.screenshot({path:"qa-artifact/helix-v248-markets-binance-390.png",fullPage:true});
+  console.log("PASS HELIX V248 market errors: retry/explicit venue selection, no false Binance results");
+
+  console.log("PASS restored HELIX: historical research disclosure + nine-market discovery retained");
+
   assert.deepEqual(errors,[],"Unexpected browser page errors");
-  console.log("PASS HELIX read-only browser QA "+findings.length+" viewports and guest market interaction");
+  console.log("PASS HELIX original cockpit browser QA "+findings.length+" viewports. No state-changing requests executed.");
+
 }finally{
   if(browser)await browser.close().catch(()=>{});
   if(runtime.exitCode===null){runtime.kill("SIGTERM");}

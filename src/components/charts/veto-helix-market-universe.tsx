@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Database, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, Database, RefreshCw, Search, Compass, MoveUpRight } from "lucide-react";
 import type { HelixInstrument,HelixSegment,HelixVenue } from "@/domain/veto-helix-market-universe";
 import { helixExecutionPath,helixExecutionPathMatrix } from "@/domain/veto-helix-execution-path";
 import "./veto-helix-market-universe.css";
@@ -56,6 +56,7 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
   const [result,setResult]=useState<Result|null>(null);
   const [rows,setRows]=useState<HelixInstrument[]>([]);
   const [append,setAppend]=useState(false);
+  const [appendIssue,setAppendIssue]=useState(false);
   const [revision,setRevision]=useState(0);
   const [selectedSymbol,setSelectedSymbol]=useState<string|null>(null);
   const appendController=useRef<AbortController|null>(null);
@@ -65,7 +66,7 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
   useEffect(()=>{
     const abort=new AbortController();
     appendController.current?.abort();
-    setAppend(false);setSelectedSymbol(null);
+    setAppend(false);setAppendIssue(false);setSelectedSymbol(null);
     setRows([]);setResult(null);setStatus("loading");
     void request(0,abort.signal).then(incoming=>{
       if(abort.signal.aborted)return;
@@ -79,13 +80,13 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     if(!result?.hasMore||append)return;
     const abort=new AbortController();
     appendController.current=abort;
-    setAppend(true);
+    setAppend(true);setAppendIssue(false);
     try{
       const incoming=await request(result.offset+result.items.length,abort.signal);
       if(abort.signal.aborted)return;
       setRows(prev=>[...prev,...incoming.items.filter(x=>!prev.some(y=>y.symbol===x.symbol))]);
       setResult(incoming);
-    }catch{if(!abort.signal.aborted)setStatus("failed");}
+    }catch{if(!abort.signal.aborted)setAppendIssue(true);}
     finally{
       if(appendController.current===abort){appendController.current=null;setAppend(false);}
     }
@@ -97,24 +98,32 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     <header className="vhp-universe-head">
       <div>
         <span className="vhp-universe-kicker"><Database size={13} aria-hidden="true"/> HELIX / MARKET UNIVERSE</span>
-        <h2 id="vhp-universe-title">{ru?"Рынки и торговые инструменты":"Explore instruments across exchanges"}</h2>
+        <h2 id="vhp-universe-title">{ru?"Весь рынок. Один исследовательский центр.":"Explore the markets in one place."}</h2>
         <p>{ru
-          ? "Открытый каталог действующих биржевых инструментов. Он показывает рынки для исследования, а не автоматический допуск к торговле HELIX."
-          : "A live public listing of exchange instruments for research. Market discovery does not imply that HELIX is authorized to trade the selected instrument."}</p>
+          ? "Откройте спот и бессрочные рынки Binance, Bybit и OKX. Выбирайте биржу, находите инструменты и изучайте их параметры."
+          : "Discover spot and perpetual markets across Binance, Bybit and OKX. Find instruments, compare venues and explore market details."}</p>
       </div>
       <button className="vhp-universe-refresh" type="button" onClick={()=>setRevision(n=>n+1)} disabled={status==="loading"||append}>
         <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
       </button>
     </header>
-    <div className="vhp-universe-coverage" aria-label={ru?"Поддержка режима HELIX":"HELIX market support"}>
-      <span className="vhp-universe-coverage-label">{ru?"Статус торгового режима HELIX":"HELIX execution pathway"}</span>
-      <strong>{coverage?.path==="CONDITIONAL"
-        ? (ru?"Серверный маршрут · требуется проверка счёта":"Server pathway · account checks required")
-        : (ru?"Исследование · реальные ордера ещё не сертифицированы":"Research only · live orders not certified")}</strong>
-      <small>{ru
-        ? "Наличие API биржи и торговой пары само по себе не разрешает HELIX отправлять ордера."
-        : "A listed market or available exchange API never grants trading permission on its own."}</small>
+    <div className="vh248-market-highlights" aria-label={ru?"Возможности каталога":"Market catalogue highlights"}>
+      <span><Compass size={15} aria-hidden="true"/> {ru?"3 биржи":"3 venues"}</span>
+      <span>{ru?"Спот и деривативы":"Spot & derivatives"}</span>
+      <span>{ru?"Поиск реальных инструментов":"Real instrument discovery"}</span>
     </div>
+    <details className="vhp-universe-coverage">
+      <summary>{ru?"Поддержка торговых режимов":"Market execution information"}</summary>
+      <div className="vh248-market-coverage-details">
+        <span className="vhp-universe-coverage-label">{ru?"Маршрут HELIX":"HELIX execution pathway"}</span>
+        <strong>{coverage?.path==="CONDITIONAL"
+          ? (ru?"Работа со счётом после подключения":"Account-connected execution path")
+          : (ru?"Каталог для изучения рынков":"Research catalogue")}</strong>
+        <small>{ru
+          ?"Доступность реальных сделок определяется подключением, правами счёта и проверками риска."
+          :"Actual order access depends on connected-account permissions and risk controls."}</small>
+      </div>
+    </details>
     <details className="vhp-market-matrix">
       <summary>{ru?"Карта рынков и поддержки":"Exchange market coverage matrix"}</summary>
       <div className="vhp-market-matrix-grid">
@@ -158,8 +167,23 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     </div>
     {status==="loading"&&<p className="vhp-universe-state" role="status">
       {ru?"Получаем актуальный каталог биржи…":"Retrieving exchange market metadata…"}</p>}
-    {status==="failed"&&<p className="vhp-universe-state" role="alert">
-      {ru?"Биржа или сервер не подтвердили каталог. Повторите запрос.":"The exchange or server did not confirm this market catalogue. Retry."}</p>}
+    {status==="failed"&&<section className="vh248-market-recovery" role="alert">
+      <div className="vh248-market-recovery-symbol"><Database size={24} aria-hidden="true"/></div>
+      <div className="vh248-market-recovery-copy">
+        <strong>{ru?"Каталог обновляется":"This catalogue is refreshing"}</strong>
+        <p>{ru?"Данные выбранной биржи сейчас недоступны. Повторите запрос или откройте другую площадку."
+          :"The selected exchange catalogue is temporarily unavailable. Retry or choose another venue."}</p>
+        <div className="vh248-market-recovery-actions">
+          <button type="button" onClick={()=>setRevision(n=>n+1)}>
+            <RefreshCw size={14} aria-hidden="true"/>{ru?"Повторить":"Retry"}
+          </button>
+          {venues.filter(v=>v.id!==venue).map(v=><button type="button" key={v.id}
+            onClick={()=>{setVenue(v.id);setSegment("spot");setSelectedSymbol(null);}}>
+            {v.name} <MoveUpRight size={13} aria-hidden="true"/>
+          </button>)}
+        </div>
+      </div>
+    </section>}
     {result&&<>
       <div className="vhp-universe-meta" role="status">
         <strong>{ru?"Найдено инструментов":"Instruments found"}: {result.total.toLocaleString(ru?"ru-RU":"en-US")}</strong>
@@ -183,17 +207,21 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       {selected&&<section className="vhp-universe-details" aria-label={ru?"Правила инструмента":"Instrument contract rules"}>
         <strong>{selected.symbol} <small>{ru?"Биржевые параметры":"Exchange metadata"}</small></strong>
         <div className="vhp-universe-certification">
-          <span>{ru?"Реальная торговля HELIX":"HELIX live execution"}</span>
-          <strong>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
-            ? (ru?"Есть серверный путь · допуск не подтверждён":"Server path available · NOT authorized")
-            : (ru?"Только исследование · исполнение не включено":"Research only · execution not enabled")}</strong>
-          <small>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
-            ? (ru
-              ? "Для реальных сделок потребуются действующая подписка, ключ биржи, проверенный аккаунт, допуск стратегии, Risk Firewall и разрешение исполняющего сервера."
-              : "Live orders require active membership, approved exchange credentials, verified account, strategy release, Risk Firewall and server execution permission.")
-            : (ru
-              ? "Этот инструмент пока доступен для изучения рыночных данных, но не для запуска торгового HELIX."
-              : "This instrument is discoverable for market research, but does not have a certified HELIX managed-bot order path.")}</small>
+          <span>HELIX / INSTRUMENT INTELLIGENCE</span>
+          <strong>{ru?"Рыночные параметры и сценарии":"Market context & instrument research"}</strong>
+          <details className="vh248-market-eligibility">
+            <summary>{ru?"Возможности торговли этим инструментом":"Trading capabilities for this instrument"}</summary>
+            <strong>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+              ? (ru?"Проверка подключения":"Server path available · NOT authorized")
+              : (ru?"Для исследования":"Research only · execution not enabled")}</strong>
+            <small>{selectedPath?.status==="CONDITIONAL_SERVER_PATH"
+              ? (ru
+                ?"Перед исполнением необходимо подтвердить конкретный счёт, торговый режим, стратегию и параметры риска."
+                :"Live orders require confirmed account permissions, venue support, strategy release and risk checks.")
+              : (ru
+                ?"Этот инструмент доступен для изучения рыночных условий. Отдельного торгового маршрута HELIX сейчас нет."
+                :"Research only. No confirmed HELIX managed-order route is currently available for this instrument.")}</small>
+          </details>
         </div>
         <dl>
           {(ru?[
@@ -206,18 +234,27 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
             ["Minimum notional",selected.minNotional??"—"],["Contract size",selected.contractSize??"—"],
           ]).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        <p>{ru
-          ? "Это справочные биржевые параметры, не подтверждение разрешения реальных сделок HELIX."
-          : "Public contract metadata only; not an authorization for HELIX live orders."}</p>
       </section>}
-      {result.total===0&&<p className="vhp-universe-state">{ru?"По заданному запросу инструменты не найдены.":"No instruments match this query."}</p>}
+      {result.total===0&&<div className="vh248-market-empty" role="status">
+        <Search size={20} aria-hidden="true"/>
+        <strong>{ru?"Ничего не найдено":"No matching instruments"}</strong>
+        <p>{ru?"Попробуйте другой тикер или сбросьте поиск.":"Try another symbol or clear your search."}</p>
+        <button type="button" onClick={()=>{setSearch("");setQuery("");}}>{ru?"Показать все":"Show all"}</button>
+      </div>}
+      {appendIssue&&<div className="vh248-market-pagination-warning" role="alert">
+        <span>{ru?"Не удалось загрузить следующую страницу. Показанные инструменты сохранены.":"Could not load the next page. Existing results are preserved."}</span>
+        <button type="button" onClick={()=>void more()}>{ru?"Попробовать снова":"Try again"}</button>
+      </div>}
       {result.hasMore&&<button type="button" className="vhp-universe-more"
         disabled={append} onClick={()=>void more()}>
         {append?(ru?"Загружаем…":"Loading…"):(ru?"Показать ещё":"Load more")}
       </button>}
     </>}
-    <p className="vhp-universe-disclaimer">{ru
-      ? "Биржевой статус TRADING означает наличие инструмента на площадке. Разрешение реальных ордеров определяется отдельно: биржа, права счёта, поддержка продукта, стратегия и Risk Firewall. COIN-M отличается от USDⓈ-M маржой, размером контрактов и расчётами."
-      : "Exchange-listed TRADING markets are not HELIX-approved order destinations. Live permission requires separate venue, owner-account, strategy release and Risk Firewall checks. COIN-M uses different collateral and contract-sizing semantics from USDⓈ-M."}</p>
+    <details className="vh248-market-terms">
+      <summary>{ru?"О типах контрактов и доступе к торговле":"About contract types and trading access"}</summary>
+      <p>{ru
+        ?"Котировки и биржевые спецификации используются для исследования. Разрешение на торговлю, права подключённого счёта и параметры риска проверяются отдельно. Для COIN-M и USDⓈ-M различаются расчётная валюта и размер контракта."
+        :"Market listings and specifications support research. Trade permissions and risk controls are checked for each connected account. COIN-M and USDⓈ-M use different settlement and contract sizes."}</p>
+    </details>
   </section>;
 }

@@ -122,8 +122,8 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
       hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : null;
   return <section className="vhp-pulse" aria-labelledby="vhp-pulse-title" data-helix-runtime-pulse>
     <header>
-      <div><span className="vhp-pulse-kicker"><Activity size={13} aria-hidden="true"/> HELIX / EXECUTION STATUS</span>
-        <h3 id="vhp-pulse-title">{ru?"Состояние торговой системы":"Trading system status"}</h3>
+      <div><span className="vhp-pulse-kicker"><Activity size={13} aria-hidden="true"/> HELIX / LIVE OPERATIONS</span>
+        <h3 id="vhp-pulse-title">{ru?"Обзор реальной торговли":"Live trading overview"}</h3>
       </div>
       <button type="button" disabled={phase==="loading"} onClick={()=>setRefresh(v=>v+1)}>
         <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
@@ -133,18 +133,27 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
     {phase==="signed-out"&&<p role="status">{ru?"Сессия завершена. Войдите заново в кабинет.":"Your session ended. Sign in again from Account."}</p>}
     {phase==="error"&&<p role="alert">{ru?"Не удалось подтвердить текущие данные. Состояние торговли не определено.":"Current runtime state is unavailable. No trading status is inferred."}</p>}
     {phase==="ready"&&data&&<>
+      {totalMainnet===0 && <div className="vhp-pulse-start">
+        <div>
+          <strong>{ru?"Подключите торговый счёт":"Connect a trading account"}</strong>
+          <p>{ru
+            ? "В текущей выборке нет активных записей Mainnet. Проверьте подключение биржи и доступные торговые рынки."
+            : "No active Mainnet accounts were returned for this session. Review your exchange connection and available trading markets."}</p>
+        </div>
+        <a href="/helix-private?view=exchanges&mode=live">{ru?"Открыть биржи":"Open Exchange Hub"}</a>
+      </div>}
       <div className="vhp-pulse-grid">
-        <div><small>{ru?"Записи Mainnet":"Mainnet records"}</small>
+        <div><small>{ru?"Счета Mainnet":"Mainnet accounts"}</small>
           <strong>{totalMainnet}</strong>
           <span>{ru?"Не подтверждает право торговли":"Not proof of trade permission"}</span>
         </div>
-        <div><small>{ru?"HELIX · конфигурации":"HELIX · configurations"}</small>
+        <div><small>{ru?"HELIX · запуски":"HELIX · strategy runs"}</small>
           <strong>{data.botAvailable?String(helixRuns.length):"—"}</strong>
           <span>{data.botAvailable
             ? (helixRuns.length?helixRuns.map(r=>r.state).slice(0,3).join(" / "):(ru?"Запусков нет":"No runs recorded"))
             : (ru?"Состояние недоступно":"Status unavailable")}</span>
         </div>
-        <div><small>{ru?"Исполняющий сервер":"Dispatch host"}</small>
+        <div><small>{ru?"Доступные рынки исполнения":"Execution markets"}</small>
           <strong className="vhp-pulse-text">{host}</strong>
           <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
         </div>

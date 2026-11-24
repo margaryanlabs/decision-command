@@ -1,18 +1,19 @@
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { VetoProductArt } from "@/components/charts/veto-product-art";
-import { HelixResearchEvidence, HelixResearchScale } from "@/components/charts/veto-helix-research-evidence";
-import "@/components/charts/veto-helix-private-premium.css";
-import "@/components/charts/veto-helix-titanium-v231.css";
+import { VetoHelixLayerArt } from "@/components/charts/veto-helix-visual-art-v246";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, BarChart3, BrainCircuit, Compass, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
+import { Activity, ArrowUpRight, BarChart3, BookOpen, BrainCircuit, Compass, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
-import { VetoHelixMemberGate } from "@/components/charts/veto-helix-member-gate";
+import { HelixMembershipProvider, VetoHelixMemberJourney, HelixGuestPresentationGate } from "@/components/charts/veto-helix-member-journey-v241";
+import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
 import { VetoHelixMarketUniverse } from "@/components/charts/veto-helix-market-universe";
-import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
+import "@/components/charts/veto-helix-command-v240.css";
+import "@/components/charts/veto-helix-v246-approved.css";
+import "@/components/charts/veto-helix-v248-showcase.css";
 
 const Ledger = lazy(() => import("@/components/charts/veto-helix-command-center").then(m => ({ default: m.VetoHelixCommandCenter })));
 const RiskMandate = lazy(() => import("@/components/charts/veto-helix-risk-mandate").then(m => ({ default: m.VetoHelixRiskMandate })));
@@ -26,6 +27,7 @@ const sections = [
   { id: "positions", en: "Positions & Orders", ru: "Позиции и ордера", icon: Activity },
   { id: "performance", en: "Performance", ru: "Результаты", icon: BarChart3 },
   { id: "settings", en: "Settings & Security", ru: "Настройки и безопасность", icon: Settings2 },
+  { id: "explore", en: "Discover HELIX", ru: "О HELIX", icon: BookOpen },
 ] as const;
 
 type Section = typeof sections[number]["id"];
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/helix-private")({
   }),
   head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "HELIX Private Command Center | VETO Intelligence" },
-    { name: "description", content: "HELIX Private — research-backed market intelligence, explainable decisions, risk controls and verified exchange connectivity." },
+    { name: "description", content: "Private trading intelligence, risk mandate and execution readiness for HELIX." },
   ] }),
   component: HelixPrivatePage,
 });
@@ -57,35 +59,40 @@ function HelixPrivatePage() {
   // Older links to individual Live panels still resolve to the readiness surface.
   const activeSection = live && (view === "intelligence" || view === "performance") ? "overview" : view;
   const section = sections.find(item => item.id === activeSection);
-  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "markets", "risk", "positions", "settings"].includes(item.id)) : sections;
-  return <main className="vi-workspace vi-page" data-veto-helix-workspace>
+  const visibleSections = live ? sections.filter(item => ["overview", "exchanges", "markets", "risk", "positions", "settings", "explore"].includes(item.id)) : sections;
+  return <main className="vi-workspace vi-page" data-veto-helix-workspace data-helix-visual-v246 data-helix-showcase-v248>
     <div className="vi-container">
-      <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
+      <HelixMembershipProvider>
+      <HelixGuestPresentationGate ru={ru} enabled={live && view === "overview"}>
+      {live && view !== "explore" && <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix vi-compact-heading">
         <div>
-          <span className="vhp-kicker">VETO / HELIX PRIVATE / INTELLIGENCE & EXECUTION</span>
+          <span className="vhx-eyebrow">VETO / PRIVATE TRADING INTELLIGENCE</span>
           <h1>HELIX Private</h1>
-          <p>{ru ? "Интеллект в каждом решении. Контроль в каждой сделке. HELIX объединяет исследовательский опыт VETO, анализ рынков и управление риском в профессиональной торговой системе." : "Intelligence behind every decision. Control behind every trade. HELIX unites the VETO research ecosystem, market context and risk-first execution design in a professional trading system."}</p>
+          <p>{ru
+            ? "Интеллект в каждом решении. Контроль в каждой сделке. Рыночный контекст, проверка гипотез, исполнение через подключённые биржи и дисциплина риска."
+            : "Intelligence behind every decision. Control behind every trade. Market context, challenged hypotheses, connected execution and disciplined risk."}</p>
           <div className="vi-actions">
-            <a className="vi-action" href="/account?view=membership">{ru ? "Подписка и доступ" : "Membership & access"} <ArrowUpRight size={15}/></a>
-            <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
+            <Link className="vhx-primary" to="/helix-private" search={{ view: "explore", mode: "live" }}>
+              {ru ? "Как работает HELIX" : "Discover HELIX"} <ArrowUpRight size={15} aria-hidden="true"/>
+            </Link>
+            <VetoHelixMemberJourney ru={ru} placement="hero"/>
           </div>
         </div>
         <VetoProductArt kind="helix"/>
-      </header>
-      {(activeSection === "overview" || activeSection === "intelligence") && <HelixResearchScale ru={ru}/>}
-      <VetoHelixMemberGate ru={ru}>
+      </header>}
+      {view === "explore" ? <HelixDiscover ru={ru}/> : <>
       <div className="vi-helix-operational">
-        <div className="vi-mode vi-mode-inline vi-helix-mode" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
-          <button type="button" className="vi-action" aria-pressed={!live}
-            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view, mode: "paper" } })}>{ru ? "Исследования" : "Research Lab"}</button>
+        <div className="vi-mode vi-mode-inline vi-helix-mode" data-active-mode={mode} role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" data-mode="preview" aria-pressed={live}
-            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>{ru ? "Live Trading" : "Live Trading"}</button>
+            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>Live Trading</button>
+          <button type="button" className="vi-action" aria-pressed={!live}
+            onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view, mode: "paper" } })}>{ru ? "Тестирование" : "Paper Trading"}</button>
         </div>
         <div className="vi-helix-mode-status" role="status">
-          <strong>{live ? (ru ? "Live · проверка допуска" : "Live · authorization checks") :
-            (ru ? "Paper · виртуальный капитал" : "Paper · virtual capital")}</strong>
-          <span>{live ? (ru ? "Проверка готовности Live" : "Live readiness checks") :
-            (ru ? "Сделки на биржу не отправляются" : "No orders sent to an exchange")}</span>
+          <strong>{live ? (ru ? "Реальная торговля" : "Live trading workspace") :
+            (ru ? "Исследовательский режим" : "Research workspace")}</strong>
+          <span>{live ? (ru ? "Доступ и статус биржи проверяются для вашего счёта" : "Exchange access and status are checked for your account") :
+            (ru ? "Виртуальный капитал. Ордера на биржу не отправляются" : "Virtual capital. No orders are sent to an exchange")}</span>
         </div>
       </div>
       <div className="vi-layout">
@@ -97,22 +104,31 @@ function HelixPrivatePage() {
             </Link>)}
         </nav>
         <div className="vi-tabs-page">
-          {activeSection !== "overview" && activeSection !== "markets" && !(live && ledgerView) && <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2></div>}
-          {activeSection === "overview" && <section className="vhp-flow" aria-label={ru ? "Рабочие действия HELIX" : "HELIX operational shortcuts"}>
-            <div className="vhp-flow-title"><span>HELIX / OPERATIONS</span><strong>{ru ? "Подключение → риск → решения" : "Connect → protect → decide"}</strong></div>
-            <div className="vhp-flow-steps">
-              <Link className="vhp-step" to="/helix-private" search={{ view: "exchanges", mode }}><Wallet size={16}/>{ru ? "Проверить биржи" : "Review exchanges"}</Link>
-              <Link className="vhp-step" to="/helix-private" search={{ view: "risk", mode }}><Shield size={16}/>{ru ? "Настроить риск" : "Configure risk"}</Link>
-              {!live && <Link className="vhp-step" to="/helix-private" search={{ view: "intelligence", mode: "paper" }}><BrainCircuit size={16}/>{ru ? "Журнал решений" : "Decision ledger"}</Link>}
+          {live && view === "overview" && <VetoHelixMemberJourney ru={ru} placement="overview"/>}
+          {live && view === "overview" && <section className="vhx-entry" aria-label={ru ? "Начало работы с HELIX" : "HELIX getting started"}>
+            <div>
+              <span className="vhx-eyebrow">HELIX / COMMAND</span>
+              <h2>{ru ? "Ваш торговый центр" : "Your trading command"}</h2>
+              <p>{ru ? "Проверка подключения, управление риском и журнал сделок." : "Account connectivity, risk controls and execution records."}</p>
             </div>
+            <Link className="vhx-quicklink" to="/helix-private" search={{ view: "exchanges", mode: "live" }}>
+              <Wallet size={16} aria-hidden="true"/>{ru ? "Подключить биржу" : "Connect exchange"}
+            </Link>
+            <Link className="vhx-quicklink" to="/helix-private" search={{ view: "risk", mode: "live" }}>
+              <Shield size={16} aria-hidden="true"/>{ru ? "Управлять риском" : "Risk controls"}
+            </Link>
+            <Link className="vhx-quicklink" to="/helix-private" search={{ view: "positions", mode: "live" }}>
+              <Activity size={16} aria-hidden="true"/>{ru ? "Позиции и ордера" : "Positions & orders"}
+            </Link>
           </section>}
+          {!(live && ledgerView) && <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2></div>}
           {live && ledgerView && <SynapseEntry context={synapseContext(ru,"BTC","4h",mode)} label={ru?"Спросить VETO AI":"Ask VETO AI"}/>}
           <Suspense fallback={<p role="status">{ru ? "Загрузка данных HELIX…" : "Loading HELIX data…"}</p>}>
             {ledgerView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
               : <Ledger ru={ru} view={view}/>)}
             {view === "exchanges" && <VetoHelixVenues ru={ru}/>}
             {view === "markets" && <VetoHelixMarketUniverse ru={ru}/>}
-            {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix/> : <RiskMandate ru={ru}/>)}
+            {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix focusRisk/> : <RiskMandate ru={ru}/>)}
             {view === "settings" && <section className="vi-panel">
               <h3>{ru ? "Доступ и параметры" : "Access and preferences"}</h3>
               <p>{ru ? "Управляйте сессией и языком в кабинете. История симуляции доступна в HELIX Intelligence." :
@@ -121,14 +137,50 @@ function HelixPrivatePage() {
                 <a className="vi-action" href="/account?view=profile">{ru ? "Доступ и профиль" : "Account & session"}</a>
                 <a className="vi-action" href={localizedPublicHref("/support?article=helix-access", ru ? "ru" : "en")}>{ru ? "Помощь с HELIX" : "HELIX help"}</a>
                 <a className="vi-action" href="/account?view=watch">{ru ? "Уведомления" : "Notifications"}</a>
-                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode }}>{ru ? "Настройки бирж" : "Exchange settings"}</Link>
+                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode: live ? "live" : undefined }}>{ru ? "Настройки бирж" : "Exchange settings"}</Link>
               </div>
             </section>}
           </Suspense>
-          {view === "overview" && <HelixResearchEvidence ru={ru}/>}
         </div>
       </div>
-      </VetoHelixMemberGate>
+      </>}
+      </HelixGuestPresentationGate>
+      </HelixMembershipProvider>
     </div>
   </main>;
+}
+
+
+/** The two approved screens are intentionally separate:
+ * research evidence lives ONLY in Discover; Paper is an owner-scoped ledger.
+ * Live controls, exchange access, membership and payment gates stay unchanged.
+ */
+function HelixDiscover({ru}:{ru:boolean}) {
+  return <div className="vhx-discovery vh246-discovery" data-helix-discover>
+    <nav className="vh246-discovery-actions" aria-label={ru?"Навигация по HELIX":"HELIX research navigation"}>
+      <a className="vhx-primary" href="#vh246-process">
+        {ru?"Как работает HELIX":"How HELIX works"} <ArrowUpRight size={15} aria-hidden="true"/>
+      </a>
+      <span className="vh246-price">$149 / {ru?"месяц":"month"}</span>
+    </nav>
+    <section className="vhx-research" aria-label={ru?"Исследовательский контур VETO":"VETO research"}>
+      <HelixResearchScale ru={ru}/>
+
+      <HelixResearchEvidence ru={ru}/>
+    </section>
+    <section className="vhx-discovery-grid vh246-research-next">
+      <VetoHelixLayerArt small/>
+      <div>
+        <span className="vhx-eyebrow">HELIX / CONNECTED EXECUTION</span>
+        <h3>{ru?"Исследовать рынки":"Explore markets"}</h3>
+        <p>{ru
+          ?"Исследуйте спот, фьючерсы и рыночную структуру на Binance, Bybit и OKX. Находите инструменты и превращайте данные в понятные торговые сценарии."
+          :"Explore spot, futures and market structure on Binance, Bybit and OKX. Find instruments and turn market data into clear decisions."}</p>
+      </div>
+      <Link className="vhx-secondary" to="/helix-private" search={{view:"markets",mode:"live"}} aria-label={ru?"Исследовать рынки":"Explore markets"}>
+        <ArrowUpRight size={19} aria-hidden="true"/>
+      </Link>
+    </section>
+    <VetoHelixMemberJourney ru={ru} placement="discover"/>
+  </div>;
 }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowUpRight, RefreshCw, ShieldAlert } from "lucide-react";
 import { HELIX_BOT_CATALOG, type HelixBotId } from "@/domain/veto-helix-catalog";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import { VetoHelixOperatorPassport } from "./veto-helix-operator-v243";
+import { VetoHelixExecutionEvidence } from "./veto-helix-execution-evidence-v244";
 import "./veto-live-bot-controls.css";
 
 type Market = "spot" | "futures";
@@ -46,7 +48,7 @@ const errors:Record<string,readonly [string,string]> = {
   INVALID_BOT_TERMS:["Проверь размеры лимитов и порядок риск-ограничений.","Check the amounts and the order of the risk limits."],
 };
 const states:Record<string,readonly [string,string]> = {
-  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Цикл активен · проверь исполнения","Automation running · verify fills"],
+  DRAFT:["Черновик","Draft"],ARMED:["Допуск сохранён","Armed"],RUNNING:["Допуск сохранён","Armed"],
   PAUSED:["На паузе","Paused"],STOPPED:["Остановлен","Stopped"],EMERGENCY:["Аварийная остановка","Emergency stop"],
   ACCOUNT_CHANGED:["Подключение изменилось","Connection changed"],
   AWAITING_RISK_EVIDENCE:["Ожидает данных риска","Awaiting risk evidence"],
@@ -77,20 +79,21 @@ function useLiveOwner(){
   },[]);
   return auth;
 }
-export function VetoLiveBotControls({ru,helix=false}:{ru:boolean;helix?:boolean}) {
+export function VetoLiveBotControls({ru,helix=false,focusRisk=false}:{ru:boolean;helix?:boolean;focusRisk?:boolean}) {
   const auth=useLiveOwner();
   if (!auth.ready) return <p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>;
   if (!auth.owner) return <div className="vi-panel">
     <p>{label(ru,"Войди в кабинет, чтобы подключить свой биржевой счёт и сохранить мандат.","Sign in to connect your exchange account and save a mandate.")}</p>
     <a className="vi-action" href="/account?view=exchange">{label(ru,"Открыть кабинет","Open Account")} <ArrowUpRight size={14}/></a>
   </div>;
-  return <AuthenticatedControls key={auth.owner} owner={auth.owner} ru={ru} helix={helix}/>;
+  return <AuthenticatedControls key={auth.owner} owner={auth.owner} ru={ru} helix={helix} focusRisk={focusRisk}/>;
 }
 
 export function VetoManagedFuturesLedger({ru,helix=false}:{ru:boolean;helix?:boolean}){
   const {owner,ready}=useLiveOwner();
   return <section className="vi-panel">
     <h3>{label(ru,"Ордера и исполнения Futures","Futures orders and fills")}</h3>
+    {helix&&<p>{label(ru,"Журнал HELIX по всем вашим Futures-счетам. Без идентификатора счёта в записи нельзя считать её относящейся к выбранному счёту.","Owner-wide HELIX Futures ledger. Entries cannot be attributed to the selected account without its verified account identifier.")}</p>}
     {!ready&&<p role="status">{label(ru,"Проверяем сессию…","Checking session…")}</p>}
     {ready&&!owner&&<p>{label(ru,"Войди, чтобы увидеть свой журнал.","Sign in to view your order history.")}</p>}
     {owner&&<FuturesLedgerRows key={owner} owner={owner} ru={ru} helix={helix}/>}
@@ -162,33 +165,23 @@ function FuturesPosition({owner,accountId,base,ru}:{owner:string;accountId:strin
       </button>
     </div>
     {error&&<p role="alert">{label(ru,"Binance не подтвердил данные для этого счёта.","Binance did not verify data for this account.")}</p>}
-    {snapshot&&<div className="vhp-live-position-snapshot">
-      {snapshot.positions.length?<div className="vhp-live-position-grid">
-        {snapshot.positions.map(p=><article className="vhp-live-position-card" key={p.side}>
-          <div className="vhp-live-position-head"><span>{label(ru,"Биржевая позиция","Exchange position")}</span><strong>{p.side}</strong></div>
-          <div className="vhp-live-position-amount"><strong>{p.quantity}</strong><small>{base}USDT</small></div>
-          <dl className="vhp-live-position-facts">
-            <div><dt>{label(ru,"Вход","Entry")}</dt><dd>{p.entry}</dd></div>
-            <div><dt>Mark</dt><dd>{p.mark}</dd></div>
-            <div><dt>{label(ru,"Нереализованный PnL","Unrealized PnL")}</dt>
-              <dd className={Number(p.unrealized)>0?"is-positive":Number(p.unrealized)<0?"is-negative":undefined}>{p.unrealized} USDT</dd></div>
-          </dl>
-        </article>)}
-      </div>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
-      <dl className="vhp-live-position-meta">
-        <div><dt>{label(ru,"Условные заявки на бирже","Exchange conditional orders")}</dt><dd>{
-          snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
-          (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</dd></div>
-        <div><dt>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")}</dt><dd>{
-          snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
-          snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</dd></div>
-      </dl>
-      <small className="vhp-live-position-observed">{label(ru,"Сверка биржевого состояния","Exchange state observed")}: <time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
-    </div>}
+    {snapshot&&<>
+      {snapshot.positions.length? <ul>
+        {snapshot.positions.map(p=><li key={p.side}>{p.side} · {p.quantity} · {label(ru,"Вход","Entry")} {p.entry}
+          {" · Mark "}{p.mark} · {label(ru,"Нереализованный PnL","Unrealized PnL")} {p.unrealized} USDT</li>)}
+      </ul>:<p>{label(ru,"По этому инструменту нет открытой позиции.","There is no open position for this instrument.")}</p>}
+      <p>{label(ru,"Условные заявки на бирже","Exchange conditional orders")} · {
+        snapshot.conditional?.map(o=>o.type+" "+o.side+" "+o.trigger).join(" · ")||
+        (snapshot.conditional===null?unavailable:label(ru,"Нет заявок","No orders"))}</p>
+      <p>{label(ru,"Funding счёта за 24 часа","Account funding over 24 hours")} · {
+        snapshot.funding?.entries?Object.entries(snapshot.funding.amounts).map(([asset,value])=>value+" "+asset).join(" · "):
+        snapshot.funding===null?unavailable:label(ru,"Нет начислений","No entries")}</p>
+      <small><time dateTime={new Date(snapshot.observedAt).toISOString()}>{new Date(snapshot.observedAt).toLocaleString(ru?"ru-RU":"en-US")}</time></small>
+    </>}
   </div>;
 }
 
-function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:boolean}) {
+function AuthenticatedControls({owner,ru,helix,focusRisk}:{owner:string;ru:boolean;helix:boolean;focusRisk:boolean}) {
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [runs,setRuns]=useState<Run[]>([]);
   const [host,setHost]=useState<Record<Market,boolean>>({spot:false,futures:false});
@@ -224,6 +217,7 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
   },[refresh]);
   useEffect(()=>{reload();return ()=>request.current?.abort();},[reload]);
   const current=runs.find(r=>r.accountId===accountId&&r.market===market);
+  const activeAccount=accounts.find(a=>a.id===accountId);
   return <div className="vi-panel vi-bot-controls">
     <div className="vi-section-heading">
       <h3>{label(ru,"Управление Live-ботом","Live bot controls")}</h3>
@@ -243,24 +237,30 @@ function AuthenticatedControls({owner,ru,helix}:{owner:string;ru:boolean;helix:b
         </label>
         <label>{label(ru,"Рынок","Market")}<select value={market} onChange={e=>setMarket(e.target.value as Market)}><option value="spot">Spot</option><option value="futures">Futures</option></select></label>
       </div>
-      {current&&(current.strategy==="HELIX")!==helix
+      {helix&&activeAccount&&<VetoHelixOperatorPassport
+        ru={ru} account={activeAccount} market={market}
+        run={current?.strategy==="HELIX"?current:null}
+        hostEnabled={host[market]} recordAvailable={load==="ready"}/>}
+      {!activeAccount?<p role="status">{label(ru,"Выберите действительный торговый счёт.","Select a verified account.")}</p>:
+       current&&(current.strategy==="HELIX")!==helix
         ?<p>{label(ru,"Этот счёт и рынок уже настроены в другом разделе.","This account and market are already configured in another workspace.")}{" "}
           <a href={helix?"/charts-bots?mode=live":"/helix-private?mode=live"}>{helix?"VETO Bots":"HELIX Private"}</a></p>
         :<BotForm key={[accountId,market,current?.revision??0,helix].join(":")}
-          owner={owner} accountId={accountId} market={market} run={current} ru={ru} helix={helix}
-          enabled={host[market]} onChanged={reload}/>}
+          owner={owner} accountId={accountId} account={activeAccount} market={market} run={current} ru={ru} helix={helix}
+          enabled={host[market]} onChanged={reload} focusRisk={focusRisk}/>}
     </>}
   </div>;
 }
 
-function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
-  owner:string;accountId:string;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;
+function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,focusRisk}:{
+  owner:string;accountId:string;account:Account;market:Market;run?:Run|undefined;ru:boolean;helix:boolean;enabled:boolean;onChanged:()=>void;focusRisk:boolean;
 }) {
   const [terms,setTerms]=useState<Terms>(()=>run??defaults(helix));
   const [releases,setReleases]=useState<Release[]>([]);
   const [releaseId,setRelease]=useState("");
   const [consent,setConsent]=useState(false);
   const [settled,setSettled]=useState(false);
+  const [mandateExpanded,setMandateExpanded]=useState(focusRisk||!run);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -295,10 +295,7 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
     maxDailyLoss:terms.maxDailyLoss,maxDrawdown:terms.maxDrawdown,leverage:market==="spot"?1:terms.leverage,
     stopBps:terms.stopBps,takeProfitBps:terms.takeProfitBps,
   });};
-  return <>
-    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
-      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
-      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+  const editor = (
     <form onSubmit={submit}>
       <fieldset disabled={busy||!canEdit}>
         <legend>Risk Mandate</legend>
@@ -323,6 +320,16 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
         {canEdit&&<button className="vi-action" type="submit">{label(ru,"Сохранить мандат","Save mandate")}</button>}
       </fieldset>
     </form>
+  );
+  return <>
+    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
+      ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
+      :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+    {helix?<details className="vhx-live-mandate-editor" open={mandateExpanded}
+      onToggle={event=>setMandateExpanded(event.currentTarget.open)}>
+      <summary>{label(ru,"Параметры реального торгового мандата","Live mandate configuration")}</summary>
+      {editor}
+    </details>:editor}
     <div className="vi-actions">
       <button className="vi-action" type="button" disabled={busy} onClick={()=>void act("verify-bot-trade-permission")}>
         {label(ru,"Проверить права ключа","Verify key permissions")}
@@ -333,11 +340,6 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
       {run&&state!=="EMERGENCY"&&<button className="vi-action vi-bot-emergency" type="button"
         onClick={()=>void act("bot-emergency",{},true)}><ShieldAlert size={15}/>{label(ru,"Аварийная остановка","Emergency stop")}</button>}
     </div>
-    {run&&["RUNNING","PAUSED","STOPPED","EMERGENCY"].includes(state)&&<p className="vhp-position-caution" role="note">
-      <ShieldAlert size={15} aria-hidden="true"/>
-      {label(ru,"Пауза и остановка алгоритма не подтверждают закрытие биржевой позиции. Перед новым запуском проверь открытые позиции, защитные заявки и исполнения на бирже.",
-        "Pausing or stopping automation is not proof that the exchange position is closed. Verify open positions, protective orders and fills before restarting.")}
-    </p>}
     {run&&["DRAFT","PAUSED","STOPPED"].includes(state)&&<>
       <label>{label(ru,"Допуск версии стратегии","Strategy release")}
         <select value={releaseId} onChange={e=>{setRelease(e.target.value);setConsent(false);}}>
@@ -359,7 +361,15 @@ function BotForm({owner,accountId,market,run,ru,helix,enabled,onChanged}:{
         {label(ru,"Снять аварийную блокировку","Reset emergency stop")}
       </button>
     </>}
-    {market==="futures"&&<FuturesPosition key={terms.base} owner={owner} accountId={accountId} base={terms.base} ru={ru}/>}
+    {helix?<VetoHelixExecutionEvidence
+      key={[owner,accountId,account.venue,account.status,market,terms.base].join(":")}
+      ru={ru} accountId={accountId} venue={account.venue}
+      accountStatus={account.status} market={market} base={terms.base}
+      load={async signal=>{
+        const query=new URLSearchParams({view:"futures-position",accountId,base:terms.base});
+        return (await api("?"+query.toString(),undefined,signal,owner)).snapshot;
+      }}/>
+      :market==="futures"&&<FuturesPosition key={terms.base} owner={owner} accountId={accountId} base={terms.base} ru={ru}/>} 
     {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
   </>;
 }

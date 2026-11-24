@@ -3,8 +3,9 @@ import {
   type VetoMarket,
 } from "../../domain/veto-market-catalog.ts";
 import {
-  fetchBinanceMarketListings, fetchBinanceCandles,
+  binanceInstrumentId, fetchBinanceMarketListings, fetchBinanceCandles,
 } from "./binance-markets.ts";
+import { scalpCatalogueSymbols } from "../../domain/veto-scalp-catalogue.ts";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
@@ -96,6 +97,8 @@ export type ChartMarketCatalog = {
 };
 
 const SOURCE_TIMEOUT_MS = 10_000;
+const SPOT_CATALOGUE_FALLBACK_MS = 7_000;
+const SCALP_CATALOGUE_MAX_AGE_MS = 5 * 60_000;
 const HIP3_TIMEOUT_MS = 15_000;
 const HIP3_CONCURRENCY = 6;
 
@@ -125,6 +128,45 @@ function catalogRequest<T>(
   });
 }
 
+async function readBrowserBinanceSpot(deadline: AbortSignal): Promise<CatalogSourceResult> {
+  const direct = AbortSignal.any([deadline, AbortSignal.timeout(SOURCE_TIMEOUT_MS)]);
+  try {
+    const markets = await catalogRequest(s => fetchBinanceMarketListings("spot", s), direct);
+    if (markets.length) return { markets, status: "ready" };
+  } catch (error) {
+    deadline.throwIfAborted();
+    if (error instanceof Error && /BINANCE_SOURCE_HTTP_(403|418|429|451)$/.test(error.message)) throw error;
+  }
+
+  return catalogRequest(async signal => {
+    const response = await fetch("/api/charts-scalp-catalogue?venue=binance-spot", {
+      signal, redirect: "error", cache: "no-store",
+    });
+    if (!response.ok) throw Error("BINANCE_SOURCE_HTTP_" + response.status);
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || Array.isArray(body))
+      throw Error("BINANCE_SPOT_CATALOGUE_INVALID");
+    const item = body as Record<string, unknown>;
+    const observedAt = typeof item["observedAt"] === "string" ? Date.parse(item["observedAt"]) : NaN;
+    const age = Date.now() - observedAt;
+    if (item["ok"] !== true || item["venue"] !== "binance-spot" || item["authorizesTrade"] !== false ||
+      !Number.isFinite(age) || age < -5_000 || age > SCALP_CATALOGUE_MAX_AGE_MS ||
+      !Array.isArray(item["symbols"]) || item["symbols"].length > 10_000)
+      throw Error("BINANCE_SPOT_CATALOGUE_INVALID");
+
+    // The Scalp endpoint admits only verified Binance Spot base+USDT listings.
+    const markets = scalpCatalogueSymbols(item["symbols"]).flatMap((base): VetoMarket[] => {
+      const symbol = base + "USDT";
+      const coin = binanceInstrumentId("spot", symbol);
+      return coin && base !== "USDT" ? [{
+        coin, base, quote: "USDT", kind: "spot", venue: "Binance",
+        binanceMarket: "spot", binanceSymbol: symbol, label: base + " / USDT", assetClass: "crypto",
+      }] : [];
+    });
+    return { markets, status: markets.length ? "partial" : "unavailable" };
+  }, deadline);
+}
+
 /** Discover each venue independently. Progress contains only exchange-reported
  * listings from this attempt and never certifies the freshness of candles. */
 export async function fetchChartMarkets(
@@ -152,7 +194,7 @@ export async function fetchChartMarkets(
       markets: combineMarkets(hlPerp.markets, hlSpot.markets, hip3.markets, binanceSpot.markets, binanceUsdm.markets),
       perpOk: hlPerp.markets.length > 0 || hip3.markets.length > 0,
       spotOk: hlSpot.status === "ready",
-      binanceSpotOk: binanceSpot.status === "ready",
+      binanceSpotOk: binanceSpot.status === "ready" || binanceSpot.status === "partial",
       binanceUsdmOk: binanceUsdm.status === "ready",
       coverageComplete: hlPerp.status === "ready" && hlSpot.status === "ready" &&
         hip3.status === "ready" && (!includeBinance ||
@@ -225,7 +267,10 @@ export async function fetchChartMarkets(
   ];
   if (includeBinance) {
     tasks.push(
-      run("binanceSpot", deadline => listings(catalogRequest(s => fetchBinanceMarketListings("spot", s), deadline))),
+      run("binanceSpot", deadline => typeof window === "undefined"
+        ? listings(catalogRequest(s => fetchBinanceMarketListings("spot", s), deadline))
+        : readBrowserBinanceSpot(deadline),
+      typeof window === "undefined" ? SOURCE_TIMEOUT_MS : SOURCE_TIMEOUT_MS + SPOT_CATALOGUE_FALLBACK_MS),
       run("binanceUsdm", deadline => listings(catalogRequest(s => fetchBinanceMarketListings("usdm", s), deadline))),
     );
   }

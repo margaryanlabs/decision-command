@@ -7,6 +7,8 @@ import { ConsolidatedPortfolio } from "@/components/portfolio/consolidated-portf
 import { PortfolioObservationBanner } from "@/components/portfolio/portfolio-observation-banner";
 import { UnobservedPortfolio } from "@/components/portfolio/unobserved-portfolio";
 import { useConsolidatedAccounts } from "@/data/account/use-consolidated-accounts";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { PortfolioLedger } from "@/components/portfolio/portfolio-ledger";
 import "@/portfolio-workspace.css";
 
 export const Route = createFileRoute("/_shell/portfolio")({
@@ -15,7 +17,7 @@ export const Route = createFileRoute("/_shell/portfolio")({
     { name: "description", content: "Portfolio intelligence and capital-governance context feeding VETO decisions, risk gates and execution authority." },
     { property: "og:title", content: "Portfolio — VETO" },
   ]}),
-  component: PortfolioWorkspace,
+  component: () => chartsProductSite ? <PortfolioLedger overview /> : <PortfolioWorkspace />,
 });
 
 function PortfolioWorkspace() {
@@ -74,6 +76,7 @@ function PortfolioWorkspace() {
         ) : (
           <Link to="/connections"><span><DatabaseZap size={15} /></span>{ru ? "Подключить счёт" : "Connect account"}</Link>
         )}
+        <Link to="/portfolio-scenarios">{ru ? "Сценарии портфеля" : "What-if scenarios"}</Link>
         <Link to="/analytics"><span><TrendingUp size={15} /></span>{ru ? "История результатов" : "Outcomes"}</Link>
         <Link to="/risk"><span><Gauge size={15} /></span>Risk Gate</Link>
       </nav>

@@ -1,12 +1,11 @@
-import {useMemo,useState} from "react";
+import {useState} from "react";
 import {Activity,ArrowRight,ArrowUpRight,BookOpenCheck,ClipboardCopy,ExternalLink,Globe2,
   GitBranch,Link2,LockKeyhole,SearchCheck,ShieldCheck} from "lucide-react";
-import type {EyeLiveContext} from "@/domain/eye-lite-context";
-import type {EyeMarketLoadState,EyeMarketReport} from "@/domain/eye-lite-market";
-import {buildEyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
+import {type EyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
   type EyeResearchStepState} from "@/domain/eye-global-research";
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "@/domain/eye-evidence-passport";
 import "./veto-eye-global-research.css";
+import {VetoEyeResearchRun} from "./veto-eye-research-run";
 
 const dateUTC=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
   timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"
@@ -31,18 +30,13 @@ const clockLabel=(basis:EyeGlobalLens["publishedEvidence"][number]["clock"],ru:b
   ru?"Время источника не уточнено":"Source clock unspecified";
 
 export function VetoEyeGlobalResearch({
-  ru,context,contextState,market,marketState,selectedMarket,onInspect
+  ru,desk,onInspect
 }:{
-  ru:boolean;context:EyeLiveContext;
-  contextState:"loading"|"ready"|"stale"|"error";
-  market:EyeMarketReport;marketState:EyeMarketLoadState;selectedMarket:string;
+  ru:boolean;desk:EyeGlobalDesk;
   onInspect:(id:string)=>void;
 }){
   const [active,setActive]=useState<EyeGlobalLensId>("MACRO");
   const [copyState,setCopyState]=useState<"idle"|"copied"|"unavailable">("idle");
-  const desk=useMemo(()=>buildEyeGlobalDesk(
-    context,contextState,market,marketState,Date.now(),selectedMarket
-  ),[context,contextState,market,marketState,selectedMarket]);
   const selected=desk.lanes.find(lane=>lane.id===active)??desk.lanes[0];
   const passport=buildEyeEvidencePassport(desk,active);
   const copyPassport=async()=>{
@@ -60,20 +54,19 @@ export function VetoEyeGlobalResearch({
     <header className="vel-global-header">
       <div className="vel-global-heading">
         <span className="vel-global-kicker"><Globe2 size={15} aria-hidden="true"/>
-          VETO EYE / GLOBAL INTELLIGENCE NETWORK</span>
-        <h2>{ru?"Один мир. Множество рынков.":"One world. Multiple markets."}</h2>
+          {ru?"VETO EYE / МИРОВЫЕ РЫНКИ":"VETO EYE / GLOBAL INTELLIGENCE"}</span>
+        <h2>{ru?"Исследовать рынок":"Explore a market"}</h2>
         <p>{ru?
-          "Экономика, акции, ставки, валюты, сырьё и мировые события — сначала проверяем первоисточники, затем исследуем связи. Цифровые активы — одна из областей, не вся система.":
-          "Economics, equities, rates, FX, commodities and world events — verify sources first, then investigate market links. Digital assets are one research lens, not the entire system."}</p>
+          "Выберите рынок, чтобы увидеть последние события, источники и направления анализа.":
+          "Choose a market to explore recent events, sources and research questions."}</p>
       </div>
       <div className="vel-global-source-status">
         <span data-state={desk.sourceIsFresh?"current":"unverified"}>
           <ShieldCheck size={13} aria-hidden="true"/>
-          {desk.sourceIsFresh?(ru?"Новости: актуальный снимок":"News: current snapshot"):
-            ru?"Новости: нет актуального снимка":"News: no current snapshot"}
+          {desk.sourceIsFresh?(ru?"Новости обновлены":"News: current snapshot"):
+            ru?"Новости требуют обновления":"News: no current snapshot"}
         </span>
-        <small>{ru?"Ссылки на события ≠ котировки или причинность":
-          "Linked headlines ≠ market quotes or causal proof"}</small>
+        
       </div>
     </header>
     <div className="vel-global-lanes" role="group"
@@ -113,11 +106,11 @@ export function VetoEyeGlobalResearch({
           <div><small>{ru?"Источники":"Sources"}</small>
             <strong>{selected.evidenceCount>0&&desk.sourceIsFresh?
               ru?"Ссылки на публикации":"Source-linked headlines":
-              ru?"Нет свежего подтверждения":"No current proof"}</strong></div>
+              ru?"Нет свежих публикаций":"No current proof"}</strong></div>
           <div><small>{ru?"Котировки":"Market quotations"}</small>
             <strong>{selected.quoteState==="OBSERVED_PERPETUALS"?
               String(selected.quoteSymbol)+" · Hyperliquid perp":
-              ru?"Не измерены в EYE":"Not measured in EYE"}</strong></div>
+              ru?"Нет котировок":"Quotes unavailable"}</strong></div>
         </div>
         <h4 className="vel-global-small-heading">
           <Link2 size={14} aria-hidden="true"/>
@@ -126,8 +119,8 @@ export function VetoEyeGlobalResearch({
         <div className="vel-global-stories">
           {selected.publishedEvidence.length===0?
             <p className="vel-global-no-source">
-              {ru?"Нет актуальной публикации с проверяемой ссылкой. Чужие цены, новости и синтетические результаты не подставляются.":
-                "No recent verified source link for this lens. Unrelated quotes, headlines and synthetic outcomes are never substituted."}
+              {ru?"Свежих публикаций в этом разделе пока нет.":
+                "No recent source-linked publications for this market."}
             </p>:
             selected.publishedEvidence.map(item=><div className="vel-global-story" key={item.url}>
               <span>{item.source} · {dateUTC(item.observedAt,ru)}</span>
@@ -145,40 +138,26 @@ export function VetoEyeGlobalResearch({
               </div>
             </div>)}
         </div>
-        <div className="vel-global-passport">
-          <div>
-            <strong>{ru?"Паспорт доказательств":"Evidence Passport"}</strong>
-            <small>{ru?"Время, ссылки, статус данных и ограничения — без торговых приказов.":
-              "Source clocks, URLs, coverage and limitations — no trade instructions."}</small>
-          </div>
-          <button type="button" onClick={()=>void copyPassport()}
-            aria-label={ru?"Скопировать паспорт доказательств VETO EYE":"Copy VETO EYE evidence passport"}>
-            <ClipboardCopy size={13} aria-hidden="true"/>
-            {ru?"Копировать JSON":"Copy JSON"}
-          </button>
-          <span className="vel-global-copy-status" role="status" aria-live="polite">
-            {copyState==="copied"?(ru?"Скопировано":"Copied"):
-             copyState==="unavailable"?(ru?"Не удалось скопировать":"Clipboard unavailable"):""}
-          </span>
-        </div>
         <div className="vel-global-open-workspace">
           <a href={selected.researchRoute} className="vel-global-route">
             {routeLabel(selected.id,ru)} <ArrowUpRight size={14} aria-hidden="true"/>
           </a>
-          <small>{ru?"Исследование, не приказ на сделку":
-            "Research navigation, not a trade instruction"}</small>
+          
         </div>
       </article>
+    </div>
+    <details className="vel-global-disclosure">
+      <summary>{ru?"Источники и методология":"Sources and methodology"}</summary>
       <article className="vel-global-workflow">
         <div className="vel-global-panel-heading">
           <span className="vel-global-panel-kicker">
-            <GitBranch size={14} aria-hidden="true"/> VETO / RESEARCH WORKSTREAMS
+            <GitBranch size={14} aria-hidden="true"/> {ru?"МЕТОДОЛОГИЯ":"RESEARCH METHODOLOGY"}
           </span>
           <span className="vel-global-noauto"><LockKeyhole size={12} aria-hidden="true"/>
             {ru?"ТОЛЬКО ИССЛЕДОВАНИЕ":"RESEARCH ONLY"}
           </span>
         </div>
-        <h3>{ru?"Мультиагентная архитектура исследования":"Multi-agent research architecture"}</h3>
+        <h3>{ru?"Как проверяются данные":"How evidence is reviewed"}</h3>
         <p className="vel-global-description">
           {ru?
             "Прозрачная маршрутизация по исследовательским ролям. Этот экран не запускает LLM-агентов автономно и не отправляет ордера.":
@@ -202,16 +181,39 @@ export function VetoEyeGlobalResearch({
           <ul>{(ru?selected.questionsRu:selected.questionsEn).map(q=><li key={q}>{q}</li>)}</ul>
         </div>
       </article>
-    </div>
+        <div className="vel-global-passport">
+          <div>
+            <strong>{ru?"Паспорт доказательств":"Evidence Passport"}</strong>
+            <small>{ru?"Время, ссылки, статус данных и ограничения — без торговых приказов.":
+              "Source clocks, URLs, coverage and limitations — no trade instructions."}</small>
+          </div>
+          <button type="button" onClick={()=>void copyPassport()}
+            aria-label={ru?"Скопировать паспорт доказательств VETO EYE":"Copy VETO EYE evidence passport"}>
+            <ClipboardCopy size={13} aria-hidden="true"/>
+            {ru?"Скопировать доказательства":"Copy evidence"}
+          </button>
+          <span className="vel-global-copy-status" role="status" aria-live="polite">
+            {copyState==="copied"?(ru?"Скопировано":"Copied"):
+             copyState==="unavailable"?(ru?"Не удалось скопировать":"Clipboard unavailable"):""}
+          </span>
+        </div>
+    </details>
+    <details className="vel-global-manual-research">
+      <summary>{ru?"Дополнительное исследование источников":"Advanced source research"}</summary>
+      <VetoEyeResearchRun ru={ru}/>
+    </details>
     <footer className="vel-global-footer">
       <div><Activity size={15} aria-hidden="true"/>
         <span>{ru?
-          "VETO EYE собирает проверяемый контекст. Анализ инструментов, права на данные и торговое исполнение остаются отдельными процессами.":
-          "VETO EYE organizes inspectable context. Instrument analytics, data entitlements and trade execution remain separately governed."}</span>
+          "Продолжите исследование в других разделах VETO.":
+          "Continue your research in other VETO workspaces."}</span>
       </div>
       <nav aria-label={ru?"Исследовательские продукты VETO":"VETO research products"}>
         <a href="/markets">{ru?"VETO Markets":"VETO Markets"} <ArrowUpRight size={12} aria-hidden="true"/></a>
         <a href="/veto-charts">VETO Charts <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/invest">VETO Invest <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/scalp">VETO Scalp <ArrowUpRight size={12} aria-hidden="true"/></a>
+        <a href="/portfolio">VETO Portfolio <ArrowUpRight size={12} aria-hidden="true"/></a>
         <a href="/helix-private">HELIX Private <ArrowUpRight size={12} aria-hidden="true"/></a>
       </nav>
     </footer>

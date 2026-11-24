@@ -136,3 +136,9 @@ export function searchHelixInstruments(rows:readonly HelixInstrument[],q:string,
   return rows.filter(x=>!search||x.symbol.includes(search)||x.base.includes(search)||
     x.quote.includes(search)).slice(0,limit);
 }
+/** Binance publishes Retry-After as whole seconds for Spot rate limits and IP bans. */
+export function binanceSpotRetrySeconds(status:number, header:string|null):number|null{
+  if(status!==418&&status!==429)return null;
+  const seconds=header!==null&&/^\d{1,6}$/.test(header)?Number(header):0;
+  return seconds>0?seconds:status===418?120:60;
+}

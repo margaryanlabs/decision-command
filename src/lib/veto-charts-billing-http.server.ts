@@ -14,6 +14,7 @@ export function billingFailure(error:unknown){
   "RECONCILIATION_TOO_SOON","ORDER_NOT_BOUND","STARS_MEMBERSHIP_ACTIVE"]);
  if(bad.has(code))return billingJSON({ok:false,code},400);
  if(code==="ORDER_NOT_FOUND")return billingJSON({ok:false,code},404);
+ if(code==="HELIX_DELIVERY_UNVERIFIED")return billingJSON({ok:false,code:"ACCESS_ACTIVATION_PENDING"},503);
  if(conflict.has(code))return billingJSON({ok:false,code},409);
  if(code==="CHARTS_BILLING_DISABLED")return billingJSON({ok:false,code:"PAYMENTS_NOT_OPEN"},503);
  if(code==="INVALID_IPN_SIGNATURE")return billingJSON({ok:false,code},401);

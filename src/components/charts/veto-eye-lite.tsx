@@ -1,5 +1,5 @@
 import { VetoProductArt } from "@/components/charts/veto-product-art";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
@@ -11,6 +11,9 @@ import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
 import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
 import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
+import {VetoEyeWorldBrief,VetoEyeResearchTools} from "./veto-eye-world-brief";
+import {buildEyeGlobalDesk} from "@/domain/eye-global-research";
+import {EyeCouncilEntry} from "@/components/ai/veto-synapse";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
@@ -48,6 +51,7 @@ export function VetoEyeLitePage() {
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
+  const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,Date.now(),selectedMarket),[liveContext,liveState,marketReport,marketState,selectedMarket]);
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
@@ -79,18 +83,39 @@ export function VetoEyeLitePage() {
         <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
+        <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>
+        <a href="#eye-global">{eye.map}</a>
         <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
+        <a href="#eye-research-tools">{ru?"Исследования":"Research"}</a>
         <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
-        <a href="#eye-pulse">Market Pulse</a>
+        <a href="#eye-pulse">{ru?"Движение рынка":"Market Pulse"}</a>
         <a href="#eye-impact">{eye.impact}</a>
         <a href="#eye-lite-context">{eye.news}</a>
-        <a href="#eye-global">{eye.map}</a>
+        <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
+        <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
       </nav>
       <div className="vi-eye-section">
-        <VetoEyeGlobalResearch ru={ru} context={liveContext} contextState={liveState}
-          market={marketReport} marketState={marketState}
-          selectedMarket={selectedMarket} onInspect={inspectNews}/>
+        <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
       </div>
+      <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
+        <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
+        <div className="vel-world-frame">
+          {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
+            <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
+              context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
+              selectedMarket={selectedMarket}/>
+          </Suspense> : <div className="vel-world-placeholder">
+            <button type="button" className="vi-action" onClick={() => setShowMap(true)}>
+              <Globe2 size={16} aria-hidden="true"/>{eye.load}
+            </button>
+          </div>}
+        </div>
+      </section>
+      <div className="vi-eye-section">
+        <VetoEyeGlobalResearch ru={ru} desk={desk} onInspect={inspectNews}/>
+      </div>
+      <div className="vi-eye-section"><VetoEyeResearchTools ru={ru}/></div>
+      <EyeCouncilEntry ru={ru}/>
       <section id="eye-market" className="vi-eye-section"
         aria-label={ru?"Цифровые активы: подтверждённые данные площадки":"Digital assets: verified venue observations"}>
         <div className="vel-global-tape-heading">
@@ -111,20 +136,6 @@ export function VetoEyeLitePage() {
       </section>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
-      <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
-        <h2 id="eye-globe-title" className="sr-only">{eye.map}</h2>
-        <div className="vel-world-frame">
-          {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
-            <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
-              context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
-              marketReport={marketReport} selectedMarket={selectedMarket}/>
-          </Suspense> : <div className="vel-world-placeholder">
-            <button type="button" className="vi-action" onClick={() => setShowMap(true)}>
-              <Globe2 size={16} aria-hidden="true"/>{eye.load}
-            </button>
-          </div>}
-        </div>
-      </section>
       <div className="vel-research-footer">
         <div>
           <span>{eye.mapGuide}</span>

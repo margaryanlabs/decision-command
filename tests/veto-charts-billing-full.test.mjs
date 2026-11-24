@@ -206,7 +206,9 @@ test("Billing status stays owner-bound and read-only when new payment acceptance
  assert.match(status,/plus\|pro\|research\|helix/);
  assert.match(server,/\.eq\("order_id",orderId\)\.eq\("user_id",userId\)/);
  assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
- assert.match(checkout,/if\(force&&!finalStates\.has\(order\.status\)\)await api\("\/api\/vc-billing\/reconcile"/);
+ assert.match(checkout,/if\(force&&\(!finalStates\.has\(order\.status\)\|\|/);
+ assert.match(checkout,/order\.status==="finished"&&order\.plan==="HELIX"&&!membershipConfirmed/);
+ assert.match(checkout,/api\("\/api\/vc-billing\/reconcile","POST"/);
 });
 test("New checkout waits for verified owner pending-order recovery",()=>{
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
@@ -234,7 +236,8 @@ test("owner identity switching invalidates stale invoice and membership response
  assert.match(checkout,/setMembershipConfirmed\(false\)/);
  assert.match(checkout,/if\(valid\(\)\)setOrder\(result\.order\)/);
  assert.match(checkout,/if\(generation!==ownerGenerationRef\.current\)return/);
- assert.match(checkout,/generation===ownerGenerationRef\.current&&result\.active/);
+ assert.match(checkout,/generation===ownerGenerationRef\.current&&granted/);
+ assert.match(checkout,/confirmedDelivery\(order,verifiedRecoveryOwnerRef\.current/);
  assert.match(checkout,/creatingOrderRef=useRef\(false\)/);
  assert.match(checkout,/parseChartsCheckoutAvailability\(payload\)/);
  assert.match(checkout,/setAvailablePlans\(\[\.\.\.allowed\]\)/);
