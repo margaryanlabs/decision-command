@@ -127,7 +127,7 @@ def ask(question: Question, actor: Actor):
 
 class CouncilObservation(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN", "CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20", "RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION"]
+    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN", "CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20", "RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION", "ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20"]
     status: Literal["OBSERVED", "UNAVAILABLE"]
     source: Annotated[str, Field(max_length=40)]
     sourceUrl: Annotated[str, Field(max_length=240)] | None
@@ -141,7 +141,7 @@ class CouncilObservation(BaseModel):
 class CouncilRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locale: Literal["en", "ru"]
-    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=13)]
+    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=16)]
 
 
 @app.post("/v1/global-council")
@@ -155,11 +155,13 @@ def global_council(request: CouncilRequest, actor: Actor):
     sec_ids = ["SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN"]
     crypto_ids = ["CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20"]
     risk_ids = ["RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION"]
-    if [r["id"] for r in rows] not in (base_ids, base_ids + sec_ids, base_ids + crypto_ids, base_ids + sec_ids + crypto_ids, base_ids + crypto_ids + risk_ids, base_ids + sec_ids + crypto_ids + risk_ids):
+    energy_ids = ["ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20"]
+    layouts = (base_ids, base_ids + sec_ids, base_ids + crypto_ids, base_ids + sec_ids + crypto_ids, base_ids + crypto_ids + risk_ids, base_ids + sec_ids + crypto_ids + risk_ids)
+    if [r["id"] for r in rows] not in (*layouts, *(layout + energy_ids for layout in layouts)):
         raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
     from urllib.parse import urlsplit
     hosts = {"MACRO": "data.worldbank.org", "RATES": "home.treasury.gov", "FX": "data.ecb.europa.eu",
-             **{name: "www.sec.gov" for name in sec_ids}}
+             **{name: "www.sec.gov" for name in sec_ids}, **{name: "fred.stlouisfed.org" for name in energy_ids}}
     for r in rows:
         if r["status"] == "OBSERVED":
             url = urlsplit(r["sourceUrl"] or "")
@@ -181,6 +183,14 @@ def global_council(request: CouncilRequest, actor: Actor):
     if risk_rows and (not crypto_rows or len({(r["source"], r["sourceUrl"], r["period"], r["detail"]) for r in risk_rows}) != 1 or
                       any((r["source"], r["sourceUrl"], r["period"]) != (crypto_rows[0]["source"], crypto_rows[0]["sourceUrl"], crypto_rows[0]["period"]) for r in risk_rows)):
         raise HTTPException(400, "INVALID_RISK_PROVENANCE")
+    energy_rows = [r for r in rows if r["id"] in energy_ids and r["status"] == "OBSERVED"]
+    energy_urls = {"WTI": "DCOILWTICO", "BRENT": "DCOILBRENTEU", "NATGAS": "DHHNGSP"}
+    if energy_rows and (len({(r["sourceUrl"], r["period"]) for r in energy_rows}) != 1 or
+                        any(r["source"] != "EIA via FRED" or
+                            not any((r["detail"] or "").split(" · ")[0] == symbol and
+                                    r["sourceUrl"] == "https://fred.stlouisfed.org/series/" + series
+                                    for symbol, series in energy_urls.items()) for r in energy_rows)):
+        raise HTTPException(400, "INVALID_ENERGY_PROVENANCE")
     roles = council_roles(rows)
     if roles:
         # Reserve the full bounded call budget atomically before calling the provider.

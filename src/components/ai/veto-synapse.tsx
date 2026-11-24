@@ -75,6 +75,7 @@ type CouncilResult={status:string;run_id:string;evidence_hash:string;model:strin
 function GlobalCouncil({ru}:{ru:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
+  const [energy,setEnergy]=useState("");
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>{
@@ -87,7 +88,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
-      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"}},c.signal) as CouncilResult;
+      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,energy,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"}},c.signal) as CouncilResult;
       if(pending.current===c)setResult(data);
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
@@ -104,9 +105,10 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <label>{tr("USD spot venue","Спотовая биржа USD")}<select value={venue} disabled={busy} onChange={e=>setVenue(e.target.value==="coinbase"?"coinbase":"kraken")}><option value="kraken">Kraken</option><option value="coinbase">Coinbase Exchange</option></select></label>
       {crypto&&<><label>{tr("Hypothetical basket: second USD spot asset (optional)","Гипотетический портфель: второй спотовый актив USD (необязательно)")}<input value={riskSecond} maxLength={20} disabled={busy} placeholder="ETH" onChange={e=>setRiskSecond(e.target.value.toUpperCase())}/></label>
       {riskSecond&&<label>{tr("Initial weight of first asset (%)","Начальная доля первого актива (%)")}<input type="number" min="1" max="99" step="1" required value={riskWeight} disabled={busy} onChange={e=>setRiskWeight(e.target.value)}/></label>}</>}
+      <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
       <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
-    <p>{tr("Up to six model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До шести вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
+    <p>{tr("Up to seven model calls, subject to operator quota. Only public observations and hypothetical basket metrics are sent; do not enter actual holdings.","До семи вызовов модели в рамках квоты оператора. Передаются публичные наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
     {result&&<div className="synapse-answer">
