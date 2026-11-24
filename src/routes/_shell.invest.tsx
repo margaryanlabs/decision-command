@@ -1,3 +1,4 @@
+import {investAnnualTrend} from "@/domain/veto-invest-trend";
 import {investCashQuality} from "@/domain/veto-invest-quality";
 import {portfolioScenarioSupports} from "@/components/markets/veto-portfolio-scenario-editor";
 import {CouncilWorkspaceLink} from "@/components/ai/veto-synapse";
@@ -97,6 +98,7 @@ function Invest() {
     period.end === selection.end) ?? periods[0];
   const ratios = statement ? financialStatementRatios(statement) : null;
   const cashQuality=result?.ok?investCashQuality(result.statements,result.issuer.cik,new Date().toISOString().slice(0,10)):null;
+  const trend=result?.ok?investAnnualTrend(result.statements,result.issuer.cik,new Date().toISOString().slice(0,10)):null;
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
@@ -244,6 +246,14 @@ function Invest() {
               "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
+    {result?.ok&&<section className="veto-invest-filings__ratios veto-invest-trend" aria-labelledby="veto-invest-trend-heading">
+      <h3 id="veto-invest-trend-heading">{title("Fundamental growth · fiscal history","Фундаментальная динамика · финансовые годы")}</h3>
+      <p>{title("Annualized growth across consecutive complete fiscal years. Reported values may reflect later restatements.","Среднегодовые темпы роста за последовательные полные финансовые годы. Значения могут учитывать последующий пересмотр отчётности.")}</p>
+      {trend?<><dl>{([[title("Revenue CAGR","Среднегодовой рост выручки"),trend.revenueCagr],[title("Net income CAGR","Среднегодовой рост чистой прибыли"),trend.netIncomeCagr],[title("Free cash flow CAGR","Среднегодовой рост FCF"),trend.fcfCagr]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value===null?"—":percent.format(value)}</dd></div>)}<div><dt>{title("Operating margin change (pp)","Изменение операционной маржи (п.п.)")}</dt><dd>{trend.operatingMarginChangePp===null?"—":trend.operatingMarginChangePp.toFixed(2)}</dd></div><div><dt>{title("Annual intervals","Годовых интервалов")}</dt><dd>{trend.years}</dd></div></dl>
+      {trend.omittedPeriods>0&&<p>{title("Older nonconsecutive periods excluded:","Исключено более ранних периодов с разрывами:")} {trend.omittedPeriods}</p>}
+      <div className="veto-invest-trend__history">{trend.points.map(point=><article key={point.end}><header><strong>{point.end}</strong><a href={point.filingUrl} target="_blank" rel="noreferrer">SEC · {point.filed}</a></header><dl>{([[title("Revenue","Выручка"),point.revenue],[title("Operating income","Операционная прибыль"),point.operatingIncome],[title("Net income","Чистая прибыль"),point.netIncome],[title("Free cash flow","Свободный денежный поток"),point.fcf]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{valueLabel(value)}</dd></div>)}</dl></article>)}</div>
+      <p>{title("Growth is withheld if a metric is missing or nonpositive in any included year. Margin change is expressed in percentage points. These figures are historical, not forecasts.","Рост не рассчитывается, если показатель отсутствует или неположителен хотя бы в одном включённом году. Изменение маржи — в процентных пунктах. Это исторические данные, а не прогноз.")}</p></>:<p role="status">{title("Comparable fiscal history unavailable.","Сопоставимая финансовая история недоступна.")}</p>}
+    </section>}
     {result?.ok&&<section className="veto-invest-filings__ratios veto-invest-quality" aria-labelledby="veto-invest-quality-heading">
       <h3 id="veto-invest-quality-heading">{title("Cash quality · annual history","Качество прибыли · годовая история")}</h3>
       <p>{title("Compare reported profits and operating cash flows over up to five fiscal years. Missing data are not treated as zero.","Сравнение чистой прибыли и операционного денежного потока за период до пяти финансовых лет. Пропуски не заменяются нулями.")}</p>

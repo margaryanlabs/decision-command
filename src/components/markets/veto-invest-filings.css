@@ -136,3 +136,11 @@
 .veto-invest-quality__history header a { text-decoration:underline; font-size:.8rem; }
 .veto-invest-quality__history dl { margin-bottom:0; }
 .veto-invest-quality__history dl>div { background:var(--background); }
+
+.veto-invest-trend__history{display:grid;gap:10px;margin-block:12px}
+.veto-invest-trend__history article{min-width:0;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:12px}
+.veto-invest-trend__history header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.veto-invest-trend__history header a{font-size:.8rem;text-decoration:underline}
+.veto-invest-trend__history dl{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
+@container(max-width:640px){.veto-invest-trend__history dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:320px){.veto-invest-trend__history dl{grid-template-columns:minmax(0,1fr)}}

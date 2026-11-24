@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {investAnnualTrend} from "../src/domain/veto-invest-trend.ts";
+const report=(year,revenue,netIncome,ocf,capex,op=20)=>({start:year+"-01-01",end:year+"-12-31",filed:(year+1)+"-02-01",filingUrl:"https://www.sec.gov/Archives/edgar/data/320193/123/report.htm",values:{revenue,netIncome,operatingCashFlow:ocf,capex,operatingIncome:op}});
+const run=rows=>investAnnualTrend(rows,320193,"2026-11-24");
+const a=report(2023,100,10,25,5,10),b=report(2024,110,20,30,5,22),c=report(2025,121,40,45,5,36.3);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+test("contiguous periods support annualized growth and margin change",()=>{const r=run([c,a,b]);assert.equal(r.years,2);near(r.revenueCagr,.1);near(r.netIncomeCagr,1);near(r.fcfCagr,Math.sqrt(2)-1);near(r.operatingMarginChangePp,20);});
+test("gaps stop the latest contiguous run",()=>{const r=run([a,c]);assert.equal(r.years,0);assert.equal(r.omittedPeriods,1);assert.equal(r.revenueCagr,null);});
+test("missing and nonpositive intermediate metrics withhold only affected growth",()=>{const r=run([a,{...b,values:{...b.values,netIncome:-1,capex:null}},c]);near(r.revenueCagr,.1);assert.equal(r.netIncomeCagr,null);assert.equal(r.fcfCagr,null);});
+test("invalid date, foreign issuer, duplicate period and nonannual window fail closed",()=>{for(const patch of [{filed:"2027-02-01"},{filingUrl:"https://www.sec.gov/Archives/edgar/data/123/abc"},{start:"2025-06-01"}])assert.equal(run([{...c,...patch}]),null);assert.equal(run([c,c]),null);});
+test("missing operating margin does not invent a change",()=>{const r=run([b,{...c,values:{...c.values,operatingIncome:null}}]);assert.equal(r.operatingMarginChangePp,null);near(r.netIncomeCagr,1);});
