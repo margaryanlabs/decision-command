@@ -5,7 +5,8 @@
  * Run after "npx vite build && npx playwright install chromium --only-shell".
  */
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,execFile} from "node:child_process";
+import {promisify} from "node:util";
 import {mkdir,readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
@@ -31,6 +32,8 @@ try{
     await new Promise(resolve=>setTimeout(resolve,150));
   }
   assert.ok(ready,"Built local SSR did not start: "+lines.slice(-8).join(" "));
+  const probe=await promisify(execFile)(process.execPath,["--experimental-strip-types","scripts/veto-eye-live-source-probe.mjs",base],{cwd:root,timeout:60000,maxBuffer:100000});
+  console.log(probe.stdout.trim());
   // Two official NASA SVS historical textures must actually arrive as
   // same-origin validated PNG; offline fallback is not a passing image QA.
   for(const name of ["blue-marble.png","city-lights.png"]){
