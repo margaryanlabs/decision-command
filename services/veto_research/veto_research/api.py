@@ -11,6 +11,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import copilot, db
+from .council_contract import (SEC_IDS, CRYPTO_IDS, RISK_IDS, ENERGY_IDS, EQUITY_IDS,
+                               MAX_OBSERVATIONS, valid_observation_layout)
 from .study import Protocol
 from .worker import VERSION_BY_JOB
 
@@ -157,7 +159,7 @@ class CouncilGeopolitics(BaseModel):
 class CouncilRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locale: Literal["en", "ru"]
-    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=16)]
+    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=MAX_OBSERVATIONS)]
     geopolitics: CouncilGeopolitics = Field(default_factory=lambda: CouncilGeopolitics(status="NOT_REQUESTED", headlines=[]))
     request_key: UUID | None = None
     scope_hash: Annotated[str, Field(pattern="^[a-f0-9]{64}$")] | None = None
@@ -170,15 +172,9 @@ def global_council(request: CouncilRequest, actor: Actor):
     if os.getenv("VETO_GLOBAL_COUNCIL_ENABLED") != "true" or not key:
         raise HTTPException(503, "COUNCIL_NOT_CONFIGURED")
     rows = [r.model_dump() for r in request.observations]
-    base_ids = ["MACRO", "RATES", "FX"]
-    sec_ids = ["SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN"]
-    crypto_ids = ["CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20"]
-    risk_ids = ["RISK_CORRELATION20", "RISK_DRAWDOWN20", "RISK_STRESS", "RISK_CONCENTRATION"]
-    energy_ids = ["ENERGY_SPOT", "ENERGY_RETURN20", "ENERGY_RANGE20"]
-    layouts = (base_ids, base_ids + sec_ids, base_ids + crypto_ids, base_ids + sec_ids + crypto_ids, base_ids + crypto_ids + risk_ids, base_ids + sec_ids + crypto_ids + risk_ids)
-    equity_ids = ["EQUITY_CLOSE", "EQUITY_RETURN20", "EQUITY_DRAWDOWN20"]
-    layouts = (*layouts, *(layout + energy_ids for layout in layouts))
-    if [r["id"] for r in rows] not in (*layouts, *(layout + equity_ids for layout in layouts)):
+    sec_ids, crypto_ids, risk_ids = SEC_IDS, CRYPTO_IDS, RISK_IDS
+    energy_ids, equity_ids = ENERGY_IDS, EQUITY_IDS
+    if not valid_observation_layout(r["id"] for r in rows):
         raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
     from urllib.parse import urlsplit
     hosts = {"MACRO": "data.worldbank.org", "RATES": "home.treasury.gov", "FX": "data.ecb.europa.eu",
