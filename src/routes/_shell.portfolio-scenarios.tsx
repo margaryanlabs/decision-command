@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ASSETS } from "@/domain/asset-catalog";
 import { researchInstrument, researchInstrumentLabel } from "@/domain/veto-global-instrument-registry";
 import { portfolioWhatIf, portfolioRebalance } from "@/domain/veto-portfolio-what-if";
+import {portfolioPolicyReview} from "@/domain/veto-portfolio-policy";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
 
@@ -41,6 +42,8 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
   const tr = (en: string, translated: string) => ru ? translated : en;
   const [rows, setRows] = useState<Row[]>(symbol ? [empty(symbol)] : []);
   const [feeBps,setFeeBps]=useState("0");
+  const [limits,setLimits]=useState({maxWeightPct:"",maxStressLossPct:"",maxTurnoverPct:""});
+  const policyFields=[{id:"maxWeightPct",label:tr("Maximum single holding (%)","Максимальный вес позиции (%)")},{id:"maxStressLossPct",label:tr("Maximum scenario loss (%)","Максимальный стрессовый убыток (%)")},{id:"maxTurnoverPct",label:tr("Maximum one-way turnover (%)","Максимальный односторонний оборот (%)")}] as const;
   const available = assets.filter(asset => !rows.some(row => row.symbol === asset.symbol));
   const populated = rows.length && rows.every(row => row.shockPct.trim() && (row.baseUsd.trim() || row.proposedUsd.trim()));
   const result = populated ? portfolioWhatIf(rows.map(row => ({
@@ -50,6 +53,9 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
     shockPct: Number(row.shockPct),
   }))) : null;
   const rebalance=populated&&feeBps.trim()!==""?portfolioRebalance(rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)})),Number(feeBps)):null;
+  const policyReady=Object.values(limits).every(value=>value.trim()!=="");
+  const policy=populated&&policyReady?portfolioPolicyReview(rows.map(row=>({instrumentId:lookup.get(row.symbol)!.id,baseUsd:Number(row.baseUsd),proposedUsd:Number(row.proposedUsd),shockPct:Number(row.shockPct)})),{maxWeightPct:Number(limits.maxWeightPct),maxStressLossPct:Number(limits.maxStressLossPct),maxTurnoverPct:Number(limits.maxTurnoverPct)}):null;
+  const policyNames={concentration:tr("Position concentration","Концентрация позиций"),stress:tr("Scenario loss","Стрессовый убыток"),turnover:tr("One-way turnover","Односторонний оборот")};
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = (value: number | undefined) => value === undefined ? "—" : currency.format(value);
@@ -114,6 +120,16 @@ function ScenarioEditor({ symbol }: { symbol: string | undefined }) {
       <div className="veto-portfolio-what-if__position-head"><div><h2>{tr("Rebalance analysis","Анализ ребалансировки")}</h2><p>{tr("Compare equal-capital allocations before fees. No orders are created.","Сравнение распределений одинакового капитала до комиссий. Ордера не создаются.")}</p></div></div>
       <div className="veto-portfolio-what-if__inputs"><label>{tr("Estimated fees (basis points)","Расчётная комиссия (б.п.)")}<input type="number" min="0" max="1000" step="any" value={feeBps} onChange={e=>setFeeBps(e.target.value)}/></label></div>
       {rebalance?<><div className="veto-portfolio-what-if__comparison"><section><h2>{tr("Hypothetical allocation changes","Гипотетические изменения")}</h2><dl><div><dt>{tr("Buys","Покупки")}</dt><dd>{money(rebalance.buys)}</dd></div><div><dt>{tr("Sells","Продажи")}</dt><dd>{money(rebalance.sells)}</dd></div><div><dt>{tr("One-way turnover","Односторонний оборот")}</dt><dd>{ratio(rebalance.oneWayTurnoverPct)}</dd></div><div><dt>{tr("Estimated fees / extra cash needed","Комиссия / дополнительный остаток")}</dt><dd>{money(rebalance.feeUsd)}</dd></div></dl></section><section><h2>{tr("Allocation drift","Изменение долей")}</h2><dl>{rows.map((row,i)=><div key={row.symbol}><dt>{row.symbol} · {rebalance.changes[i]!.driftPctPoints.toFixed(2)} pp</dt><dd>{money(rebalance.changes[i]!.deltaUsd)}</dd></div>)}</dl></section></div><p>{tr("Fee funding is not included in the target allocation. To preserve targets, reserve the stated extra cash; otherwise recalculate target amounts. Excludes taxes, spreads, slippage and lot constraints.","Комиссия не включена в целевое распределение. Для сохранения долей нужен дополнительный остаток либо перерасчёт целевых сумм. Налоги, спреды, проскальзывание и лоты не учтены.")}</p></>:<p role="status">{tr("Enter equal positive totals for both allocations and a fee between 0 and 1000 basis points.","Укажите одинаковую положительную сумму обоих портфелей и комиссию от 0 до 1000 б.п.")}</p>}
+    </section>
+    <section className="veto-portfolio-what-if__position veto-portfolio-policy" aria-label={tr("Investment policy","Инвестиционный мандат")}>
+      <h2>{tr("Investment policy","Инвестиционный мандат")}</h2>
+      <p>{tr("Set your own limits for the proposed allocation. This is a scenario assessment, not a trading approval.","Задайте собственные лимиты для нового распределения. Это проверка сценария, а не разрешение на сделку.")}</p>
+      <div className="veto-portfolio-what-if__inputs">{policyFields.map(field=><label key={field.id}>{field.label}<input type="number" min="0" max="100" step="any" value={limits[field.id]} onChange={e=>setLimits(previous=>({...previous,[field.id]:e.target.value}))}/></label>)}</div>
+      {policy?<div aria-live="polite">
+        <p className="veto-portfolio-policy__summary">{policy.status==="BREACH"?tr("At least one limit is exceeded","Превышен один или несколько лимитов"):policy.status==="INCOMPLETE"?tr("Assessment incomplete","Проверка неполная"):tr("Within the specified limits","В пределах заданных лимитов")}</p>
+        <div className="veto-portfolio-policy__checks">{policy.checks.map(check=><article key={check.id} data-status={check.status}><h3>{policyNames[check.id]}</h3><strong>{ratio(check.value??undefined)}</strong><p>{tr("Limit","Лимит")}: {ratio(check.limit)}</p><small>{check.status==="BREACH"?tr("Exceeded","Превышен"):check.status==="UNAVAILABLE"?tr("Not comparable","Несопоставимо"):tr("Within limit","В пределах лимита")}</small></article>)}</div>
+        <p>{tr("Effective holdings (inverse sum of squared weights)","Эффективное число позиций (обратная сумма квадратов весов)")}: {policy.base.effectiveHoldings.toFixed(2)} → {policy.proposed.effectiveHoldings.toFixed(2)}. {tr("Turnover requires equal allocated capital. Correlations, liquidity and fees are not included in these policy checks.","Оборот сравнивается при одинаковом капитале. Корреляции, ликвидность и комиссии в этой проверке не учитываются.")}</p>
+      </div>:<p role="status">{tr("Enter both allocations, all price shocks and three limits from 0 to 100%.","Введите оба распределения, все ценовые шоки и три лимита от 0 до 100%.")}</p>}
     </section>
     <p>{tr("You supply USD values for long holdings and the change in each price. The result weights each shock by allocated capital and excludes fees, leverage and currency conversion.", "Вы указываете долларовую стоимость длинных позиций и изменения цен. Расчёт учитывает вес каждой позиции. Комиссии, плечо и конвертация валют не учитываются.")}</p>
   </main>;

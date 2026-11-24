@@ -14,3 +14,13 @@
 .veto-portfolio-what-if__comparison dd { margin: 0; font-variant-numeric: tabular-nums; text-align: end; overflow-wrap: anywhere; }
 .veto-portfolio-what-if__comparison dl div { border-top: 1px solid var(--border); padding-block: 8px; }
 @media(max-width: 600px) { .veto-portfolio-what-if__inputs, .veto-portfolio-what-if__comparison { grid-template-columns: minmax(0,1fr); } }
+
+.veto-portfolio-policy__summary { font-weight: 600; margin-block: 16px 8px; }
+.veto-portfolio-policy__checks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-block: 12px; }
+.veto-portfolio-policy__checks article { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.veto-portfolio-policy__checks article[data-status="BREACH"] { border-color: #681a2b; border-inline-start-width: 3px; }
+.veto-portfolio-policy__checks h3 { font-size: .85rem; overflow-wrap: anywhere; }
+.veto-portfolio-policy__checks strong { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.veto-portfolio-policy__checks small { font-weight: 600; }
+.veto-portfolio-policy input { min-height: 44px; }
+@media(max-width:600px) { .veto-portfolio-policy__checks { grid-template-columns: minmax(0,1fr); } }
