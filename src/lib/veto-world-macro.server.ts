@@ -19,9 +19,9 @@ async function boundedJson(url:string,fetcher:Fetcher):Promise<unknown>{
   // Retry a fast transient transport/5xx failure once within the original deadline.
   const signal=AbortSignal.timeout(FETCH_TIMEOUT_MS),started=Date.now();
   const request=()=>fetcher(url,{headers:{Accept:"application/json"},redirect:"error",signal});
-  let response:Response;
-  try{response=await request();}catch(error){if(signal.aborted||Date.now()-started>1500)throw error;response=await request();}
-  if([500,502,503,504].includes(response.status)&&!signal.aborted&&Date.now()-started<=1500){
+  let response:Response,retried=false;
+  try{response=await request();}catch(error){if(signal.aborted||Date.now()-started>1500)throw error;retried=true;response=await request();}
+  if(!retried&&[500,502,503,504].includes(response.status)&&!signal.aborted&&Date.now()-started<=1500){
     await response.body?.cancel().catch(()=>undefined);response=await request();
   }
   if(!response.ok)throw Error(response.status===429?"WDI_RATE_LIMIT":"WDI_SOURCE_UNAVAILABLE");
