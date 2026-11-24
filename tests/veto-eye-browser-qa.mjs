@@ -146,6 +146,24 @@ try{
     assert.equal(await research.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
     assert.equal(await research.locator("#eye-world-economy select").nth(2).locator("option").count(),4);
     assert.equal(await research.locator("#eye-daily-relationships select").count(),3);
+    if(width===390||width===1440){
+      const economy=research.locator("#eye-world-economy");
+      await economy.locator("select").nth(1).selectOption("USA");
+      assert.equal(await economy.locator("button[type=submit]").isDisabled(),true,"Same economy comparison must be blocked");
+      await economy.locator("select").nth(1).selectOption("CHN");
+      await economy.locator("select").nth(2).selectOption("FP.CPI.TOTL.ZG");
+      await economy.locator("button[type=submit]").click();
+      await economy.locator(".vel-eye-economy-table").waitFor({state:"attached",timeout:30000});
+      assert.ok(await economy.locator("svg[role=img]").isVisible(),"World economy chart must render after source-backed comparison");
+      const relation=research.locator("#eye-daily-relationships");
+      await relation.locator("select").nth(1).selectOption("WTI");
+      assert.equal(await relation.locator("button[type=submit]").isDisabled(),true,"Same instrument comparison must be blocked");
+      await relation.locator("select").nth(1).selectOption("BRENT");
+      await relation.locator("button[type=submit]").click();
+      await relation.locator(".vel-daily-result").waitFor({state:"visible",timeout:25000});
+      assert.ok(await relation.locator(".vel-daily-chart svg").isVisible(),"Matched observation chart must render");
+      await research.screenshot({path:root+"dist/eye-browser-evidence/research-"+width+".png",animations:"disabled"});
+    }
     const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
     assert.ok(order.every((top,i)=>i===0||top>order[i-1]),"EYE briefing and globe must precede detailed research");
     const researchSize=await research.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
@@ -212,15 +230,18 @@ try{
     if(width===390||width===1440)
       await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
         animations:"disabled",fullPage:false});
+    const pageOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+    assert.ok(pageOverflow<=5,"Whole EYE page overflows at "+width+"px: "+pageOverflow);
+    assert.equal(errors.length,0,"Unhandled browser error after interactions at "+width+": "+errors.join("; "));
     summary.push({width,globalOverflow:networkSize.scrollWidth-networkSize.width,
       globalLenses:await lanes.count(),macroOverflow:read.panelScrollWidth-read.panelWidth,
-      pageOverflow:read.pageScrollWidth-read.pageWidth,
+      pageOverflow,
       metrics:read.metricCards,calendarUnavailable:read.unavailable,
       javascriptErrors:errors.length});
     await context.close();
   }
   console.log("VETO_EYE_BROWSER_ACCEPTANCE",JSON.stringify(summary));
-  assert.ok(summary.every(x=>x.macroOverflow<=5&&x.globalOverflow<=5));
+  assert.ok(summary.every(x=>x.macroOverflow<=5&&x.globalOverflow<=5&&x.pageOverflow<=5));
 }finally{
   if(browser)await browser.close();
   server.kill("SIGTERM");
