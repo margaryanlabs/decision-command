@@ -107,7 +107,7 @@ export function VetoEyeMarketPulse({
     aria-label={ru?"VETO — аналитика движения рынка":"VETO market movement intelligence"}>
     <header className="vel-pulse-header">
       <div className="vel-pulse-heading">
-        <span className="vel-pulse-kicker"><Activity size={14} aria-hidden="true"/> VETO / MARKET PULSE</span>
+        <span className="vel-pulse-kicker"><Activity size={14} aria-hidden="true"/> {ru?"VETO / ДВИЖЕНИЕ РЫНКА":"VETO / MARKET PULSE"}</span>
         <h2>{ru?"Почему движется рынок?":"Why is the market moving?"}</h2>
         <p>{ru?"Рыночные наблюдения, источники и проверяемые гипотезы — без выдуманных причин.":"Observed markets, source evidence and testable hypotheses — never invented causes."}</p>
       </div>
@@ -131,8 +131,8 @@ export function VetoEyeMarketPulse({
         </div>
         <div className="vel-pulse-facts">
           <div><span>{ru?"Объём за 24 ч":"24h volume"}</span><strong>{current?eyeUsdCompact(current.volume24hUsd,ru):"—"}</strong></div>
-          <div><span>Open Interest</span><strong>{current?eyeUsdCompact(current.openInterestUsd,ru):"—"}</strong></div>
-          <div><span>Funding</span><strong>{current?(current.fundingRate*100).toFixed(4)+"%":"—"}</strong></div>
+          <div><span>{ru?"Открытый интерес":"Open Interest"}</span><strong>{current?eyeUsdCompact(current.openInterestUsd,ru):"—"}</strong></div>
+          <div><span>{ru?"Ставка финансирования":"Funding"}</span><strong>{current?(current.fundingRate*100).toFixed(4)+"%":"—"}</strong></div>
           <div><span>{ru?"Реализ. волатильность 24 ч":"24h realized vol."}</span><strong>{current?.realizedVol24hPct!=null?current.realizedVol24hPct.toFixed(2)+"%":"—"}</strong></div>
         </div>
         <div className="vel-pulse-autopsy" aria-label={ru?"Измеренные движения закрытых свечей":"Measured closed-candle movements"}>
