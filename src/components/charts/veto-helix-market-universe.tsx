@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Database, RefreshCw, Search, Compass, MoveUpRight } from "lucide-react";
 import type { HelixInstrument,HelixSegment,HelixVenue } from "@/domain/veto-helix-market-universe";
 import { helixExecutionPath,helixExecutionPathMatrix } from "@/domain/veto-helix-execution-path";
+import {validHelixCataloguePage,canAppendHelixCataloguePage} from "@/domain/veto-helix-catalogue-page";
 import "./veto-helix-market-universe.css";
 
 type Result = {ok:true;venue:HelixVenue;segment:HelixSegment;
@@ -44,6 +45,7 @@ async function fetchUniverse(
     x.liveExecutionAuthorized!==false||typeof x.observedAt!=="string"||
     !Number.isFinite(Date.parse(x.observedAt)))
     throw Error("UNIVERSE_INVALID");
+  if(!validHelixCataloguePage(x,{venue,segment,q:q.trim().toUpperCase(),offset,limit:60}))throw Error("UNIVERSE_INVALID");
   return x as Result;
 }
 
@@ -53,7 +55,8 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
   const [search,setSearch]=useState("");
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState<Load>("loading");
-  const [result,setResult]=useState<Result|null>(null);
+  const [loadedResult,setResult]=useState<Result|null>(null);
+  const result=loadedResult?.venue===venue&&loadedResult.segment===segment&&loadedResult.q===query.trim().toUpperCase()?loadedResult:null;
   const [rows,setRows]=useState<HelixInstrument[]>([]);
   const [append,setAppend]=useState(false);
   const [appendIssue,setAppendIssue]=useState(false);
@@ -84,7 +87,12 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     try{
       const incoming=await request(result.offset+result.items.length,abort.signal);
       if(abort.signal.aborted)return;
-      setRows(prev=>[...prev,...incoming.items.filter(x=>!prev.some(y=>y.symbol===x.symbol))]);
+      if(!canAppendHelixCataloguePage(result,incoming)){
+        setRevision(n=>n+1);
+        return;
+      }
+      if(incoming.items.some(x=>rows.some(y=>y.symbol===x.symbol)))throw Error("DUPLICATE_INSTRUMENT");
+      setRows(prev=>[...prev,...incoming.items]);
       setResult(incoming);
     }catch{if(!abort.signal.aborted)setAppendIssue(true);}
     finally{
