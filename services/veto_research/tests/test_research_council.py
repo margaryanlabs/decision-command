@@ -1,7 +1,7 @@
 import json
 import unittest
 from threading import Lock
-from veto_research.research_council import run_council
+from veto_research.research_council import run_council, council_roles
 
 class Response:
     def __init__(self, role, status="completed"):
@@ -18,7 +18,7 @@ class FakeClient:
         self.calls, self.lock, self.fail = [], Lock(), fail
     def post(self, url, headers, json):
         content = __import__("json").loads(json["input"])
-        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "challenger"
+        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "challenger"
         with self.lock:
             self.calls.append((role, content, json))
         return Response(role, "incomplete" if role == self.fail else "completed")
@@ -53,6 +53,24 @@ class CouncilTest(unittest.TestCase):
         self.assertEqual(client.calls, [])
         self.assertEqual(result["status"], "INCOMPLETE")
         self.assertTrue(all(s["status"] == "BLOCKED" for s in result["stages"]))
+
+    def test_specialist_and_call_budget(self):
+        rows = self.rows + [{"id":"SEC_REVENUE","status":"OBSERVED","value":100}]
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", rows)
+        self.assertEqual(len(client.calls), 4)
+        self.assertEqual({c[0] for c in client.calls[:3]}, {"analyst", "challenger", "investment"})
+        self.assertEqual(client.calls[-1][0], "synthesizer")
+        self.assertEqual(result["status"], "COMPLETED")
+
+    def test_one_filing_not_multiple_independent_sources(self):
+        rows = [{"id":name,"status":"OBSERVED","value":100}
+                for name in ("SEC_REVENUE","SEC_OP_MARGIN","SEC_FCF_MARGIN")]
+        self.assertEqual(council_roles(rows), [])
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", rows)
+        self.assertEqual(client.calls, [])
+        self.assertEqual(result["status"], "INCOMPLETE")
 
 if __name__ == "__main__":
     unittest.main()

@@ -28,11 +28,11 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
 }
 
 async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
-  if(Object.keys(fields).some(k=>!["country","pair","locale"].includes(k)))return null;
-  const country=fields["country"],pair=fields["pair"],locale=fields["locale"];
+  if(Object.keys(fields).some(k=>!["country","pair","locale","ticker"].includes(k)))return null;
+  const country=fields["country"],pair=fields["pair"],locale=fields["locale"],ticker=fields["ticker"]??"";
   if(typeof country!=="string"||!/^[A-Z]{3}$/.test(country)||typeof pair!=="string"||
     !["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].includes(pair)||
-    (locale!=="en"&&locale!=="ru"))return null;
+    (locale!=="en"&&locale!=="ru")||typeof ticker!=="string"||(ticker!==""&&!/^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(ticker)))return null;
   const [{worldMacroResearch},{treasuryRateResearch},{getMultiAssetResearch},{readEyeWorkerReceipt}]=await Promise.all([
     import("@/lib/veto-world-macro.server"),import("@/lib/veto-us-treasury-rates.server"),
     import("@/lib/veto-global-market-data.server"),import("@/domain/eye-research-run")
@@ -44,6 +44,11 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
   ]);
   const ids=["MACRO","RATES","FX"] as const;
   const observations=results.map((result,i)=>readEyeWorkerReceipt(ids[i]!,result.status==="fulfilled"?result.value:null,input,Date.now()));
+  if(ticker){
+    const [{secAnnualResearch},{councilSecReceipts}]=await Promise.all([import("@/lib/veto-invest-filings.server"),import("@/domain/veto-council-sec")]);
+    const sec=await secAnnualResearch(ticker).catch(()=>null);
+    return JSON.stringify({locale,observations:[...observations,...councilSecReceipts(sec,ticker,Date.now())]});
+  }
   return JSON.stringify({locale,observations});
 }
 
