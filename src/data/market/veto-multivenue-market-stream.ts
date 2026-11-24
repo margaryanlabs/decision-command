@@ -1,3 +1,4 @@
+import {binanceSpotPublicGuard} from "../../domain/veto-binance-public-guard.ts";
 import { createBinanceSpotSession } from "./veto-binance-spot-depth.ts";
 import {
   CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS,
@@ -130,7 +131,7 @@ function openVenueMarket(
   };
   const schedule=()=>{
     if(stopped||retry!==null||!visible())return;
-    const wait=Math.min(20_000,1_000*(2**Math.min(attempts,4)));
+    const wait=Math.max(Math.min(20_000,1_000*(2**Math.min(attempts,4))),feed.venue==="binance-spot"?binanceSpotPublicGuard.remaining():0);
     retry=window.setTimeout(()=>{retry=null;void open();},wait);
   };
   const stopWithError=(code:string)=>{
@@ -204,6 +205,7 @@ function openVenueMarket(
 
   async function open(){
     if(stopped||opening||ws||!visible()||!feed.wsUrl)return;
+    if(feed.venue==="binance-spot"&&binanceSpotPublicGuard.remaining()>0){issue="SNAPSHOT_UNAVAILABLE";publish();schedule();return;}
     opening=true;
     try {
       const multiplier=await contractMultiplier();

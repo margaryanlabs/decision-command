@@ -1,3 +1,4 @@
+import {binanceSpotPublicGuard} from "../../domain/veto-binance-public-guard.ts";
 import { binanceDelta, binanceDepthBook, binanceSeed, frameRecord, sourcePrint, type BinanceDepthDelta } from "../../domain/scalp-venue-book.ts";
 import type { VetoVenueEvent, VetoVenueFeed } from "../../domain/veto-multivenue-flow.ts";
 
@@ -35,13 +36,17 @@ export function createBinanceSpotSession(feed: VetoVenueFeed) {
       if (pending.length >= 200) return { kind: "gap", reason: "SEQUENCE_GAP" };
       pending.push(delta);
       if (!requested) {
+        if (binanceSpotPublicGuard.remaining()>0) return {kind:"gap",reason:"SNAPSHOT_UNAVAILABLE"};
         requested = true;
         const url = "https://data-api.binance.vision/api/v3/depth?symbol=" + ticker + "&limit=1000";
         void fetch(url, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9_000)]),
           redirect: "error", cache: "no-store",
         }).then(async response => {
-          if (!response.ok) throw new Error("Snapshot unavailable");
+          if (!response.ok) {
+            binanceSpotPublicGuard.observe(response.status,response.headers.get("Retry-After"));
+            throw new Error("Snapshot unavailable");
+          }
           const raw = await response.text();
           if (raw.length > 300_000) throw new Error("Snapshot too large");
           const seed = binanceSeed(JSON.parse(raw));

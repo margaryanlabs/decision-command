@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import {binanceSpotPublicGuard} from "../domain/veto-binance-public-guard.ts";
 import {
   createVenueFlowReducer, venueWebSocketHeartbeat, vetoVenueFeed,
   type VetoVenueFeed,
@@ -90,7 +91,7 @@ function createWorker(feed: VetoVenueFeed): Worker {
   const schedule = () => {
     if (disposed || Date.now() - lastRequestedAt > IDLE_TTL_MS) return;
     if (retry !== null) return;
-    const delay = Math.min(30_000, 1_000 * 2 ** Math.min(failures, 5));
+    const delay = Math.max(Math.min(30_000, 1_000 * 2 ** Math.min(failures, 5)),feed.venue==="binance-spot"?binanceSpotPublicGuard.remaining():0);
     retry = setTimeout(() => {retry = null; void open();}, delay);
   };
   const fail = (reason: string) => {
@@ -130,6 +131,7 @@ function createWorker(feed: VetoVenueFeed): Worker {
   async function open() {
     if (disposed || opening || sockets.length ||
       Date.now() - lastRequestedAt > IDLE_TTL_MS) return;
+    if(feed.venue==="binance-spot"&&binanceSpotPublicGuard.remaining()>0){buffer.disconnect("SNAPSHOT_UNAVAILABLE",Date.now());schedule();return;}
     if (typeof WebSocket === "undefined") {
       buffer.disconnect("NODE_WEBSOCKET_UNAVAILABLE", Date.now()); return;
     }

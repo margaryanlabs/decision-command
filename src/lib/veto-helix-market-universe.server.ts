@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import {binanceSpotPublicGuard} from "../domain/veto-binance-public-guard.ts";
 import {catalogueSnapshotFresh} from "../domain/veto-catalogue-cache-policy";
 import {
   binanceSpotRetrySeconds,parseHelixInstruments,searchHelixInstruments,
@@ -58,6 +59,7 @@ async function readJsonBounded(url:string,binanceSegment:HelixSegment|null):Prom
     signal,cache:"no-store",redirect:"error",headers:{Accept:"application/json"},
   });
   if(!response.ok){
+    if(binanceSegment==="spot")binanceSpotPublicGuard.observe(response.status,response.headers.get("retry-after"));
     if(binanceSegment!==null){
       const delay=binanceSpotRetrySeconds(response.status,response.headers.get("retry-after"));
       if(delay!==null)binanceRetryUntil.set(binanceSegment,Date.now()+delay*1000);
@@ -105,7 +107,7 @@ async function collect(venue:HelixVenue,segment:HelixSegment):Promise<Cache>{
   const pages=venue==="bybit"&&segment!=="spot"?PAGE_LIMIT:1;
   const binanceSpot=venue==="binance"&&segment==="spot";
   const binanceSegment=venue==="binance"?segment:null;
-  const retryUntil=()=>binanceSegment===null?0:(binanceRetryUntil.get(binanceSegment)??0);
+  const retryUntil=()=>binanceSegment===null?0:Math.max(binanceRetryUntil.get(binanceSegment)??0,binanceSegment==="spot"?Date.now()+binanceSpotPublicGuard.remaining():0);
   const blockedFor=Math.ceil((retryUntil()-Date.now())/1000);
   if(blockedFor>0)throw new BinanceCatalogueRateLimit(blockedFor);
   for(let page=0;page<pages;page++){
