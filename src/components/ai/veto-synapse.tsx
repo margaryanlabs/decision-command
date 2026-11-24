@@ -1,6 +1,7 @@
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
+import {eyeCouncilRole,summarizeEyeCouncil} from "@/domain/eye-council-summary";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -111,8 +112,9 @@ function GlobalCouncil({ru}:{ru:boolean}){
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
   const tr=(en:string,translated:string)=>ru?translated:en;
-  return <section className="synapse-council" aria-label="Global Research Council">
-    <h2>Global Research Council</h2>
+  const report=result?summarizeEyeCouncil(result.status,result.stages):null;
+  return <section className="synapse-council" aria-label={tr("Global Research Council","Международный исследовательский совет")}>
+    <h2>{tr("Global Research Council","Исследовательский совет")}</h2>
     <p>{tr("Independent market analyst, challenger and optional SEC investment and digital asset specialists, followed by synthesis.","Независимый рыночный аналитик, критик и специалисты по SEC и цифровым активам при выборе инструмента, затем синтез.")}</p>
     <form onSubmit={e=>void run(e)}>
       <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
@@ -136,12 +138,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
       {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
       <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
     </details>
-    {result&&<div className="synapse-answer">
-      <p>{result.status} · {result.model} · WAIT · {result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</p>
+    {result&&report&&<div className="synapse-answer synapse-council-report">
+      <header><div><h3>{tr("Research findings","Результат исследования")}</h3><p>{report.complete?tr("Synthesis completed","Итоговый анализ готов"):tr("Research incomplete","Исследование не завершено")} · {report.completed}/{report.total} {tr("assessments","оценок")}</p></div><small>{result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</small></header>
+      {report.synthesis?<p className="synapse-council-synthesis">{report.synthesis}</p>:<p role="status">{tr("A complete synthesis is unavailable. Completed specialist assessments remain accessible below.","Полного аналитического вывода пока нет. Завершённые оценки специалистов доступны ниже.")}</p>}
+      <details><summary>{tr("Source observations","Данные и источники")} · {result.observations.filter(o=>o.status==="OBSERVED").length}/{result.observations.length}</summary>
       {result.observations.map(o=><p key={o.id}>{o.id} · {o.source} · {o.status} {o.value!==null?String(o.value)+" "+o.unit:""} {o.period} {o.detail} {o.sourceUrl&&<a href={o.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Source","Источник")}</a>}</p>)}
+      </details>
       {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
-      {result.stages.map(s=><details key={s.role} open={s.role==="synthesizer"}><summary>{s.role} · {s.status}</summary><p>{s.text??tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
-      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
+      {report.specialists.map(s=><details key={s.role}><summary>{eyeCouncilRole(s.role,ru)} · {s.status==="COMPLETED"&&s.text?.trim()?tr("Ready","Готово"):tr("Unavailable","Нет оценки")}</summary><p>{s.status==="COMPLETED"&&s.text?.trim()?s.text:tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
+      <p>{tr("Research only · no trading permission","Исследование · без разрешения на сделки")}</p>
+      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.model} · {result.status} · {result.decision}</p><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
     </div>}
   </section>;
 }
