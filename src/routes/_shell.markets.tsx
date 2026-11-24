@@ -32,6 +32,8 @@ import { VenueReliabilityMatrix } from "@/components/markets/venue-reliability-m
 import { VenueHealthIncidents } from "@/components/markets/venue-health-incidents";
 import { VetoGlobalMarketResearchDesk } from "@/components/markets/veto-multi-asset-research";
 import { useI18n } from "@/lib/i18n";
+import { chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { VetoMarketEnergy } from "@/components/markets/veto-market-energy";
 import { useActiveAsset } from "@/lib/active-asset-context";
 
 export const Route = createFileRoute("/_shell/markets")({
@@ -83,6 +85,7 @@ function observationEvidenceLabel(observation: AssetObservation, ru: boolean) {
 function MarketsPage() {
   const { locale } = useI18n();
   const ru = locale === "ru";
+  const commercialHref = (path: string) => locale === "en" ? path : `${path}?lang=${encodeURIComponent(locale)}`;
   const [activeClass, setActiveClass] = useState<"all" | AssetClass | "etfs">("all");
   const [query, setQuery] = useState("");
   const { symbol: selected, setSymbol: setSelected } = useActiveAsset();
@@ -168,6 +171,7 @@ function MarketsPage() {
       <nav className="veto-markets-waypoints" aria-label={ru ? "Разделы рыночного терминала" : "Markets terminal sections"}>
         <a href="#veto-markets-decision"><span>01</span>{ru ? "Решение" : "Decision"}</a>
         <a href="#veto-markets-radar"><span>02</span>{ru ? "Все активы" : "All assets"}</a>
+        {chartsProductSite && <a href="#veto-markets-energy">{ru ? "Энергетика" : "Energy"}</a>}
         <a href="#veto-markets-context"><span>03</span>{ru ? "Макроконтекст" : "Cross-asset context"}</a>
         <a href="#veto-markets-research"><span>04</span>{ru ? "Исследования" : "Research & evidence"}</a>
         {["BTC", "ETH", "SOL"].includes(selected) && <Link to="/scalp" search={{ symbol: selected, venue: "hyperliquid" }}>
@@ -175,6 +179,7 @@ function MarketsPage() {
         </Link>}
       </nav>
       <VetoGlobalMarketResearchDesk ru={ru} />
+      {chartsProductSite && <VetoMarketEnergy ru={ru} />}
 
       <section className="markets-universe-console">
         <div className="markets-universe-console__label">
@@ -211,7 +216,11 @@ function MarketsPage() {
             className="markets-next-actions markets-next-actions--rail"
             aria-label={ru ? "Следующий шаг решения" : "Next decision step"}
           >
-            <Link
+            {chartsProductSite ? <>
+              <a href={commercialHref("/veto-charts")} className="group"><span className="markets-next-actions__icon"><Terminal className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Открыть терминал" : "Open trading terminal"}</strong><small>{ru ? "Графики и рыночные сценарии" : "Charts and market scenarios"}</small></span><ArrowUpRight /></a>
+              <a href={commercialHref("/portfolio")} className="group"><span className="markets-next-actions__icon"><ShieldAlert className="size-4" /></span><span className="min-w-0 flex-1"><strong>{ru ? "Портфель и риски" : "Portfolio & risk"}</strong><small>{ru ? "Капитал и сценарии" : "Capital and scenarios"}</small></span><ArrowUpRight /></a>
+              <a href={commercialHref("/charts-bots")} className="group is-agent"><span className="markets-next-actions__icon"><Bot className="size-4" /></span><span className="min-w-0 flex-1"><strong>VETO Bots</strong><small>{ru ? "Стратегии и тестирование" : "Strategies and testing"}</small></span><ArrowUpRight /></a>
+            </> : <><Link
               to="/terminal/$symbol"
               params={{ symbol: selected }}
               className="group"
@@ -244,7 +253,7 @@ function MarketsPage() {
                 <small>{ru ? "Authority · paper execution · kill switch" : "Authority · paper execution · kill switch"}</small>
               </span>
               <ArrowUpRight />
-            </Link>
+            </Link></>}
           </section>
         </aside>
       </div>
