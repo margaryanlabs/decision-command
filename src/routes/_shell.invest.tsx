@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
+import { VetoInvestThesis } from "@/components/markets/veto-invest-thesis";
 import { VetoInvestPeers } from "@/components/markets/veto-invest-peers";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
 import { useI18n } from "@/lib/i18n";
@@ -239,6 +240,7 @@ function Invest() {
       </p>
     </> : null}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
+    {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}
   </main>;
 }

@@ -115,3 +115,16 @@
 .veto-invest-peers__metrics dl{display:grid;gap:6px;margin:0}
 .veto-invest-peers__metrics dl>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .veto-invest-peers__metrics dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
+
+.veto-invest-thesis{min-width:0;overflow-wrap:anywhere}
+.veto-invest-thesis__fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.veto-invest-thesis__fields label{display:grid;gap:6px;font-size:12px;font-weight:600}
+.veto-invest-thesis__fields textarea{width:100%;min-width:0;resize:vertical;padding:10px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit}
+.veto-invest-thesis__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.veto-invest-thesis__actions button{min-height:40px;padding:8px 14px;border:1px solid var(--border);border-radius:7px;cursor:pointer}
+.veto-invest-thesis__actions button[type=submit]{background:#681a2b;color:#f5f5f6}
+.veto-invest-thesis__actions button:disabled{opacity:.55;cursor:default}
+.veto-invest-thesis__history{display:grid;gap:8px;margin-top:14px}
+.veto-invest-thesis__history details{padding:12px;border:1px solid var(--border);border-radius:8px}
+.veto-invest-thesis__history summary{cursor:pointer;font-weight:650}
+.veto-invest-thesis__history p{white-space:pre-wrap;overflow-wrap:anywhere}
