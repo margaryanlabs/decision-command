@@ -1,3 +1,5 @@
+import {settleCouncilGroup,unavailableCouncilRows} from "@/domain/veto-council-source-group";
+import type {CouncilGeopolitics} from "@/domain/veto-council-geopolitics";
 import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
@@ -27,6 +29,8 @@ async function boundedInput(request: Request): Promise<Record<string, unknown> |
   return item && typeof item === "object" && !Array.isArray(item) ? item as Record<string,unknown> : null;
 }
 
+type CouncilRow={id:string;status:string;source:string;sourceUrl:string|null;period:string|null;retrievedAt:string|null;value:number|null;unit:string|null;detail:string|null};
+
 async function councilPayload(fields:Record<string,unknown>):Promise<string|null>{
   if(Object.keys(fields).some(k=>!["country","pair","locale","ticker","crypto","venue","riskSecond","riskWeight","energy","geopolitics","requestKey","equity"].includes(k)))return null;
   const requestKey=fields["requestKey"];
@@ -40,39 +44,43 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
     import("@/lib/veto-global-market-data.server"),import("@/domain/eye-research-run")
   ]);
   const year=new Date().getUTCFullYear(),input={country,pair,ticker:"",year};
-  const results=await Promise.allSettled([
-    worldMacroResearch("series",country,"NY.GDP.MKTP.KD.ZG"),
-    treasuryRateResearch(String(year)),getMultiAssetResearch(pair,"1day")
-  ]);
-  const ids=["MACRO","RATES","FX"] as const;
-  const observations=results.map((result,i)=>readEyeWorkerReceipt(ids[i]!,result.status==="fulfilled"?result.value:null,input,Date.now()));
-  const [secRows,cryptoRows,energyRows,geo,equityRows]=await Promise.all([
-    (async()=>{if(!ticker)return [];
+  const spotSource=venue==="kraken"?"Kraken Spot":"Coinbase Exchange Spot";
+  const [observations,secRows,cryptoRows,energyRows,geo,equityRows]=await Promise.all([
+    (async()=>{
+      const results=await Promise.all([
+        settleCouncilGroup(()=>worldMacroResearch("series",country,"NY.GDP.MKTP.KD.ZG"),null),
+        settleCouncilGroup(()=>treasuryRateResearch(String(year)),null),
+        settleCouncilGroup(()=>getMultiAssetResearch(pair,"1day"),null),
+      ]);
+      const ids=["MACRO","RATES","FX"] as const;
+      return results.map((result,i)=>readEyeWorkerReceipt(ids[i]!,result,input,Date.now()));
+    })(),
+    settleCouncilGroup<CouncilRow[]>(async()=>{if(!ticker)return [];
       const [{secAnnualResearch},{councilSecReceipts}]=await Promise.all([import("@/lib/veto-invest-filings.server"),import("@/domain/veto-council-sec")]);
       return councilSecReceipts(await secAnnualResearch(ticker).catch(()=>null),ticker,Date.now());
-    })(),
-    (async()=>{if(!crypto)return [];
+    },ticker?unavailableCouncilRows(["SEC_REVENUE","SEC_OP_MARGIN","SEC_FCF_MARGIN"],"SEC EDGAR"):[]),
+    settleCouncilGroup<CouncilRow[]>(async()=>{if(!crypto)return [];
       const [{publicSpotResearch},{councilCryptoReceipts},{councilPortfolioRisk}]=await Promise.all([import("@/lib/veto-public-venue-research.server"),import("@/domain/veto-council-crypto"),import("@/domain/veto-council-portfolio-risk")]);
       const [first,second]=await Promise.all([publicSpotResearch(crypto,"1day",venue).catch(()=>null),riskSecond?publicSpotResearch(riskSecond,"1day",venue).catch(()=>null):Promise.resolve(null)]);
       const now=Date.now();
       const receipts=councilCryptoReceipts(first,crypto,venue,now);
       return [...receipts,...(riskSecond?councilPortfolioRisk(first,second,crypto,riskSecond,venue,riskWeight,now):[])];
-    })(),
-    (async()=>{if(!energy)return [];
+    },crypto?unavailableCouncilRows(["CRYPTO_CLOSE","CRYPTO_RETURN20","CRYPTO_VOL20",...(riskSecond?["RISK_CORRELATION20","RISK_DRAWDOWN20","RISK_STRESS","RISK_CONCENTRATION"]:[])],spotSource):[]),
+    settleCouncilGroup<CouncilRow[]>(async()=>{if(!energy)return [];
       const {councilEnergyResearch}=await import("@/lib/veto-council-energy.server");
       return councilEnergyResearch(energy);
-    })(),
-    (async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
+    },energy?unavailableCouncilRows(["ENERGY_SPOT","ENERGY_RETURN20","ENERGY_RANGE20"],"EIA via FRED"):[]),
+    settleCouncilGroup<CouncilGeopolitics>(async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
       const [{readEyeLiteContext},{projectCouncilGeopolitics}]=await Promise.all([import("@/lib/eye-lite-context.server"),import("@/domain/veto-council-geopolitics")]);
       return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
-    })(),
-    (async()=>{if(!equity)return [];
+    },{status:geopolitics?"UNAVAILABLE":"NOT_REQUESTED",headlines:[]}),
+    settleCouncilGroup<CouncilRow[]>(async()=>{if(!equity)return [];
       const [{ASSETS},{researchInstrument},{councilEquityReceipts}]=await Promise.all([import("@/domain/asset-catalog"),import("@/domain/veto-global-instrument-registry"),import("@/domain/veto-council-equity")]);
       const asset=ASSETS[equity],identity=asset?researchInstrument(asset):null;
-      if(!identity)return [];
+      if(!identity)return unavailableCouncilRows(["EQUITY_CLOSE","EQUITY_RETURN20","EQUITY_DRAWDOWN20"],"Twelve Data");
       const permitted=process.env["VETO_GLOBAL_COUNCIL_LICENSED_EQUITY_APPROVED"]==="true";
       return councilEquityReceipts(permitted?await getMultiAssetResearch(equity,"1day").catch(()=>null):null,identity,Date.now());
-    })()
+    },equity?unavailableCouncilRows(["EQUITY_CLOSE","EQUITY_RETURN20","EQUITY_DRAWDOWN20"],"Twelve Data"):[])
   ]);
   const {createHash}=await import("node:crypto");
   const scope_hash=createHash("sha256").update(JSON.stringify({country,pair,locale,ticker,crypto,venue,riskSecond,riskWeight,energy,geopolitics,equity})).digest("hex");
