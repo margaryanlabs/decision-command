@@ -30,7 +30,7 @@ export function readEyeOverview(symbol:EyeOverviewSymbol,raw:unknown,now:number)
   if(s["source"]!=="TWELVE_DATA"||s["symbol"]!==symbol||s["sourceUrl"]!==url||s["interval"]!=="1day"||s["kind"]!=="OHLC"||s["adjustment"]!=="splits"||i["id"]!=="etf:"+mic+":"+symbol||i["symbol"]!==symbol||i["mic"]!==mic||i["kind"]!=="etf"||i["currency"]!=="USD"||i["timezone"]!=="America/New_York"||!retrieval(s["retrievedAt"],now,4*60*60000)||!Array.isArray(s["points"])||s["points"].length<2||s["points"].length>180)return null;
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
   const p=s["points"].map(obj);let prev=0;
-  for(const row of p){const d=row["date"],t=row["timeMs"],v=row["close"];if(!day(d,now,200)||d>=today||!num(t)||t!==Date.parse(d+"T00:00:00Z")||t<=prev||!num(v)||v<=0)return null;prev=t;}
+  for(const row of p){const d=row["date"],t=row["timeMs"],v=row["close"];if(!day(d,now,400)||d>=today||!num(t)||t!==Date.parse(d+"T00:00:00Z")||t<=prev||!num(v)||v<=0)return null;prev=t;}
   const last=p.at(-1)!;if(!day(last["date"],now,7))return null;
   const window=p.slice(-21);
   const usable=window.length===21&&Number(last["timeMs"])-Number(window[0]!["timeMs"])<=45*DAY&&window.every((row,j)=>j===0||Number(row["timeMs"])-Number(window[j-1]!["timeMs"])<=7*DAY);
