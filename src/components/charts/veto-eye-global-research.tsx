@@ -1,14 +1,11 @@
-import {useMemo,useState} from "react";
+import {useState} from "react";
 import {Activity,ArrowRight,ArrowUpRight,BookOpenCheck,ClipboardCopy,ExternalLink,Globe2,
   GitBranch,Link2,LockKeyhole,SearchCheck,ShieldCheck} from "lucide-react";
-import type {EyeLiveContext} from "@/domain/eye-lite-context";
-import type {EyeMarketLoadState,EyeMarketReport} from "@/domain/eye-lite-market";
-import {buildEyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
+import {type EyeGlobalDesk,type EyeGlobalLens,type EyeGlobalLensId,
   type EyeResearchStepState} from "@/domain/eye-global-research";
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "@/domain/eye-evidence-passport";
 import "./veto-eye-global-research.css";
 import {VetoEyeResearchRun} from "./veto-eye-research-run";
-import {VetoEyeWorldBrief} from "./veto-eye-world-brief";
 
 const dateUTC=(at:number,ru:boolean)=>new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
   timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"
@@ -33,18 +30,13 @@ const clockLabel=(basis:EyeGlobalLens["publishedEvidence"][number]["clock"],ru:b
   ru?"Время источника не уточнено":"Source clock unspecified";
 
 export function VetoEyeGlobalResearch({
-  ru,context,contextState,market,marketState,selectedMarket,onInspect
+  ru,desk,onInspect
 }:{
-  ru:boolean;context:EyeLiveContext;
-  contextState:"loading"|"ready"|"stale"|"error";
-  market:EyeMarketReport;marketState:EyeMarketLoadState;selectedMarket:string;
+  ru:boolean;desk:EyeGlobalDesk;
   onInspect:(id:string)=>void;
 }){
   const [active,setActive]=useState<EyeGlobalLensId>("MACRO");
   const [copyState,setCopyState]=useState<"idle"|"copied"|"unavailable">("idle");
-  const desk=useMemo(()=>buildEyeGlobalDesk(
-    context,contextState,market,marketState,Date.now(),selectedMarket
-  ),[context,contextState,market,marketState,selectedMarket]);
   const selected=desk.lanes.find(lane=>lane.id===active)??desk.lanes[0];
   const passport=buildEyeEvidencePassport(desk,active);
   const copyPassport=async()=>{
@@ -59,7 +51,6 @@ export function VetoEyeGlobalResearch({
   if(!selected)return null;
   return <section className="vel-global-root" id="eye-intelligence-network"
     aria-label={ru?"Глобальная исследовательская сеть VETO EYE":"VETO EYE global research network"}>
-    <VetoEyeWorldBrief ru={ru} desk={desk} market={market} selectedMarket={selectedMarket} onInspect={onInspect}/>
     <header className="vel-global-header">
       <div className="vel-global-heading">
         <span className="vel-global-kicker"><Globe2 size={15} aria-hidden="true"/>
@@ -207,7 +198,10 @@ export function VetoEyeGlobalResearch({
           </span>
         </div>
     </details>
-    <VetoEyeResearchRun ru={ru}/>
+    <details className="vel-global-disclosure vel-global-manual-research">
+      <summary>{ru?"Дополнительное исследование источников":"Advanced source research"}</summary>
+      <VetoEyeResearchRun ru={ru}/>
+    </details>
     <footer className="vel-global-footer">
       <div><Activity size={15} aria-hidden="true"/>
         <span>{ru?
