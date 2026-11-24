@@ -135,13 +135,16 @@ try{
     // be fully responsive, with real press state (not seven decorative cards).
     const network=page.locator("#eye-intelligence-network");
     await network.waitFor({state:"visible",timeout:12000});
-    const briefing=network.locator("#eye-world-brief");
+    const briefing=page.locator("#eye-world-brief");
+    const research=page.locator("#eye-research-tools");
     assert.equal(await briefing.locator(":scope > .vel-world-brief-metrics article").count(),4);
-    assert.equal(await briefing.locator(".vel-world-energy-metrics article").count(),3);
-    assert.equal(await briefing.locator("#eye-world-economy select").count(),3);
-    assert.equal(await briefing.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
-    assert.equal(await briefing.locator("#eye-world-economy select").nth(2).locator("option").count(),4);
-    assert.equal(await briefing.locator("#eye-daily-relationships select").count(),3);
+    assert.equal(await research.locator(".vel-world-energy-metrics article").count(),3);
+    assert.equal(await research.locator("#eye-world-economy select").count(),3);
+    assert.equal(await research.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
+    assert.equal(await research.locator("#eye-world-economy select").nth(2).locator("option").count(),4);
+    assert.equal(await research.locator("#eye-daily-relationships select").count(),3);
+    const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
+    assert.ok(order.every((top,i)=>i===0||top>order[i-1]),"EYE briefing and globe must precede detailed research");
     const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
     const lanes=network.locator(".vel-global-lane");
