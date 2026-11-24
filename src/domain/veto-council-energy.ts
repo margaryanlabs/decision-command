@@ -9,6 +9,7 @@ export function energyReceipts(csv:string|null,symbol:EnergySymbol,now:number):R
   const rows=energyHistory(csv,symbol,now);
   if(!rows)return blank();
   const last=rows.at(-1)!;
+  const spec=ENERGY_SERIES[symbol];
   const recent=rows.slice(-21);
   const usable=recent.length===21&&last.time-recent[0]!.time<=45*DAY&&recent.every((p,i)=>i===0||p.time-recent[i-1]!.time<=7*DAY);
   const ret=usable&&recent.every(p=>p.price>0)?(last.price/recent[0]!.price-1)*100:null;
