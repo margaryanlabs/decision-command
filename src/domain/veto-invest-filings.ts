@@ -22,9 +22,19 @@ export const ANNUAL_METRICS = {
   liabilities: { tags: ["Liabilities"], unit: "USD", duration: false },
   cash: { tags: ["CashAndCashEquivalentsAtCarryingValue"], unit: "USD", duration: false },
   dilutedEps: { tags: ["EarningsPerShareDiluted"], unit: "USD/shares", duration: true },
+  grossProfit: { tags: ["GrossProfit"], unit: "USD", duration: true },
+  equity: { tags: ["StockholdersEquity"], unit: "USD", duration: false },
+  currentAssets: { tags: ["AssetsCurrent"], unit: "USD", duration: false },
+  currentLiabilities: { tags: ["LiabilitiesCurrent"], unit: "USD", duration: false },
+  dividendsPaid: { tags: ["PaymentsOfDividendsCommonStock"], unit: "USD", duration: true },
+  repurchases: { tags: ["PaymentsForRepurchaseOfCommonStock"], unit: "USD", duration: true },
+  depreciationAmortization: { tags: ["DepreciationDepletionAndAmortization"], unit: "USD", duration: true },
+  longTermDebtCurrent: { tags: ["LongTermDebtCurrent"], unit: "USD", duration: false },
+  longTermDebtNoncurrent: { tags: ["LongTermDebtNoncurrent"], unit: "USD", duration: false },
 } as const;
 
 type Metric = keyof typeof ANNUAL_METRICS;
+type ExtendedMetric = "grossProfit" | "equity" | "currentAssets" | "currentLiabilities" | "dividendsPaid" | "repurchases" | "depreciationAmortization" | "longTermDebtCurrent" | "longTermDebtNoncurrent";
 type FinancialMetrics = Record<Metric, Fact[]>;
 export type AnnualStatement = {
   start: string;
@@ -32,9 +42,10 @@ export type AnnualStatement = {
   filed: string;
   accession: string;
   filingUrl: string;
-  values: Record<Metric, number | null>;
+  values: Record<Exclude<Metric, ExtendedMetric>, number | null> & Partial<Record<ExtendedMetric, number | null>>;
   freeCashFlow: number | null;
   comparableRevenue?: { end: string; change: number } | null;
+  openingBalance?: { date: string; assets: number | null; equity: number | null };
 };
 export type TrailingStatement = AnnualStatement & {
   annual: { filed: string; filingUrl: string };
@@ -136,6 +147,10 @@ function statement(cik: number, anchor: Fact, values: AnnualStatement["values"])
 function reportedStatement(cik: number, anchor: Fact, metrics: FinancialMetrics): AnnualStatement {
   const values = Object.fromEntries(metricKeys.map(metric => [metric, matchingValue(metrics, metric, anchor)])) as AnnualStatement["values"];
   const reported = statement(cik, anchor, values);
+  if (anchor.start) {
+    const opening = { ...anchor, end: new Date(Date.parse(anchor.start) - DAY_MS).toISOString().slice(0, 10) };
+    reported.openingBalance = { date: opening.end, assets: matchingValue(metrics, "assets", opening), equity: matchingValue(metrics, "equity", opening) };
+  }
   if (values.revenue === null || values.revenue <= 0 || values.revenue !== anchor.value) return reported;
   const days = lengthInDays(anchor.start!, anchor.end);
   const comparative = metrics.revenue.filter(fact => fact.start && fact.accession === anchor.accession &&
@@ -166,6 +181,20 @@ export function financialStatementRatios(report: AnnualStatement) {
   };
 }
 
+/** Same-filing ratios; do not infer missing balance items or annualize quarterly flows. */
+export function extendedFinancialRatios(report: AnnualStatement) {
+  const ratio = (a: number | null | undefined, b: number | null | undefined) => {
+    if (typeof a !== "number" || typeof b !== "number" || !Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return null;
+    const value = a / b;
+    return Number.isFinite(value) ? value : null;
+  };
+  const {grossProfit, revenue, currentAssets, currentLiabilities, equity, assets} = report.values;
+  return {
+    grossMargin: ratio(grossProfit, revenue),
+    currentRatio: typeof currentAssets === "number" && currentAssets >= 0 ? ratio(currentAssets, currentLiabilities) : null,
+    equityToAssets: ratio(equity, assets),
+  };
+}
 export function annualStatements(payload: unknown, cik: number, asOf: string): AnnualStatement[] {
   const gaap = filings(payload, cik, asOf);
   if (!gaap) return [];
@@ -205,6 +234,7 @@ function trailingStatement(
   })) as AnnualStatement["values"];
   if (values.revenue === null || values.revenue <= 0) return null;
   const period = statement(cik, { ...quarter, start: nextDay(prior.end) }, values);
+  period.openingBalance = { date: prior.end, assets: matchingValue(interim, "assets", prior), equity: matchingValue(interim, "equity", prior) };
   return { ...period, annual: baseline, method: "annual-plus-comparative-ytd" };
 }
 

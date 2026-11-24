@@ -1,7 +1,7 @@
 import "./veto-sec-issuer-directory.test.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { annualStatements, financialResearch, financialStatementRatios } from "../src/domain/veto-invest-filings.ts";
+import { annualStatements, financialResearch, financialStatementRatios, extendedFinancialRatios } from "../src/domain/veto-invest-filings.ts";
 
 const cik = 320193;
 const fact = (val, over = {}) => ({
@@ -145,4 +145,43 @@ test("ratios use paired values and revenue compares only periods reported in the
   document.facts["us-gaap"].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD.push(fact(101, prior));
   const [conflict] = annualStatements(document, cik, "2025-10-30");
   assert.equal(conflict.comparableRevenue, null);
+});
+
+test("extended facts join the same period, accession and unit; ratios preserve negative equity",()=>{
+  const balance={start:undefined};
+  const [report]=annualStatements(payload({
+    GrossProfit:metric([fact(45)]),
+    StockholdersEquity:metric([fact(-25,balance)]),
+    Assets:metric([fact(200,balance)]),
+    AssetsCurrent:metric([fact(60,balance)]),
+    LiabilitiesCurrent:metric([fact(30,balance)]),
+    PaymentsOfDividendsCommonStock:metric([fact(7)]),
+    PaymentsForRepurchaseOfCommonStock:metric([fact(15)]),
+  }),cik,"2025-11-01");
+  assert.equal(report.values.dividendsPaid,7);
+  assert.equal(report.values.repurchases,15);
+  assert.deepEqual(extendedFinancialRatios(report),{grossMargin:.45,currentRatio:2,equityToAssets:-.125});
+});
+test("extended values reject mixed filing identities and invalid denominators",()=>{
+  const [report]=annualStatements(payload({
+    GrossProfit:metric([fact(40),fact(41)]),
+    StockholdersEquity:metric([fact(20,{start:undefined,accn:"0000320193-25-000080"})]),
+    AssetsCurrent:metric([fact(50,{start:undefined})]),
+    LiabilitiesCurrent:metric([fact(0,{start:undefined})]),
+    PaymentsOfDividendsCommonStock:metric([fact(7)],"EUR"),
+  }),cik,"2025-11-01");
+  assert.equal(report.values.dividendsPaid,null);
+  assert.deepEqual(extendedFinancialRatios(report),{grossMargin:null,currentRatio:null,equityToAssets:null});
+});
+test("trailing dividends and gross profit use matched year-to-date comparisons",()=>{
+  const {trailing}=financialResearch(interimDocument({
+    PaymentsOfDividendsCommonStock:metric([fact(10),fact(6,currentYtd),fact(4,priorYtd)]),
+    GrossProfit:metric([fact(40),fact(25,currentYtd),fact(20,priorYtd)]),
+    AssetsCurrent:metric([fact(60,{...currentQuarter,start:undefined})]),
+    PaymentsForRepurchaseOfCommonStock:metric([fact(20),fact(8,currentYtd)]),
+  }),cik,"2026-05-01");
+  assert.equal(trailing.values.dividendsPaid,12);
+  assert.equal(trailing.values.grossProfit,45);
+  assert.equal(trailing.values.currentAssets,60);
+  assert.equal(trailing.values.repurchases,null);
 });

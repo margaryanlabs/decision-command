@@ -1,11 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
+import { capitalReturns } from "@/domain/veto-invest-capital-returns";
+import { extendedFinancialRatios, financialStatementRatios, SEC_COMPANIES, type AnnualStatement, type TrailingStatement } from "@/domain/veto-invest-filings";
 import type {SecIssuer} from "@/domain/veto-sec-issuer-directory";
 import {ASSETS} from "@/domain/asset-catalog";
 import { VetoInvestThesis } from "@/components/markets/veto-invest-thesis";
 import { VetoInvestPeers } from "@/components/markets/veto-invest-peers";
 import { VetoInvestValuation } from "@/components/markets/veto-invest-valuation";
+import { VetoInvestFinancialHistory } from "@/components/markets/veto-invest-financial-history";
+import { VetoMultiAssetResearch } from "@/components/markets/veto-multi-asset-research";
+import { researchInstrument } from "@/domain/veto-global-instrument-registry";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-invest-filings.css";
 
@@ -33,6 +37,15 @@ const labels = {
   cash: ["Cash and cash equivalents", "Денежные средства и их эквиваленты"],
   operatingCashFlow: ["Operating cash flow", "Операционный денежный поток"],
   capex: ["Capital expenditure", "Капитальные затраты"],
+  grossProfit: ["Gross profit", "Валовая прибыль"],
+  equity: ["Stockholders’ equity", "Собственный капитал акционеров"],
+  currentAssets: ["Current assets", "Оборотные активы"],
+  currentLiabilities: ["Current liabilities", "Краткосрочные обязательства"],
+  dividendsPaid: ["Common stock dividends paid", "Выплаченные дивиденды по обыкновенным акциям"],
+  repurchases: ["Common stock repurchases", "Выкуп обыкновенных акций"],
+  depreciationAmortization: ["Depreciation, depletion and amortization", "Амортизация и истощение ресурсов"],
+  longTermDebtCurrent: ["Current portion of long-term debt", "Текущая часть долгосрочного долга"],
+  longTermDebtNoncurrent: ["Noncurrent long-term debt", "Долгосрочный долг, нетекущая часть"],
 } as const;
 
 function Invest() {
@@ -51,6 +64,7 @@ function Invest() {
     const cleaned=query.trim();
     if(cleaned.length<2){setMatches([]);setSearchState("idle");return;}
     const controller=new AbortController();
+    setMatches([]);
     setSearchState("searching");
     const timer=setTimeout(()=>{
       void fetch("/api/charts-sec-issuers?"+new URLSearchParams({q:cleaned}),{
@@ -74,6 +88,7 @@ function Invest() {
   },[query]);
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(()=>{controller.abort();setState({symbol,result:{ok:false,code:"SEC_SOURCE_UNAVAILABLE"}});},20000);
     const query = new URLSearchParams({ symbol });
     void fetch("/api/charts-invest-filings?" + query, { signal: controller.signal })
       .then(response => response.json() as Promise<Result>)
@@ -82,22 +97,27 @@ function Invest() {
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({ symbol, result: { ok: false, code: "SEC_SOURCE_UNAVAILABLE" } });
-      });
-    return () => controller.abort();
+      }).finally(()=>clearTimeout(timeout));
+    return () => {clearTimeout(timeout);controller.abort();};
   }, [symbol, attempt]);
 
   const result = state && state.symbol === symbol ? state.result : null;
+  const marketAsset=ASSETS[symbol];
+  const listing=marketAsset?researchInstrument(marketAsset):null;
   const issuer:Issuer | undefined = result?.ok ? result.issuer : SEC_COMPANIES.find(company=>company.symbol===symbol);
   const trailing = result?.ok && view === "trailing" ? result.trailing : null;
   const periods = result?.ok && view !== "trailing" ? view === "annual" ? result.statements : result.quarters : [];
   const statement = trailing ?? periods.find(period => selection && selection.symbol === symbol && selection.view === view &&
     period.end === selection.end) ?? periods[0];
   const ratios = statement ? financialStatementRatios(statement) : null;
+  const extended = statement ? extendedFinancialRatios(statement) : null;
+  const capital = statement ? capitalReturns(statement) : null;
+  const multiple = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
   const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
-  const valueLabel = (value: number | null, perShare = false) =>
-    value === null ? "—" : perShare ? money.format(value) : compact.format(value);
+  const valueLabel = (value: number | null | undefined, perShare = false) =>
+    value == null || !Number.isFinite(value) ? "—" : perShare ? money.format(value) : compact.format(value);
 
   return <main className="veto-invest-filings">
     <header>
@@ -105,7 +125,7 @@ function Invest() {
         <Link to="/markets">{title("Markets", "Рынки")}</Link>
         <Link to="/ipo">{title("IPO filings", "Регистрации IPO")}</Link>
       </div>
-      <h1>{title("Financial statements", "Финансовая отчётность")}</h1>
+      <h1>{title("VETO Invest · Company research", "VETO Invest · Анализ компаний")}</h1>
       <p>{title("Annual, quarterly and trailing financials from SEC EDGAR",
         "Годовые, квартальные и скользящие финансовые данные из SEC EDGAR")}</p>
     </header>
@@ -195,9 +215,9 @@ function Invest() {
       </div>
       <div className="veto-invest-filings__statements">
         {[
-          { title: title("Income statement", "Отчёт о прибылях и убытках"), metrics: ["revenue", "operatingIncome", "netIncome", "dilutedEps"] as const },
-          { title: title("Balance sheet", "Баланс"), metrics: ["assets", "liabilities", "cash"] as const },
-          { title: title("Cash flow statement", "Отчёт о движении денежных средств"), metrics: ["operatingCashFlow", "capex"] as const },
+          { title: title("Income statement", "Отчёт о прибылях и убытках"), metrics: ["revenue", "grossProfit", "operatingIncome", "netIncome", "dilutedEps"] as const },
+          { title: title("Balance sheet", "Баланс"), metrics: ["assets", "liabilities", "cash", "equity", "currentAssets", "currentLiabilities", "longTermDebtCurrent", "longTermDebtNoncurrent"] as const },
+          { title: title("Cash flow statement", "Отчёт о движении денежных средств"), metrics: ["operatingCashFlow", "capex", "depreciationAmortization", "dividendsPaid", "repurchases"] as const },
         ].map(group => <section key={group.title}>
           <h3>{group.title}</h3>
           <dl>{group.metrics.map(metric => <div key={metric}>
@@ -226,6 +246,29 @@ function Invest() {
         <p>{title("Revenue growth uses the prior-year comparison in the same SEC filing. Missing or conflicting facts remain blank.",
           "Рост выручки рассчитан по сопоставимому периоду из того же отчёта SEC. При отсутствии или расхождении данных значение не выводится.")}</p>
       </section>}
+      {extended && <section className="veto-invest-filings__ratios" aria-labelledby="veto-invest-capital-quality">
+        <h3 id="veto-invest-capital-quality">{title("Capital and liquidity quality", "Структура капитала и ликвидность")}</h3>
+        <dl>
+          <div><dt>{title("Gross margin", "Валовая маржа")}</dt><dd>{extended.grossMargin===null?"—":percent.format(extended.grossMargin)}</dd></div>
+          <div><dt>{title("Current ratio", "Коэффициент текущей ликвидности")}</dt><dd>{extended.currentRatio===null?"—":multiple.format(extended.currentRatio)+"×"}</dd></div>
+          <div><dt>{title("Equity / assets", "Собственный капитал / активы")}</dt><dd>{extended.equityToAssets===null?"—":percent.format(extended.equityToAssets)}</dd></div>
+        </dl>
+        <p>{title("Reported common-stock cash distributions are not dividend yield. Ratios use matched filing facts; missing data remain blank.",
+          "Выплаты по обыкновенным акциям не являются дивидендной доходностью. Коэффициенты используют сопоставимые данные отчётности; пропуски не заменяются нулём.")}</p>
+      </section>}
+      {capital && <section className="veto-invest-filings__ratios" aria-labelledby="veto-invest-capital-returns">
+        <h3 id="veto-invest-capital-returns">{title("Returns and debt", "Рентабельность и долговая нагрузка")}</h3>
+        <dl>
+          <div><dt>{title("ROA · reported period", "ROA · за отчётный период")}</dt><dd>{capital.roa===null?"—":percent.format(capital.roa)}</dd></div>
+          <div><dt>{title("ROE · reported period", "ROE · за отчётный период")}</dt><dd>{capital.roe===null?"—":percent.format(capital.roe)}</dd></div>
+          <div><dt>{title("Reported long-term debt", "Долгосрочный долг, включая текущую часть")}</dt><dd>{valueLabel(capital.longTermDebt)}</dd></div>
+          <div><dt>{title("Long-term debt / equity", "Долгосрочный долг / капитал")}</dt><dd>{capital.longTermDebtToEquity===null?"—":multiple.format(capital.longTermDebtToEquity)+"×"}</dd></div>
+          <div><dt>{title("Operating EBITDA proxy", "Приближённая операционная EBITDA")}</dt><dd>{valueLabel(capital.operatingEbitdaProxy)}</dd></div>
+          <div><dt>{title("Long-term debt / operating EBITDA proxy (annual)", "Долгосрочный долг / приближённая EBITDA (год)")}</dt><dd>{capital.longTermDebtToOperatingEbitda===null?"—":multiple.format(capital.longTermDebtToOperatingEbitda)+"×"}</dd></div>
+        </dl>
+        <p>{title("ROA and ROE use reported net income divided by average opening and closing assets or equity; quarterly returns are not annualized. Debt excludes unverified short-term borrowing and leases. EBITDA proxy = operating income plus reported depreciation, depletion and amortization, not issuer-reported EBITDA.",
+          "ROA и ROE используют отчётную чистую прибыль и среднее значение активов или капитала на начало и конец периода; квартальные коэффициенты не пересчитываются на год. Долг не включает неподтверждённые краткосрочные займы и аренду. Приближённая EBITDA = операционная прибыль плюс отчётная амортизация и истощение ресурсов, а не EBITDA, опубликованная эмитентом.")}</p>
+      </section>}
       <p className="veto-invest-filings__method">
         {title("USD. Free cash flow equals operating cash flow less capital expenditure.",
           "USD. Свободный денежный поток равен операционному потоку за вычетом капитальных затрат.")}{" "}
@@ -239,6 +282,8 @@ function Invest() {
               "Прошлые периоды могут содержать сравнительные данные из более позднего отчёта. Ссылка указывает на источник выбранного периода.")}
       </p>
     </> : null}
+    {result?.ok && <VetoInvestFinancialHistory key={symbol} statements={result.statements}/>}
+    {marketAsset && listing && (listing.kind==="equity"||listing.kind==="depositary_receipt") && <VetoMultiAssetResearch key={symbol} asset={marketAsset} ru={ru}/>}
     {result?.ok ? <VetoInvestPeers key={symbol} base={result}/> : null}
     {result?.ok && statement && view !== "trailing" ? <VetoInvestThesis key={symbol} evidence={{symbol:result.issuer.symbol,cik:result.issuer.cik,periodEnd:statement.end,filed:statement.filed,filingUrl:statement.filingUrl}}/> : null}
     {issuer ? <VetoInvestValuation key={symbol} /> : null}
