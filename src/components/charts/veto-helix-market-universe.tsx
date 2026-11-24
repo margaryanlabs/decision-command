@@ -3,7 +3,9 @@ import { ArrowRight, Database, RefreshCw, Search, Compass, MoveUpRight } from "l
 import type { HelixInstrument,HelixSegment,HelixVenue } from "@/domain/veto-helix-market-universe";
 import { helixExecutionPath,helixExecutionPathMatrix } from "@/domain/veto-helix-execution-path";
 import {validHelixCataloguePage,canAppendHelixCataloguePage} from "@/domain/veto-helix-catalogue-page";
+import {catalogueRetryUntil} from "@/domain/veto-helix-catalogue-retry";
 import "./veto-helix-market-universe.css";
+class CatalogueCooldown extends Error { constructor(readonly until:number){super("CATALOGUE_COOLDOWN");} }
 
 type Result = {ok:true;venue:HelixVenue;segment:HelixSegment;
   q:string;items:HelixInstrument[];total:number;offset:number;limit:number;
@@ -34,7 +36,11 @@ async function fetchUniverse(
   const response=await fetch("/api/helix-market-universe?"+query.toString(),{
     signal,cache:"no-store",headers:{Accept:"application/json"},
   });
-  if(!response.ok)throw Error("UNIVERSE_UNAVAILABLE");
+  if(!response.ok){
+    const until=catalogueRetryUntil(response.status,response.headers.get("Retry-After"),Date.now());
+    if(until!==null)throw new CatalogueCooldown(until);
+    throw Error("UNIVERSE_UNAVAILABLE");
+  }
   const raw:unknown=await response.json();
   if(!raw||typeof raw!=="object")throw Error("UNIVERSE_INVALID");
   const x=raw as Partial<Result>;
@@ -61,6 +67,18 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
   const [append,setAppend]=useState(false);
   const [appendIssue,setAppendIssue]=useState(false);
   const [revision,setRevision]=useState(0);
+  const [cooldowns,setCooldowns]=useState<Record<string,number>>({});
+  const scopeKey=venue+":"+segment;
+  const retryUntil=cooldowns[scopeKey]??0;
+  const blocked=retryUntil>Date.now();
+  useEffect(()=>{
+    if(!blocked)return;
+    const timer=setTimeout(()=>setCooldowns(previous=>{
+      if(previous[scopeKey]!==retryUntil)return previous;
+      const next={...previous};delete next[scopeKey];return next;
+    }),Math.max(0,retryUntil-Date.now())+10);
+    return ()=>clearTimeout(timer);
+  },[scopeKey,retryUntil,blocked]);
   const [selectedSymbol,setSelectedSymbol]=useState<string|null>(null);
   const appendController=useRef<AbortController|null>(null);
 
@@ -71,16 +89,20 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     appendController.current?.abort();
     setAppend(false);setAppendIssue(false);setSelectedSymbol(null);
     setRows([]);setResult(null);setStatus("loading");
+    if(blocked){setStatus("failed");return ()=>abort.abort();}
     void request(0,abort.signal).then(incoming=>{
       if(abort.signal.aborted)return;
       setRows(incoming.items);setResult(incoming);setStatus("ready");
-    }).catch(()=>{
-      if(!abort.signal.aborted)setStatus("failed");
+    }).catch(error=>{
+      if(!abort.signal.aborted){
+        if(error instanceof CatalogueCooldown)setCooldowns(previous=>({...previous,[scopeKey]:error.until}));
+        setStatus("failed");
+      }
     });
     return ()=>{abort.abort();appendController.current?.abort();};
   },[request,revision]);
   const more=async()=>{
-    if(!result?.hasMore||append)return;
+    if(!result?.hasMore||append||blocked)return;
     const abort=new AbortController();
     appendController.current=abort;
     setAppend(true);setAppendIssue(false);
@@ -94,7 +116,10 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       if(incoming.items.some(x=>rows.some(y=>y.symbol===x.symbol)))throw Error("DUPLICATE_INSTRUMENT");
       setRows(prev=>[...prev,...incoming.items]);
       setResult(incoming);
-    }catch{if(!abort.signal.aborted)setAppendIssue(true);}
+    }catch(error){if(!abort.signal.aborted){
+      if(error instanceof CatalogueCooldown)setCooldowns(previous=>({...previous,[scopeKey]:error.until}));
+      setAppendIssue(true);
+    }}
     finally{
       if(appendController.current===abort){appendController.current=null;setAppend(false);}
     }
@@ -111,7 +136,7 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
           ? "Откройте спот и бессрочные рынки Binance, Bybit и OKX. Выбирайте биржу, находите инструменты и изучайте их параметры."
           : "Discover spot and perpetual markets across Binance, Bybit and OKX. Find instruments, compare venues and explore market details."}</p>
       </div>
-      <button className="vhp-universe-refresh" type="button" onClick={()=>setRevision(n=>n+1)} disabled={status==="loading"||append}>
+      <button className="vhp-universe-refresh" type="button" onClick={()=>setRevision(n=>n+1)} disabled={status==="loading"||append||blocked}>
         <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
       </button>
     </header>
@@ -178,11 +203,12 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
     {status==="failed"&&<section className="vh248-market-recovery" role="alert">
       <div className="vh248-market-recovery-symbol"><Database size={24} aria-hidden="true"/></div>
       <div className="vh248-market-recovery-copy">
-        <strong>{ru?"Каталог обновляется":"This catalogue is refreshing"}</strong>
+        <strong>{blocked?(ru?"Биржа ограничила частоту запросов":"Exchange request limit"):(ru?"Каталог обновляется":"This catalogue is refreshing")}</strong>
+        {blocked&&<p>{ru?"Следующая попытка после ":"Try again after "}{new Date(retryUntil).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC"})} UTC.</p>}
         <p>{ru?"Данные выбранной биржи сейчас недоступны. Повторите запрос или откройте другую площадку."
           :"The selected exchange catalogue is temporarily unavailable. Retry or choose another venue."}</p>
         <div className="vh248-market-recovery-actions">
-          <button type="button" onClick={()=>setRevision(n=>n+1)}>
+          <button type="button" disabled={blocked} onClick={()=>setRevision(n=>n+1)}>
             <RefreshCw size={14} aria-hidden="true"/>{ru?"Повторить":"Retry"}
           </button>
           {venues.filter(v=>v.id!==venue).map(v=><button type="button" key={v.id}
@@ -251,10 +277,10 @@ export function VetoHelixMarketUniverse({ru}:{ru:boolean}) {
       </div>}
       {appendIssue&&<div className="vh248-market-pagination-warning" role="alert">
         <span>{ru?"Не удалось загрузить следующую страницу. Показанные инструменты сохранены.":"Could not load the next page. Existing results are preserved."}</span>
-        <button type="button" onClick={()=>void more()}>{ru?"Попробовать снова":"Try again"}</button>
+        <button type="button" disabled={blocked} onClick={()=>void more()}>{ru?"Попробовать снова":"Try again"}</button>
       </div>}
       {result.hasMore&&<button type="button" className="vhp-universe-more"
-        disabled={append} onClick={()=>void more()}>
+        disabled={append||blocked} onClick={()=>void more()}>
         {append?(ru?"Загружаем…":"Loading…"):(ru?"Показать ещё":"Load more")}
       </button>}
     </>}

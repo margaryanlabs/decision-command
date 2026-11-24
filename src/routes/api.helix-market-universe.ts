@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { parseHelixUniverseParams,readHelixUniverse } from "@/lib/veto-helix-market-universe.server";
+import { BinanceCatalogueRateLimit,parseHelixUniverseParams,readHelixUniverse } from "@/lib/veto-helix-market-universe.server";
 
 /** Public exchange instrument metadata. Not a trading API or a funding claim. */
 const headers={
@@ -8,7 +8,7 @@ const headers={
   "Access-Control-Allow-Origin":"https://vetointelligence.com",
   "Vary":"Accept",
 };
-const reply=(payload:object,status=200)=>Response.json(payload,{status,headers});
+const reply=(payload:object,status=200)=>Response.json(payload,{status,headers:status===200?headers:{...headers,"Cache-Control":"no-store"}});
 
 export const Route=createFileRoute("/api/helix-market-universe")({
   server:{handlers:{
@@ -18,7 +18,10 @@ export const Route=createFileRoute("/api/helix-market-universe")({
       try{
         const result=await readHelixUniverse(q.venue,q.segment,q.q,q.offset,q.limit);
         return reply(result);
-      }catch{
+      }catch(error){
+        if(error instanceof BinanceCatalogueRateLimit){
+          return Response.json({ok:false,code:"MARKET_UNIVERSE_RATE_LIMIT"},{status:429,headers:{...headers,"Cache-Control":"no-store","Retry-After":String(error.retryAfterSeconds)}});
+        }
         return reply({ok:false,code:"MARKET_UNIVERSE_UNAVAILABLE"},503);
       }
     },
