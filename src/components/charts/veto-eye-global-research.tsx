@@ -198,7 +198,7 @@ export function VetoEyeGlobalResearch({
           </span>
         </div>
     </details>
-    <details className="vel-global-disclosure vel-global-manual-research">
+    <details className="vel-global-manual-research">
       <summary>{ru?"Дополнительное исследование источников":"Advanced source research"}</summary>
       <VetoEyeResearchRun ru={ru}/>
     </details>
