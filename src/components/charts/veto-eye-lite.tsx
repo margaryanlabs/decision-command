@@ -102,7 +102,7 @@ export function VetoEyeLitePage() {
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
             <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
               context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
-              marketReport={marketReport} selectedMarket={selectedMarket}/>
+              selectedMarket={selectedMarket}/>
           </Suspense> : <div className="vel-world-placeholder">
             <button type="button" className="vi-action" onClick={() => setShowMap(true)}>
               <Globe2 size={16} aria-hidden="true"/>{eye.load}
