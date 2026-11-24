@@ -193,6 +193,7 @@
     "test:charts-responsive": "node --test tests/veto-charts-responsive-hardening.test.mjs",
     "test:charts-responsive-browser": "node tests/veto-charts-responsive-browser.mjs",
     "test:charts-multivenue": "node --experimental-strip-types --test tests/veto-multivenue-flow.test.mjs tests/veto-binance-spot-depth.test.mjs tests/veto-kraken-venue-flow.test.mjs tests/veto-market-data-gateway.test.mjs tests/veto-market-gateway-client.test.mjs tests/veto-scalp-catalogue.test.mjs tests/veto-scalp-replay.test.mjs",
+    "qa:eye-command-center": "npm run typecheck && npm run typecheck:charts && npm run test:eye-intelligence && npm run test:synapse-gateway && npx vite build && npx playwright install chromium --only-shell && node tests/veto-eye-browser-qa.mjs",
     "test:eye-intelligence": "node --experimental-strip-types --test tests/veto-eye-*.test.mjs"
   },
   "dependencies": {
