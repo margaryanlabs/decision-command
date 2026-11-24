@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import {
-  createVenueFlowReducer, vetoVenueFeed,
+  createVenueFlowReducer, venueWebSocketHeartbeat, vetoVenueFeed,
   type VetoVenueFeed,
 } from "../domain/veto-multivenue-flow.ts";
 import { SCALP_BOOTSTRAP_SYMBOLS, scalpVenue } from "../domain/veto-scalp-catalogue.ts";
@@ -67,6 +67,7 @@ function createWorker(feed: VetoVenueFeed): Worker {
   let lastRequestedAt = Date.now();
   let generation = 0, failures = 0, opening = false, disposed = false;
   let lastFrameAt = Date.now();
+  let lastPingAt = lastFrameAt;
   let sockets: WebSocket[] = [];
   let spotSession: ReturnType<typeof createBinanceSpotSession> | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
@@ -151,6 +152,7 @@ function createWorker(feed: VetoVenueFeed): Worker {
       sockets = [];
       for (const url of urls) sockets.push(new WebSocket(url));
       lastFrameAt = Date.now();
+      lastPingAt = lastFrameAt;
       openTimer = setTimeout(() => {
         if (generation === seq && opening) fail("UPSTREAM_CONNECT_TIMEOUT");
       }, WS_OPEN_TIMEOUT_MS);
@@ -204,11 +206,16 @@ function createWorker(feed: VetoVenueFeed): Worker {
     if (sockets.length && Date.now() - lastFrameAt > WS_IDLE_MS)
       fail("UPSTREAM_IDLE");
     const primary = sockets[0];
-    if (primary?.readyState === WebSocket.OPEN && Date.now() - lastFrameAt >= 15_000) {
-      const heartbeat = feed.venue.startsWith("okx-") ? "ping" :
-        feed.venue.startsWith("bybit-") ? JSON.stringify({op:"ping"}) : null;
+    if (primary?.readyState === WebSocket.OPEN) {
+      const now = Date.now();
+      const heartbeat = venueWebSocketHeartbeat(feed.venue, now, lastPingAt, lastFrameAt);
       if (heartbeat) {
-        try { primary.send(heartbeat); } catch { fail("UPSTREAM_HEARTBEAT_FAILED"); }
+        try {
+          primary.send(heartbeat);
+          lastPingAt = now;
+        } catch {
+          fail("UPSTREAM_HEARTBEAT_FAILED");
+        }
       }
     }
     if (!opening && !sockets.length && retry === null) schedule();

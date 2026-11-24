@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VetoChartFlowDetail } from "@/components/charts/veto-chart-flow-detail";
-import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue } from "@/data/market/veto-multivenue-market-stream";
+import { connectVetoMultiVenueMarket, emptyVetoMultiVenueMarket, vetoVenueFeed, type VetoFlowVenue, type VetoMultiVenueState } from "@/data/market/veto-multivenue-market-stream";
 import { connectVetoMarketGateway } from "@/data/market/veto-market-gateway-client";
 import {
   SCALP_BASE_SYMBOL, SCALP_BOOTSTRAP_SYMBOLS, SCALP_VENUES, scalpCatalogueSymbols, scalpVenue,
@@ -127,14 +127,20 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const [state, setState] = useState(() => emptyVetoMultiVenueMarket(feed));
   const [replayAt, setReplayAt] = useState<number | null>(null);
   const [bybitSnapshot, setBybitSnapshot] = useState<BybitRestSnapshot | null>(null);
-  const needsSnapshot = (venue === "bybit-spot" || venue === "bybit-linear") && state.status === "DEGRADED";
+  const [streamInterrupted, setStreamInterrupted] = useState(false);
+  const needsSnapshot = (venue === "bybit-spot" || venue === "bybit-linear") && streamInterrupted;
   useEffect(() => {
     const currentFeed = vetoVenueFeed(venue,symbol)!;
     setState(emptyVetoMultiVenueMarket(currentFeed));
     setReplayAt(null);
+    const receive = (next: VetoMultiVenueState) => {
+      setState(next);
+      if (next.status === "DEGRADED") setStreamInterrupted(true);
+      if (next.status === "LIVE" || next.status === "PAUSED") setStreamInterrupted(false);
+    };
     return import.meta.env["VITE_VETO_MARKET_GATEWAY_CLIENT_ENABLED"] === "true"
-      ? connectVetoMarketGateway(currentFeed,setState)
-      : connectVetoMultiVenueMarket(currentFeed,setState);
+      ? connectVetoMarketGateway(currentFeed, receive)
+      : connectVetoMultiVenueMarket(currentFeed, receive);
   }, [venue,symbol]);
   useEffect(() => {
     setBybitSnapshot(null);
@@ -183,14 +189,23 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
   const prints = usingRest ? restTrades.slice(0, 12) : inReplay ? flow.slice().sort((a, b) => b.time - a.time || a.id.localeCompare(b.id)).slice(0, 12) : state.tradesCurrent ? state.trades : [];
   const readout = book && chartBookDepthReadout(book);
   const now = inReplay ? replayAt! : Date.now();
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 7 });
-  const money = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const date = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone:"UTC", hourCycle:"h23" });
+  const { price, size, compact, tiny, money, date } = useMemo(() => ({
+    price: new Intl.NumberFormat(locale, { maximumFractionDigits: 16, useGrouping: false }),
+    size: new Intl.NumberFormat(locale, { maximumSignificantDigits: 8 }),
+    compact: new Intl.NumberFormat(locale, { notation: "compact", maximumSignificantDigits: 4 }),
+    tiny: new Intl.NumberFormat(locale, { notation: "scientific", maximumSignificantDigits: 6 }),
+    money: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+    date: new Intl.DateTimeFormat(locale, {
+      hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC", hourCycle: "h23",
+    }),
+  }), [locale]);
+  const quotePrice = (value: number) => value < 0.000000000001 ? tiny.format(value) : price.format(value);
   const time = (timestamp: number) => date.format(timestamp) + " UTC";
   const depthGroups: { label: string; side: string; levels: VetoLiveLevel[] }[] = book ? [
     { label: tr("Bids", "Покупка"), side: "bid", levels: book.bids.slice(0, 14) },
     { label: tr("Asks", "Продажа"), side: "ask", levels: book.asks.slice(0, 14) },
   ] : [];
+  const topLevelSize = Math.max(1e-12, ...depthGroups.flatMap(group => group.levels.map(level => level.size)));
   const status = {
     LIVE: tr("Live trades and depth", "Сделки и глубина в реальном времени"),
     CONNECTING: tr("Connecting to venue", "Подключение к площадке"),
@@ -212,14 +227,18 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         state.quality==="KRAKEN_CRC32_VERIFIED"?tr("L2 depth 25 · CRC32 on top 10","L2 25 уровней · CRC32 для первых 10"):
         tr("Reconstructed L2 · no checksum certification","Восстановленный L2 · без проверки checksum")
       }</p></div>
-      {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
-      <span role="status" data-scalp-source-status={state.status} data-scalp-transport={usingRest ? "rest" : undefined}>
-        {usingRest ? tr("REST snapshot · WebSocket unavailable","Снимок REST · WebSocket недоступен") :
-          (inReplay ? tr("Session replay", "Повтор сессии") : status) + (state.issue ? " · " + state.issue : "")}
-      </span>
+      <div className="veto-scalp__source">
+        <span role="status" data-scalp-source-status={state.status}
+          data-scalp-transport={usingRest ? "rest" : undefined}
+          title={state.issue ?? undefined}>
+          {usingRest ? tr("REST snapshot · WebSocket unavailable", "Снимок REST · WebSocket недоступен") :
+            inReplay ? tr("Session replay", "Повтор сессии") : status}
+        </span>
+        {chartLink && <a href={chartLink}>{tr("Open chart", "Открыть график")}</a>}
+      </div>
     </div>
     <dl className="veto-scalp__summary">
-      <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? number.format(readout.spreadBps) + " bps" : "—"}</dd></div>
+      <div><dt>{tr("Spread", "Спред")}</dt><dd>{readout ? size.format(readout.spreadBps) + " bps" : "—"}</dd></div>
       <div><dt>{tr("Book time", "Время стакана")}</dt><dd>{book ? time(book.observedAt) : "—"}</dd></div>
       <div><dt>{tr("Session CVD", "CVD сессии") + " · " + feed.quote}</dt>
         <dd>{!usingRest && !inReplay && state.tradesCurrent && state.session.tradeCount ? money.format(state.session.buyQuote - state.session.sellQuote) : "—"}</dd></div>
@@ -240,8 +259,14 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         {book ? <div className="veto-scalp__depth" data-scalp-book>
           {depthGroups.map(group => <table key={group.side} data-side={group.side}>
             <caption>{group.label}</caption>
-            <thead><tr><th>{tr("Price", "Цена")}</th><th>{tr("Size", "Объём")}</th></tr></thead>
-            <tbody>{group.levels.map(level => <tr key={level.price}><td>{number.format(level.price)}</td><td>{number.format(level.size)}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">{tr("Price", "Цена")}</th><th scope="col">{symbol}</th></tr></thead>
+            <tbody>{group.levels.map(level => <tr key={level.price}>
+              <td>{quotePrice(level.price)}</td>
+              <td className="veto-scalp__level" title={size.format(level.size) + " " + symbol}>
+                <span aria-hidden="true" className="veto-scalp__level-bar" style={{ width: 100 * level.size / topLevelSize + "%" }} />
+                <span aria-label={size.format(level.size)}>{compact.format(level.size)}</span>
+              </td>
+            </tr>)}</tbody>
           </table>)}
         </div> : <p>{tr("Waiting for a current L2 snapshot.", "Ожидаем свежий снимок стакана.")}</p>}
       </section>
@@ -249,13 +274,14 @@ function ScalpStream({ symbol, venue }: { symbol: string; venue: VetoFlowVenue }
         <h3>{tr("Time and sales", "Лента сделок")}</h3>
         {(venue === "binance-usdm" || venue === "okx-spot" || venue === "okx-swap") &&
           <p>{tr("Venue-aggregated prints", "Сделки сгруппированы биржей")}</p>}
-        {prints.length ? <table data-scalp-prints>
-          <thead><tr><th>UTC</th><th>{tr("Side", "Сторона")}</th><th>{tr("Price", "Цена")}</th><th>{tr("Size", "Объём")}</th></tr></thead>
+        {prints.length ? <div className="veto-scalp__table" role="region" aria-label={tr("Recent executions", "Последние сделки")} tabIndex={0}>
+          <table data-scalp-prints>
+          <thead><tr><th scope="col">UTC</th><th scope="col">{tr("Side", "Сторона")}</th><th scope="col">{tr("Price", "Цена")}</th><th scope="col">{symbol}</th></tr></thead>
           <tbody>{prints.map(trade => <tr key={trade.id} data-side={trade.side === "B" ? "bid" : "ask"}>
             <td>{date.format(trade.time)}</td><td>{trade.side === "B" ? tr("Buy", "Покупка") : tr("Sell", "Продажа")}</td>
-            <td>{number.format(trade.price)}</td><td>{number.format(trade.size)}</td>
+            <td>{quotePrice(trade.price)}</td><td>{size.format(trade.size)}</td>
           </tr>)}</tbody>
-        </table> : <p>{tr("Waiting for recent confirmed trades.", "Ожидаем свежие подтверждённые сделки.")}</p>}
+        </table></div> : <p>{tr("Waiting for recent confirmed trades.", "Ожидаем свежие подтверждённые сделки.")}</p>}
       </section>
     </div>
     {usingRest ? <p className="veto-scalp__analysis">{tr(

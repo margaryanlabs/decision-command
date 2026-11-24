@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {createVenueFlowReducer,parseBybitRestSnapshot,vetoVenueFeed} from "../src/domain/veto-multivenue-flow.ts";
+import {createVenueFlowReducer,parseBybitRestSnapshot,venueWebSocketHeartbeat,vetoVenueFeed} from "../src/domain/veto-multivenue-flow.ts";
 const now=1_800_000_000_000;
 const toString=String(now);
 const feed=(venue,base="BTC")=>{
@@ -177,4 +177,39 @@ test("Bybit REST rejects crossed books and keeps a valid tape independent", () =
   assert.equal(parsed.book, null);
   assert.equal(parsed.trades[0].side, "A");
   assert.equal(parseBybitRestSnapshot(vetoVenueFeed("okx-spot", "XRP"), book, tape, stamp), null);
+});
+
+test("Bybit parses the documented full tape batch without counting block executions", () => {
+  const f = feed("bybit-spot", "XRP");
+  const reducer = createVenueFlowReducer(f);
+  const data = Array.from({length: 1024}, (_, i) => ({
+    s: "XRPUSDT", T: now, S: "Buy", p: "2.41", v: "3", i: String(i), BT: i === 511,
+  }));
+  const result = reducer.push({topic: "publicTrade.XRPUSDT", data}, now);
+  assert.equal(result?.kind, "trades");
+  assert.equal(result.trades.length, 1023);
+  assert.equal(result.trades.at(-1).id, "bybit-spot:XRP:1023");
+  assert.ok(!result.trades.some(trade => trade.id === "bybit-spot:XRP:511"));
+});
+
+test("Bybit requires coherent update counters and reinitializes only from a snapshot", () => {
+  const reducer = createVenueFlowReducer(feed("bybit-linear"));
+  const frame = (type, u, seq) => ({topic: "orderbook.50.BTCUSDT", type, ts: now, cts: now - 25,
+    data: {s: "BTCUSDT", u, seq, b: [["100", "4"]], a: [["101", "6"]]}});
+  assert.equal(reducer.push(frame("snapshot", 11, 110), now).book.observedAt, now - 25);
+  assert.equal(reducer.push(frame("delta", 12, 120), now).kind, "book");
+  assert.equal(reducer.push(frame("delta", 12, 120), now), null);
+  assert.deepEqual(reducer.push(frame("delta", 13, 115), now), {kind: "gap", reason: "SEQUENCE_GAP"});
+  assert.equal(reducer.push(frame("delta", 14, 140), now).kind, "gap");
+  assert.equal(reducer.push(frame("snapshot", 1, 9), now).kind, "book");
+  assert.deepEqual(reducer.push(frame("delta", 1, 10), now), {kind: "gap", reason: "SEQUENCE_GAP"});
+});
+
+test("WebSocket heartbeats honor venue-specific cadence", () => {
+  assert.equal(venueWebSocketHeartbeat("bybit-spot", 20_000, 0, 19_999), '{"op":"ping"}');
+  assert.equal(venueWebSocketHeartbeat("bybit-linear", 19_999, 0, 0), null);
+  assert.equal(venueWebSocketHeartbeat("okx-spot", 30_000, 20_000, 0), null);
+  assert.equal(venueWebSocketHeartbeat("okx-swap", 30_000, 0, 29_999), null);
+  assert.equal(venueWebSocketHeartbeat("okx-spot", 30_000, 0, 15_000), "ping");
+  assert.equal(venueWebSocketHeartbeat("binance-spot", 60_000, 0, 0), null);
 });

@@ -121,12 +121,24 @@ export function vetoVenueFeed(venue: VetoFlowVenue, base: string): VetoVenueFeed
     quality:"OKX_INCREMENTAL_UNCHECKSUMMED"};
 }
 
+/** Bybit requires periodic pings, while OKX expects one after a quiet interval. */
+export function venueWebSocketHeartbeat(
+  venue: VetoFlowVenue, now: number, lastPingAt: number, lastFrameAt: number,
+): string | null {
+  if ((venue === "bybit-spot" || venue === "bybit-linear") && now - lastPingAt >= 20_000)
+    return '{"op":"ping"}';
+  if ((venue === "okx-spot" || venue === "okx-swap") && now - Math.max(lastPingAt, lastFrameAt) >= 15_000)
+    return "ping";
+  return null;
+}
+
 /** Reducer deliberately has no fallback to an unrelated exchange. */
 export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit = 1) {
   if (feed.venue === "kraken-spot") return createKrakenVenueReducer(feed);
   let bids = new Map<number,number>(), asks = new Map<number,number>();
   let sequence: number | null = null;
-  const reset = () => { bids=new Map(); asks=new Map(); sequence=null; };
+  let bybitUpdate: number | null = null;
+  const reset = () => { bids=new Map(); asks=new Map(); sequence=null; bybitUpdate=null; };
   const snapshot = (bidRows: [number,number][], askRows: [number,number][],
     stamp: number, seq: number | null, isReset: boolean): VetoVenueEvent => {
     try {
@@ -140,8 +152,10 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
     } catch {reset();return {kind:"gap",reason:"INVALID_BOOK"};}
   };
   const trades = (items: unknown[], now: number, interpret: (x:Record<string,unknown>)=>
-    {id:unknown;p:unknown;s:unknown;t:unknown;side:"A"|"B"|null}|null): VetoVenueEvent | null => {
-    if (items.length > 200) return null;
+    {id:unknown;p:unknown;s:unknown;t:unknown;side:"A"|"B"|null}|null,
+    maximumBatch = 200,
+  ): VetoVenueEvent | null => {
+    if (items.length > maximumBatch) return null;
     const out:VetoLiveTrade[] = [];
     const dedupe = new Set<string>();
     for (const v of items) {
@@ -176,17 +190,39 @@ export function createVenueFlowReducer(feed: VetoVenueFeed, contractBasePerUnit 
       if (sequence!==null && id<=sequence) return null;
       return snapshot(bidRows,askRows,stamp,id,true);
     }
-    if (feed.venue.startsWith("bybit-")) {
-      if (raw["topic"]==="publicTrade."+feed.exchangeSymbol && Array.isArray(raw["data"]))
-        return trades(raw["data"],now,e=>e["s"]===feed.exchangeSymbol?{id:e["i"],p:e["p"],s:e["v"],t:e["T"],side:side(e["S"])}:null);
-      if (raw["topic"]!=="orderbook.50."+feed.exchangeSymbol || !obj(raw["data"]) ||
-          raw["data"]["s"]!==feed.exchangeSymbol) return null;
-      const d=raw["data"],b=rows(d["b"],100),a=rows(d["a"],100),stamp=safeTime(raw["ts"],now);
-      const next=int(d["seq"]),update=int(d["u"]),isReset=raw["type"]==="snapshot"||update===1;
-      if (!b||!a||stamp===null||next===null||update===null) return {kind:"gap",reason:"SCHEMA_ERROR"};
-      if (!isReset && sequence===null)return {kind:"gap",reason:"SEQUENCE_GAP"};
-      if (!isReset && next<=sequence!)return null;
-      return snapshot(b,a,stamp,next,isReset);
+    if (feed.venue === "bybit-spot" || feed.venue === "bybit-linear") {
+      if (raw["topic"] === "publicTrade." + feed.exchangeSymbol && Array.isArray(raw["data"])) {
+        return trades(raw["data"], now, item => item["s"] === feed.exchangeSymbol && item["BT"] !== true
+          ? {id: item["i"], p: item["p"], s: item["v"], t: item["T"], side: side(item["S"])}
+          : null, 1_024);
+      }
+      if (raw["topic"] !== "orderbook.50." + feed.exchangeSymbol || !obj(raw["data"]) ||
+          raw["data"]["s"] !== feed.exchangeSymbol) return null;
+      const data = raw["data"];
+      const bids = rows(data["b"], 50), asks = rows(data["a"], 50);
+      const stamp = safeTime(raw["cts"] ?? raw["ts"], now);
+      const next = int(data["seq"]), update = int(data["u"]);
+      const isSnapshot = raw["type"] === "snapshot";
+      if (!bids || !asks || stamp === null || next === null || update === null ||
+          (!isSnapshot && raw["type"] !== "delta")) {
+        reset();
+        return {kind: "gap", reason: "SCHEMA_ERROR"};
+      }
+      if (!isSnapshot) {
+        // Bybit does not document contiguous cross-sequence values for this depth stream.
+        if (sequence === null || bybitUpdate === null || update === 1) {
+          reset();
+          return {kind: "gap", reason: "SEQUENCE_GAP"};
+        }
+        if (next <= sequence && update <= bybitUpdate) return null;
+        if (next <= sequence || update <= bybitUpdate) {
+          reset();
+          return {kind: "gap", reason: "SEQUENCE_GAP"};
+        }
+      }
+      const result = snapshot(bids, asks, stamp, next, isSnapshot);
+      if (result.kind === "book") bybitUpdate = update;
+      return result;
     }
     if (!obj(raw["arg"]) || raw["arg"]["instId"]!==feed.exchangeSymbol ||
         !Array.isArray(raw["data"])) return null;

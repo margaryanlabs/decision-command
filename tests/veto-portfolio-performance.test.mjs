@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark, summarizePortfolioPerformance,
+  PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark, historicalPortfolioTailRisk, summarizePortfolioPerformance,
 } from "../src/domain/veto-portfolio-performance.ts";
 const valuations = (...lines) => ["date,value,external_flow", ...lines].join("\n");
 
@@ -109,4 +109,28 @@ test("constant monthly active return has zero tracking error and undefined infor
   assert.equal(risk.status, "ready");
   assert.equal(risk.trackingError, 0);
   assert.equal(risk.informationRatio, null);
+});
+
+test("historical tail risk uses equally timed returns and excludes external flows", () => {
+  const start = Date.UTC(2025, 0, 1);
+  const entries = ["2025-01-01,100,0"];
+  let previous = 100;
+  for (let day = 1; day <= 100; day++) {
+    const loss = day <= 6 ? (7 - day) / 100 : 0;
+    const flow = day === 1 ? 500 : 0;
+    previous = previous * (1 - loss) + flow;
+    const date = new Date(start + day * 86_400_000).toISOString().slice(0, 10);
+    entries.push(date + "," + previous.toFixed(8) + "," + flow);
+  }
+  entries.push("2025-04-15,10,0");
+  const risk = historicalPortfolioTailRisk(summarizePortfolioPerformance(valuations(...entries)));
+  assert.equal(risk.status, "ready");
+  assert.equal(risk.observations, 100);
+  assert.equal(risk.firstDate, "2025-01-01");
+  assert.equal(risk.lastDate, "2025-04-11");
+  assert.equal(risk.confidence, .95);
+  assert.ok(Math.abs(risk.valueAtRisk - .01) < 1e-10);
+  assert.ok(Math.abs(risk.expectedShortfall - .04) < 1e-10);
+  assert.deepEqual(historicalPortfolioTailRisk(summarizePortfolioPerformance(valuations(...entries.slice(0, 100)))),
+    {status: "insufficient", observations: 99});
 });

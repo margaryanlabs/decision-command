@@ -3,7 +3,7 @@ import {
   CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS,
 } from "../../domain/chart-order-flow.ts";
 import {
-  createVenueFlowReducer, vetoVenueFeed,
+  createVenueFlowReducer, venueWebSocketHeartbeat, vetoVenueFeed,
   type VetoFlowVenue, type VetoFlowQuality, type VetoVenueFeed,
 } from "../../domain/veto-multivenue-flow.ts";
 import {parseKrakenPrecisionFrame} from "../../domain/veto-kraken-venue-flow.ts";
@@ -84,7 +84,7 @@ function openVenueMarket(
   let book:VetoLiveBook|null=null,bookHistory:VetoLiveBook[]=[],depthFrames:VetoLiveBook[]=[];
   let prints:VetoLiveTrade[]=[],newest:VetoLiveTrade[]=[];
   let count=0,buy=0,sell=0,sessionStartedAt:number|null=null;
-  let attempts=0,issue:string|null=null,receivedAt=0;
+  let attempts=0,issue:string|null=null,receivedAt=0,lastPingAt=0;
   const seen=new Set<string>(),fifo:string[]=[];
   let reducer=createVenueFlowReducer(feed);
   const clearObserved=()=>{
@@ -125,7 +125,7 @@ function openVenueMarket(
     for(const socket of sockets){
       if(!socket)continue;
       socket.onmessage=null;socket.onerror=null;socket.onclose=null;socket.onopen=null;
-      socket.close();
+      try { socket.close(); } catch { /* already closed */ }
     }
   };
   const schedule=()=>{
@@ -232,7 +232,7 @@ function openVenueMarket(
           if(sockets.every(current=>current.readyState===WebSocket.OPEN)){
             if(connectDeadline!==null)window.clearTimeout(connectDeadline);
             connectDeadline=null;
-            online=true;issue=null;openedAt=Date.now();
+            online=true;issue=null;openedAt=Date.now();lastPingAt=openedAt;
             publish();
           }
         };
@@ -254,13 +254,27 @@ function openVenueMarket(
   };
   const onTick=()=>{
     if(stopped)return;
-    if(online&&Date.now()-receivedAt>30_000){stopWithError("FEED_IDLE");return;}
-    if(online&&ws?.readyState===WebSocket.OPEN&&
-      feed.venue.startsWith("bybit-")&&Date.now()-receivedAt>15_000){
-      ws.send(JSON.stringify({op:"ping"}));
+    const now = Date.now();
+    if (online && now - receivedAt > 30_000) {
+      stopWithError("FEED_IDLE");
+      return;
     }
-    if(online&&ws?.readyState===WebSocket.OPEN&&
-      feed.venue.startsWith("okx-")&&Date.now()-receivedAt>15_000)ws.send("ping");
+    if (online && bookAt === null && now - openedAt > 20_000) {
+      stopWithError("SNAPSHOT_UNAVAILABLE");
+      return;
+    }
+    if (online && ws?.readyState === WebSocket.OPEN) {
+      const heartbeat = venueWebSocketHeartbeat(feed.venue, now, lastPingAt, receivedAt);
+      if (heartbeat) {
+        try {
+          ws.send(heartbeat);
+          lastPingAt = now;
+        } catch {
+          stopWithError("HEARTBEAT_FAILED");
+          return;
+        }
+      }
+    }
     publish();
   };
   document.addEventListener("visibilitychange",onState);

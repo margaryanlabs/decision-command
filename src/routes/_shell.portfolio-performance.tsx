@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LEDGER_CURRENCIES, PORTFOLIO_PERFORMANCE_TRANSFER, type LedgerCurrency } from "@/domain/veto-portfolio-ledger";
 import {
   MAX_PORTFOLIO_PERFORMANCE_INPUT, MIN_MONTHLY_RISK_RETURNS, PORTFOLIO_BENCHMARK_HEADER, comparePortfolioBenchmark,
-  summarizePortfolioPerformance,
+  summarizePortfolioPerformance, historicalPortfolioTailRisk, MIN_DAILY_TAIL_RISK_RETURNS,
 } from "@/domain/veto-portfolio-performance";
 import { useI18n } from "@/lib/i18n";
 import "@/components/markets/veto-portfolio-what-if.css";
@@ -167,6 +167,43 @@ function PerformanceComparison({ performance, currency }: { performance: Perform
   </>;
 }
 
+function HistoricalTailRisk({ performance }: { performance: Performance }) {
+  const { locale } = useI18n();
+  const tr = (en: string, ru: string) => locale === "ru" ? ru : en;
+  const risk = useMemo(() => historicalPortfolioTailRisk(performance), [performance]);
+  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 });
+  const calendar = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  return <section aria-labelledby="portfolio-tail-risk-heading" className="grid gap-3 border-t border-current/15 pt-4">
+    <h3 id="portfolio-tail-risk-heading" className="font-medium">{tr("Historical downside risk", "Исторический риск потерь")}</h3>
+    {risk.status === "ready" && <>
+      <p className="text-sm text-muted-foreground">
+        {calendar.format(new Date(risk.firstDate))} – {calendar.format(new Date(risk.lastDate))} ·{" "}
+        {tr(`${risk.observations} daily returns`, `Дневных доходностей: ${risk.observations}`)}
+      </p>
+      <dl className="grid grid-cols-1 gap-3 min-[540px]:grid-cols-2">
+        {[
+          [tr("1-day VaR", "VaR за 1 день"), risk.valueAtRisk],
+          [tr("1-day expected shortfall", "Ожидаемые потери в хвосте за 1 день"), risk.expectedShortfall],
+        ].map(([label, metric]) => <div key={label} className="min-w-0 rounded border border-current/15 p-3">
+          <dt className="text-sm text-muted-foreground">{label + " · " + percent.format(risk.confidence)}</dt>
+          <dd className="font-medium tabular-nums">{percent.format(metric)}</dd>
+        </div>)}
+      </dl>
+    </>}
+    {risk.status === "insufficient" && <p className="text-sm text-muted-foreground">
+      {tr(`Available daily returns: ${risk.observations} of ${MIN_DAILY_TAIL_RISK_RETURNS} required.`,
+        `Доступно дневных доходностей: ${risk.observations} из ${MIN_DAILY_TAIL_RISK_RETURNS} необходимых.`)}
+    </p>}
+    {risk.status === "out-of-range" && <p className="text-sm text-muted-foreground">
+      {tr("Reported returns exceed the calculation range.", "Доходности выходят за диапазон расчёта.")}
+    </p>}
+    <p className="text-sm text-muted-foreground">
+      {tr("Uses valuations exactly one calendar day apart and adjusts for external flows. Expected shortfall is the mean of the worst 5% of observations. A negative loss estimate represents a gain in the sample. Missing dates reduce coverage, and future losses can exceed these estimates.",
+        "Используются оценки за соседние календарные дни с поправкой на внешние потоки. Expected Shortfall — среднее для худших 5% наблюдений. Отрицательная оценка потерь означает прибыль в выборке. Пропущенные даты сокращают покрытие, а будущие потери могут превысить оценки.")}
+    </p>
+  </section>;
+}
+
 function PortfolioPerformance() {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -291,6 +328,7 @@ function PortfolioPerformance() {
         </div>)}
       </dl>
       <PerformanceComparison performance={data} currency={currency} />
+      <HistoricalTailRisk performance={data} />
       <p className="text-sm text-muted-foreground">{tr("Drawdown uses the imported valuation dates. Money-weighted return is shown for the full holding period when cash flows support a unique result.",
         "Просадка рассчитана по датам импортированных оценок. Доходность по капиталу показана за весь период, когда потоки дают единственное решение.")}</p>
     </section>}

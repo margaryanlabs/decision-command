@@ -109,6 +109,47 @@ export function summarizePortfolioPerformance(input: string) {
 }
 
 type Performance = ReturnType<typeof summarizePortfolioPerformance>;
+export const MIN_DAILY_TAIL_RISK_RETURNS = 100;
+const LOSS_TAIL_PERCENT = 5;
+
+/** Historical loss distribution from adjacent UTC dates, after external flows. */
+export function historicalPortfolioTailRisk(portfolio: Performance) {
+  let previousTime = portfolioDate(portfolio.openDate);
+  let firstDate: string | null = null;
+  let lastDate: string | null = null;
+  const losses: number[] = [];
+  for (const row of portfolio.history) {
+    if (row.timeMs - previousTime === DAY_MS) {
+      firstDate ??= new Date(previousTime).toISOString().slice(0, 10);
+      lastDate = row.date;
+      losses.push(row.periodReturn === 0 ? 0 : -row.periodReturn);
+    }
+    previousTime = row.timeMs;
+  }
+  if (losses.length < MIN_DAILY_TAIL_RISK_RETURNS || firstDate === null || lastDate === null)
+    return { status: "insufficient" as const, observations: losses.length };
+
+  losses.sort((a, b) => b - a);
+  const tailCount = losses.length * LOSS_TAIL_PERCENT / 100;
+  const fullObservations = Math.floor(tailCount);
+  const fractionalObservation = tailCount - fullObservations;
+  const worst = losses.slice(0, fullObservations).reduce((sum, loss) => sum + loss, 0);
+  const valueAtRisk = losses[fullObservations]!;
+  const expectedShortfall = (worst + valueAtRisk * fractionalObservation) / tailCount;
+  if (!Number.isFinite(valueAtRisk) || !Number.isFinite(expectedShortfall))
+    return { status: "out-of-range" as const, observations: losses.length };
+
+  return {
+    status: "ready" as const,
+    observations: losses.length,
+    firstDate,
+    lastDate,
+    confidence: (100 - LOSS_TAIL_PERCENT) / 100,
+    valueAtRisk,
+    expectedShortfall,
+  };
+}
+
 type MonthMark = { date: string; logIndex: number; benchmarkLevel: number };
 
 /** Use the latest contiguous run of completed months with common observations near month-end. */
