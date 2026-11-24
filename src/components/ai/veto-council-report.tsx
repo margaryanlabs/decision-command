@@ -1,4 +1,4 @@
-export type CouncilResult={archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
+export type CouncilResult={evidence_coverage?:{status:"COMPLETE"|"PARTIAL"|"NONE";requested:number;observed:number;missing_ids:string[];geopolitics_status:string};archive_status?:"SAVED"|"NOT_CONFIGURED";geopolitics?:{status:string;headlines:{id:string;title:string;source:string;url:string;observedAt:string;clock:string}[]};status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;detail:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 
 const roles=[
   ["analyst","Macro & Markets","Макроэкономика и рынки"],
@@ -52,15 +52,18 @@ export function CouncilPipeline({ru,result}:{ru:boolean;result:CouncilResult|nul
 export function CouncilReport({ru,result}:{ru:boolean;result:CouncilResult}){
   const synthesis=result.stages.find(stage=>stage.role==="synthesizer");
   const observed=result.observations.filter(o=>o.status==="OBSERVED"&&o.value!==null).length;
+  const geoStatus=result.geopolitics?.status??"NOT_REQUESTED";
+  const coverage=result.evidence_coverage?.status??(observed===0&&geoStatus!=="OBSERVED"?"NONE":observed<result.observations.length||geoStatus==="EMPTY"||geoStatus==="UNAVAILABLE"?"PARTIAL":"COMPLETE");
   const formatter=new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:4});
   return <div className="vrc-report" aria-label={tr(ru,"Research report","Исследовательский отчёт")}>
     <section className="vrc-summary">
-      <div className="vrc-section-head"><div><small className="vrc-kicker">VETO / RESEARCH BRIEF</small><h3>{tr(ru,"Research synthesis","Итоговое исследование")}</h3></div><span className="vrc-state" data-tone={statusTone(result.status)}>{statusLabel(result.status,ru)}</span></div>
+      <div className="vrc-section-head"><div><small className="vrc-kicker">VETO / RESEARCH BRIEF</small><h3>{tr(ru,"Research synthesis","Итоговое исследование")}</h3></div><span className="vrc-state" data-tone={statusTone(result.status)}>{result.status==="COMPLETED"?tr(ru,"Agent execution complete","Работа агентов завершена"):statusLabel(result.status,ru)}</span></div>
       <div className="vrc-kpis">
         <div><small>{tr(ru,"Evidence received","Полученные данные")}</small><strong>{observed}<span> / {result.observations.length}</span></strong></div>
         <div><small>{tr(ru,"Research decision","Решение исследования")}</small><strong>WAIT</strong></div>
         <div><small>Decision Memory</small><strong className="vrc-kpi-text">{result.archive_status==="SAVED"?tr(ru,"Saved","Сохранено"):tr(ru,"Not saved","Не сохранено")}</strong></div>
       </div>
+      <p className="vrc-note">{coverage==="COMPLETE"?tr(ru,"All requested observation fields received. This does not establish causality or validate a trading strategy.","Все запрошенные поля данных получены. Это не подтверждает причинность или торговую стратегию."):coverage==="NONE"?tr(ru,"No requested evidence received.","Запрошенные данные не получены."):tr(ru,"Partial evidence coverage. Some requested observations or headlines are unavailable; conclusions must remain limited.","Неполное покрытие данных. Часть запрошенных наблюдений или заголовков недоступна; выводы ограничены.")}</p>
       <p className="vrc-synthesis">{synthesis?.text??tr(ru,"A completed synthesis is not available. Review the individual assessments and evidence below.","Итоговый анализ недоступен. Изучите отдельные оценки и источники ниже.")}</p>
     </section>
     <section className="vrc-evidence">

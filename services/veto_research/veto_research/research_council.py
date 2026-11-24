@@ -59,6 +59,21 @@ def council_roles(observations, geopolitics=None):
     return ["analyst", "challenger"] + (["investment"] if "SEC" in families else []) + (["digital_assets"] if "CRYPTO" in families else []) + (["portfolio_risk"] if risk else []) + (["commodities"] if "ENERGY" in families else []) + (["geopolitics"] if geopolitics and geopolitics.get("status") == "OBSERVED" and geopolitics.get("headlines") else []) + (["equities"] if "EQUITY" in families else [])
 
 
+def evidence_coverage(observations, geo):
+    """Separate data availability from the success of model execution."""
+    missing = [row["id"] for row in observations if row["status"] != "OBSERVED"]
+    observed = len(observations) - len(missing)
+    geo_status = geo["status"]
+    if observed == 0 and geo_status != "OBSERVED":
+        status = "NONE"
+    elif missing or geo_status in ("EMPTY", "UNAVAILABLE"):
+        status = "PARTIAL"
+    else:
+        status = "COMPLETE"
+    return {"status": status, "requested": len(observations), "observed": observed,
+            "missing_ids": missing, "geopolitics_status": geo_status}
+
+
 def run_council(client, key, model, locale, observations, geopolitics=None):
     """At most nine calls. Independent specialists finish before synthesis."""
     started = datetime.now(timezone.utc).isoformat()
@@ -84,6 +99,7 @@ def run_council(client, key, model, locale, observations, geopolitics=None):
         "schema": "veto-research-council/v1", "run_id": str(uuid4()),
         "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
         "evidence_hash": digest, "observations": observations, "geopolitics": geo, "model": model,
+        "evidence_coverage": evidence_coverage(observations, geo),
         "stages": stages, "status": "COMPLETED" if all(s["status"] == "COMPLETED" for s in stages) else "INCOMPLETE",
         "decision": "WAIT", "authorizes_trade": False,
     }
