@@ -23,16 +23,25 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
   const depth=state.bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
   const num=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:7}).format(n);
   const prints=state.tradesCurrent?state.trades.slice(0,6):[];
+  const depthSource = !depth ? tr("Waiting for market depth", "Ожидаем стакан")
+    : state.quality === "BINANCE_SEQUENCED_20" ? tr("Sequence-verified top 20", "20 уровней, последовательность проверена")
+    : tr("Top 20 · WebSocket snapshots", "20 уровней · снимки WebSocket");
+  const status = {
+    LIVE: tr("Live data", "Данные в реальном времени"),
+    CONNECTING: tr("Connecting to Binance", "Подключение к Binance"),
+    DEGRADED: tr("Partial or delayed feed", "Частичный поток или задержка"),
+    PAUSED: tr("Feed paused", "Поток приостановлен"),
+  }[state.status];
   return <section className="veto-cex-flow" data-cex-flow data-source={venue}>
     <header className="veto-cex-flow__head">
       <div>
         <strong>VETO ORDER FLOW</strong>
-        <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {(venue==="binance-spot" ? tr("sequence-verified top 20","20 уровней, последовательность проверена") : tr("venue top-20 snapshots","20 уровней выбранной биржи"))}</p>
+        <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {depthSource}</p>
       </div>
       <a href={"/scalp?symbol="+feed.base+"&venue="+venue}>{tr("Full Scalp","Открыть Scalp")}</a>
     </header>
     <div className="veto-cex-flow__meta">
-      <span role="status" data-state={state.status}>{state.status}{state.issue?" · "+state.issue:""}</span>
+      <span role="status" data-state={state.status}>{status}</span>
       <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
       <span>{tr("Session CVD","CVD сессии")}: {state.tradesCurrent&&state.session.tradeCount?num(state.session.buyQuote-state.session.sellQuote)+" USDT":"—"}</span>
     </div>

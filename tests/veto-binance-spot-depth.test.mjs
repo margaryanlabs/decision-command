@@ -12,6 +12,13 @@ const update = (first,last,b=[],a=[]) => ({
   e:"depthUpdate",s:"BTCUSDT",E:now,U:first,u:last,b,a,
 });
 const depth = data => ({stream:"btcusdt@depth@100ms",data});
+const partial = (lastUpdateId, stream = "btcusdt") => ({
+  stream: stream + "@depth20@100ms",
+  data: { lastUpdateId, bids: bidRows.slice(0, 20), asks: askRows.slice(0, 20) },
+});
+const tradeFrame = {stream:"btcusdt@trade",data:{
+  e:"trade",s:"BTCUSDT",t:42,p:"100",q:"2",T:now,m:true,
+}};
 
 test("full Binance snapshot is withheld until the sequence bridges it", () => {
   const book = binanceDepthBook(seed());
@@ -27,6 +34,50 @@ test("full Binance snapshot is withheld until the sequence bridges it", () => {
   assert.equal(book.update(binanceDelta(update(105,107),"BTCUSDT",now)), "RESYNC");
   assert.equal(book.snapshot("BTC"), null);
   assert.equal(book.update(binanceDelta(update(104,104),"BTCUSDT",now)), "RESYNC");
+});
+
+test("Browser keeps exchange snapshots and trades when the seed is unavailable", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const parser = createBinanceSpotSession(vetoVenueFeed("binance-spot","BTC"), true);
+  try {
+    parser.read(depth(update(101,101)), now);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(parser.read(depth(update(102,102)), now), null);
+    assert.equal(parser.read(partial(102, "ethusdt"), now), null);
+    const snapshot = parser.read(partial(102), now);
+    assert.equal(snapshot.quality, "BINANCE_SNAPSHOT_20");
+    assert.equal(snapshot.book.observedAt, now);
+    assert.equal(snapshot.book.bids.length, 20);
+    assert.equal(parser.read(partial(102), now + 100), null);
+    assert.equal(parser.read(partial(101), now + 100), null);
+    assert.equal(parser.read(tradeFrame, now).trades[0].id, "binance-spot:BTC:42");
+  } finally {
+    parser.close();
+  }
+});
+
+test("Browser prefers a current sequenced book and recovers from a gap with newer snapshots", async t => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({lastUpdateId:100,bids:bidRows,asks:askRows}));
+  const feed = vetoVenueFeed("binance-spot","BTC");
+  const parser = createBinanceSpotSession(feed, true);
+  const gatewayParser = createBinanceSpotSession(feed);
+  try {
+    assert.equal(gatewayParser.read(partial(103), now), null);
+    parser.read(depth(update(101,101)), now);
+    assert.equal(parser.read(partial(103), now).quality, "BINANCE_SNAPSHOT_20");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(parser.read(depth(update(102,102)), now), null);
+    assert.equal(parser.read(depth(update(103,104)), now).quality, "BINANCE_SEQUENCED_20");
+    assert.equal(parser.read(partial(105), now), null);
+    assert.equal(parser.read(depth(update(107,107)), now).reason, "SEQUENCE_GAP");
+    assert.equal(parser.read(partial(103), now), null);
+    assert.equal(parser.read(partial(108), now).quality, "BINANCE_SNAPSHOT_20");
+    assert.equal(parser.read(tradeFrame, now).kind, "trades");
+  } finally {
+    parser.close();
+    gatewayParser.close();
+  }
 });
 
 test("invalid levels, mixed instruments and unverified depth are refused", () => {
