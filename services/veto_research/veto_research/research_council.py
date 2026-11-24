@@ -8,6 +8,7 @@ from uuid import uuid4
 ROLES = {
     "analyst": "Describe the observed economy, rates and FX context. Distinguish measurements from hypotheses.",
     "investment": "Independently analyze only SEC annual revenue and operating/free cash flow margins. Identify missing figures, accounting limitations and research questions. Do not infer valuation or a trade.",
+    "digital_assets": "Independently assess only the completed daily USD spot observations CRYPTO_CLOSE, CRYPTO_RETURN20 and CRYPTO_VOL20. Identify missing history, venue limitations and volatility; never infer derivatives prices or trading instructions.",
     "challenger": "Independently identify contradictory interpretations, missing evidence and timing mismatches.",
     "synthesizer": "Compare the independent assessments. Separate supported observations from uncertain hypotheses and give next research steps.",
 }
@@ -46,22 +47,22 @@ def _stage(client, key, model, role, payload):
 
 def council_roles(observations):
     """Count distinct evidence families, not correlated metrics from the same filing."""
-    families = {"SEC" if row["id"].startswith("SEC_") else row["id"]
+    families = {"SEC" if row["id"].startswith("SEC_") else "CRYPTO" if row["id"].startswith("CRYPTO_") else row["id"]
                 for row in observations if row["status"] == "OBSERVED"}
     if len(families) < 2:
         return []
-    return ["analyst", "challenger"] + (["investment"] if "SEC" in families else [])
+    return ["analyst", "challenger"] + (["investment"] if "SEC" in families else []) + (["digital_assets"] if "CRYPTO" in families else [])
 
 
 def run_council(client, key, model, locale, observations):
-    """At most four calls. Independent specialists finish before synthesis."""
+    """At most five calls. Independent specialists finish before synthesis."""
     started = datetime.now(timezone.utc).isoformat()
     public = {"locale": locale, "observations": observations}
     digest = sha256(_canonical(public).encode()).hexdigest()
     stages = []
     roles = council_roles(observations)
     if roles:
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             futures = [pool.submit(_stage, client, key, model, role, public)
                        for role in roles]
             stages = [f.result() for f in futures]

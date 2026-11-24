@@ -127,7 +127,7 @@ def ask(question: Question, actor: Actor):
 
 class CouncilObservation(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN"]
+    id: Literal["MACRO", "RATES", "FX", "SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN", "CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20"]
     status: Literal["OBSERVED", "UNAVAILABLE"]
     source: Annotated[str, Field(max_length=40)]
     sourceUrl: Annotated[str, Field(max_length=240)] | None
@@ -141,7 +141,7 @@ class CouncilObservation(BaseModel):
 class CouncilRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locale: Literal["en", "ru"]
-    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=6)]
+    observations: Annotated[list[CouncilObservation], Field(min_length=3, max_length=9)]
 
 
 @app.post("/v1/global-council")
@@ -153,7 +153,8 @@ def global_council(request: CouncilRequest, actor: Actor):
     rows = [r.model_dump() for r in request.observations]
     base_ids = ["MACRO", "RATES", "FX"]
     sec_ids = ["SEC_REVENUE", "SEC_OP_MARGIN", "SEC_FCF_MARGIN"]
-    if [r["id"] for r in rows] not in (base_ids, base_ids + sec_ids):
+    crypto_ids = ["CRYPTO_CLOSE", "CRYPTO_RETURN20", "CRYPTO_VOL20"]
+    if [r["id"] for r in rows] not in (base_ids, base_ids + sec_ids, base_ids + crypto_ids, base_ids + sec_ids + crypto_ids):
         raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
     from urllib.parse import urlsplit
     hosts = {"MACRO": "data.worldbank.org", "RATES": "home.treasury.gov", "FX": "data.ecb.europa.eu",
@@ -161,7 +162,7 @@ def global_council(request: CouncilRequest, actor: Actor):
     for r in rows:
         if r["status"] == "OBSERVED":
             url = urlsplit(r["sourceUrl"] or "")
-            if url.scheme != "https" or url.netloc != hosts[r["id"]] or r["value"] is None or not r["period"] or not r["retrievedAt"]:
+            if url.scheme != "https" or url.netloc not in ({"docs.kraken.com", "docs.cdp.coinbase.com"} if r["id"] in crypto_ids else {hosts[r["id"]]}) or r["value"] is None or not r["period"] or not r["retrievedAt"]:
                 raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
         elif any(r[field] is not None for field in ("sourceUrl", "period", "retrievedAt", "value", "unit", "detail")):
             raise HTTPException(400, "INVALID_COUNCIL_EVIDENCE")
@@ -169,6 +170,12 @@ def global_council(request: CouncilRequest, actor: Actor):
     if sec_rows and (len({(r["sourceUrl"], r["period"], r["detail"]) for r in sec_rows}) != 1 or
                      any(not (r["sourceUrl"] or "").startswith("https://www.sec.gov/Archives/edgar/data/") for r in sec_rows)):
         raise HTTPException(400, "INVALID_SEC_PROVENANCE")
+    crypto_rows = [r for r in rows if r["id"] in crypto_ids and r["status"] == "OBSERVED"]
+    if crypto_rows and (len({(r["source"], r["sourceUrl"], r["period"], r["detail"]) for r in crypto_rows}) != 1 or
+                        any((r["source"], urlsplit(r["sourceUrl"]).netloc) not in
+                            {("Kraken Spot", "docs.kraken.com"), ("Coinbase Exchange Spot", "docs.cdp.coinbase.com")}
+                            for r in crypto_rows)):
+        raise HTTPException(400, "INVALID_CRYPTO_PROVENANCE")
     roles = council_roles(rows)
     if roles:
         # Reserve the full bounded call budget atomically before calling the provider.

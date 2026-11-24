@@ -73,7 +73,7 @@ function useOperatorAccess() {
 
 type CouncilResult={status:string;run_id:string;evidence_hash:string;model:string;decision:"WAIT";observations:{id:string;status:string;source:string;period:string|null;value:number|null;unit:string|null;sourceUrl:string|null}[];stages:{role:string;status:string;text:string|null}[]};
 function GlobalCouncil({ru}:{ru:boolean}){
-  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState("");
+  const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [result,setResult]=useState<CouncilResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>{
@@ -86,7 +86,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
     event.preventDefault();if(pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
-      const data=await call({action:"council",payload:{country,pair,ticker,locale:ru?"ru":"en"}},c.signal) as CouncilResult;
+      const data=await call({action:"council",payload:{country,pair,ticker,crypto,venue,locale:ru?"ru":"en"}},c.signal) as CouncilResult;
       if(pending.current===c)setResult(data);
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
@@ -94,14 +94,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const tr=(en:string,translated:string)=>ru?translated:en;
   return <section className="synapse-council" aria-label="Global Research Council">
     <h2>Global Research Council</h2>
-    <p>{tr("Independent market analyst, challenger and optional SEC investment specialist, followed by synthesis.","Независимый рыночный аналитик, критик и при выборе компании — инвестиционный специалист SEC, затем синтез.")}</p>
+    <p>{tr("Independent market analyst, challenger and optional SEC investment and digital asset specialists, followed by synthesis.","Независимый рыночный аналитик, критик и специалисты по SEC и цифровым активам при выборе инструмента, затем синтез.")}</p>
     <form onSubmit={e=>void run(e)}>
       <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
       <label>{tr("FX pair","Валютная пара")}<select value={pair} disabled={busy} onChange={e=>setPair(e.target.value)}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
       <label>{tr("SEC company ticker (optional)","Тикер компании SEC (необязательно)")}<input value={ticker} maxLength={12} disabled={busy} placeholder="AAPL" onChange={e=>setTicker(e.target.value.toUpperCase())}/></label>
+      <label>{tr("Digital asset (optional)","Цифровой актив (необязательно)")}<input value={crypto} maxLength={20} disabled={busy} placeholder="BTC" onChange={e=>setCrypto(e.target.value.toUpperCase())}/></label>
+      <label>{tr("USD spot venue","Спотовая биржа USD")}<select value={venue} disabled={busy} onChange={e=>setVenue(e.target.value==="coinbase"?"coinbase":"kraken")}><option value="kraken">Kraken</option><option value="coinbase">Coinbase Exchange</option></select></label>
       <button type="submit" disabled={busy}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
-    <p>{tr("Up to four model calls, subject to operator quota. Only public source observations are sent to the model.","До четырёх вызовов модели в рамках квоты оператора. В модель передаются только публичные наблюдения.")}</p>
+    <p>{tr("Up to five model calls, subject to operator quota. Only public source observations are sent to the model.","До пяти вызовов модели в рамках квоты оператора. В модель передаются только публичные наблюдения.")}</p>
     {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
     {result&&<div className="synapse-answer">

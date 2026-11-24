@@ -18,7 +18,7 @@ class FakeClient:
         self.calls, self.lock, self.fail = [], Lock(), fail
     def post(self, url, headers, json):
         content = __import__("json").loads(json["input"])
-        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "challenger"
+        role = "synthesizer" if "analyses" in content else "analyst" if "Describe the observed" in json["instructions"] else "investment" if "Independently analyze only SEC" in json["instructions"] else "digital_assets" if "Independently assess only" in json["instructions"] else "challenger"
         with self.lock:
             self.calls.append((role, content, json))
         return Response(role, "incomplete" if role == self.fail else "completed")
@@ -71,6 +71,21 @@ class CouncilTest(unittest.TestCase):
         result = run_council(client, "fixture", "fixture", "en", rows)
         self.assertEqual(client.calls, [])
         self.assertEqual(result["status"], "INCOMPLETE")
+
+    def test_digital_asset_specialist_and_full_budget(self):
+        rows = self.rows + [{"id":"SEC_REVENUE","status":"OBSERVED","value":100},
+                            {"id":"CRYPTO_CLOSE","status":"OBSERVED","value":120}]
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", rows)
+        self.assertEqual(len(client.calls), 5)
+        self.assertEqual({c[0] for c in client.calls[:4]}, {"analyst","challenger","investment","digital_assets"})
+        self.assertEqual(client.calls[-1][0], "synthesizer")
+        self.assertEqual(result["status"], "COMPLETED")
+
+    def test_crypto_metrics_not_independent_sources(self):
+        rows = [{"id":name,"status":"OBSERVED","value":100}
+                for name in ("CRYPTO_CLOSE","CRYPTO_RETURN20","CRYPTO_VOL20")]
+        self.assertEqual(council_roles(rows), [])
 
 if __name__ == "__main__":
     unittest.main()

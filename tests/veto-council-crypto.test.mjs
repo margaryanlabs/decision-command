@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {councilCryptoReceipts} from "../src/domain/veto-council-crypto.ts";
+const now=Date.parse("2026-11-24T12:00:00Z"),day=86400000;
+const fixture=()=>({ok:true,series:{symbol:"BTC",instrument:{symbol:"BTC",venue:"Kraken Spot",kind:"crypto_spot",currency:"USD"},assetClass:"crypto",interval:"1day",kind:"OHLC",source:"KRAKEN_PUBLIC",sourceUrl:"https://docs.kraken.com/api/docs/rest-api/get-ohlc-data",retrievedAt:new Date(now-1000).toISOString(),points:Array.from({length:21},(_,i)=>{const timeMs=Date.parse("2026-11-23T00:00:00Z")-(20-i)*day;return {timeMs,date:new Date(timeMs).toISOString().slice(0,10),close:100+i};})}});
+test("daily spot close and contiguous twenty-day return",()=>{const r=councilCryptoReceipts(fixture(),"BTC","kraken",now);assert.equal(r[0].value,120);assert.ok(Math.abs(r[1].value-20)<1e-10);assert.ok(r[2].value>0);});
+test("gap does not become contiguous daily return",()=>{const f=fixture();f.series.points.splice(3,1);const r=councilCryptoReceipts(f,"BTC","kraken",now);assert.equal(r[0].status,"OBSERVED");assert.equal(r[1].status,"UNAVAILABLE");assert.equal(r[2].status,"UNAVAILABLE");});
+test("venue mismatch and incomplete daily candle are rejected",()=>{assert.ok(councilCryptoReceipts(fixture(),"BTC","coinbase",now).every(r=>r.status==="UNAVAILABLE"));const f=fixture();f.series.points.at(-1).timeMs+=day;f.series.points.at(-1).date="2026-11-24";assert.ok(councilCryptoReceipts(f,"BTC","kraken",now).every(r=>r.status==="UNAVAILABLE"));});
+test("stale retrieval and incorrect symbol rejected",()=>{const f=fixture();f.series.retrievedAt=new Date(now-700000).toISOString();assert.ok(councilCryptoReceipts(f,"BTC","kraken",now).every(r=>r.status==="UNAVAILABLE"));assert.ok(councilCryptoReceipts(fixture(),"ETH","kraken",now).every(r=>r.status==="UNAVAILABLE"));});
