@@ -28,10 +28,13 @@ export const ANNUAL_METRICS = {
   currentLiabilities: { tags: ["LiabilitiesCurrent"], unit: "USD", duration: false },
   dividendsPaid: { tags: ["PaymentsOfDividendsCommonStock"], unit: "USD", duration: true },
   repurchases: { tags: ["PaymentsForRepurchaseOfCommonStock"], unit: "USD", duration: true },
+  depreciationAmortization: { tags: ["DepreciationDepletionAndAmortization"], unit: "USD", duration: true },
+  longTermDebtCurrent: { tags: ["LongTermDebtCurrent"], unit: "USD", duration: false },
+  longTermDebtNoncurrent: { tags: ["LongTermDebtNoncurrent"], unit: "USD", duration: false },
 } as const;
 
 type Metric = keyof typeof ANNUAL_METRICS;
-type ExtendedMetric = "grossProfit" | "equity" | "currentAssets" | "currentLiabilities" | "dividendsPaid" | "repurchases";
+type ExtendedMetric = "grossProfit" | "equity" | "currentAssets" | "currentLiabilities" | "dividendsPaid" | "repurchases" | "depreciationAmortization" | "longTermDebtCurrent" | "longTermDebtNoncurrent";
 type FinancialMetrics = Record<Metric, Fact[]>;
 export type AnnualStatement = {
   start: string;
@@ -42,6 +45,7 @@ export type AnnualStatement = {
   values: Record<Exclude<Metric, ExtendedMetric>, number | null> & Partial<Record<ExtendedMetric, number | null>>;
   freeCashFlow: number | null;
   comparableRevenue?: { end: string; change: number } | null;
+  openingBalance?: { date: string; assets: number | null; equity: number | null };
 };
 export type TrailingStatement = AnnualStatement & {
   annual: { filed: string; filingUrl: string };
@@ -143,6 +147,10 @@ function statement(cik: number, anchor: Fact, values: AnnualStatement["values"])
 function reportedStatement(cik: number, anchor: Fact, metrics: FinancialMetrics): AnnualStatement {
   const values = Object.fromEntries(metricKeys.map(metric => [metric, matchingValue(metrics, metric, anchor)])) as AnnualStatement["values"];
   const reported = statement(cik, anchor, values);
+  if (anchor.start) {
+    const opening = { ...anchor, end: new Date(Date.parse(anchor.start) - DAY_MS).toISOString().slice(0, 10) };
+    reported.openingBalance = { date: opening.end, assets: matchingValue(metrics, "assets", opening), equity: matchingValue(metrics, "equity", opening) };
+  }
   if (values.revenue === null || values.revenue <= 0 || values.revenue !== anchor.value) return reported;
   const days = lengthInDays(anchor.start!, anchor.end);
   const comparative = metrics.revenue.filter(fact => fact.start && fact.accession === anchor.accession &&
@@ -226,6 +234,7 @@ function trailingStatement(
   })) as AnnualStatement["values"];
   if (values.revenue === null || values.revenue <= 0) return null;
   const period = statement(cik, { ...quarter, start: nextDay(prior.end) }, values);
+  period.openingBalance = { date: prior.end, assets: matchingValue(interim, "assets", prior), equity: matchingValue(interim, "equity", prior) };
   return { ...period, annual: baseline, method: "annual-plus-comparative-ytd" };
 }
 
