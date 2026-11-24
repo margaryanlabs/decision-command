@@ -4,11 +4,14 @@
 
 ## Текущий production · Binance Spot
 
+- Текущий SHA `de02dd1383289b0e9ed1893bd9898f2f97e53a8a`. [PR #960](https://github.com/margaryanlabs/decision-command/pull/960) влит. [Render LABS deploy `dep-dc2qv5p42hec738u9da0`](https://dashboard.render.com/web/srv-dbqctpl6e07s73eri20g/deploys/dep-dc2qv5p42hec738u9da0) live с 15:41:34 UTC, 19:41 по Тбилиси.
+- Production Chromium прошёл через кнопку «Открыть график» на Scalp, открыл BTC / USDT · 4H, подтвердил каталог VETO HTTP 200 и показал живой Binance Spot стакан после искусственного обрыва Spot exchangeInfo и REST seed. В панели Trade видно 16 строк стакана.
+- Точка отката каталога — `dep-dc2qqo6k1f9s738rdkb0` на `5dd96a436a2305040f2be789cdd013d0bcd4fc5b`, с работающим исправлением Scalp.
 - [PR #959](https://github.com/margaryanlabs/decision-command/pull/959) влит в действующую ветку Charts. SHA `5dd96a436a2305040f2be789cdd013d0bcd4fc5b` подтверждён [публичным health](https://vetointelligence.com/api/charts-server-health).
 - [Render LABS deploy `dep-dc2qqo6k1f9s738rdkb0`](https://dashboard.render.com/web/srv-dbqctpl6e07s73eri20g/deploys/dep-dc2qqo6k1f9s738rdkb0) завершился в 15:31:53 UTC, 19:31 по Тбилиси. Штатная сборка завершилась успешно, статус live.
 - На публичном Scalp при обрыве REST seed проверены BTCUSDT на 390 px и ETHUSDT на 1440 px. Оба экрана удержали LIVE на протяжении восьми последовательных проверок с интервалом 1 секунда. В каждом видны 28 строк стакана, 24 сделки и маркировка «20 уровней · снимки WebSocket».
 - Для отката используется предыдущий проверенный артефакт `dep-dc2q8j142hec738sj710`, SHA `1b99623e0cb37009ec890d01f402c6b708e0362a`.
-- В браузерной сети оба Bybit public WebSocket ответили HTTP 403 при установлении соединения. Сам сценарий Scalp с Bybit использует существующий REST fallback. Провести отдельную проверку разрешённого потока в целевой сети перед активацией полноценного Bybit L2.
+- В браузерной сети оба Bybit public WebSocket ответили HTTP 403 при установлении соединения. Публичные Bybit Spot и Linear REST маршруты на BTC вернули по 50 bid и ask уровней и 24 сделки. Провести отдельную проверку разрешённого потока в целевой сети перед активацией полноценного Bybit L2.
 
 ## Исходный production-релиз интеграции #958
 
