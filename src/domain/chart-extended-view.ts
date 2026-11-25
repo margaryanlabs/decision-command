@@ -48,7 +48,7 @@ export function decodeExtendedCandle(frame: unknown, market: VetoMarket, interva
   const t=k.t, T=k.T, n=k.n;
   if (typeof t !== "number" || !Number.isSafeInteger(t) || t<0 || t%span!==0 ||
       T!==t+span-1 || t>now || typeof n!=="number" || !Number.isSafeInteger(n) || n<0 ||
-      (closed && Number(T)>=now+5000)) return null;
+      (closed && (Number(T)>=now || typeof f.E !== "number" || Number(T)>f.E))) return null;
   const open=decimal(k.o), high=decimal(k.h), low=decimal(k.l), close=decimal(k.c), volume=decimal(k.v);
   if (![open,high,low,close].every(v=>Number.isFinite(v)&&v>0) ||
       high<Math.max(open,close) || low>Math.min(open,close) || !Number.isFinite(volume)||volume<0) return null;
