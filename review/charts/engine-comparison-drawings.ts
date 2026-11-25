@@ -30,8 +30,7 @@ export function comparisonDrawingProjection(
           { timestamp: byClose.get(drawing.points[0]!.time) ?? rows.at(-1)?.openTime ?? 0, value: drawing.points[0]!.price },
         ] }];
       }
-      const points = drawing.points.map(point => ({ timestamp: byClose.get(point.time)!, value: point.price }))
-        .sort((a,b) => a.timestamp - b.timestamp);
+      const points = drawing.points.map(point => ({ timestamp: byClose.get(point.time)!, value: point.price }));
       return [{ id: drawing.id, kind: drawing.kind, points }];
     });
 }
