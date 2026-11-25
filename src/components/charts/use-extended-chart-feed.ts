@@ -23,7 +23,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
         market.binanceSymbol!.toLowerCase()+"@kline_"+streamInterval;
     let stopped=false, socket:WebSocket|null=null, controller:AbortController|null=null;
     let pollTimer:number|undefined, retryTimer:number|undefined;
-    let lastMessage=0, receivedAt:number|null=null, retry=0, nextPollFull=true;
+    let lastMessage=0, lastPing=0, receivedAt:number|null=null, retry=0, nextPollFull=true;
     let phase:Feed["phase"]="loading", forming:Candle|null=null;
     let history=new Map<number,Candle>(), seconds=new Map<number,Candle>(), finalStream=new Map<number,Candle>();
     const merge=(rows:readonly Candle[])=>{
@@ -41,10 +41,11 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       if(stopped||controller||document.hidden||!navigator.onLine)return;
       const abort=new AbortController(); controller=abort;
       const full=nextPollFull; nextPollFull=false;
-      const deadline=window.setTimeout(()=>abort.abort(),15000);
+      let deadline:number|undefined;
+      const timeout=new Promise<never>((_,reject)=>{deadline=window.setTimeout(()=>{abort.abort();reject(Error("EXTENDED_SOURCE_TIMEOUT"));},15000);});
       try{
         const started=Date.now();
-        const rows=await fetchCandles(market.coin,interval,full?120:Math.min(120,Math.max(4,Math.ceil(35000/span)+2)),abort.signal);
+        const rows=await Promise.race([fetchCandles(market.coin,interval,full?120:Math.min(120,Math.max(4,Math.ceil(35000/span)+2)),abort.signal),timeout]);
         if(stopped||abort.signal.aborted)return;
         const closed=rows.filter(row=>row.closeTime<started);
         if(!closed.length)throw Error("EMPTY_EXTENDED_HISTORY");
@@ -83,7 +84,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       if(stopped||socket||document.hidden||!navigator.onLine||typeof WebSocket==="undefined")return;
       let ws:WebSocket;
       try{ws=new WebSocket(endpoint);}catch{reconnect();return;}
-      socket=ws;lastMessage=Date.now();
+      socket=ws;lastMessage=Date.now();lastPing=0;
       ws.onopen=()=>{
         if(socket!==ws)return;
         if(venue==="hyperliquid")ws.send(JSON.stringify({method:"subscribe",subscription:{type:"candle",coin:market.coin,interval:streamInterval}}));
@@ -105,8 +106,9 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
           const cutoff=row.openTime-120000;
           for(const time of seconds.keys())if(time<cutoff)seconds.delete(time);
           const complete=aggregateClosedSeconds([...seconds.values()].sort((a,b)=>a.openTime-b.openTime),interval,now);
-          for(const bar of complete)finalStream.set(bar.openTime,bar);
-          merge(complete);
+          const fresh=complete.filter(bar=>!history.has(bar.openTime));
+          for(const bar of fresh)finalStream.set(bar.openTime,bar);
+          merge(fresh);
         }else if(closed){
           if(!finalStream.has(row.openTime)&&!history.has(row.openTime)){finalStream.set(row.openTime,row);merge([row]);}
           if(forming?.openTime===row.openTime)forming=null;
@@ -124,8 +126,9 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
     };
     const heartbeat=window.setInterval(()=>{
       if(socket&&Date.now()-lastMessage>45000)reconnect();
-      else if(socket?.readyState===WebSocket.OPEN&&venue==="hyperliquid"&&Date.now()-lastMessage>20000)
-        socket.send(JSON.stringify({method:"ping"}));
+      else if(socket?.readyState===WebSocket.OPEN&&venue==="hyperliquid"&&Date.now()-Math.max(lastMessage,lastPing)>20000){
+        lastPing=Date.now();socket.send(JSON.stringify({method:"ping"}));
+      }
       publish();
     },1000);
     void poll();connect();
