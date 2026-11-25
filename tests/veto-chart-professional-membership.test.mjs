@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {chartMembershipDisplay,chartMembershipOffer,chartRegistrationHref} from "../src/domain/chart-membership-presentation.ts";
+import {safeAuthReturn} from "../src/domain/veto-charts-account-route.ts";
+test("only successful owner-verified membership responses produce an offer",()=>{
+ const ready={ok:true,ready:true};
+ assert.equal(chartMembershipDisplay({...ready,tier:"FREE",active:false}),"FREE");
+ assert.equal(chartMembershipDisplay({...ready,tier:"PLUS",active:true}),"PLUS");
+ assert.equal(chartMembershipDisplay({...ready,tier:"PRO",active:true}),"PRO");
+ assert.equal(chartMembershipDisplay({...ready,tier:"PRO",active:false}),"unavailable");
+ assert.equal(chartMembershipDisplay({...ready,tier:"RESEARCH",active:true}),"unavailable");
+ assert.equal(chartMembershipDisplay({ok:true,ready:false,tier:"FREE"}),"unavailable");
+ assert.equal(chartMembershipDisplay(null),"unavailable");
+ assert.equal(chartMembershipOffer("unavailable"),null);
+ assert.equal(chartMembershipOffer("checking"),null);
+ assert.equal(chartMembershipOffer("PRO"),null);
+ assert.equal(chartMembershipOffer("PLUS"),"PRO");
+ assert.equal(chartMembershipOffer("FREE"),"PLUS");
+ assert.equal(chartMembershipOffer("guest"),"register");
+});
+test("chart registration restores the exact market and interval but not untrusted destinations",()=>{
+ const href=chartRegistrationHref("BINANCE:SPOT:BTCUSDT","15m",false);
+ assert.ok(href.startsWith("/register?"));
+ assert.equal(safeAuthReturn("/register",href.slice(href.indexOf("?"))),"/veto-charts?market=BINANCE%3ASPOT%3ABTCUSDT&interval=15m");
+ assert.ok(chartRegistrationHref("BTC","1h",true).startsWith("/login?"));
+ const ret=raw=>safeAuthReturn("/register","?returnTo="+encodeURIComponent(raw));
+ assert.equal(ret("/veto-charts"),"/veto-charts");
+ assert.equal(ret("/veto-charts?market=BTC&interval=1h&market=ETH"),"/account");
+ assert.equal(ret("/veto-charts?market=BTC&interval=1s"),"/account");
+ assert.equal(ret("//evil.example"),"/account");
+ assert.equal(ret("https://evil.example/veto-charts"),"/account");
+ assert.equal(ret("/veto-charts?market=BTC&interval=1h&next=https://evil.example"),"/veto-charts?market=BTC&interval=1h");
+});
