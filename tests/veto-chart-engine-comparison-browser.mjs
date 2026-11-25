@@ -149,6 +149,16 @@ try {
         });
         if (engine === "svg") await page.keyboard.up("Control");
         assert.notEqual(await range(), afterPan, engine + " must zoom to a new window");
+        if (engine === "kline") {
+          const beforeResize = (await range()).split(":").map(Number);
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const afterResize = (await range()).split(":").map(Number);
+          assert.ok(Math.abs(afterResize[1] - beforeResize[1]) <= 1, "KLine right edge after resize");
+          assert.ok(Math.abs((afterResize[1] - afterResize[0]) - (beforeResize[1] - beforeResize[0])) <= 2,
+            "KLine visible span after resize");
+          await page.setViewportSize({ width, height });
+        }
       }
       const afterTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
       outcomes.push({

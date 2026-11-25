@@ -26,8 +26,6 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   chart.createIndicator({ name: "VOL", calcParams: [], styles: { bars: [{
     upColor: "#427d71", downColor: "#8a555d", noChangeColor: "#767680",
   }] } });
-  chart.setOffsetRightDistance(20);
-
   for (const object of model.objects) {
     const points = object.line
       ? [{ timestamp: object.line.from, value: object.line.startPrice },
@@ -44,6 +42,8 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   const pane = "candle_pane";
   let viewport = view.viewport;
   let restoring = false;
+  let measuredWidth = 0;
+  let measuredHeight = 0;
   let confirmedThrough = 0;
   let selectedId: string | null = null;
   const applyObjects = () => {
@@ -57,7 +57,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     }
   };
   const updateRange = () => {
-    if (restoring) return;
+    if (restoring || host.clientWidth !== measuredWidth || host.clientHeight !== measuredHeight) return;
     const { from, to } = chart.getVisibleRange();
     const next = nativeComparisonWindow(model.plot.rows, from, to - 1);
     if (!next) return;
@@ -71,12 +71,25 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     view.onViewport(next);
   };
   const restoreRange = () => {
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    if (width === measuredWidth && height === measuredHeight) return;
+    measuredWidth = width;
+    measuredHeight = height;
     restoring = true;
     chart.resize();
     const range = comparisonLogicalRange(model.plot.rows, viewport);
-    const width = chart.getSize(pane, "main")?.width ?? host.clientWidth - 52;
-    chart.setBarSpace(Math.max(1, (width - 20) / Math.max(20, range.to - range.from + 1)));
-    chart.scrollToDataIndex(Math.min(model.plot.rows.length - 1, range.to), 0);
+    const paneWidth = chart.getSize(pane, "main")?.width ?? width - 52;
+    const targetCount = Math.max(20, range.to - range.from + 1);
+    const space = Math.max(1, Math.min(50, paneWidth / targetCount));
+    const last = model.plot.rows.length - 1;
+    chart.setBarSpace(space);
+    chart.setOffsetRightDistance(Math.max(0, range.to - last) * space);
+    chart.scrollToDataIndex(Math.min(last, range.to), 0);
+    const offsetInBars = chart.getVisibleRange().to - Math.min(last + 1, range.to + 1);
+    if (offsetInBars !== 0 && range.to < last) {
+      chart.scrollByDistance(offsetInBars * space, 0);
+    }
     restoring = false;
     updateRange();
   };
