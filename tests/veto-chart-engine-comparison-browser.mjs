@@ -202,15 +202,40 @@ try {
       }
       outcomes.push({ width, scenarioFocus: "verified" });
     } else outcomes.push({ width, scenarioFocus: "not available on captured snapshot" });
+    await page.getByRole("button", {name:"VETO SVG", exact:true}).click();
+    await page.getByRole("button", {name:"Сбросить положение", exact:true}).click();
+    await page.getByTestId("review-add-level").click();
+    await page.getByTestId("review-add-trend").click();
+    const manual = page.getByTestId("review-drawing");
+    assert.equal(await manual.count(), 2);
+    const priceField = manual.first().locator('input[name="price"]');
+    const previousPrice = await priceField.inputValue();
+    const editedPrice = String(Number(previousPrice) + 1);
+    await priceField.fill(editedPrice);
+    await manual.first().getByRole("button", {name:"Применить",exact:true}).click();
+    assert.equal(await priceField.inputValue(), editedPrice);
+    for (const name of ["Lightweight Charts","KLineChart"]) {
+      await page.getByRole("button",{name,exact:true}).click();
+      await page.locator('[data-engine-status="ready"][data-engine-manual-count="2"]').waitFor();
+      assert.equal(await priceField.inputValue(), editedPrice);
+    }
+    await page.getByTestId("review-undo").click();
+    assert.equal(await priceField.inputValue(), previousPrice);
+    await page.getByTestId("review-redo").click();
+    assert.equal(await priceField.inputValue(), editedPrice);
     await page.getByRole("button", { name: "Replay", exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="engine-receipt"]')?.textContent.startsWith("Replay"));
     assert.equal(await page.getByTestId("engine-scenario-detail").count(), 0, "Replay must not show active scenario");
+    assert.equal(await page.getByTestId("review-drawing").count(), 0);
+    await page.locator('[data-engine-status="ready"][data-engine-manual-count="0"]').waitFor();
     const firstReplay = await receipt.innerText();
     assert.notEqual(firstReplay.split(" · ").at(-1), receiptText.split(" · ").at(-1));
     await page.getByRole("button", { name: "Следующая свеча" }).click();
     assert.notEqual(await receipt.innerText(), firstReplay);
     await page.getByRole("button", { name: "К последней" }).click();
     assert.equal(await receipt.innerText(), receiptText);
+    assert.equal(await page.getByTestId("review-drawing").count(), 2);
+    await page.locator('[data-engine-status="ready"][data-engine-manual-count="2"]').waitFor();
     assert.equal(requests, 1, "Engine changes reuse the same API snapshot");
     assert.deepEqual(errors, []);
     await ctx.close();
