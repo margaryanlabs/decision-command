@@ -6,7 +6,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Globe2, Layers3, Columns2, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Globe2, Layers3, Columns2, Maximize2, Minimize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -107,7 +107,7 @@ export function VetoTerminalMarket({
     stale: "STALE DATA", ready: "CLOSED BARS VERIFIED",
     insufficient: "INSUFFICIENT",
   } as const)[receipt.state];
-  return <section className="v18-market" data-v18-market>
+  return <section className="v18-market" data-v18-market data-vcp-focus-market={focus ? "active" : "normal"}>
     <div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
@@ -189,7 +189,12 @@ export function VetoTerminalMarket({
           <RefreshCw size={16}/>
         </button>
         <button type="button" onClick={onFocus} aria-pressed={focus}
-          aria-label={ru ? "Развернуть рынок" : "Market fullscreen"}><Maximize2 size={16}/></button>
+          className="vcp-market-focus-toggle"
+          aria-label={focus ? (ru ? "Выйти из режима фокуса" : "Exit chart focus") : (ru ? "Развернуть рынок" : "Market fullscreen")}
+          title={focus ? (ru ? "Обычный вид" : "Exit focus") : (ru ? "Фокус на графике" : "Chart focus")}>
+          {focus ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}
+          {focus && <span>{ru ? "Выйти" : "Exit"}</span>}
+        </button>
       </div>
     </div>
   </section>;
@@ -303,6 +308,7 @@ export function VetoTerminalChartActions({
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
           onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
           <Layers3 size={18}/>
+          <span className="vcp-active-chart-mode">{mode === "clean" ? "Clean" : mode === "smart" ? "Smart" : "Pro"}</span>
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
