@@ -3,6 +3,7 @@ import {useState} from "react";
 import {Calculator,ChevronDown,ShieldAlert} from "lucide-react";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {tradeRiskBudgetPreview} from "@/domain/veto-trade-risk-preview";
+import {reviewRiskNotionalCap} from "@/domain/chart-decision-workspace";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 
 type Side=""|"ABOVE"|"BELOW";
@@ -10,23 +11,27 @@ const money=(v:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2,
 }).format(v);
 const validAmount=(v:string)=>v.trim()!==""&&Number.isFinite(Number(v));
-export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
- ru:boolean;sourceReady:boolean;above:ChartScenario|null;below:ChartScenario|null;
+export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,spot=false}:{
+ ru:boolean;sourceReady:boolean;above:ChartScenario|null;below:ChartScenario|null;spot?:boolean;
 }){
  const [side,setSide]=useState<Side>("");
  const [capital,setCapital]=useState("");
  const [riskPct,setRiskPct]=useState("1");
  const [costPct,setCostPct]=useState("");
- const scenario=sourceReady?(side==="ABOVE"?above:side==="BELOW"?below:null):null;
+ const [maxNotional,setMaxNotional]=useState("");
+ const scenario=sourceReady?(side==="ABOVE"?above:side==="BELOW"&&!spot?below:null):null;
+ const cap=reviewRiskNotionalCap(spot,Number(capital),maxNotional.trim()?Number(maxNotional):null);
  const entry=scenario?.trigger,stop=scenario?.invalidation;
  const hasBounds=entry!=null&&stop!=null&&Number.isFinite(entry)&&Number.isFinite(stop)&&entry>0&&stop>0;
  const inputsReady=hasBounds&&validAmount(capital)&&validAmount(riskPct)&&
-   (costPct.trim()===""||validAmount(costPct));
+   (costPct.trim()===""||validAmount(costPct))&&
+   (maxNotional.trim()===""||cap!==null);
  const estimate=inputsReady?tradeRiskBudgetPreview({
    side:side==="ABOVE"?"LONG":"SHORT",
    entry:entry!,stop:stop!,
    accountEquityUsd:Number(capital),riskBudgetPct:Number(riskPct),
    ...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{}),
+   ...(cap!==null?{maxNotionalUsd:cap}:{}),
  }):null;
  return <details className="v138-risk-budget" data-v138-risk-budget>
    <summary><Calculator size={14}/><span>{ru?"Бюджет риска":"Risk budget"}</span>
@@ -39,7 +44,7 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
          <select data-v138-risk-side value={side} onChange={e=>setSide(e.target.value as Side)}>
            <option value="">{ru?"Выберите уровень":"Select boundary"}</option>
            {sourceReady&&above&&<option value="ABOVE">{ru?"Выше":"Above"} {formatVetoPrice(above.trigger)}</option>}
-           {sourceReady&&below&&<option value="BELOW">{ru?"Ниже":"Below"} {formatVetoPrice(below.trigger)}</option>}
+           {sourceReady&&below&&!spot&&<option value="BELOW">{ru?"Ниже":"Below"} {formatVetoPrice(below.trigger)}</option>}
          </select></label>
        <label>{ru?"Капитал · USD":"Equity · USD"}
          <input data-v138-risk-capital type="number" min="0.01" max="1000000000" step="any"
@@ -53,7 +58,10 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
          <input data-v138-risk-costs type="number" min="0" max="20" step="0.01"
            inputMode="decimal" autoComplete="off" value={costPct} placeholder={ru?"Не указаны":"Not entered"}
            onChange={e=>setCostPct(e.target.value)}/></label>
+       <label>{ru?"Лимит номинала · USD":"Notional cap · USD"}
+         <input type="number" min="0.01" max="1000000000" step="any" inputMode="decimal" value={maxNotional} placeholder={ru?"Необязательно":"Optional"} onChange={e=>setMaxNotional(e.target.value)}/></label>
      </div>
+     {spot&&<small>{ru?"Спот: расчёт покупки ограничен указанным капиталом. Продажа имеющегося актива требует данных об остатке.":"Spot: buy preview is capped at stated equity. Selling existing inventory requires balance data."}</small>}
      {!sourceReady?<div className="v138-risk-hold" role="status"><ShieldAlert size={14}/>
        {ru?"Данные закрытых свечей недоступны — расчёт заблокирован.":
          "Verified closed-bar data unavailable; calculation withheld."}</div>:
