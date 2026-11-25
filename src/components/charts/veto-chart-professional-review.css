@@ -104,3 +104,72 @@
 @media(prefers-reduced-motion:reduce) {
   .v10-workspace[data-professional-preview="true"] .vcp-mode-switch>button {transition:none;animation:none;}
 }
+
+/* Existing evidence inspector: calmer hierarchy and a readable narrow rail. */
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] {
+  background:var(--v19-panel);border-color:var(--v19-line);box-shadow:none;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-panel-header {
+  min-height:48px;height:auto;padding:7px 10px;gap:5px;flex-wrap:wrap;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v94-inspector-heading {
+  flex-wrap:wrap;gap:4px 6px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-tabs {
+  min-height:0;padding:5px 8px;gap:4px;scroll-snap-type:x proximity;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-tabs>button {
+  min-height:40px;padding:6px 8px;border-radius:5px;background:transparent;
+  font-weight:600;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-tabs>button[aria-selected="true"] {
+  background:var(--v19-control-active);border-color:#681a2b;box-shadow:inset 0 -2px #681a2b;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-panel-title {
+  padding:10px 12px;gap:8px;flex-wrap:wrap;min-width:0;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-panel-scroll {
+  padding-inline:10px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel .v10-object-row {
+  min-width:0;gap:5px;padding:8px 7px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel .v10-object-row>span {min-width:0;overflow-wrap:anywhere;}
+.v10-workspace[data-professional-preview="true"][data-theme] .v10-panel .v10-object-row[aria-pressed="true"] {
+  border-color:var(--v19-text);box-shadow:inset 2px 0 #681a2b;
+}
+/* Compact research readout remains a disclosure; no new trade authority. */
+.v10-workspace[data-professional-preview="true"][data-theme] .vdc {
+  background:var(--v19-panel);border-color:var(--v19-line);border-inline-start-color:#681a2b;border-radius:5px;
+  margin:6px 0;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .vdc>details>summary {
+  min-height:44px;padding:6px 10px;gap:6px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .vdc .vdc-body {
+  padding:8px 10px;gap:8px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .vdc .vdc-direction-rail {
+  background:var(--v19-surface);border-radius:5px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .vdc .vdc-state {
+  background:var(--v19-surface);border-radius:4px;white-space:normal;max-width:100%;
+}
+/* Scenario strip on all preview widths; full original proof is one click away. */
+.v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus[data-v100-density="compact"] {
+  background:var(--v19-panel);border:1px solid var(--v19-line);border-radius:5px;
+  margin:6px 0;padding:8px 10px;box-shadow:none;gap:6px;
+}
+.v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-compact-controls>button[aria-pressed="true"],
+.v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-compact-switch>button[aria-pressed="true"] {
+  border-color:var(--v19-text);box-shadow:0 0 6px color-mix(in srgb,var(--v19-text) 20%,transparent);
+}
+@media(max-width:900px) {
+  .v10-workspace[data-professional-preview="true"][data-theme] .v10-panel[data-v94-inspector] .v10-tabs>button,
+  .v10-workspace[data-professional-preview="true"][data-theme] .vdc button {min-height:44px;}
+  .v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-compact-controls>button {flex-basis:44px;min-width:44px;width:44px;}
+}
+@media(max-width:390px) {
+  .v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-scenario-compact {grid-template-columns:minmax(0,1fr);}
+  .v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-compact-controls {justify-content:flex-start;flex-wrap:wrap;}
+}
