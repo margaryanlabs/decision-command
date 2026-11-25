@@ -1,4 +1,5 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
+import { TERMINAL_TIMEFRAMES } from "@/domain/chart-timeframe-preferences";
 import { buildChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
 import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
@@ -246,7 +247,7 @@ const VetoV169ResearchDesk = lazy(() =>
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
-const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
+const INTERVALS: AutoChartInterval[] = [...TERMINAL_TIMEFRAMES];
 type Snapshot = {
   key: string;
   rows: Candle[];
