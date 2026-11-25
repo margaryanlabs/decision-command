@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
-import { extendedSpan, extendedVenue, decodeExtendedCandle, type ExtendedInterval } from "@/domain/chart-extended-view";
+import { extendedSpan, extendedVenue, decodeExtendedCandle, extendedHistoryIsCurrent, type ExtendedInterval } from "@/domain/chart-extended-view";
 import { aggregateClosedSeconds, isDerivedSecondInterval } from "@/domain/chart-second-aggregation";
 import { formingCandleCanFollow } from "@/data/market/chart-open-candle";
 
-type Feed = { key: string; rows: Candle[]; forming: Candle | null; phase: "loading" | "snapshot" | "live" | "reconnecting" | "unavailable"; receivedAt: number | null };
+type Feed = { key: string; rows: Candle[]; forming: Candle | null; phase: "loading" | "snapshot" | "live" | "reconnecting" | "unavailable" | "stale"; receivedAt: number | null };
 const empty = (key: string): Feed => ({key,rows:[],forming:null,phase:"loading",receivedAt:null});
 export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInterval): Feed {
   const key=market.coin+":"+interval;
@@ -38,7 +38,9 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       const current=forming&&forming.closeTime>=now&&(!lastMessage||now-lastMessage<45000)?forming:null;
       const rows=[...history.values()];
       if(rows.length!==lastPublishedRows.length||rows.some((row,i)=>row!==lastPublishedRows[i]))lastPublishedRows=rows;
-      const next:Feed={key,rows:lastPublishedRows,forming:current,phase,receivedAt};
+      const fresh=extendedHistoryIsCurrent(lastPublishedRows.at(-1)?.closeTime??null,span,now);
+      const visiblePhase=(phase==="snapshot"||phase==="live")&&!fresh?"stale":phase;
+      const next:Feed={key,rows:lastPublishedRows,forming:current,phase:visiblePhase,receivedAt};
       setFeed(previous=>previous.key===next.key&&previous.rows===next.rows&&previous.forming===next.forming&&previous.phase===next.phase&&previous.receivedAt===next.receivedAt?previous:next);
     };
     const poll=async()=>{
