@@ -1,5 +1,6 @@
 import { dispose, init } from "klinecharts";
 import type { EngineComparison } from "./engine-comparison-model";
+import type { ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
@@ -131,7 +132,19 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   restoreRange();
   const observer = new ResizeObserver(restoreRange);
   observer.observe(host);
+  const manualIds: string[] = [];
+  function setDrawings(drawings: readonly ComparisonDrawing[]) {
+    for (const id of manualIds.splice(0)) chart.removeOverlay({id});
+    for (const drawing of drawings) {
+      const id = "review-manual:" + drawing.id;
+      chart.createOverlay({id, name: drawing.kind === "horizontal" ? "horizontalStraightLine" : "segment",
+        points: drawing.points, styles: {line: {color: "#F5F5F6", size: 2}}, lock: true});
+      manualIds.push(id);
+    }
+    host.dataset["engineManualCount"] = String(drawings.length);
+  }
   return {
+    setDrawings,
     select: (id: string | null, opposing: string | null = null) => {
       if (selectedId === id && opposingId === opposing) return;
       selectedId = id;
