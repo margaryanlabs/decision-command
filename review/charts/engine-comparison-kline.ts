@@ -44,6 +44,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   let restoring = false;
   let measuredWidth = 0;
   let measuredHeight = 0;
+  let resizeGeneration = 0;
   let confirmedThrough = 0;
   let selectedId: string | null = null;
   const applyObjects = () => {
@@ -76,22 +77,31 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     if (width === measuredWidth && height === measuredHeight) return;
     measuredWidth = width;
     measuredHeight = height;
+    const generation = ++resizeGeneration;
     restoring = true;
     chart.resize();
-    const range = comparisonLogicalRange(model.plot.rows, viewport);
-    const paneWidth = chart.getSize(pane, "main")?.width ?? width - 52;
-    const targetCount = Math.max(20, range.to - range.from + 1);
-    const space = Math.max(1, Math.min(50, paneWidth / targetCount));
-    const last = model.plot.rows.length - 1;
-    chart.setBarSpace(space);
-    chart.setOffsetRightDistance(Math.max(0, range.to - last) * space);
-    chart.scrollToDataIndex(Math.min(last, range.to), 0);
-    const offsetInBars = chart.getVisibleRange().to - Math.min(last + 1, range.to + 1);
-    if (offsetInBars !== 0 && range.to < last) {
-      chart.scrollByDistance(offsetInBars * space, 0);
-    }
-    restoring = false;
-    updateRange();
+    // KLineChart batches pane layout in a microtask after resize(). Reading
+    // its width immediately would apply the previous screen's candle spacing.
+    queueMicrotask(() => {
+      if (generation !== resizeGeneration) return;
+      const range = comparisonLogicalRange(model.plot.rows, viewport);
+      const paneWidth = chart.getSize(pane, "main")?.width ?? width - 52;
+      const targetCount = Math.max(19, range.to - range.from);
+      const space = Math.max(1, Math.min(50, paneWidth / targetCount));
+      const last = model.plot.rows.length - 1;
+      chart.setBarSpace(space);
+      chart.setOffsetRightDistance(Math.max(0, range.to - last) * space);
+      if (range.to <= last) {
+        chart.scrollToDataIndex(range.to, 0);
+        const offsetInBars = chart.getVisibleRange().to - (range.to + 1);
+        if (offsetInBars !== 0) chart.scrollByDistance(offsetInBars * space, 0);
+      }
+      queueMicrotask(() => {
+        if (generation !== resizeGeneration) return;
+        restoring = false;
+        updateRange();
+      });
+    });
   };
   const plot = chart.getDom(pane, "main");
   let down: { x: number; y: number } | null = null;
@@ -126,6 +136,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       applyObjects();
     },
     dispose: () => {
+      resizeGeneration++;
       observer.disconnect();
       chart.unsubscribeAction("onVisibleRangeChange", updateRange);
       plot?.removeEventListener("pointerdown", rememberDown, true);
