@@ -24,6 +24,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
     let stopped=false, socket:WebSocket|null=null, controller:AbortController|null=null;
     let pollTimer:number|undefined, retryTimer:number|undefined;
     let lastMessage=0, lastPing=0, receivedAt:number|null=null, retry=0, nextPollFull=true, backoffUntil=0;
+    let lastPublishedRows:Candle[]=[];
     let phase:Feed["phase"]="loading", forming:Candle|null=null;
     let history=new Map<number,Candle>(), seconds=new Map<number,Candle>(), finalStream=new Map<number,Candle>();
     const merge=(rows:readonly Candle[])=>{
@@ -35,9 +36,12 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       if(stopped)return;
       const now=Date.now();
       const current=forming&&forming.closeTime>=now&&(!lastMessage||now-lastMessage<45000)?forming:null;
-      setFeed({key,rows:[...history.values()],forming:current,phase,receivedAt});
+      const rows=[...history.values()];
+      if(rows.length!==lastPublishedRows.length||rows.some((row,i)=>row!==lastPublishedRows[i]))lastPublishedRows=rows;
+      setFeed(previous=>previous.key===key&&previous.rows===lastPublishedRows&&previous.forming===current&&previous.phase===phase&&previous.receivedAt===receivedAt?previous:{key,rows:lastPublishedRows,forming:current,phase,receivedAt});
     };
     const poll=async()=>{
+      window.clearTimeout(pollTimer);
       if(stopped||controller||document.hidden||!navigator.onLine)return;
       if(Date.now()<backoffUntil){pollTimer=window.setTimeout(poll,backoffUntil-Date.now());return;}
       const abort=new AbortController(); controller=abort;
@@ -69,7 +73,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       }finally{
         window.clearTimeout(deadline);
         if(controller===abort)controller=null;
-        if(!stopped){publish();pollTimer=window.setTimeout(poll,Math.max(30000,backoffUntil-Date.now()));}
+        if(!stopped){publish();window.clearTimeout(pollTimer);if(!document.hidden&&navigator.onLine)pollTimer=window.setTimeout(poll,Math.max(30000,backoffUntil-Date.now()));}
       }
     };
     const disconnect=()=>{
@@ -100,7 +104,8 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
         const decoded=decodeExtendedCandle(frame,market,streamInterval,now);
         if(!decoded)return;
         const {row,closed}=decoded;
-        lastMessage=now;receivedAt=now;retry=0;phase="live";
+        lastMessage=now;retry=0;
+        // Socket activity is not itself a completed observation candle.
         if(derived){
           if(!closed)return;
           const previous=seconds.get(row.openTime);
@@ -111,11 +116,11 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
           const complete=aggregateClosedSeconds([...seconds.values()].sort((a,b)=>a.openTime-b.openTime),interval,now);
           const fresh=complete.filter(bar=>!history.has(bar.openTime));
           for(const bar of fresh)finalStream.set(bar.openTime,bar);
-          merge(fresh);
+          if(fresh.length){merge(fresh);receivedAt=now;phase="live";}
         }else if(closed){
-          if(!finalStream.has(row.openTime)&&!history.has(row.openTime)){finalStream.set(row.openTime,row);merge([row]);}
+          if(!finalStream.has(row.openTime)&&!history.has(row.openTime)){finalStream.set(row.openTime,row);merge([row]);receivedAt=now;phase="live";}
           if(forming?.openTime===row.openTime)forming=null;
-        }else if(row.closeTime>=now&&(!forming||formingCandleCanFollow(forming,row)))forming=row;
+        }else if(row.closeTime>=now&&(!forming||formingCandleCanFollow(forming,row))){forming=row;receivedAt=now;phase="live";}
         while(finalStream.size>240)finalStream.delete(finalStream.keys().next().value!);
       };
       ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect();};
