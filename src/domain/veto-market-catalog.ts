@@ -185,8 +185,10 @@ const DISPLAY_NAMES: Readonly<Record<string, string>> = {
 export function marketDisplayName(market: VetoMarket): string {
   const name = DISPLAY_NAMES[market.base.toUpperCase()];
   // A familiar ticker on an unrelated builder DEX is not proof of issuer identity.
-  if (name && (!market.dex || market.assetClass === "equity" ||
-      market.assetClass === "commodity" || market.assetClass === "index")) return name;
+  const cryptoName = ["BTC","ETH","SOL","BNB","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC","BCH"].includes(market.base.toUpperCase());
+  if (name && ((!market.dex && cryptoName) ||
+      (market.dex && (market.assetClass === "equity" ||
+      market.assetClass === "commodity" || market.assetClass === "index")))) return name;
   return market.label;
 }
 
@@ -206,8 +208,8 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
   const needle = normalizeMarketSearchQuery(query);
   const eligible = markets.filter(m => kind === "all" || m.kind === kind);
   if (!needle) return eligible.slice(0, max);
-  const words = needle.split(/[\s/]+/).filter(Boolean)
-    .map(word => SEARCH_WORD_ALIASES[word] ?? word);
+  const rawWords = needle.split(/[\s/]+/).filter(Boolean);
+  const words = rawWords.map(word => SEARCH_WORD_ALIASES[word] ?? word);
   const compact = compactPair(needle);
   const rank = (m: VetoMarket): number => {
     const base = searchText(m.base);
@@ -225,7 +227,7 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
       m.binanceMarket === "usdm" ? "usd-m usdt-m" : "",
     ].map(searchText);
     // All words must match the SAME catalog entry; never mix venue identities.
-    if (!words.every(word => fields.some(field => field.includes(word)))) return Infinity;
+    if (!words.every((word, index) => fields.some(field => field.includes(word) || field.includes(rawWords[index]!)))) return Infinity;
     if (words.length === 1 && base === words[0]) return 0;
     if (words.length === 1 && base.startsWith(words[0])) return 3;
     if (searchText(marketDisplayName(m)).startsWith(needle)) return 4;
