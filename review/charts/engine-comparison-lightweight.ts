@@ -84,6 +84,36 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       });
     }
   }
+  // Selected S/R bands are native Canvas primitives, behind the candles.
+  // The bounds are the original observed cluster prices; no invented padding.
+  let requestBandUpdate: (() => void) | undefined;
+  const bandView = {
+    zOrder: () => "bottom" as const,
+    renderer: () => ({
+      draw: (target: Parameters<import("lightweight-charts").IPrimitivePaneRenderer["draw"]>[0]) => {
+        const selected = model.objects.find(o => o.id === selectedId &&
+          o.confirmedAt <= confirmedThrough && (o.kind === "support_zone" || o.kind === "resistance_zone"));
+        const band = selected?.band;
+        if (!selected || !band || !band.every(p => Number.isFinite(p) && p > 0) || band[0] >= band[1]) return;
+        const y1 = candles.priceToCoordinate(band[0]), y2 = candles.priceToCoordinate(band[1]);
+        if (y1 == null || y2 == null) return;
+        target.useMediaCoordinateSpace(({context: ctx,mediaSize}) => {
+          const top = Math.max(0,Math.min(y1,y2)), bottom = Math.min(mediaSize.height,Math.max(y1,y2));
+          if (bottom <= top) return;
+          ctx.save();
+          ctx.fillStyle = selected.side === "support" ? "rgba(97,189,169,0.12)" : "rgba(212,130,139,0.12)";
+          ctx.fillRect(0,top,mediaSize.width,bottom-top);
+          ctx.restore();
+        });
+      },
+    }),
+  };
+  const bandPrimitive: import("lightweight-charts").ISeriesPrimitive<import("lightweight-charts").Time> = {
+    paneViews: () => [bandView],
+    attached: ({requestUpdate}) => { requestBandUpdate = requestUpdate; },
+    detached: () => { requestBandUpdate = undefined; },
+  };
+  candles.attachPrimitive(bandPrimitive);
   const scale = chart.timeScale();
   scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, view.viewport));
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
@@ -100,6 +130,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     if (edge !== confirmedThrough) {
       confirmedThrough = edge;
       applyObjects();
+      requestBandUpdate?.();
     }
     view.onViewport(next);
   };
@@ -173,11 +204,13 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       selectedId = id;
       opposingId = opposing;
       applyObjects();
+      requestBandUpdate?.();
     },
     dispose: () => {
       scale.unsubscribeVisibleLogicalRangeChange(updateRange);
       chart.unsubscribeClick(pick);
       handles?.dispose();
+      candles.detachPrimitive(bandPrimitive);
       chart.remove();
     },
   };
