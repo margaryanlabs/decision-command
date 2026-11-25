@@ -135,3 +135,13 @@ test("an aged-out horizontal level remains visible but has no invented editable 
   assert.equal(projected[0].points[0].anchorObserved,false);
   assert.equal(comparisonDrawingProjection([level],rows,false)[0].points[0].anchorObserved,undefined);
 });
+
+test("professional preview dock retains bounded plot space", async () => {
+  const {clampProfessionalDockWidth,professionalDockLimit} = await import("../src/domain/chart-professional-layout.ts");
+  assert.equal(professionalDockLimit(1440),460);
+  assert.equal(clampProfessionalDockWidth(480,1440),460);
+  assert.equal(clampProfessionalDockWidth(460,960),412);
+  assert.equal(clampProfessionalDockWidth(150,1440),280);
+  assert.equal(clampProfessionalDockWidth(NaN,1440),340);
+  assert.equal(professionalDockLimit(NaN),280);
+});
