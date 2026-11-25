@@ -8,7 +8,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import type { EngineComparison } from "./engine-comparison-model";
-import type { ComparisonDrawing } from "./engine-comparison-drawings";
+import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
@@ -87,6 +87,11 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   const pick = (event: { point?: { x: number; y: number } }) => {
     if (!event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
+    const logical = scale.coordinateToLogical(event.point.x);
+    const price = candles.coordinateToPrice(event.point.y);
+    const anchor = logical == null || price == null ? null :
+      comparisonDrawingPoint(model.plot.rows, Math.round(logical), price);
+    if (view.onPlotPoint?.(anchor)) return;
     const id = comparisonEvidenceAt(model.objects, event.point, confirmedThrough, (price, openTime) => {
       const y = candles.priceToCoordinate(price);
       const x = openTime == null ? 0 : scale.timeToCoordinate(time(openTime));
