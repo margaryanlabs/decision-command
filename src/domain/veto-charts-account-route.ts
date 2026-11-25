@@ -85,6 +85,11 @@ export function safeAuthReturn(pathname:string,search:string):string{
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
      return accountReturn(target.search);
+    if(target.pathname==="/veto-charts"){
+     const market=readRequestedChartMarket(target.search),interval=readRequestedChartInterval(target.search);
+     if(!target.search)return "/veto-charts";
+     if(market&&interval)return chartLinkForMarketContext(market,interval)??"/account";
+    }
     if (target.pathname === "/telegram" && target.search === "?view=link") return "/telegram?view=link";
     if (target.pathname === "/support" && target.search === "?view=requests") return "/support?view=requests";
     if(target.pathname==="/billing"){
