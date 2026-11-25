@@ -1024,6 +1024,7 @@ export function VetoChartsCanvas({
     // drag/pinch or user drawing surface.
     if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
     if (!touches.current.size) {
+      wheelFrames.cancel();
       suppressClick.current = false;
       gestureFrames.reset(viewport);
     }
@@ -1237,10 +1238,14 @@ export function VetoChartsCanvas({
       setDraft(null);
     }
   }
+  const wheelContext=useRef({g,position,rows:result.rows,viewport});
+  wheelContext.current={g,position,rows:result.rows,viewport};
+  const hasPlot=!!g;
   useEffect(() => {
     const element = svg.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
+      const {g,position,rows,viewport}=wheelContext.current;
       if (!event.ctrlKey && !event.altKey) return;
       event.preventDefault();
       if (!g || g.right <= g.left) return;
@@ -1250,14 +1255,14 @@ export function VetoChartsCanvas({
         : 0.5;
       if (gesture.current || event.deltaY === 0) return;
       const base = wheelFrames.latest(viewport);
-      wheelFrames.schedule(zoomChartViewportAt(result.rows, base, event.deltaY > 0 ? 1.12 : 0.88, fraction));
+      wheelFrames.schedule(zoomChartViewportAt(rows, base, event.deltaY > 0 ? 1.12 : 0.88, fraction));
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => {
       element.removeEventListener("wheel", wheel);
       wheelFrames.cancel();
     };
-  }, [result.rows, viewport, g, position, wheelFrames]);
+  }, [hasPlot, wheelFrames]);
   const choose = useCallback(
     (object: ChartIntelligenceObject) =>
       onSelect(selectedId === object.id ? null : object.id),
@@ -1745,6 +1750,7 @@ export function VetoChartsCanvas({
           onDoubleClick={event => {
             const point = position(event);
             if (point && point.x >= g.right && point.y >= g.top && point.y <= g.bottom) {
+              wheelFrames.cancel();
               priceFrames.cancel();
               setPriceZoom(1);
             }
@@ -1801,6 +1807,7 @@ export function VetoChartsCanvas({
               onViewport(zoomChartViewport(result.rows, viewport, 0.8));
             if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
             if (event.key === "Home") {
+              wheelFrames.cancel();
               priceFrames.cancel();
               setPriceZoom(1);
               onViewport({ ...viewport, endTime: null });
@@ -2738,6 +2745,7 @@ export function VetoChartsCanvas({
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => {
               const count = mobile ? 40 : 120;
+              wheelFrames.cancel();
               priceFrames.cancel();
               setPriceZoom(1);
               onViewport({ count, endTime: null, futureBars: Math.round(count * 0.22) });
