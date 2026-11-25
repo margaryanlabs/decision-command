@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {heikinAshiDisplay,readChartPlotType} from "../src/domain/chart-display-geometry.ts";
+const row=(t,o,h,l,c)=>({openTime:t,closeTime:t+999,open:o,high:h,low:l,close:c,volume:7,trades:3});
+const bars=[row(1000,100,110,90,104),row(2000,104,114,100,112),row(4000,200,220,190,210)];
+test("Heikin Ashi uses synthetic OHLC and retains actual timestamps and volume",()=>{
+ const original=JSON.stringify(bars);
+ const ha=heikinAshiDisplay(bars,1000);
+ assert.equal(ha[0].open,102);
+ assert.equal(ha[0].close,101);
+ assert.equal(ha[1].open,101.5);
+ assert.equal(ha[1].close,107.5);
+ assert.equal(ha[1].high,114);
+ assert.equal(ha[1].low,100);
+ assert.equal(ha[2].open,205);
+ assert.equal(ha[2].close,205);
+ assert.equal(ha[0].volume,7);
+ assert.equal(ha[0].trades,3);
+ assert.equal(ha[0].closeTime,1999);
+ assert.equal(JSON.stringify(bars),original);
+ assert.notEqual(ha[0],bars[0]);
+});
+test("new bars cannot alter earlier synthetic bars and malformed sequences fail closed",()=>{
+ assert.deepEqual(heikinAshiDisplay(bars,1000).slice(0,2),heikinAshiDisplay(bars.slice(0,2),1000));
+ assert.deepEqual(heikinAshiDisplay([bars[0],bars[0]],1000),[]);
+ assert.deepEqual(heikinAshiDisplay([bars[1],bars[0]],1000),[]);
+ assert.deepEqual(heikinAshiDisplay([{...bars[0],low:NaN}],1000),[]);
+ assert.deepEqual(heikinAshiDisplay([{...bars[0],closeTime:2000}],1000),[]);
+ assert.deepEqual(heikinAshiDisplay(bars,0),[]);
+ assert.equal(readChartPlotType("heikin-ashi"),"heikin-ashi");
+});
