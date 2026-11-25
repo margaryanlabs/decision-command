@@ -66,6 +66,8 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     const { from, to } = chart.getVisibleRange();
     const next = nativeComparisonWindow(model.plot.rows, from, to - 1);
     if (!next) return;
+    host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
+    host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = from + ":" + to;
     viewport = next;
     const edge = next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? 0;
@@ -108,14 +110,15 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     });
   };
   const plot = chart.getDom(pane, "main");
-  let down: { x: number; y: number } | null = null;
+  let down: { x: number; y: number; pointerId: number } | null = null;
   const rememberDown = (event: PointerEvent) => {
-    if (event.isPrimary) down = { x: event.clientX, y: event.clientY };
+    if (!event.isPrimary) { down = null; return; }
+    down = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
   };
   const pick = (event: PointerEvent) => {
     const start = down;
     down = null;
-    if (!plot || !event.isPrimary || !start ||
+    if (!plot || !event.isPrimary || !start || start.pointerId !== event.pointerId ||
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 7) return;
     const bounds = plot.getBoundingClientRect();
     const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
@@ -131,6 +134,8 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     });
     if (id) view.onEvidence(id);
   };
+  const cancelTap = () => { down = null; };
+  plot?.addEventListener("pointercancel", cancelTap, true);
   plot?.addEventListener("pointerdown", rememberDown, true);
   plot?.addEventListener("pointerup", pick, true);
   chart.subscribeAction("onVisibleRangeChange", updateRange);
@@ -160,6 +165,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       resizeGeneration++;
       observer.disconnect();
       chart.unsubscribeAction("onVisibleRangeChange", updateRange);
+      plot?.removeEventListener("pointercancel", cancelTap, true);
       plot?.removeEventListener("pointerdown", rememberDown, true);
       plot?.removeEventListener("pointerup", pick, true);
       dispose(chart);
