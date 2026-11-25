@@ -151,6 +151,7 @@ export function VetoMarketPicker({
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && root.current?.open) {
+        event.preventDefault();
         root.current.open = false;
         summaryRef.current?.focus({ preventScroll: true });
         event.stopPropagation();
