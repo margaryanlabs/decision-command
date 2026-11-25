@@ -418,7 +418,13 @@ export function EngineComparisonPage() {
                   <span>{ru ? "Горизонт наблюдения" : "Observation horizon"} · {scenario.horizonBars} {ru ? "свечей" : "bars"}</span>
                 </div>}
               </>
-            ) : <p role="status">{ru ? "Нет доступного сценария для текущего окна. Историческое окно и Replay не активируют условия." : "No eligible scenario for this window. Historical windows and Replay do not activate conditions."}</p>}
+            ) : <p role="status" data-testid="engine-scenario-unavailable" data-reason={replayOffset != null ? "replay" : !atLatest ? "historical-window" : "no-eligible-evidence"}>
+              {replayOffset != null
+                ? (ru ? "Replay: активные сценарии отключены." : "Replay: active scenarios are disabled.")
+                : !atLatest
+                  ? (ru ? "Вы смотрите исторический диапазон. Вернитесь к последней свече, чтобы увидеть актуальные условия." : "You are viewing a historical range. Return to the latest candle for current conditions.")
+                  : (ru ? "WAIT — для последней закрытой свечи нет сценария с достаточными подтверждёнными доказательствами в отображаемом наборе." : "WAIT — no scenario with sufficient confirmed evidence in the displayed registry for the latest closed candle.")}
+            </p>}
           </section>
           <section className="veto-engine-evidence" aria-label={ru ? "Доказательства" : "Evidence"}>
             <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{model.objects.length}</small></h2>
