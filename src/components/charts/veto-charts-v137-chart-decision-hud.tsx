@@ -12,10 +12,10 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,spot=false,dismissForOtherSurface=false,onExpandedChange}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,spot=false,marketReady=false,dismissForOtherSurface=false,onExpandedChange}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  nearest:ChartScenario|null;
- onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;spot?:boolean;
+ onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;spot?:boolean;marketReady?:boolean;
  dismissForOtherSurface?:boolean;
  onExpandedChange?:(expanded:boolean)=>void;
 }){
@@ -27,7 +27,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
      detailsRef.current.open=false;
    }
  },[dismissForOtherSurface]);
- const data=buildV125DecisionSurface(context);
+ const data=buildV125DecisionSurface(marketReady?context:{...context,result:{...context.result,status:"STALE"}});
  const readout=buildV196DecisionReadout(data,ru);
  const valid=data.state==="READY";
  const key=chartSliceKey(context);
