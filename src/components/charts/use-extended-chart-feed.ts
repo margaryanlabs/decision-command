@@ -23,7 +23,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
         market.binanceSymbol!.toLowerCase()+"@kline_"+streamInterval;
     let stopped=false, socket:WebSocket|null=null, controller:AbortController|null=null;
     let pollTimer:number|undefined, retryTimer:number|undefined;
-    let lastMessage=0, lastPing=0, receivedAt:number|null=null, retry=0, nextPollFull=true;
+    let lastMessage=0, lastPing=0, receivedAt:number|null=null, retry=0, nextPollFull=true, backoffUntil=0;
     let phase:Feed["phase"]="loading", forming:Candle|null=null;
     let history=new Map<number,Candle>(), seconds=new Map<number,Candle>(), finalStream=new Map<number,Candle>();
     const merge=(rows:readonly Candle[])=>{
@@ -39,6 +39,7 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
     };
     const poll=async()=>{
       if(stopped||controller||document.hidden||!navigator.onLine)return;
+      if(Date.now()<backoffUntil){pollTimer=window.setTimeout(poll,backoffUntil-Date.now());return;}
       const abort=new AbortController(); controller=abort;
       const full=nextPollFull; nextPollFull=false;
       let deadline:number|undefined;
@@ -58,15 +59,17 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
         const open=rows.at(-1);
         if(open&&open.closeTime>=started&&open.openTime<=started&&
           (!forming||formingCandleCanFollow(forming,open)))forming=open;
-      }catch{
+      }catch(error){
         if(!stopped){
+          const code=error instanceof Error?error.message.match(/(?:HTTP_|info )(429|451)$/)?.[1]:undefined;
+          if(code)backoffUntil=Date.now()+(code==="429"?120000:300000);
           nextPollFull=true;
           if(phase!=="live")phase=history.size?"reconnecting":"unavailable";
         }
       }finally{
         window.clearTimeout(deadline);
         if(controller===abort)controller=null;
-        if(!stopped){publish();pollTimer=window.setTimeout(poll,30000);}
+        if(!stopped){publish();pollTimer=window.setTimeout(poll,Math.max(30000,backoffUntil-Date.now()));}
       }
     };
     const disconnect=()=>{
