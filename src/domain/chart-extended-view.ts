@@ -33,23 +33,23 @@ export function decodeExtendedCandle(frame: unknown, market: VetoMarket, interva
   if (!span) return null;
   let k: Record<string,unknown> | null, closed: boolean;
   if (venue === "hyperliquid") {
-    if (f.channel !== "candle") return null;
-    k = object(f.data);
-    if (!k || k.s !== market.coin || k.i !== interval) return null;
+    if (f["channel"] !== "candle") return null;
+    k = object(f["data"]);
+    if (!k || k["s"] !== market.coin || k["i"] !== interval) return null;
     // HL has no explicit final flag; REST remains authoritative for final bars.
     closed = false;
   } else {
-    if (f.e !== "kline" || f.s !== market.binanceSymbol ||
-        typeof f.E !== "number" || !Number.isSafeInteger(f.E) || f.E < now-45000 || f.E > now+5000) return null;
-    k = object(f.k);
-    if (!k || k.s !== market.binanceSymbol || k.i !== interval || typeof k.x !== "boolean") return null;
-    closed = k.x;
+    if (f["e"] !== "kline" || f["s"] !== market.binanceSymbol ||
+        typeof f["E"] !== "number" || !Number.isSafeInteger(f["E"]) || f["E"] < now-45000 || f["E"] > now+5000) return null;
+    k = object(f["k"]);
+    if (!k || k["s"] !== market.binanceSymbol || k["i"] !== interval || typeof k["x"] !== "boolean") return null;
+    closed = k["x"];
   }
-  const t=k.t, T=k.T, n=k.n;
+  const t=k["t"], T=k["T"], n=k["n"];
   if (typeof t !== "number" || !Number.isSafeInteger(t) || t<0 || t%span!==0 ||
       T!==t+span-1 || t>now || typeof n!=="number" || !Number.isSafeInteger(n) || n<0 ||
-      (closed && (Number(T)>=now || typeof f.E !== "number" || Number(T)>f.E))) return null;
-  const open=decimal(k.o), high=decimal(k.h), low=decimal(k.l), close=decimal(k.c), volume=decimal(k.v);
+      (closed && (Number(T)>=now || typeof f["E"] !== "number" || Number(T)>f["E"]))) return null;
+  const open=decimal(k["o"]), high=decimal(k["h"]), low=decimal(k["l"]), close=decimal(k["c"]), volume=decimal(k["v"]);
   if (![open,high,low,close].every(v=>Number.isFinite(v)&&v>0) ||
       high<Math.max(open,close) || low>Math.min(open,close) || !Number.isFinite(volume)||volume<0) return null;
   return {row:{openTime:t,closeTime:t+span-1,open,high,low,close,volume,trades:n},closed};
