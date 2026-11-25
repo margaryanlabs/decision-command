@@ -2768,6 +2768,7 @@ export function VetoChartsExperience() {
               }} ru={ru} />}
             {scenario && (
               <VetoChartsV97ScenarioFocus
+                professionalPreview={professionalPreview}
                 scenario={scenario}
                 context={context}
                 ru={ru}
