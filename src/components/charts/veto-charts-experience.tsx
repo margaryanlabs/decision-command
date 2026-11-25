@@ -1,4 +1,6 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
+import {VetoChartMembershipEntry} from "./veto-chart-membership-entry";
+import {chartRegistrationHref} from "@/domain/chart-membership-presentation";
 import {decisionReviewState} from "@/domain/chart-decision-workspace";
 import { TERMINAL_TIMEFRAMES } from "@/domain/chart-timeframe-preferences";
 import { buildChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
@@ -1908,13 +1910,13 @@ export function VetoChartsExperience() {
         </button>
         <div className="v18-locale"><VetoLanguageSwitcher mode="compact" /></div>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
-          to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-v73-account-link
+        {memberExperienceEnabled ? <a className="v18-signin vc86-terminal-signup"
+          href={memberSignedIn?"/account":chartRegistrationHref(symbol,interval,existingUserOnly)} data-v73-account-link
           aria-label={memberSignedIn ? labels.myAccount : labels.accessAccount}>
           <UserRound size={16}/>
           <span className="vc86-signup-desktop">{memberSignedIn ? labels.myAccount : existingUserOnly ? labels.signIn : labels.signUp}</span>
           <span className="vc86-signup-mobile">{memberSignedIn ? translate("chartNavAccount") : labels.signIn}</span>
-        </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
+        </a> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {labels.signIn}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
@@ -2836,6 +2838,7 @@ export function VetoChartsExperience() {
               }}
               onScenario={showScenarioOnChart}
             />}
+            {memberExperienceEnabled&&!focus&&!replay&&<VetoChartMembershipEntry ru={ru} ownerId={memberOwnerId} symbol={symbol} interval={interval} existingOnly={existingUserOnly}/>}
             {/* V190: keep strategies adjacent to the chart decision and Paper dock,
                 with detailed tools grouped in secondary research. */}
             {!focus && view.mode!=="clean" && !researchOnlySelected && !replaying &&
