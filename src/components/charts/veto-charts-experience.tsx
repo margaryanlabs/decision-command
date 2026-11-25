@@ -11,6 +11,8 @@ import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
+import { filterChartDrawings, type DrawingFilter } from "@/domain/chart-tool-management";
+import "./veto-chart-tool-management.css";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -664,6 +666,8 @@ export function VetoChartsExperience() {
   const [suggestedPlan, setSuggestedPlan] = useState<{ key: string; revision: number; side: "LONG" | "SHORT" } | null>(null);
   const [positionPlanKey, setPositionPlanKey] = useState<string | null>(null);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("cursor");
+  const [drawingQuery,setDrawingQuery]=useState("");
+  const [drawingFilter,setDrawingFilter]=useState<DrawingFilter>("all");
   const [histories, setHistories] = useState<DrawingHistories>({});
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null),
     [editPrices, setEditPrices] = useState<string[]>([]);
@@ -1138,6 +1142,7 @@ export function VetoChartsExperience() {
     Object.values(histories).reduce((total, item) => total + item.present.length, 0) < MAX_DRAWINGS_TOTAL;
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
+  const filteredDrawings=useMemo(()=>filterChartDrawings(drawings,drawingQuery,drawingFilter),[drawings,drawingQuery,drawingFilter]);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
   // anchors while its numeric form is still mounted. Synchronize only when
   // saved points actually change, never on each keystroke of an unsaved edit.
@@ -2155,20 +2160,29 @@ export function VetoChartsExperience() {
                   aria-label={`${drawingsText.myDrawings}: ${drawings.length}`}
                 >
                   <TrendingUp size={13} />
-                  <span>{drawingsText.myDrawings}</span>
+                  <span>{ru?"Объекты":"Objects"}</span>
                   <strong>{drawings.length}</strong>
                   <ChevronDown size={12} />
                 </summary>
-                <div className="v10-user-drawings-list">
+                <div className="v10-user-drawings-list vcp-object-tree">
+                  <div className="vcp-object-controls">
+                    <input type="search" aria-label={ru?"Поиск рисунков":"Search drawings"} placeholder={ru?"Название или цена":"Name or price"} value={drawingQuery} onChange={e=>setDrawingQuery(e.target.value)}/>
+                    <select aria-label={ru?"Фильтр объектов":"Object filter"} value={drawingFilter} onChange={e=>setDrawingFilter(e.target.value as DrawingFilter)}>
+                      <option value="all">{ru?"Все":"All"}</option><option value="visible">{ru?"Показанные":"Shown"}</option><option value="hidden">{ru?"Скрытые":"Hidden"}</option><option value="locked">{ru?"Закреплённые":"Locked"}</option>
+                    </select>
+                  </div>
+                  <small role="status">{filteredDrawings.length} / {drawings.length}</small>
                   {drawings.length === 0 ? (
                     <p>{drawingsText.empty}</p>
                   ) : (
-                    drawings.map((drawing) => {
+                    filteredDrawings.length===0?<p>{ru?"Нет совпадений":"No matches"}</p>:filteredDrawings.map((drawing) => {
                       const available = displayableDrawingIds.has(drawing.id);
                       return (
                         <div
                           key={drawing.id}
+                          className="vcp-object-row"
                           data-drawing-row={drawing.id}
+                          data-selected={selectedDrawingId===drawing.id}
                           data-missing-anchor={!available ? "true" : "false"}
                         >
                           <button
@@ -2348,7 +2362,7 @@ export function VetoChartsExperience() {
                       }
                     }}><ChevronLeft size={15}/></button>
                   <small aria-live="polite" data-v84-drawing-position="true">{
-                    Array.from(displayableDrawingIds).indexOf(selectedDrawing.id)+1
+                    displayableDrawingIds.has(selectedDrawing.id)?Array.from(displayableDrawingIds).indexOf(selectedDrawing.id)+1:"—"
                   } / {displayableDrawingIds.size}</small>
                   <button type="button" data-v84-drawing-next="true"
                     title={ru?"Следующая видимая линия":"Next visible drawing"}
