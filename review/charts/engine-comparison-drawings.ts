@@ -19,7 +19,7 @@ export function comparisonDrawingPoint(rows: readonly Candle[], index: number, p
 export function comparisonDrawingProjection(
   drawings: readonly ManualChartDrawing[], rows: readonly Candle[], replaying: boolean,
 ): ComparisonDrawing[] {
-  if (replaying) return [];
+  if (replaying || !rows.length) return [];
   const byClose = new Map(rows.map(row => [row.closeTime, row.openTime]));
   return renderableManualDrawings(drawings, false, new Set(byClose.keys()))
     .flatMap<ComparisonDrawing>(drawing => {
