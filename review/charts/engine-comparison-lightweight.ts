@@ -41,6 +41,9 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     time: time(row.openTime), value: row.volume, color: row.close >= row.open ? "#427d71" : "#8a555d",
   })));
 
+  // Market semantics belong to the object, not the theme or selection state.
+  // Only focused boundaries get price-axis tags; the native axis handles collision.
+  const objectColor = (side: string) => side === "support" ? "#61BDA9" : side === "resistance" ? "#D4828B" : "#a5a5ad";
   const paint = new Map<string, (selected: boolean, visible: boolean, opposing: boolean) => void>();
   let selectedId: string | null = null;
   let opposingId: string | null = null;
@@ -51,24 +54,33 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     }
   };
   for (const object of model.objects) {
+    const color = objectColor(object.side);
     if (object.line) {
       const series = chart.addSeries(LineSeries, {
-        color: "#a5a5ad", lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
-        crosshairMarkerVisible: false,
+        color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
+        crosshairMarkerVisible: false, autoscaleInfoProvider: () => null,
       });
       series.setData([
         { time: time(object.line.from), value: object.line.startPrice },
         { time: time(object.line.to), value: object.line.endPrice },
       ]);
       paint.set(object.id, (selected, visible, opposing) =>
-        series.applyOptions({ visible, color: selected ? "#f5f5f6" : opposing ? "#c3c3c8" : "#a5a5ad", lineWidth: selected ? 3 : opposing ? 2 : 1 }));
+        series.applyOptions({ visible, color, lineWidth: selected ? 3 : opposing ? 2 : 1 }));
     } else {
       const line = candles.createPriceLine({
-        price: object.price, color: "#a5a5ad", lineWidth: 1, lineStyle: LineStyle.Dashed,
-        axisLabelVisible: false,
+        price: object.price, color, lineWidth: 1, lineStyle: LineStyle.Dashed,
+        axisLabelVisible: false, title: object.side === "support" ? "S" : "R",
       });
-      paint.set(object.id, (selected, visible, opposing) =>
-        line.applyOptions({ lineVisible: visible, color: selected ? "#f5f5f6" : opposing ? "#c3c3c8" : "#a5a5ad", lineWidth: selected ? 3 : opposing ? 2 : 1 }));
+      const band = object.band;
+      const boundaries = band && band.every(value => Number.isFinite(value) && value > 0) && band[0] < band[1]
+        ? band.map(price => candles.createPriceLine({price, color, lineWidth: 1,
+            lineStyle: LineStyle.Dotted, axisLabelVisible: false, lineVisible: false}))
+        : [];
+      paint.set(object.id, (selected, visible, opposing) => {
+        line.applyOptions({ lineVisible: visible, axisLabelVisible: visible && (selected || opposing),
+          color, lineWidth: selected ? 3 : opposing ? 2 : 1 });
+        for (const boundary of boundaries) boundary.applyOptions({lineVisible: visible && selected});
+      });
     }
   }
   const scale = chart.timeScale();
