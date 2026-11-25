@@ -198,3 +198,40 @@ test("renderer bridge preserves registry identity and withholds cross-source or 
   assert.deepEqual(projectRendererEvidence(model.result.rows,[line],context).projected[0].line,
     {from:expectedFrom,to:last.openTime,startPrice:first.price,endPrice:last.close});
 });
+
+test("extended renderer layers use the existing analyzer, exact event geometry and viewport cutoff", async () => {
+  const {projectRendererLayers} = await import("../src/domain/chart-renderer-evidence.ts");
+  const {buildChartIntelligence} = await import("../src/domain/chart-intelligence.ts");
+  const {analyzeChartStructure} = await import("../src/domain/veto-charts-structure.ts");
+  const {result} = buildEngineComparison(rows, asOf);
+  const objects = buildChartIntelligence(result,analyzeChartStructure(result),"BTC","1h",asOf);
+  const context = {symbol:"BTC",interval:"1h",source:"Hyperliquid/candleSnapshot",asOf};
+  const full = projectRendererLayers(result,objects,context,result.lastCloseTime);
+  assert.ok(full.layers.some(o=>o.kind==="zone"));
+  assert.ok(full.layers.some(o=>o.kind==="swing"));
+  assert.equal(full.layers.length+full.withheldIds.length,objects.length);
+  const byId = new Map(objects.map(o=>[o.id,o]));
+  for(const layer of full.layers){
+    const object=byId.get(layer.id);
+    assert.ok(object);
+    assert.equal(layer.confirmedAt,object.confirmedAt);
+    if(layer.kind==="swing"){
+      assert.equal(layer.at,result.rows.find(r=>r.closeTime===object.anchors[0].time).openTime);
+      assert.equal(layer.price,object.anchors[0].price);
+    }
+    if(layer.kind==="structure"){
+      assert.equal(layer.boundaryPrice,object.anchors[0].price);
+      assert.equal(layer.closePrice,object.anchors[1].price);
+      assert.equal(layer.candidate,object.state==="CANDIDATE");
+    }
+    if(layer.kind==="fibonacci")
+      assert.deepEqual(layer.levels,result.fibonacci.map(f=>({ratio:f.ratio,price:f.price})));
+  }
+  const cutoff=result.rows[100].closeTime;
+  const historical=projectRendererLayers(result,objects,context,cutoff);
+  assert.ok(historical.layers.every(o=>o.confirmedAt<=cutoff));
+  assert.ok(full.layers.some(o=>o.confirmedAt>cutoff));
+  assert.deepEqual(projectRendererLayers(result,objects,context,null).layers,[]);
+  assert.deepEqual(projectRendererLayers(result,objects,context,asOf).layers,[]);
+  assert.deepEqual(projectRendererLayers({...result,status:"INSUFFICIENT"},objects,context,result.lastCloseTime).layers,[]);
+});
