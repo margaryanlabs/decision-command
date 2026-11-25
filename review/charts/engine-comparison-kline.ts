@@ -126,8 +126,9 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     const bounds = plot.getBoundingClientRect();
     const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     if (point.x < 0 || point.y < 0 || point.x > bounds.width || point.y > bounds.height) return;
-    const converted = chart.convertFromPixel(point, {paneId: pane});
-    const anchor = Array.isArray(converted) || converted.dataIndex == null || converted.value == null ? null :
+    const result = chart.convertFromPixel([point], {paneId: pane});
+    const converted = Array.isArray(result) ? result[0] : result;
+    const anchor = !converted || converted.dataIndex == null || converted.value == null ? null :
       comparisonDrawingPoint(model.plot.rows, converted.dataIndex, converted.value);
     if (view.onPlotPoint?.(anchor)) return;
     const id = comparisonEvidenceAt(model.objects, point, confirmedThrough, (value, timestamp) => {
@@ -157,8 +158,9 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       const rect = plot.getBoundingClientRect(), parent = host.getBoundingClientRect();
       const x = point.x - rect.left + parent.left, y = point.y - rect.top + parent.top;
       if (x < 0 || x > rect.width || y < 0 || y > rect.height) return null;
-      const pixel = chart.convertFromPixel({x,y},{paneId:pane});
-      return Array.isArray(pixel) || pixel.dataIndex == null || pixel.value == null ? null :
+      const result = chart.convertFromPixel([{x,y}],{paneId:pane});
+      const pixel = Array.isArray(result) ? result[0] : result;
+      return !pixel || pixel.dataIndex == null || pixel.value == null ? null :
         comparisonDrawingPoint(model.plot.rows,pixel.dataIndex,pixel.value);
     },
     commit: view.onDrawingMove,
