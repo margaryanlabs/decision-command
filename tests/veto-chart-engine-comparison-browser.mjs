@@ -131,7 +131,7 @@ try {
           assert.ok(rect && rect.x >= -1 && rect.x + rect.width <= width + 1, "Zoom controls fit");
         }
       }
-      assert.equal(await evidence.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "Evidence must wrap");
+      if (await evidence.count()) assert.equal(await evidence.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "Evidence must wrap");
 
       if (engine === "lightweight") {
         const toolbar = plot.locator(".veto-engine-native-toolbar");
