@@ -235,3 +235,26 @@ test("extended renderer layers use the existing analyzer, exact event geometry a
   assert.deepEqual(projectRendererLayers(result,objects,context,asOf).layers,[]);
   assert.deepEqual(projectRendererLayers({...result,status:"INSUFFICIENT"},objects,context,result.lastCloseTime).layers,[]);
 });
+
+test("native extended marks share visible geometry and hit testing without lookahead", async () => {
+  const {extendedNativeMarks,extendedMarkHit}=await import("../review/charts/engine-comparison-native-marks.ts");
+  const layers=[
+    {id:"swing",kind:"swing",at:25,price:30,label:"HH",confirmedAt:40},
+    {id:"bos",kind:"structure",from:-20,to:60,boundaryPrice:50,closePrice:45,label:"BOS ↑",candidate:false,confirmedAt:60},
+    {id:"shift",kind:"structure",from:10,to:70,boundaryPrice:20,closePrice:10,label:"SHIFT? ↓",candidate:true,confirmedAt:70},
+    {id:"fib",kind:"fibonacci",from:15,levels:[{ratio:.5,price:80}],confirmedAt:65},
+    {id:"offscreen",kind:"swing",at:150,price:30,label:"LL",confirmedAt:40},
+  ];
+  const project=(x,y)=>({x,y});
+  const before=extendedNativeMarks(layers,59,100,100,project);
+  assert.deepEqual(before.map(m=>m.id),["swing"]);
+  const current=extendedNativeMarks(layers,70,100,100,project);
+  assert.equal(extendedMarkHit(current,{x:25,y:30}),"swing");
+  assert.equal(extendedMarkHit(current,{x:0,y:50}),"bos");
+  assert.equal(extendedMarkHit(current,{x:90,y:80}),"fib");
+  assert.equal(extendedMarkHit(current,{x:70,y:10}),"shift");
+  assert.ok(current.filter(m=>m.id==="shift").every(m=>m.candidate));
+  assert.ok(!current.some(m=>m.id==="offscreen"));
+  assert.equal(extendedMarkHit(before,{x:90,y:80}),null);
+  assert.equal(extendedMarkHit(current,{x:95,y:95}),null);
+});
