@@ -1,12 +1,12 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
 
 export type ChartScaleMode = "linear" | "log" | "percent";
-export type ChartPlotType = "candles" | "bars" | "line" | "area";
+export type ChartPlotType = "candles" | "bars" | "line" | "area" | "heikin-ashi";
 export function readChartScaleMode(value:unknown):ChartScaleMode {
   return value==="log"||value==="percent"?value:"linear";
 }
 export function readChartPlotType(value:unknown):ChartPlotType {
-  return value==="bars"||value==="line"||value==="area"?value:"candles";
+  return value==="bars"||value==="line"||value==="area"||value==="heikin-ashi"?value:"candles";
 }
 
 /** Coordinates and inverse coordinates always use actual market prices.
@@ -76,4 +76,23 @@ export function observationPlotWindow(history:readonly Candle[],forming:Candle|n
  if(end===undefined)return {closed:[],forming:null,start:0,slots:0};
  const start=Math.max(ordered[0]?.openTime??end,end-(count-1)*span);
  return {closed:ordered.filter(c=>c.openTime>=start),forming:open,start,slots:Math.floor((end-start)/span)+1};
+}
+
+/** Display-only synthetic candles. The caller retains original OHLCV for
+ * analysis, inspection, volume, execution and replay. Seed from the loaded
+ * prefix, not the visible viewport; restart after a missing exchange slot. */
+export function heikinAshiDisplay(rows:readonly Candle[],span:number):Candle[]{
+ if(!Number.isSafeInteger(span)||span<=0)return [];
+ const out:Candle[]=[];
+ for(const row of rows){
+  const previous=out.at(-1);
+  if(![row.open,row.high,row.low,row.close].every(v=>Number.isFinite(v)&&v>0)||
+    row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close)||
+    !Number.isSafeInteger(row.openTime)||row.closeTime!==row.openTime+span-1||
+    (previous&&row.openTime<=previous.openTime))return [];
+  const close=row.open/4+row.high/4+row.low/4+row.close/4;
+  const open=previous&&row.openTime===previous.openTime+span?previous.open/2+previous.close/2:row.open/2+row.close/2;
+  out.push({...row,open,close,high:Math.max(row.high,open,close),low:Math.min(row.low,open,close)});
+ }
+ return out;
 }
