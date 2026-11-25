@@ -63,5 +63,6 @@ export type ComparisonView = {
   onViewport: (viewport: ChartViewport) => void;
   onEvidence: (id: string) => void;
   /** Return true when an explicit drawing anchor edit owns this tap. */
+  readOnly?: boolean;
   onPlotPoint?: (point: DrawingPoint | null) => boolean;
 };
