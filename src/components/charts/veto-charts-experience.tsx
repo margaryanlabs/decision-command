@@ -796,7 +796,7 @@ export function VetoChartsExperience() {
     }
   }, [storageReady, storageError, histories]);
 
-  const pendingWorkspaceRef=useRef<string|null>(null);
+  const pendingWorkspaceRef=useRef<{symbol:SymbolName;interval:AutoChartInterval;views:Record<string,View>}|null>(null);
   const workspaceTimerRef=useRef<number|null>(null);
   const flushWorkspace=useCallback(()=>{
     if(workspaceTimerRef.current!=null){
@@ -806,7 +806,7 @@ export function VetoChartsExperience() {
     const payload=pendingWorkspaceRef.current;
     pendingWorkspaceRef.current=null;
     if(payload==null)return;
-    try{localStorage.setItem(WORKSPACE_KEY,payload);}
+    try{localStorage.setItem(WORKSPACE_KEY,JSON.stringify(payload));}
     catch{setStorageError(true);}
   },[]);
   useEffect(()=>{
@@ -820,9 +820,8 @@ export function VetoChartsExperience() {
       }
       return;
     }
-    try{
-      pendingWorkspaceRef.current=JSON.stringify({symbol,interval,views});
-    }catch{setStorageError(true);return;}
+    // Capture immutable state now; serialize only at flush, not during every gesture frame.
+    pendingWorkspaceRef.current={symbol,interval,views};
     if(workspaceTimerRef.current!=null)
       window.clearTimeout(workspaceTimerRef.current);
     // Android dragging can emit dozens of pan/zoom updates per second.
@@ -1105,7 +1104,8 @@ export function VetoChartsExperience() {
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   // Display-only technical geometry is valid on verified closed candles across venues.
   // Keep VETO Decision, trading actions and Paper Bot gated separately below.
-  const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  const visible = useMemo(() => visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null),
+    [objects, view.mode, view.layers, selected?.id]);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
@@ -1144,10 +1144,10 @@ export function VetoChartsExperience() {
   useLayoutEffect(() => {
     setEditPrices(selectedDrawing?.points.map((point) => String(point.price)) ?? []);
   }, [selectedDrawing?.id, selectedDrawing?.points]);
-  const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));
-  const displayableDrawingIds = new Set(
+  const loadedDrawingCloseTimes = useMemo(() => new Set(result.rows.map((row) => row.closeTime)), [result.rows]);
+  const displayableDrawingIds = useMemo(() => new Set(
     renderableManualDrawings(drawings, false, loadedDrawingCloseTimes).map((drawing) => drawing.id),
-  );
+  ), [drawings, loadedDrawingCloseTimes]);
   const planReady = !replay && result.status === "READY" &&
     selectedVerifiedMarket?.assetClass === "crypto" &&
     ["USD", "USDC", "USDT"].includes(selectedVerifiedMarket.quote);
