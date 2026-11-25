@@ -3,7 +3,7 @@ import { analyzeAutoChart } from "../../src/domain/auto-chart-analysis.ts";
 import { buildChartIntelligence } from "../../src/domain/chart-intelligence.ts";
 import { analyzeChartStructure } from "../../src/domain/veto-charts-structure.ts";
 import { buildChartScenarios } from "../../src/domain/chart-scenarios.ts";
-import { projectRendererEvidence, type RendererEvidence } from "../../src/domain/chart-renderer-evidence.ts";
+import { projectRendererEvidence, projectRendererLayers, type RendererEvidence } from "../../src/domain/chart-renderer-evidence.ts";
 
 export const comparisonInterval = "1h";
 export const comparisonSymbol = "BTC";
@@ -55,7 +55,14 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number, lim
     scenario.trigger != null && objects.some(o => o.id === scenario.evidenceObjectId) &&
     (scenario.opposingEvidenceObjectId == null ||
       objects.some(o => o.id === scenario.opposingEvidenceObjectId)));
-  return { result, objects, plot, scenarios };
+  const extended = projectRendererEvidence(result.rows, candidates, {
+    symbol: comparisonSymbol, interval: comparisonInterval, source: "Hyperliquid/candleSnapshot", asOf,
+  }, true).projected.filter(o => o.kind === "swing" || o.kind === "structure_event" || o.kind === "fibonacci");
+  const extendedLayers = projectRendererLayers(result, extended, {
+    symbol: comparisonSymbol, interval: comparisonInterval, source: "Hyperliquid/candleSnapshot", asOf,
+  }, result.lastCloseTime).layers;
+  const extendedObjects = extended.filter(o => extendedLayers.some(layer => layer.id === o.id));
+  return { result, objects, plot, scenarios, extendedLayers, extendedObjects };
 }
 
 export type EngineComparison = ReturnType<typeof buildEngineComparison>;
