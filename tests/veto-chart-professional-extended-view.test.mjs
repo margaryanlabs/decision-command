@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extendedIntervals, extendedSpan, decodeExtendedCandle } from "../src/domain/chart-extended-view.ts";
+import { extendedIntervals, extendedSpan, decodeExtendedCandle, extendedHistoryIsCurrent } from "../src/domain/chart-extended-view.ts";
 const spot={coin:"BINANCE:SPOT:BTCUSDT",base:"BTC",quote:"USDT",kind:"spot",venue:"Binance",binanceMarket:"spot",binanceSymbol:"BTCUSDT",label:"BTC/USDT"};
 const perp={...spot,coin:"BINANCE:USDM:BTCUSDT",kind:"perp",binanceMarket:"usdm"};
 const hl={coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid",label:"Bitcoin"};
@@ -31,4 +31,17 @@ test("Hyperliquid candle stream does not claim finality without explicit confirm
   const payload={channel:"candle",data:{...frame.k,s:"BTC",i:"1m",T:t+59999}};
   assert.equal(decodeExtendedCandle(payload,hl,"1m",now)?.closed,false);
   assert.equal(decodeExtendedCandle({...payload,data:{...payload.data,s:"ETH"}},hl,"1m",now),null);
+});
+
+test("a connected socket cannot mask missing settled exchange history",()=>{
+ assert.equal(extendedHistoryIsCurrent(t+999,1000,t+1100),true);
+ assert.equal(extendedHistoryIsCurrent(t+999,1000,t+3999),true);
+ assert.equal(extendedHistoryIsCurrent(t+999,1000,t+4000),false);
+ assert.equal(extendedHistoryIsCurrent(t+2999,1000,t+4000),true);
+ assert.equal(extendedHistoryIsCurrent(t+4999,1000,t+4000),false);
+ assert.equal(extendedHistoryIsCurrent(t+998,1000,t+1100),false);
+ assert.equal(extendedHistoryIsCurrent(null,1000,t+1100),false);
+ assert.equal(extendedHistoryIsCurrent(t+999,0,t+1100),false);
+ assert.equal(extendedHistoryIsCurrent(t+59999,60000,t+120000),true);
+ assert.equal(extendedHistoryIsCurrent(t+59999,60000,t+122000),false);
 });
