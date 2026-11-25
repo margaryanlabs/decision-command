@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { VetoChartsCanvas } from "@/components/charts/veto-charts-canvas";
 import { fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import { chartObjectLabel } from "@/domain/chart-intelligence";
-import { chartWindow, type ChartViewport } from "@/domain/chart-viewport";
+import { chartWindow, sameChartViewport, type ChartViewport } from "@/domain/chart-viewport";
 import { commitDrawingHistory, emptyDrawingHistory, moveManualDrawingAnchor, redoDrawingHistory, undoDrawingHistory, type ManualChartDrawing, type DrawingPoint } from "@/domain/chart-drawings";
 import { comparisonDrawingPoint, comparisonDrawingProjection, type ComparisonDrawing } from "./engine-comparison-drawings";
 import type { ChartScenario } from "@/domain/chart-scenarios";
@@ -62,14 +62,19 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[]) => void; dispose: () => void };
+type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[]) => void; setViewport?: (viewport: ChartViewport) => void; dispose: () => void };
 
-function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[] }) {
+function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport }) {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedEngine | null>(null);
   const initialView = useRef(view);
   const selection = useRef({ selectedId, opposingId });
   const currentDrawings = useRef(drawings);
+  const followerRange = useRef(followViewport);
+  useEffect(() => {
+    followerRange.current = followViewport;
+    if (followViewport) mounted.current?.setViewport?.(followViewport);
+  }, [followViewport]);
   useEffect(() => { currentDrawings.current = drawings; mounted.current?.setDrawings(drawings); }, [drawings]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
@@ -91,6 +96,7 @@ function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawing
       if (!disposed) {
         mounted.current?.select(selection.current.selectedId, selection.current.opposingId);
         mounted.current?.setDrawings(currentDrawings.current);
+        if (followerRange.current) mounted.current?.setViewport?.(followerRange.current);
         setStatus("ready");
       }
     };
@@ -130,6 +136,10 @@ export function EngineComparisonPage() {
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [atLatest, setAtLatest] = useState(true);
   const viewport = useRef(initialViewport);
+  const [linked, setLinked] = useState(false);
+  const [linkedViewport, setLinkedViewport] = useState(initialViewport);
+  const linkedFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (linkedFrame.current != null) cancelAnimationFrame(linkedFrame.current); }, []);
   const [drawingHistory, setDrawingHistory] = useState(emptyDrawingHistory);
   const [drawingId, setDrawingId] = useState<string | null>(null);
   const [anchorEdit, setAnchorEdit] = useState<{id:string; index:number} | null>(null);
@@ -221,6 +231,10 @@ export function EngineComparisonPage() {
   };
   const syncViewport = useCallback((next: ChartViewport) => {
     viewport.current = next;
+    if (linkedFrame.current == null) linkedFrame.current = requestAnimationFrame(() => {
+      linkedFrame.current = null;
+      setLinkedViewport(previous => sameChartViewport(previous, viewport.current) ? previous : viewport.current);
+    });
     setAtLatest(next.endTime == null);
     if (next.endTime != null) setScenarioId(null);
   }, []);
@@ -240,6 +254,7 @@ export function EngineComparisonPage() {
     if (next === limit) return;
     armAnchor(null);
     viewport.current = initialViewport;
+    setLinkedViewport(initialViewport);
     setSelectedId(null);
     setReplayOffset(null);
     setScenarioId(null);
@@ -251,12 +266,14 @@ export function EngineComparisonPage() {
   const seek = (offset: number | null) => {
     armAnchor(null);
     viewport.current = initialViewport;
+    setLinkedViewport(initialViewport);
     setSelectedId(null);
     setReplayOffset(offset);
     setScenarioId(null);
     setAtLatest(true);
   };
   const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint };
+  const followerView: ComparisonView = { viewport: linkedViewport, onViewport: noop, onEvidence: noop, readOnly: true };
   const selected = model?.objects.find((object) => object.id === selectedId);
   const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
   return (
@@ -292,6 +309,9 @@ export function EngineComparisonPage() {
           </>
         )}
       </nav>
+      {model && <nav className="veto-engine-controls" aria-label={ru ? "Синхронизация" : "Synchronization"}>
+        <button type="button" data-testid="review-link-toggle" aria-pressed={linked} onClick={() => { setLinkedViewport(viewport.current); setLinked(value => !value); }}>{ru ? "Связанный график" : "Linked chart"}</button>
+      </nav>}
       {sourceError && (
         <div role="alert">
           <p>{ru ? "Проверенные свечи недоступны." : "Verified candles are unavailable."}</p>
@@ -318,6 +338,15 @@ export function EngineComparisonPage() {
               : <CanvasEngine key={engine + ":" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
                   engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} />}
           </section>
+          {linked && <section className="veto-engine-linked" data-testid="review-linked-chart" aria-label={ru ? "Связанный график" : "Linked chart"}>
+            <div className="veto-engine-section-heading">
+              <h2>{ru ? "Связанный график · Lightweight Charts" : "Linked chart · Lightweight Charts"}</h2>
+              <small>{ru ? "Следует за основным · только просмотр" : "Follows primary · read only"}</small>
+            </div>
+            <CanvasEngine key={"linked:" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
+              engine="lightweight" model={model} selectedId={selectedId} ru={ru} view={followerView}
+              opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} followViewport={linkedViewport} />
+          </section>}
           <section className="veto-engine-drawings" aria-label={ru ? "Ручные линии" : "Manual drawings"}>
             <div className="veto-engine-section-heading"><h2>{ru ? "Ручные линии" : "Manual drawings"}</h2><small>{ru ? "Только текущая сессия" : "Session only"}</small></div>
             {replayOffset != null ? <p>{ru ? "В Replay ручные линии скрыты, история изменений сохранена." : "Manual drawings are hidden in Replay; edits are retained."}</p> : <>
