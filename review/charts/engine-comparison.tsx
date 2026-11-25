@@ -34,7 +34,7 @@ function ExistingChart({ model, selectedId, onSelect, ru, view, replaying }: Cha
     setViewport(next);
   }, [view.onViewport]);
   return (
-    <div className="vc13-shell" data-veto-charts-terminal="true">
+    <div className="vc13-shell v10-workspace veto-engine-svg-shell" data-theme="dark" data-veto-charts-terminal="true">
       <VetoChartsCanvas
         result={model.plot} openCandle={null} liveMidPrice={null} interval={comparisonInterval}
         objects={model.objects} selectedId={selectedId} onSelect={onSelect} viewport={viewport}
@@ -218,19 +218,20 @@ export function EngineComparisonPage() {
                   engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} />}
           </section>
           <section className="veto-engine-evidence" aria-label={ru ? "Доказательства" : "Evidence"}>
-            <h2>{ru ? "Объекты VETO" : "VETO objects"}</h2>
-            <div>
+            <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{model.objects.length}</small></h2>
+            <div className="veto-engine-object-list">
               {model.objects.map((object) => (
                 <button key={object.id} type="button" aria-pressed={selectedId === object.id}
                   onClick={() => setSelectedId(object.id)}>
-                  {chartObjectLabel(object, ru)} · {object.price.toLocaleString(ru ? "ru-RU" : "en-US")}
+                  <span>{chartObjectLabel(object, ru)}</span><strong>{object.price.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 })}</strong>
                 </button>
               ))}
             </div>
             {selected && (
               <p data-testid="engine-evidence" role="status">
-                {chartObjectLabel(selected, ru)} · {selected.source} · {selected.algorithm}
-                {" · "}{selected.candleRefs.length} {ru ? "свечей в доказательствах" : "evidence candles"}
+                <strong>{chartObjectLabel(selected, ru)}</strong>
+                <span>{selected.source} · {selected.candleRefs.length} {ru ? "свечей в доказательствах" : "evidence candles"}</span>
+                <code>{selected.algorithm}</code>
               </p>
             )}
           </section>
