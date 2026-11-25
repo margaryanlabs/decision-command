@@ -12,6 +12,7 @@ import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {readChartScaleMode,readChartPlotType,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
+import {readAnnotationDensity,evidenceAvailableAt,type AnnotationDensity} from "@/domain/chart-annotation-policy";
 import { filterChartDrawings, type DrawingFilter } from "@/domain/chart-tool-management";
 import "./veto-chart-tool-management.css";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
@@ -270,6 +271,7 @@ type View = {
   studies: ChartStudy[];
   scaleMode?:ChartScaleMode;
   plotType?:ChartPlotType;
+  annotationDensity?:AnnotationDensity;
 };
 const EMPTY_STUDIES: ChartStudy[] = [];
 const initialView = (count = 84): View => ({
@@ -754,6 +756,7 @@ export function VetoChartsExperience() {
               studies: readChartStudies(v.studies),
               scaleMode:readChartScaleMode(v.scaleMode),
               plotType:readChartPlotType(v.plotType),
+              annotationDensity:readAnnotationDensity(v.annotationDensity),
               selectedId: typeof v.selectedId === "string" ? v.selectedId : null,
               viewport: {
                 count: Math.max(20, Math.min(240, v.viewport.count)),
@@ -1104,7 +1107,8 @@ export function VetoChartsExperience() {
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = chartSliceKey(context);
-  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;
+  const lensSelectionCurrent=!!selected&&evidenceAvailableAt(selected,displayedWindow.rows.at(-1)?.closeTime??null);
+  const lensPassport = lensOpen && selected && lensSelectionCurrent ? buildVetoLensPassport(context, selected) : null;
   useEffect(() => {
     if (historicalAskSeed &&
         !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeChartSliceKey)) {
@@ -1119,7 +1123,8 @@ export function VetoChartsExperience() {
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
     (object) =>
-      object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
+      object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing" &&
+      evidenceAvailableAt(object,displayedWindow.rows.at(-1)?.closeTime??null),
   );
   const scenario = marketCapabilities.conditionalScenarios
     ? resolveChartScenarioSelection(context, selectedScenario) : null;
@@ -1345,7 +1350,8 @@ export function VetoChartsExperience() {
       setLensExpanded(false);
       setLensOpen(true);
     }
-    if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
+    if (openEvidence) {setLensOpen(false);openTab("evidence");}
+    else setPanelOpen(false);
   }
   function startReplay(time?: number, keepStudy = false) {
     if (!canReplay) return;
@@ -2571,7 +2577,7 @@ export function VetoChartsExperience() {
                       <button type="button" aria-label={ru ? "Закрыть объяснение" : "Close explanation"}
                         onClick={() => setLensOpen(false)}><X size={15} /></button>
                     </div>
-                    {selected && selectedExplanation ? (
+                    {selected && !lensSelectionCurrent ? <p role="status">{ru?"Объект подтверждён позже видимой свечи. Перейдите к его подтверждению для просмотра доказательства.":"This object was confirmed after the visible candle. Go to its confirmation to inspect the evidence."} <button type="button" onClick={()=>inspect(selected.id,true,false)}>{ru?"К подтверждению":"Go to confirmation"}</button></p> : selected && selectedExplanation ? (
                       <>
                         <div className="v17-lens-explanation-title">
                           <strong>{chartObjectLabel(selected, ru)}</strong>
@@ -2642,7 +2648,7 @@ export function VetoChartsExperience() {
                             <i aria-hidden="true" />{lensPassport?.state==="WITHHELD"
                               ? (ru?"Требуется проверка":"Verification required")
                               : (ru?"Проверяемые свечные данные":"Verifiable candle evidence")}</span>
-                          <button type="button" onClick={() => openTab("evidence")}>
+                          <button type="button" onClick={() => {setLensOpen(false);openTab("evidence");}}>
                             {ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={13} />
                           </button>
                         </div>
@@ -2703,7 +2709,7 @@ export function VetoChartsExperience() {
                 viewport={view.viewport}
                 onViewport={onViewport}
                 studies={view.studies}
-                scaleMode={view.scaleMode??"linear"} plotType={view.plotType??"candles"}
+                scaleMode={view.scaleMode??"linear"} plotType={view.plotType??"candles"} annotationDensity={view.annotationDensity??"auto"}
                 onDisplayChange={setView}
                 ema={view.mode !== "clean" && view.layers.includes("ema")}
                 drawings={drawings}
