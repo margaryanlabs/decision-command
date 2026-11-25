@@ -4,7 +4,7 @@ import type { ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
-  const chart = init(host, {
+  const instance = init(host, {
     timezone: "Etc/UTC",
     styles: {
       grid: { horizontal: { color: "#242428" }, vertical: { color: "#242428" } },
@@ -17,7 +17,8 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       yAxis: { tickText: { color: "#a5a5ad", family: "system-ui" } },
     },
   });
-  if (!chart) throw new Error("KLineChart initialization failed");
+  if (!instance) throw new Error("KLineChart initialization failed");
+  const chart = instance;
 
   const bars = model.plot.rows.map(({ openTime, open, high, low, close, volume }) =>
     ({ timestamp: openTime, open, high, low, close, volume }));
