@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
+import { VetoChartTimeframeMenu } from "./veto-chart-timeframe-menu";
 import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
@@ -20,7 +21,6 @@ import {v198ChartMoreActions} from "@/domain/veto-charts-v198-mobile-commands";
 import "./veto-charts-v60-display.css";
 
 export type TerminalSymbol = string;
-const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 const number = formatVetoPrice;
 
 export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
@@ -134,10 +134,8 @@ export function VetoTerminalMarket({
       </div>
     </div>
     <div className="v18-market-meta">
-      <div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
-        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
-          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
-      </div>
+      <VetoChartTimeframeMenu ru={ru} interval={interval} disabled={!selectedMarket}
+        onChange={tf => onMarket(symbol, tf)}/>
       <details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
