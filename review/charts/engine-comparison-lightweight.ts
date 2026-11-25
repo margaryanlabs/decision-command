@@ -7,6 +7,7 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { zoomChartViewport } from "../../src/domain/chart-viewport";
 import { mountComparisonHandles } from "./engine-comparison-handles";
 import type { EngineComparison } from "./engine-comparison-model";
 import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
@@ -152,6 +153,17 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   }
   return {
     setDrawings,
+    navigate: (action: "in" | "out" | "latest" | "reset") => {
+      const range = scale.getVisibleLogicalRange();
+      if (!range) return;
+      const current = nativeComparisonWindow(model.plot.rows, range.from, range.to);
+      if (!current) return;
+      const next = action === "reset" ? {count:120,endTime:null} :
+        action === "latest" ? {...current,endTime:null} :
+        zoomChartViewport(model.plot.rows,current,action === "in" ? .8 : 1.25);
+      scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows,next));
+      updateRange();
+    },
     setViewport: (next: ComparisonView["viewport"]) => {
       scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, next));
       updateRange();
