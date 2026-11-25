@@ -1,0 +1,65 @@
+/* Existing chart theme owns all surfaces; this file only refines local tool layout. */
+.v10-workspace[data-theme] .vcp-object-tree {
+  box-sizing:border-box;
+  max-height:min(460px,60dvh);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.v10-workspace[data-theme] .vcp-object-tree .vcp-object-controls {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(82px,auto);
+  gap:6px;padding:6px 0;
+}
+.v10-workspace[data-theme] .vcp-object-controls input,
+.v10-workspace[data-theme] .vcp-object-controls select {
+  width:100%;min-width:0;min-height:36px;
+  background:var(--v19-control,#222225);color:var(--v19-text,#F5F5F6);
+  border:1px solid var(--v19-line,#343438);border-radius:6px;padding:6px;
+  font:500 12px system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .vcp-object-tree .vcp-object-row {
+  display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);
+  align-items:center;gap:4px;padding:5px 0;
+  border-bottom:1px solid var(--v19-line,#343438);
+}
+.v10-workspace[data-theme] .vcp-object-tree .vcp-object-row[data-selected="true"] {
+  box-shadow:inset 2px 0 #681A2B;padding-left:6px;
+}
+.v10-workspace[data-theme] .vcp-object-row button {
+  min-width:0;min-height:34px;font-size:11px;white-space:normal;
+}
+.v10-workspace[data-theme] .vcp-study-manager {
+  border:1px solid var(--v19-line,#343438);border-radius:8px;
+  background:var(--v19-panel,#141416);
+}
+.v10-workspace[data-theme] .vcp-study-manager ul {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;
+}
+.v10-workspace[data-theme] .vcp-study-manager li {
+  display:grid;grid-template-columns:10px minmax(0,1fr) repeat(3,32px);
+  gap:6px;padding:6px;border:1px solid var(--v19-line,#343438);border-radius:7px;
+}
+.v10-workspace[data-theme] .vcp-study-manager li button {
+  display:grid;place-items:center;min-height:32px;padding:0;
+  border-color:transparent;
+}
+.v10-workspace[data-theme] .vcp-study-manager .vcp-study-label {
+  min-width:0;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .vcp-study-templates {
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 0;border-top:1px solid var(--v19-line,#343438);margin-top:8px;
+}
+.v10-workspace[data-theme] .vcp-study-manager button:focus-visible,
+.v10-workspace[data-theme] .vcp-object-tree :is(button,input,select):focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;
+}
+@media(max-width:700px){
+  .v10-workspace[data-theme] .vcp-object-tree .vcp-object-row {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  .v10-workspace[data-theme] .vcp-object-tree .vcp-object-row>button:first-child {grid-column:1/-1}
+  .v10-workspace[data-theme] .vcp-object-row button,
+  .v10-workspace[data-theme] .vcp-object-controls :is(input,select),
+  .v10-workspace[data-theme] .vcp-study-manager button {min-height:44px}
+  .v10-workspace[data-theme] .vcp-study-manager li {grid-template-columns:10px minmax(0,1fr) repeat(3,44px)}
+}
