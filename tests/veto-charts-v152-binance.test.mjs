@@ -255,7 +255,7 @@ test("Binance closed candle adapter validates timeframe, identity, ordering and 
     assert.ok(calls[0].includes("/api/v3/klines?"));
     assert.ok(calls[1].includes("/fapi/v1/klines?"));
     assert.equal(new URL(calls[0]).searchParams.get("symbol"), "BTCUSDT");
-    await assert.rejects(() => fetchBinanceCandles("BINANCE:SPOT:BTCUSDT", "8h", 40),
+    await assert.rejects(() => fetchBinanceCandles("BINANCE:SPOT:BTCUSDT", "1M", 40),
       /UNSUPPORTED_BINANCE_CANDLE_REQUEST/);
     for (const bad of [
       [[...row.slice(0, 5), "", ...row.slice(6)]],
