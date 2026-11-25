@@ -1,6 +1,7 @@
 import type { Candle } from "../../src/data/market/market-intelligence.ts";
 import type { ChartViewport } from "../../src/domain/chart-viewport.ts";
 import type { ComparisonObject } from "./engine-comparison-model.ts";
+import type { DrawingPoint } from "../../src/domain/chart-drawings.ts";
 
 export type PlotPoint = { x: number; y: number };
 
@@ -61,4 +62,6 @@ export type ComparisonView = {
   viewport: ChartViewport;
   onViewport: (viewport: ChartViewport) => void;
   onEvidence: (id: string) => void;
+  /** Return true when an explicit drawing anchor edit owns this tap. */
+  onPlotPoint?: (point: DrawingPoint | null) => boolean;
 };
