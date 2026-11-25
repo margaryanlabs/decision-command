@@ -30,6 +30,8 @@ import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox }
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import { createChartFrameValue } from "@/domain/chart-frame-value";
+import { chartPriceScale, chartClosePaths, chartOhlcPaths, type ChartScaleMode, type ChartPlotType } from "@/domain/chart-display-geometry";
+import "./veto-chart-display-geometry.css";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
@@ -149,6 +151,7 @@ export function VetoChartsCanvas({
   layout,
   theme,
   rendererMode="batch",
+  scaleMode="linear", plotType="candles", onDisplayChange,
   onTimeCursor,
   linkedTimeCursor = null,
 }: {
@@ -200,6 +203,8 @@ export function VetoChartsCanvas({
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
+  scaleMode?:ChartScaleMode; plotType?:ChartPlotType;
+  onDisplayChange?:(patch:{scaleMode?:ChartScaleMode;plotType?:ChartPlotType})=>void;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
@@ -439,17 +444,15 @@ export function VetoChartsCanvas({
       lo = Math.min(lo, mid);
       hi = Math.max(hi, mid);
     }
-    const spread = Math.max((hi - lo) * 1.2, hi * 0.003) * priceZoom;
-    const low = (lo + hi - spread) / 2,
-      high = low + spread;
+    const scale=chartPriceScale({low:lo,high:hi,top,bottom,zoom:priceZoom,mode:scaleMode,reference:window.rows[0]!.close});
+    if(!scale)return null;
+    const {low,high,y,price}=scale;
     const futureBars = window.end === result.rows.length - 1
       ? chartFutureBars(viewport, result.rows) : 0;
     const liveEnd = window.end + (forming ? 1 : 0);
     const span = window.rows.length + (forming ? 1 : 0) + futureBars;
     const x = (index: number) =>
       left + ((index - window.start + 0.5) * (right - left)) / span;
-    const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
-    const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
     const index = (pixel: number) =>
       Math.min(
         window.end,
@@ -467,6 +470,7 @@ export function VetoChartsCanvas({
       bottom,
       low,
       high,
+      scale,
       futureBars,
       forming,
       followsMarket,
@@ -481,7 +485,10 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, scaleMode]);
+  const axisLabel=useCallback((price:number)=>scaleMode==="percent"&&g?`${g.scale.percent(price)>=0?"+":""}${g.scale.percent(price).toFixed(2)}%`:f(price),[g,scaleMode]);
+  const closePaths=useMemo(()=>g&&(plotType==="line"||plotType==="area")?chartClosePaths(g.rows,AUTO_CHART_INTERVALS[interval],g.start,g.x,g.y,g.bottom):null,[g,interval,plotType]);
+  const ohlcPaths=useMemo(()=>g&&plotType==="bars"?chartOhlcPaths(g.rows,g.start,g.x,g.y,g.bar):null,[g,plotType]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -557,18 +564,17 @@ export function VetoChartsCanvas({
   // Recalculate only for an actual viewport, language, or source change.
   const priceGridMarks = useMemo(
     () => g
-      ? Array.from({ length: 6 }, (_, i) =>
-          g.high - ((g.high - g.low) * i) / 5).map((price) => (
+      ? g.scale.ticks.map((price) => (
           <g key={price}>
             <line x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
             <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
-              {f(price)}
+              {axisLabel(price)}
             </text>
           </g>
         ))
       : [],
-    [g, theme],
+    [g, theme, axisLabel],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -1609,6 +1615,15 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
+      {onDisplayChange&&<div className="vcp-display-controls" role="group" aria-label={ru?"Отображение графика":"Chart display"}>
+        <label><span>{ru?"Тип":"Type"}</span><select aria-label={ru?"Тип графика":"Chart type"} value={plotType} onChange={e=>onDisplayChange({plotType:e.target.value as ChartPlotType})}>
+          <option value="candles">{ru?"Свечи":"Candles"}</option><option value="bars">OHLC</option><option value="line">{ru?"Линия":"Line"}</option><option value="area">{ru?"Область":"Area"}</option>
+        </select></label>
+        <label><span>{ru?"Шкала":"Scale"}</span><select aria-label={ru?"Ценовая шкала":"Price scale"} value={scaleMode} onChange={e=>onDisplayChange({scaleMode:e.target.value as ChartScaleMode})}>
+          <option value="linear">{ru?"Линейная":"Linear"}</option><option value="log">{ru?"Логарифмическая":"Log"}</option><option value="percent">%</option>
+        </select></label>
+        {scaleMode==="percent"&&g&&<small>{ru?"0% — закрытие первой видимой свечи":"0% — first visible close"} · {f(g.scale.reference)}</small>}
+      </div>}
       <div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" :
           (ru ? "Последнее закрытие · OHLCV" : "Last closed bar · OHLCV")}</span>
@@ -1859,10 +1874,12 @@ export function VetoChartsCanvas({
             return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
               data-open={bar.open} data-high={bar.high} data-low={bar.low}
               data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
-              <line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink}/>
-              <rect x={x-g.bar/2} y={g.y(Math.max(bar.open,bar.close))}
-                width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
-                fill={ink} fillOpacity=".55" stroke={ink} strokeDasharray="2 1"/>
+              {plotType==="line"||plotType==="area"?<line x1={g.x(g.end)} x2={x} y1={g.y(g.rows.at(-1)!.close)} y2={g.y(bar.close)} stroke={CHART_INK.confirmed} strokeDasharray="3 3"/>:
+                <><line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink}/>
+                {plotType==="bars"?<path d={`M${x-g.bar/2},${g.y(bar.open)} H${x} M${x},${g.y(bar.close)} H${x+g.bar/2}`} stroke={ink} fill="none" strokeDasharray="2 1"/>:
+                <rect x={x-g.bar/2} y={g.y(Math.max(bar.open,bar.close))}
+                  width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
+                  fill={ink} fillOpacity=".55" stroke={ink} strokeDasharray="2 1"/>}</>}
               <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
                 fill={ink} fillOpacity=".45"/>
             </g>;
@@ -1881,7 +1898,7 @@ export function VetoChartsCanvas({
                 <text x={g.right+4} y={labelY-1} fontSize="9" fill={CHART_INK.textBright}
                   stroke="var(--v19-plot-bg, #0a0a0c)" strokeWidth="3" paintOrder="stroke">
                   <title>{title + " " + f(price)}</title>
-                  {title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
+                  {title}<tspan x={g.right+4} dy="10">{axisLabel(price)}</tspan>
                 </text>
               </g>;
             return <>
@@ -1986,7 +2003,12 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            {rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
+            {closePaths?<g data-chart-plot-type={plotType} pointerEvents="none">
+              {plotType==="area"&&<path d={closePaths.area} fill={CHART_INK.confirmed} opacity=".12"/>}
+              <path d={closePaths.line} fill="none" stroke={CHART_INK.confirmed} strokeWidth="1.7"/>
+            </g>:ohlcPaths?<g data-chart-plot-type="bars" pointerEvents="none">
+              <path d={ohlcPaths.bull} stroke={CHART_INK.bull} fill="none"/><path d={ohlcPaths.bear} stroke={CHART_INK.bear} fill="none"/>
+            </g>:rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
               data-v79-rendered-bars={batchedMarks?.renderedBars}
               pointerEvents="none">
               <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
@@ -2321,7 +2343,7 @@ export function VetoChartsCanvas({
                 fill={CHART_INK.lastCloseBadge}
               />
               <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill={CHART_INK.darkText} fontSize="10">
-                {f(g.rows.at(-1)!.close)}
+                {axisLabel(g.rows.at(-1)!.close)}
               </text>
             </g>
           )}
@@ -2335,7 +2357,7 @@ export function VetoChartsCanvas({
                 fill={CHART_INK.hoverBg}
               />
               <text x={g.right + 6} y={g.y(hover.price) + 4} fill={CHART_INK.hoverText} fontSize="10">
-                {f(hover.price)}
+                {axisLabel(hover.price)}
               </text>
             </g>
           )}
