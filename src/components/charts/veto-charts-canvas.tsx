@@ -30,7 +30,7 @@ import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox }
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import { createChartFrameValue } from "@/domain/chart-frame-value";
-import { chartPriceScale, chartClosePaths, chartOhlcPaths, type ChartScaleMode, type ChartPlotType } from "@/domain/chart-display-geometry";
+import { chartPriceScale, chartClosePaths, chartOhlcPaths, heikinAshiDisplay, type ChartScaleMode, type ChartPlotType } from "@/domain/chart-display-geometry";
 import "./veto-chart-display-geometry.css";
 import {annotationLabelIds,type AnnotationDensity} from "@/domain/chart-annotation-policy";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
@@ -419,6 +419,7 @@ export function VetoChartsCanvas({
   // Receipt times cannot change during a pan/zoom gesture; reuse this index
   // across the full immutable candle snapshot rather than rebuilding per frame.
   const candleIndex=useMemo(()=>candleCloseTimeIndex(result.rows),[result.rows]);
+  const haRows=useMemo(()=>plotType==="heikin-ashi"?heikinAshiDisplay(result.rows,AUTO_CHART_INTERVALS[interval]):[],[plotType,result.rows,interval]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
@@ -437,6 +438,10 @@ export function VetoChartsCanvas({
     const followsMarket = !replaying && viewport.endTime == null;
     const forming = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + AUTO_CHART_INTERVALS[interval]
       ? openCandle : null;
+    const displayRows=plotType==="heikin-ashi"?haRows.slice(window.start,window.end+1):window.rows;
+    const displayForming=forming?(plotType==="heikin-ashi"?heikinAshiDisplay([...result.rows,forming.row],AUTO_CHART_INTERVALS[interval]).at(-1)??null:forming.row):null;
+    for(const bar of displayRows){lo=Math.min(lo,bar.low);hi=Math.max(hi,bar.high);}
+    if(displayForming){lo=Math.min(lo,displayForming.low);hi=Math.max(hi,displayForming.high);}
     const mid = followsMarket ? liveMidPrice : null;
     if (forming) {
       lo = Math.min(lo, forming.row.low);
@@ -476,6 +481,7 @@ export function VetoChartsCanvas({
       scale,
       futureBars,
       forming,
+      displayRows,displayForming,
       followsMarket,
       mid,
       liveEnd,
@@ -488,7 +494,7 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, scaleMode]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, scaleMode, plotType, haRows]);
   const axisLabel=useCallback((price:number)=>scaleMode==="percent"&&g?`${g.scale.percent(price)>=0?"+":""}${g.scale.percent(price).toFixed(2)}%`:f(price),[g,scaleMode]);
   const closePaths=useMemo(()=>g&&(plotType==="line"||plotType==="area")?chartClosePaths(g.rows,AUTO_CHART_INTERVALS[interval],g.start,g.x,g.y,g.bottom):null,[g,interval,plotType]);
   const ohlcPaths=useMemo(()=>g&&plotType==="bars"?chartOhlcPaths(g.rows,g.start,g.x,g.y,g.bar):null,[g,plotType]);
@@ -503,6 +509,7 @@ export function VetoChartsCanvas({
     x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,
     volumeBottom:height-30,volumeHeight:40,maxVolume:g.maxVolume,
   }):null,[g,height,rendererMode]);
+  const haMarks=useMemo(()=>g&&plotType==="heikin-ashi"?v79BatchCandlePaths(g.displayRows,{x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,volumeBottom:height-30,volumeHeight:0,maxVolume:g.maxVolume}):null,[g,height,plotType]);
   // Legacy DOM is constructed only during explicit A/B diagnostics; it never
   // loads alongside the batch renderer in the normal product experience.
   const legacyCandleMarks=useMemo(()=>rendererMode==="legacy"&&g?
@@ -1622,7 +1629,7 @@ export function VetoChartsCanvas({
       data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
       {onDisplayChange&&<div className="vcp-display-controls" role="group" aria-label={ru?"Отображение графика":"Chart display"}>
         <label><span>{ru?"Тип":"Type"}</span><select aria-label={ru?"Тип графика":"Chart type"} value={plotType} onChange={e=>onDisplayChange({plotType:e.target.value as ChartPlotType})}>
-          <option value="candles">{ru?"Свечи":"Candles"}</option><option value="bars">OHLC</option><option value="line">{ru?"Линия":"Line"}</option><option value="area">{ru?"Область":"Area"}</option>
+          <option value="candles">{ru?"Свечи":"Candles"}</option><option value="bars">OHLC</option><option value="line">{ru?"Линия":"Line"}</option><option value="area">{ru?"Область":"Area"}</option><option value="heikin-ashi">Heikin Ashi</option>
         </select></label>
         <label><span>{ru?"Шкала":"Scale"}</span><select aria-label={ru?"Ценовая шкала":"Price scale"} value={scaleMode} onChange={e=>onDisplayChange({scaleMode:e.target.value as ChartScaleMode})}>
           <option value="linear">{ru?"Линейная":"Linear"}</option><option value="log">{ru?"Логарифмическая":"Log"}</option><option value="percent">%</option>
@@ -1630,6 +1637,7 @@ export function VetoChartsCanvas({
         <label><span>{ru?"Подписи":"Labels"}</span><select aria-label={ru?"Плотность подписей":"Annotation density"} value={annotationDensity} onChange={e=>onDisplayChange({annotationDensity:e.target.value as AnnotationDensity})}>
           <option value="auto">{ru?"Авто":"Auto"}</option><option value="minimal">{ru?"Минимум":"Minimal"}</option><option value="detailed">{ru?"Подробно":"Detailed"}</option>
         </select></label>
+        {plotType==="heikin-ashi"&&<small>{ru?"Heikin Ashi · синтетические свечи; OHLCV и уровни — реальные цены.":"Heikin Ashi · synthetic candles; OHLCV and levels use actual prices."}</small>}
         {scaleMode==="percent"&&g&&<small>{ru?"0% — закрытие первой видимой свечи":"0% — first visible close"} · {f(g.scale.reference)}</small>}
       </div>}
       <div className="v10-ohlcv" aria-live="off">
@@ -1874,14 +1882,15 @@ export function VetoChartsCanvas({
               </text>
             </g>
           )}
-          {g.forming && (() => {
-            const bar = g.forming.row;
+          {g.forming && g.displayForming && (() => {
+            const observed=g.forming.row;
+            const bar = g.displayForming;
             const x = g.x(g.liveEnd);
             const ink = bar.close >= bar.open ? CHART_INK.bull : CHART_INK.bear;
             const volume = bar.volume / g.maxVolume * 40;
             return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
-              data-open={bar.open} data-high={bar.high} data-low={bar.low}
-              data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
+              data-open={observed.open} data-high={observed.high} data-low={observed.low}
+              data-close={observed.close} data-volume={observed.volume} data-display={plotType} pointerEvents="none">
               {plotType==="line"||plotType==="area"?<line x1={g.x(g.end)} x2={x} y1={g.y(g.rows.at(-1)!.close)} y2={g.y(bar.close)} stroke={CHART_INK.confirmed} strokeDasharray="3 3"/>:
                 <><line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink}/>
                 {plotType==="bars"?<path d={`M${x-g.bar/2},${g.y(bar.open)} H${x} M${x},${g.y(bar.close)} H${x+g.bar/2}`} stroke={ink} fill="none" strokeDasharray="2 1"/>:
@@ -2011,7 +2020,7 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            {closePaths||ohlcPaths||rendererMode==="batch"?<VetoObservedPriceMarks plotType={plotType} batch={batchedMarks} closePaths={closePaths} ohlcPaths={ohlcPaths} bull={CHART_INK.bull} bear={CHART_INK.bear} neutral={CHART_INK.confirmed}/>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
+            {closePaths||ohlcPaths||plotType==="heikin-ashi"||rendererMode==="batch"?<VetoObservedPriceMarks plotType={plotType} batch={plotType==="heikin-ashi"?haMarks:batchedMarks} closePaths={closePaths} ohlcPaths={ohlcPaths} bull={CHART_INK.bull} bear={CHART_INK.bear} neutral={CHART_INK.confirmed}/>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
               pointerEvents="none">{legacyCandleMarks}</g>}
             {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
               <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
