@@ -127,3 +127,12 @@
 .veto-engine-drawing-row label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: #b8b8bc; }
 .veto-engine-drawing-row input, .veto-engine-drawing-row select { width: 100%; }
 @media(max-width: 520px) { .veto-engine-drawing-row form { grid-template-columns: minmax(0,1fr); } }
+
+.veto-engine-edit-banner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; max-width:1360px; margin:8px auto; padding:10px 12px; border:1px solid #681a2b; background:#181417; color:#f5f5f6; }
+.veto-engine-edit-banner button { min-height:44px; padding:8px 12px; color:inherit; background:#202023; border:1px solid #4b4b50; border-radius:5px; }
+.veto-engine-plot[data-anchor-edit="true"] .veto-engine-canvas { cursor:crosshair; }
+.veto-engine-linked { padding-top:16px; }
+.veto-engine-review .veto-engine-linked .veto-engine-canvas { height:clamp(260px,35vw,420px); border:1px solid #39393e; }
+.veto-engine-drawing-row form { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto; }
+@media(max-width:820px){ .veto-engine-drawing-row form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:430px){ .veto-engine-drawing-row form { grid-template-columns:minmax(0,1fr); } }
