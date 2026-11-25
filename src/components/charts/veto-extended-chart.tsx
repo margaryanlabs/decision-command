@@ -49,7 +49,7 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
   const format=(price:number)=>Number.isFinite(price)?price.toLocaleString("en-US",{maximumSignificantDigits:8}):"—";
   const date=(time:number)=>new Date(time).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",...(span&&span>=3600000?{month:"short",day:"numeric"}:{}),hour12:false,hour:"2-digit",minute:"2-digit",second:interval.endsWith("s")?"2-digit":undefined});
   const active=visible.find(row=>row.openTime===cursor)??last;
-  const phase={loading:ru?"Загрузка":"Loading",snapshot:ru?"Снимок данных":"Snapshot",live:ru?"Поток подключён":"Stream connected",reconnecting:ru?"Переподключение":"Reconnecting",unavailable:ru?"Источник недоступен":"Source unavailable"}[feed.phase];
+  const phase={loading:ru?"Загрузка":"Loading",snapshot:ru?"Снимок данных":"Snapshot",live:ru?"Поток подключён":"Stream connected",reconnecting:ru?"Переподключение":"Reconnecting",unavailable:ru?"Источник недоступен":"Source unavailable",stale:ru?"История устарела":"History stale"}[feed.phase];
   const derived=interval.endsWith("s")&&interval!=="1s";
   return <dialog ref={dialog} className="vcp-extended-dialog" aria-labelledby={title}
     onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}}
@@ -70,6 +70,7 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
         <span>{phase}</span><span>{feed.receivedAt?date(feed.receivedAt)+" UTC":"—"}</span>
         <span>{derived?(ru?"Из закрытых свечей 1s":"From closed 1s bars"):(ru?"Нативные свечи":"Native candles")}</span>
       </div>
+      {feed.phase==="stale"&&<p role="status">{ru?"Последняя закрытая свеча не подтверждена. Показана доступная история, не актуальная котировка.":"The latest settled candle is missing. Showing available history, not a current quote."}</p>}
       {active&&<div className="vcp-extended-ohlcv">
         <strong>{format(active.close)}</strong>
         <span>O {format(active.open)}</span><span>H {format(active.high)}</span><span>L {format(active.low)}</span>
