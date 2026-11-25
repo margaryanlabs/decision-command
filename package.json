@@ -157,7 +157,7 @@
     "test:charts-v152-public-rls": "node scripts/veto-charts-v152-public-rls-preflight.mjs",
     "qa:charts-v151-two-owner": "node scripts/veto-charts-v151-two-owner-rls-acceptance.mjs",
     "test:charts-v151-browser": "node tests/veto-charts-v151-unified-browser.mjs",
-    "test:charts-multiasset-v151": "node --experimental-strip-types --test tests/veto-charts-v151-hip3.test.mjs",
+    "test:charts-multiasset-v151": "node --experimental-strip-types --test tests/veto-charts-v151-hip3.test.mjs tests/veto-chart-professional-search.test.mjs",
     "test:charts-binance-v152": "node --experimental-strip-types --test tests/veto-charts-v152-binance.test.mjs",
     "test:charts-binance-context-v153": "node --experimental-strip-types --test tests/veto-charts-v153-binance-futures-context.test.mjs",
     "qa:charts-v155-market": "npm run test:charts-multiasset-v151 && npm run test:charts-binance-v152 && npm run test:charts-binance-context-v153 && npm run typecheck:charts && npm run qa:charts-v151-ssr",
