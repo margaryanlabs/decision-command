@@ -17,6 +17,7 @@ const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
   })));
+const EngineComparison = lazy(() => import("./engine-comparison").then(module => ({default: module.EngineComparisonPage})));
 const EyeLiteReviewSource = lazy(() =>
   import("@/components/charts/veto-eye-lite").then(m => ({default:m.VetoEyeLitePage})));
 // The V207 static artifact cannot serve its own /api/eye-lite-* routes.
@@ -146,6 +147,7 @@ function VetoChartsHome(){
 }
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
+const engineComparison = createRoute({getParentRoute:()=>root,path:"/veto-chart-engine-comparison",component:EngineComparison});
 const eye = createRoute({getParentRoute:()=>root,path:"/eye-lite",component:VetoEyeLitePage});
 const community = createRoute({getParentRoute:()=>root,path:"/community",component:VetoChartsCommunity});
 const moderation = createRoute({getParentRoute:()=>root,path:"/community/moderation",component:VetoCommunityModeration});
@@ -175,6 +177,6 @@ const refundPolicy = createRoute({ getParentRoute: () => root, path: "/refund-po
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, eye, community, moderation, pricing, billing, riskCheck, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, billingPolicy, refundPolicy, support]),
+  routeTree: root.addChildren([index, charts, engineComparison, eye, community, moderation, pricing, billing, riskCheck, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, billingPolicy, refundPolicy, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

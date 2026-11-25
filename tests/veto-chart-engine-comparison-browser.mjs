@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const origin = "http://127.0.0.1:4310";
+const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
+const output = new URL("../dist/chart-engine-comparison-evidence/", import.meta.url).pathname;
+const source = "https://api.hyperliquid.xyz/info";
+const endTime = Date.now();
+const requestBody = JSON.stringify({
+  type: "candleSnapshot",
+  req: { coin: "BTC", interval: "1h", startTime: endTime - 240 * 3_600_000, endTime },
+});
+const response = await fetch(source, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  signal: AbortSignal.timeout(20_000),
+  body: requestBody,
+});
+assert.equal(response.status, 200, "Historical source is required for this QA run");
+const raw = await response.json();
+assert.ok(Array.isArray(raw) && raw.length >= 240 && raw.every(row => row.s === "BTC" && row.i === "1h"));
+const sourceDigest = createHash("sha256").update(JSON.stringify(raw)).digest("hex");
+
+await mkdir(output, { recursive: true });
+const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : {}),
+});
+const outcomes = [];
+
+async function measureFrames(page, action) {
+  await page.evaluate(() => {
+    const probe = { frames: [], start: performance.now(), id: 0 };
+    const tick = (now) => {
+      probe.frames.push(now);
+      probe.id = requestAnimationFrame(tick);
+    };
+    window.vetoEngineFrameProbe = probe;
+    probe.id = requestAnimationFrame(tick);
+  });
+  await action();
+  return page.evaluate(() => {
+    const { frames, start, id } = window.vetoEngineFrameProbe;
+    cancelAnimationFrame(id);
+    delete window.vetoEngineFrameProbe;
+    return Math.round(frames.length * 10000 / (performance.now() - start)) / 10;
+  });
+}
+
+try {
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const ctx = await browser.newContext({
+      viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500,
+    });
+    let requests = 0;
+    await ctx.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === origin) {
+        const path = url.pathname.startsWith("/assets/") ? url.pathname : "/index.html";
+        return route.fulfill({ path: dist + path });
+      }
+      if (url.href !== source) return route.abort();
+      if (route.request().method() === "OPTIONS") {
+        return route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": origin,
+            "access-control-allow-headers": "content-type",
+            "access-control-allow-methods": "POST, OPTIONS",
+          },
+        });
+      }
+      const posted = route.request().postDataJSON();
+      assert.equal(posted.type, "candleSnapshot");
+      assert.equal(posted.req.coin, "BTC");
+      assert.equal(posted.req.interval, "1h");
+      requests++;
+      return route.fulfill({ json: raw, headers: { "access-control-allow-origin": origin } });
+    });
+
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const start = performance.now();
+    await page.goto(origin + "/veto-chart-engine-comparison?lang=ru");
+    const receipt = page.getByTestId("engine-receipt");
+    await receipt.waitFor();
+    const receiptText = await receipt.innerText();
+    assert.match(receiptText, /\b240 свечей/);
+    const objects = page.locator(".veto-engine-evidence button");
+    assert.ok(await objects.count() > 0);
+    await objects.first().click();
+    const evidence = page.getByTestId("engine-evidence");
+    assert.match(await evidence.innerText(), /Hyperliquid\/candleSnapshot/);
+
+    for (const [engine, name] of [
+      ["svg", "VETO SVG"], ["lightweight", "Lightweight Charts"], ["kline", "KLineChart"],
+    ]) {
+      const switchStart = engine === "svg" ? start : performance.now();
+      await page.getByRole("button", { name, exact: true }).click();
+      const plot = page.locator(`[data-engine="${engine}"]`);
+      const render = engine === "svg" ? plot.locator("svg[data-bars]") : plot.locator('[data-engine-status="ready"] canvas').first();
+      await render.waitFor();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const readyMs = Math.round(performance.now() - switchStart);
+      assert.equal(await receipt.innerText(), receiptText);
+      assert.equal(await objects.first().getAttribute("aria-pressed"), "true");
+      assert.equal(await evidence.isVisible(), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const counts = await plot.evaluate(el => ({
+        dom: el.querySelectorAll("*").length,
+        canvases: el.querySelectorAll("canvas").length,
+        svgObjects: el.querySelectorAll("[data-object-id]").length,
+      }));
+      const box = await (engine === "svg" ? render : plot.locator(".veto-engine-canvas")).boundingBox();
+      assert.ok(box && box.width > 160 && box.height > 120);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.screenshot({ path: output + engine + "-" + width + ".png" });
+
+      let panFps = null;
+      let zoomFps = null;
+      if (width > 500) {
+        const x = box.x + box.width * 0.4;
+        const y = Math.min(box.y + box.height * 0.4, height - 30);
+        const range = async () => engine === "svg"
+          ? (await render.getAttribute("data-end")) + ":" + (await render.getAttribute("data-bars"))
+          : plot.locator(".veto-engine-canvas").getAttribute("data-engine-range");
+        const before = await range();
+        await page.mouse.move(x, y);
+        panFps = await measureFrames(page, async () => {
+          await page.mouse.down();
+          await page.mouse.move(x + 180, y, { steps: 30 });
+          await page.mouse.up();
+        });
+        const afterPan = await range();
+        assert.notEqual(afterPan, before, engine + " must pan to a new window");
+        if (engine === "svg") await page.keyboard.down("Control");
+        zoomFps = await measureFrames(page, async () => {
+          for (let step = 0; step < 15; step++) {
+            await page.mouse.wheel(0, -40);
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+          }
+        });
+        if (engine === "svg") await page.keyboard.up("Control");
+        assert.notEqual(await range(), afterPan, engine + " must zoom to a new window");
+      }
+      outcomes.push({ engine, width, readyMs, ...counts, panFps, zoomFps });
+    }
+    assert.equal(requests, 1, "Engine changes reuse the same API snapshot");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+}
+const data = { source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(), outcomes };
+await writeFile(output + "benchmark.json", JSON.stringify(data, null, 2) + "\n");
+console.log(JSON.stringify(data, null, 2));

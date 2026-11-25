@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["engine-comparison*.ts", "engine-comparison.tsx", "../../src/env.d.ts"]
+}

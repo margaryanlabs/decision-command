@@ -1,0 +1,32 @@
+.veto-engine-review {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 20px clamp(12px, 3vw, 36px);
+  background: #0a0a0c;
+  color: #f5f5f6;
+  font: 14px/1.45 system-ui, sans-serif;
+  color-scheme: dark;
+}
+.veto-engine-review > header, .veto-engine-review > nav,
+.veto-engine-review > section, .veto-engine-review > p {
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.veto-engine-review > header a { color: #bfbfc5; }
+.veto-engine-review h1 { font-size: clamp(21px, 4vw, 32px); line-height: 1.2; margin: 8px 0 2px; }
+.veto-engine-review h2 { font-size: 15px; margin-block: 0 8px; }
+.veto-engine-review header p, .veto-engine-receipt { color: #bfbfc5; margin-block: 6px 12px; }
+.veto-engine-review nav, .veto-engine-evidence div { display: flex; flex-wrap: wrap; gap: 6px; }
+.veto-engine-review button {
+  border: 1px solid #39393e;
+  border-radius: 4px;
+  background: #171719;
+  color: #f5f5f6;
+  min-height: 38px;
+  padding: 4px 10px;
+}
+.veto-engine-review button[aria-pressed="true"] { background: #681a2b; border-color: #ad5468; }
+.veto-engine-review button:focus-visible { outline: 2px solid #f5f5f6; outline-offset: 2px; }
+.veto-engine-plot { min-width: 0; border: 1px solid #39393e; }
+.veto-engine-review .veto-engine-canvas { width: 100%; height: clamp(405px, 55vw, 650px); }
+.veto-engine-evidence { padding-block: 16px; }
