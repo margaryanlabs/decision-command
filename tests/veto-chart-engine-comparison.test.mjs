@@ -164,3 +164,37 @@ test("professional desktop minima require at least 828px of actual work area", a
   // Below this threshold the responsive UI must use the non-docked layout.
   // This numeric check is not proof of actual browser fallback.
 });
+
+test("renderer bridge preserves registry identity and withholds cross-source or future geometry", async () => {
+  const {projectRendererEvidence} = await import("../src/domain/chart-renderer-evidence.ts");
+  const model = buildEngineComparison(rows, asOf);
+  const object = model.objects.find(o => o.kind === "support_zone" || o.kind === "resistance_zone");
+  assert.ok(object, "fixture must yield a real level");
+  const context = {symbol:"BTC",interval:"1h",source:"Hyperliquid/candleSnapshot",asOf};
+  const original = {...object}; delete original.line;
+  const output = projectRendererEvidence(model.result.rows,[original],context);
+  assert.deepEqual(output.projected,[{...original,line:null}]);
+  assert.deepEqual(output.unsupportedIds,[]);
+  assert.deepEqual(output.withheldIds,[]);
+  const invalid = [
+    {...original,id:"wrong-source",source:"Binance/klines"},
+    {...original,id:"wrong-symbol",symbol:"ETH"},
+    {...original,id:"wrong-interval",interval:"4h"},
+    {...original,id:"future",confirmedAt:asOf},
+    {...original,id:"missing-anchor",anchors:[{...original.anchors[0],time:1}]},
+    {...original,id:"missing-receipt",candleRefs:[1]},
+    {...original,id:"invalid-price",price:NaN},
+  ];
+  const rejected = projectRendererEvidence(model.result.rows,invalid,context);
+  assert.deepEqual(rejected.projected,[]);
+  assert.deepEqual(rejected.withheldIds,invalid.map(o=>o.id));
+  const unsupported = projectRendererEvidence(model.result.rows,[{...original,id:"swing",kind:"swing"}],context);
+  assert.deepEqual(unsupported.unsupportedIds,["swing"]);
+  assert.deepEqual(unsupported.projected,[]);
+  // A source-backed line uses exact observed opening timestamps, not a local index.
+  const first=original.anchors[0], last=model.result.rows.at(-1);
+  const line={...original,id:"line",kind:"trendline",endTime:last.closeTime,endPrice:last.close};
+  const expectedFrom=model.result.rows.find(row=>row.closeTime===first.time).openTime;
+  assert.deepEqual(projectRendererEvidence(model.result.rows,[line],context).projected[0].line,
+    {from:expectedFrom,to:last.openTime,startPrice:first.price,endPrice:last.close});
+});
