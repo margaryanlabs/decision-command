@@ -27,7 +27,7 @@ export function chartPriceScale(input:{low:number;high:number;top:number;bottom:
   const upper=logarithmic?Math.min(Math.log(Number.MAX_VALUE),center+width/2):center+width/2;
   const spread=upper-lower;
   if(!Number.isFinite(spread)||spread<=0)return null;
-  const y=(price:number)=>!Number.isFinite(price)||price<=0?bottom+(bottom-top):
+  const y=(price:number)=>!Number.isFinite(price)||price<0||(logarithmic&&price===0)?bottom+(bottom-top):
     top+(upper-transform(price))/spread*(bottom-top);
   const price=(pixel:number)=>inverse(upper-(pixel-top)/(bottom-top)*spread);
   const ticks=Array.from({length:6},(_,i)=>price(top+(bottom-top)*i/5));
