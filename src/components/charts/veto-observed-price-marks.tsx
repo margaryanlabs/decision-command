@@ -16,7 +16,7 @@ export const VetoObservedPriceMarks=memo(function VetoObservedPriceMarks({plotTy
  if(plotType==="bars"&&ohlcPaths)return <g data-chart-plot-type="bars" pointerEvents="none">
    <path d={ohlcPaths.bull} stroke={bull} fill="none"/><path d={ohlcPaths.bear} stroke={bear} fill="none"/>
  </g>;
- return <g data-candle-geometry="observed-closed-bars" data-v79-batched="true" data-v79-rendered-bars={batch?.renderedBars} pointerEvents="none">
+ return <g data-chart-plot-type={plotType} data-candle-geometry={plotType==="heikin-ashi"?"synthetic-heikin-ashi":"observed-closed-bars"} data-v79-batched="true" data-v79-rendered-bars={batch?.renderedBars} pointerEvents="none">
    <path d={batch?.bullWicks??""} stroke={bull} fill="none"/>
    <path d={batch?.bearWicks??""} stroke={bear} fill="none"/>
    <path d={batch?.bullBodies??""} fill={bull}/>
