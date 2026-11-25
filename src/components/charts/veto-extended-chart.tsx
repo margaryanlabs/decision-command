@@ -6,7 +6,7 @@ import { marketDisplayName } from "@/domain/veto-market-catalog";
 import { useExtendedChartFeed } from "./use-extended-chart-feed";
 import {VetoObservedPriceMarks} from "./veto-observed-price-marks";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
-import {chartPriceScale,chartClosePaths,chartOhlcPaths,observationPlotWindow,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
+import {chartPriceScale,chartClosePaths,chartOhlcPaths,observationPlotWindow,heikinAshiDisplay,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
 import "./veto-extended-chart.css";
 
 export function VetoExtendedChart({ market, initial, ru, onClose }: {
@@ -32,14 +32,18 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
   const {closed,forming,start,slots}=useMemo(()=>observationPlotWindow(feed.rows,feed.forming,span??0,count),[feed.rows,feed.forming,span,count]);
   const visible=forming?[...closed,forming]:closed;
   const last=visible.at(-1);
-  const low=Math.min(...visible.map(row=>row.low)),high=Math.max(...visible.map(row=>row.high));
+  const haRows=useMemo(()=>plotType==="heikin-ashi"?heikinAshiDisplay(feed.rows,span??0):[],[plotType,feed.rows,span]);
+  const displayClosed=plotType==="heikin-ashi"?haRows.filter(row=>row.openTime>=start):closed;
+  const displayForming=forming?(plotType==="heikin-ashi"?heikinAshiDisplay([...feed.rows,forming],span??0).at(-1)??null:forming):null;
+  const extent=[...visible,...displayClosed,...(displayForming?[displayForming]:[])];
+  const low=Math.min(...extent.map(row=>row.low)),high=Math.max(...extent.map(row=>row.high));
 
   const px=720,py=350,left=14,right=84,plot=px-left-right;
   const step=plot/Math.max(1,Math.min(count,slots));
   const x=(time:number)=>left+((time-start)/(span??1)+.5)*step;
   const scale=chartPriceScale({low,high,top:14,bottom:py-32,zoom:1,mode:scaleMode,reference:closed[0]?.close??(scaleMode!=="percent"?forming?.open??NaN:NaN)});
   const y=(price:number)=>scale?.y(price)??0;
-  const batch=scale?v79BatchCandlePaths(closed,{x:i=>x(closed[i]!.openTime),y,firstIndex:0,bar:Math.max(1,step*.64),volumeBottom:py-32,volumeHeight:0,maxVolume:Math.max(1,...closed.map(row=>row.volume))}):null;
+  const batch=scale?v79BatchCandlePaths(displayClosed,{x:i=>x(displayClosed[i]!.openTime),y,firstIndex:0,bar:Math.max(1,step*.64),volumeBottom:py-32,volumeHeight:0,maxVolume:Math.max(1,...closed.map(row=>row.volume))}):null;
   const closePaths=scale&&span&&(plotType==="line"||plotType==="area")?chartClosePaths(closed,span,0,i=>x(closed[i]!.openTime),y,py-32):null;
   const ohlcPaths=scale&&plotType==="bars"?chartOhlcPaths(closed,0,i=>x(closed[i]!.openTime),y,Math.max(1,step*.64)):null;
   const format=(price:number)=>Number.isFinite(price)?price.toLocaleString("en-US",{maximumSignificantDigits:8}):"—";
@@ -61,7 +65,7 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
       <div className="vcp-extended-controls" role="group" aria-label={ru?"Интервалы":"Intervals"}>
         {available.map(tf=><button key={tf} type="button" aria-pressed={interval===tf} onClick={()=>{setInterval(tf);setCursor(null);}}>{tf}</button>)}
       </div>
-      <div className="vcp-display-controls"><label>{ru?"Тип":"Type"} <select aria-label={ru?"Тип графика":"Chart type"} value={plotType} onChange={e=>setPlotType(e.target.value as ChartPlotType)}><option value="candles">{ru?"Свечи":"Candles"}</option><option value="bars">OHLC</option><option value="line">{ru?"Линия":"Line"}</option><option value="area">{ru?"Область":"Area"}</option></select></label><label>{ru?"Шкала":"Scale"} <select aria-label={ru?"Ценовая шкала":"Price scale"} value={scaleMode} onChange={e=>setScaleMode(e.target.value as ChartScaleMode)}><option value="linear">{ru?"Линейная":"Linear"}</option><option value="log">Log</option><option value="percent">%</option></select></label>{scaleMode==="percent"&&scale&&<small>0% · {format(scale.reference)}</small>}</div>
+      <div className="vcp-display-controls"><label>{ru?"Тип":"Type"} <select aria-label={ru?"Тип графика":"Chart type"} value={plotType} onChange={e=>setPlotType(e.target.value as ChartPlotType)}><option value="candles">{ru?"Свечи":"Candles"}</option><option value="bars">OHLC</option><option value="line">{ru?"Линия":"Line"}</option><option value="area">{ru?"Область":"Area"}</option><option value="heikin-ashi">Heikin Ashi</option></select></label><label>{ru?"Шкала":"Scale"} <select aria-label={ru?"Ценовая шкала":"Price scale"} value={scaleMode} onChange={e=>setScaleMode(e.target.value as ChartScaleMode)}><option value="linear">{ru?"Линейная":"Linear"}</option><option value="log">Log</option><option value="percent">%</option></select></label>{plotType==="heikin-ashi"&&<small>{ru?"Синтетические свечи · реальные OHLCV выше.":"Synthetic candles · actual OHLCV above."}</small>}{scaleMode==="percent"&&scale&&<small>0% · {format(scale.reference)}</small>}</div>
       <div className="vcp-extended-status" role="status">
         <span>{phase}</span><span>{feed.receivedAt?date(feed.receivedAt)+" UTC":"—"}</span>
         <span>{derived?(ru?"Из закрытых свечей 1s":"From closed 1s bars"):(ru?"Нативные свечи":"Native candles")}</span>
@@ -79,7 +83,7 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
           <text x={px-right+6} y={y(price)+4} fill="currentColor" fontSize="10">{scaleMode==="percent"?scale.percent(price).toFixed(2)+"%":format(price)}</text>
         </g>)}
         <VetoObservedPriceMarks plotType={plotType} batch={batch} closePaths={closePaths} ohlcPaths={ohlcPaths} bull="var(--v19-ink-bull,#61BDA9)" bear="var(--v19-ink-bear,#D4828B)" neutral="currentColor"/>
-        {forming&&(()=>{const cx=x(forming.openTime),ink=forming.close>=forming.open?"var(--v19-ink-bull,#61BDA9)":"var(--v19-ink-bear,#D4828B)",prior=closed.at(-1);
+        {displayForming&&(()=>{const forming=displayForming;const cx=x(forming.openTime),ink=forming.close>=forming.open?"var(--v19-ink-bull,#61BDA9)":"var(--v19-ink-bear,#D4828B)",prior=closed.at(-1);
           return <g opacity=".65" strokeDasharray="2 2" data-forming-bar>
             {plotType==="line"||plotType==="area"?(prior&&prior.openTime+span===forming.openTime?<line x1={x(prior.openTime)} x2={cx} y1={y(prior.close)} y2={y(forming.close)} stroke="currentColor"/>:<circle cx={cx} cy={y(forming.close)} r="2" fill="currentColor"/>):<>
              <line x1={cx} x2={cx} y1={y(forming.high)} y2={y(forming.low)} stroke={ink}/>
