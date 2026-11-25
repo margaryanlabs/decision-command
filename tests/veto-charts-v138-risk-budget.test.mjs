@@ -38,7 +38,7 @@ test("V138 chart risk UI has verified-source gates, real source-derived boundari
  const hud=read("../src/components/charts/veto-charts-v137-chart-decision-hud.tsx");
  const domain=read("../src/domain/veto-charts-v125-decision-surface.ts");
  const css=read("../src/components/charts/veto-charts-v125-decision-surface.css");
- assert.match(risk,/sourceReady\?\(side==="ABOVE"\?above:side==="BELOW"\?below:null\):null/);
+ assert.match(risk,/sourceReady\?\(side==="ABOVE"\?above:side==="BELOW"&&!spot\?below:null\):null/);
  assert.match(risk,/estimate=inputsReady\?tradeRiskBudgetPreview/);
  assert.match(risk,/hasBounds&&validAmount\(capital\)&&validAmount\(riskPct\)/);
  assert.match(risk,/data-v138-risk-result/);
@@ -47,7 +47,10 @@ test("V138 chart risk UI has verified-source gates, real source-derived boundari
  assert.match(risk,/sourceReady&&below/);
  assert.match(risk,/data-v138-risk-capital/);
  assert.match(risk,/data-v138-risk-costs/);
- assert.match(hud,/buildV125DecisionSurface\(context\)/);
+ assert.match(hud,/buildV125DecisionSurface\(marketReady\?context:\{\.\.\.context,result:\{\.\.\.context.result,status:"STALE"\}\}\)/);
+ assert.match(hud,/reviewableScenario\(s,key\)/);
+ assert.match(risk,/reviewRiskNotionalCap\(spot,Number\(capital\)/);
+ assert.match(risk,/sourceReady&&below&&!spot/);
  assert.match(hud,/VetoChartsV138RiskBudget key=\{context.symbol\+"\:"\+context.interval\}/);
  assert.match(hud,/sourceReady=\{valid\}/);
  assert.match(domain,/HISTORICAL_PAN/);
