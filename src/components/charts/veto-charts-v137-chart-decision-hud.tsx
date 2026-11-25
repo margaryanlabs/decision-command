@@ -3,6 +3,8 @@ import {useEffect,useRef} from "react";
 import {ChevronDown,Compass,ArrowUpRight,ShieldAlert,X} from "lucide-react";
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
+import {chartSliceKey} from "@/domain/chart-intelligence";
+import {reviewableScenario} from "@/domain/chart-decision-workspace";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
 import {buildV196DecisionReadout} from "@/domain/veto-charts-v196-decision-readout";
 import "./veto-charts-v196-decision-checks.css";
@@ -10,10 +12,10 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,spot=false,dismissForOtherSurface=false,onExpandedChange}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  nearest:ChartScenario|null;
- onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
+ onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;spot?:boolean;
  dismissForOtherSurface?:boolean;
  onExpandedChange?:(expanded:boolean)=>void;
 }){
@@ -28,9 +30,9 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
  const data=buildV125DecisionSurface(context);
  const readout=buildV196DecisionReadout(data,ru);
  const valid=data.state==="READY";
- const candidates=valid?[data.above,data.below].filter((s):s is ChartScenario=>
-   !!s&&s.state==="CONDITIONAL"&&s.trigger!==null&&Number.isFinite(s.trigger)):[];
- const primary=valid?nearest:null;
+ const key=chartSliceKey(context);
+ const candidates=valid?[data.above,data.below].filter((s):s is ChartScenario=>reviewableScenario(s,key)):[];
+ const primary=candidates.find(s=>s.id===nearest?.id)??candidates[0]??null;
  const secondary=candidates.find(s=>s.direction!==primary?.direction)??null;
  const paperReview=buildChartPaperReviewReceipt(context,primary);
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
@@ -114,7 +116,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
          "This chart scenario did not start a bot. Server records have no shared Decision ID yet."}</small>
      </div>}
      <VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
-       ru={ru} sourceReady={valid} above={data.above} below={data.below}/>
+       ru={ru} sourceReady={valid} spot={spot} above={candidates.find(s=>s.direction==="ABOVE")??null} below={candidates.find(s=>s.direction==="BELOW")??null}/>
      <div className="v137-hud-veto">{readout.headline}
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
    </div>
