@@ -38,7 +38,8 @@ export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInter
       const current=forming&&forming.closeTime>=now&&(!lastMessage||now-lastMessage<45000)?forming:null;
       const rows=[...history.values()];
       if(rows.length!==lastPublishedRows.length||rows.some((row,i)=>row!==lastPublishedRows[i]))lastPublishedRows=rows;
-      setFeed(previous=>previous.key===key&&previous.rows===lastPublishedRows&&previous.forming===current&&previous.phase===phase&&previous.receivedAt===receivedAt?previous:{key,rows:lastPublishedRows,forming:current,phase,receivedAt});
+      const next:Feed={key,rows:lastPublishedRows,forming:current,phase,receivedAt};
+      setFeed(previous=>previous.key===next.key&&previous.rows===next.rows&&previous.forming===next.forming&&previous.phase===next.phase&&previous.receivedAt===next.receivedAt?previous:next);
     };
     const poll=async()=>{
       window.clearTimeout(pollTimer);
