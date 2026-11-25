@@ -4,7 +4,7 @@ import { isManualChartDrawing, renderableManualDrawings, type ManualChartDrawing
 export type ComparisonDrawing = {
   id: string;
   kind: "horizontal" | "trendline";
-  points: { timestamp: number; value: number }[];
+  points: { timestamp: number; value: number; anchorObserved?: boolean }[];
 };
 
 export function comparisonDrawingPoint(rows: readonly Candle[], index: number, price: number): DrawingPoint | null {
@@ -27,7 +27,7 @@ export function comparisonDrawingProjection(
         (drawing.kind !== "horizontal" && drawing.kind !== "trendline")) return [];
       if (drawing.kind === "horizontal") {
         return [{ id: drawing.id, kind: drawing.kind, points: [
-          { timestamp: byClose.get(drawing.points[0]!.time) ?? rows.at(-1)?.openTime ?? 0, value: drawing.points[0]!.price },
+          { timestamp: byClose.get(drawing.points[0]!.time) ?? rows.at(-1)?.openTime ?? 0, value: drawing.points[0]!.price, ...(byClose.has(drawing.points[0]!.time) ? {} : {anchorObserved:false}) },
         ] }];
       }
       const points = drawing.points.map(point => ({ timestamp: byClose.get(point.time)!, value: point.price }));
