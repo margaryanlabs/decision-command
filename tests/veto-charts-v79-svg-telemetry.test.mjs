@@ -73,7 +73,9 @@ test("normal app does not mount the expensive HUD without opt-in",()=>{
   assert.match(hud,/document\.visibilityState/);
   assert.match(hud,/window\.cancelAnimationFrame/);
   assert.doesNotMatch(hud,/navigator\.sendBeacon|localStorage|fetch\(/);
-  assert.match(chart,/data-v79-batched="true"/);
-  assert.match(chart,/data-v79-rendered-bars=\{batchedMarks\?\.renderedBars\}/);
+  const marks=read("src/components/charts/veto-observed-price-marks.tsx");
+  assert.match(chart,/VetoObservedPriceMarks plotType=/);
+  assert.match(marks,/data-v79-batched="true"/);
+  assert.match(marks,/data-v79-rendered-bars=\{batch\?\.renderedBars\}/);
   assert.doesNotMatch(chart,/g\?\.rows\.map\(\(c, i\) =>/);
 });
