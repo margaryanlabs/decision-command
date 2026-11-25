@@ -233,6 +233,7 @@ import "./veto-charts-v167-market-overview.css";
 import "./veto-charts-v194-mobile-clarity.css";
 import "./veto-charts-v197-overlay-arbitration.css";
 import "./veto-charts-v198-mobile-command-bar.css";
+import "./veto-chart-professional-focus.css";
 import "./veto-responsive-terminal.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
@@ -597,7 +598,8 @@ export function VetoChartsExperience() {
   }, []);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented ||
+          (event.target instanceof Element && event.target.closest("details[open]"))) return;
       setAnalysisFullscreen(false);
       setFocus(false);
       if (moreOpen) moreTriggerRef.current?.focus({ preventScroll: true });
@@ -611,14 +613,28 @@ export function VetoChartsExperience() {
       document.removeEventListener("fullscreenchange", fullscreen);
     };
   }, [moreOpen]);
+  useEffect(() => {
+    // Every exit path (analysis, shortcut or button) must release native fullscreen.
+    if (!focus && document.fullscreenElement === workspaceRef.current)
+      void document.exitFullscreen().catch(() => {});
+  }, [focus]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
-      if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+      // The focus effect releases native fullscreen for all exit paths.
     } else {
       setFocus(true);
       setPanelOpen(false);
       setAnalysisFullscreen(false);
+      setChartModeOpen(false);
+      setChartMoreOpen(false);
+      setLensOpen(false);
+      setLensExpanded(false);
+      setMoreOpen(false);
+      setQuickOpen(false);
+      setToolsExpanded(false);
+      setTimelineOpen(false);
+      requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({ block: "start" }));
       // Touch devices keep the browser and application navigation available.
       if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;
       try {
@@ -1972,7 +1988,7 @@ export function VetoChartsExperience() {
                 }
               }}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
-              onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); }}
+              onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); setFocus(false); }}
               onFocus={() => void toggleFocus()}
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
@@ -2790,7 +2806,7 @@ export function VetoChartsExperience() {
             />}
             {/* V190: keep strategies adjacent to the chart decision and Paper dock,
                 with detailed tools grouped in secondary research. */}
-            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
+            {!focus && view.mode!=="clean" && !researchOnlySelected && !replaying &&
               <Suspense fallback={null}>
                 <VetoV169ResearchDesk key={symbol} symbol={symbol}
                   market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
@@ -2799,7 +2815,7 @@ export function VetoChartsExperience() {
                     context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
               </Suspense>}
 
-            {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
+            {!focus && !researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
                 <ChevronDown size={14}/></summary>
