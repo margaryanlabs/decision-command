@@ -3,6 +3,7 @@ import { VetoChartsCanvas } from "@/components/charts/veto-charts-canvas";
 import { fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import { chartObjectLabel } from "@/domain/chart-intelligence";
 import type { ChartViewport } from "@/domain/chart-viewport";
+import type { ChartScenario } from "@/domain/chart-scenarios";
 import {
   buildEngineComparison,
   comparisonBarCount,
@@ -27,7 +28,7 @@ const engines: [Engine, string][] = [
   ["kline", "KLineChart"],
 ];
 
-function ExistingChart({ model, selectedId, onSelect, ru, view, replaying }: ChartProps & { replaying: boolean }) {
+function ExistingChart({ model, selectedId, onSelect, ru, view, replaying, scenario, onScenarioDismiss }: ChartProps & { replaying: boolean; scenario: ChartScenario | null; onScenarioDismiss: () => void }) {
   const [viewport, setViewport] = useState<ChartViewport>(view.viewport);
   const updateViewport = useCallback((next: ChartViewport) => {
     view.onViewport(next);
@@ -42,9 +43,10 @@ function ExistingChart({ model, selectedId, onSelect, ru, view, replaying }: Cha
         canAddDrawing={false} canEditDrawings={false} selectedDrawingId={null}
         onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop}
         onCreateDrawing={noop} onMoveDrawingAnchor={noop} onSelectDrawing={noop}
-        ru={ru} waiting={false} sourceFailed={false} replaying={replaying} scenario={null}
-        scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop}
-        onScenarioDismiss={noop} onCandleReplay={noop} replayAvailable={false}
+        ru={ru} waiting={false} sourceFailed={false} replaying={replaying} scenario={scenario}
+        scenarios={[]} scenarioEvidenceObject={model.objects.find(o => o.id === scenario?.evidenceObjectId) ?? null}
+        onScenarioSelect={noop} onScenarioEvidence={onSelect}
+        onScenarioDismiss={onScenarioDismiss} onCandleReplay={noop} replayAvailable={false}
         focused={false} theme="dark"
       />
     </div>
@@ -58,18 +60,18 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null) => void; dispose: () => void };
+type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; dispose: () => void };
 
-function CanvasEngine({ engine, model, selectedId, ru, view }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg"> }) {
+function CanvasEngine({ engine, model, selectedId, ru, view, opposingId }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null }) {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedEngine | null>(null);
   const initialView = useRef(view);
-  const selection = useRef(selectedId);
+  const selection = useRef({ selectedId, opposingId });
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
-    selection.current = selectedId;
-    mounted.current?.select(selectedId);
-  }, [selectedId]);
+    selection.current = { selectedId, opposingId };
+    mounted.current?.select(selectedId, opposingId);
+  }, [selectedId, opposingId]);
   useEffect(() => {
     const element = host.current;
     if (!element) return;
@@ -83,7 +85,7 @@ function CanvasEngine({ engine, model, selectedId, ru, view }: Omit<ChartProps, 
         if (!disposed) mounted.current = mountKLine(element, model, initialView.current);
       }
       if (!disposed) {
-        mounted.current?.select(selection.current);
+        mounted.current?.select(selection.current.selectedId, selection.current.opposingId);
         setStatus("ready");
       }
     };
@@ -120,6 +122,8 @@ export function EngineComparisonPage() {
   const [attempt, setAttempt] = useState(0);
   const [replayOffset, setReplayOffset] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [scenarioId, setScenarioId] = useState<string | null>(null);
+  const [atLatest, setAtLatest] = useState(true);
   const viewport = useRef(initialViewport);
 
   useEffect(() => {
@@ -144,13 +148,30 @@ export function EngineComparisonPage() {
     const replayClose = replayOffset == null ? undefined : snapshot.rows.at(-1 - replayOffset);
     return buildEngineComparison(snapshot.rows, replayClose ? replayClose.closeTime + 1 : snapshot.capturedAt, limit);
   }, [snapshot, replayOffset, limit]);
-  const syncViewport = useCallback((next: ChartViewport) => { viewport.current = next; }, []);
-  const pickEvidence = useCallback((id: string) => setSelectedId((previous) => previous === id ? null : id), []);
+  const syncViewport = useCallback((next: ChartViewport) => {
+    viewport.current = next;
+    setAtLatest(next.endTime == null);
+    if (next.endTime != null) setScenarioId(null);
+  }, []);
+  const pickEvidence = useCallback((id: string) => {
+    setScenarioId(null);
+    setSelectedId(previous => previous === id ? null : id);
+  }, []);
+  const selectObject = useCallback((id: string | null) => {
+    setScenarioId(null);
+    setSelectedId(id);
+  }, []);
+  const dismissScenario = useCallback(() => {
+    setScenarioId(null);
+    setSelectedId(null);
+  }, []);
   const setHistory = (next: number) => {
     if (next === limit) return;
     viewport.current = initialViewport;
     setSelectedId(null);
     setReplayOffset(null);
+    setScenarioId(null);
+    setAtLatest(true);
     setSourceError(false);
     setSnapshot(null);
     setLimit(next);
@@ -159,9 +180,12 @@ export function EngineComparisonPage() {
     viewport.current = initialViewport;
     setSelectedId(null);
     setReplayOffset(offset);
+    setScenarioId(null);
+    setAtLatest(true);
   };
   const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence };
   const selected = model?.objects.find((object) => object.id === selectedId);
+  const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
   return (
     <main className="veto-engine-review" data-testid="veto-engine-comparison">
       <header>
@@ -213,16 +237,46 @@ export function EngineComparisonPage() {
           <section className="veto-engine-plot" data-engine={engine}>
             {engine === "svg"
               ? <ExistingChart key={model.result.lastCloseTime} model={model} selectedId={selectedId}
-                  onSelect={setSelectedId} ru={ru} view={view} replaying={replayOffset != null} />
+                  onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} />
               : <CanvasEngine key={engine + ":" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
-                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} />}
+                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} />}
+          </section>
+          <section className="veto-engine-scenarios" aria-label={ru ? "Сценарии" : "Scenarios"}>
+            <div className="veto-engine-section-heading">
+              <h2>{ru ? "Условные сценарии" : "Conditional scenarios"}</h2>
+              <small>{ru ? "Не прогноз" : "Not a forecast"}</small>
+            </div>
+            {atLatest && replayOffset == null && model.scenarios.length > 0 ? (
+              <>
+                <div className="veto-engine-scenario-list">
+                  {model.scenarios.map(item => (
+                    <button key={item.id} type="button" data-testid="engine-scenario"
+                      aria-pressed={scenario?.id === item.id}
+                      onClick={() => {
+                        if (scenario?.id === item.id) { dismissScenario(); return; }
+                        setScenarioId(item.id);
+                        setSelectedId(item.evidenceObjectId);
+                      }}>
+                      <span>{item.category === "PRIMARY" ? (ru ? "Основной" : "Primary") : (ru ? "Альтернативный" : "Alternative")}</span>
+                      <strong>{item.direction === "ABOVE" ? "↑" : "↓"} {item.trigger?.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 })}</strong>
+                    </button>
+                  ))}
+                </div>
+                {scenario && <div className="veto-engine-scenario-detail" data-testid="engine-scenario-detail" role="status">
+                  <strong>{ru ? "Ожидание подтверждения" : "Awaiting confirmation"}</strong>
+                  <span>{ru ? "Два будущих последовательных закрытия за границей." : "Two future consecutive closes beyond the boundary."}</span>
+                  <span>{ru ? "Противоположная граница" : "Opposing boundary"} · {scenario.invalidation?.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 }) ?? "—"}</span>
+                  <span>{ru ? "Горизонт наблюдения" : "Observation horizon"} · {scenario.horizonBars} {ru ? "свечей" : "bars"}</span>
+                </div>}
+              </>
+            ) : <p role="status">{ru ? "Нет доступного сценария для текущего окна. Историческое окно и Replay не активируют условия." : "No eligible scenario for this window. Historical windows and Replay do not activate conditions."}</p>}
           </section>
           <section className="veto-engine-evidence" aria-label={ru ? "Доказательства" : "Evidence"}>
             <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{model.objects.length}</small></h2>
             <div className="veto-engine-object-list">
               {model.objects.map((object) => (
                 <button key={object.id} type="button" aria-pressed={selectedId === object.id}
-                  onClick={() => setSelectedId(object.id)}>
+                  onClick={() => selectObject(object.id)}>
                   <span>{chartObjectLabel(object, ru)}</span><strong>{object.price.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 })}</strong>
                 </button>
               ))}
