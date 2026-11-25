@@ -34,6 +34,7 @@ import { chartPriceScale, chartClosePaths, chartOhlcPaths, type ChartScaleMode, 
 import "./veto-chart-display-geometry.css";
 import {annotationLabelIds,type AnnotationDensity} from "@/domain/chart-annotation-policy";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
+import {VetoObservedPriceMarks} from "./veto-observed-price-marks";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
@@ -2010,19 +2011,7 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            {closePaths?<g data-chart-plot-type={plotType} pointerEvents="none">
-              {plotType==="area"&&<path d={closePaths.area} fill={CHART_INK.confirmed} opacity=".12"/>}
-              <path d={closePaths.line} fill="none" stroke={CHART_INK.confirmed} strokeWidth="1.7"/>
-            </g>:ohlcPaths?<g data-chart-plot-type="bars" pointerEvents="none">
-              <path d={ohlcPaths.bull} stroke={CHART_INK.bull} fill="none"/><path d={ohlcPaths.bear} stroke={CHART_INK.bear} fill="none"/>
-            </g>:rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
-              data-v79-rendered-bars={batchedMarks?.renderedBars}
-              pointerEvents="none">
-              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
-              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none"/>
-              <path d={batchedMarks?.bullBodies??""} fill={CHART_INK.bull}/>
-              <path d={batchedMarks?.bearBodies??""} fill={CHART_INK.bear}/>
-            </g>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
+            {closePaths||ohlcPaths||rendererMode==="batch"?<VetoObservedPriceMarks plotType={plotType} batch={batchedMarks} closePaths={closePaths} ohlcPaths={ohlcPaths} bull={CHART_INK.bull} bear={CHART_INK.bear} neutral={CHART_INK.confirmed}/>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
               pointerEvents="none">{legacyCandleMarks}</g>}
             {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
               <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
