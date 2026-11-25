@@ -11,6 +11,7 @@ import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
+import {readChartScaleMode,readChartPlotType,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
 import { filterChartDrawings, type DrawingFilter } from "@/domain/chart-tool-management";
 import "./veto-chart-tool-management.css";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
@@ -267,6 +268,8 @@ type View = {
   mode: ChartMode;
   selectedId: string | null;
   studies: ChartStudy[];
+  scaleMode?:ChartScaleMode;
+  plotType?:ChartPlotType;
 };
 const EMPTY_STUDIES: ChartStudy[] = [];
 const initialView = (count = 84): View => ({
@@ -749,6 +752,8 @@ export function VetoChartsExperience() {
                 ["levels", "ema", "fibonacci", "pivots", "trendlines", "structure"].includes(l),
               ),
               studies: readChartStudies(v.studies),
+              scaleMode:readChartScaleMode(v.scaleMode),
+              plotType:readChartPlotType(v.plotType),
               selectedId: typeof v.selectedId === "string" ? v.selectedId : null,
               viewport: {
                 count: Math.max(20, Math.min(240, v.viewport.count)),
@@ -2698,6 +2703,8 @@ export function VetoChartsExperience() {
                 viewport={view.viewport}
                 onViewport={onViewport}
                 studies={view.studies}
+                scaleMode={view.scaleMode??"linear"} plotType={view.plotType??"candles"}
+                onDisplayChange={setView}
                 ema={view.mode !== "clean" && view.layers.includes("ema")}
                 drawings={drawings}
                 drawingTool={replay || storageError || !storageReady || !canAddDrawing ? "cursor" : drawingTool}
