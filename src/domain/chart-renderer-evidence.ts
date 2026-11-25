@@ -1,6 +1,7 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
 import type { ChartCandleSource, ChartIntelligenceObject } from "./chart-intelligence.ts";
-import type { AutoChartInterval } from "./auto-chart-analysis.ts";
+import type { AutoChartInterval, AutoChartResult } from "./auto-chart-analysis.ts";
+import { chartStructureBreakVisual } from "./chart-structure-visual.ts";
 
 export type RendererEvidence = ChartIntelligenceObject & {
   line: { from: number; to: number; startPrice: number; endPrice: number } | null;
@@ -19,6 +20,7 @@ export function projectRendererEvidence(
   rows: readonly Candle[],
   objects: readonly ChartIntelligenceObject[],
   context: RendererEvidenceContext,
+  includeExtended = false,
 ) {
   const observed = new Map(rows.filter(row => row.closeTime < context.asOf)
     .map(row => [row.closeTime, row.openTime]));
@@ -44,7 +46,8 @@ export function projectRendererEvidence(
       continue;
     }
     if (object.kind !== "trendline") {
-      unsupportedIds.push(object.id);
+      if (includeExtended) projected.push({ ...object, line: null });
+      else unsupportedIds.push(object.id);
       continue;
     }
     const first = object.anchors[0]!;
@@ -57,4 +60,66 @@ export function projectRendererEvidence(
     projected.push({ ...object, line: { from, to, startPrice: first.price, endPrice: object.endPrice } });
   }
   return { projected, unsupportedIds, withheldIds };
+}
+
+/** A renderer-neutral, timestamp-based representation of the existing layers.
+ * Fibonacci prices are supplied by the verified analyzer, never recomputed
+ * by a renderer. This contract does not imply that a renderer paints all layers. */
+export type RendererLayer =
+  | { kind: "zone"; id: string; price: number; band: [number, number] | null; confirmedAt: number }
+  | { kind: "segment"; id: string; line: NonNullable<RendererEvidence["line"]>; confirmedAt: number }
+  | { kind: "swing"; id: string; at: number; price: number; label: string; confirmedAt: number }
+  | { kind: "structure"; id: string; from: number; to: number; boundaryPrice: number; closePrice: number; label: string; candidate: boolean; confirmedAt: number }
+  | { kind: "fibonacci"; id: string; from: number; levels: {ratio: number; price: number}[]; confirmedAt: number };
+
+export function projectRendererLayers(
+  result: AutoChartResult,
+  objects: readonly ChartIntelligenceObject[],
+  context: RendererEvidenceContext,
+  visibleLastCloseTime: number | null,
+) {
+  const layers: RendererLayer[] = [];
+  if (result.status !== "READY" || visibleLastCloseTime == null ||
+      !Number.isFinite(visibleLastCloseTime) || visibleLastCloseTime >= context.asOf)
+    return { layers, withheldIds: objects.map(o => o.id) };
+  const rows = result.rows;
+  const observed = new Map(rows.map(row => [row.closeTime,row.openTime]));
+  if (!observed.has(visibleLastCloseTime))
+    return { layers, withheldIds: objects.map(o => o.id) };
+  const base = projectRendererEvidence(rows, objects, context, true);
+  const withheldIds = [...base.withheldIds];
+  for (const o of base.projected) {
+    if (o.confirmedAt > visibleLastCloseTime) { withheldIds.push(o.id); continue; }
+    const common = { id: o.id, confirmedAt: o.confirmedAt };
+    if (o.kind.endsWith("zone")) {
+      const band = o.band && o.band.every(p => Number.isFinite(p) && p > 0) &&
+        o.band[0] < o.band[1] ? o.band : null;
+      layers.push({ ...common, kind:"zone",price:o.price,band });
+    } else if (o.kind === "trendline" && o.line) {
+      layers.push({ ...common, kind:"segment",line:o.line });
+    } else if (o.kind === "swing" && o.anchors.length === 1) {
+      const a=o.anchors[0]!;
+      layers.push({ ...common,kind:"swing",at:observed.get(a.time)!,price:a.price,label:o.label });
+    } else if (o.kind === "structure_event") {
+      const end = rows.findIndex(row => row.closeTime === visibleLastCloseTime);
+      const e = chartStructureBreakVisual(o, rows, 0, end);
+      if (e) layers.push({ ...common,kind:"structure",from:observed.get(e.pivotTime)!,
+        to:observed.get(e.eventTime)!,boundaryPrice:e.boundaryPrice,closePrice:e.closePrice,
+        label:e.label,candidate:e.candidate });
+      else withheldIds.push(o.id);
+    } else if (o.kind === "fibonacci") {
+      const swing=result.swing;
+      const [a,b]=o.anchors;
+      const levels=result.fibonacci;
+      if (o.anchors.length !== 2 || !a || !b || !swing ||
+          a.time !== swing.startTime || b.time !== swing.endTime ||
+          a.price !== swing.startPrice || b.price !== swing.endPrice ||
+          !levels.length || !levels.every(f=>Number.isFinite(f.ratio)&&Number.isFinite(f.price)&&f.price>0)) {
+        withheldIds.push(o.id); continue;
+      }
+      layers.push({...common,kind:"fibonacci",from:observed.get(a.time)!,
+        levels:levels.map(f=>({ratio:f.ratio,price:f.price}))});
+    } else withheldIds.push(o.id);
+  }
+  return {layers,withheldIds};
 }
