@@ -65,3 +65,15 @@ export function chartOhlcPaths(rows:readonly Candle[],first:number,x:(i:number)=
   });
   return {bull,bear};
 }
+
+/** Viewport uses elapsed exchange slots, not fabricated candles. */
+export function observationPlotWindow(history:readonly Candle[],forming:Candle|null,span:number,count:number){
+ if(!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(count)||count<=0)return {closed:[],forming:null,start:0,slots:0};
+ const ordered=[...history].sort((a,b)=>a.openTime-b.openTime);
+ const last=ordered.at(-1);
+ const open=forming&&(!last||forming.openTime>last.openTime)?forming:null;
+ const end=open?.openTime??last?.openTime;
+ if(end===undefined)return {closed:[],forming:null,start:0,slots:0};
+ const start=Math.max(ordered[0]?.openTime??end,end-(count-1)*span);
+ return {closed:ordered.filter(c=>c.openTime>=start),forming:open,start,slots:Math.floor((end-start)/span)+1};
+}
