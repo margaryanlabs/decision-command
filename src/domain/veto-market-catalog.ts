@@ -170,24 +170,71 @@ export function normalizeMarketSearchQuery(query:string):string {
   return MARKET_QUERY_ALIASES[compact] ?? trimmed;
 }
 
+/** Human-readable metadata is a presentation aid, never a source of listings. */
+const DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP",
+  DOGE: "Dogecoin", ADA: "Cardano", AVAX: "Avalanche", LINK: "Chainlink",
+  DOT: "Polkadot", LTC: "Litecoin", BCH: "Bitcoin Cash",
+  AAPL: "Apple Inc.", NVDA: "NVIDIA", MSFT: "Microsoft", TSLA: "Tesla",
+  AMZN: "Amazon", GOOGL: "Alphabet", GOOG: "Alphabet", META: "Meta Platforms",
+  AMD: "Advanced Micro Devices", COIN: "Coinbase", MSTR: "Strategy",
+  PLTR: "Palantir", TSM: "Taiwan Semiconductor", NFLX: "Netflix",
+  SPY: "SPDR S&P 500 ETF", QQQ: "Invesco QQQ ETF", GOLD: "Gold", SILVER: "Silver",
+};
+
+export function marketDisplayName(market: VetoMarket): string {
+  const name = DISPLAY_NAMES[market.base.toUpperCase()];
+  // A familiar ticker on an unrelated builder DEX is not proof of issuer identity.
+  if (name && (!market.dex || market.assetClass === "equity" ||
+      market.assetClass === "commodity" || market.assetClass === "index")) return name;
+  return market.label;
+}
+
+const searchText = (value: string) => value.toLowerCase().trim();
+const compactPair = (value: string) => searchText(value).replace(/[\s/_-]+/g, "");
+const SEARCH_WORD_ALIASES: Readonly<Record<string, string>> = {
+  ...MARKET_QUERY_ALIASES,
+  bitcoin: "btc", биткоин: "btc", биткойн: "btc",
+  ethereum: "eth", эфириум: "eth", эфир: "eth",
+  solana: "sol", солана: "sol", бинанс: "binance",
+  hyperliquid: "hyperliquid", хайперликвид: "hyperliquid",
+  спот: "spot", бессрочный: "perp", perpetual: "perp",
+};
+
 export function searchMarkets(markets: readonly VetoMarket[], query: string,
   kind: "all" | "perp" | "spot" = "all", max = 80): VetoMarket[] {
   const needle = normalizeMarketSearchQuery(query);
-  const matched = markets.filter(m =>
-    (kind === "all" || m.kind === kind) &&
-    (!needle || [m.coin, m.base, m.quote, m.label, m.kind].some(value =>
-      value.toLocaleLowerCase().includes(needle)) ||
-      (m.dex?.toLocaleLowerCase().includes(needle) ?? false) ||
-      (m.assetClass?.toLocaleLowerCase().includes(needle) ?? false)));
-  if (!needle) return matched.slice(0, max);
-  // Exact ticker first, then ticker prefix, then name/substrings.
-  return matched.sort((a, b) => {
-    const rank = (m: VetoMarket) => m.base.toLowerCase() === needle ? 0
-      : m.coin.toLowerCase() === needle ? 1
-      : m.base.toLowerCase().startsWith(needle) ? 2
-      : m.label.toLowerCase().startsWith(needle) ? 3 : 4;
-    return rank(a) - rank(b) || a.base.localeCompare(b.base);
-  }).slice(0, max);
+  const eligible = markets.filter(m => kind === "all" || m.kind === kind);
+  if (!needle) return eligible.slice(0, max);
+  const words = needle.split(/[\s/]+/).filter(Boolean)
+    .map(word => SEARCH_WORD_ALIASES[word] ?? word);
+  const compact = compactPair(needle);
+  const rank = (m: VetoMarket): number => {
+    const base = searchText(m.base);
+    const coin = searchText(m.coin);
+    const pair = compactPair(m.base + m.quote);
+    if (base === needle) return 0;
+    if (coin === needle || (m.binanceSymbol && searchText(m.binanceSymbol) === needle)) return 1;
+    if (pair === compact) return 2;
+    const fields = [
+      coin, base, searchText(m.quote), searchText(m.label),
+      searchText(marketDisplayName(m)), searchText(m.venue), m.kind,
+      m.dex ?? "", m.assetClass ?? "", m.binanceMarket ?? "",
+      m.binanceSymbol ?? "", pair,
+      m.kind === "perp" ? "perpetual futures бессрочный" : "spot спот",
+      m.binanceMarket === "usdm" ? "usd-m usdt-m" : "",
+    ].map(searchText);
+    // All words must match the SAME catalog entry; never mix venue identities.
+    if (!words.every(word => fields.some(field => field.includes(word)))) return Infinity;
+    if (words.length === 1 && base === words[0]) return 0;
+    if (words.length === 1 && base.startsWith(words[0])) return 3;
+    if (searchText(marketDisplayName(m)).startsWith(needle)) return 4;
+    return 5;
+  };
+  return eligible.map(m => ({ m, score: rank(m) }))
+    .filter(item => Number.isFinite(item.score))
+    .sort((a, b) => a.score - b.score || a.m.base.localeCompare(b.m.base))
+    .slice(0, max).map(item => item.m);
 }
 
 /** Rank the full available set *before* limiting the visible picker rows.
