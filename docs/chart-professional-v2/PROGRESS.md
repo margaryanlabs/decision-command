@@ -8,3 +8,5 @@
 | 03–17 | Pending | Continue after Stage 02 candidate parity, benchmark and owner review |
 
 Cloudflare is an isolated review project with automatic deployments disabled. Use its existing manual Git build and verify deployment commit metadata and immutable URL. The live application release SHA and production infrastructure are outside the review publication flow.
+
+The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [immutable deep-history preview](https://54302042.veto-chart-professional-review.pages.dev/veto-chart-engine-comparison?lang=ru&history=deep). See the final Stage 02 entry in [ACCEPTANCE.md](ACCEPTANCE.md) for browser proof and the remaining parity checks.

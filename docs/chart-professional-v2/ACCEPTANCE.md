@@ -45,3 +45,20 @@ The first published deep browser run at `e26771a` rendered exactly 3,000 closed 
 These are single-run diagnostics from a shared browser session. The heap includes shared app allocations and may include objects awaiting garbage collection. The run showed KLineChart viewport drift after resize and engine switches. The follow-up defers range publication while the host dimensions change and restores geometry from the tracked candle window.
 
 The browser also clicked displayed resistance lines on each Canvas plot and opened their Hyperliquid evidence. The evidence assertions used native pointer events against rendered chart coordinates.
+
+## Stage 02 · verified viewport fix
+
+The [published deep-history review](https://54302042.veto-chart-professional-review.pages.dev/veto-chart-engine-comparison?lang=ru&history=deep) at `d5b487b08c2bed272786b0e37179226f1f60011d` passed the browser run on 3,000 closed bars. KLineChart kept the native range `2842:2961` when resized from 1440 to 390 px. After scrolling 1,000 observed candles into history, the SVG and both Canvas renderers showed the same rightmost bar. The old SVG window contained no later evidence. Replay advanced from 2,988 to 2,989 revealed candles and restored the captured snapshot after returning to the last bar.
+
+| Renderer | Desktop pan FPS | Chromium task time in pan | Reported JS heap | Cold ready | Warm switch median |
+|---|---:|---:|---:|---:|---:|
+| VETO SVG | 58.1 | 126 ms | 9.9 MB | 2,270 ms | 80 ms |
+| Lightweight Charts | 60.8 | 99 ms | 12.6 MB | 2,022 ms | 149 ms |
+| KLineChart | 58.4 | 140 ms | 18.9 MB | 1,535 ms | 133 ms |
+
+Cloud Chromium at 1440 × 900, with 3,000 bars loaded and a window near 120 bars. Cold ready is one sample per renderer with disk/browser cache disabled and includes navigation, network and chart load. Warm switch is the median of three switches in a single loaded page. Heap is browser-reported JS heap and task time is Chromium's cumulative main-thread task measurement during the pan. Neither measures native memory or physical-device CPU utilization.
+
+- [Desktop capture](evidence/deep-history-desktop.jpg)
+- [390 px capture](evidence/deep-history-mobile.jpg)
+
+Cloudflare reported 395 passing tests, three TypeScript checks and a successful deployment. The remaining Stage 02 parity checks are editable drawings, scenario focus, linked charts, touch and sustained workload.
