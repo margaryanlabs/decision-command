@@ -7,6 +7,7 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { mountComparisonHandles } from "./engine-comparison-handles";
 import type { EngineComparison } from "./engine-comparison-model";
 import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
@@ -72,11 +73,13 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   }
   const scale = chart.timeScale();
   scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, view.viewport));
+  let handles: ReturnType<typeof mountComparisonHandles> | null = null;
   const updateRange = () => {
     const range = scale.getVisibleLogicalRange();
     if (!range) return;
     const next = nativeComparisonWindow(model.plot.rows, range.from, range.to);
     if (!next) return;
+    handles?.schedule();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
@@ -105,8 +108,20 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   scale.subscribeVisibleLogicalRangeChange(updateRange);
   chart.subscribeClick(pick);
   updateRange();
+  if (!view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
+    project: point => {
+      const x = scale.timeToCoordinate(time(point.timestamp)), y = candles.priceToCoordinate(point.value);
+      return x == null || y == null || x < 0 || x > scale.width() || y < 0 || y > chart.paneSize().height ? null : {x,y};
+    },
+    unproject: point => {
+      if (point.x < 0 || point.x > scale.width() || point.y < 0 || point.y > chart.paneSize().height) return null;
+      const logical = scale.coordinateToLogical(point.x), price = candles.coordinateToPrice(point.y);
+      return logical == null || price == null ? null : comparisonDrawingPoint(model.plot.rows, Math.round(logical), price);
+    },
+    commit: view.onDrawingMove,
+  });
   const manualDisposers: (() => void)[] = [];
-  function setDrawings(drawings: readonly ComparisonDrawing[]) {
+  function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
     const range = scale.getVisibleLogicalRange();
     for (const remove of manualDisposers.splice(0)) remove();
     for (const drawing of drawings) {
@@ -115,12 +130,13 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
         manualDisposers.push(() => candles.removePriceLine(line));
       } else {
         const series = chart.addSeries(LineSeries, {color: "#F5F5F6", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null});
-        series.setData(drawing.points.map(point => ({time: time(point.timestamp), value: point.value})));
+        series.setData([...drawing.points].sort((a,b) => a.timestamp-b.timestamp).map(point => ({time: time(point.timestamp), value: point.value})));
         manualDisposers.push(() => chart.removeSeries(series));
       }
     }
     if (range) scale.setVisibleLogicalRange(range);
     host.dataset["engineManualCount"] = String(drawings.length);
+    handles?.update(drawings, selectedDrawingId);
   }
   return {
     setDrawings,
@@ -137,6 +153,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     dispose: () => {
       scale.unsubscribeVisibleLogicalRangeChange(updateRange);
       chart.unsubscribeClick(pick);
+      handles?.dispose();
       chart.remove();
     },
   };
