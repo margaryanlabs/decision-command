@@ -1,5 +1,6 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
 import {VetoChartMembershipEntry} from "./veto-chart-membership-entry";
+import {VetoChartTerminalGuide} from "./veto-chart-terminal-guide";
 import {chartRegistrationHref} from "@/domain/chart-membership-presentation";
 import {decisionReviewState} from "@/domain/chart-decision-workspace";
 import { TERMINAL_TIMEFRAMES } from "@/domain/chart-timeframe-preferences";
@@ -1974,6 +1975,7 @@ export function VetoChartsExperience() {
         />
         <section className="v10-work-area">
           <div className="v10-chart-column">
+            {!focus&&!replay&&<VetoChartTerminalGuide ru={ru}/>}
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
               modeMenuOpen={chartModeOpen}
               onModeMenuOpenChange={open=>{
