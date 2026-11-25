@@ -235,7 +235,7 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
       return fields.some(field => field.includes(word) || field.includes(raw));
     })) return Infinity;
     if (words.length === 1 && base === words[0]) return 0;
-    if (words.length === 1 && base.startsWith(words[0])) return 3;
+    if (words.length === 1 && base.startsWith(words[0]!)) return 3;
     if (searchText(marketDisplayName(m)).startsWith(needle)) return 4;
     return 5;
   };
