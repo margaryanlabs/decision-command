@@ -291,9 +291,10 @@ export function EngineComparisonPage() {
     setVisibleEnd(null);
     setAtLatest(true);
   };
-  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint, onDrawingMove };
+  const extendedLayers = new URLSearchParams(window.location.search).get("layers") === "extended" && engine === "lightweight";
+  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint, onDrawingMove, extendedLayers };
   const followerView: ComparisonView = { viewport: linkedViewport, onViewport: noop, onEvidence: noop, readOnly: true };
-  const visibleObjects = useMemo(() => model?.objects.filter(object => object.confirmedAt <= (visibleEnd ?? model.result.lastCloseTime ?? 0)) ?? [], [model, visibleEnd]);
+  const visibleObjects = useMemo(() => model ? [...model.objects, ...(extendedLayers ? model.extendedObjects : [])].filter(object => object.confirmedAt <= (visibleEnd ?? model.result.lastCloseTime ?? 0)) : [], [model, visibleEnd, extendedLayers]);
   const selected = visibleObjects.find(object => object.id === selectedId);
   const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
   return (
