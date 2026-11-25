@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {decisionReviewState,reviewableScenario} from "@/domain/chart-decision-workspace";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
@@ -42,19 +43,21 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
   const [timeframes, setTimeframes] = useState<{ asOf: number; observedAt: number; frames: Frame[] } | null>(null);
   const [loading, setLoading] = useState(false);
-  const available = marketReady && context.result.status === "READY";
+  const reviewState=decisionReviewState({replaying:context.replaying,marketReady,status:context.result.status,lastClose:context.result.lastCloseTime,visibleClose:context.visibleWindow?.lastCloseTime??null});
+  const available = reviewState==="current";
+  const eligible=available?candidates.filter(item=>reviewableScenario(item,sliceKey)):[];
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
   const plan = currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
-  const primary = candidates.find(item => item.category === "PRIMARY");
+  const primary = eligible.find(item => item.category === "PRIMARY");
   const readout = cockpitReadout({
     available, replaying: context.replaying, spot,
     primaryDirection: primary?.state === "CONDITIONAL" ? primary.direction : null,
     trackedDirection: currentTrack?.scenario.direction ?? null,
     evaluationState: evaluation?.state,
-    hasConditional: candidates.some(item => item.state === "CONDITIONAL"),
+    hasConditional: eligible.length>0,
   });
   const long = readout.side === "up";
   const status = readout.label;
@@ -68,7 +71,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
       ? pick(["SETUP подтверждает только условие на графике. Это не ордер: допуск по риску и исполнению проверяется отдельно.",
               "SETUP confirms the chart condition only. It is not an order: risk and execution approval remain separate."])
       : null;
-  const explanation = !available ? pick(["Ожидаем проверенные закрытые свечи выбранного рынка.", "Waiting for verified closed bars for this market."])
+  const explanation = reviewState==="historical"?pick(["Вы просматриваете историю. Вернитесь к последней закрытой свече для текущего решения.","Historical viewport. Return to the latest closed candle for current review."]):reviewState==="replay"?pick(["Историческое воспроизведение, не текущее решение.","Historical replay, not a current decision."]):!available ? pick(["Ожидаем проверенные закрытые свечи выбранного рынка.", "Waiting for verified closed bars for this market."])
     : evaluation?.evidenceIssue ? pick(["Исходные свечи изменились или выпали из окна. Требуется новая проверка.", "Original bars changed or left the window. Start a fresh observation."])
       : evaluation && evaluation.events.length > 1
         ? pick(eventLabel[evaluation.events.at(-1)!.reason] as [string, string])
@@ -97,7 +100,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
 
   return <section className="vdc" data-decision-cockpit data-market-state={status}
     data-decision-phase={readout.phase} data-direction={readout.side}
-    data-trade-authorized="false" aria-label="VETO Decision Cockpit">
+    data-review-state={reviewState} data-trade-authorized="false" aria-label="VETO Decision Cockpit">
     <details>
       <summary>
         <span className="vdc-heading"><b>Decision Cockpit</b>
@@ -121,6 +124,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         </strong>
       </summary>
       <div className="vdc-body">
+        <div className="vdc-review-gate" aria-label={pick(["Статус допуска","Trade admission status"])}><Shield size={16}/><div><b>WAIT · NO TRADE</b><small>{pick(["Серверный Risk Firewall и исполнение здесь не аттестованы.","Server Risk Firewall and execution are not certified here."])}</small></div></div>
         {authorityExplanation && <div className="vdc-authority-note" data-cockpit-authority-note role="note">
           <strong>{pick(["VETO · НАБЛЮДЕНИЕ, НЕ СДЕЛКА", "VETO · OBSERVATION, NOT AN ORDER"])}</strong>
           <span>{authorityExplanation}</span>
@@ -132,7 +136,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           {spot && <small>{pick(["Продажа на споте относится к имеющемуся активу.", "Spot SELL refers to an asset already held."])}</small>}
         </div>
         {available && <div className="vdc-cases">
-          {candidates.map(item => <article key={item.id}>
+          {eligible.map(item => <article key={item.id}>
             <div className="vdc-row"><b>{item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
               {primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
             <p>{item.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.trigger)} · {pick(["2 закрытия", "2 closes"])}</p>
@@ -153,9 +157,9 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             <p>{pick(["Структура не даёт преимущества одной стороне.", "The measured structure favors neither side."])}</p>
           </article>}
         </div>}
-        {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
+        {historyOwner && available && <VetoCockpitObservations owner={historyOwner}
           market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
-        {evaluation && currentTrack && <div className="vdc-track">
+        {available && evaluation && currentTrack && <div className="vdc-track">
           <div className="vdc-row"><b>{pick(["Изменения сценария", "Decision evolution"])}</b>
             <button type="button" onClick={() => setTracked(null)}>{pick(["Снять наблюдение", "Clear observation"])}</button></div>
           <small>{pick(["Сессия этой вкладки", "This tab’s session"])} · {currentTrack.scenario.algorithmVersion}</small>
@@ -168,7 +172,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             {" "}{excursion.terminal ? pick(["окно завершено", "window complete"]) : pick(["окно открыто", "window open"])}
           </p>}
         </div>}
-        {plan && <div className="vdc-plan">
+        {available && plan && <div className="vdc-plan">
           <b>{pick(["Структурный план", "Structural plan"])}</b>
           <p>{pick(["Зона подтверждения", "Confirmation zone"])} · {plan.entry.map(formatVetoPrice).join(" – ")}</p>
           <p>{pick(["Стоп по отмене", "Invalidation stop"])} · {formatVetoPrice(plan.stop)} · {plan.stopPct.toFixed(2)}%</p>
