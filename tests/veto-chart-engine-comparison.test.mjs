@@ -145,3 +145,22 @@ test("professional preview dock retains bounded plot space", async () => {
   assert.equal(clampProfessionalDockWidth(NaN,1440),340);
   assert.equal(professionalDockLimit(NaN),280);
 });
+
+test("professional dock geometry remains bounded across admissible desktop work areas", async () => {
+  const {clampProfessionalDockWidth} = await import("../src/domain/chart-professional-layout.ts");
+  for (let width = 828; width <= 2560; width++) {
+    for (const requested of [-20,280,340,460,800,NaN,Infinity]) {
+      const dock = clampProfessionalDockWidth(requested,width);
+      assert.ok(dock >= 280 && dock <= 460);
+      assert.ok(width - dock - 8 >= 540);
+    }
+  }
+});
+
+test("professional desktop minima require at least 828px of actual work area", async () => {
+  const {professionalDockLimit} = await import("../src/domain/chart-professional-layout.ts");
+  assert.equal(professionalDockLimit(827),280);
+  assert.equal(827 - professionalDockLimit(827) - 8,539);
+  // Below this threshold the responsive UI must use the non-docked layout.
+  // This numeric check is not proof of actual browser fallback.
+});
