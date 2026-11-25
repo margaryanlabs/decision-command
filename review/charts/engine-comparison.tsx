@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { VetoChartsCanvas } from "@/components/charts/veto-charts-canvas";
 import { fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import { chartObjectLabel } from "@/domain/chart-intelligence";
-import type { ChartViewport } from "@/domain/chart-viewport";
+import { chartWindow, type ChartViewport } from "@/domain/chart-viewport";
+import { commitDrawingHistory, emptyDrawingHistory, moveManualDrawingAnchor, redoDrawingHistory, undoDrawingHistory, type ManualChartDrawing, type DrawingPoint } from "@/domain/chart-drawings";
+import { comparisonDrawingPoint, comparisonDrawingProjection, type ComparisonDrawing } from "./engine-comparison-drawings";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import {
   buildEngineComparison,
@@ -28,7 +30,7 @@ const engines: [Engine, string][] = [
   ["kline", "KLineChart"],
 ];
 
-function ExistingChart({ model, selectedId, onSelect, ru, view, replaying, scenario, onScenarioDismiss }: ChartProps & { replaying: boolean; scenario: ChartScenario | null; onScenarioDismiss: () => void }) {
+function ExistingChart({ model, selectedId, onSelect, ru, view, replaying, scenario, onScenarioDismiss, drawings, drawingId, onDrawingSelect, onDrawingMove }: ChartProps & { replaying: boolean; scenario: ChartScenario | null; onScenarioDismiss: () => void; drawings: ManualChartDrawing[]; drawingId: string | null; onDrawingSelect: (id: string) => void; onDrawingMove: (id: string, index: number, point: DrawingPoint) => void }) {
   const [viewport, setViewport] = useState<ChartViewport>(view.viewport);
   const updateViewport = useCallback((next: ChartViewport) => {
     view.onViewport(next);
@@ -39,10 +41,10 @@ function ExistingChart({ model, selectedId, onSelect, ru, view, replaying, scena
       <VetoChartsCanvas
         result={model.plot} openCandle={null} liveMidPrice={null} interval={comparisonInterval}
         objects={model.objects} selectedId={selectedId} onSelect={onSelect} viewport={viewport}
-        onViewport={updateViewport} ema={false} drawings={[]} drawingTool="cursor"
-        canAddDrawing={false} canEditDrawings={false} selectedDrawingId={null}
+        onViewport={updateViewport} ema={false} drawings={drawings} drawingTool="cursor"
+        canAddDrawing={false} canEditDrawings={!replaying} selectedDrawingId={drawingId}
         onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop}
-        onCreateDrawing={noop} onMoveDrawingAnchor={noop} onSelectDrawing={noop}
+        onCreateDrawing={noop} onMoveDrawingAnchor={onDrawingMove} onSelectDrawing={onDrawingSelect}
         ru={ru} waiting={false} sourceFailed={false} replaying={replaying} scenario={scenario}
         scenarios={[]} scenarioEvidenceObject={model.objects.find(o => o.id === scenario?.evidenceObjectId) ?? null}
         onScenarioSelect={noop} onScenarioEvidence={onSelect}
@@ -60,13 +62,15 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; dispose: () => void };
+type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[]) => void; dispose: () => void };
 
-function CanvasEngine({ engine, model, selectedId, ru, view, opposingId }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null }) {
+function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[] }) {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedEngine | null>(null);
   const initialView = useRef(view);
   const selection = useRef({ selectedId, opposingId });
+  const currentDrawings = useRef(drawings);
+  useEffect(() => { currentDrawings.current = drawings; mounted.current?.setDrawings(drawings); }, [drawings]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     selection.current = { selectedId, opposingId };
@@ -86,6 +90,7 @@ function CanvasEngine({ engine, model, selectedId, ru, view, opposingId }: Omit<
       }
       if (!disposed) {
         mounted.current?.select(selection.current.selectedId, selection.current.opposingId);
+        mounted.current?.setDrawings(currentDrawings.current);
         setStatus("ready");
       }
     };
@@ -125,6 +130,8 @@ export function EngineComparisonPage() {
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [atLatest, setAtLatest] = useState(true);
   const viewport = useRef(initialViewport);
+  const [drawingHistory, setDrawingHistory] = useState(emptyDrawingHistory);
+  const [drawingId, setDrawingId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -148,6 +155,31 @@ export function EngineComparisonPage() {
     const replayClose = replayOffset == null ? undefined : snapshot.rows.at(-1 - replayOffset);
     return buildEngineComparison(snapshot.rows, replayClose ? replayClose.closeTime + 1 : snapshot.capturedAt, limit);
   }, [snapshot, replayOffset, limit]);
+  const drawings = useMemo(() => replayOffset == null ? drawingHistory.present : [], [drawingHistory.present, replayOffset]);
+  const projectedDrawings = useMemo(() => model ? comparisonDrawingProjection(drawings, model.plot.rows, replayOffset != null) : [], [drawings, model, replayOffset]);
+  const moveDrawing = useCallback((id: string, index: number, point: DrawingPoint) => {
+    if (!model || replayOffset != null) return;
+    const loaded = new Set(model.plot.rows.map(row => row.closeTime));
+    setDrawingHistory(previous => {
+      const target = previous.present.find(item => item.id === id);
+      const next = target && moveManualDrawingAnchor(target, index, point, loaded);
+      return next ? commitDrawingHistory(previous, previous.present.map(item => item.id === id ? next : item)) : previous;
+    });
+  }, [model, replayOffset]);
+  const addDrawing = (kind: "horizontal" | "trendline") => {
+    if (!model || replayOffset != null || drawingHistory.present.length >= 20) return;
+    const visible = chartWindow(model.plot.rows, viewport.current).rows;
+    const last = visible.at(-1);
+    const first = visible.at(-Math.min(12, visible.length));
+    if (!last || !first || (kind === "trendline" && first.closeTime === last.closeTime)) return;
+    const drawing: ManualChartDrawing = {
+      id: crypto.randomUUID(), origin: "USER", symbol: comparisonSymbol, interval: comparisonInterval, kind,
+      points: kind === "horizontal" ? [{time: last.closeTime, price: last.close}] :
+        [{time: first.closeTime, price: first.close}, {time: last.closeTime, price: last.close}],
+    };
+    setDrawingHistory(previous => commitDrawingHistory(previous, [...previous.present, drawing]));
+    setDrawingId(drawing.id);
+  };
   const syncViewport = useCallback((next: ChartViewport) => {
     viewport.current = next;
     setAtLatest(next.endTime == null);
@@ -237,9 +269,43 @@ export function EngineComparisonPage() {
           <section className="veto-engine-plot" data-engine={engine}>
             {engine === "svg"
               ? <ExistingChart key={model.result.lastCloseTime} model={model} selectedId={selectedId}
-                  onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} />
+                  onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} drawings={drawings} drawingId={drawingId} onDrawingSelect={setDrawingId} onDrawingMove={moveDrawing} />
               : <CanvasEngine key={engine + ":" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
-                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} />}
+                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} />}
+          </section>
+          <section className="veto-engine-drawings" aria-label={ru ? "Ручные линии" : "Manual drawings"}>
+            <div className="veto-engine-section-heading"><h2>{ru ? "Ручные линии" : "Manual drawings"}</h2><small>{ru ? "Только текущая сессия" : "Session only"}</small></div>
+            {replayOffset != null ? <p>{ru ? "В Replay ручные линии скрыты, история изменений сохранена." : "Manual drawings are hidden in Replay; edits are retained."}</p> : <>
+              <div className="veto-engine-drawing-actions">
+                <button type="button" data-testid="review-add-level" onClick={() => addDrawing("horizontal")} disabled={drawings.length >= 20}>{ru ? "+ Уровень" : "+ Level"}</button>
+                <button type="button" data-testid="review-add-trend" onClick={() => addDrawing("trendline")} disabled={drawings.length >= 20}>{ru ? "+ Тренд" : "+ Trend"}</button>
+                <button type="button" data-testid="review-undo" onClick={() => setDrawingHistory(undoDrawingHistory)} disabled={!drawingHistory.past.length}>{ru ? "Отменить" : "Undo"}</button>
+                <button type="button" data-testid="review-redo" onClick={() => setDrawingHistory(redoDrawingHistory)} disabled={!drawingHistory.future.length}>{ru ? "Повторить" : "Redo"}</button>
+              </div>
+              <p className="veto-engine-drawing-help">{ru ? "Начальные опоры — закрытия видимых свечей. Измените цену и свечу в редакторе." : "Initial anchors use visible candle closes. Edit the price and candle below."}</p>
+              {drawings.map(drawing => <div key={drawing.id} className="veto-engine-drawing-row" data-testid="review-drawing">
+                <div className="veto-engine-section-heading">
+                  <button type="button" aria-pressed={drawingId === drawing.id} onClick={() => setDrawingId(drawing.id)}>{drawing.kind === "horizontal" ? (ru ? "Уровень" : "Level") : (ru ? "Тренд" : "Trend")}</button>
+                  <button type="button" onClick={() => { setDrawingHistory(previous => commitDrawingHistory(previous, previous.present.filter(item => item.id !== drawing.id))); if (drawingId === drawing.id) setDrawingId(null); }}>{ru ? "Удалить" : "Delete"}</button>
+                </div>
+                {drawing.points.map((point,index) => {
+                  const choices = model.plot.rows.filter((bar,i) => i >= model.plot.rows.length - 120 || bar.closeTime === point.time);
+                  return <form key={index + ":" + point.time + ":" + point.price} onSubmit={event => {
+                    event.preventDefault();
+                    const values = new FormData(event.currentTarget);
+                    const time = Number(values.get("anchor"));
+                    const next = comparisonDrawingPoint(model.plot.rows, model.plot.rows.findIndex(row => row.closeTime === time), Number(values.get("price")));
+                    if (next) moveDrawing(drawing.id,index,next);
+                  }}>
+                    <label>{ru ? "Свеча" : "Candle"} {index+1}<select name="anchor" defaultValue={point.time} required>
+                      {choices.map(bar => <option key={bar.closeTime} value={bar.closeTime}>{new Date(bar.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</option>)}
+                    </select></label>
+                    <label>{ru ? "Цена" : "Price"}<input name="price" type="number" min="0.00000001" step="any" defaultValue={point.price} required /></label>
+                    <button type="submit">{ru ? "Применить" : "Apply"}</button>
+                  </form>;
+                })}
+              </div>)}
+            </>}
           </section>
           <section className="veto-engine-scenarios" aria-label={ru ? "Сценарии" : "Scenarios"}>
             <div className="veto-engine-section-heading">
