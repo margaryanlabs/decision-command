@@ -6,7 +6,7 @@ import { marketDisplayName } from "@/domain/veto-market-catalog";
 import { useExtendedChartFeed } from "./use-extended-chart-feed";
 import {VetoObservedPriceMarks} from "./veto-observed-price-marks";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
-import {chartPriceScale,chartClosePaths,chartOhlcPaths,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
+import {chartPriceScale,chartClosePaths,chartOhlcPaths,observationPlotWindow,type ChartScaleMode,type ChartPlotType} from "@/domain/chart-display-geometry";
 import "./veto-extended-chart.css";
 
 export function VetoExtendedChart({ market, initial, ru, onClose }: {
@@ -29,30 +29,21 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
     node.showModal();
     return()=>{if(node.open)node.close();};
   },[]);
-  const rows=useMemo(()=>{
-    const rows=feed.rows.slice();
-    if(feed.forming&&!rows.some(row=>row.openTime===feed.forming!.openTime))rows.push(feed.forming);
-    return rows.sort((a,b)=>a.openTime-b.openTime).slice(-count);
-  },[feed.rows,feed.forming,count]);
-  const first=rows[0],last=rows.at(-1);
-  const end=last?.openTime??0;
-  const slots=first&&span?Math.max(1,(end-first.openTime)/span+1):1;
-  const visible=span?rows.filter(row=>row.openTime>=end-(count-1)*span):rows;
-  const start=span?end-(Math.min(count,slots)-1)*span:0;
+  const {closed,forming,start,slots}=useMemo(()=>observationPlotWindow(feed.rows,feed.forming,span??0,count),[feed.rows,feed.forming,span,count]);
+  const visible=forming?[...closed,forming]:closed;
+  const last=visible.at(-1);
   const low=Math.min(...visible.map(row=>row.low)),high=Math.max(...visible.map(row=>row.high));
 
   const px=720,py=350,left=14,right=84,plot=px-left-right;
   const step=plot/Math.max(1,Math.min(count,slots));
   const x=(time:number)=>left+((time-start)/(span??1)+.5)*step;
-  const closed=visible.filter(row=>row.openTime!==feed.forming?.openTime||feed.rows.some(c=>c.openTime===row.openTime));
-  const forming=visible.find(row=>!closed.includes(row));
-  const scale=chartPriceScale({low,high,top:14,bottom:py-32,zoom:1,mode:scaleMode,reference:closed[0]?.close??NaN});
+  const scale=chartPriceScale({low,high,top:14,bottom:py-32,zoom:1,mode:scaleMode,reference:closed[0]?.close??(scaleMode!=="percent"?forming?.open??NaN:NaN)});
   const y=(price:number)=>scale?.y(price)??0;
   const batch=scale?v79BatchCandlePaths(closed,{x:i=>x(closed[i]!.openTime),y,firstIndex:0,bar:Math.max(1,step*.64),volumeBottom:py-32,volumeHeight:0,maxVolume:Math.max(1,...closed.map(row=>row.volume))}):null;
   const closePaths=scale&&span&&(plotType==="line"||plotType==="area")?chartClosePaths(closed,span,0,i=>x(closed[i]!.openTime),y,py-32):null;
   const ohlcPaths=scale&&plotType==="bars"?chartOhlcPaths(closed,0,i=>x(closed[i]!.openTime),y,Math.max(1,step*.64)):null;
   const format=(price:number)=>Number.isFinite(price)?price.toLocaleString("en-US",{maximumSignificantDigits:8}):"—";
-  const date=(time:number)=>new Date(time).toLocaleTimeString(ru?"ru-RU":"en-GB",{timeZone:"UTC",hour12:false,hour:"2-digit",minute:"2-digit",second:interval.endsWith("s")?"2-digit":undefined});
+  const date=(time:number)=>new Date(time).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",...(span&&span>=3600000?{month:"short",day:"numeric"}:{}),hour12:false,hour:"2-digit",minute:"2-digit",second:interval.endsWith("s")?"2-digit":undefined});
   const active=visible.find(row=>row.openTime===cursor)??last;
   const phase={loading:ru?"Загрузка":"Loading",snapshot:ru?"Снимок данных":"Snapshot",live:ru?"Поток подключён":"Stream connected",reconnecting:ru?"Переподключение":"Reconnecting",unavailable:ru?"Источник недоступен":"Source unavailable"}[feed.phase];
   const derived=interval.endsWith("s")&&interval!=="1s";
@@ -79,7 +70,7 @@ export function VetoExtendedChart({ market, initial, ru, onClose }: {
         <strong>{format(active.close)}</strong>
         <span>O {format(active.open)}</span><span>H {format(active.high)}</span><span>L {format(active.low)}</span>
         <span>C {format(active.close)}</span><span>V {format(active.volume)}</span>
-        <small>{date(active.openTime)} UTC · {feed.forming?.openTime===active.openTime?(ru?"Формируется":"Forming"):(ru?"Закрыта":"Closed")}</small>
+        <small>{date(active.openTime)} UTC · {forming?.openTime===active.openTime?(ru?"Формируется":"Forming"):(ru?"Закрыта":"Closed")}</small>
       </div>}
       <div className="vcp-extended-plot">
       {visible.length>0&&span&&scale?<svg viewBox={`0 0 ${px} ${py}`} role="img" aria-label={ru?"Свечной график наблюдаемых данных":"Observed candlestick chart"}>
