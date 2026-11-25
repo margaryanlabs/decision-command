@@ -125,3 +125,13 @@ test("manual trendline projection preserves anchor order after crossing", async 
   const projected = comparisonDrawingProjection([trend],rows,false);
   assert.deepEqual(projected[0].points,[{timestamp:rows[12].openTime,value:61000},{timestamp:rows[5].openTime,value:60000}]);
 });
+
+test("an aged-out horizontal level remains visible but has no invented editable anchor", async () => {
+  const { comparisonDrawingProjection } = await import("../review/charts/engine-comparison-drawings.ts");
+  const level = {id:"old-level",origin:"USER",symbol:"BTC",interval:"1h",kind:"horizontal",points:[{time:rows[0].closeTime,price:60000}]};
+  const projected = comparisonDrawingProjection([level], rows.slice(1), false);
+  assert.equal(projected.length,1);
+  assert.equal(projected[0].points[0].value,60000);
+  assert.equal(projected[0].points[0].anchorObserved,false);
+  assert.equal(comparisonDrawingProjection([level],rows,false)[0].points[0].anchorObserved,undefined);
+});
