@@ -9,6 +9,7 @@ import {
 } from "lightweight-charts";
 import { zoomChartViewport } from "../../src/domain/chart-viewport";
 import { mountComparisonHandles } from "./engine-comparison-handles";
+import { extendedNativeMarks, extendedMarkHit } from "./engine-comparison-native-marks";
 import type { EngineComparison } from "./engine-comparison-model";
 import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
@@ -115,6 +116,53 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   };
   candles.attachPrimitive(bandPrimitive);
   const scale = chart.timeScale();
+  const marks = () => extendedNativeMarks(view.extendedLayers ? model.extendedLayers : [],
+    confirmedThrough,scale.width(),chart.paneSize().height,(timestamp,price)=>{
+      const x=scale.timeToCoordinate(time(timestamp)), y=candles.priceToCoordinate(price);
+      return x==null||y==null?null:{x,y};
+    });
+  let requestMarksUpdate: (()=>void)|undefined;
+  const marksPrimitive: import("lightweight-charts").ISeriesPrimitive<import("lightweight-charts").Time> = {
+    attached: ({requestUpdate}) => {requestMarksUpdate=requestUpdate;},
+    detached: () => {requestMarksUpdate=undefined;},
+    paneViews: () => [{
+      zOrder: () => "top" as const,
+      renderer: () => ({
+        draw: (target: Parameters<import("lightweight-charts").IPrimitivePaneRenderer["draw"]>[0]) => {
+          const items=marks();
+          target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+            const labels:{x:number;y:number;w:number}[]=[];
+            ctx.save();
+            ctx.font="11px system-ui";
+            for(const m of items){
+              const active=m.id===selectedId;
+              ctx.strokeStyle=active?"#F5F5F6":m.candidate?"#a5a5ad":"#8c8c94";
+              ctx.fillStyle=ctx.strokeStyle;
+              ctx.lineWidth=active?2:1;
+              ctx.setLineDash(m.candidate?[4,3]:[]);
+              ctx.beginPath();
+              if(m.dot){ctx.arc(m.a.x,m.a.y,active?4:3,0,Math.PI*2);ctx.fill();}
+              else{ctx.moveTo(m.a.x,m.a.y);ctx.lineTo(m.b.x,m.b.y);ctx.stroke();}
+            }
+            // Selected label wins; retain geometry even when labels collide.
+            for(const m of [...items].sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId))){
+              if(!m.label)continue;
+              const w=ctx.measureText(m.label).width+8;
+              const x=Math.max(2,Math.min(mediaSize.width-w-2,m.dot?m.a.x+5:m.b.x-w-3));
+              const y=Math.max(14,Math.min(mediaSize.height-3,m.a.y-5));
+              if(labels.some(l=>Math.abs(l.y-y)<15&&x<l.x+l.w&&l.x<x+w))continue;
+              labels.push({x,y,w});
+              ctx.fillStyle="#0A0A0C";ctx.fillRect(x,y-12,w,15);
+              ctx.fillStyle=m.id===selectedId?"#F5F5F6":"#bcbcc3";
+              ctx.fillText(m.label,x+4,y);
+            }
+            ctx.restore();
+          });
+        },
+      }),
+    }],
+  };
+  if(view.extendedLayers)candles.attachPrimitive(marksPrimitive);
   scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, view.viewport));
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
   const updateRange = () => {
@@ -132,6 +180,8 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       applyObjects();
       requestBandUpdate?.();
     }
+    requestMarksUpdate?.();
+    host.dataset["engineExtendedMarks"] = String(marks().length);
     view.onViewport(next);
   };
   const pick = (event: { point?: { x: number; y: number } }) => {
@@ -142,6 +192,8 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     const anchor = logical == null || price == null ? null :
       comparisonDrawingPoint(model.plot.rows, Math.round(logical), price);
     if (view.onPlotPoint?.(anchor)) return;
+    const extendedId=extendedMarkHit(marks(),event.point);
+    if(extendedId){view.onEvidence(extendedId);return;}
     const id = comparisonEvidenceAt(model.objects, event.point, confirmedThrough, (price, openTime) => {
       const y = candles.priceToCoordinate(price);
       const x = openTime == null ? 0 : scale.timeToCoordinate(time(openTime));
@@ -205,11 +257,13 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       opposingId = opposing;
       applyObjects();
       requestBandUpdate?.();
+      requestMarksUpdate?.();
     },
     dispose: () => {
       scale.unsubscribeVisibleLogicalRangeChange(updateRange);
       chart.unsubscribeClick(pick);
       handles?.dispose();
+      if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(bandPrimitive);
       chart.remove();
     },
