@@ -227,7 +227,13 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
       m.binanceMarket === "usdm" ? "usd-m usdt-m" : "",
     ].map(searchText);
     // All words must match the SAME catalog entry; never mix venue identities.
-    if (!words.every((word, index) => fields.some(field => field.includes(word) || field.includes(rawWords[index]!)))) return Infinity;
+    if (!words.every((word, index) => {
+      const raw = rawWords[index]!;
+      // A named asset refers to the base asset, not a matching quote currency.
+      if (word !== raw && /^(btc|eth|sol)$/.test(word))
+        return base === word || searchText(marketDisplayName(m)).includes(raw);
+      return fields.some(field => field.includes(word) || field.includes(raw));
+    })) return Infinity;
     if (words.length === 1 && base === words[0]) return 0;
     if (words.length === 1 && base.startsWith(words[0])) return 3;
     if (searchText(marketDisplayName(m)).startsWith(needle)) return 4;
