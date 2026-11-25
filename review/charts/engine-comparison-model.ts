@@ -7,12 +7,14 @@ export const comparisonInterval = "1h";
 export const comparisonSymbol = "BTC";
 export const comparisonBarCount = 120;
 export const comparisonHistoryLimit = 240;
+export const comparisonDeepHistoryLimit = 3_000;
+export const comparisonHourMs = 3_600_000;
 
-type ComparisonObject = ChartIntelligenceObject & {
+export type ComparisonObject = ChartIntelligenceObject & {
   line: { from: number; to: number; startPrice: number; endPrice: number } | null;
 };
 
-export function buildEngineComparison(rows: readonly Candle[], asOf: number) {
+export function buildEngineComparison(rows: readonly Candle[], asOf: number, limit = comparisonHistoryLimit) {
   const result = analyzeAutoChart(rows, comparisonInterval, asOf);
   const timestampByClose = new Map(result.rows.map((row) => [row.closeTime, row.openTime]));
   const firstVisibleClose = result.rows.at(-comparisonBarCount)?.closeTime ?? 0;
@@ -38,7 +40,20 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number) {
       line: { from, to, startPrice: first.price, endPrice: object.endPrice },
     }];
   }).slice(0, 12);
-  return { result, objects };
+  // Deep rows arrive through the time- and venue-validated exchange adapter.
+  // Keep the normal analyzer's 240-bar contract and retain a contiguous display suffix.
+  let history = result.rows;
+  if (limit === comparisonDeepHistoryLimit && result.status === "READY") {
+    const closed = rows.filter((row) => row.closeTime < asOf).slice(-limit);
+    let first = closed.length - 1;
+    while (first > 0 && closed[first]!.openTime - closed[first - 1]!.openTime === comparisonHourMs) {
+      first--;
+    }
+    const suffix = closed.slice(Math.max(0, first));
+    if (suffix.length > history.length && suffix.at(-1)?.closeTime === result.lastCloseTime) history = suffix;
+  }
+  const plot = { ...result, rows: history };
+  return { result, objects, plot };
 }
 
 export type EngineComparison = ReturnType<typeof buildEngineComparison>;

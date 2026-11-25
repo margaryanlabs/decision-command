@@ -27,3 +27,9 @@ A headless Chromium run captured one real Hyperliquid response at 2026-11-25 07:
 FPS measures requestAnimationFrame cadence during scripted gestures on this runner. Native decorations vary by engine. SVG's initial route readiness and subsequent Canvas engine switch readiness are different operations and are retained as diagnostics in the browser output. These checks establish basic behavior and provide a baseline. They do not rank engines by real device performance or certify feature parity.
 
 Next gate requires large scrollback, separate cold and warm timings, sustained input and feed profiling, CPU/memory, touch and resize, and verification for drawings, replay, object hit testing, comparison synchronization and scenario focus in any candidate. Stage 03 visual implementation follows the owner's acceptance.
+
+## Stage 02 · deeper history and renderer interactions
+
+The comparison has a 240-bar profile and an optional history profile up to 3,000 verified closed BTC 1H bars. Both use the existing Hyperliquid ingestion checks. Analysis still operates on up to 240 contiguous bars. All engines use the same selected evidence and transfer the observed right-edge timestamp and bar count when switching. Canvas hit testing is limited to confirmed levels and trendline segments. Replay reveals one closed candle at a time from the captured exchange snapshot.
+
+The browser harness supports both history depths and reports Chromium task time, JS heap and animation-frame cadence. Use `VETO_DEEP_CHART_QA=1 npm run test:chart-engine-comparison-browser` for the deeper profile. Browser heap covers JavaScript allocation only. KLineChart and Lightweight Charts still require acceptance for manual drawings, scenario focus and multi-chart synchronization.

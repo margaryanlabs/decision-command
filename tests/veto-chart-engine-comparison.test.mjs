@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildEngineComparison } from "../review/charts/engine-comparison-model.ts";
+import {
+  comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow,
+} from "../review/charts/engine-comparison-interaction.ts";
+import { buildEngineComparison, comparisonDeepHistoryLimit } from "../review/charts/engine-comparison-model.ts";
 
 const hour = 3_600_000;
 const asOf = Date.UTC(2026, 10, 25, 7);
@@ -43,4 +46,42 @@ test("comparison does not draw evidence across an insufficient contiguous suffix
   assert.equal(comparison.result.status, "INSUFFICIENT");
   assert.deepEqual(comparison.objects, []);
   assert.equal(comparison.result.rows.length, 19);
+});
+
+test("deep plot retains 3,000 closed bars while analysis and replay stay bounded", () => {
+  const history = Array.from({ length: 3001 }, (_, index) => {
+    const pattern = rows[index % 240];
+    const openTime = asOf - (3000 - index) * hour;
+    return { ...pattern, openTime, closeTime: openTime + hour - 1 };
+  });
+  const deep = buildEngineComparison(history, asOf, comparisonDeepHistoryLimit);
+  assert.equal(deep.plot.rows.length, 3000);
+  assert.equal(deep.result.rows.length, 240);
+  assert.equal(deep.plot.rows.at(-1).closeTime, asOf - 1);
+  const cutoff = asOf - 12 * hour;
+  const replay = buildEngineComparison(history, cutoff, comparisonDeepHistoryLimit);
+  assert.equal(replay.plot.rows.length, 2988);
+  assert.equal(replay.plot.rows.at(-1).closeTime, cutoff - 1);
+  assert.ok(replay.objects.every(object => object.confirmedAt < cutoff));
+});
+
+test("viewport bridge preserves the historical end and observed count", () => {
+  const viewport = nativeComparisonWindow(rows, 59.6, 199.3);
+  assert.deepEqual(viewport, { count: 140, endTime: rows[199].closeTime });
+  assert.deepEqual(comparisonLogicalRange(rows, viewport), { from: 60, to: 199 });
+  assert.deepEqual(nativeComparisonWindow(rows, 200, 244), { count: 41, endTime: null, futureBars: 4 });
+  assert.equal(nativeComparisonWindow(rows, 40, 39), null);
+});
+
+test("pointer evidence chooses the nearest visible segment or level", () => {
+  const candidates = [
+    { id: "level", price: 50, confirmedAt: 10, line: null },
+    { id: "segment", price: 35, confirmedAt: 20, line: { from: 20, to: 60, startPrice: 35, endPrice: 55 } },
+    { id: "future", price: 45, confirmedAt: 30, line: null },
+  ];
+  const projection = (price, time = 0) => ({ x: time, y: price });
+  assert.equal(comparisonEvidenceAt(candidates, {x: 40, y: 45}, 25, projection), "segment");
+  assert.equal(comparisonEvidenceAt(candidates, {x: 90, y: 45}, 25, projection), "level");
+  assert.equal(comparisonEvidenceAt(candidates, {x: 90, y: 35}, 25, projection), null);
+  assert.equal(comparisonEvidenceAt(candidates, {x: 40, y: 45}, 12, projection), "level");
 });

@@ -1,7 +1,8 @@
 import { dispose, init } from "klinecharts";
-import { comparisonBarCount, type EngineComparison } from "./engine-comparison-model";
+import type { EngineComparison } from "./engine-comparison-model";
+import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
-export function mountKLine(host: HTMLDivElement, model: EngineComparison) {
+export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
   const chart = init(host, {
     timezone: "Etc/UTC",
     styles: {
@@ -17,7 +18,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison) {
   });
   if (!chart) throw new Error("KLineChart initialization failed");
 
-  const bars = model.result.rows.map(({ openTime, open, high, low, close, volume }) =>
+  const bars = model.plot.rows.map(({ openTime, open, high, low, close, volume }) =>
     ({ timestamp: openTime, open, high, low, close, volume }));
   chart.setDataLoader({ getBars: ({ type, callback }) => callback(type === "init" ? bars : [], false) });
   chart.setSymbol({ ticker: "BTC", pricePrecision: 1, volumePrecision: 2 });
@@ -26,7 +27,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison) {
     upColor: "#427d71", downColor: "#8a555d", noChangeColor: "#767680",
   }] } });
   chart.setOffsetRightDistance(20);
-  chart.setBarSpace(Math.max(2, (host.clientWidth - 52) / comparisonBarCount));
+
   for (const object of model.objects) {
     const points = object.line
       ? [{ timestamp: object.line.from, value: object.line.startPrice },
@@ -40,27 +41,82 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison) {
       lock: true,
     });
   }
-  const updateRange = () => {
-    const { from, to } = chart.getVisibleRange();
-    host.dataset["engineRange"] = from + ":" + to;
+  const pane = "candle_pane";
+  let viewport = view.viewport;
+  let restoring = false;
+  let confirmedThrough = 0;
+  let selectedId: string | null = null;
+  const applyObjects = () => {
+    for (const object of model.objects) {
+      const selected = selectedId === object.id;
+      chart.overrideOverlay({
+        id: object.id,
+        visible: object.confirmedAt <= confirmedThrough,
+        styles: { line: { color: selected ? "#f5f5f6" : "#a5a5ad", size: selected ? 3 : 1 } },
+      });
+    }
   };
+  const updateRange = () => {
+    if (restoring) return;
+    const { from, to } = chart.getVisibleRange();
+    const next = nativeComparisonWindow(model.plot.rows, from, to - 1);
+    if (!next) return;
+    host.dataset["engineRange"] = from + ":" + to;
+    viewport = next;
+    const edge = next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? 0;
+    if (edge !== confirmedThrough) {
+      confirmedThrough = edge;
+      applyObjects();
+    }
+    view.onViewport(next);
+  };
+  const restoreRange = () => {
+    restoring = true;
+    chart.resize();
+    const range = comparisonLogicalRange(model.plot.rows, viewport);
+    const width = chart.getSize(pane, "main")?.width ?? host.clientWidth - 52;
+    chart.setBarSpace(Math.max(1, (width - 20) / Math.max(20, range.to - range.from + 1)));
+    chart.scrollToDataIndex(Math.min(model.plot.rows.length - 1, range.to), 0);
+    restoring = false;
+    updateRange();
+  };
+  const plot = chart.getDom(pane, "main");
+  let down: { x: number; y: number } | null = null;
+  const rememberDown = (event: PointerEvent) => {
+    if (event.isPrimary) down = { x: event.clientX, y: event.clientY };
+  };
+  const pick = (event: PointerEvent) => {
+    const start = down;
+    down = null;
+    if (!plot || !event.isPrimary || !start ||
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 7) return;
+    const bounds = plot.getBoundingClientRect();
+    const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    if (point.x < 0 || point.y < 0 || point.x > bounds.width || point.y > bounds.height) return;
+    const id = comparisonEvidenceAt(model.objects, point, confirmedThrough, (value, timestamp) => {
+      const position = chart.convertToPixel(timestamp == null ? { value } : { value, timestamp }, { paneId: pane });
+      if (Array.isArray(position) || position.y == null) return null;
+      return { x: position.x ?? 0, y: position.y };
+    });
+    if (id) view.onEvidence(id);
+  };
+  plot?.addEventListener("pointerdown", rememberDown, true);
+  plot?.addEventListener("pointerup", pick, true);
   chart.subscribeAction("onVisibleRangeChange", updateRange);
-  updateRange();
-  const observer = new ResizeObserver(() => chart.resize());
+  restoreRange();
+  const observer = new ResizeObserver(restoreRange);
   observer.observe(host);
   return {
     select: (id: string | null) => {
-      for (const object of model.objects) {
-        const selected = id === object.id;
-        chart.overrideOverlay({
-          id: object.id,
-          styles: { line: { color: selected ? "#f5f5f6" : "#a5a5ad", size: selected ? 3 : 1 } },
-        });
-      }
+      if (selectedId === id) return;
+      selectedId = id;
+      applyObjects();
     },
     dispose: () => {
       observer.disconnect();
       chart.unsubscribeAction("onVisibleRangeChange", updateRange);
+      plot?.removeEventListener("pointerdown", rememberDown, true);
+      plot?.removeEventListener("pointerup", pick, true);
       dispose(chart);
     },
   };

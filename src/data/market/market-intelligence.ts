@@ -289,6 +289,17 @@ export async function fetchCandles(
 ): Promise<Candle[]> {
   if (symbol.startsWith("BINANCE:"))
     return fetchBinanceCandles(symbol, interval, limit, signal);
+  if (limit > 500) throw new Error("UNSUPPORTED_CANDLE_REQUEST");
+  return fetchHyperliquidCandleHistory(symbol, interval, limit, signal);
+}
+
+/** Bounded research history with the same venue, time and OHLCV checks as fetchCandles. */
+export async function fetchHyperliquidCandleHistory(
+  symbol: string,
+  interval: string,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<Candle[]> {
   const intervals: Record<string, number> = {
     "1m": 60_000,
     "5m": 300_000,
@@ -298,7 +309,7 @@ export async function fetchCandles(
     "1d": 86_400_000,
   };
   const intervalMs = intervals[interval];
-  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500)
+  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 3_000 || symbol.startsWith("BINANCE:"))
     throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;

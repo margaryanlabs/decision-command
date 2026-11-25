@@ -30,3 +30,6 @@
 .veto-engine-plot { min-width: 0; border: 1px solid #39393e; }
 .veto-engine-review .veto-engine-canvas { width: 100%; height: clamp(405px, 55vw, 650px); }
 .veto-engine-evidence { padding-block: 16px; }
+
+.veto-engine-controls { margin-top: 8px; }
+.veto-engine-review button:disabled { opacity: .55; cursor: default; }

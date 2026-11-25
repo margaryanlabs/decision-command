@@ -7,11 +7,12 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { comparisonBarCount, type EngineComparison } from "./engine-comparison-model";
+import type { EngineComparison } from "./engine-comparison-model";
+import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
 
-export function mountLightweight(host: HTMLDivElement, model: EngineComparison) {
+export function mountLightweight(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
   const chart = createChart(host, {
     autoSize: true,
     layout: {
@@ -20,24 +21,31 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison) 
       attributionLogo: true,
     },
     grid: { vertLines: { color: "#242428" }, horzLines: { color: "#242428" } },
-    timeScale: { timeVisible: true, rightOffset: 4 },
+    timeScale: { timeVisible: true, rightOffset: 4, lockVisibleTimeRangeOnResize: true },
   });
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: "#61BDA9", downColor: "#D4828B",
     wickUpColor: "#61BDA9", wickDownColor: "#D4828B", borderVisible: false,
   });
-  candles.setData(model.result.rows.map(({ openTime, open, high, low, close }) =>
+  candles.setData(model.plot.rows.map(({ openTime, open, high, low, close }) =>
     ({ time: time(openTime), open, high, low, close })));
   const volume = chart.addSeries(HistogramSeries, {
     priceScaleId: "", priceFormat: { type: "volume" }, lastValueVisible: false,
     priceLineVisible: false,
   });
   volume.priceScale().applyOptions({ scaleMargins: { top: 0.83, bottom: 0 } });
-  volume.setData(model.result.rows.map((row) => ({
+  volume.setData(model.plot.rows.map((row) => ({
     time: time(row.openTime), value: row.volume, color: row.close >= row.open ? "#427d71" : "#8a555d",
   })));
 
-  const setSelection = new Map<string, (selected: boolean) => void>();
+  const paint = new Map<string, (selected: boolean, visible: boolean) => void>();
+  let selectedId: string | null = null;
+  let confirmedThrough = 0;
+  const applyObjects = () => {
+    for (const object of model.objects) {
+      paint.get(object.id)?.(object.id === selectedId, object.confirmedAt <= confirmedThrough);
+    }
+  };
   for (const object of model.objects) {
     if (object.line) {
       const series = chart.addSeries(LineSeries, {
@@ -48,32 +56,54 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison) 
         { time: time(object.line.from), value: object.line.startPrice },
         { time: time(object.line.to), value: object.line.endPrice },
       ]);
-      setSelection.set(object.id, (selected) =>
-        series.applyOptions({ color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
+      paint.set(object.id, (selected, visible) =>
+        series.applyOptions({ visible, color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
     } else {
       const line = candles.createPriceLine({
         price: object.price, color: "#a5a5ad", lineWidth: 1, lineStyle: LineStyle.Dashed,
         axisLabelVisible: false,
       });
-      setSelection.set(object.id, (selected) =>
-        line.applyOptions({ color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
+      paint.set(object.id, (selected, visible) =>
+        line.applyOptions({ lineVisible: visible, color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
     }
   }
   const scale = chart.timeScale();
-  scale.setVisibleLogicalRange({
-    from: Math.max(0, model.result.rows.length - comparisonBarCount),
-    to: model.result.rows.length + 3,
-  });
+  scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, view.viewport));
   const updateRange = () => {
     const range = scale.getVisibleLogicalRange();
-    if (range) host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
+    if (!range) return;
+    const next = nativeComparisonWindow(model.plot.rows, range.from, range.to);
+    if (!next) return;
+    host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
+    const edge = next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? 0;
+    if (edge !== confirmedThrough) {
+      confirmedThrough = edge;
+      applyObjects();
+    }
+    view.onViewport(next);
+  };
+  const pick = (event: { point?: { x: number; y: number } }) => {
+    if (!event.point || event.point.x < 0 || event.point.x > scale.width() ||
+      event.point.y < 0 || event.point.y > chart.paneSize().height) return;
+    const id = comparisonEvidenceAt(model.objects, event.point, confirmedThrough, (price, openTime) => {
+      const y = candles.priceToCoordinate(price);
+      const x = openTime == null ? 0 : scale.timeToCoordinate(time(openTime));
+      return x == null || y == null ? null : { x, y };
+    });
+    if (id) view.onEvidence(id);
   };
   scale.subscribeVisibleLogicalRangeChange(updateRange);
+  chart.subscribeClick(pick);
   updateRange();
   return {
-    select: (id: string | null) => setSelection.forEach((select, key) => select(key === id)),
+    select: (id: string | null) => {
+      if (selectedId === id) return;
+      selectedId = id;
+      applyObjects();
+    },
     dispose: () => {
       scale.unsubscribeVisibleLogicalRangeChange(updateRange);
+      chart.unsubscribeClick(pick);
       chart.remove();
     },
   };

@@ -6,11 +6,12 @@ import { chromium } from "playwright";
 const origin = "http://127.0.0.1:4310";
 const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
 const output = new URL("../dist/chart-engine-comparison-evidence/", import.meta.url).pathname;
+const barLimit = process.env.VETO_DEEP_CHART_QA === "1" ? 3000 : 240;
 const source = "https://api.hyperliquid.xyz/info";
 const endTime = Date.now();
 const requestBody = JSON.stringify({
   type: "candleSnapshot",
-  req: { coin: "BTC", interval: "1h", startTime: endTime - 240 * 3_600_000, endTime },
+  req: { coin: "BTC", interval: "1h", startTime: endTime - barLimit * 3_600_000, endTime },
 });
 const response = await fetch(source, {
   method: "POST",
@@ -20,7 +21,7 @@ const response = await fetch(source, {
 });
 assert.equal(response.status, 200, "Historical source is required for this QA run");
 const raw = await response.json();
-assert.ok(Array.isArray(raw) && raw.length >= 240 && raw.every(row => row.s === "BTC" && row.i === "1h"));
+assert.ok(Array.isArray(raw) && raw.length >= barLimit && raw.every(row => row.s === "BTC" && row.i === "1h"));
 const sourceDigest = createHash("sha256").update(JSON.stringify(raw)).digest("hex");
 
 await mkdir(output, { recursive: true });
@@ -82,13 +83,15 @@ try {
 
     const page = await ctx.newPage();
     const errors = [];
+    const telemetry = await ctx.newCDPSession(page);
+    await telemetry.send("Performance.enable");
     page.on("pageerror", error => errors.push(error.message));
     const start = performance.now();
-    await page.goto(origin + "/veto-chart-engine-comparison?lang=ru");
+    await page.goto(origin + "/veto-chart-engine-comparison?lang=ru" + (barLimit > 240 ? "&history=deep" : ""));
     const receipt = page.getByTestId("engine-receipt");
     await receipt.waitFor();
     const receiptText = await receipt.innerText();
-    assert.match(receiptText, /\b240 свечей/);
+    assert.ok(receiptText.startsWith(barLimit + " свечей"), receiptText);
     const objects = page.locator(".veto-engine-evidence button");
     assert.ok(await objects.count() > 0);
     await objects.first().click();
@@ -119,6 +122,7 @@ try {
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: output + engine + "-" + width + ".png" });
 
+      const beforeTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
       let panFps = null;
       let zoomFps = null;
       if (width > 500) {
@@ -146,8 +150,21 @@ try {
         if (engine === "svg") await page.keyboard.up("Control");
         assert.notEqual(await range(), afterPan, engine + " must zoom to a new window");
       }
-      outcomes.push({ engine, width, readyMs, ...counts, panFps, zoomFps });
+      const afterTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
+      outcomes.push({
+        engine, width, readyMs, ...counts, panFps, zoomFps,
+        browserTaskMs: Math.round(1000 * (afterTelemetry.TaskDuration - beforeTelemetry.TaskDuration)),
+        jsHeapBytes: Math.round(afterTelemetry.JSHeapUsedSize),
+      });
     }
+    await page.getByRole("button", { name: "Replay", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="engine-receipt"]')?.textContent.startsWith("Replay"));
+    const firstReplay = await receipt.innerText();
+    assert.notEqual(firstReplay.split(" · ").at(-1), receiptText.split(" · ").at(-1));
+    await page.getByRole("button", { name: "Следующая свеча" }).click();
+    assert.notEqual(await receipt.innerText(), firstReplay);
+    await page.getByRole("button", { name: "К последней" }).click();
+    assert.equal(await receipt.innerText(), receiptText);
     assert.equal(requests, 1, "Engine changes reuse the same API snapshot");
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -155,6 +172,6 @@ try {
 } finally {
   await browser.close();
 }
-const data = { source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(), outcomes };
-await writeFile(output + "benchmark.json", JSON.stringify(data, null, 2) + "\n");
+const data = { barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(), outcomes };
+await writeFile(output + "benchmark-" + barLimit + ".json", JSON.stringify(data, null, 2) + "\n");
 console.log(JSON.stringify(data, null, 2));
