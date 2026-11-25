@@ -62,20 +62,20 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[]) => void; setViewport?: (viewport: ChartViewport) => void; dispose: () => void };
+type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[], selectedDrawingId?: string | null) => void; setViewport?: (viewport: ChartViewport) => void; dispose: () => void };
 
-function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport }) {
+function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport, selectedDrawingId = null }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport; selectedDrawingId?: string | null }) {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedEngine | null>(null);
   const initialView = useRef(view);
   const selection = useRef({ selectedId, opposingId });
-  const currentDrawings = useRef(drawings);
+  const currentDrawings = useRef({drawings,selectedDrawingId});
   const followerRange = useRef(followViewport);
   useEffect(() => {
     followerRange.current = followViewport;
     if (followViewport) mounted.current?.setViewport?.(followViewport);
   }, [followViewport]);
-  useEffect(() => { currentDrawings.current = drawings; mounted.current?.setDrawings(drawings); }, [drawings]);
+  useEffect(() => { currentDrawings.current = {drawings,selectedDrawingId}; mounted.current?.setDrawings(drawings,selectedDrawingId); }, [drawings,selectedDrawingId]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     selection.current = { selectedId, opposingId };
@@ -95,7 +95,7 @@ function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawing
       }
       if (!disposed) {
         mounted.current?.select(selection.current.selectedId, selection.current.opposingId);
-        mounted.current?.setDrawings(currentDrawings.current);
+        mounted.current?.setDrawings(currentDrawings.current.drawings,currentDrawings.current.selectedDrawingId);
         if (followerRange.current) mounted.current?.setViewport?.(followerRange.current);
         setStatus("ready");
       }
@@ -186,6 +186,12 @@ export function EngineComparisonPage() {
     });
   }, [model, replayOffset]);
   // Keep the mounted adapter callback current without remounting on each edit.
+  const moveHandler = useRef(moveDrawing);
+  useEffect(() => {moveHandler.current = moveDrawing;},[moveDrawing]);
+  const onDrawingMove = useCallback((id:string,index:number,point:DrawingPoint) => {
+    armAnchor(null);
+    moveHandler.current(id,index,point);
+  },[]);
   const editHandler = useRef<(point: DrawingPoint | null) => boolean>(() => false);
   useEffect(() => {
     editHandler.current = (point) => {
@@ -273,7 +279,7 @@ export function EngineComparisonPage() {
     setScenarioId(null);
     setAtLatest(true);
   };
-  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint };
+  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint, onDrawingMove };
   const followerView: ComparisonView = { viewport: linkedViewport, onViewport: noop, onEvidence: noop, readOnly: true };
   const selected = model?.objects.find((object) => object.id === selectedId);
   const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
@@ -337,7 +343,7 @@ export function EngineComparisonPage() {
               ? <ExistingChart key={model.result.lastCloseTime} model={model} selectedId={selectedId}
                   onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} drawings={drawings} drawingId={drawingId} onDrawingSelect={setDrawingId} onDrawingMove={moveDrawing} />
               : <CanvasEngine key={engine + ":" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
-                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} />}
+                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} selectedDrawingId={replayOffset == null ? drawingId : null} />}
           </section>
           {linked && <section className="veto-engine-linked" data-testid="review-linked-chart" aria-label={ru ? "Связанный график" : "Linked chart"}>
             <div className="veto-engine-section-heading">
