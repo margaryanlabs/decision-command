@@ -117,3 +117,11 @@ test("manual annotations project exact observed anchors and keep replay isolated
   assert.deepEqual(comparisonDrawingProjection([{...trend,hidden:true}], rows, false), []);
   assert.deepEqual(comparisonDrawingProjection([{...trend,symbol:"ETH"}], rows, false), []);
 });
+
+test("manual trendline projection preserves anchor order after crossing", async () => {
+  const { comparisonDrawingProjection } = await import("../review/charts/engine-comparison-drawings.ts");
+  const trend = {id:"reverse",origin:"USER",symbol:"BTC",interval:"1h",kind:"trendline",
+    points:[{time:rows[12].closeTime,price:61000},{time:rows[5].closeTime,price:60000}]};
+  const projected = comparisonDrawingProjection([trend],rows,false);
+  assert.deepEqual(projected[0].points,[{timestamp:rows[12].openTime,value:61000},{timestamp:rows[5].openTime,value:60000}]);
+});
