@@ -1887,7 +1887,8 @@ export function VetoChartsCanvas({
             const bar = g.displayForming;
             const x = g.x(g.liveEnd);
             const ink = bar.close >= bar.open ? CHART_INK.bull : CHART_INK.bear;
-            const volume = bar.volume / g.maxVolume * 40;
+            const volume = observed.volume / g.maxVolume * 40;
+            const volumeInk=observed.close>=observed.open?CHART_INK.bull:CHART_INK.bear;
             return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
               data-open={observed.open} data-high={observed.high} data-low={observed.low}
               data-close={observed.close} data-volume={observed.volume} data-display={plotType} pointerEvents="none">
@@ -1898,7 +1899,7 @@ export function VetoChartsCanvas({
                   width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
                   fill={ink} fillOpacity=".55" stroke={ink} strokeDasharray="2 1"/>}</>}
               <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
-                fill={ink} fillOpacity=".45"/>
+                fill={volumeInk} fillOpacity=".45"/>
             </g>;
           })()}
           {g.followsMarket && (() => {
