@@ -8,6 +8,7 @@
 import type { VetoMarket } from "../../domain/veto-market-catalog.ts";
 import type { Candle } from "./market-intelligence.ts";
 import { nativeCandleSpan } from "../../domain/chart-native-intervals.ts";
+import { aggregateClosedSeconds, isDerivedSecondInterval } from "../../domain/chart-second-aggregation.ts";
 
 const SPOT_API = "https://data-api.binance.vision";
 const USDM_API = "https://fapi.binance.com";
@@ -113,10 +114,45 @@ export async function fetchBinanceCandles(
   instrumentId: string, interval: string, limit: number, signal?: AbortSignal,
 ): Promise<Candle[]> {
   const instrument = parseBinanceInstrumentId(instrumentId);
-  const span = instrument ? nativeCandleSpan(instrument.kind === "spot" ? "binance-spot" : "binance-usdm", interval) : null;
-  if (!instrument || !span || !Number.isInteger(limit) || limit < 2 || limit > 500)
+  if (!instrument || !Number.isInteger(limit) || limit < 2 || limit > 500)
     throw new Error("UNSUPPORTED_BINANCE_CANDLE_REQUEST");
-  const endTime = Date.now();
+  if (!isDerivedSecondInterval(interval))
+    return fetchBinanceNativeCandles(instrument, interval, limit, Date.now(), signal);
+  // Read-only Spot history. Never fall back to another venue or contract.
+  if (instrument.kind !== "spot" || limit > 240)
+    throw new Error("UNSUPPORTED_BINANCE_CANDLE_REQUEST");
+  const width = Number(interval.slice(0, -1));
+  const span = width * 1_000;
+  const asOf = Date.now();
+  const boundary = Math.floor(asOf / span) * span;
+  let endTime = boundary - 1;
+  const startTime = boundary - limit * span;
+  const pages: Candle[][] = [];
+  // Spot permits up to 1,000 source candles per request. At most eight
+  // sequential requests for 240 x 30s; no unbounded retries or fanout.
+  for (let page = 0; page < 8 && endTime >= startTime; page++) {
+    if (signal?.aborted) throw new Error("BINANCE_CANDLE_ABORTED");
+    const count = Math.min(1_000, Math.floor((endTime - startTime + 1) / 1_000));
+    if (count < 1) break;
+    const rows = await fetchBinanceNativeCandles(instrument, "1s", count, endTime, signal);
+    if (!rows.length) break;
+    if (rows.some(row => row.closeTime > endTime)) throw new Error("INVALID_BINANCE_CANDLE");
+    pages.unshift(rows);
+    endTime = rows[0]!.openTime - 1;
+    if (rows.length < count) break;
+  }
+  const rows = pages.flat().filter(row => row.openTime >= startTime);
+  return aggregateClosedSeconds(rows, interval, boundary).slice(-limit);
+}
+
+async function fetchBinanceNativeCandles(
+  instrument: { kind: BinanceKind; symbol: string }, interval: string,
+  limit: number, endTime: number, signal?: AbortSignal,
+): Promise<Candle[]> {
+  const span = nativeCandleSpan(instrument.kind === "spot" ? "binance-spot" : "binance-usdm", interval);
+  if (!span || !Number.isInteger(limit) || limit < 1 || limit > 1_000 ||
+      !Number.isSafeInteger(endTime) || endTime < 0)
+    throw new Error("UNSUPPORTED_BINANCE_CANDLE_REQUEST");
   const earliestOpen = Math.floor((endTime - span * (limit + 2)) / span) * span;
   const root = instrument.kind === "spot" ? SPOT_API : USDM_API;
   const route = instrument.kind === "spot" ? "/api/v3/klines" : "/fapi/v1/klines";
