@@ -71,8 +71,10 @@ test("signup entry defaults to registration, login direct route defaults to logi
     "OTP callback preserves only allowlisted account/billing return destinations");
   assert.match(account,/<Link to="\/veto-charts" className="vc73-primary"/);
   assert.match(chart,/className="v18-signin vc86-terminal-signup"/);
-  assert.match(chart,/to=\{memberSignedIn\?"\/account":existingUserOnly\?"\/login":"\/register"\} data-v73-account-link/,
+  assert.match(chart,/href=\{memberSignedIn\?"\/account":chartRegistrationHref\(symbol,interval,existingUserOnly\)\} data-v73-account-link/,
     "terminal CTA must not offer self-signup in existing-user-only QA mode");
+  const membership=read("src/domain/chart-membership-presentation.ts");
+  assert.match(membership,/existingOnly\?"\/login":"\/register"/);
   assert.match(chart,/standaloneReview/);
 });
 
