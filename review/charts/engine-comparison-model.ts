@@ -2,6 +2,7 @@ import type { Candle } from "../../src/data/market/market-intelligence.ts";
 import { analyzeAutoChart } from "../../src/domain/auto-chart-analysis.ts";
 import { buildChartIntelligence, type ChartIntelligenceObject } from "../../src/domain/chart-intelligence.ts";
 import { analyzeChartStructure } from "../../src/domain/veto-charts-structure.ts";
+import { buildChartScenarios } from "../../src/domain/chart-scenarios.ts";
 
 export const comparisonInterval = "1h";
 export const comparisonSymbol = "BTC";
@@ -18,9 +19,10 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number, lim
   const result = analyzeAutoChart(rows, comparisonInterval, asOf);
   const timestampByClose = new Map(result.rows.map((row) => [row.closeTime, row.openTime]));
   const firstVisibleClose = result.rows.at(-comparisonBarCount)?.closeTime ?? 0;
+  const structure = analyzeChartStructure(result);
   const candidates = buildChartIntelligence(
     result,
-    analyzeChartStructure(result),
+    structure,
     comparisonSymbol,
     comparisonInterval,
     asOf,
@@ -53,7 +55,17 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number, lim
     if (suffix.length > history.length && suffix.at(-1)?.closeTime === result.lastCloseTime) history = suffix;
   }
   const plot = { ...result, rows: history };
-  return { result, objects, plot };
+  // Reuse the actual production conditional scenario engine. A comparison
+  // exposes only scenarios whose trigger AND opposing boundary can be traced
+  // to the same displayed object registry; it is not a trading signal.
+  const scenarios = buildChartScenarios({
+    symbol: comparisonSymbol, interval: comparisonInterval, asOf,
+    result, structure, objects: candidates, replaying: false, selectedObjectId: null,
+  }).filter(scenario => scenario.state === "CONDITIONAL" &&
+    scenario.trigger != null && objects.some(o => o.id === scenario.evidenceObjectId) &&
+    (scenario.opposingEvidenceObjectId == null ||
+      objects.some(o => o.id === scenario.opposingEvidenceObjectId)));
+  return { result, objects, plot, scenarios };
 }
 
 export type EngineComparison = ReturnType<typeof buildEngineComparison>;
