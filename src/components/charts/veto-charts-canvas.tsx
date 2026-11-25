@@ -412,7 +412,7 @@ export function VetoChartsCanvas({
   // a new pointer move supplies a fresh crosshair index.
   useEffect(() => {
     resetHover();
-  }, [viewport.count, viewport.endTime, viewport.futureBars, resetHover]);
+  }, [viewport.count, viewport.endTime, viewport.futureBars, scaleMode, plotType, resetHover]);
   // Receipt times cannot change during a pan/zoom gesture; reuse this index
   // across the full immutable candle snapshot rather than rebuilding per frame.
   const candleIndex=useMemo(()=>candleCloseTimeIndex(result.rows),[result.rows]);
@@ -586,14 +586,14 @@ export function VetoChartsCanvas({
               y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />
             <text x={g.x(index)} y={height - 10}
               textAnchor="middle" className="v10-axis">
-              {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
-                month: "short", day: "numeric", timeZone: "UTC",
+              {new Date(result.rows[index]!.openTime).toLocaleString(ru ? "ru-RU" : "en-GB", {
+                ...(AUTO_CHART_INTERVALS[interval]<86_400_000?{hour:"2-digit",minute:"2-digit",hour12:false}:{month:"short",day:"numeric"}), timeZone: "UTC",
               })}
             </text>
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru, theme],
+    [g, mobile, height, result.rows, ru, theme, interval],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -1105,7 +1105,7 @@ export function VetoChartsCanvas({
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
-    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
+    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y >= g.top && p.y <= g.bottom)
       queueHover({ index: g.index(p.x), price: g.price(p.y) });
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
