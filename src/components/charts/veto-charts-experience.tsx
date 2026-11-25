@@ -1336,7 +1336,7 @@ export function VetoChartsExperience() {
       viewport: chartObjectFocusViewport(
         result.rows,
         view.viewport,
-        object.anchors.map((anchor) => anchor.time),
+        [...object.anchors.map((anchor) => anchor.time),object.confirmedAt],
         recenter,
       ),
     });
