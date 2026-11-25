@@ -591,6 +591,35 @@ try {
     await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
     assert.equal(await root.locator(".v10-modes").count(),0,"No duplicate advanced mode selector");
     await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
+    const cockpit = root.locator("[data-decision-cockpit]");
+    assert.equal(await cockpit.getAttribute("data-trade-authorized"),"false");
+    const summary = cockpit.locator(":scope > details > summary");
+    await summary.click();
+    const showCondition = cockpit.getByRole("button",{name:"Show on chart",exact:true});
+    if (await showCondition.count()) {
+      await showCondition.first().click();
+      const scenario = root.locator("[data-v97-scenario-focus]");
+      await scenario.waitFor();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"compact");
+      await scenario.getByRole("button",{name:"Expand scenario details",exact:true}).click();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"full");
+      await scenario.getByRole("button",{name:"Collapse to compact view",exact:true}).click();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"compact");
+      assert.equal(await cockpit.getAttribute("data-trade-authorized"),"false");
+      await scenario.getByRole("button",{name:"Dismiss chart condition",exact:true}).click();
+      assert.equal(await scenario.count(),0);
+      fixtureReceipt.push({name:"professional scenario disclosure and authority guard",status:"PASS"});
+    } else {
+      fixtureReceipt.push({name:"professional scenario disclosure",status:"NOT EXERCISED",reason:"Fixture produced no scenario controls"});
+    }
+    await summary.click();
+    const tabs = inspector.getByRole("tab");
+    assert.ok(await tabs.count()>=5);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      assert.equal(await tab.getAttribute("aria-selected"),"true");
+    }
+    await tabs.first().click();
     await page.screenshot({path:output+"professional-desktop.png"});
     await page.setViewportSize({width:820,height:900});
     assert.equal(await splitter.isVisible(),false);
