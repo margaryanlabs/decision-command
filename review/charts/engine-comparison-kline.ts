@@ -169,7 +169,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     for (const drawing of drawings) {
       const id = "review-manual:" + drawing.id;
       chart.createOverlay({id, name: drawing.kind === "horizontal" ? "horizontalStraightLine" : "segment",
-        points: drawing.points, styles: {line: {color: "#F5F5F6", size: 2}}, lock: true});
+        points: drawing.points.map(({timestamp,value}) => ({timestamp,value})), styles: {line: {color: "#F5F5F6", size: 2}}, lock: true});
       manualIds.push(id);
     }
     host.dataset["engineManualCount"] = String(drawings.length);
