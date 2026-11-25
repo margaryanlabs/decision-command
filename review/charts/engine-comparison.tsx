@@ -62,7 +62,7 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[], selectedDrawingId?: string | null) => void; setViewport?: (viewport: ChartViewport) => void; dispose: () => void };
+type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[], selectedDrawingId?: string | null) => void; setViewport?: (viewport: ChartViewport) => void; navigate?: (action: "in" | "out" | "latest" | "reset") => void; dispose: () => void };
 
 function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport, selectedDrawingId = null }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport; selectedDrawingId?: string | null }) {
   const host = useRef<HTMLDivElement>(null);
@@ -112,6 +112,14 @@ function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawing
   return (
     <>
       <div ref={host} className="veto-engine-canvas" data-engine-status={status} />
+      {engine === "lightweight" && !view.readOnly && <div className="veto-engine-native-toolbar" aria-label={ru ? "Управление графиком" : "Chart navigation"}>
+        {([["in", "+", ru ? "Увеличить масштаб" : "Zoom in"],
+          ["out", "−", ru ? "Уменьшить масштаб" : "Zoom out"],
+          ["latest", "→", ru ? "К последней свече" : "Latest candle"],
+          ["reset", "↺", ru ? "Сбросить положение" : "Reset viewport"]] as const).map(([action,label,title]) =>
+          <button key={action} type="button" aria-label={title} title={title} disabled={status !== "ready"}
+            onClick={() => mounted.current?.navigate?.(action)}>{label}</button>)}
+      </div>}
       {status === "error" && <p role="alert">{ru ? "Движок не загрузился." : "Chart engine failed to load."}</p>}
     </>
   );
@@ -135,6 +143,7 @@ export function EngineComparisonPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   const [atLatest, setAtLatest] = useState(true);
+  const [visibleEnd, setVisibleEnd] = useState<number | null>(null);
   const viewport = useRef(initialViewport);
   const [linked, setLinked] = useState(false);
   const linkedEnabled = useRef(false);
@@ -242,6 +251,7 @@ export function EngineComparisonPage() {
       linkedFrame.current = null;
       setLinkedViewport(previous => sameChartViewport(previous, viewport.current) ? previous : viewport.current);
     });
+    setVisibleEnd(next.endTime);
     setAtLatest(next.endTime == null);
     if (next.endTime != null) setScenarioId(null);
   }, []);
@@ -265,6 +275,7 @@ export function EngineComparisonPage() {
     setSelectedId(null);
     setReplayOffset(null);
     setScenarioId(null);
+    setVisibleEnd(null);
     setAtLatest(true);
     setSourceError(false);
     setSnapshot(null);
@@ -277,11 +288,13 @@ export function EngineComparisonPage() {
     setSelectedId(null);
     setReplayOffset(offset);
     setScenarioId(null);
+    setVisibleEnd(null);
     setAtLatest(true);
   };
   const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint, onDrawingMove };
   const followerView: ComparisonView = { viewport: linkedViewport, onViewport: noop, onEvidence: noop, readOnly: true };
-  const selected = model?.objects.find((object) => object.id === selectedId);
+  const visibleObjects = useMemo(() => model?.objects.filter(object => object.confirmedAt <= (visibleEnd ?? model.result.lastCloseTime ?? 0)) ?? [], [model, visibleEnd]);
+  const selected = visibleObjects.find(object => object.id === selectedId);
   const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
   return (
     <main className="veto-engine-review" data-testid="veto-engine-comparison">
@@ -427,15 +440,16 @@ export function EngineComparisonPage() {
             </p>}
           </section>
           <section className="veto-engine-evidence" aria-label={ru ? "Доказательства" : "Evidence"}>
-            <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{model.objects.length}</small></h2>
+            <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{visibleObjects.length}</small></h2>
             <div className="veto-engine-object-list">
-              {model.objects.map((object) => (
+              {visibleObjects.map((object) => (
                 <button key={object.id} type="button" aria-pressed={selectedId === object.id}
                   onClick={() => selectObject(object.id)}>
                   <span>{chartObjectLabel(object, ru)}</span><strong>{object.price.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 })}</strong>
                 </button>
               ))}
             </div>
+            {!visibleObjects.length && <p role="status">{ru ? "В этом историческом окне нет подтверждённых объектов из текущего набора." : "No confirmed objects from the current registry in this historical window."}</p>}
             {selected && (
               <p data-testid="engine-evidence" role="status">
                 <strong>{chartObjectLabel(selected, ru)}</strong>
