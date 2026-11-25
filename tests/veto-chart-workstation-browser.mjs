@@ -578,6 +578,19 @@ try {
     assert.equal(await canvas(page).getAttribute("data-bars"),bars);
     assert.equal(await canvas(page).getAttribute("data-end"),end);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    const modes = root.locator("[data-vcp-mode-switch]");
+    assert.equal(await modes.getByRole("button").count(),3);
+    for (const choice of ["clean","smart","pro","smart"]) {
+      const button = modes.locator('[data-vcp-mode="'+choice+'"]');
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"),"true");
+      assert.equal(await root.getAttribute("data-v60-display-mode"),choice);
+      assert.equal(await canvas(page).getAttribute("data-bars"),bars);
+      assert.equal(await canvas(page).getAttribute("data-end"),end);
+    }
+    await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
+    assert.equal(await root.locator(".v10-modes").count(),0,"No duplicate advanced mode selector");
+    await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
     await page.screenshot({path:output+"professional-desktop.png"});
     await page.setViewportSize({width:820,height:900});
     assert.equal(await splitter.isVisible(),false);
@@ -587,6 +600,15 @@ try {
     assert.equal(await splitter.isVisible(),false);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
     assert.deepEqual(candidate.errors,[]);
+    for (const width of [390,320]) {
+      await page.setViewportSize({width,height:844});
+      for (const button of await modes.getByRole("button").all()) {
+        const bounds = await button.boundingBox();
+        assert.ok(bounds && bounds.height>=44 && bounds.x>=0 && bounds.x+bounds.width<=width+1);
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }
+    await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:output+"professional-mobile.png"});
     await candidate.context.close();
     fixtureReceipt.push({name:"professional layout candidate — dock keyboard resize and mobile fallback",status:"PASS"});
