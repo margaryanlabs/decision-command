@@ -12,7 +12,7 @@ import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax } from "@/domain/chart-professional-layout";
+import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
@@ -310,13 +310,20 @@ export function VetoChartsExperience() {
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
   const [professionalDockMaxWidth, setProfessionalDockMaxWidth] = useState(professionalDockMax);
+  const [professionalDockSpace, setProfessionalDockSpace] = useState<"mobile" | "stacked" | "rail">("mobile");
   useEffect(() => {
     if (!professionalPreview || !professionalWorkAreaRef.current) return;
     const area = professionalWorkAreaRef.current;
-    const update = () => setProfessionalDockMaxWidth(professionalDockLimit(area.clientWidth));
+    const desktop = window.matchMedia("(min-width:901px)");
+    const update = () => {
+      const width = area.clientWidth;
+      setProfessionalDockMaxWidth(professionalDockLimit(width));
+      setProfessionalDockSpace(!desktop.matches ? "mobile" :
+        width >= professionalDockMin + professionalDockDivider + professionalPlotMin ? "rail" : "stacked");
+    };
     const observer = new ResizeObserver(update);
-    observer.observe(area); update();
-    return () => observer.disconnect();
+    observer.observe(area); desktop.addEventListener("change", update); update();
+    return () => { observer.disconnect(); desktop.removeEventListener("change", update); };
   }, [professionalPreview]);
   // Binance catalog is always available; source availability is independently checked.
   const binanceDataApproved = true;
@@ -1799,9 +1806,10 @@ export function VetoChartsExperience() {
   return (
     <div
       ref={workspaceRef}
-      className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
+      className={`v10-workspace layout-${professionalPreview && layout === "rail" && professionalDockSpace === "stacked" ? "dock" : layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-professional-preview={professionalPreview ? "true" : undefined}
       data-vcp-tools-expanded={professionalPreview ? String(toolsExpanded) : undefined}
+      data-vcp-dock-space={professionalPreview ? professionalDockSpace : undefined}
       data-workspace-mode={view.mode}
       data-v60-display-mode={v60VisualMode(view.mode)}
       data-theme={terminalTheme}
@@ -1955,7 +1963,7 @@ export function VetoChartsExperience() {
         />
         <section className="v10-work-area" ref={professionalWorkAreaRef}
           style={professionalPreview ? {"--vcp-dock-width": Math.min(professionalDockWidth, professionalDockMaxWidth) + "px"} as CSSProperties : undefined}
-          data-vcp-docked={professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
+          data-vcp-docked={professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
               modeMenuOpen={chartModeOpen}
@@ -3345,7 +3353,7 @@ export function VetoChartsExperience() {
             </section>
             </div>
           </div>
-          {professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected && <div
+          {professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected && <div
             className="vcp-dock-divider" role="separator" tabIndex={0} aria-orientation="vertical"
             aria-label={ru ? "Ширина панели анализа" : "Analysis panel width"}
             aria-controls="v11-intelligence-inspector" aria-valuemin={professionalDockMin} aria-valuemax={professionalDockMaxWidth}
