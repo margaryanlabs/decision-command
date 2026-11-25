@@ -38,12 +38,13 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     time: time(row.openTime), value: row.volume, color: row.close >= row.open ? "#427d71" : "#8a555d",
   })));
 
-  const paint = new Map<string, (selected: boolean, visible: boolean) => void>();
+  const paint = new Map<string, (selected: boolean, visible: boolean, opposing: boolean) => void>();
   let selectedId: string | null = null;
+  let opposingId: string | null = null;
   let confirmedThrough = 0;
   const applyObjects = () => {
     for (const object of model.objects) {
-      paint.get(object.id)?.(object.id === selectedId, object.confirmedAt <= confirmedThrough);
+      paint.get(object.id)?.(object.id === selectedId, object.confirmedAt <= confirmedThrough, object.id === opposingId);
     }
   };
   for (const object of model.objects) {
@@ -56,15 +57,15 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
         { time: time(object.line.from), value: object.line.startPrice },
         { time: time(object.line.to), value: object.line.endPrice },
       ]);
-      paint.set(object.id, (selected, visible) =>
-        series.applyOptions({ visible, color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
+      paint.set(object.id, (selected, visible, opposing) =>
+        series.applyOptions({ visible, color: selected ? "#f5f5f6" : opposing ? "#c3c3c8" : "#a5a5ad", lineWidth: selected ? 3 : opposing ? 2 : 1 }));
     } else {
       const line = candles.createPriceLine({
         price: object.price, color: "#a5a5ad", lineWidth: 1, lineStyle: LineStyle.Dashed,
         axisLabelVisible: false,
       });
-      paint.set(object.id, (selected, visible) =>
-        line.applyOptions({ lineVisible: visible, color: selected ? "#f5f5f6" : "#a5a5ad", lineWidth: selected ? 3 : 1 }));
+      paint.set(object.id, (selected, visible, opposing) =>
+        line.applyOptions({ lineVisible: visible, color: selected ? "#f5f5f6" : opposing ? "#c3c3c8" : "#a5a5ad", lineWidth: selected ? 3 : opposing ? 2 : 1 }));
     }
   }
   const scale = chart.timeScale();
@@ -96,9 +97,10 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   chart.subscribeClick(pick);
   updateRange();
   return {
-    select: (id: string | null) => {
-      if (selectedId === id) return;
+    select: (id: string | null, opposing: string | null = null) => {
+      if (selectedId === id && opposingId === opposing) return;
       selectedId = id;
+      opposingId = opposing;
       applyObjects();
     },
     dispose: () => {
