@@ -18,7 +18,9 @@ test("coalesced touch persistence is decoupled from manual drawing ledger",()=>{
   assert.match(source,/if\(sameChartViewport\(current\.viewport,viewport\)\)return old/);
   assert.match(source,/localStorage\.setItem\(DRAWING_KEY, JSON\.stringify\(flattenDrawingHistories\(histories\)\)\)/);
   assert.match(source,/\[storageReady, storageError, histories\]\)/);
-  assert.match(source,/pendingWorkspaceRef\.current=JSON\.stringify\(\{symbol,interval,views\}\)/);
+  assert.match(source,/pendingWorkspaceRef\.current=\{symbol,interval,views\}/);
+  assert.match(source,/localStorage\.setItem\(WORKSPACE_KEY,JSON\.stringify\(payload\)\)/);
+  assert.doesNotMatch(source,/pendingWorkspaceRef\.current=JSON\.stringify/);
   assert.match(source,/workspaceTimerRef\.current=window\.setTimeout\(\(\)=>flushWorkspace\(\),220\)/);
   assert.match(source,/window\.addEventListener\("pagehide",flushWorkspace\)/);
   assert.match(source,/document\.addEventListener\("visibilitychange",onHidden\)/);
