@@ -149,3 +149,20 @@
 @media (max-width: 390px) {
   .vdc-authority-note { display: grid; gap: .2rem; }
 }
+
+/* Professional current-slice review gate: status is independent of direction. */
+.vdc .vdc-review-gate {
+  display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px;
+  padding:10px;border:1px solid var(--vdc-line,#34343a);border-inline-start:2px solid #681A2B;
+  border-radius:6px;
+}
+.vdc .vdc-review-gate>div {display:grid;gap:4px;min-width:0}
+.vdc .vdc-review-gate b {font-size:13px;letter-spacing:.035em}
+.vdc .vdc-review-gate small {line-height:1.4}
+.vdc .vdc-cases article {display:grid;align-content:start;gap:5px}
+.vdc .vdc-actions {align-items:stretch}
+.vdc .vdc-actions button {flex:1 1 120px}
+@media(max-width:700px){
+ .vdc .vdc-cases{grid-template-columns:minmax(0,1fr)}
+ .vdc .vdc-actions button{min-height:44px}
+}
