@@ -1,15 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Check, Star, X } from "lucide-react";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
+import type { ExtendedInterval } from "@/domain/chart-extended-view";
 import {
   DEFAULT_TIMEFRAME_FAVORITES, TIMEFRAME_FAVORITES_KEY, TERMINAL_TIMEFRAMES,
   normalizeTimeframeFavorites, quickTimeframes, timeframeLabel, toggleTimeframeFavorite,
 } from "@/domain/chart-timeframe-preferences";
 import "./veto-chart-timeframe-menu.css";
 
-export function VetoChartTimeframeMenu({ ru, interval, disabled = false, onChange }: {
+export function VetoChartTimeframeMenu({ ru, interval, disabled = false, onChange, extended = [], onExtended }: {
   ru: boolean; interval: AutoChartInterval; disabled?: boolean;
   onChange: (interval: AutoChartInterval) => void;
+  extended?: readonly ExtendedInterval[]; onExtended?: (interval: ExtendedInterval) => void;
 }) {
   const [favorites, setFavorites] = useState<AutoChartInterval[]>([...DEFAULT_TIMEFRAME_FAVORITES]);
   const [open, setOpen] = useState(false);
@@ -104,6 +106,12 @@ export function VetoChartTimeframeMenu({ ru, interval, disabled = false, onChang
             onClick={() => favorite(tf)}><Star size={16} fill={favorites.includes(tf) ? "currentColor" : "none"}/></button>
         </div>)}
       </section>)}
+      {!!extended.length && onExtended && <section aria-label={ru?"Расширенные интервалы":"Extended intervals"}>
+        <h3>{ru?"Расширенные · наблюдение":"Extended · observation"}</h3>
+        {extended.map(tf=><div key={tf} className="vcp-tf-row">
+          <button type="button" data-tf-choice onClick={()=>{close(false);onExtended(tf);}}>{tf}</button>
+        </div>)}
+      </section>}
       <footer>{ru ? "Отметьте избранное. На панели — до трёх интервалов, включая текущий." : "Star favorites. The quick bar shows up to three intervals, including the current one."}</footer>
     </div>}
   </div>;
