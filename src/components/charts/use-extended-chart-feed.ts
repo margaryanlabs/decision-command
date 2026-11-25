@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
+import { extendedSpan, extendedVenue, decodeExtendedCandle, type ExtendedInterval } from "@/domain/chart-extended-view";
+import { aggregateClosedSeconds, isDerivedSecondInterval } from "@/domain/chart-second-aggregation";
+import { formingCandleCanFollow } from "@/data/market/chart-open-candle";
+
+type Feed = { key: string; rows: Candle[]; forming: Candle | null; phase: "loading" | "snapshot" | "live" | "reconnecting" | "unavailable"; receivedAt: number | null };
+const empty = (key: string): Feed => ({key,rows:[],forming:null,phase:"loading",receivedAt:null});
+export function useExtendedChartFeed(market: VetoMarket, interval: ExtendedInterval): Feed {
+  const key=market.coin+":"+interval;
+  const [feed,setFeed]=useState<Feed>(()=>empty(key));
+  useEffect(()=>{
+    setFeed(empty(key));
+    const venue=extendedVenue(market);
+    if(!venue) return;
+    const span=extendedSpan(venue,interval);
+    if(!span)return;
+    const derived=isDerivedSecondInterval(interval);
+    const streamInterval=derived?"1s":interval;
+    const endpoint=venue==="hyperliquid"?"wss://api.hyperliquid.xyz/ws":
+      (venue==="binance-spot"?"wss://data-stream.binance.vision/ws/":"wss://fstream.binance.com/market/ws/")+
+        market.binanceSymbol!.toLowerCase()+"@kline_"+streamInterval;
+    let stopped=false, socket:WebSocket|null=null, controller:AbortController|null=null;
+    let pollTimer:number|undefined, retryTimer:number|undefined;
+    let lastMessage=0, receivedAt:number|null=null, retry=0, nextPollFull=true;
+    let phase:Feed["phase"]="loading", forming:Candle|null=null;
+    let history=new Map<number,Candle>(), seconds=new Map<number,Candle>(), finalStream=new Map<number,Candle>();
+    const merge=(rows:readonly Candle[])=>{
+      for(const row of rows)history.set(row.openTime,row);
+      const sorted=[...history.values()].sort((a,b)=>a.openTime-b.openTime).slice(-240);
+      history=new Map(sorted.map(row=>[row.openTime,row]));
+    };
+    const publish=()=>{
+      if(stopped)return;
+      const now=Date.now();
+      const current=forming&&forming.closeTime>=now&&(!lastMessage||now-lastMessage<45000)?forming:null;
+      setFeed({key,rows:[...history.values()],forming:current,phase,receivedAt});
+    };
+    const poll=async()=>{
+      if(stopped||controller||document.hidden||!navigator.onLine)return;
+      const abort=new AbortController(); controller=abort;
+      const full=nextPollFull; nextPollFull=false;
+      const deadline=window.setTimeout(()=>abort.abort(),15000);
+      try{
+        const started=Date.now();
+        const rows=await fetchCandles(market.coin,interval,full?120:Math.min(120,Math.max(4,Math.ceil(35000/span)+2)),abort.signal);
+        if(stopped||abort.signal.aborted)return;
+        const closed=rows.filter(row=>row.closeTime<started);
+        if(!closed.length)throw Error("EMPTY_EXTENDED_HISTORY");
+        merge(closed);
+        // REST is authoritative for closed history; preserve newer stream bars.
+        for(const row of closed)finalStream.delete(row.openTime);
+        merge([...finalStream.values()]);
+        receivedAt=Date.now();
+        if(phase!=="live")phase="snapshot";
+        const open=rows.at(-1);
+        if(open&&open.closeTime>=started&&open.openTime<=started&&
+          (!forming||formingCandleCanFollow(forming,open)))forming=open;
+      }catch{
+        if(!stopped){
+          nextPollFull=true;
+          if(phase!=="live")phase=history.size?"reconnecting":"unavailable";
+        }
+      }finally{
+        window.clearTimeout(deadline);
+        if(controller===abort)controller=null;
+        if(!stopped){publish();pollTimer=window.setTimeout(poll,30000);}
+      }
+    };
+    const disconnect=()=>{
+      window.clearTimeout(retryTimer);
+      const old=socket;socket=null;old?.close();
+      forming=null;seconds.clear();
+    };
+    const reconnect=()=>{
+      disconnect();
+      if(stopped||document.hidden||!navigator.onLine)return;
+      phase="reconnecting";nextPollFull=true;publish();
+      retryTimer=window.setTimeout(connect,Math.min(30000,1000*2**Math.min(retry++,5)));
+    };
+    function connect(){
+      if(stopped||socket||document.hidden||!navigator.onLine||typeof WebSocket==="undefined")return;
+      let ws:WebSocket;
+      try{ws=new WebSocket(endpoint);}catch{reconnect();return;}
+      socket=ws;lastMessage=Date.now();
+      ws.onopen=()=>{
+        if(socket!==ws)return;
+        if(venue==="hyperliquid")ws.send(JSON.stringify({method:"subscribe",subscription:{type:"candle",coin:market.coin,interval:streamInterval}}));
+      };
+      ws.onmessage=event=>{
+        if(socket!==ws||typeof event.data!=="string"||event.data.length>512000)return;
+        const now=Date.now();
+        let frame:unknown;
+        try{frame=JSON.parse(event.data);}catch{return;}
+        const decoded=decodeExtendedCandle(frame,market,streamInterval,now);
+        if(!decoded)return;
+        const {row,closed}=decoded;
+        lastMessage=now;receivedAt=now;retry=0;phase="live";
+        if(derived){
+          if(!closed)return;
+          const previous=seconds.get(row.openTime);
+          if(previous&&!formingCandleCanFollow(previous,row))return;
+          seconds.set(row.openTime,row);
+          const cutoff=row.openTime-120000;
+          for(const time of seconds.keys())if(time<cutoff)seconds.delete(time);
+          const complete=aggregateClosedSeconds([...seconds.values()].sort((a,b)=>a.openTime-b.openTime),interval,now);
+          for(const bar of complete)finalStream.set(bar.openTime,bar);
+          merge(complete);
+        }else if(closed){
+          if(!finalStream.has(row.openTime)&&!history.has(row.openTime)){finalStream.set(row.openTime,row);merge([row]);}
+          if(forming?.openTime===row.openTime)forming=null;
+        }else if(row.closeTime>=now&&(!forming||formingCandleCanFollow(forming,row)))forming=row;
+        while(finalStream.size>240)finalStream.delete(finalStream.keys().next().value!);
+      };
+      ws.onerror=ws.onclose=()=>{if(socket===ws)reconnect();};
+    }
+    const visibility=()=>{
+      if(document.hidden||!navigator.onLine){
+        disconnect();controller?.abort();window.clearTimeout(pollTimer);
+        phase=history.size?"snapshot":"unavailable";publish();return;
+      }
+      nextPollFull=true;window.clearTimeout(pollTimer);void poll();connect();
+    };
+    const heartbeat=window.setInterval(()=>{
+      if(socket&&Date.now()-lastMessage>45000)reconnect();
+      else if(socket?.readyState===WebSocket.OPEN&&venue==="hyperliquid"&&Date.now()-lastMessage>20000)
+        socket.send(JSON.stringify({method:"ping"}));
+      publish();
+    },1000);
+    void poll();connect();
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("online",visibility);window.addEventListener("offline",visibility);
+    return()=>{
+      stopped=true;disconnect();controller?.abort();window.clearTimeout(pollTimer);window.clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange",visibility);
+      window.removeEventListener("online",visibility);window.removeEventListener("offline",visibility);
+    };
+  },[key,market.coin,market.venue,market.binanceMarket,market.binanceSymbol,interval]);
+  return feed.key===key?feed:empty(key);
+}
