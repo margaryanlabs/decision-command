@@ -247,7 +247,50 @@ try {
       assert.notEqual(await priceField.inputValue(), beforePrice);
       await page.getByTestId("review-undo").click();
       assert.equal(await priceField.inputValue(), beforePrice);
-      outcomes.push({width, nativeAnchorEdit:name, input:width <= 820 ? "touch" : "mouse"});
+      // Actual pointer-captured handle move: one history commit and no viewport pan.
+      await manual.first().getByRole("button",{name:"Уровень",exact:true}).click();
+      const handle = primary.locator('[data-review-anchor-handle="0"]:visible');
+      await handle.waitFor();
+      await handle.scrollIntoViewIfNeeded();
+      const hb = await handle.boundingBox();
+      assert.ok(hb);
+      const hx = hb.x + hb.width/2, hy = hb.y + hb.height/2;
+      const dragBefore = await priceField.inputValue();
+      const rangeBefore = await primary.getAttribute("data-engine-range");
+      const moveY = hy > 100 ? hy-28 : hy+28;
+      if (width <= 820) {
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:hx,y:hy,id:0}]});
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:hx,y:moveY,id:0}]});
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+        assert.equal(await priceField.inputValue(),dragBefore,"Cancelled touch must not edit");
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:hx,y:hy,id:0}]});
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:hx,y:moveY,id:0}]});
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      } else {
+        await page.mouse.move(hx,hy);
+        await page.mouse.down();
+        await page.mouse.move(hx,moveY,{steps:8});
+        await page.mouse.up();
+      }
+      await page.waitForFunction(before=>document.querySelector('[data-testid="review-drawing"] input[name="price"]')?.value!==before,dragBefore);
+      assert.equal(await primary.getAttribute("data-engine-range"),rangeBefore,"Anchor drag must not pan");
+      await page.getByTestId("review-undo").click();
+      assert.equal(await priceField.inputValue(),dragBefore,"One drag produces one undo");
+      outcomes.push({width, nativeAnchorEdit:name, input:width <= 820 ? "touch" : "mouse",drag:"verified"});
+      if (width <= 820) {
+        await primary.scrollIntoViewIfNeeded();
+        const b = await primary.boundingBox();
+        assert.ok(b);
+        const cx=b.x+b.width*.38, cy=b.y+b.height*.35;
+        const beforePinch=await primary.getAttribute("data-engine-range");
+        const points=distance=>[{x:cx-distance,y:cy,id:1},{x:cx+distance,y:cy,id:2}];
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points(24)});
+        for(let d=30;d<=78;d+=8) await telemetry.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:points(d)});
+        await telemetry.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        await page.waitForFunction(before=>document.querySelector('.veto-engine-plot .veto-engine-canvas')?.getAttribute("data-engine-range")!==before,beforePinch);
+        assert.equal(await priceField.inputValue(),dragBefore,"Pinch must not edit manual drawing");
+        outcomes.push({width,engine:name,pinch:"verified"});
+      }
     }
     // Same-source linked reference follows the observed primary range without a second fetch.
     await page.getByRole("button", {name:"VETO SVG", exact:true}).click();
