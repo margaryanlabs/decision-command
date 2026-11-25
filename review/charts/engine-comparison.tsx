@@ -132,6 +132,14 @@ export function EngineComparisonPage() {
   const viewport = useRef(initialViewport);
   const [drawingHistory, setDrawingHistory] = useState(emptyDrawingHistory);
   const [drawingId, setDrawingId] = useState<string | null>(null);
+  const [anchorEdit, setAnchorEdit] = useState<{id:string; index:number} | null>(null);
+  const anchorEditRef = useRef<{id:string; index:number} | null>(null);
+  const [anchorMessage, setAnchorMessage] = useState<"invalid" | "applied" | null>(null);
+  const armAnchor = (target: {id:string; index:number} | null) => {
+    anchorEditRef.current = target;
+    setAnchorEdit(target);
+    setAnchorMessage(null);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -166,6 +174,37 @@ export function EngineComparisonPage() {
       return next ? commitDrawingHistory(previous, previous.present.map(item => item.id === id ? next : item)) : previous;
     });
   }, [model, replayOffset]);
+  // Keep the mounted adapter callback current without remounting on each edit.
+  const editHandler = useRef<(point: DrawingPoint | null) => boolean>(() => false);
+  useEffect(() => {
+    editHandler.current = (point) => {
+      const target = anchorEditRef.current;
+      if (!target) return false;
+      const drawing = drawingHistory.present.find(item => item.id === target.id);
+      if (!model || replayOffset != null || !drawing) {
+        armAnchor(null);
+        return true;
+      }
+      const loaded = new Set(model.plot.rows.map(row => row.closeTime));
+      if (!point || !moveManualDrawingAnchor(drawing, target.index, point, loaded)) {
+        setAnchorMessage("invalid");
+        return true;
+      }
+      moveDrawing(target.id, target.index, point);
+      armAnchor(null);
+      setAnchorMessage("applied");
+      return true;
+    };
+  }, [model, replayOffset, drawingHistory.present, moveDrawing]);
+  const onPlotPoint = useCallback((point: DrawingPoint | null) => editHandler.current(point), []);
+  useEffect(() => {
+    if (!anchorEdit) return;
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === "Escape") armAnchor(null);
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [anchorEdit]);
   const addDrawing = (kind: "horizontal" | "trendline") => {
     if (!model || replayOffset != null || drawingHistory.present.length >= 20) return;
     const visible = chartWindow(model.plot.rows, viewport.current).rows;
@@ -199,6 +238,7 @@ export function EngineComparisonPage() {
   }, []);
   const setHistory = (next: number) => {
     if (next === limit) return;
+    armAnchor(null);
     viewport.current = initialViewport;
     setSelectedId(null);
     setReplayOffset(null);
@@ -209,13 +249,14 @@ export function EngineComparisonPage() {
     setLimit(next);
   };
   const seek = (offset: number | null) => {
+    armAnchor(null);
     viewport.current = initialViewport;
     setSelectedId(null);
     setReplayOffset(offset);
     setScenarioId(null);
     setAtLatest(true);
   };
-  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence };
+  const view = { viewport: viewport.current, onViewport: syncViewport, onEvidence: pickEvidence, onPlotPoint };
   const selected = model?.objects.find((object) => object.id === selectedId);
   const scenario = atLatest && replayOffset == null ? model?.scenarios.find(item => item.id === scenarioId) ?? null : null;
   return (
@@ -227,7 +268,7 @@ export function EngineComparisonPage() {
       </header>
       <nav aria-label={ru ? "Движок графика" : "Chart engine"}>
         {engines.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={id === engine} onClick={() => setEngine(id)}>
+          <button key={id} type="button" aria-pressed={id === engine} onClick={() => { armAnchor(null); setEngine(id); }}>
             {label}
           </button>
         ))}
@@ -266,7 +307,11 @@ export function EngineComparisonPage() {
             {replayOffset == null ? "" : "Replay · "}{model.plot.rows.length} {ru ? "свечей" : "candles"} · {model.objects.length} {ru ? "объектов" : "objects"}
             {" · "}{new Date(model.result.lastCloseTime!).toISOString().replace("T", " ").slice(0, 16)} UTC
           </p>
-          <section className="veto-engine-plot" data-engine={engine}>
+          {anchorEdit && <div className="veto-engine-edit-banner" role="status" data-testid="review-anchor-armed">
+            <span>{anchorMessage === "invalid" ? (ru ? "Недопустимая опора. Выберите другую наблюдаемую свечу." : "Invalid anchor. Choose another observed candle.") : (ru ? "Коснитесь графика: новая опора на наблюдаемой свече." : "Tap the plot to place the anchor on an observed candle.")}</span>
+            <button type="button" onClick={() => armAnchor(null)}>{ru ? "Отмена" : "Cancel"}</button>
+          </div>}
+          <section className="veto-engine-plot" data-engine={engine} data-anchor-edit={anchorEdit ? "true" : "false"}>
             {engine === "svg"
               ? <ExistingChart key={model.result.lastCloseTime} model={model} selectedId={selectedId}
                   onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} drawings={drawings} drawingId={drawingId} onDrawingSelect={setDrawingId} onDrawingMove={moveDrawing} />
@@ -279,14 +324,15 @@ export function EngineComparisonPage() {
               <div className="veto-engine-drawing-actions">
                 <button type="button" data-testid="review-add-level" onClick={() => addDrawing("horizontal")} disabled={drawings.length >= 20}>{ru ? "+ Уровень" : "+ Level"}</button>
                 <button type="button" data-testid="review-add-trend" onClick={() => addDrawing("trendline")} disabled={drawings.length >= 20}>{ru ? "+ Тренд" : "+ Trend"}</button>
-                <button type="button" data-testid="review-undo" onClick={() => setDrawingHistory(undoDrawingHistory)} disabled={!drawingHistory.past.length}>{ru ? "Отменить" : "Undo"}</button>
-                <button type="button" data-testid="review-redo" onClick={() => setDrawingHistory(redoDrawingHistory)} disabled={!drawingHistory.future.length}>{ru ? "Повторить" : "Redo"}</button>
+                <button type="button" data-testid="review-undo" onClick={() => { armAnchor(null); setDrawingHistory(undoDrawingHistory); }} disabled={!drawingHistory.past.length}>{ru ? "Отменить" : "Undo"}</button>
+                <button type="button" data-testid="review-redo" onClick={() => { armAnchor(null); setDrawingHistory(redoDrawingHistory); }} disabled={!drawingHistory.future.length}>{ru ? "Повторить" : "Redo"}</button>
               </div>
+              {anchorMessage === "applied" && <p role="status" data-testid="review-anchor-applied">{ru ? "Опора изменена." : "Anchor updated."}</p>}
               <p className="veto-engine-drawing-help">{ru ? "Начальные опоры — закрытия видимых свечей. Измените цену и свечу в редакторе." : "Initial anchors use visible candle closes. Edit the price and candle below."}</p>
               {drawings.map(drawing => <div key={drawing.id} className="veto-engine-drawing-row" data-testid="review-drawing">
                 <div className="veto-engine-section-heading">
                   <button type="button" aria-pressed={drawingId === drawing.id} onClick={() => setDrawingId(drawing.id)}>{drawing.kind === "horizontal" ? (ru ? "Уровень" : "Level") : (ru ? "Тренд" : "Trend")}</button>
-                  <button type="button" onClick={() => { setDrawingHistory(previous => commitDrawingHistory(previous, previous.present.filter(item => item.id !== drawing.id))); if (drawingId === drawing.id) setDrawingId(null); }}>{ru ? "Удалить" : "Delete"}</button>
+                  <button type="button" onClick={() => { armAnchor(null); setDrawingHistory(previous => commitDrawingHistory(previous, previous.present.filter(item => item.id !== drawing.id))); if (drawingId === drawing.id) setDrawingId(null); }}>{ru ? "Удалить" : "Delete"}</button>
                 </div>
                 {drawing.points.map((point,index) => {
                   const choices = model.plot.rows.filter((bar,i) => i >= model.plot.rows.length - 120 || bar.closeTime === point.time);
@@ -295,13 +341,14 @@ export function EngineComparisonPage() {
                     const values = new FormData(event.currentTarget);
                     const time = Number(values.get("anchor"));
                     const next = comparisonDrawingPoint(model.plot.rows, model.plot.rows.findIndex(row => row.closeTime === time), Number(values.get("price")));
-                    if (next) moveDrawing(drawing.id,index,next);
+                    if (next) { armAnchor(null); moveDrawing(drawing.id,index,next); }
                   }}>
                     <label>{ru ? "Свеча" : "Candle"} {index+1}<select name="anchor" defaultValue={point.time} required>
                       {choices.map(bar => <option key={bar.closeTime} value={bar.closeTime}>{new Date(bar.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</option>)}
                     </select></label>
                     <label>{ru ? "Цена" : "Price"}<input name="price" type="number" min="0.00000001" step="any" defaultValue={point.price} required /></label>
                     <button type="submit">{ru ? "Применить" : "Apply"}</button>
+                    {engine !== "svg" && <button type="button" aria-pressed={anchorEdit?.id === drawing.id && anchorEdit.index === index} data-testid="review-arm-anchor" onClick={() => { setDrawingId(drawing.id); armAnchor({id:drawing.id,index}); }}>{ru ? "На графике" : "On chart"}</button>}
                   </form>;
                 })}
               </div>)}
