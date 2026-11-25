@@ -47,13 +47,15 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   let resizeGeneration = 0;
   let confirmedThrough = 0;
   let selectedId: string | null = null;
+  let opposingId: string | null = null;
   const applyObjects = () => {
     for (const object of model.objects) {
       const selected = selectedId === object.id;
+      const opposing = opposingId === object.id;
       chart.overrideOverlay({
         id: object.id,
         visible: object.confirmedAt <= confirmedThrough,
-        styles: { line: { color: selected ? "#f5f5f6" : "#a5a5ad", size: selected ? 3 : 1 } },
+        styles: { line: { color: selected ? "#f5f5f6" : opposing ? "#c3c3c8" : "#a5a5ad", size: selected ? 3 : opposing ? 2 : 1 } },
       });
     }
   };
@@ -130,9 +132,10 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   const observer = new ResizeObserver(restoreRange);
   observer.observe(host);
   return {
-    select: (id: string | null) => {
-      if (selectedId === id) return;
+    select: (id: string | null, opposing: string | null = null) => {
+      if (selectedId === id && opposingId === opposing) return;
       selectedId = id;
+      opposingId = opposing;
       applyObjects();
     },
     dispose: () => {
