@@ -16,6 +16,7 @@ const time = (ms: number) => (ms / 1000) as UTCTimestamp;
 export function mountLightweight(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
   const chart = createChart(host, {
     autoSize: true,
+    ...(view.readOnly ? { handleScroll: false, handleScale: false } : {}),
     layout: {
       background: { type: ColorType.Solid, color: "#0A0A0C" },
       textColor: "#a5a5ad",
@@ -85,7 +86,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     view.onViewport(next);
   };
   const pick = (event: { point?: { x: number; y: number } }) => {
-    if (!event.point || event.point.x < 0 || event.point.x > scale.width() ||
+    if (view.readOnly || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
     const logical = scale.coordinateToLogical(event.point.x);
     const price = candles.coordinateToPrice(event.point.y);
@@ -121,6 +122,10 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   }
   return {
     setDrawings,
+    setViewport: (next: ComparisonView["viewport"]) => {
+      scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, next));
+      updateRange();
+    },
     select: (id: string | null, opposing: string | null = null) => {
       if (selectedId === id && opposingId === opposing) return;
       selectedId = id;
