@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
 import { VetoChartTimeframeMenu } from "./veto-chart-timeframe-menu";
+import { VetoExtendedChart } from "./veto-extended-chart";
+import { extendedIntervals, type ExtendedInterval } from "@/domain/chart-extended-view";
 import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
@@ -57,6 +59,10 @@ export function VetoTerminalMarket({
   const selectedMarket = resolveVerifiedSelectedMarket(
     symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
+  const [extended,setExtended]=useState<{symbol:string; interval:ExtendedInterval}|null>(null);
+  const supportedExtended=selectedMarket?extendedIntervals(selectedMarket):[];
+  const extendedActive=extended&&extended.symbol===symbol&&selectedMarket&&supportedExtended.includes(extended.interval);
+  useEffect(()=>{if(extended&&!extendedActive)setExtended(null);},[extended,extendedActive]);
   const last = result.rows.at(-1);
   const receiptProvider = selectedMarket?.venue === "Binance"
     ? selectedMarket.binanceMarket === "spot"
@@ -135,7 +141,10 @@ export function VetoTerminalMarket({
     </div>
     <div className="v18-market-meta">
       <VetoChartTimeframeMenu ru={ru} interval={interval} disabled={!selectedMarket}
-        onChange={tf => onMarket(symbol, tf)}/>
+        onChange={tf => onMarket(symbol, tf)} extended={supportedExtended}
+        onExtended={tf=>setExtended({symbol,interval:tf})}/>
+      {extendedActive&&selectedMarket&&extended&&<VetoExtendedChart key={symbol+":"+extended.interval} market={selectedMarket}
+        initial={extended.interval} ru={ru} onClose={()=>setExtended(null)}/>}
       <details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
