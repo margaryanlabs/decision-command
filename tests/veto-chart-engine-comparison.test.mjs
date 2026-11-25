@@ -103,3 +103,17 @@ test("conditional comparison scenarios retain real source-backed boundaries", ()
   }
   assert.deepEqual(buildEngineComparison(rows.filter((_, i) => i !== 220), asOf).scenarios, []);
 });
+
+test("manual annotations project exact observed anchors and keep replay isolated", async () => {
+  const { comparisonDrawingPoint, comparisonDrawingProjection } = await import("../review/charts/engine-comparison-drawings.ts");
+  const point = comparisonDrawingPoint(rows, 5, 60000);
+  assert.deepEqual(point, {time: rows[5].closeTime, price: 60000});
+  assert.equal(comparisonDrawingPoint(rows, -1, 60000), null);
+  assert.equal(comparisonDrawingPoint(rows, 5, NaN), null);
+  const trend = {id:"manual-test",origin:"USER",symbol:"BTC",interval:"1h",kind:"trendline",points:[point,{time:rows[12].closeTime,price:61000}]};
+  assert.deepEqual(comparisonDrawingProjection([trend], rows, false), [{id:"manual-test",kind:"trendline",points:[{timestamp:rows[5].openTime,value:60000},{timestamp:rows[12].openTime,value:61000}]}]);
+  assert.deepEqual(comparisonDrawingProjection([trend], rows.slice(6), false), []);
+  assert.deepEqual(comparisonDrawingProjection([trend], rows, true), []);
+  assert.deepEqual(comparisonDrawingProjection([{...trend,hidden:true}], rows, false), []);
+  assert.deepEqual(comparisonDrawingProjection([{...trend,symbol:"ETH"}], rows, false), []);
+});
