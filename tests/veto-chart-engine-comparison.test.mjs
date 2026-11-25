@@ -85,3 +85,21 @@ test("pointer evidence chooses the nearest visible segment or level", () => {
   assert.equal(comparisonEvidenceAt(candidates, {x: 90, y: 35}, 25, projection), null);
   assert.equal(comparisonEvidenceAt(candidates, {x: 40, y: 45}, 12, projection), "level");
 });
+
+test("conditional comparison scenarios retain real source-backed boundaries", () => {
+  const model = buildEngineComparison(rows, asOf);
+  for (const scenario of model.scenarios) {
+    assert.equal(scenario.state, "CONDITIONAL");
+    assert.equal(scenario.confirmation, "TWO_FUTURE_CONSECUTIVE_CLOSES");
+    assert.equal(scenario.historicalOutcome, null);
+    const evidence = model.objects.find(o => o.id === scenario.evidenceObjectId);
+    assert.ok(evidence);
+    assert.equal(evidence.price, scenario.trigger);
+    assert.equal(evidence.source, "Hyperliquid/candleSnapshot");
+    assert.ok(evidence.confirmedAt <= asOf);
+    if (scenario.opposingEvidenceObjectId) {
+      assert.equal(model.objects.find(o => o.id === scenario.opposingEvidenceObjectId)?.price, scenario.invalidation);
+    }
+  }
+  assert.deepEqual(buildEngineComparison(rows.filter((_, i) => i !== 220), asOf).scenarios, []);
+});
