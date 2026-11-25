@@ -1,0 +1,104 @@
+import type { DrawingPoint } from "../../src/domain/chart-drawings.ts";
+import type { ComparisonDrawing } from "./engine-comparison-drawings";
+import type { PlotPoint } from "./engine-comparison-interaction";
+
+type HandleAdapter = {
+  project: (point: ComparisonDrawing["points"][number]) => PlotPoint | null;
+  unproject: (point: PlotPoint) => DrawingPoint | null;
+  commit: (id: string, index: number, point: DrawingPoint) => void;
+};
+
+/** Explicit selected-user handles only. Dragging changes a preview handle;
+ * the original drawing is committed exactly once on pointer release.
+ * No synthetic candle, chart pan interception outside a handle, or replay edits. */
+export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter) {
+  const layer = document.createElement("div");
+  layer.className = "veto-engine-handles";
+  host.append(layer);
+  let drawings: readonly ComparisonDrawing[] = [];
+  let selected: string | null = null;
+  let active: { pointer: number; id: string; index: number; button: HTMLButtonElement } | null = null;
+  let frame = 0;
+  const nodes = new Map<number, HTMLButtonElement>();
+  const position = (button: HTMLButtonElement, point: PlotPoint) => {
+    button.style.left = point.x + "px";
+    button.style.top = point.y + "px";
+  };
+  const local = (event: PointerEvent) => {
+    const rect = host.getBoundingClientRect();
+    return {x:event.clientX - rect.left,y:event.clientY - rect.top};
+  };
+  const release = () => {
+    const drag = active;
+    active = null;
+    if (drag?.button.hasPointerCapture(drag.pointer)) drag.button.releasePointerCapture(drag.pointer);
+    host.dataset["engineDragActive"] = "false";
+  };
+  function refresh() {
+    frame = 0;
+    if (active) return;
+    const drawing = drawings.find(item => item.id === selected);
+    const points = drawing?.points ?? [];
+    for (const [index, button] of nodes) {
+      if (!points[index]) {button.remove(); nodes.delete(index);}
+    }
+    points.forEach((point,index) => {
+      let button = nodes.get(index);
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "veto-engine-anchor-handle";
+        button.dataset["reviewAnchorHandle"] = String(index);
+        button.setAttribute("aria-label","Drag drawing anchor " + (index + 1));
+        button.tabIndex = -1; // The shared form remains the keyboard editing surface.
+        button.addEventListener("pointerdown",event => {
+          if (!event.isPrimary || event.button !== 0 || !selected) return;
+          event.preventDefault(); event.stopPropagation();
+          const current = drawings.find(item => item.id === selected);
+          if (!current?.points[index]) return;
+          active = {pointer:event.pointerId,id:current.id,index,button:button!};
+          button!.setPointerCapture(event.pointerId);
+          host.dataset["engineDragActive"] = "true";
+        });
+        button.addEventListener("pointermove",event => {
+          if (active?.pointer !== event.pointerId) return;
+          event.preventDefault(); event.stopPropagation();
+          const next = adapter.unproject(local(event));
+          if (next) position(button!, local(event));
+        });
+        button.addEventListener("pointerup",event => {
+          if (active?.pointer !== event.pointerId) return;
+          event.preventDefault(); event.stopPropagation();
+          const drag = active;
+          const next = adapter.unproject(local(event));
+          release();
+          if (next && drag) adapter.commit(drag.id,drag.index,next);
+          schedule();
+        });
+        const cancel = () => { if (active?.button === button) {release(); schedule();} };
+        button.addEventListener("pointercancel",cancel);
+        button.addEventListener("lostpointercapture",cancel);
+        layer.append(button);
+        nodes.set(index,button);
+      }
+      const pixel = adapter.project(point);
+      button.hidden = !pixel || pixel.x < 12 || pixel.y < 12 || pixel.x > host.clientWidth - 12 || pixel.y > host.clientHeight - 12;
+      if (pixel && !button.hidden) position(button,pixel);
+    });
+  }
+  function schedule() { if (!frame) frame = requestAnimationFrame(refresh); }
+  const observer = new ResizeObserver(schedule);
+  observer.observe(host);
+  return {
+    update(next: readonly ComparisonDrawing[], id: string | null) {
+      release();
+      drawings = next; selected = id; schedule();
+    },
+    schedule,
+    dispose() {
+      release(); observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      layer.remove(); nodes.clear();
+    },
+  };
+}
