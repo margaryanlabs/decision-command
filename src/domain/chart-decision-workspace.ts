@@ -9,6 +9,8 @@ export function decisionReviewState(input:{replaying:boolean;marketReady:boolean
 }
 export function reviewableScenario(scenario:ChartScenario|null,sliceKey:string):scenario is ChartScenario{
  return !!scenario&&scenario.state==="CONDITIONAL"&&scenario.contextKey===sliceKey&&
+ scenario.source==="RECONSTRUCTED_CANDLE_SLICE"&&scenario.historicalOutcome===null&&
+ typeof scenario.evidenceObjectId==="string"&&scenario.evidenceObjectId.length>0&&
  scenario.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&scenario.trigger!==null&&
  scenario.invalidation!==null&&Number.isFinite(scenario.trigger)&&Number.isFinite(scenario.invalidation)&&
  scenario.trigger>0&&scenario.invalidation>0&&
