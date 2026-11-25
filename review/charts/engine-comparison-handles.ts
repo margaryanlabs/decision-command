@@ -83,7 +83,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
         layer.append(button);
         nodes.set(index,button);
       }
-      const pixel = adapter.project(point);
+      const pixel = point.anchorObserved === false ? null : adapter.project(point);
       button.hidden = !pixel || pixel.x < 12 || pixel.y < 12 || pixel.x > host.clientWidth - 12 || pixel.y > host.clientHeight - 12;
       if (pixel && !button.hidden) position(button,pixel);
     });
@@ -91,6 +91,8 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
   function schedule() { if (!frame) frame = requestAnimationFrame(refresh); }
   const observer = new ResizeObserver(schedule);
   observer.observe(host);
+  const cancelEscape = (event: KeyboardEvent) => { if (active && event.key === "Escape") { release(); schedule(); } };
+  window.addEventListener("keydown",cancelEscape);
   const cancelMultiple = (event: PointerEvent) => { if (active && !event.isPrimary) { release(); schedule(); } };
   host.addEventListener("pointerdown",cancelMultiple,true);
   host.addEventListener("pointerup",schedule,true);
@@ -103,6 +105,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
     schedule,
     dispose() {
       release(); observer.disconnect();
+      window.removeEventListener("keydown",cancelEscape);
       host.removeEventListener("pointerdown",cancelMultiple,true);
       host.removeEventListener("pointerup",schedule,true);
       host.removeEventListener("wheel",schedule);
