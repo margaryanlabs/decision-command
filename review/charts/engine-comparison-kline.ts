@@ -1,6 +1,6 @@
 import { dispose, init } from "klinecharts";
 import type { EngineComparison } from "./engine-comparison-model";
-import type { ComparisonDrawing } from "./engine-comparison-drawings";
+import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
@@ -120,6 +120,10 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
     const bounds = plot.getBoundingClientRect();
     const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     if (point.x < 0 || point.y < 0 || point.x > bounds.width || point.y > bounds.height) return;
+    const converted = chart.convertFromPixel(point, {paneId: pane});
+    const anchor = Array.isArray(converted) || converted.dataIndex == null || converted.value == null ? null :
+      comparisonDrawingPoint(model.plot.rows, converted.dataIndex, converted.value);
+    if (view.onPlotPoint?.(anchor)) return;
     const id = comparisonEvidenceAt(model.objects, point, confirmedThrough, (value, timestamp) => {
       const position = chart.convertToPixel(timestamp == null ? { value } : { value, timestamp }, { paneId: pane });
       if (Array.isArray(position) || position.y == null) return null;
