@@ -443,7 +443,7 @@ export function EngineComparisonPage() {
             <h2>{ru ? "Объекты VETO" : "VETO objects"} <small>{visibleObjects.length}</small></h2>
             <div className="veto-engine-object-list">
               {visibleObjects.map((object) => (
-                <button key={object.id} type="button" aria-pressed={selectedId === object.id}
+                <button key={object.id} type="button" aria-pressed={selectedId === object.id} data-confirmed-at={object.confirmedAt} data-object-id={object.id}
                   onClick={() => selectObject(object.id)}>
                   <span>{chartObjectLabel(object, ru)}</span><strong>{object.price.toLocaleString(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 })}</strong>
                 </button>
