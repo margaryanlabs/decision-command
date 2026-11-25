@@ -149,3 +149,9 @@
 .veto-engine-anchor-handle[hidden] {display:none;}
 .veto-engine-canvas[data-engine-drag-active="true"] .veto-engine-anchor-handle {cursor:grabbing;}
 @media(prefers-reduced-motion:reduce){.veto-engine-anchor-handle{transition:none;}}
+
+/* Compact commands for the leading candidate; keep touch targets without full-width buttons. */
+.veto-engine-native-toolbar {display:flex;justify-content:flex-end;gap:5px;padding:6px 8px;border-top:1px solid #303034;}
+.veto-engine-native-toolbar button {width:44px;height:44px;padding:0;border:1px solid #39393e;border-radius:5px;background:#171719;color:#f5f5f6;font:20px system-ui;cursor:pointer;}
+.veto-engine-native-toolbar button:disabled{opacity:.45;cursor:default;}
+.veto-engine-native-toolbar button:focus-visible{outline:2px solid #f5f5f6;outline-offset:2px;}
