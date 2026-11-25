@@ -137,6 +137,7 @@ export function EngineComparisonPage() {
   const [atLatest, setAtLatest] = useState(true);
   const viewport = useRef(initialViewport);
   const [linked, setLinked] = useState(false);
+  const linkedEnabled = useRef(false);
   const [linkedViewport, setLinkedViewport] = useState(initialViewport);
   const linkedFrame = useRef<number | null>(null);
   useEffect(() => () => { if (linkedFrame.current != null) cancelAnimationFrame(linkedFrame.current); }, []);
@@ -231,7 +232,7 @@ export function EngineComparisonPage() {
   };
   const syncViewport = useCallback((next: ChartViewport) => {
     viewport.current = next;
-    if (linkedFrame.current == null) linkedFrame.current = requestAnimationFrame(() => {
+    if (linkedEnabled.current && linkedFrame.current == null) linkedFrame.current = requestAnimationFrame(() => {
       linkedFrame.current = null;
       setLinkedViewport(previous => sameChartViewport(previous, viewport.current) ? previous : viewport.current);
     });
@@ -310,7 +311,7 @@ export function EngineComparisonPage() {
         )}
       </nav>
       {model && <nav className="veto-engine-controls" aria-label={ru ? "Синхронизация" : "Synchronization"}>
-        <button type="button" data-testid="review-link-toggle" aria-pressed={linked} onClick={() => { setLinkedViewport(viewport.current); setLinked(value => !value); }}>{ru ? "Связанный график" : "Linked chart"}</button>
+        <button type="button" data-testid="review-link-toggle" aria-pressed={linked} onClick={() => { setLinkedViewport(viewport.current); linkedEnabled.current = !linkedEnabled.current; setLinked(linkedEnabled.current); }}>{ru ? "Связанный график" : "Linked chart"}</button>
       </nav>}
       {sourceError && (
         <div role="alert">
