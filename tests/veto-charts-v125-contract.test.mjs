@@ -155,7 +155,7 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
  assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <Link to="\/charts-bots" className="v74-auto-trade-entry"/);
- assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
+ assert.match(chart,/memberExperienceEnabled \? <a className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
 });
@@ -198,7 +198,9 @@ test("V137 one Paper Bot button remains in the terminal header",()=>{
  assert.match(chart,/className="v74-auto-trade-entry"/);
  assert.doesNotMatch(chart,/data-v136-paper-entry|data-v136-open-paper/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
- assert.match(chart,/existingUserOnly\?"\/login":"\/register"/);
+ assert.match(chart,/chartRegistrationHref\(symbol,interval,existingUserOnly\)/);
+ const presentation=read("../src/domain/chart-membership-presentation.ts");
+ assert.match(presentation,/existingOnly\?"\/login":"\/register"/);
  assert.match(paper,/veto_chart_paper_observer/);
  assert.match(paper,/veto_chart_paper_public_runs/);
  assert.match(paper,/public_observer===true/);
