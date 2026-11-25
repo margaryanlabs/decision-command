@@ -77,6 +77,8 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     if (!range) return;
     const next = nativeComparisonWindow(model.plot.rows, range.from, range.to);
     if (!next) return;
+    host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
+    host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
     const edge = next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? 0;
     if (edge !== confirmedThrough) {
