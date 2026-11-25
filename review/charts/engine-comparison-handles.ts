@@ -17,7 +17,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
   host.append(layer);
   let drawings: readonly ComparisonDrawing[] = [];
   let selected: string | null = null;
-  let active: { pointer: number; id: string; index: number; button: HTMLButtonElement } | null = null;
+  let active: { pointer: number; id: string; index: number; button: HTMLButtonElement; start: PlotPoint } | null = null;
   let frame = 0;
   const nodes = new Map<number, HTMLButtonElement>();
   const position = (button: HTMLButtonElement, point: PlotPoint) => {
@@ -56,7 +56,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
           event.preventDefault(); event.stopPropagation();
           const current = drawings.find(item => item.id === selected);
           if (!current?.points[index]) return;
-          active = {pointer:event.pointerId,id:current.id,index,button:button!};
+          active = {pointer:event.pointerId,id:current.id,index,button:button!,start:local(event)};
           button!.setPointerCapture(event.pointerId);
           host.dataset["engineDragActive"] = "true";
         });
@@ -70,12 +70,14 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
           if (active?.pointer !== event.pointerId) return;
           event.preventDefault(); event.stopPropagation();
           const drag = active;
-          const next = adapter.unproject(local(event));
+          const end = local(event);
+          const next = adapter.unproject(end);
           release();
-          if (next && drag) adapter.commit(drag.id,drag.index,next);
+          if (next && drag && Math.hypot(end.x-drag.start.x,end.y-drag.start.y) >= 4) adapter.commit(drag.id,drag.index,next);
           schedule();
         });
         const cancel = () => { if (active?.button === button) {release(); schedule();} };
+        button.addEventListener("click",event => {event.preventDefault();event.stopPropagation();});
         button.addEventListener("pointercancel",cancel);
         button.addEventListener("lostpointercapture",cancel);
         layer.append(button);
@@ -89,6 +91,10 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
   function schedule() { if (!frame) frame = requestAnimationFrame(refresh); }
   const observer = new ResizeObserver(schedule);
   observer.observe(host);
+  const cancelMultiple = (event: PointerEvent) => { if (active && !event.isPrimary) { release(); schedule(); } };
+  host.addEventListener("pointerdown",cancelMultiple,true);
+  host.addEventListener("pointerup",schedule,true);
+  host.addEventListener("wheel",schedule,{passive:true});
   return {
     update(next: readonly ComparisonDrawing[], id: string | null) {
       release();
@@ -97,6 +103,9 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
     schedule,
     dispose() {
       release(); observer.disconnect();
+      host.removeEventListener("pointerdown",cancelMultiple,true);
+      host.removeEventListener("pointerup",schedule,true);
+      host.removeEventListener("wheel",schedule);
       if (frame) cancelAnimationFrame(frame);
       layer.remove(); nodes.clear();
     },
