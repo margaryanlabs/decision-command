@@ -218,13 +218,13 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
   comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;
   researchOnly?:boolean;
   secondaryOpen?:boolean;
   onSecondaryOpenChange?:(open:boolean)=>void;
@@ -290,12 +290,19 @@ export function VetoTerminalChartActions({
       mobile.removeEventListener("change",resize);
     };
   },[moreOpen]);
-  return <div className="v18-chart-tools" data-v18-chart-tools>
+  return <div className="v18-chart-tools" data-v18-chart-tools data-vcp-command-bar={professionalPreview ? "true" : undefined}>
     <span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">
-      <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
+      {professionalPreview ? <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
+        {(["clean","smart","pro"] as V60VisualMode[]).map(choice => <button key={choice} type="button"
+          data-vcp-mode={choice} aria-pressed={mode===choice}
+          title={V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}
+          onClick={()=>{setMenuOpen(false);setMoreOpen(false);onMode(choice);}}>
+          {choice==="clean"?"Clean":choice==="smart"?"Smart":"Pro"}
+        </button>)}
+      </div> : <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
         <button type="button" ref={modeTriggerRef}
           data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
@@ -326,7 +333,7 @@ export function VetoTerminalChartActions({
           ))}
           <p>{ru?"Режим меняет только отображение, не рыночные данные.":"Display only; source prices never change."}</p>
         </div>
-      </div>
+      </div>}
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
       <button type="button" data-v198-desktop-secondary="evidence" disabled={researchOnly}
