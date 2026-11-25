@@ -1,4 +1,5 @@
 import { dispose, init } from "klinecharts";
+import { mountComparisonHandles } from "./engine-comparison-handles";
 import type { EngineComparison } from "./engine-comparison-model";
 import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
@@ -61,11 +62,13 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       });
     }
   };
+  let handles: ReturnType<typeof mountComparisonHandles> | null = null;
   const updateRange = () => {
     if (restoring || host.clientWidth !== measuredWidth || host.clientHeight !== measuredHeight) return;
     const { from, to } = chart.getVisibleRange();
     const next = nativeComparisonWindow(model.plot.rows, from, to - 1);
     if (!next) return;
+    handles?.schedule();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = from + ":" + to;
@@ -142,8 +145,26 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
   restoreRange();
   const observer = new ResizeObserver(restoreRange);
   observer.observe(host);
+  if (plot && !view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
+    project: point => {
+      const pixel = chart.convertToPixel(point, {paneId:pane});
+      if (Array.isArray(pixel) || pixel.x == null || pixel.y == null) return null;
+      const rect = plot.getBoundingClientRect(), parent = host.getBoundingClientRect();
+      return pixel.x < 0 || pixel.x > rect.width || pixel.y < 0 || pixel.y > rect.height ? null :
+        {x:pixel.x + rect.left-parent.left,y:pixel.y + rect.top-parent.top};
+    },
+    unproject: point => {
+      const rect = plot.getBoundingClientRect(), parent = host.getBoundingClientRect();
+      const x = point.x - rect.left + parent.left, y = point.y - rect.top + parent.top;
+      if (x < 0 || x > rect.width || y < 0 || y > rect.height) return null;
+      const pixel = chart.convertFromPixel({x,y},{paneId:pane});
+      return Array.isArray(pixel) || pixel.dataIndex == null || pixel.value == null ? null :
+        comparisonDrawingPoint(model.plot.rows,pixel.dataIndex,pixel.value);
+    },
+    commit: view.onDrawingMove,
+  });
   const manualIds: string[] = [];
-  function setDrawings(drawings: readonly ComparisonDrawing[]) {
+  function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
     for (const id of manualIds.splice(0)) chart.removeOverlay({id});
     for (const drawing of drawings) {
       const id = "review-manual:" + drawing.id;
@@ -152,6 +173,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       manualIds.push(id);
     }
     host.dataset["engineManualCount"] = String(drawings.length);
+    handles?.update(drawings, selectedDrawingId);
   }
   return {
     setDrawings,
@@ -168,6 +190,7 @@ export function mountKLine(host: HTMLDivElement, model: EngineComparison, view: 
       plot?.removeEventListener("pointercancel", cancelTap, true);
       plot?.removeEventListener("pointerdown", rememberDown, true);
       plot?.removeEventListener("pointerup", pick, true);
+      handles?.dispose();
       dispose(chart);
     },
   };
