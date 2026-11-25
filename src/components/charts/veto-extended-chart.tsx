@@ -1,0 +1,96 @@
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Minus, Plus, X } from "lucide-react";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
+import { extendedIntervals, extendedSpan, extendedVenue, type ExtendedInterval } from "@/domain/chart-extended-view";
+import { marketDisplayName } from "@/domain/veto-market-catalog";
+import { useExtendedChartFeed } from "./use-extended-chart-feed";
+import "./veto-extended-chart.css";
+
+export function VetoExtendedChart({ market, initial, ru, onClose }: {
+  market: VetoMarket; initial: ExtendedInterval; ru: boolean; onClose: () => void;
+}) {
+  const [interval,setInterval]=useState(initial);
+  const [count,setCount]=useState(80);
+  const [cursor,setCursor]=useState<number|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const title=useId();
+  const feed=useExtendedChartFeed(market,interval);
+  const available=extendedIntervals(market);
+  const venue=extendedVenue(market);
+  const span=venue?extendedSpan(venue,interval):null;
+  useEffect(()=>{
+    const node=dialog.current;
+    if(!node)return;
+    node.showModal();
+    return()=>{if(node.open)node.close();};
+  },[]);
+  const rows=useMemo(()=>{
+    const rows=feed.rows.slice();
+    if(feed.forming&&!rows.some(row=>row.openTime===feed.forming!.openTime))rows.push(feed.forming);
+    return rows.sort((a,b)=>a.openTime-b.openTime).slice(-count);
+  },[feed.rows,feed.forming,count]);
+  const first=rows[0],last=rows.at(-1);
+  const end=last?.openTime??0;
+  const slots=first&&span?Math.max(1,(end-first.openTime)/span+1):1;
+  const visible=span?rows.filter(row=>row.openTime>=end-(count-1)*span):rows;
+  const start=span?end-(Math.min(count,slots)-1)*span:0;
+  const low=Math.min(...visible.map(row=>row.low)),high=Math.max(...visible.map(row=>row.high));
+  const pad=Math.max((high-low)*.08,Number.isFinite(high)?high*.0001:1);
+  const bottom=low-pad,top=high+pad;
+  const px=720,py=350,left=14,right=84,plot=px-left-right;
+  const step=plot/Math.max(1,Math.min(count,slots));
+  const x=(time:number)=>left+((time-start)/(span??1)+.5)*step;
+  const y=(price:number)=>14+(top-price)/(top-bottom)*(py-46);
+  const format=(price:number)=>Number.isFinite(price)?price.toLocaleString("en-US",{maximumSignificantDigits:8}):"—";
+  const date=(time:number)=>new Date(time).toLocaleTimeString(ru?"ru-RU":"en-GB",{timeZone:"UTC",hour12:false,hour:"2-digit",minute:"2-digit",second:interval.endsWith("s")?"2-digit":undefined});
+  const active=visible.find(row=>row.openTime===cursor)??last;
+  const phase={loading:ru?"Загрузка":"Loading",snapshot:ru?"Снимок данных":"Snapshot",live:ru?"Поток подключён":"Stream connected",reconnecting:ru?"Переподключение":"Reconnecting",unavailable:ru?"Источник недоступен":"Source unavailable"}[feed.phase];
+  const derived=interval.endsWith("s")&&interval!=="1s";
+  return <dialog ref={dialog} className="vcp-extended-dialog" aria-labelledby={title}
+    onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}}
+    onKeyDown={event=>{if(event.key==="Escape")event.stopPropagation();}}>
+    <div className="vcp-extended-shell">
+      <header>
+        <div><small>{ru?"Расширенные таймфреймы · Наблюдение":"Extended intervals · Observation"}</small>
+          <h2 id={title}>{market.base}/{market.quote} <span>{market.venue} · {market.kind==="spot"?"Spot":"Perpetual"}</span></h2>
+          <small>{marketDisplayName(market)}</small>
+        </div>
+        <button type="button" aria-label={ru?"Закрыть график":"Close chart"} onClick={onClose}><X size={20}/></button>
+      </header>
+      <div className="vcp-extended-controls" role="group" aria-label={ru?"Интервалы":"Intervals"}>
+        {available.map(tf=><button key={tf} type="button" aria-pressed={interval===tf} onClick={()=>{setInterval(tf);setCursor(null);}}>{tf}</button>)}
+      </div>
+      <div className="vcp-extended-status" role="status">
+        <span>{phase}</span><span>{feed.receivedAt?date(feed.receivedAt)+" UTC":"—"}</span>
+        <span>{derived?(ru?"Из закрытых свечей 1s":"From closed 1s bars"):(ru?"Нативные свечи":"Native candles")}</span>
+      </div>
+      {active&&<div className="vcp-extended-ohlcv">
+        <strong>{format(active.close)}</strong>
+        <span>O {format(active.open)}</span><span>H {format(active.high)}</span><span>L {format(active.low)}</span>
+        <span>C {format(active.close)}</span><span>V {format(active.volume)}</span>
+        <small>{date(active.openTime)} UTC · {feed.forming?.openTime===active.openTime?(ru?"Формируется":"Forming"):(ru?"Закрыта":"Closed")}</small>
+      </div>}
+      <div className="vcp-extended-plot">
+      {visible.length&&span?<svg viewBox={`0 0 ${px} ${py}`} role="img" aria-label={ru?"Свечной график наблюдаемых данных":"Observed candlestick chart"}>
+        {[0,1,2,3,4].map(i=>{const price=top-(top-bottom)*i/4;return <g key={i}>
+          <line x1={left} x2={px-right} y1={y(price)} y2={y(price)} stroke="currentColor" opacity=".12"/>
+          <text x={px-right+6} y={y(price)+4} fill="currentColor" fontSize="10">{format(price)}</text>
+        </g>;})}
+        {visible.map(row=>{const cx=x(row.openTime),color=row.close>=row.open?"#42A68B":"#C45C68";return <g key={row.openTime}
+          onPointerEnter={()=>setCursor(row.openTime)} onPointerDown={()=>setCursor(row.openTime)}>
+          <rect x={cx-step/2} y="0" width={step} height={py-22} fill="transparent"/>
+          <line x1={cx} x2={cx} y1={y(row.high)} y2={y(row.low)} stroke={color}/>
+          <rect x={cx-Math.max(1,step*.32)} y={Math.min(y(row.open),y(row.close))} width={Math.max(1,step*.64)}
+            height={Math.max(1,Math.abs(y(row.open)-y(row.close)))} fill={color}/>
+          {cursor===row.openTime&&<line x1={cx} x2={cx} y1="14" y2={py-32} stroke="currentColor" strokeDasharray="3 4" opacity=".6"/>}
+        </g>;})}
+        {[0,1,2,3].map(i=>{const time=start+Math.round((Math.min(count,slots)-1)*i/3)*span;return <text key={i} x={x(time)} y={py-8} textAnchor="middle" fill="currentColor" fontSize="10">{date(time)}</text>;})}
+      </svg>:<p role="status">{feed.phase==="loading"?(ru?"Получаем свечи…":"Fetching candles…"):(ru?"Нет подтверждённых свечей для отображения.":"No verified candles to display.")}</p>}
+      </div>
+      <footer><span>{ru?"Только наблюдение. Decision Engine, Paper Bot и HELIX используют прежние проверенные интервалы.":"Observation only. Decision Engine, Paper Bot and HELIX retain their existing verified intervals."}</span>
+        <div><button type="button" aria-label={ru?"Уменьшить масштаб":"Zoom out"} disabled={count>=120} onClick={()=>setCount(n=>Math.min(120,n+20))}><Minus size={17}/></button>
+          <button type="button" aria-label={ru?"Увеличить масштаб":"Zoom in"} disabled={count<=20} onClick={()=>setCount(n=>Math.max(20,n-20))}><Plus size={17}/></button></div>
+      </footer>
+    </div>
+  </dialog>;
+}
