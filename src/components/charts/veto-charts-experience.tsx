@@ -12,7 +12,7 @@ import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin } from "@/domain/chart-professional-layout";
+import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
@@ -309,7 +309,7 @@ export function VetoChartsExperience() {
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
-  const [professionalDockMaxWidth, setProfessionalDockMaxWidth] = useState(460);
+  const [professionalDockMaxWidth, setProfessionalDockMaxWidth] = useState(professionalDockMax);
   useEffect(() => {
     if (!professionalPreview || !professionalWorkAreaRef.current) return;
     const area = professionalWorkAreaRef.current;
@@ -609,7 +609,7 @@ export function VetoChartsExperience() {
     setAnalysisFullscreen(false);
     setPanelOpen(false);
     setInspectorCollapsed(true);
-    if (window.matchMedia("(min-width:901px)").matches) inspectorToggleRef.current?.focus();
+    if (window.matchMedia("(min-width:901px)").matches) inspectorToggleRef.current?.focus({preventScroll: true});
   }, []);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
@@ -1953,7 +1953,7 @@ export function VetoChartsExperience() {
           }}
         />
         <section className="v10-work-area" ref={professionalWorkAreaRef}
-          style={professionalPreview ? {"--vcp-dock-width": clampProfessionalDockWidth(professionalDockWidth, professionalDockMaxWidth + 548) + "px"} as CSSProperties : undefined}
+          style={professionalPreview ? {"--vcp-dock-width": Math.min(professionalDockWidth, professionalDockMaxWidth) + "px"} as CSSProperties : undefined}
           data-vcp-docked={professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
