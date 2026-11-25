@@ -184,8 +184,27 @@ try {
         jsHeapBytes: Math.round(afterTelemetry.JSHeapUsedSize),
       });
     }
+    // Use the latest captured window, rather than a panned historical slice.
+    await page.getByRole("button", { name: "VETO SVG", exact: true }).click();
+    await page.getByRole("button", { name: "Сбросить положение", exact: true }).click();
+    const scenarioButtons = page.getByTestId("engine-scenario");
+    if (await scenarioButtons.count()) {
+      await scenarioButtons.first().click();
+      const details = page.getByTestId("engine-scenario-detail");
+      await details.waitFor();
+      const expected = await details.innerText();
+      assert.match(expected, /Два будущих последовательных закрытия/);
+      for (const name of ["Lightweight Charts", "KLineChart"]) {
+        await page.getByRole("button", { name, exact: true }).click();
+        await page.locator('[data-engine-status="ready"]').waitFor();
+        assert.equal(await details.innerText(), expected, "Scenario identity survives renderer change");
+        assert.equal(await scenarioButtons.first().getAttribute("aria-pressed"), "true");
+      }
+      outcomes.push({ width, scenarioFocus: "verified" });
+    } else outcomes.push({ width, scenarioFocus: "not available on captured snapshot" });
     await page.getByRole("button", { name: "Replay", exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="engine-receipt"]')?.textContent.startsWith("Replay"));
+    assert.equal(await page.getByTestId("engine-scenario-detail").count(), 0, "Replay must not show active scenario");
     const firstReplay = await receipt.innerText();
     assert.notEqual(firstReplay.split(" · ").at(-1), receiptText.split(" · ").at(-1));
     await page.getByRole("button", { name: "Следующая свеча" }).click();
