@@ -54,3 +54,12 @@ export function decodeExtendedCandle(frame: unknown, market: VetoMarket, interva
       high<Math.max(open,close) || low>Math.min(open,close) || !Number.isFinite(volume)||volume<0) return null;
   return {row:{openTime:t,closeTime:t+span-1,open,high,low,close,volume,trades:n},closed};
 }
+
+/** A recent socket message is not proof that the most recent settled
+ * exchange candle exists. Allow a two-second settlement grace. */
+export function extendedHistoryIsCurrent(lastClose:number|null,span:number,now:number):boolean{
+ if(lastClose===null||!Number.isSafeInteger(lastClose)||!Number.isSafeInteger(span)||span<=0||
+ !Number.isSafeInteger(now)||now<2000||lastClose>=now||(lastClose+1)%span!==0)return false;
+ const expected=Math.floor((now-2000)/span)*span-1;
+ return lastClose>=expected;
+}
