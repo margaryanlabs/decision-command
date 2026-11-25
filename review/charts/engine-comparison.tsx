@@ -345,7 +345,7 @@ export function EngineComparisonPage() {
       {model && (
         <>
           <p className="veto-engine-receipt" data-testid="engine-receipt">
-            {replayOffset == null ? "" : "Replay · "}{model.plot.rows.length} {ru ? "свечей" : "candles"} · {model.objects.length} {ru ? "объектов" : "objects"}
+            {replayOffset == null ? "" : "Replay · "}{model.plot.rows.length} {ru ? "свечей" : "candles"} · {model.objects.length + (extendedLayers ? model.extendedObjects.length : 0)} {ru ? "объектов" : "objects"}
             {" · "}{new Date(model.result.lastCloseTime!).toISOString().replace("T", " ").slice(0, 16)} UTC
           </p>
           {anchorEdit && <div className="veto-engine-edit-banner" role="status" data-testid="review-anchor-armed">
