@@ -53,7 +53,7 @@ async function measureFrames(page, action) {
 try {
   for (const [width, height] of [[1440, 900], [820, 900], [700, 850], [390, 844], [320, 720]]) {
     const ctx = await browser.newContext({
-      viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500,
+      viewport: { width, height }, isMobile: width < 500, hasTouch: width <= 820,
     });
     let requests = 0;
     await ctx.route("**/*", (route) => {
@@ -223,6 +223,56 @@ try {
     assert.equal(await priceField.inputValue(), previousPrice);
     await page.getByTestId("review-redo").click();
     assert.equal(await priceField.inputValue(), editedPrice);
+    // Explicit on-chart editing: native click on desktop, native touch on Fold-sized viewports.
+    for (const name of ["Lightweight Charts","KLineChart"]) {
+      await page.getByRole("button",{name,exact:true}).click();
+      const primary = page.locator(".veto-engine-plot .veto-engine-canvas");
+      await primary.waitFor();
+      await page.locator('.veto-engine-plot [data-engine-status="ready"]').waitFor();
+      const firstAnchor = manual.first().getByTestId("review-arm-anchor").first();
+      await firstAnchor.click();
+      await page.getByTestId("review-anchor-armed").waitFor();
+      await page.keyboard.press("Escape");
+      assert.equal(await page.getByTestId("review-anchor-armed").count(), 0);
+      await firstAnchor.click();
+      await primary.scrollIntoViewIfNeeded();
+      const bounds = await primary.boundingBox();
+      assert.ok(bounds);
+      const x = bounds.x + bounds.width * .48;
+      const y = bounds.y + bounds.height * .32;
+      const beforePrice = await priceField.inputValue();
+      if (width <= 820) await page.touchscreen.tap(x,y);
+      else await page.mouse.click(x,y);
+      await page.getByTestId("review-anchor-applied").waitFor();
+      assert.notEqual(await priceField.inputValue(), beforePrice);
+      await page.getByTestId("review-undo").click();
+      assert.equal(await priceField.inputValue(), beforePrice);
+      outcomes.push({width, nativeAnchorEdit:name, input:width <= 820 ? "touch" : "mouse"});
+    }
+    // Same-source linked reference follows the observed primary range without a second fetch.
+    await page.getByRole("button", {name:"VETO SVG", exact:true}).click();
+    await page.getByRole("button", {name:"Сбросить положение", exact:true}).click();
+    await page.getByTestId("review-link-toggle").click();
+    const reference = page.getByTestId("review-linked-chart").locator('[data-engine-status="ready"]');
+    const svgPrimary = page.locator('.veto-engine-plot svg[data-bars]');
+    await reference.waitFor();
+    const verifyLinked = async () => {
+      const end = await svgPrimary.getAttribute("data-end");
+      const count = Number(await svgPrimary.getAttribute("data-bars"));
+      await page.waitForFunction(({end,count}) => {
+        const node = document.querySelector('[data-testid="review-linked-chart"] [data-engine-status="ready"]');
+        return node?.getAttribute("data-engine-observed-end") === end &&
+          Math.abs(Number(node?.getAttribute("data-engine-observed-count")) - count) <= 1;
+      }, {end,count});
+    };
+    await verifyLinked();
+    await page.getByRole("button",{name:"Увеличить масштаб",exact:true}).click();
+    await verifyLinked();
+    assert.equal(await reference.getAttribute("data-engine-manual-count"), "2");
+    await page.getByTestId("review-link-toggle").click();
+    assert.equal(await page.getByTestId("review-linked-chart").count(), 0);
+    await page.getByRole("button",{name:"KLineChart",exact:true}).click();
+    await page.locator('.veto-engine-plot [data-engine-status="ready"]').waitFor();
     await page.getByRole("button", { name: "Replay", exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="engine-receipt"]')?.textContent.startsWith("Replay"));
     assert.equal(await page.getByTestId("engine-scenario-detail").count(), 0, "Replay must not show active scenario");
