@@ -1,0 +1,37 @@
+import type { Candle } from "../../src/data/market/market-intelligence.ts";
+import { isManualChartDrawing, renderableManualDrawings, type ManualChartDrawing, type DrawingPoint } from "../../src/domain/chart-drawings.ts";
+
+export type ComparisonDrawing = {
+  id: string;
+  kind: "horizontal" | "trendline";
+  points: { timestamp: number; value: number }[];
+};
+
+export function comparisonDrawingPoint(rows: readonly Candle[], index: number, price: number): DrawingPoint | null {
+  if (!Number.isSafeInteger(index) || index < 0 || index >= rows.length ||
+    !Number.isFinite(price) || price <= 0) return null;
+  const row = rows[index];
+  return row && Number.isSafeInteger(row.closeTime) ? { time: row.closeTime, price } : null;
+}
+
+/** Preserve the original user shape and close-time identity. Renderer
+ * adapters consume provider open times only after exact anchor resolution. */
+export function comparisonDrawingProjection(
+  drawings: readonly ManualChartDrawing[], rows: readonly Candle[], replaying: boolean,
+): ComparisonDrawing[] {
+  if (replaying) return [];
+  const byClose = new Map(rows.map(row => [row.closeTime, row.openTime]));
+  return renderableManualDrawings(drawings, false, new Set(byClose.keys()))
+    .flatMap<ComparisonDrawing>(drawing => {
+      if (!isManualChartDrawing(drawing) || drawing.symbol !== "BTC" || drawing.interval !== "1h" ||
+        (drawing.kind !== "horizontal" && drawing.kind !== "trendline")) return [];
+      if (drawing.kind === "horizontal") {
+        return [{ id: drawing.id, kind: drawing.kind, points: [
+          { timestamp: byClose.get(drawing.points[0]!.time) ?? rows.at(-1)?.openTime ?? 0, value: drawing.points[0]!.price },
+        ] }];
+      }
+      const points = drawing.points.map(point => ({ timestamp: byClose.get(point.time)!, value: point.price }))
+        .sort((a,b) => a.timestamp - b.timestamp);
+      return [{ id: drawing.id, kind: drawing.kind, points }];
+    });
+}
