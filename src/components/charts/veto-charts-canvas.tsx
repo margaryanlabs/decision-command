@@ -32,6 +32,7 @@ import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames"
 import { createChartFrameValue } from "@/domain/chart-frame-value";
 import { chartPriceScale, chartClosePaths, chartOhlcPaths, type ChartScaleMode, type ChartPlotType } from "@/domain/chart-display-geometry";
 import "./veto-chart-display-geometry.css";
+import {annotationLabelIds,type AnnotationDensity} from "@/domain/chart-annotation-policy";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
@@ -151,7 +152,7 @@ export function VetoChartsCanvas({
   layout,
   theme,
   rendererMode="batch",
-  scaleMode="linear", plotType="candles", onDisplayChange,
+  scaleMode="linear", plotType="candles", annotationDensity="auto", onDisplayChange,
   onTimeCursor,
   linkedTimeCursor = null,
 }: {
@@ -204,7 +205,8 @@ export function VetoChartsCanvas({
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
   scaleMode?:ChartScaleMode; plotType?:ChartPlotType;
-  onDisplayChange?:(patch:{scaleMode?:ChartScaleMode;plotType?:ChartPlotType})=>void;
+  annotationDensity?:AnnotationDensity;
+  onDisplayChange?:(patch:{scaleMode?:ChartScaleMode;plotType?:ChartPlotType;annotationDensity?:AnnotationDensity})=>void;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
@@ -691,6 +693,7 @@ export function VetoChartsCanvas({
   // In Forensic a dense cluster of historical events is possible. Show the
   // latest observed event badge (plus any explicitly selected older one);
   // the remaining dated event marks stay accessible without text collisions.
+  const annotationIds=useMemo(()=>annotationLabelIds(plottedObjects,selectedId,g?g.right-g.left:0,g?g.bottom-g.top:0,annotationDensity),[plottedObjects,selectedId,g,annotationDensity]);
   const latestStructureId = useMemo(
     () => plottedObjects
       .filter((o) => o.kind === "structure_event")
@@ -711,7 +714,7 @@ export function VetoChartsCanvas({
               idealY: g.y(g.rows.at(-1)!.close) - 6,
               selected: true, priority: Number.MAX_SAFE_INTEGER,
             }] : []),
-            ...visibleObjects.flatMap((item) =>
+            ...visibleObjects.filter(item=>annotationIds.has(item.id)).flatMap((item) =>
             item.kind.endsWith("zone")
               ? [{
                   id: item.id,
@@ -722,7 +725,7 @@ export function VetoChartsCanvas({
               : item.kind === "fibonacci"
                 ? result.fibonacci.flatMap((fib, index) => {
                   const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
-                  if (mobile && !selectedMiddle) return [];
+                  if ((mobile||annotationDensity!=="detailed") && !selectedMiddle && (selectedId===item.id||index!==Math.floor(result.fibonacci.length/2))) return [];
                   return [{
                     id: item.id + ":fib:" + fib.ratio,
                     idealY: g.y(fib.price) - 4,
@@ -738,7 +741,7 @@ export function VetoChartsCanvas({
           mobile ? 20 : 19,
         ).map((item) => [item.id, item] as const)
       : [],
-  ), [g, visibleObjects, selectedId, result.fibonacci, mobile]);
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile, annotationIds, annotationDensity]);
   // Structure event badges share screen space with the already allocated
   // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
   // alter actual prices or hide its selectable marker when labels are crowded.
@@ -748,7 +751,7 @@ export function VetoChartsCanvas({
           plottedObjects
             .filter((object) =>
               object.kind === "structure_event" &&
-              (selectedId === object.id || object.id === latestStructureId))
+              annotationIds.has(object.id) && (selectedId === object.id || object.id === latestStructureId))
             .flatMap((object) => {
               const event = structureVisuals.get(object.id);
               if (!event) return [];
@@ -787,7 +790,7 @@ export function VetoChartsCanvas({
         ).map((item) => [item.id, item] as const)
       : [],
   ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
-      priceLabelPositions, mobile]);
+      priceLabelPositions, mobile, annotationIds]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
@@ -1390,14 +1393,14 @@ export function VetoChartsCanvas({
                         strokeWidth={active ? 2.2 : 1.5}
                         strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
                       />
-                      <text
+                      {annotationIds.has(object.id)&&<text
                         x={g.x(g.atTime(b.time)) + 5}
                         y={g.y(b.price) - 9}
                         fill={color}
                         fontSize="10"
                       >
                         TL
-                      </text>
+                      </text>}
                     </>
                   ) : object.kind === "structure_event" && structure ? (
                     <g
@@ -1562,7 +1565,7 @@ export function VetoChartsCanvas({
                         fill={CHART_INK.deepBackground}
                         stroke={color}
                       />
-                      <text
+                      {annotationIds.has(object.id)&&<text
                         x={
                           g.x(g.atTime(b.time)) > g.right - 85
                             ? g.x(g.atTime(b.time)) - 7
@@ -1574,7 +1577,7 @@ export function VetoChartsCanvas({
                         fontSize="10"
                       >
                         {object.label}
-                      </text>
+                      </text>}
                     </>
                   )}
                   {active &&
@@ -1611,7 +1614,7 @@ export function VetoChartsCanvas({
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
     priceLabelPositions, selectedId, drawingTool, mobile, ru,
-    result.fibonacci, choose,
+    result.fibonacci, choose, annotationIds,
   ]);
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
@@ -1622,6 +1625,9 @@ export function VetoChartsCanvas({
         </select></label>
         <label><span>{ru?"Шкала":"Scale"}</span><select aria-label={ru?"Ценовая шкала":"Price scale"} value={scaleMode} onChange={e=>onDisplayChange({scaleMode:e.target.value as ChartScaleMode})}>
           <option value="linear">{ru?"Линейная":"Linear"}</option><option value="log">{ru?"Логарифмическая":"Log"}</option><option value="percent">%</option>
+        </select></label>
+        <label><span>{ru?"Подписи":"Labels"}</span><select aria-label={ru?"Плотность подписей":"Annotation density"} value={annotationDensity} onChange={e=>onDisplayChange({annotationDensity:e.target.value as AnnotationDensity})}>
+          <option value="auto">{ru?"Авто":"Auto"}</option><option value="minimal">{ru?"Минимум":"Minimal"}</option><option value="detailed">{ru?"Подробно":"Detailed"}</option>
         </select></label>
         {scaleMode==="percent"&&g&&<small>{ru?"0% — закрытие первой видимой свечи":"0% — first visible close"} · {f(g.scale.reference)}</small>}
       </div>}
