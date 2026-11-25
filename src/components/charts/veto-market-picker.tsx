@@ -218,7 +218,11 @@ export function VetoMarketPicker({
           if (target === searchRef.current) {
             if (!rows.length) return;
             event.preventDefault();
-            if (event.key === "Enter") rows[0]?.click();
+            if (event.key === "Enter") {
+              // Multiple venues may share the same pair; require a deliberate choice.
+              if (rows.length === 1) rows[0]?.click();
+              else rows[0]?.focus();
+            }
             else rows[event.key === "ArrowUp" ? rows.length - 1 : 0]?.focus();
             return;
           }
@@ -320,9 +324,9 @@ export function VetoMarketPicker({
                   : <VetoCryptoLogo ticker={market.base} compact/>}</span>
                 <span className="v43-row-copy">
                   <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
-                  <small className="vcp-market-name">{marketDisplayName(market)}</small>
+                  <small className="vcp-market-name" title={marketDisplayName(market)}>{marketDisplayName(market)}</small>
                 </span>
-                <span className="vcp-market-source">
+                <span className="vcp-market-source" title={market.dex ? `${className(market, ru)} · HIP-3 ${market.dex}` : `${market.venue} · ${market.kind === "spot" ? "Spot" : "Perpetual"}`}>
                   <span>{market.dex ? `HIP-3 · ${market.dex.toUpperCase()}` : market.venue}</span>
                   <small>{market.dex ? className(market, ru) : market.kind === "spot" ? "Spot" : market.binanceMarket === "usdm" ? "USD-M PERP" : "Perpetual"}</small>
                 </span>
