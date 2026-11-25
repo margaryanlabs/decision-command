@@ -104,7 +104,7 @@ export function VetoChartTimeframeMenu({ ru, interval, disabled = false, onChang
             onClick={() => favorite(tf)}><Star size={16} fill={favorites.includes(tf) ? "currentColor" : "none"}/></button>
         </div>)}
       </section>)}
-      <footer>{ru ? "Звёздочка добавляет интервал на панель быстрого доступа." : "Star an interval to add it to the quick-access bar."}</footer>
+      <footer>{ru ? "Отметьте избранное. На панели — до трёх интервалов, включая текущий." : "Star favorites. The quick bar shows up to three intervals, including the current one."}</footer>
     </div>}
   </div>;
 }
