@@ -1,4 +1,5 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
+import {decisionReviewState} from "@/domain/chart-decision-workspace";
 import { TERMINAL_TIMEFRAMES } from "@/domain/chart-timeframe-preferences";
 import { buildChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
 import { accountAssetHref } from "@/domain/veto-charts-account-route";
@@ -1134,6 +1135,7 @@ export function VetoChartsExperience() {
   // Source-backed briefing stays visible above the mobile chart. It is a
   // projection of verified CLOSED candles, not an order or prediction.
   const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
+  const currentDecisionReview=decisionReviewState({replaying:!!replay,marketReady:marketCapabilities.conditionalScenarios,status:result.status,lastClose:result.lastCloseTime,visibleClose:context.visibleWindow?.lastCloseTime??null})==="current";
   // Same immutable candle revision; no MID price or arbitrary projection.
   const marketClarity = buildV58ChartClarity(marketRead, objects, symbol, interval);
   const marketMap = buildV59MarketMap({
@@ -2663,15 +2665,16 @@ export function VetoChartsExperience() {
               </div>
               {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
                 nearest={marketRead.nearest?.scenario ?? null}
+                spot={selectedVerifiedMarket?.kind === "spot"} marketReady={marketCapabilities.conditionalScenarios}
                 dismissForOtherSurface={decisionHudDismissed}
                 onExpandedChange={expanded=>{
                   if(!expanded)return;
                   setLensOpen(false);setLensExpanded(false);setPanelOpen(false);
                   setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);
                 }}
-                onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
+                onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled&&marketCapabilities.paperBot&&currentDecisionReview}
                 onReviewPaper={receipt=>{
-                  if(!memberExperienceEnabled||receipt.symbol!==symbol||
+                  if(!memberExperienceEnabled||!marketCapabilities.paperBot||!currentDecisionReview||receipt.symbol!==symbol||
                      receipt.chartSliceKey!==activeChartSliceKey)return;
                   setPaperReview(receipt);
                   setFocusedPaperRunId(null);
@@ -2768,6 +2771,7 @@ export function VetoChartsExperience() {
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
               {...(memberExperienceEnabled && marketCapabilities.paperBot ? { onPaper: (candidate: ChartScenario) => {
+                if(!currentDecisionReview)return;
                 const receipt = buildChartPaperReviewReceipt(context, candidate);
                 if (!receipt) return;
                 setPaperReview(receipt);
@@ -2775,7 +2779,7 @@ export function VetoChartsExperience() {
                 setAutoTradeOpen(true);
               }} : {})}
               onPlan={(entry, stop, target, side) => {
-                if (!planReady) return;
+                if (!planReady||!currentDecisionReview||(selectedVerifiedMarket?.kind==="spot"&&side==="SHORT")) return;
                 setPositionPlan({ key, prices: { entry: String(entry), stop: String(stop), target: String(target) } });
                 setSuggestedPlan(previous => ({ key, side, revision: (previous?.revision ?? 0) + 1 }));
                 setToolsExpanded(true);
