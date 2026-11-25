@@ -1,0 +1,77 @@
+/* Chart-only overrides. Never hide integrity banners, source receipt,
+   replay state, drawing controls or the explicit exit action. */
+.v10-workspace[data-theme] .vcp-active-chart-mode {
+  font: 650 11px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+@media (min-width: 701px) {
+  .v10-workspace[data-theme] .v18-chart-buttons .v60-mode-anchor > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-width: 70px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 700px) {
+  .v10-workspace[data-theme] .vcp-active-chart-mode { display: none; }
+}
+.v10-workspace[data-theme].is-focused .v18-header,
+.v10-workspace[data-theme].is-focused .v18-tabs,
+.v10-workspace[data-theme].is-focused .v18-bar-stats,
+.v10-workspace[data-theme].is-focused .vc166-sources,
+.v10-workspace[data-theme].is-focused .v10-statusbar,
+.v10-workspace[data-theme].is-focused .v10-mobile-dock {
+  display: none;
+}
+.v10-workspace[data-theme].is-focused .v10-main {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.v10-workspace[data-theme].is-focused .v18-market-hero {
+  min-height: 0;
+}
+.v10-workspace[data-theme].is-focused .vcp-market-focus-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  width: auto;
+  padding-inline: 10px;
+  white-space: nowrap;
+  color: var(--v19-text, #F5F5F6);
+  border: 1px solid #681A2B;
+}
+.v10-workspace[data-theme].is-focused .vcp-market-focus-toggle span {
+  font: 650 11px/1 system-ui, sans-serif;
+}
+.v10-workspace[data-theme].is-focused .v18-market-actions {
+  flex-shrink: 0;
+}
+.v10-workspace[data-theme].is-focused .v18-chart-caption > small {
+  display: none;
+}
+.v10-workspace[data-theme].is-focused .v18-chart-tools {
+  min-height: 44px;
+}
+.v10-workspace[data-theme].is-focused .v17-lens-stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+.v10-workspace[data-theme].is-focused .v17-price-canvas {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .v10-workspace[data-theme].is-focused .v18-chart-tools { min-height: 48px; }
+  .v10-workspace[data-theme].is-focused .vcp-market-focus-toggle span { display: none; }
+  .v10-workspace[data-theme].is-focused .vcp-market-focus-toggle {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .v10-workspace[data-theme].is-focused .v18-market-hero { padding-block: 3px; }
+  .v10-workspace[data-theme].is-focused .v18-chart-tools { padding-block: 2px; }
+}
