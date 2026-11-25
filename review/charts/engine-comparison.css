@@ -112,3 +112,18 @@
   min-width: 0; overflow-wrap: anywhere; }
 .veto-engine-scenario-detail strong { color: #f5f5f6; }
 .veto-engine-scenarios > p { color: #b8b8bc; }
+
+.veto-engine-drawings { padding-block: 14px 6px; }
+.veto-engine-drawing-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.veto-engine-drawings button, .veto-engine-drawings input, .veto-engine-drawings select {
+  min-height: 44px; min-width: 0; max-width: 100%; color: #f5f5f6; background: #171719;
+  border: 1px solid #39393e; border-radius: 5px; padding: 7px 10px; font: inherit;
+}
+.veto-engine-drawings button[aria-pressed="true"] { border-color: #f5f5f6; }
+.veto-engine-drawing-help { color: #b8b8bc; font-size: 12px; }
+.veto-engine-drawing-row { display: grid; gap: 8px; padding: 10px; margin-block: 8px;
+  border: 1px solid #303034; border-radius: 5px; min-width: 0; }
+.veto-engine-drawing-row form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0,1fr) auto; gap: 6px; align-items: end; }
+.veto-engine-drawing-row label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: #b8b8bc; }
+.veto-engine-drawing-row input, .veto-engine-drawing-row select { width: 100%; }
+@media(max-width: 520px) { .veto-engine-drawing-row form { grid-template-columns: minmax(0,1fr); } }
