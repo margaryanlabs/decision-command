@@ -3,9 +3,9 @@ export type ChartMembershipDisplay="guest"|"checking"|"unavailable"|"FREE"|"PLUS
 export function chartMembershipDisplay(value:unknown):ChartMembershipDisplay{
  if(!value||typeof value!=="object"||Array.isArray(value))return "unavailable";
  const row=value as Record<string,unknown>;
- if(row.ok!==true||row.ready!==true)return "unavailable";
- if(row.tier==="FREE"&&row.active===false)return "FREE";
- if((row.tier==="PLUS"||row.tier==="PRO")&&row.active===true)return row.tier;
+ if(row["ok"]!==true||row["ready"]!==true)return "unavailable";
+ if(row["tier"]==="FREE"&&row["active"]===false)return "FREE";
+ if((row["tier"]==="PLUS"||row["tier"]==="PRO")&&row["active"]===true)return row["tier"];
  return "unavailable";
 }
 export function chartRegistrationHref(symbol:string,interval:string,existingOnly:boolean):string{
