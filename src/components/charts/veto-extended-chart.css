@@ -1,0 +1,26 @@
+.v10-workspace[data-theme] .vcp-extended-dialog {
+  color:var(--v19-text,#F5F5F6);background:var(--v19-panel,#0A0A0C);
+  border:1px solid var(--v19-line,#343438);border-radius:14px;
+  padding:0;width:min(1080px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+}
+.vcp-extended-dialog::backdrop{background:#000a}
+.vcp-extended-shell{padding:16px;display:grid;gap:12px;min-width:0}
+.vcp-extended-shell header,.vcp-extended-shell footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vcp-extended-shell header h2{font-size:20px;margin:4px 0;line-height:1.25;overflow-wrap:anywhere}
+.vcp-extended-shell header h2 span{font-size:12px;font-weight:500;color:var(--v19-muted,#A1A1A6)}
+.vcp-extended-shell small,.vcp-extended-shell footer{color:var(--v19-muted,#A1A1A6);font-size:11px}
+.vcp-extended-shell button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:36px;padding:6px 10px;border:1px solid var(--v19-line,#343438);border-radius:7px;background:var(--v19-control,#1B1B1E);color:inherit;cursor:pointer;font:600 12px system-ui,sans-serif}
+.vcp-extended-shell button[aria-pressed="true"]{background:#681A2B;border-color:#681A2B;color:#F5F5F6}
+.vcp-extended-shell button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.vcp-extended-shell button:disabled{opacity:.45;cursor:default}
+.vcp-extended-controls,.vcp-extended-status,.vcp-extended-ohlcv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vcp-extended-status{font:500 11px/1.4 system-ui,sans-serif;color:var(--v19-muted,#A1A1A6)}
+.vcp-extended-ohlcv{font:500 11px/1.4 ui-monospace,monospace}
+.vcp-extended-ohlcv strong{font-size:18px}
+.vcp-extended-plot{min-width:0;min-height:140px;display:grid;align-items:center;background:var(--v19-control,#111113);border:1px solid var(--v19-line,#343438);border-radius:8px}
+.vcp-extended-plot svg{width:100%;height:auto;display:block;max-height:55dvh}
+.vcp-extended-plot p{text-align:center;padding:24px;color:var(--v19-muted,#A1A1A6)}
+.vcp-extended-shell footer>div{display:flex;gap:6px;flex-shrink:0}
+@media(max-width:700px){.v10-workspace[data-theme] .vcp-extended-dialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);border-radius:10px}.vcp-extended-shell{padding:10px;gap:8px}.vcp-extended-shell button{min-height:44px;min-width:44px}.vcp-extended-shell header h2{font-size:16px}.vcp-extended-plot svg{max-height:none}.vcp-extended-shell footer{align-items:flex-start}}
+@media(max-height:480px) and (orientation:landscape){.vcp-extended-plot svg{max-height:42dvh}.vcp-extended-shell{gap:6px;padding:8px}}
