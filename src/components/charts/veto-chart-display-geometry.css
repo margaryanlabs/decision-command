@@ -1,0 +1,23 @@
+.v10-workspace[data-theme] .vcp-display-controls {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:4px 8px;min-width:0;border-bottom:1px solid var(--v19-line,#343438);
+}
+.v10-workspace[data-theme] .vcp-display-controls label {
+  display:inline-flex;align-items:center;gap:5px;min-width:0;
+  color:var(--v19-muted,#A1A1A6);font:500 11px system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .vcp-display-controls select {
+  min-width:0;max-width:100%;min-height:30px;
+  background:var(--v19-control,#202022);color:var(--v19-text,#F5F5F6);
+  border:1px solid var(--v19-line,#343438);border-radius:5px;
+  font:550 12px system-ui,sans-serif;padding:4px;
+}
+.v10-workspace[data-theme] .vcp-display-controls small {font-size:10px;color:var(--v19-muted,#A1A1A6)}
+.v10-workspace[data-theme] .vcp-display-controls select:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+@media(max-width:700px){
+  .v10-workspace[data-theme] .vcp-display-controls select {min-height:44px}
+  .v10-workspace[data-theme] .vcp-display-controls small {flex-basis:100%}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .v10-workspace[data-theme] .vcp-display-controls {padding-block:2px}
+}
