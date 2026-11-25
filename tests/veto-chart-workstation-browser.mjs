@@ -568,6 +568,7 @@ try {
     const splitter = root.locator(".vcp-dock-divider");
     const inspector = root.locator(".v10-panel");
     await splitter.waitFor();
+    assert.equal(await root.getAttribute("data-vcp-dock-space"),"rail");
     const before = await inspector.boundingBox();
     assert.ok(before);
     const bars = await canvas(page).getAttribute("data-bars");
@@ -622,7 +623,9 @@ try {
     await tabs.first().click();
     await page.screenshot({path:output+"professional-desktop.png"});
     await page.setViewportSize({width:820,height:900});
-    assert.equal(await splitter.isVisible(),false);
+    await page.waitForFunction(() => document.querySelector("[data-professional-preview]")?.getAttribute("data-vcp-dock-space") === "mobile");
+    assert.equal(await splitter.count(),0);
+    assert.equal(await root.locator(".v10-work-area").getAttribute("data-vcp-docked"),null);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
     await page.screenshot({path:output+"professional-fold-unfolded.png"});
     await page.setViewportSize({width:390,height:844});
@@ -639,6 +642,10 @@ try {
     }
     await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:output+"professional-mobile.png"});
+    await page.setViewportSize({width:1440,height:960});
+    await splitter.waitFor();
+    assert.equal(await root.getAttribute("data-vcp-dock-space"),"rail");
+    assert.equal(await root.locator(".v10-work-area").getAttribute("data-vcp-docked"),"true");
     await candidate.context.close();
     fixtureReceipt.push({name:"professional layout candidate — dock keyboard resize and mobile fallback",status:"PASS"});
   }
