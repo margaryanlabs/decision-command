@@ -587,7 +587,7 @@ export function VetoChartsCanvas({
             <text x={g.x(index)} y={height - 10}
               textAnchor="middle" className="v10-axis">
               {new Date(result.rows[index]!.openTime).toLocaleString(ru ? "ru-RU" : "en-GB", {
-                ...(AUTO_CHART_INTERVALS[interval]<86_400_000?{hour:"2-digit",minute:"2-digit",hour12:false}:{month:"short",day:"numeric"}), timeZone: "UTC",
+                ...(AUTO_CHART_INTERVALS[interval]<86_400_000?{hour:"2-digit",minute:"2-digit",hour12:false,...(Math.floor(g.rows[0]!.openTime/86_400_000)!==Math.floor(g.rows.at(-1)!.openTime/86_400_000)?{month:"short",day:"numeric"}:{})}:{month:"short",day:"numeric"}), timeZone: "UTC",
               })}
             </text>
           </g>
@@ -1107,6 +1107,7 @@ export function VetoChartsCanvas({
     // Pen and mouse hover retain precise candle inspection.
     if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y >= g.top && p.y <= g.bottom)
       queueHover({ index: g.index(p.x), price: g.price(p.y) });
+    else if (event.pointerType !== "touch" && !gesture.current) resetHover();
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
