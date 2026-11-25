@@ -51,7 +51,7 @@ function fixtureCandles(coin, interval, observation = false) {
 }
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
-async function open(width, height, isMobile, fixture = true, journal = null) {
+async function open(width, height, isMobile, fixture = true, journal = null, query = "") {
   const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
@@ -188,7 +188,7 @@ async function open(width, height, isMobile, fixture = true, journal = null) {
   const errors = [];
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base + "/veto-charts", { waitUntil: "load", timeout: 20000 });
+  await page.goto(base + "/veto-charts" + query, { waitUntil: "load", timeout: 20000 });
   await canvas(page).waitFor({ timeout: 13000 });
   return { page, context, errors };
 }
@@ -560,6 +560,36 @@ try {
     await owner.context.close();
     fixtureReceipt.push({ name: "owner journal REST fixture: save, reload, restore, remove", status: "PASS" });
     console.log("Owner journal browser passed");
+  }
+  if (process.env.VETO_PROFESSIONAL_QA === "1") {
+    const candidate = await open(1440,960,false,true,null,"?professional=1");
+    const page = candidate.page;
+    const root = page.locator('[data-professional-preview="true"]');
+    const splitter = root.locator(".vcp-dock-divider");
+    const inspector = root.locator(".v10-panel");
+    await splitter.waitFor();
+    const before = await inspector.boundingBox();
+    assert.ok(before);
+    const bars = await canvas(page).getAttribute("data-bars");
+    const end = await canvas(page).getAttribute("data-end");
+    await splitter.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(w => document.querySelector(".v10-panel")?.getBoundingClientRect().width > w,before.width);
+    assert.equal(await canvas(page).getAttribute("data-bars"),bars);
+    assert.equal(await canvas(page).getAttribute("data-end"),end);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    await page.screenshot({path:output+"professional-desktop.png"});
+    await page.setViewportSize({width:820,height:900});
+    assert.equal(await splitter.isVisible(),false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    await page.screenshot({path:output+"professional-fold-unfolded.png"});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await splitter.isVisible(),false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    assert.deepEqual(candidate.errors,[]);
+    await page.screenshot({path:output+"professional-mobile.png"});
+    await candidate.context.close();
+    fixtureReceipt.push({name:"professional layout candidate — dock keyboard resize and mobile fallback",status:"PASS"});
   }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
