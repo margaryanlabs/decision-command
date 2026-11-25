@@ -95,6 +95,7 @@ try {
     const objects = page.locator(".veto-engine-evidence button");
     assert.ok(await objects.count() > 0);
     await objects.first().click();
+    const selectedObjectId = await objects.first().getAttribute("data-object-id");
     const evidence = page.getByTestId("engine-evidence");
     assert.match(await evidence.innerText(), /Hyperliquid\/candleSnapshot/);
 
@@ -109,8 +110,11 @@ try {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const readyMs = Math.round(performance.now() - switchStart);
       assert.equal(await receipt.innerText(), receiptText);
-      assert.equal(await objects.first().getAttribute("aria-pressed"), "true");
-      assert.equal(await evidence.isVisible(), true);
+      const original = page.locator('.veto-engine-evidence button[data-object-id="' + selectedObjectId + '" ]');
+      if (await original.count()) {
+        assert.equal(await original.getAttribute("aria-pressed"), "true");
+        assert.equal(await evidence.isVisible(), true);
+      } else assert.equal(await evidence.count(), 0, "Evidence inspector cannot expose hidden future object");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.equal(await plot.evaluate(el => {
         const bounds = el.getBoundingClientRect();
@@ -129,6 +133,14 @@ try {
       }
       assert.equal(await evidence.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "Evidence must wrap");
 
+      if (engine === "lightweight") {
+        const toolbar = plot.locator(".veto-engine-native-toolbar");
+        assert.equal(await toolbar.getByRole("button").count(), 4);
+        for (const control of await toolbar.getByRole("button").all()) {
+          const rect = await control.boundingBox();
+          assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x >= 0 && rect.x+rect.width <= width+1);
+        }
+      }
       const counts = await plot.evaluate(el => ({
         dom: el.querySelectorAll("*").length,
         canvases: el.querySelectorAll("canvas").length,
@@ -157,6 +169,9 @@ try {
         });
         const afterPan = await range();
         assert.notEqual(afterPan, before, engine + " must pan to a new window");
+        const observedEnd = Number(await (engine === "svg" ? render.getAttribute("data-end") : plot.locator(".veto-engine-canvas").getAttribute("data-engine-observed-end")));
+        assert.ok(Number.isFinite(observedEnd) && observedEnd > 0);
+        for (const object of await objects.all()) assert.ok(Number(await object.getAttribute("data-confirmed-at")) <= observedEnd, "Historical inspector must not list future confirmation");
         if (engine === "svg") await page.keyboard.down("Control");
         zoomFps = await measureFrames(page, async () => {
           for (let step = 0; step < 15; step++) {
