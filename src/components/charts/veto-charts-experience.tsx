@@ -1801,6 +1801,7 @@ export function VetoChartsExperience() {
       ref={workspaceRef}
       className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-professional-preview={professionalPreview ? "true" : undefined}
+      data-vcp-tools-expanded={professionalPreview ? String(toolsExpanded) : undefined}
       data-workspace-mode={view.mode}
       data-v60-display-mode={v60VisualMode(view.mode)}
       data-theme={terminalTheme}
@@ -1956,7 +1957,7 @@ export function VetoChartsExperience() {
           style={professionalPreview ? {"--vcp-dock-width": Math.min(professionalDockWidth, professionalDockMaxWidth) + "px"} as CSSProperties : undefined}
           data-vcp-docked={professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
-            <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
+            <VetoTerminalChartActions ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
               modeMenuOpen={chartModeOpen}
               onModeMenuOpenChange={open=>{
                 setChartModeOpen(open);
@@ -2008,7 +2009,7 @@ export function VetoChartsExperience() {
                 {markets.find(m => m.coin === symbol)?.base ?? symbol}
                 <span> / {markets.find(m => m.coin === symbol)?.quote ?? "USD"} · {interval.toUpperCase()}</span>
               </h1>
-              <div
+              {!professionalPreview && <div
                 className="v10-modes"
                 role="group"
                 aria-label={ru ? "Режим графика" : "Chart mode"}
@@ -2025,7 +2026,7 @@ export function VetoChartsExperience() {
                       mode === "smart" ? "Smart" : (ru ? "Расширенный" : "Advanced")}
                   </button>
                 ))}
-              </div>
+              </div>}
               <button
                 type="button"
                 className="v10-ask-shortcut"
