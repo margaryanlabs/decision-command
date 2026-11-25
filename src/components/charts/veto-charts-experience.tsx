@@ -11,7 +11,8 @@ import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
@@ -234,6 +235,7 @@ import "./veto-charts-v194-mobile-clarity.css";
 import "./veto-charts-v197-overlay-arbitration.css";
 import "./veto-charts-v198-mobile-command-bar.css";
 import "./veto-responsive-terminal.css";
+import "./veto-chart-professional-review.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
@@ -302,6 +304,20 @@ export function VetoChartsExperience() {
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  // Isolated opt-in for actual workspace layout, not a renderer migration.
+  const professionalPreview = standaloneReview && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("professional") === "1";
+  const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
+  const professionalWorkAreaRef = useRef<HTMLElement>(null);
+  const professionalDrag = useRef<{id:number;initial:number} | null>(null);
+  const [professionalDockMaxWidth, setProfessionalDockMaxWidth] = useState(460);
+  useEffect(() => {
+    if (!professionalPreview || !professionalWorkAreaRef.current) return;
+    const area = professionalWorkAreaRef.current;
+    const update = () => setProfessionalDockMaxWidth(professionalDockLimit(area.clientWidth));
+    const observer = new ResizeObserver(update);
+    observer.observe(area); update();
+    return () => observer.disconnect();
+  }, [professionalPreview]);
   // Binance catalog is always available; source availability is independently checked.
   const binanceDataApproved = true;
   // Production members must not disappear when developer-only review mode
@@ -1784,6 +1800,7 @@ export function VetoChartsExperience() {
     <div
       ref={workspaceRef}
       className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
+      data-professional-preview={professionalPreview ? "true" : undefined}
       data-workspace-mode={view.mode}
       data-v60-display-mode={v60VisualMode(view.mode)}
       data-theme={terminalTheme}
@@ -1935,7 +1952,9 @@ export function VetoChartsExperience() {
             }
           }}
         />
-        <section className="v10-work-area">
+        <section className="v10-work-area" ref={professionalWorkAreaRef}
+          style={professionalPreview ? {"--vcp-dock-width": clampProfessionalDockWidth(professionalDockWidth, professionalDockMaxWidth + 548) + "px"} as CSSProperties : undefined}
+          data-vcp-docked={professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
               modeMenuOpen={chartModeOpen}
@@ -3324,6 +3343,47 @@ export function VetoChartsExperience() {
             </section>
             </div>
           </div>
+          {professionalPreview && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected && <div
+            className="vcp-dock-divider" role="separator" tabIndex={0} aria-orientation="vertical"
+            aria-label={ru ? "Ширина панели анализа" : "Analysis panel width"}
+            aria-controls="v11-intelligence-inspector" aria-valuemin={professionalDockMin} aria-valuemax={professionalDockMaxWidth}
+            aria-valuenow={Math.min(professionalDockWidth, professionalDockMaxWidth)}
+            onPointerDown={event => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.preventDefault();
+              professionalDrag.current = {id:event.pointerId,initial:professionalDockWidth};
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={event => {
+              const area = professionalWorkAreaRef.current;
+              if (!area || professionalDrag.current?.id !== event.pointerId) return;
+              const bounds = area.getBoundingClientRect();
+              setProfessionalDockWidth(clampProfessionalDockWidth(bounds.right - event.clientX, area.clientWidth));
+            }}
+            onPointerUp={event => {
+              if (professionalDrag.current?.id !== event.pointerId) return;
+              professionalDrag.current = null;
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+            }}
+            onPointerCancel={() => {
+              if (professionalDrag.current) setProfessionalDockWidth(professionalDrag.current.initial);
+              professionalDrag.current = null;
+            }}
+            onLostPointerCapture={() => {professionalDrag.current = null;}}
+            onKeyDown={event => {
+              const area = professionalWorkAreaRef.current;
+              if (!area || !["ArrowLeft","ArrowRight","Home","End","Escape"].includes(event.key)) return;
+              if (event.key === "Escape") {
+                if (!professionalDrag.current) return;
+                setProfessionalDockWidth(professionalDrag.current.initial); professionalDrag.current = null;
+              } else {
+                const current = clampProfessionalDockWidth(professionalDockWidth,area.clientWidth);
+                const requested = event.key === "Home" ? professionalDockMin : event.key === "End" ? professionalDockMaxWidth : current + (event.key === "ArrowLeft" ? 20 : -20);
+                setProfessionalDockWidth(clampProfessionalDockWidth(requested,area.clientWidth));
+              }
+              event.preventDefault();event.stopPropagation();
+            }}
+          />}
           {panelOpen && !researchOnlySelected && (
             <button
               type="button"
