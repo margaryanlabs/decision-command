@@ -51,7 +51,7 @@ async function measureFrames(page, action) {
 }
 
 try {
-  for (const [width, height] of [[1440, 900], [390, 844]]) {
+  for (const [width, height] of [[1440, 900], [820, 900], [700, 850], [390, 844], [320, 720]]) {
     const ctx = await browser.newContext({
       viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500,
     });
@@ -112,6 +112,23 @@ try {
       assert.equal(await objects.first().getAttribute("aria-pressed"), "true");
       assert.equal(await evidence.isVisible(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await plot.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return bounds.left >= -1 && bounds.right <= innerWidth + 1;
+      }), true, engine + " plot must fit viewport");
+      if (engine === "svg") {
+        const shell = plot.locator(".veto-engine-svg-shell");
+        assert.equal(await shell.getAttribute("data-theme"), "dark");
+        const axis = plot.locator(".v10-axis").first();
+        assert.equal(await axis.evaluate(el => getComputedStyle(el).fill), "rgb(184, 184, 188)");
+        assert.equal(await plot.locator(".v85-mobile-tools").isVisible(), false);
+        for (const control of await plot.locator("[data-v85-zoom-controls] button").all()) {
+          const rect = await control.boundingBox();
+          assert.ok(rect && rect.x >= -1 && rect.x + rect.width <= width + 1, "Zoom controls fit");
+        }
+      }
+      assert.equal(await evidence.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "Evidence must wrap");
+
       const counts = await plot.evaluate(el => ({
         dom: el.querySelectorAll("*").length,
         canvases: el.querySelectorAll("canvas").length,
@@ -125,7 +142,7 @@ try {
       const beforeTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
       let panFps = null;
       let zoomFps = null;
-      if (width > 500) {
+      if (width === 1440) {
         const x = box.x + box.width * 0.4;
         const y = Math.min(box.y + box.height * 0.4, height - 30);
         const range = async () => engine === "svg"
