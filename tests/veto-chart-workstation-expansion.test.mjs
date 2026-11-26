@@ -234,3 +234,26 @@ test("dedicated owner review opens one professional workspace without URL flags 
  assert.deepEqual(professionalReviewOptions(true,"localhost","?professional=1&nativeCanvas=1&nativeInteraction=1"),{...owner,compareOpen:true,nativeInteractive:true});
  assert.deepEqual(professionalReviewOptions(true,host,"?professional=1&nativeCanvas=1&nativeCompare=closed"),owner);
 });
+
+
+test("one compact timeframe toolbar retains extended selections without granting terminal eligibility",async()=>{
+ const {quickWorkspaceTimeframes,isTerminalTimeframe}=await import("../src/domain/chart-timeframe-preferences.ts");
+ const {WORKSPACE_INTERVALS}=await import("../src/domain/chart-workspace.ts");
+ for(const tf of WORKSPACE_INTERVALS){
+   const quick=quickWorkspaceTimeframes(["1h","5m","15m"],tf,3);
+   assert.ok(quick.includes(tf));
+   assert.ok(quick.length<=3);
+   assert.equal(new Set(quick).size,quick.length);
+   if(!isTerminalTimeframe(tf)){
+     assert.deepEqual(quick,["5m","15m",tf]);
+     assert.deepEqual(quickWorkspaceTimeframes([],tf),[tf]);
+     assert.deepEqual(quickWorkspaceTimeframes(["5m"],tf,1),[tf]);
+     assert.equal(quick.filter(x=>!isTerminalTimeframe(x)).length,1);
+   }
+ }
+ const {readFileSync}=await import("node:fs");
+ const research=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(research,/<VetoProfessionalTimeframes ru=\{ru\} interval=\{interval\} onChange=\{onTerminalInterval\} onResearch=\{onInterval\}/);
+ assert.match(research,/data-research-trade-authorized="false"/);
+ assert.match(research,/data-vcp-research-replay-start/);
+});
