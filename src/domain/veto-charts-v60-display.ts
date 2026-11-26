@@ -39,3 +39,15 @@ export const V60_VISUAL_DESCRIPTIONS = {
     en:"All available verified layers: EMA, Fibonacci, pivots, trendlines and structure.",
   },
 } as const;
+
+
+/** Presentation may cross timeframe boundaries. Evidence selection, cursor,
+ * drawing identity and trading state may not. Explicit destination settings
+ * take precedence over defaults inherited on the first visit. */
+export function inheritedChartPresentation(source:{
+  mode:ChartMode;layers:readonly ChartLayer[];
+  studies:readonly import("./chart-studies.ts").ChartStudy[];
+}){
+  return {mode:source.mode==="scenarios"?"intelligence" as const:source.mode,
+    layers:[...source.layers],studies:source.studies.map(study=>({...study})),selectedId:null};
+}
