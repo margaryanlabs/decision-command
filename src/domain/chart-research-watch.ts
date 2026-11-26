@@ -58,3 +58,15 @@ export function evaluateResearchWatch<I extends NativeChartInterval>(watch:Resea
  }
  return {state,reason:null,observed,confirmedAt,tradeAuthorized:false as const};
 }
+
+
+/** Preserve each already-observed subsequent bar against later corrections.
+ * Call only after evaluating the exact trusted snapshot; no persistence. */
+export function advanceResearchWatch<I extends NativeChartInterval>(watch:ResearchWatch<I>,input:Input<I>,venue:ChartCandleVenue):ResearchWatch<I>{
+ const evaluation=evaluateResearchWatch(watch,input,venue);
+ if(evaluation.state==="UNAVAILABLE"||evaluation.observed===0)return watch;
+ const end=watch.hypothesis.origin+watch.span*evaluation.observed;
+ const frozen=new Map(watch.frozen);
+ for(const b of input.result.rows)if(b.closeTime>watch.hypothesis.origin&&b.closeTime<=end&&!frozen.has(b.closeTime))frozen.set(b.closeTime,barKey(b));
+ return frozen.size===watch.frozen.size?watch:{...watch,frozen};
+}
