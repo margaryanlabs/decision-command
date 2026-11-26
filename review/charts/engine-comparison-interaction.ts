@@ -75,5 +75,7 @@ export type ComparisonView = {
   /** Return true when an explicit drawing anchor edit owns this tap. */
   readOnly?: boolean;
   onPlotPoint?: (point: DrawingPoint | null) => boolean;
+  onDrawingSelect?: (id:string)=>void;
+  onHoverCandle?: (row:Candle|null)=>void;
   onDrawingMove?: (id: string, index: number, point: DrawingPoint) => void;
 };
