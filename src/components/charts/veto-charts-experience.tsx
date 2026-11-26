@@ -1843,7 +1843,7 @@ export function VetoChartsExperience() {
     setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
     setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
     const targetKey=symbol+":"+tf;
-    setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView??view)}});
+    setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView??view),researchRenderer:extendedView?.researchRenderer??(nativePrimaryRequested?"canvas":"svg")}});
     setReplay(null);setSelectedScenario(null);setHistoricalAskSeed(null);setWorkspaceCursorState(null);
     setPlaying(false);setExtendedResearch(tf);
   }
@@ -1856,7 +1856,7 @@ export function VetoChartsExperience() {
     if(!extendedResearch||!extendedView||next===symbol||!isChartMarketCoin(next)||
        !resolveVerifiedSelectedMarket(next,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk))return;
     const target=next+":"+extendedResearch;
-    setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView)}});
+    setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView),researchRenderer:extendedView.researchRenderer??"svg"}});
     chooseMarket(next,interval);
     setWorkspaceCursorState(null);
   }
@@ -1865,7 +1865,7 @@ export function VetoChartsExperience() {
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket}/>
       <span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>
     </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);setExtendedResearch(null);setReload(n=>n+1)}} onExit={exitExtendedResearch}/></div></section>
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
