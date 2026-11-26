@@ -221,8 +221,8 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     restoreRange(range);
   });
   observer.observe(host);
-  const pick = (event: { point?: { x: number; y: number } }) => {
-    if (restoring || disposed || view.readOnly || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
+  const pick = (event: { point?: { x: number; y: number }; paneIndex?: number }) => {
+    if (restoring || disposed || view.readOnly || (event.paneIndex != null && event.paneIndex !== 0) || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
     const logical = scale.coordinateToLogical(event.point.x);
     const price = candles.coordinateToPrice(event.point.y);
