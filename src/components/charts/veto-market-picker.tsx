@@ -86,6 +86,7 @@ export function VetoMarketPicker({
 }) {
   const root = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const triggerRef=useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
   const [assetFilter, setAssetFilter] = useState<MarketClassFilter>("all");
@@ -149,6 +150,8 @@ export function VetoMarketPicker({
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && root.current?.open) {
         root.current.open = false;
+        triggerRef.current?.focus({preventScroll:true});
+        event.preventDefault();
         event.stopPropagation();
       }
     };
@@ -183,6 +186,7 @@ export function VetoMarketPicker({
     root.current?.removeAttribute("open");
     setQuery("");
     onSelect(marketCoin);
+    triggerRef.current?.focus({preventScroll:true});
   };
   return (
     <details className="v43-market-picker" ref={root} data-v43-market-picker
@@ -191,7 +195,7 @@ export function VetoMarketPicker({
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
+      <summary ref={triggerRef} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{current?.dex
@@ -208,6 +212,10 @@ export function VetoMarketPicker({
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
+            onKeyDown={event=>{
+              if(event.key==="ArrowDown"){const first=root.current?.querySelector<HTMLButtonElement>(".v43-market-select:not(:disabled)");if(first){event.preventDefault();first.focus();}}
+              if(event.key==="Enter"){const first=results.find(m=>verified(m.coin));if(first){event.preventDefault();choose(first.coin);}}
+            }}
             placeholder={ru ? "BTC, Apple / AAPL, ETHUSDT…" : "BTC, Apple / AAPL, ETHUSDT…"}
             maxLength={80}
             aria-label={ru ? "Поиск по всем доступным рынкам" : "Search all available markets"}
@@ -278,10 +286,21 @@ export function VetoMarketPicker({
             {ru ? "Повторить" : "Retry"}
           </button>}
         </div>}
-        <div className="v43-market-results" role="list" data-v43-market-results>
+        <div className="v43-market-results" role="list" data-v43-market-results
+          onKeyDown={event=>{
+            if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+            const options=[...event.currentTarget.querySelectorAll<HTMLButtonElement>(".v43-market-select:not(:disabled)")];
+            const current=options.indexOf(document.activeElement as HTMLButtonElement);
+            if(current<0||!options.length)return;
+            event.preventDefault();
+            if(event.key==="ArrowUp"&&current===0){searchRef.current?.focus();return;}
+            const index=event.key==="Home"?0:event.key==="End"?options.length-1:Math.max(0,Math.min(options.length-1,current+(event.key==="ArrowDown"?1:-1)));
+            options[index]?.focus();
+          }}>
           {results.map(market => (
             <div role="listitem" className="v43-market-row" key={market.coin}>
               <button type="button" className="v43-market-select"
+                data-market-coin={market.coin}
                 disabled={!verified(market.coin)}
                 aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
