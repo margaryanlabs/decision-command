@@ -2763,6 +2763,9 @@ export function VetoChartsExperience() {
                   onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
                   onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
                   canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
+                  {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursor,onTimeCursor:setWorkspaceCursor}:{})}
+                  canReplayAt={stamp=>canReplay&&(replay?.rows??closed).findIndex(row=>row.closeTime===stamp)>=replayMin}
+                  onReplay={stamp=>startReplay(stamp)}
                   planPrices={planReady&&toolsExpanded&&planEditing?planPrices:null}
                   helixMarker={markedHelixCandle?activeHelixMarker:null} onPlanPrice={setPlanPrice}
                   onHelixMarker={()=>{helixDecisionRef.current?.scrollIntoView({block:"nearest"});helixDecisionRef.current?.focus({preventScroll:true});}}
