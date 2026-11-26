@@ -7,6 +7,7 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { drawingSegments } from "../../src/domain/chart-drawings";
 import type { ChartStudy } from "../../src/domain/chart-studies";
 import { projectNativeStudies } from "./engine-comparison-studies";
 import { zoomChartViewport } from "../../src/domain/chart-viewport";
@@ -253,12 +254,68 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     },
     commit: view.onDrawingMove,
   });
+  // Advanced manual tools share the same geometry as the existing SVG.
+  let nativeDrawings: readonly ComparisonDrawing[]=[];
+  let nativeSelectedDrawing:string|null=null;
+  let requestDrawingUpdate:(()=>void)|undefined;
+  const nativeDrawingPrimitive: import("lightweight-charts").ISeriesPrimitive<import("lightweight-charts").Time> = {
+    attached:({requestUpdate})=>{requestDrawingUpdate=requestUpdate;},
+    detached:()=>{requestDrawingUpdate=undefined;},
+    paneViews:()=>[{
+      zOrder:()=>"top" as const,
+      renderer:()=>({
+        draw:(target:Parameters<import("lightweight-charts").IPrimitivePaneRenderer["draw"]>[0])=>{
+          target.useMediaCoordinateSpace(({context:ctx,mediaSize})=>{
+            ctx.save();
+            ctx.beginPath();ctx.rect(0,0,mediaSize.width,mediaSize.height);ctx.clip();
+            ctx.font="11px system-ui";
+            for(const d of nativeDrawings){
+              const points=d.points.map(p=>({time:p.timestamp,price:p.value}));
+              const x=(timestamp:number)=>scale.timeToCoordinate(time(timestamp))??NaN;
+              const y=(price:number)=>candles.priceToCoordinate(price)??NaN;
+              if(!points.every(p=>Number.isFinite(x(p.time))&&Number.isFinite(y(p.price))))continue;
+              // Native time scale preserves anchor order, including reverse rays.
+              if(d.kind==="horizontal-ray" && x(points[0]!.time)>mediaSize.width)continue;
+              const segments=drawingSegments(d.kind,points,{left:0,right:mediaSize.width,top:0,bottom:mediaSize.height,x,y});
+              ctx.strokeStyle=d.id===nativeSelectedDrawing?"#F5F5F6":"#B8B8C0";
+              ctx.fillStyle=ctx.strokeStyle;
+              ctx.lineWidth=d.id===nativeSelectedDrawing?2:1;
+              ctx.setLineDash(d.locked?[3,3]:[]);
+              if(d.kind==="rectangle"||d.kind==="price-range"){
+                const a=points[0]!,b=points[1]!;
+                ctx.save();ctx.fillStyle="rgba(165,165,173,0.10)";
+                ctx.fillRect(Math.min(x(a.time),x(b.time)),Math.min(y(a.price),y(b.price)),Math.abs(x(a.time)-x(b.time)),Math.abs(y(a.price)-y(b.price)));
+                ctx.restore();
+              }
+              for(const seg of segments){
+                if(![seg.x1,seg.x2,seg.y1,seg.y2].every(Number.isFinite))continue;
+                ctx.beginPath();ctx.moveTo(seg.x1,seg.y1);ctx.lineTo(seg.x2,seg.y2);ctx.stroke();
+                if(seg.label)ctx.fillText(seg.label,Math.max(2,Math.min(mediaSize.width-45,seg.x2+4)),seg.y2-3);
+              }
+              if(d.kind==="price-range"){
+                const a=points[0]!,b=points[1]!;
+                const change=(b.price/a.price-1)*100;
+                const hours=Math.abs(b.time-a.time)/3600000;
+                ctx.fillText((change>=0?"+":"")+change.toFixed(2)+"% · "+hours.toFixed(0)+"h",Math.max(2,Math.min(mediaSize.width-112,Math.min(x(a.time),x(b.time)))),Math.max(13,Math.min(y(a.price),y(b.price))-5));
+              }
+            }
+            ctx.restore();
+          });
+        }
+      })
+    }]
+  };
+  candles.attachPrimitive(nativeDrawingPrimitive);
   const manualDisposers: (() => void)[] = [];
   function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
     const range = {...requestedRange};
     restoring=true;
     for (const remove of manualDisposers.splice(0)) remove();
+    nativeDrawings=drawings.filter(d=>d.kind!=="horizontal"&&d.kind!=="trendline");
+    nativeSelectedDrawing=selectedDrawingId;
+    requestDrawingUpdate?.();
     for (const drawing of drawings) {
+      if (drawing.kind !== "horizontal" && drawing.kind !== "trendline") continue;
       if (drawing.kind === "horizontal") {
         const line = candles.createPriceLine({price: drawing.points[0]!.value, color: "#F5F5F6", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true});
         manualDisposers.push(() => candles.removePriceLine(line));
@@ -339,6 +396,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       chart.unsubscribeClick(pick);
       handles?.dispose();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
+      candles.detachPrimitive(nativeDrawingPrimitive);
       candles.detachPrimitive(bandPrimitive);
       chart.remove();
     },
