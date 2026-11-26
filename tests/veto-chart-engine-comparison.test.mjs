@@ -605,3 +605,23 @@ test("provider-native Replay rejects mismatched intervals, duplicate indices and
  }
  assert.equal(buildNativeFixedReplayWindow([],0,1800000000000,"hyperliquid","6h").cursor,-1);
 });
+
+test("selected candle range and effort context uses the same native fixed timeframe without future evidence",async()=>{
+ const {readV61CandleContext}=await import("../src/domain/veto-charts-v61-candle-context.ts");
+ const {readV62EffortResult}=await import("../src/domain/veto-charts-v62-effort-result.ts");
+ const {nativeChartIntervals,nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
+ for(const interval of nativeChartIntervals("binance-usdm")){
+  const span=nativeCandleSpan("binance-usdm",interval),now=Math.floor(1800000000000/span)*span;
+  const rows=Array.from({length:24},(_,i)=>{const openTime=now-(24-i)*span;return {openTime,closeTime:openTime+span-1,open:100+i,high:102+i,low:99+i,close:101+i,volume:5+i,trades:3}});
+  const selected=rows[21].closeTime;
+  const context=readV61CandleContext(rows,selected,interval);
+  const effort=readV62EffortResult(rows,selected,interval);
+  assert.equal(context.history,20);
+  assert.equal(effort.history,20);
+  assert.deepEqual(context,readV61CandleContext(rows.slice(0,22),selected,interval));
+  assert.deepEqual(effort,readV62EffortResult(rows.slice(0,22),selected,interval));
+  assert.equal(readV61CandleContext(rows.filter((_,i)=>i!==10),selected,interval),null);
+  assert.equal(readV62EffortResult(rows.filter((_,i)=>i!==10),selected,interval),null);
+  assert.equal(readV61CandleContext(rows,selected,"constructor"),null);
+ }
+});
