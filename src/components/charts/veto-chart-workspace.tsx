@@ -4,9 +4,10 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, type ChartWorkspace, type WorkspacePane,
+  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
-import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "@/domain/auto-chart-analysis";
+import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
+import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import "./veto-chart-workspace.css";
@@ -30,7 +31,7 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
 type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale" };
 const loading: CandleSnapshot = { rows: [], status: "loading" };
 
-function useComparisonCandles(symbol: string | null, interval: AutoChartInterval, enabled: boolean): CandleSnapshot {
+function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean): CandleSnapshot {
   const [snapshot, setSnapshot] = useState<CandleSnapshot>(loading);
   useEffect(() => {
     if (!enabled || !symbol) return;
@@ -103,7 +104,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const values = useMemo(() => pane.study
-    ? calculateChartStudy(history, AUTO_CHART_INTERVALS[pane.interval], pane.study === "ema20"
+    ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
   const prices = [...visible.flatMap(bar => [bar.low, bar.high]), ...values.slice(start).filter(value => value !== null)];
   const low = Math.min(...prices);
@@ -156,7 +157,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         <option value="sma50">SMA 50</option>
       </select>
     </header>
-    <div className="vc-chart-comparison-context">
+    <div className="vc-chart-comparison-context" data-comparison-interval={pane.interval}>
       <span className="vc-chart-comparison-source" data-source-state={status}>
         {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
       </span>
