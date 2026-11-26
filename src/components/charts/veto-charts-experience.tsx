@@ -2752,7 +2752,10 @@ export function VetoChartsExperience() {
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
                 <VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
-                  viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}/>
+                  viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
+                  drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
+                  scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
+                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
