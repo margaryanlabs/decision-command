@@ -120,3 +120,13 @@ export function nativeReplayClose(result:AutoChartResult,viewport:import("./char
   const row=chartWindow(result.rows,viewport).rows.find(r=>r.closeTime===stamp);
   return row?.closeTime??null;
 }
+
+/** Anchored studies belong to one exact market/source/interval/replay context.
+ * Panning does not invalidate an anchor; loss of confirmed history does. */
+export function nativeStudyAnchorScope(context:RendererEvidenceContext,replaying:boolean):string{
+  return JSON.stringify([context.symbol,context.interval,context.source,replaying]);
+}
+export function nativeStudyAnchor(result:AutoChartResult,scope:string,anchor:{scope:string;time:number}|null):number|null{
+  if(!anchor||anchor.scope!==scope||result.status!=="READY"||!Number.isSafeInteger(anchor.time))return null;
+  return result.rows.some(row=>row.closeTime===anchor.time)?anchor.time:null;
+}
