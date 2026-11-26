@@ -8,7 +8,7 @@ import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-worksp
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
-import { workspaceBarAt,publishChartWorkspaceCursor,type WorkspaceCursorState,type WorkspaceCursorOwner, type WorkspaceSize } from "@/domain/chart-workspace";
+import { workspaceClosedAtOrBefore,publishChartWorkspaceCursor,type WorkspaceCursorState,type WorkspaceCursorOwner, type WorkspaceSize } from "@/domain/chart-workspace";
 import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
@@ -2840,7 +2840,7 @@ export function VetoChartsExperience() {
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
               cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
               onJump={time => {
-                const bar = result.rows[workspaceBarAt(result.rows, time)];
+                const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
                 if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
               }} ru={ru} />}
             {scenario && (
