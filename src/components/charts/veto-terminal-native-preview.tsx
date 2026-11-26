@@ -119,6 +119,7 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.select(p.selectedId);
       instance.current.setStudies(p.studies,null);
       instance.current.setDrawings(dynamic.current.projected,p.selectedDrawingId);
+      instance.current.setDraftAnchor(draftRef.current?.point??null);
       instance.current.setScenarioOverlay(dynamic.current.overlay);
       instance.current.setLiveMid(dynamic.current.mid);
       instance.current.setAutomaticEma(p.ema);
@@ -126,13 +127,14 @@ export default function VetoTerminalNativePreview(props:Props){
       syncPlan();
       instance.current.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       setState("ready");
-    }).catch(()=>{if(!cancelled)setState("error");});
+    }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");}});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
   },[model,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.select(props.selectedId);},[props.selectedId]);
   useEffect(()=>{instance.current?.setStudies(props.studies,pinnedTime);},[props.studies,pinnedTime,model,state]);
   useEffect(()=>{instance.current?.setDrawings(projected,props.selectedDrawingId);},[projected,props.selectedDrawingId]);
+  useEffect(()=>{instance.current?.setDraftAnchor(draftRef.current?.key===draftKey?draftRef.current.point:null);},[draft,draftKey,state]);
   useEffect(()=>{instance.current?.setScenarioOverlay(overlay);},[overlay]);
   useEffect(()=>{instance.current?.setLiveMid(mid);},[mid]);
   useEffect(()=>{instance.current?.setAutomaticEma(props.ema);},[props.ema]);
