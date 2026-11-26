@@ -278,3 +278,18 @@ test("comparison bars require aligned finite OHLCV and independent panes navigat
  assert.match(source,/else \{setCursor\(time\);onChange\(\{\.\.\.pane,end:time\}\);\}/);
  assert.match(source,/visible\[index\] \?\? \(\(linked\?sharedCursor:cursor\)===null\?visible.at\(-1\):undefined\)/);
 });
+
+
+test("cross-timeframe historical jumps never expose a later primary candle close",async()=>{
+ const {workspaceClosedAtOrBefore}=await import("../src/domain/chart-workspace.ts");
+ const rows=[bar(0,100,101),bar(1,101,102),bar(2,102,103)];
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[0].openTime),-1);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[0].closeTime),0);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[1].openTime),0);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[1].closeTime-1),0);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[1].closeTime),1);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[2].closeTime),2);
+ assert.equal(workspaceClosedAtOrBefore(rows,rows[2].closeTime+1),-1);
+ assert.equal(workspaceClosedAtOrBefore(rows,NaN),-1);
+ assert.equal(workspaceClosedAtOrBefore([],rows[1].closeTime),-1);
+});
