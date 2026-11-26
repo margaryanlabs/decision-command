@@ -258,3 +258,26 @@ test("native extended marks share visible geometry and hit testing without looka
   assert.equal(extendedMarkHit(before,{x:90,y:80}),null);
   assert.equal(extendedMarkHit(current,{x:95,y:95}),null);
 });
+
+test("native study projections preserve canonical values, warmup and closed-only time axis",async()=>{
+  const {projectNativeStudies,comparisonStudies}=await import("../review/charts/engine-comparison-studies.ts");
+  const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+  const closed=rows.filter(r=>r.closeTime<asOf);
+  const native=projectNativeStudies(rows,hour,comparisonStudies,asOf);
+  assert.equal(native.length,10);
+  assert.equal(native.filter(s=>s.pane).length,5);
+  assert.equal(native.filter(s=>s.histogram).length,1);
+  for(const study of comparisonStudies){
+    const values=calculateChartStudy(closed,hour,study);
+    values.forEach((series,index)=>{
+      const actual=native.find(s=>s.id===study.id+":"+study.period+":"+index);
+      assert.ok(actual);
+      assert.deepEqual(actual.points,closed.map((r,i)=>series[i]==null?{time:r.openTime}:{time:r.openTime,value:series[i]}));
+    });
+  }
+  const earlier=projectNativeStudies(rows,hour,comparisonStudies,asOf-10*hour);
+  assert.equal(earlier[0].points.length,closed.length-10);
+  assert.deepEqual(earlier[0].points,native[0].points.slice(0,-10));
+  assert.deepEqual(projectNativeStudies(rows,hour,[{...comparisonStudies[0],hidden:true}],asOf),[]);
+  assert.deepEqual(projectNativeStudies([...rows,rows[0]],hour,comparisonStudies,asOf),[]);
+});
