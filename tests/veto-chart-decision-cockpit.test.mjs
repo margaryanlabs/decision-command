@@ -113,3 +113,29 @@ test("chart position sizing respects spot capital and explicit derivative levera
  const cockpit=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
  assert.match(cockpit,/onPlan\(plan.worst, plan.stop, plan.targets\[0\]!.price, currentTrack.scenario.direction === "ABOVE" \? "LONG" : "SHORT"\)/);
 });
+
+
+test("local draft risk review reports blockers and never authorizes execution",async()=>{
+ const {reviewChartPositionDraft,tradeRiskPreview}=await import("../src/domain/veto-trade-risk-preview.ts");
+ const inputs={side:"LONG",entry:100,stop:99,target:103,positionUsd:100,accountEquityUsd:1000,maxAccountRiskPct:1,estimatedRoundTripCostPct:0.2};
+ const preview=tradeRiskPreview(inputs);
+ const review=reviewChartPositionDraft({ready:true,preview,buyingPowerCap:1000});
+ assert.equal(review.state,"MODEL_REVIEW_ONLY");
+ assert.deepEqual(review.reasons,[]);
+ assert.equal(review.tradeAuthorized,false);
+ assert.equal(review.firewallAdmission,"NOT_REQUESTED");
+ assert.equal(review.execution,"DISABLED");
+ const check=(p,cap=1000,ready=true)=>reviewChartPositionDraft({ready,preview:p,buyingPowerCap:cap});
+ assert.ok(check(null,1000,false).reasons.includes("SOURCE_UNAVAILABLE"));
+ assert.ok(check(null).reasons.includes("INVALID_DRAFT"));
+ assert.ok(check(preview,null).reasons.includes("BUYING_POWER_UNKNOWN"));
+ assert.ok(check(preview,99).reasons.includes("BUYING_POWER_EXCEEDED"));
+ const {estimatedRoundTripCostPct,...withoutCosts}=inputs;
+ assert.ok(check(tradeRiskPreview(withoutCosts)).reasons.includes("COSTS_UNSPECIFIED"));
+ assert.ok(check(tradeRiskPreview({...inputs,positionUsd:1000})).reasons.includes("RISK_LIMIT_EXCEEDED"));
+ assert.ok(check(tradeRiskPreview({...inputs,target:100.1})).reasons.includes("NET_TARGET_NONPOSITIVE"));
+ for(const item of [check(null),check(preview,null),check(preview,99),check(preview,1000,false)]){
+   assert.equal(item.state,"WAIT");
+   assert.equal(item.tradeAuthorized,false);
+ }
+});
