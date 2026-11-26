@@ -206,12 +206,13 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(researchViewportPreference(presentation.viewport))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
   {evidence&&visibleClose===evidence.result.lastCloseTime&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
-  {evidence&&<VetoResearchCockpit venue={venue} result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={visibleClose} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
+  <VetoResearchCockpit venue={venue} result={evidence?.result??result} context={evidence?.context??{symbol:market.coin,interval,source:venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines",asOf:result.lastCloseTime===null?0:result.lastCloseTime+1}} registry={evidence?.objects??[]} visibleClose={visibleClose} trusted={!!evidence&&verified} replaying={!!replay} ru={ru} onEvidence={id=>{
+    if(!evidence)return;
     const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose,trusted:verified});
     if(!receipt)return;
     onPresentation({mode:mode==="clean"?"intelligence":mode,layers:[...new Set([...layers,chartObjectLayer(receipt.object)])]});
     setSelected(id);
-  }}/>}
+  }}/>
   {evidence&&<VetoChartTechnicalEvidence result={evidence.result} context={evidence.context} registry={evidence.objects} selectedId={selected} visibleClose={visibleClose} trusted={verified} ru={ru} replaying={!!replay}/>}
   {focused&&focusedReceipt&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
  </section>;
