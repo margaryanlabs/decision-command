@@ -253,3 +253,15 @@
 [data-professional-preview="true"] #vcp-engine-comparison-body{min-width:0}
 [data-professional-preview="true"] #vcp-engine-comparison-body>p{padding:8px 10px;font-size:12px}
 @media(max-width:700px){[data-professional-preview="true"] .vcp-engine-comparison-toggle{min-height:44px}}
+
+/* Keep the collapsed cockpit a single readout, not a second command rail.
+ * The complete directional context remains available in the expanded cockpit. */
+@media(max-width:700px){
+  [data-professional-preview="true"] .vdc>details:not([open])>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:7px 9px;min-height:44px}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-heading{min-width:0}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-heading b{font-size:12px;overflow-wrap:anywhere}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-heading small{font-size:10px}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-direction-rail{display:none}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-state{order:0;max-width:none;font-size:10px}
+  [data-professional-preview="true"] .vdc>details:not([open])>summary::after{order:1}
+}
