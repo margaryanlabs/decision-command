@@ -250,15 +250,26 @@ export function analyzeAutoChart(
 /** Read-only calculation candidate. No server, strategy, or alert permission.
  * Caller must supply the exact venue snapshot; never re-label another venue.
  * Fixed duration only. Strict timestamp geometry before using shared math. */
-export function analyzeNativeFixedChart(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):AutoChartResult{
+/** Shared strict admission for the native closed history and analyzer.
+ * REST may carry a forming row; its validated OHLCV never enters the
+ * closed prefix until the inclusive exchange close has elapsed. */
+function nativeFixedSnapshotSpan(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):number|null{
   const span=nativeCandleSpan(venue,interval);
-  if(span===null||!Array.isArray(raw)||!Number.isFinite(now))return analyzeChartBySpan([],1,now);
+  if(span===null||!Array.isArray(raw)||!Number.isSafeInteger(now)||now<=0)return null;
   const valid=raw.every(c=>c&&Number.isSafeInteger(c.openTime)&&Number.isSafeInteger(c.closeTime)&&
     c.openTime>=0&&c.openTime<=now&&c.openTime%span===0&&c.closeTime===c.openTime+span-1&&
     [c.open,c.high,c.low,c.close].every(validPrice)&&c.low<=Math.min(c.open,c.close)&&
     c.high>=Math.max(c.open,c.close)&&c.low<=c.high&&Number.isFinite(c.volume)&&c.volume>=0&&
     Number.isSafeInteger(c.trades)&&c.trades>=0);
-  return analyzeChartBySpan(valid?raw:[],span,now);
+  return valid?span:null;
+}
+export function closedNativeFixedCandles(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):Candle[]{
+  const span=nativeFixedSnapshotSpan(raw,venue,interval,now);
+  return span===null?[]:closedChartCandlesBySpan(raw,span,now);
+}
+export function analyzeNativeFixedChart(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):AutoChartResult{
+  const span=nativeFixedSnapshotSpan(raw,venue,interval,now);
+  return span===null?analyzeChartBySpan([],1,now):analyzeChartBySpan(raw,span,now);
 }
 function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoChartResult{
   const rows=closedChartCandlesBySpan(raw,span,now);
