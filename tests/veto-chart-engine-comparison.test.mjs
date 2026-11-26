@@ -677,7 +677,9 @@ test("compact owner preview keeps the established primary and mounts experimenta
  assert.match(shell,/aria-expanded=\{nativeComparisonOpen\}/);
  assert.match(shell,/hidden=\{!nativeComparisonOpen\}/);
  assert.match(shell,/nativeComparisonOpen && result.status === "READY"/);
- assert.ok(shell.indexOf("<VetoChartsCanvas")<shell.indexOf("<VetoTerminalNativePreview result="));
+ assert.match(shell,/nativePrimaryActive\?<VetoChartsErrorBoundary/);
+ assert.match(shell,/renderNative\(true\)/);
+ assert.match(shell,/nativePreview && !nativePrimaryActive && !nativePrimaryRequested && !focus/);
 });
 
 
@@ -806,4 +808,21 @@ test("extended research evidence requires exact latest observed close and replay
  assert.equal(nativeEvidenceMatchesClose({...result,status:"STALE"},t,t+1,true),false);
  assert.equal(nativeEvidenceMatchesClose({...result,rows:[{closeTime:t-1}]},t,t+1,true),false);
  assert.equal(nativeEvidenceMatchesClose(result,undefined,t+1,false),false);
+});
+
+
+test("primary Canvas is explicit, preview-only and falls back for unsupported states",async()=>{
+ const {primaryCanvasCandidateAllowed}=await import("../src/domain/chart-professional-layout.ts");
+ const ok={professional:true,native:true,requested:true,ready:true,hasVisibleBars:true,verifiedMarket:true,sourceTrusted:true,focused:false,perfProbe:false};
+ assert.equal(primaryCanvasCandidateAllowed(ok),true);
+ for(const key of ["professional","native","requested","ready","hasVisibleBars","verifiedMarket","sourceTrusted"])
+   assert.equal(primaryCanvasCandidateAllowed({...ok,[key]:false}),false,key);
+ for(const key of ["focused","perfProbe"])assert.equal(primaryCanvasCandidateAllowed({...ok,[key]:true}),false,key);
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(source,/\[nativePrimaryRequested,setNativePrimaryRequested\]=useState\(false\)/);
+ assert.match(source,/nativePrimaryActive\?<VetoChartsErrorBoundary[^\n]*onRendererError=\{restoreSvg\}/);
+ assert.match(source,/onRendererError=\{primary\?restoreSvg:undefined\}/);
+ assert.match(source,/if\(nativePrimaryActive\)\{setNativePrimaryRequested\(false\);return;\}/);
+ assert.match(source,/toolsExpanded && !nativePrimaryActive && <div[^\n]*data-chart-export/);
 });
