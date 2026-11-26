@@ -792,3 +792,18 @@ test("live forming candle freshness is independent of heartbeat and disconnect",
  assert.match(source,/phase === "live" && stream\?\.key === key/);
  assert.match(source,/isFreshChartCandleReceipt\(fetchedAt,now,snapshotMaxAge\)/);
 });
+
+
+test("extended research evidence requires exact latest observed close and replay cursor",async()=>{
+ const {nativeEvidenceMatchesClose}=await import("../src/domain/chart-renderer-evidence.ts");
+ const t=1_800_000_000_000;
+ const result={status:"READY",lastCloseTime:t,rows:[{closeTime:t}]};
+ assert.equal(nativeEvidenceMatchesClose(result,t,t+1,true),true);
+ assert.equal(nativeEvidenceMatchesClose(result,t,t+1000,false),true);
+ assert.equal(nativeEvidenceMatchesClose(result,t+60_000,t+60_001,false),false);
+ assert.equal(nativeEvidenceMatchesClose(result,t,t+1000,true),false);
+ assert.equal(nativeEvidenceMatchesClose(result,t,t,false),false);
+ assert.equal(nativeEvidenceMatchesClose({...result,status:"STALE"},t,t+1,true),false);
+ assert.equal(nativeEvidenceMatchesClose({...result,rows:[{closeTime:t-1}]},t,t+1,true),false);
+ assert.equal(nativeEvidenceMatchesClose(result,undefined,t+1,false),false);
+});
