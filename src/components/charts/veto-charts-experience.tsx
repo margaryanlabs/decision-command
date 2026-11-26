@@ -1104,7 +1104,7 @@ export function VetoChartsExperience() {
   // The owning workspace retires a Time Capsule Ask seed as soon as its exact
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
-  const activeChartSliceKey = chartSliceKey(context);
+  const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
   const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;
   useEffect(() => {
     if (historicalAskSeed &&
@@ -1114,7 +1114,7 @@ export function VetoChartsExperience() {
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   // Display-only technical geometry is valid on verified closed candles across venues.
   // Keep VETO Decision, trading actions and Paper Bot gated separately below.
-  const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  const visible = useMemo(()=>visibleChartObjects(objects,view.mode,view.layers,selected?.id??null),[objects,view.mode,view.layers,selected?.id]);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
@@ -2751,7 +2751,7 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               </div>
-            {nativePreview && !focus && result.status === "READY" && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
+            {nativePreview && !focus && result.status === "READY" && displayedWindow.rows.length>0 && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
                 <VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
