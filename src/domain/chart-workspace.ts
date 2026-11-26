@@ -78,8 +78,13 @@ export function workspaceWindow(rows: readonly Candle[], endTime: number | null,
 }
 
 export function canReadWorkspaceCandle(bar: Candle, interval: WorkspaceInterval, requestedAt: number): boolean {
-  return bar.closeTime < requestedAt &&
-    bar.closeTime - bar.openTime + 1 === NATIVE_FIXED_CHART_INTERVALS[interval];
+  const span=NATIVE_FIXED_CHART_INTERVALS[interval];
+  return Number.isSafeInteger(requestedAt)&&Number.isSafeInteger(bar.openTime)&&
+    Number.isSafeInteger(bar.closeTime)&&bar.openTime>=0&&bar.openTime%span===0&&
+    bar.closeTime===bar.openTime+span-1&&bar.closeTime<requestedAt&&
+    [bar.open,bar.high,bar.low,bar.close].every(p=>Number.isFinite(p)&&p>0)&&
+    bar.high>=Math.max(bar.open,bar.close,bar.low)&&bar.low<=Math.min(bar.open,bar.close)&&
+    Number.isFinite(bar.volume)&&bar.volume>=0&&Number.isSafeInteger(bar.trades)&&bar.trades>=0;
 }
 
 
