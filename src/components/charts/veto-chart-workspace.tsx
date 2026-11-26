@@ -4,7 +4,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -103,6 +103,8 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const { rows, status } = primary ?? fetched;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
+  const historical=pane.end!=null||endTime!=null;
+  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,Date.now()),[history,market,pane.interval,status,historical]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
@@ -168,6 +170,17 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         {ru ? "Δ окна" : "Window Δ"} {windowChange > 0 ? "+" : ""}{windowChange.toFixed(2)}%
       </span>}
     </div>
+    {visible.length>0&&<details className="vc-chart-comparison-analysis" data-comparison-analysis={summary?"ready":"withheld"}>
+      <summary>{ru?"Технический контекст":"Technical context"} · {historical?(ru?"История":"Historical"):(ru?"Закрытые свечи":"Closed bars")}</summary>
+      {summary?<dl>
+        <div><dt>{ru?"Режим":"Regime"}</dt><dd>{summary.direction==="UP"?(ru?"Восходящий":"Up"):summary.direction==="DOWN"?(ru?"Нисходящий":"Down"):(ru?"Диапазон":"Range")}</dd></div>
+        <div><dt>RSI 14</dt><dd>{summary.rsi?.toFixed(1)??"—"}</dd></div>
+        <div><dt>ATR 14</dt><dd>{formatVetoPrice(summary.atr)}</dd></div>
+        <div><dt>{ru?"Поддержка":"Support"}</dt><dd>{formatVetoPrice(summary.support)}</dd></div>
+        <div><dt>{ru?"Сопротивление":"Resistance"}</dt><dd>{formatVetoPrice(summary.resistance)}</dd></div>
+        <div><dt>{ru?"Выборка":"Sample"}</dt><dd data-comparison-analysis-bars={summary.bars}>{summary.bars} · <time dateTime={new Date(summary.asOf).toISOString()}>{new Date(summary.asOf).toISOString().slice(5,16).replace("T"," ")} UTC</time></dd></div>
+      </dl>:<p>{ru?"Недостаточно подтверждённой непрерывной истории или источник устарел.":"Insufficient confirmed contiguous history or stale source."}</p>}
+    </details>}
     {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
       <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
       <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
