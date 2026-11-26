@@ -933,3 +933,26 @@ test("research cockpit stays WAIT and discloses only verified current slice boun
  assert.equal(foreign.observation.support,null);
  assert.equal(foreign.observation.resistance,null);
 });
+
+
+test("research hypotheses require two verified boundaries and never grant execution",async()=>{
+ const {researchConditionalCases,buildNativeChartEvidence,chartTechnicalEvidenceReceipt}=await import("../src/domain/chart-renderer-evidence.ts");
+ const e=buildNativeChartEvidence(rows,"BTC","hyperliquid","1h",asOf);
+ assert.ok(e);
+ const input={result:e.result,context:e.context,registry:e.objects,visibleClose:e.result.lastCloseTime,trusted:true,replaying:false};
+ const cases=researchConditionalCases(input);
+ assert.ok(cases.length===0||cases.length===2);
+ for(const item of cases){
+   assert.equal(item.tradeAuthorized,false);
+   assert.equal(item.confirmation,"TWO_FUTURE_CONSECUTIVE_CLOSES");
+   assert.equal(item.horizonBars,12);
+   assert.equal(item.origin,e.result.lastCloseTime);
+   assert.ok(chartTechnicalEvidenceReceipt({...input,selectedId:item.evidenceId}));
+   assert.ok(chartTechnicalEvidenceReceipt({...input,selectedId:item.opposingEvidenceId}));
+   assert.ok(item.direction==="ABOVE"?item.trigger>e.result.latestPrice&&item.invalidation<e.result.latestPrice:item.trigger<e.result.latestPrice&&item.invalidation>e.result.latestPrice);
+ }
+ assert.deepEqual(researchConditionalCases({...input,trusted:false}),[]);
+ assert.deepEqual(researchConditionalCases({...input,visibleClose:rows[0].closeTime}),[]);
+ assert.deepEqual(researchConditionalCases({...input,registry:e.objects.filter(o=>o.kind!=="support_zone")}),[]);
+ assert.deepEqual(researchConditionalCases({...input,registry:e.objects.map(o=>({...o,source:"Binance/klines"}))}),[]);
+});
