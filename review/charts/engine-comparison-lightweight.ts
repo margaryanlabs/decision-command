@@ -15,13 +15,18 @@ import { projectNativeStudies } from "./engine-comparison-studies";
 import { zoomChartViewport, sameChartViewport } from "../../src/domain/chart-viewport";
 import { mountComparisonHandles } from "./engine-comparison-handles";
 import { extendedNativeMarks, extendedMarkHit } from "./engine-comparison-native-marks";
-import type { EngineComparison } from "./engine-comparison-model";
+import type {AutoChartResult} from "../../src/domain/auto-chart-analysis";
+import type {NativeChartInterval} from "../../src/domain/chart-native-intervals";
+import type {RendererEvidence,RendererLayer} from "../../src/domain/chart-renderer-evidence";
+
+// Geometry adapter has no dependency on the legacy scenario benchmark.
+export type NativePlotModel={result:AutoChartResult;plot:AutoChartResult;objects:RendererEvidence<NativeChartInterval>[];extendedLayers:RendererLayer[]};
 import { comparisonDrawingPoint, nativeDrawingHit, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
 
-export function mountLightweight(host: HTMLDivElement, model: Pick<EngineComparison,"result"|"plot"|"objects"|"extendedLayers">, view: ComparisonView) {
+export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, view: ComparisonView) {
   // Own the host resize so the library cannot change the requested candle
   // count during its initial asynchronous autosize or a Fold transition.
   let measuredWidth = Math.max(1,host.clientWidth);
@@ -573,7 +578,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineHelixPaper"]=mark?mark.action:"none";
   }
   return {
-    setEvidence:(next:Pick<EngineComparison,"objects"|"extendedLayers">)=>{
+    setEvidence:(next:Pick<NativePlotModel,"objects"|"extendedLayers">)=>{
       const keys=new Map(next.objects.map(object=>[object.id,JSON.stringify(object)]));
       const changed=objectResources.size!==keys.size||[...objectResources].some(([id,resource])=>keys.get(id)!==resource.key);
       if(changed){
