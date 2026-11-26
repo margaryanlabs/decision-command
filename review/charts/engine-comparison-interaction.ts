@@ -6,13 +6,13 @@ import type { DrawingPoint } from "../../src/domain/chart-drawings.ts";
 export type PlotPoint = { x: number; y: number };
 
 export function nativeComparisonWindow(
-  rows: readonly Candle[], from: number, to: number,
+  rows: readonly Candle[], from: number, to: number, formingSlot = false,
 ): ChartViewport | null {
   if (!rows.length || !Number.isFinite(from) || !Number.isFinite(to) || to < from) return null;
   const last = rows.length - 1;
   const left = Math.max(0, Math.min(last, Math.ceil(from)));
   const right = Math.max(left, Math.min(last, Math.floor(to)));
-  const futureBars = Math.min(48, Math.max(0, Math.floor(to) - last));
+  const futureBars = Math.min(48, Math.max(0, Math.floor(to) - last - (formingSlot ? 1 : 0)));
   return {
     count: Math.max(20, right - left + 1),
     endTime: right === last ? null : rows[right]!.closeTime,
@@ -20,11 +20,16 @@ export function nativeComparisonWindow(
   };
 }
 
-export function comparisonLogicalRange(rows: readonly Candle[], viewport: ChartViewport) {
+export function comparisonLogicalRange(rows: readonly Candle[], viewport: ChartViewport, formingSlot = false) {
   const last = rows.length - 1;
-  const historical = viewport.endTime == null ? -1 : rows.findIndex((row) => row.closeTime === viewport.endTime);
-  const to = historical === -1 ? last + (viewport.futureBars ?? 0) : historical;
-  const lastObserved = Math.min(to, last);
+  // Resolve historical timestamps to the most recent observed close at or before them.
+  // Never interpret an absent historical timestamp as a request to jump live.
+  let historical = -1;
+  if(viewport.endTime != null){
+    for(let i=last;i>=0;i--)if(rows[i]!.closeTime<=viewport.endTime){historical=i;break;}
+  }
+  const lastObserved=viewport.endTime==null?last:Math.max(0,historical);
+  const to=lastObserved+(viewport.endTime==null?(viewport.futureBars??0)+(formingSlot?1:0):0);
   return { from: Math.max(0, lastObserved - viewport.count + 1), to };
 }
 
@@ -63,6 +68,8 @@ export type ComparisonView = {
   /** Opt-in extended marks; supported by Lightweight only. */
   extendedLayers?: boolean;
   studyStep?: number;
+  /** Parent owns the canonical range; only user gestures publish updates. */
+  controlledViewport?: boolean;
   onViewport: (viewport: ChartViewport) => void;
   onEvidence: (id: string) => void;
   /** Return true when an explicit drawing anchor edit owns this tap. */
