@@ -1,3 +1,5 @@
+import {DRAWING_TOOLS,type DrawingTool,type DrawingPoint} from "./chart-drawings.ts";
+import {chartWindow} from "./chart-viewport.ts";
 import {projectRendererEvidence,projectRendererLayers,type RendererEvidenceContext} from "./chart-renderer-evidence.ts";
 import type {AutoChartResult} from "./auto-chart-analysis.ts";
 import type {ChartIntelligenceObject} from "./chart-intelligence.ts";
@@ -54,4 +56,23 @@ export function nativeFormingCandle(
     row.high<Math.max(row.open,row.close,row.low)||row.low>Math.min(row.open,row.close)||
     !Number.isFinite(row.volume)||row.volume<0)return null;
   return forming;
+}
+
+/** Resolve a native pointer to the same closed candle anchors used by SVG.
+ * A draft is tied to the current slice and tool, never stored as a drawing. */
+export function nativeDrawingTap(
+  result:AutoChartResult,viewport:import("./chart-viewport.ts").ChartViewport,
+  tool:DrawingTool,point:DrawingPoint|null,draft:DrawingPoint|null,magnet:boolean,
+):{draft:DrawingPoint|null;commit:DrawingPoint[]|null}{
+  const unchanged={draft,commit:null};
+  if(tool==="cursor"||result.status!=="READY"||!point||!Number.isFinite(point.price)||point.price<=0)return unchanged;
+  const row=chartWindow(result.rows,viewport).rows.find(r=>r.closeTime===point.time);
+  if(!row)return unchanged;
+  const price=magnet?[row.open,row.high,row.low,row.close].reduce((closest,p)=>Math.abs(p-point.price)<Math.abs(closest-point.price)?p:closest,row.close):point.price;
+  if(!Number.isFinite(price)||price<=0)return unchanged;
+  const next={time:row.closeTime,price};
+  if(DRAWING_TOOLS[tool].anchors===1)return {draft:null,commit:[next]};
+  if(!draft)return {draft:next,commit:null};
+  if(draft.time===next.time||!result.rows.some(r=>r.closeTime===draft.time)||!Number.isFinite(draft.price)||draft.price<=0)return unchanged;
+  return {draft:null,commit:[draft,next]};
 }
