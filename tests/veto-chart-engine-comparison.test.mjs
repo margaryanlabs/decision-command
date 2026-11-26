@@ -281,3 +281,27 @@ test("native study projections preserve canonical values, warmup and closed-only
   assert.deepEqual(projectNativeStudies(rows,hour,[{...comparisonStudies[0],hidden:true}],asOf),[]);
   assert.deepEqual(projectNativeStudies([...rows,rows[0]],hour,comparisonStudies,asOf),[]);
 });
+
+test("advanced native drawings preserve canonical anchors and remain hidden in replay",async()=>{
+  const {comparisonDrawingProjection}=await import("../review/charts/engine-comparison-drawings.ts");
+  const {DRAWING_TOOLS,drawingSegments}=await import("../src/domain/chart-drawings.ts");
+  const drawings=Object.entries(DRAWING_TOOLS).map(([kind,spec])=>({
+    id:kind,kind,origin:"USER",symbol:"BTC",interval:"1h",
+    points:[{time:rows[20].closeTime,price:61000},{time:rows[12].closeTime,price:60000}].slice(0,spec.anchors),
+  }));
+  const snapshot=JSON.stringify(drawings);
+  assert.equal(comparisonDrawingProjection(drawings,rows,false).length,2);
+  const native=comparisonDrawingProjection(drawings,rows,false,true);
+  assert.equal(native.length,9);
+  for(const d of native){
+    const original=drawings.find(x=>x.id===d.id);
+    assert.deepEqual(d.points,original.points.map(p=>({timestamp:rows.find(r=>r.closeTime===p.time).openTime,value:p.price})));
+    const segments=drawingSegments(d.kind,original.points,{left:0,right:100,top:0,bottom:100,x:t=>(t-rows[0].closeTime)/hour,y:p=>(62000-p)/30});
+    assert.ok(segments.length>0);
+    assert.ok(segments.every(s=>[s.x1,s.x2,s.y1,s.y2].every(Number.isFinite)));
+  }
+  assert.equal(JSON.stringify(drawings),snapshot);
+  assert.deepEqual(comparisonDrawingProjection(drawings,rows,true,true),[]);
+  assert.equal(comparisonDrawingProjection([{...drawings[0],locked:true}],rows,false,true)[0].locked,true);
+  assert.deepEqual(comparisonDrawingProjection(drawings.filter(d=>d.kind!=="horizontal"),rows.slice(21),false,true),[]);
+});
