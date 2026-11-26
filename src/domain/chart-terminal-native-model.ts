@@ -3,10 +3,11 @@ import {chartWindow} from "./chart-viewport.ts";
 import {projectRendererEvidence,projectRendererLayers,type RendererEvidenceContext} from "./chart-renderer-evidence.ts";
 import type {AutoChartResult} from "./auto-chart-analysis.ts";
 import type {ChartIntelligenceObject} from "./chart-intelligence.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 
 /** Native terminal comparison consumes the current canonical closed slice.
  * No BTC defaults, extra requests, reanalysis, or comparison-only object cap. */
-export function buildTerminalNativeModel(result:AutoChartResult,objects:readonly ChartIntelligenceObject[],context:RendererEvidenceContext){
+export function buildTerminalNativeModel<I extends NativeChartInterval>(result:AutoChartResult,objects:readonly ChartIntelligenceObject<I>[],context:RendererEvidenceContext<I>){
   const ready=result.status==="READY"&&result.lastCloseTime!=null&&
     result.rows.at(-1)?.closeTime===result.lastCloseTime&&result.lastCloseTime<context.asOf;
   const eligible=ready?objects:[];
