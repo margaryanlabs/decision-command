@@ -471,6 +471,12 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
         const series=chart.addSeries(LineSeries,{...common,lineWidth:Math.max(1,Math.min(4,study.width)) as 1|2|3|4,
           lineStyle:study.dashed?LineStyle.Dashed:LineStyle.Solid,crosshairMarkerVisible:false},pane);
         series.setData(data);
+        // Only the first series in each pane owns the shared reference guides.
+        // No price-axis labels or signal semantics are attached to these guides.
+        for(const price of study.referenceLevels)series.createPriceLine({
+          price,color:ink().muted,lineWidth:1,lineStyle:LineStyle.Dotted,
+          axisLabelVisible:false,title:"",
+        });
         studyDisposers.push(()=>chart.removeSeries(series));
       }
     }
