@@ -20,12 +20,13 @@ export function comparisonDrawingPoint(rows: readonly Candle[], index: number, p
 export function comparisonDrawingProjection(
   drawings: readonly ManualChartDrawing[], rows: readonly Candle[], replaying: boolean,
   extended = false,
+  market: {symbol:string;interval:string} = {symbol:"BTC",interval:"1h"},
 ): ComparisonDrawing[] {
   if (replaying || !rows.length) return [];
   const byClose = new Map(rows.map(row => [row.closeTime, row.openTime]));
   return renderableManualDrawings(drawings, false, new Set(byClose.keys()))
     .flatMap<ComparisonDrawing>(drawing => {
-      if (!isManualChartDrawing(drawing) || drawing.symbol !== "BTC" || drawing.interval !== "1h" ||
+      if (!isManualChartDrawing(drawing) || drawing.symbol !== market.symbol || drawing.interval !== market.interval ||
         (!extended && drawing.kind !== "horizontal" && drawing.kind !== "trendline")) return [];
       if (drawing.kind === "horizontal") {
         return [{ id: drawing.id, kind: drawing.kind, ...(drawing.locked ? {locked:true} : {}), points: [
