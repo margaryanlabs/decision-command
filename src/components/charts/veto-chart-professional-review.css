@@ -265,3 +265,45 @@
   [data-professional-preview="true"] .vdc>details:not([open])>summary .vdc-state{order:0;max-width:none;font-size:10px}
   [data-professional-preview="true"] .vdc>details:not([open])>summary::after{order:1}
 }
+
+
+/* Professional review only: let controls reflow instead of clipping the
+ * chart, price axis or long localized instrument labels. */
+[data-professional-preview="true"] :is(.vc-chart-comparison-pane,.vcp-native-export-row,.veto-chart-position-plan,[data-position-draft-review]){
+  box-sizing:border-box;min-inline-size:0;max-inline-size:100%;
+}
+[data-professional-preview="true"] .vc-chart-comparison-pane header{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;
+}
+[data-professional-preview="true"] .vc-chart-comparison-pane header>label,
+[data-professional-preview="true"] .vc-chart-comparison-pane header>select:first-of-type{grid-column:1/-1}
+[data-professional-preview="true"] .vc-chart-comparison-pane header>select{
+  inline-size:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+  background:var(--v19-panel);color:var(--v19-text);font:inherit;
+}
+[data-professional-preview="true"] .vc-chart-comparison-pane footer>span{
+  flex:1 1 100%;min-inline-size:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+[data-professional-preview="true"] :is(.vc-chart-comparison-pane,.vcp-native-export-row) button{
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+}
+[data-professional-preview="true"] :is(.vc-chart-comparison-pane,.vcp-native-export-row,.veto-chart-position-plan) :is(button,select,input):focus-visible{
+  outline:2px solid var(--v19-text,currentColor);outline-offset:2px;
+}
+[data-professional-preview="true"] [data-position-draft-review]{
+  display:grid;gap:4px;padding:8px 10px;margin-block:6px;
+  background:var(--v19-panel);border:1px solid var(--v19-line);border-inline-start:3px solid #681A2B;border-radius:5px;
+  overflow-wrap:anywhere;
+}
+[data-professional-preview="true"] [data-position-draft-review]>strong{font-size:12px;letter-spacing:.03em}
+[data-professional-preview="true"] [data-position-draft-review]>ul{margin:0;padding-inline-start:18px;font-size:12px}
+[data-professional-preview="true"] .veto-chart-position-plan form :is(label,input,select){min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+[data-professional-preview="true"] .veto-chart-position-plan [data-position-risk-preview]{overflow-wrap:anywhere;line-height:1.65;font-variant-numeric:tabular-nums}
+@media(max-width:900px),(pointer:coarse){
+  [data-professional-preview="true"] :is(.vc-chart-comparison-pane,.vc-chart-comparison-head,.vcp-native-export-row,.veto-chart-position-plan) :is(button,select){min-block-size:44px}
+}
+@media(max-width:390px){
+  [data-professional-preview="true"] .vc-chart-comparison-pane header{grid-template-columns:minmax(0,1fr)}
+  [data-professional-preview="true"] .veto-chart-position-plan form{display:grid;grid-template-columns:minmax(0,1fr)}
+  [data-professional-preview="true"] .vcp-native-export-row>button{flex:1 1 100%}
+}
