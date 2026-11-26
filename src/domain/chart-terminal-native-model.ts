@@ -13,3 +13,28 @@ export function buildTerminalNativeModel(result:AutoChartResult,objects:readonly
   return {result,plot:result,objects:base.projected,extendedLayers:extended.layers,
     withheldIds:ready?[...new Set([...base.withheldIds,...extended.withheldIds])]:objects.map(o=>o.id)};
 }
+
+/** Read-only scenario overlay is valid only for the same closed slice and
+ * verified source-backed boundary. No confirmation, execution or risk claim. */
+export function nativeScenarioOverlay(
+  scenario:import("./chart-scenarios.ts").ChartScenario|null,
+  result:AutoChartResult,registry:readonly ChartIntelligenceObject[],
+  context:RendererEvidenceContext,sliceKey:string,replaying:boolean,
+  viewport:import("./chart-viewport.ts").ChartViewport,
+){
+  if(!scenario||replaying||result.status!=="READY"||result.lastCloseTime==null||
+    scenario.contextKey!==sliceKey||scenario.state!=="CONDITIONAL"||
+    scenario.confirmation!=="TWO_FUTURE_CONSECUTIVE_CLOSES"||
+    (viewport.endTime!=null&&viewport.endTime!==result.lastCloseTime))return null;
+  const {projected}=projectRendererEvidence(result.rows,registry,context);
+  const trigger=projected.find(o=>o.id===scenario.evidenceObjectId&&
+    o.price===scenario.trigger&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&
+    (scenario.direction==="ABOVE"?o.kind==="resistance_zone":scenario.direction==="BELOW"&&o.kind==="support_zone"));
+  if(!trigger)return null;
+  const opposing=projected.find(o=>o.id===scenario.opposingEvidenceObjectId&&
+    o.price===scenario.invalidation&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&
+    (scenario.direction==="ABOVE"?o.kind==="support_zone"&&o.price<trigger.price:o.kind==="resistance_zone"&&o.price>trigger.price));
+  if(scenario.invalidation!=null&&!opposing)return null;
+  return {id:scenario.id,trigger:trigger.price,invalidation:opposing?.price??null,
+    direction:scenario.direction as "ABOVE"|"BELOW",tradeAuthorized:false as const};
+}
