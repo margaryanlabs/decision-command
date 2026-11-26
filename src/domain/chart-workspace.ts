@@ -1,14 +1,16 @@
-import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 import type { Candle } from "../data/market/market-intelligence";
 import { isChartMarketCoin } from "./veto-market-catalog.ts";
 
-export const WORKSPACE_INTERVALS = ["5m", "15m", "1h", "4h", "1d"] as const satisfies readonly AutoChartInterval[];
+// Shared read-only fixed intervals supported by all three connected candle providers.
+export const WORKSPACE_INTERVALS = ["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"] as const satisfies readonly NativeChartInterval[];
+export type WorkspaceInterval=(typeof WORKSPACE_INTERVALS)[number];
 export type WorkspaceSize = 1 | 2 | 4;
 export const WORKSPACE_PANE_RANGES = [18, 30, 42, 60, 90] as const;
 export const WORKSPACE_PANE_STUDIES = ["ema20", "sma50"] as const;
 export type WorkspacePane = {
   market: string | null;
-  interval: AutoChartInterval;
+  interval: WorkspaceInterval;
   bars?: (typeof WORKSPACE_PANE_RANGES)[number];
   study?: (typeof WORKSPACE_PANE_STUDIES)[number] | undefined;
   end?: number | undefined;
@@ -40,7 +42,7 @@ function readPane(value: unknown, fallback: WorkspacePane): WorkspacePane {
     ...(bars ? { bars } : {}),
     ...(study ? { study } : {}),
     ...(typeof end === "number" && Number.isSafeInteger(end) && end >= 0 && end < 253402300799999 &&
-       (end + 1) % AUTO_CHART_INTERVALS[interval] === 0 ? { end } : {}),
+       (end + 1) % NATIVE_FIXED_CHART_INTERVALS[interval] === 0 ? { end } : {}),
   };
 }
 
@@ -73,9 +75,9 @@ export function workspaceWindow(rows: readonly Candle[], endTime: number | null,
   return rows.slice(Math.max(0, end - limit), end);
 }
 
-export function canReadWorkspaceCandle(bar: Candle, interval: AutoChartInterval, requestedAt: number): boolean {
+export function canReadWorkspaceCandle(bar: Candle, interval: WorkspaceInterval, requestedAt: number): boolean {
   return bar.closeTime < requestedAt &&
-    bar.closeTime - bar.openTime + 1 === AUTO_CHART_INTERVALS[interval];
+    bar.closeTime - bar.openTime + 1 === NATIVE_FIXED_CHART_INTERVALS[interval];
 }
 
 
