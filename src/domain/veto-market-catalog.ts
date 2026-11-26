@@ -170,24 +170,30 @@ export function normalizeMarketSearchQuery(query:string):string {
   return MARKET_QUERY_ALIASES[compact] ?? trimmed;
 }
 
+/** Resolve only catalog members. Multi-token searches distinguish venue,
+ * instrument type, issuer and pair without collapsing canonical IDs. */
 export function searchMarkets(markets: readonly VetoMarket[], query: string,
   kind: "all" | "perp" | "spot" = "all", max = 80): VetoMarket[] {
-  const needle = normalizeMarketSearchQuery(query);
-  const matched = markets.filter(m =>
-    (kind === "all" || m.kind === kind) &&
-    (!needle || [m.coin, m.base, m.quote, m.label, m.kind].some(value =>
-      value.toLocaleLowerCase().includes(needle)) ||
-      (m.dex?.toLocaleLowerCase().includes(needle) ?? false) ||
-      (m.assetClass?.toLocaleLowerCase().includes(needle) ?? false)));
-  if (!needle) return matched.slice(0, max);
-  // Exact ticker first, then ticker prefix, then name/substrings.
-  return matched.sort((a, b) => {
-    const rank = (m: VetoMarket) => m.base.toLowerCase() === needle ? 0
-      : m.coin.toLowerCase() === needle ? 1
-      : m.base.toLowerCase().startsWith(needle) ? 2
-      : m.label.toLowerCase().startsWith(needle) ? 3 : 4;
-    return rank(a) - rank(b) || a.base.localeCompare(b.base);
-  }).slice(0, max);
+  const needle=normalizeMarketSearchQuery(query);
+  const eligible=markets.filter(m=>kind==="all"||m.kind===kind);
+  if(!needle)return eligible.slice(0,max);
+  const compact=(s:string)=>s.toLocaleLowerCase().replace(/[\s/_.:-]+/g,"");
+  const tokens=needle.split(/[\s/]+/).filter(Boolean).map(normalizeMarketSearchQuery);
+  const rank=(m:VetoMarket):number=>{
+    const base=m.base.toLowerCase(),coin=m.coin.toLowerCase(),pair=compact(m.base+m.quote);
+    if(coin===needle)return 0;
+    if(base===needle)return 1;
+    if(pair===compact(needle))return 2;
+    const fields=[m.coin,m.base,m.quote,m.label,m.kind,m.venue,m.binanceSymbol??"",m.binanceMarket??"",m.dex??"",m.assetClass??"",m.kind==="perp"?"perpetual futures бессрочный":"spot спот",m.dex?"hip-3 hip3":""].map(x=>x.toLocaleLowerCase());
+    if(base.startsWith(needle))return 3;
+    if(m.label.toLowerCase().startsWith(needle))return 4;
+    if(fields.some(x=>x.includes(needle)))return 5;
+    if(tokens.length>0&&tokens.every(token=>fields.some(x=>x.includes(token))||pair.includes(compact(token))))return 6;
+    return Infinity;
+  };
+  return eligible.map(m=>({m,rank:rank(m)})).filter(x=>Number.isFinite(x.rank))
+    .sort((a,b)=>a.rank-b.rank||a.m.base.localeCompare(b.m.base)||a.m.coin.localeCompare(b.m.coin))
+    .slice(0,max).map(x=>x.m);
 }
 
 /** Rank the full available set *before* limiting the visible picker rows.
