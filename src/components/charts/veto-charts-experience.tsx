@@ -1523,7 +1523,9 @@ export function VetoChartsExperience() {
   }
   function createDrawing(kind: DrawingKind, points: DrawingPoint[]) {
     if (replay || storageError || !storageReady) return; // A drawing created now must never be attributed to a historical slice.
-    if (!canAddDrawing) return;
+    if (!canAddDrawing || points.length !== DRAWING_TOOLS[kind].anchors ||
+      points.some(p=>!loadedDrawingCloseTimes.has(p.time)||!Number.isFinite(p.price)||p.price<=0)||
+      new Set(points.map(p=>p.time)).size!==points.length) return;
     const drawing = {
       id: crypto.randomUUID(),
       origin: "USER" as const,
