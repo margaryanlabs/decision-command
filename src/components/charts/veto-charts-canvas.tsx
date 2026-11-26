@@ -3,7 +3,8 @@ import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { useChartOpenCandle } from "./use-chart-open-candle";
-import { AUTO_CHART_INTERVALS, type AutoChartResult, type AutoChartInterval } from "@/domain/auto-chart-analysis";
+import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import { NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, isPaneStudy, studyPath, CHART_STUDIES, type ChartStudy } from "@/domain/chart-studies";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
@@ -154,7 +155,7 @@ export function VetoChartsCanvas({
   result: AutoChartResult;
   openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
   liveMidPrice: number | null;
-  interval: AutoChartInterval;
+  interval: NativeChartInterval;
   objects: ChartIntelligenceObject[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -402,7 +403,7 @@ export function VetoChartsCanvas({
       if(candle.volume>maxVolume)maxVolume=candle.volume;
     }
     const followsMarket = !replaying && viewport.endTime == null;
-    const forming = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + AUTO_CHART_INTERVALS[interval]
+    const forming = followsMarket && openCandle && openCandle.row.openTime === window.rows.at(-1)!.openTime + NATIVE_FIXED_CHART_INTERVALS[interval]
       ? openCandle : null;
     const mid = followsMarket ? liveMidPrice : null;
     if (forming) {
@@ -516,7 +517,7 @@ export function VetoChartsCanvas({
   );
   const studySeries = useMemo(() => (studies ?? []).filter(study => !study.hidden).map(study => ({
     study,
-    values: calculateChartStudy(result.rows, AUTO_CHART_INTERVALS[interval], study, pinnedCloseTime),
+    values: calculateChartStudy(result.rows, NATIVE_FIXED_CHART_INTERVALS[interval], study, pinnedCloseTime),
   })), [studies, result.rows, interval, pinnedCloseTime]);
   const studyMarks = useMemo(() => g ? studySeries.filter(({ study }) => !isPaneStudy(study.id)).map(({ study, values }) => (
     <g key={study.id + ":" + study.period} data-chart-study={study.id}
@@ -2051,7 +2052,7 @@ export function VetoChartsCanvas({
                     <text x={Math.max(g.left, Math.min(plot.x(a.time), plot.x(b.time))) + 5}
                       y={Math.min(g.y(a.price), g.y(b.price)) - 6} fill={CHART_INK.manual}
                       fontSize="10" pointerEvents="none">
-                      {((b.price / a.price - 1) * 100).toFixed(2)}% · {Math.abs(b.time - a.time) / AUTO_CHART_INTERVALS[interval]} {ru ? "инт." : "intervals"}
+                      {((b.price / a.price - 1) * 100).toFixed(2)}% · {Math.abs(b.time - a.time) / NATIVE_FIXED_CHART_INTERVALS[interval]} {ru ? "инт." : "intervals"}
                     </text>
                   )}
                   {showHandles &&
