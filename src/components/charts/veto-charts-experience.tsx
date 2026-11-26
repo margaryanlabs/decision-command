@@ -309,6 +309,9 @@ export function VetoChartsExperience() {
   const professionalPreview = standaloneReview && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("professional") === "1";
   const nativePreview = professionalPreview && new URLSearchParams(window.location.search).get("nativeCanvas") === "1";
   const nativeInteractive = nativePreview && new URLSearchParams(window.location.search).get("nativeInteraction") === "1";
+  // Existing QA links retain the dual-renderer comparison. A compact owner
+  // link starts collapsed; neither setting changes the primary renderer.
+  const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>nativePreview&&new URLSearchParams(window.location.search).get("nativeCompare")!=="closed");
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
@@ -2757,7 +2760,14 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               </div>
-            {nativePreview && !focus && result.status === "READY" && displayedWindow.rows.length>0 && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
+            {nativePreview && !focus && <section className="vcp-engine-comparison" data-vcp-engine-comparison={nativeComparisonOpen?"open":"closed"}>
+              <button type="button" className="vcp-engine-comparison-toggle" aria-expanded={nativeComparisonOpen}
+                aria-controls="vcp-engine-comparison-body" onClick={()=>setNativeComparisonOpen(open=>!open)}>
+                <span>{ru?"Сравнение движков":"Renderer comparison"}</span>
+                <span>{nativeComparisonOpen?(ru?"Свернуть":"Collapse"):(ru?"Открыть":"Open")}</span>
+              </button>
+              <div id="vcp-engine-comparison-body" hidden={!nativeComparisonOpen}>
+              {nativeComparisonOpen && result.status === "READY" && displayedWindow.rows.length>0 && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
                 <VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
@@ -2778,6 +2788,9 @@ export function VetoChartsExperience() {
                   onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>String(p.price)));setView({selectedId:null});setLensOpen(false);}}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
+              {nativeComparisonOpen&&(result.status!=="READY"||!displayedWindow.rows.length)&&<p role="status">{ru?"Сравнение доступно после получения подтверждённых свечей.":"Comparison becomes available when confirmed candles arrive."}</p>}
+              </div>
+            </section>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios}
