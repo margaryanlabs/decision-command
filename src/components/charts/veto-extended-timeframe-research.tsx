@@ -10,7 +10,7 @@ import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/au
 import {isChartCloseCurrent,isChartSourceFetchRecent} from "@/domain/chart-source-receipt";
 import {workspaceMarketVenue,type WorkspaceInterval} from "@/domain/chart-workspace";
 import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
-import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
+import {researchViewportPreference,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
@@ -19,7 +19,7 @@ import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 
 const NativeChart=lazy(()=>import("./veto-terminal-native-preview"));
 const noop=()=>{};
-type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[]};
+type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[];viewport:ChartViewport;researchRenderer?:"svg"|"canvas"};
 type ResearchProps={
  presentation:Presentation;onPresentation:(patch:Partial<Presentation>)=>void;
  market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onTerminalInterval:(tf:AutoChartInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
@@ -37,12 +37,19 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
 function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
- const [viewport,setViewport]=useState<ChartViewport>({count:84,endTime:null});
+ const [viewport,setViewport]=useState<ChartViewport>(()=>researchViewportPreference(presentation.viewport));
  const {mode,layers,studies}=presentation;
  const [selected,setSelected]=useState<string|null>(null);
- const [renderer,setRenderer]=useState<"svg"|"canvas">("svg");
+ const renderer=presentation.researchRenderer??"svg";
+ const setRenderer=(next:"svg"|"canvas")=>onPresentation({researchRenderer:next});
 
  const [replay,setReplay]=useState<{rows:Candle[];fetchedAt:number;index:number}|null>(null);
+ const updateViewport=(next:ChartViewport)=>{
+   setViewport(v=>sameChartViewport(v,next)?v:next);
+   if(replay)return;
+   const preference=researchViewportPreference(next);
+   if(!sameChartViewport(researchViewportPreference(presentation.viewport),preference))onPresentation({viewport:preference});
+ };
  useEffect(()=>{const t=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(t)},[]);
  const now=Math.max(clock,snapshot.fetchedAt??0);
  const current=!!market&&snapshot.status==="current"&&isChartSourceFetchRecent(snapshot.fetchedAt??0,now)&&isChartCloseCurrent(snapshot.rows.at(-1)?.closeTime??null,interval,now);
@@ -87,14 +94,14 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   <VetoChartStudies studies={studies} onChange={next=>onPresentation({studies:next})} ru={ru}/>
   {renderer==="canvas"&&evidence?<Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
     <NativeChart result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
-      viewport={viewport} onViewport={next=>setViewport(v=>sameChartViewport(v,next)?v:next)} selectedId={selected} onEvidence={setSelected}
+      viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={setSelected}
       studies={studies} ru={ru} drawings={[]} selectedDrawingId={null} scenario={null} replaying={!!replay}
       liveMidPrice={null} openCandle={null} ema={mode!=="clean"&&layers.includes("ema")} theme={theme} interactive={true}
       canEditDrawings={false} canAddDrawing={false} magnet={false} drawingTool="cursor" onDrawingTool={noop}
       onCreateDrawing={noop} onDrawingMove={noop} onDrawingSelect={noop} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
   </Suspense>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
-    objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={next=>setViewport(v=>sameChartViewport(v,next)?v:next)}
+    objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={[]} drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
     onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop} onCreateDrawing={noop} onMoveDrawingAnchor={noop}
     selectedDrawingId={null} onSelectDrawing={noop} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
