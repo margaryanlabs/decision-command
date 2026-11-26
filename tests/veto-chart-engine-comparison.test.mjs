@@ -519,3 +519,20 @@ test("timeframe preferences normalize stored values and keep active interval acc
   assert.deepEqual(toggleTimeframeFavorite(["5m","4h"],"5m"),["4h"]);
   assert.deepEqual(TERMINAL_TIMEFRAME_GROUPS.flatMap(g=>g.intervals),["5m","15m","1h","4h","1d"]);
 });
+
+test("native interval transport capabilities do not invent venue support or fixed calendar buckets",async()=>{
+  const {nativeCandleSpan,nativeChartIntervals}=await import("../src/domain/chart-native-intervals.ts");
+  const shared=["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"];
+  assert.deepEqual(nativeChartIntervals("hyperliquid"),shared);
+  for(const interval of shared){
+    assert.equal(nativeCandleSpan("hyperliquid",interval),nativeCandleSpan("binance-spot",interval));
+    assert.equal(nativeCandleSpan("hyperliquid",interval),nativeCandleSpan("binance-usdm",interval));
+  }
+  assert.equal(nativeCandleSpan("hyperliquid","6h"),null);
+  assert.equal(nativeCandleSpan("binance-usdm","6h"),21600000);
+  for(const unsupported of ["1s","1w","1M","3d","__proto__","constructor","1H"]){
+    assert.equal(nativeCandleSpan("hyperliquid",unsupported),null);
+    assert.equal(nativeCandleSpan("binance-spot",unsupported),null);
+  }
+  assert.equal(nativeCandleSpan("unknown","1m"),null);
+});
