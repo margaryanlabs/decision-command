@@ -340,3 +340,15 @@
 [data-professional-preview="true"] .vcp-evidence-bars :is(th,td){white-space:nowrap;text-align:right;padding:6px;border-bottom:1px solid var(--v19-line,#39393e)}
 [data-professional-preview="true"] .vcp-evidence-bars :is(th,td):first-child{text-align:left}
 @media(pointer:coarse){[data-professional-preview="true"] .vcp-technical-evidence>summary{min-height:44px}}
+
+
+/* Keep the scrollport inside the actual column even when OHLCV labels are wide. */
+[data-professional-preview="true"] .vcp-technical-evidence{
+  box-sizing:border-box;width:100%;grid-template-columns:minmax(0,1fr);
+}
+[data-professional-preview="true"] .vcp-evidence-bars{
+  box-sizing:border-box;width:100%;min-inline-size:0;max-inline-size:100%;
+}
+[data-professional-preview="true"] [data-vcp-unified-research] :is(.v10-chart-column,.vcp-extended-research){
+  min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+}
