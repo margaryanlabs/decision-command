@@ -265,3 +265,61 @@ test("primary REST polling stays idle in extended research",()=>{
   assert.equal(poll.requests,0);
   assert.equal(poll.activeTimers,0);
 });
+
+
+// The same hard-deadline behavior is required by Multi-Chart and the new
+// extended-timeframe research view. Exercise the real hook without a React
+// or network dependency; fake timers deliberately ignore transport abort.
+const comparisonSource=fs.readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+const comparisonStart=comparisonSource.indexOf("export function useComparisonCandles(");
+const comparisonEnd=comparisonSource.indexOf("\nfunction ComparisonPane(",comparisonStart);
+assert.ok(comparisonStart>=0&&comparisonEnd>comparisonStart);
+const comparisonHook=stripTypeScriptTypes(comparisonSource.slice(comparisonStart,comparisonEnd).replace("export function","function"));
+function mountComparison(fetchImpl){
+  const loading={rows:[],status:"loading"};
+  let snapshot=loading,cleanup,requests=0,seq=0;
+  const timers=new Map();
+  const setTimer=(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id;};
+  const clearTimer=id=>timers.delete(id);
+  const events={addEventListener(){},removeEventListener(){}};
+  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window",comparisonHook+"\nreturn useComparisonCandles;")(
+    initial=>[initial,update=>{snapshot=typeof update==="function"?update(snapshot):update;}],
+    effect=>{cleanup=effect();},loading,(...args)=>{requests++;return fetchImpl(...args);},
+    ()=>true,()=>true,()=>60_000,setTimer,clearTimer,AbortController,
+    {...events,hidden:false},{onLine:true},events);
+  hook("BTC","30m",true,240);
+  return {get snapshot(){return snapshot;},get requests(){return requests;},get timers(){return timers.size;},
+    fire(delay){const entry=[...timers].find(([,timer])=>timer.delay===delay);assert.ok(entry,"expected active timer "+delay);timers.delete(entry[0]);entry[1].fn();},
+    unmount(){cleanup();}};
+}
+test("extended research recovers from an abort-ignoring transport and ignores its late response",async()=>{
+  let late;
+  const row={openTime:0,closeTime:1799999,close:42};
+  let attempt=0;
+  const poll=mountComparison(()=>++attempt===1?new Promise(resolve=>{late=resolve;}):Promise.resolve([row]));
+  assert.equal(poll.requests,1);
+  poll.fire(12_000);
+  await flush();
+  assert.equal(poll.snapshot.status,"unavailable");
+  assert.equal(poll.timers,1);
+  late([{...row,close:999}]);
+  await flush();
+  assert.deepEqual(poll.snapshot.rows,[]);
+  poll.fire(60_000);
+  await flush();
+  assert.equal(poll.requests,2);
+  assert.equal(poll.snapshot.status,"current");
+  assert.deepEqual(poll.snapshot.rows,[row]);
+  poll.unmount();
+  assert.equal(poll.timers,0);
+});
+test("extended research cannot publish an expired snapshot after unmount",async()=>{
+  let late;
+  const poll=mountComparison(()=>new Promise(resolve=>{late=resolve;}));
+  poll.unmount();
+  late([{openTime:0,closeTime:1799999,close:999}]);
+  await flush();
+  assert.equal(poll.snapshot.status,"loading");
+  assert.deepEqual(poll.snapshot.rows,[]);
+  assert.equal(poll.timers,0);
+});
