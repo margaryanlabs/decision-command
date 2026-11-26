@@ -679,3 +679,20 @@ test("compact owner preview keeps the established primary and mounts experimenta
  assert.match(shell,/nativeComparisonOpen && result.status === "READY"/);
  assert.ok(shell.indexOf("<VetoChartsCanvas")<shell.indexOf("<VetoTerminalNativePreview result="));
 });
+
+
+test("native drawing appearance separates selection, lock, axis labels and editing",async()=>{
+ const {nativeDrawingAppearance}=await import("../review/charts/engine-comparison-drawings.ts");
+ assert.deepEqual(nativeDrawingAppearance({id:"a"},null),{selected:false,width:1,dashed:false,axisLabel:false,editable:false});
+ assert.deepEqual(nativeDrawingAppearance({id:"a"},"a"),{selected:true,width:2,dashed:false,axisLabel:true,editable:true});
+ assert.deepEqual(nativeDrawingAppearance({id:"a",locked:true},"a"),{selected:true,width:2,dashed:true,axisLabel:true,editable:false});
+ assert.deepEqual(nativeDrawingAppearance({id:"a",locked:true},"b"),{selected:false,width:1,dashed:true,axisLabel:false,editable:false});
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("review/charts/engine-comparison-lightweight.ts","utf8");
+ const start=source.indexOf("function setDrawings(");
+ const selectionOnly=source.slice(start,source.indexOf("manualKey=key;",start));
+ assert.match(selectionOnly,/JSON\.stringify\(drawings\)/);
+ assert.match(selectionOnly,/nativeSelectedDrawing=selectedDrawingId/);
+ assert.match(selectionOnly,/manualColorUpdates/);
+ assert.doesNotMatch(selectionOnly,/restoreRange|removeSeries|manualDisposers/);
+});
