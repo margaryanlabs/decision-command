@@ -35,6 +35,8 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     grid: { vertLines: { color: "#242428" }, horzLines: { color: "#242428" } },
     timeScale: { timeVisible: true, rightOffset: 0, lockVisibleTimeRangeOnResize: false },
   });
+  let theme: "dark"|"light" = "dark";
+  const ink=()=>theme==="light"?{background:"#F5F5F6",text:"#34343B",muted:"#64646D",grid:"#DEDEE3",selected:"#202025"}:{background:"#0A0A0C",text:"#B8B8C0",muted:"#8C8C94",grid:"#242428",selected:"#F5F5F6"};
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: "#61BDA9", downColor: "#D4828B",
     wickUpColor: "#61BDA9", wickDownColor: "#D4828B", borderVisible: false,
@@ -277,7 +279,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
               // Native time scale preserves anchor order, including reverse rays.
               if(d.kind==="horizontal-ray" && x(points[0]!.time)>mediaSize.width)continue;
               const segments=drawingSegments(d.kind,points,{left:0,right:mediaSize.width,top:0,bottom:mediaSize.height,x,y});
-              ctx.strokeStyle=d.id===nativeSelectedDrawing?"#F5F5F6":"#B8B8C0";
+              ctx.strokeStyle=d.id===nativeSelectedDrawing?ink().selected:ink().text;
               ctx.fillStyle=ctx.strokeStyle;
               ctx.lineWidth=d.id===nativeSelectedDrawing?2:1;
               ctx.setLineDash(d.locked?[3,3]:[]);
@@ -317,10 +319,10 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     for (const drawing of drawings) {
       if (drawing.kind !== "horizontal" && drawing.kind !== "trendline") continue;
       if (drawing.kind === "horizontal") {
-        const line = candles.createPriceLine({price: drawing.points[0]!.value, color: "#F5F5F6", lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true});
+        const line = candles.createPriceLine({price: drawing.points[0]!.value, color: ink().selected, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true});
         manualDisposers.push(() => candles.removePriceLine(line));
       } else {
-        const series = chart.addSeries(LineSeries, {color: "#F5F5F6", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null});
+        const series = chart.addSeries(LineSeries, {color: ink().selected, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null});
         series.setData([...drawing.points].sort((a,b) => a.timestamp-b.timestamp).map(point => ({time: time(point.timestamp), value: point.value})));
         manualDisposers.push(() => chart.removeSeries(series));
       }
@@ -411,7 +413,44 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineAutomaticEma"]=String(automaticEma.length);
     restoreRange(range);
   }
+  let formingTime:number|null=null;
+  function setFormingCandle(forming:{row:import("../../src/data/market/market-intelligence").Candle;source:"stream"|"snapshot"}|null){
+    const row=forming?.row;
+    const nextTime=row?.openTime??null;
+    const changed=nextTime!==formingTime;
+    if(changed)restoring=true;
+    if(row&&forming){
+      // Native series only; model.plot.rows remains the closed-only authority.
+      candles.update({time:time(row.openTime),open:row.open,high:row.high,low:row.low,close:row.close,
+        color:row.close>=row.open?"#498E80":"#A8616C"});
+      volume.update({time:time(row.openTime),value:row.volume,color:row.close>=row.open?"#427d71":"#8a555d"});
+    }else if(formingTime!==null){
+      candles.setData(model.plot.rows.map(r=>({time:time(r.openTime),open:r.open,high:r.high,low:r.low,close:r.close})));
+      volume.setData(model.plot.rows.map(r=>({time:time(r.openTime),value:r.volume,color:r.close>=r.open?"#427d71":"#8a555d"})));
+    }
+    if(changed){
+      const last=model.plot.rows.length-1;
+      // Add only one forming slot; preserve the original closed left edge.
+      const wasLatest=requestedRange.to>=last;
+      const next={...requestedRange,to:wasLatest?Math.max(last,requestedRange.to+(nextTime!==null?1:-1)):requestedRange.to};
+      formingTime=nextTime;
+      restoreRange(next);
+    }
+    host.dataset["engineFormingCandle"]=forming?.source??"none";
+  }
+  function setTheme(next:"dark"|"light"){
+    theme=next;
+    const colors=ink();
+    chart.applyOptions({layout:{background:{type:ColorType.Solid,color:colors.background},textColor:colors.text},
+      grid:{vertLines:{color:colors.grid},horzLines:{color:colors.grid}}});
+    host.dataset["engineTheme"]=theme;
+    requestBandUpdate?.();
+    requestDrawingUpdate?.();
+    requestMarksUpdate?.();
+  }
   return {
+    setTheme,
+    setFormingCandle,
     setScenarioOverlay,
     setLiveMid,
     setAutomaticEma,
