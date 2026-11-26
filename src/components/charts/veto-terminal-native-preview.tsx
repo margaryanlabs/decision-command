@@ -58,6 +58,9 @@ export default function VetoTerminalNativePreview(props:Props){
   const objectKey=useMemo(()=>JSON.stringify(props.objects),[props.objects]);
   const sliceRevision=props.sliceKey+"|"+props.context.source;
   const revision=sliceRevision+"|"+objectKey;
+  const mountKey=JSON.stringify([props.context.symbol,props.context.interval,props.context.source,props.replaying,props.replaying?sliceRevision:null]);
+  const latestMountKey=useRef(mountKey);latestMountKey.current=mountKey;
+  const appliedSlice=useRef<string|null>(null);
   const model=useMemo(()=>buildTerminalNativeModel(latest.current.result,latest.current.objects,latest.current.context),[revision]);
   const latestModel=useRef(model);latestModel.current=model;
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
@@ -90,7 +93,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const syncPlan=()=>{
     const p=latest.current,mounted=instance.current;
     if(!mounted)return;
-    const isCurrent=()=>instance.current===mounted&&latest.current.sliceKey===p.sliceKey&&latest.current.context.source===p.context.source&&latest.current.interactive;
+    const isCurrent=()=>instance.current===mounted&&appliedSlice.current===latest.current.sliceKey+"|"+latest.current.context.source&&latest.current.interactive;
     mounted.setPlanOverlay(dynamic.current.plan,dynamic.current.helix,p.interactive,p.ru,
       (level,price)=>{const current=latest.current;if(isCurrent()&&!current.replaying&&isTerminalTimeframe(current.context.interval)&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
       ()=>{const current=latest.current;if(isCurrent()&&current.helixMarker&&dynamic.current.helix&&!current.replaying)current.onHelixMarker();});
@@ -103,8 +106,8 @@ export default function VetoTerminalNativePreview(props:Props){
     void import("../../../review/charts/engine-comparison-lightweight").then(({mountLightweight})=>{
       if(cancelled)return;
       const p=latest.current;
-      const mountedSlice=p.sliceKey,mountedSource=p.context.source;
-      const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.context.source===mountedSource&&latest.current.interactive;
+      const mountedKey=latestMountKey.current;
+      const active=()=>!cancelled&&latestMountKey.current===mountedKey&&appliedSlice.current===latest.current.sliceKey+"|"+latest.current.context.source&&latest.current.interactive;
       instance.current=mountLightweight(target,latestModel.current,{viewport:p.viewport,extendedLayers:true,
         studyStep:NATIVE_FIXED_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
@@ -135,6 +138,7 @@ export default function VetoTerminalNativePreview(props:Props){
           const current=latest.current;
           if(active()&&current.canEditDrawings&&!current.replaying)current.onDrawingMove(id,index,point);
         }}:{})});
+      appliedSlice.current=p.sliceKey+"|"+p.context.source;
       instance.current.setTheme(p.theme);
       instance.current.setEvidence(latestModel.current);
       instance.current.select(dynamic.current.evidenceSelection.selected,dynamic.current.evidenceSelection.opposing);
@@ -149,8 +153,29 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       setState("ready");
     }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");latest.current.onRendererError?.();}});
-    return()=>{cancelled=true;instance.current?.dispose();instance.current=null;latest.current.onTimeCursor?.(null);};
-  },[sliceRevision,props.interactive,props.canEditDrawings]);
+    return()=>{cancelled=true;appliedSlice.current=null;instance.current?.dispose();instance.current=null;latest.current.onTimeCursor?.(null);};
+  },[mountKey,props.interactive,props.canEditDrawings]);
+  useEffect(()=>{
+    const mounted=instance.current;
+    if(!mounted||appliedSlice.current===sliceRevision)return;
+    const p=latest.current,d=dynamic.current;
+    try{
+      appliedSlice.current=null;
+      mounted.replaceClosedModel(latestModel.current,p.viewport);
+      mounted.setEvidence(latestModel.current);
+      mounted.select(d.evidenceSelection.selected,d.evidenceSelection.opposing);
+      mounted.setStudies(p.studies,d.anchorTime);
+      mounted.setDrawings(d.projected,p.selectedDrawingId);
+      mounted.setAutomaticEma(p.ema);
+      mounted.setScenarioOverlay(d.overlay);
+      mounted.setLiveMid(d.mid);
+      mounted.setFormingCandle(d.forming);
+      mounted.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
+      syncPlan();
+      setHovered(null);
+      appliedSlice.current=sliceRevision;
+    }catch{appliedSlice.current=null;mounted.dispose();instance.current=null;setState("error");p.onRendererError?.();}
+  },[sliceRevision,mountKey]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(evidenceSelection.selected,evidenceSelection.opposing);},[model,evidenceSelection.selected,evidenceSelection.opposing]);
   useEffect(()=>{instance.current?.setStudies(props.studies,anchorTime);},[props.studies,anchorTime,model,state]);
