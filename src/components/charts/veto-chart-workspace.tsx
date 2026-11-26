@@ -104,6 +104,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }) {
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
+  const [showEvidence,setShowEvidence]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const fetched = useComparisonCandles(market?.coin ?? null, pane.interval, primary === undefined);
   const { rows, status, fetchedAt } = primary ?? fetched;
@@ -132,6 +133,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     try{const point=new DOMPoint(clientX,clientY).matrixTransform(matrix.inverse());return workspacePlotBarAt(visible,point.x,point.y);}catch{return null;}
   };
   const path = studyPath(values, start, history.length - 1, i => x(i - start), y);
+  // Paint only canonical zones within the current price range; no future
+  // evidence, no synthetic extension of the visible price scale.
+  const evidenceZones=showEvidence&&summary?summary.layers.filter(layer=>layer.kind==="zone"&&layer.price>=low&&layer.price<=high).slice(0,4):[];
   const previous = start > 0 ? history[Math.max(0, history.length - 1 - Math.floor(count / 2))] : null;
   const firstClose = visible[0]?.close ?? null;
   const lastClose = visible.at(-1)?.close ?? null;
@@ -189,6 +193,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         <div><dt>{ru?"Сопротивление":"Resistance"}</dt><dd>{formatVetoPrice(summary.resistance)}</dd></div>
         <div><dt>{ru?"Выборка":"Sample"}</dt><dd data-comparison-analysis-bars={summary.bars}>{summary.bars} · <time dateTime={new Date(summary.asOf).toISOString()}>{new Date(summary.asOf).toISOString().slice(5,16).replace("T"," ")} UTC</time></dd></div>
       </dl>:<p>{ru?"Недостаточно подтверждённой непрерывной истории или источник устарел.":"Insufficient confirmed contiguous history or stale source."}</p>}
+      {summary&&<button type="button" aria-pressed={showEvidence} data-comparison-evidence-toggle onClick={()=>setShowEvidence(v=>!v)}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")} · {summary.objects.length} {ru?"объектов анализа":"evidence objects"}</button>}
     </details>}
     {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
       <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
@@ -223,6 +228,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
               height={Math.max(1, Math.abs(y(bar.open) - y(bar.close)))} stroke="none" />
           </g>;
         })}
+        {evidenceZones.map(layer=>layer.kind==="zone"&&<g key={layer.id} data-comparison-evidence-id={layer.id} pointerEvents="none"><line x1="6" x2="272" y1={y(layer.price)} y2={y(layer.price)} stroke="currentColor" strokeOpacity=".8" strokeWidth="1" strokeDasharray="5 3"/><title>{formatVetoPrice(layer.price)} · {new Date(layer.confirmedAt).toISOString()}</title></g>)}
         {path && <path d={path} data-comparison-study={pane.study} stroke="currentColor" opacity=".85"
           strokeWidth="1.35" fill="none" pointerEvents="none" />}
         {index >= 0 && <line data-comparison-crosshair="true" x1={x(index)} x2={x(index)} y1="0" y2="119" stroke="currentColor" strokeDasharray="3 3" />}
