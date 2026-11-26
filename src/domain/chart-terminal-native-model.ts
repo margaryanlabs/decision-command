@@ -76,3 +76,34 @@ export function nativeDrawingTap(
   if(draft.time===next.time||!result.rows.some(r=>r.closeTime===draft.time)||!Number.isFinite(draft.price)||draft.price<=0)return unchanged;
   return {draft:null,commit:[draft,next]};
 }
+
+export type NativePlanLevel = "entry"|"stop"|"target";
+export type NativePlanLine = {level:NativePlanLevel;price:number};
+export type NativeHelixMark = {time:number;action:"WAIT"|"OPEN"|"CLOSE"|"RISK_HALT"};
+
+/** Display only: the existing planner remains the sole risk calculator. */
+export function nativePlanLines(
+  result:AutoChartResult,prices:Record<NativePlanLevel,string>|null,
+  replaying:boolean,tool:DrawingTool,
+):NativePlanLine[]{
+  if(!prices||result.status!=="READY"||replaying||tool!=="cursor")return [];
+  return (["entry","stop","target"] as const).flatMap(level=>{
+    const raw=prices[level];
+    const price=typeof raw==="string"&&raw.trim()?Number(raw):NaN;
+    return Number.isFinite(price)&&price>0?[{level,price}]:[];
+  });
+}
+
+/** Accept only the already verified PAPER receipt on its actual loaded candle.
+ * Never construct a marker from the latest price or a foreign market. */
+export function nativeHelixMark(
+  result:AutoChartResult,marker:import("./chart-helix-marker.ts").ChartHelixMarker|null,
+  context:RendererEvidenceContext,replaying:boolean,viewport:import("./chart-viewport.ts").ChartViewport,
+):NativeHelixMark|null{
+  if(!marker||replaying||result.status!=="READY"||context.source!=="Binance/klines"||
+    !/^BINANCE:USDM:(BTC|ETH|SOL)USDT$/.test(context.symbol)||marker.market!==context.symbol||
+    !Number.isSafeInteger(marker.time)||!Number.isSafeInteger(marker.capturedAt)||marker.time>marker.capturedAt||
+    !["WAIT","OPEN","CLOSE","RISK_HALT"].includes(marker.action))return null;
+  const row=chartWindow(result.rows,viewport).rows.find(r=>r.openTime<=marker.time&&marker.time<=r.closeTime);
+  return row?{time:row.openTime,action:marker.action as NativeHelixMark["action"]}:null;
+}
