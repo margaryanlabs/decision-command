@@ -6,6 +6,7 @@ export class VetoChartsErrorBoundary extends Component<
   {
     children: ReactNode;
     ru: boolean;
+    onRendererError?: () => void;
   },
   { failed: boolean }
 > {
@@ -13,6 +14,7 @@ export class VetoChartsErrorBoundary extends Component<
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  override componentDidCatch() { this.props.onRendererError?.(); }
   override render() {
     if (!this.state.failed) return this.props.children;
     const { ru } = this.props;
