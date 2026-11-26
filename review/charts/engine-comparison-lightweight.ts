@@ -446,6 +446,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     handles?.update(drawings, selectedDrawingId);
   }
   const studyDisposers: (()=>void)[]=[];
+  const studyGuideColorUpdates:(()=>void)[]=[];
   let studyKey="";
   function setStudies(studies:readonly ChartStudy[],anchorCloseTime:number|null=null) {
     const anchor=studies.some(s=>s.id==="anchored-vwap"&&!s.hidden)?anchorCloseTime:null;
@@ -455,6 +456,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     const range={...requestedRange};
     restoring=true;
     for(const remove of studyDisposers.splice(0))remove();
+    studyGuideColorUpdates.length=0;
     const projected=projectNativeStudies(model.plot.rows,view.studyStep??3_600_000,studies,(model.result.lastCloseTime??0)+1,anchor);
     const panes=new Map<string,number>();
     for(const study of projected){
@@ -473,10 +475,11 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
         series.setData(data);
         // Only the first series in each pane owns the shared reference guides.
         // No price-axis labels or signal semantics are attached to these guides.
-        for(const price of study.referenceLevels)series.createPriceLine({
-          price,color:ink().muted,lineWidth:1,lineStyle:LineStyle.Dotted,
-          axisLabelVisible:false,title:"",
-        });
+        for(const price of study.referenceLevels){
+          const guide=series.createPriceLine({price,color:ink().muted,lineWidth:1,
+            lineStyle:LineStyle.Dotted,axisLabelVisible:false,title:""});
+          studyGuideColorUpdates.push(()=>guide.applyOptions({color:ink().muted}));
+        }
         studyDisposers.push(()=>chart.removeSeries(series));
       }
     }
@@ -569,6 +572,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
       grid:{vertLines:{color:colors.grid},horzLines:{color:colors.grid}}});
     host.dataset["engineTheme"]=theme;
     for(const update of manualColorUpdates)update();
+    for(const update of studyGuideColorUpdates)update();
     automaticEma.forEach((series,index)=>series.applyOptions({color:index?colors.muted:colors.text}));
     requestBandUpdate?.();
     requestDrawingUpdate?.();
