@@ -105,3 +105,11 @@ export function reconcileClosedCandles(
     accepted: nextPending.size === 0,
   };
 }
+
+
+/** Receipt freshness is independent of transport heartbeats. Future-dated
+ * receipts and expired observations may never be labelled live. */
+export function isFreshChartCandleReceipt(at:number,now:number,maxAge:number):boolean{
+  return Number.isSafeInteger(at)&&at>0&&Number.isSafeInteger(now)&&
+    Number.isSafeInteger(maxAge)&&maxAge>0&&at<=now&&now-at<=maxAge;
+}
