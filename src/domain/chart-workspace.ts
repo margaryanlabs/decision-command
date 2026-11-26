@@ -141,3 +141,16 @@ export function publishChartWorkspaceCursor(previous:WorkspaceCursorState,owner:
   if(!Number.isSafeInteger(time)||time<0)return previous;
   return previous?.owner===owner&&previous.time===time?previous:{owner,time};
 }
+
+
+/** A linked historical jump can only use a primary candle already closed at
+ * the selected secondary close. Hover may locate a containing candle; a
+ * historical cut must not reveal that candle's later OHLCV. */
+export function workspaceClosedAtOrBefore(rows:readonly Candle[],time:number):number{
+  if(!Number.isSafeInteger(time)||time<0||!rows.length||time>rows.at(-1)!.closeTime)return -1;
+  for(let i=rows.length-1;i>=0;i--){
+    const row=rows[i]!;
+    if(row.closeTime<=time)return i;
+  }
+  return -1;
+}
