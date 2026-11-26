@@ -3,7 +3,7 @@ import {ChevronDown,Star} from "lucide-react";
 import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {AutoChartInterval} from "@/domain/auto-chart-analysis";
-import {DEFAULT_TIMEFRAME_FAVORITES,TIMEFRAME_FAVORITES_KEY,TERMINAL_TIMEFRAME_GROUPS,normalizeTimeframeFavorites,quickTimeframes,toggleTimeframeFavorite,timeframeLabel} from "@/domain/chart-timeframe-preferences";
+import {DEFAULT_TIMEFRAME_FAVORITES,TIMEFRAME_FAVORITES_KEY,TERMINAL_TIMEFRAME_GROUPS,normalizeTimeframeFavorites,quickWorkspaceTimeframes,toggleTimeframeFavorite,timeframeLabel} from "@/domain/chart-timeframe-preferences";
 
 export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch}:{ru:boolean;interval:WorkspaceInterval;onChange:(value:AutoChartInterval)=>void;onResearch?:(tf:WorkspaceInterval)=>void}){
   const [favorites,setFavorites]=useState<AutoChartInterval[]>(()=>[...DEFAULT_TIMEFRAME_FAVORITES]);
@@ -26,7 +26,7 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch}:{ru
   },[]);
   const choose=(value:WorkspaceInterval)=>{if(root.current)root.current.open=false;if(isTerminalTimeframe(value))onChange(value);else onResearch?.(value);trigger.current?.focus({preventScroll:true});};
   // Keep the active extended interval visible in the same compact toolbar.
-  const quick:WorkspaceInterval[]=isTerminalTimeframe(interval)?quickTimeframes(favorites,interval,3):[...favorites.slice(0,2),interval];
+  const quick=quickWorkspaceTimeframes(favorites,interval,3);
   const names={minutes:ru?"Минуты":"Minutes",hours:ru?"Часы":"Hours",days:ru?"Дни":"Days"};
   return <div className="vcp-timeframe-bar" data-vcp-timeframes role="group" aria-label={ru?"Таймфрейм":"Timeframe"}>
     {quick.map(tf=><button type="button" key={tf} data-vcp-timeframe={tf} aria-pressed={interval===tf} onClick={()=>choose(tf)}>{tf.toUpperCase()}</button>)}
