@@ -104,6 +104,8 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const evidence=useMemo(()=>verified&&market?buildNativeChartEvidence(raw,market.coin,venue,interval,asOf):null,[verified,market,raw,venue,interval,asOf]);
  const objects=useMemo(()=>visibleChartObjects(evidence?.objects??[],mode,[...layers],selected),[evidence,mode,layers,selected]);
  const focused=evidence?.objects.find(o=>o.id===selected);
+ const visibleClose=evidence?chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null:null;
+ const focusedReceipt=evidence&&selected?chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:selected,visibleClose,trusted:verified}):null;
  const sliceKey=useMemo(()=>evidence?JSON.stringify([evidence.context,!!replay,evidence.result.rows]):"",[evidence,!!replay]);
  const canReplayAt=(stamp:number)=>!!evidence&&evidence.result.rows.findIndex(row=>row.closeTime===stamp)>=MIN_AUTO_CHART_READY_BARS-1;
  const drawingStore=useResearchDrawings(market.coin,interval);
@@ -201,16 +203,16 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" disabled={replay.index<=MIN_AUTO_CHART_READY_BARS-1} onClick={()=>startReplay(replay.rows[replay.index-1]!.closeTime)}>−1</button>
     <input aria-label="Replay" type="range" min={MIN_AUTO_CHART_READY_BARS-1} max={replay.rows.length-1} value={replay.index} onChange={e=>startReplay(replay.rows[Number(e.target.value)]!.closeTime)}/>
     <button type="button" disabled={replay.index>=replay.rows.length-1} onClick={()=>startReplay(replay.rows[replay.index+1]!.closeTime)}>+1</button>
-    <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(v=>({...v,endTime:null}))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
+    <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(researchViewportPreference(presentation.viewport))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
-  {evidence&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
-  {evidence&&<VetoResearchCockpit result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
-    const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose:chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null,trusted:verified});
+  {evidence&&visibleClose===evidence.result.lastCloseTime&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
+  {evidence&&<VetoResearchCockpit result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={visibleClose} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
+    const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose,trusted:verified});
     if(!receipt)return;
     onPresentation({mode:mode==="clean"?"intelligence":mode,layers:[...new Set([...layers,chartObjectLayer(receipt.object)])]});
     setSelected(id);
   }}/>}
-  {evidence&&<VetoChartTechnicalEvidence result={evidence.result} context={evidence.context} registry={evidence.objects} selectedId={selected} visibleClose={chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null} trusted={verified} ru={ru} replaying={!!replay}/>}
-  {focused&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
+  {evidence&&<VetoChartTechnicalEvidence result={evidence.result} context={evidence.context} registry={evidence.objects} selectedId={selected} visibleClose={visibleClose} trusted={verified} ru={ru} replaying={!!replay}/>}
+  {focused&&focusedReceipt&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
  </section>;
 }
