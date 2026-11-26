@@ -165,7 +165,7 @@ export default function VetoTerminalNativePreview(props:Props){
       <span>{anchorTime===null?(props.ru?"Anchored VWAP · выберите свечу и закрепите опору":"Anchored VWAP · select a candle and set anchor"):(props.ru?"Anchored VWAP · опора ":"Anchored VWAP · anchor ")+new Date(anchorTime).toISOString().slice(0,16).replace("T"," ")+" UTC"}</span>
       {props.interactive&&pinnedTime!==null&&pinnedTime!==anchorTime&&<button type="button" data-vcp-vwap-set={pinnedTime} onClick={()=>setStudyAnchor({scope:anchorScope,time:pinnedTime})}>{props.ru?"Закрепить опору":"Set anchor"}</button>}
       {props.interactive&&anchorTime!==null&&<button type="button" data-vcp-vwap-clear onClick={()=>setStudyAnchor(null)}>{props.ru?"Сбросить опору":"Clear anchor"}</button>}
-    </div>
+    </div>}
     <div ref={host} className="vcp-native-follower"/>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
