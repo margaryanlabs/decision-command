@@ -326,3 +326,19 @@ test("first visit inherits presentation but never historical or execution state"
  assert.match(terminal,/professionalPreview && WORKSPACE_INTERVALS.includes/);
  assert.match(terminal,/presentation=\{extendedView\}/);
 });
+
+
+test("research viewport preferences restore zoom but never a historical cursor",async()=>{
+ const {researchViewportPreference}=await import("../src/domain/chart-viewport.ts");
+ assert.deepEqual(researchViewportPreference({count:42,endTime:1800000000000,futureBars:10}),{count:42,endTime:null,futureBars:10});
+ assert.deepEqual(researchViewportPreference({count:2,endTime:1,futureBars:99}),{count:20,endTime:null,futureBars:12});
+ assert.deepEqual(researchViewportPreference({count:999,endTime:1,futureBars:99}),{count:240,endTime:null,futureBars:48});
+ assert.deepEqual(researchViewportPreference({count:NaN,endTime:1,futureBars:NaN}),{count:84,endTime:null,futureBars:0});
+ const {readFileSync}=await import("node:fs");
+ const research=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(research,/const renderer=presentation.researchRenderer\?\?"svg"/);
+ assert.match(research,/if\(replay\)return;\s*const preference=researchViewportPreference/);
+ assert.match(research,/onPresentation\(\{viewport:preference\}\)/);
+ const terminal=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(terminal,/v.researchRenderer==="svg"\|\|v.researchRenderer==="canvas"/);
+});
