@@ -15,7 +15,7 @@ import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin, professionalReviewOptions } from "@/domain/chart-professional-layout";
+import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin, professionalReviewOptions, primaryCanvasCandidateAllowed } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
@@ -318,6 +318,8 @@ export function VetoChartsExperience() {
   const nativePreview = reviewOptions.native;
   const nativeInteractive = reviewOptions.nativeInteractive;
   const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>reviewOptions.compareOpen);
+  const [nativePrimaryRequested,setNativePrimaryRequested]=useState(false);
+  const [nativePrimaryError,setNativePrimaryError]=useState(false);
   const [extendedResearch,setExtendedResearch]=useState<WorkspaceInterval|null>(null);
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
@@ -1107,6 +1109,8 @@ export function VetoChartsExperience() {
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
   const displayedWindow = chartWindow(result.rows, view.viewport);
+  const nativePrimaryActive=primaryCanvasCandidateAllowed({professional:professionalPreview,native:nativePreview,requested:nativePrimaryRequested,ready:result.status==="READY",hasVisibleBars:displayedWindow.rows.length>0,verifiedMarket:selectedIdentityReady,sourceTrusted:!liveSourceUntrusted,focused:focus,perfProbe});
+  const restoreSvg=()=>{setNativePrimaryRequested(false);setNativePrimaryError(true);};
   const v104PlotVisibility = v104ScenarioPlotVisibility(displayedWindow.end, result.rows.length, result.status === "READY");
   const context: ChartContext = {
     symbol,
@@ -1847,11 +1851,29 @@ export function VetoChartsExperience() {
       <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);setExtendedResearch(null);setReload(n=>n+1)}} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
     </div>;
   }
+  const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
+                  context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
+                  viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
+                  drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
+                  scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
+                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
+                  interactive={primary||nativeInteractive} primary={primary} onRendererError={primary?restoreSvg:undefined} canEditDrawings={!replay&&!storageError&&storageReady}
+                  onViewport={onViewport} onEvidence={id=>inspect(id,false,false)} onScenarioDismiss={()=>setSelectedScenario(null)}
+                  onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
+                  canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
+                  {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursorState?.owner==="native"?null:workspaceCursor,onTimeCursor:nativeWorkspaceCursor}:{})}
+                  canReplayAt={stamp=>canReplay&&(replay?.rows??closed).findIndex(row=>row.closeTime===stamp)>=replayMin}
+                  onReplay={stamp=>startReplay(stamp)}
+                  planPrices={planReady&&toolsExpanded&&planEditing?planPrices:null}
+                  helixMarker={markedHelixCandle?activeHelixMarker:null} onPlanPrice={setPlanPrice}
+                  onHelixMarker={()=>{helixDecisionRef.current?.scrollIntoView({block:"nearest"});helixDecisionRef.current?.focus({preventScroll:true});}}
+                  onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>String(p.price)));setView({selectedId:null});setLensOpen(false);}}/>);
   return (
     <div
       ref={workspaceRef}
       className={`v10-workspace layout-${professionalPreview && layout === "rail" && professionalDockSpace === "stacked" ? "dock" : layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-professional-preview={professionalPreview ? "true" : undefined}
+      data-vcp-primary-renderer={professionalPreview?(nativePrimaryActive?"canvas":"svg"):undefined}
       data-vcp-tools-expanded={professionalPreview ? String(toolsExpanded) : undefined}
       data-vcp-dock-space={professionalPreview ? professionalDockSpace : undefined}
       data-workspace-mode={view.mode}
@@ -1900,6 +1922,7 @@ export function VetoChartsExperience() {
               onClick={async event=>{
                 event.preventDefault();
                 const url=event.currentTarget.href;
+                if(nativePrimaryActive){setNativePrimaryRequested(false);return;}
                 try{
                   const draft=await captureVisibleVetoChart({
                     symbol,timeframe:interval,observedCloseTime:result.lastCloseTime,
@@ -1913,7 +1936,7 @@ export function VetoChartsExperience() {
                   window.location.assign(url+"&capture_error=1");
                 }
               }}>
-              <MessageSquare size={15}/>{labels.shareIdea}<ArrowUpRight size={13}/>
+              <MessageSquare size={15}/>{nativePrimaryActive?(ru?"Перейти в SVG для публикации":"Switch to SVG to share"):labels.shareIdea}<ArrowUpRight size={13}/>
             </a>
             {memberExperienceEnabled && selectedIdentityReady && !replay && <a className="vcom-chart-share-idea"
               href={accountAssetHref(symbol, interval) ?? "/account"}>
@@ -2104,7 +2127,7 @@ export function VetoChartsExperience() {
                 {ru ? "Связать курсор и время" : "Link cursor and time"}
               </label>}
             </div>}
-            {toolsExpanded && <div className="vc-chart-workspace-options" data-chart-export>
+            {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export>
               <button type="button" disabled={!displayedWindow.rows.length} onClick={() => void exportPlot("png")}>
                 <Download size={14} aria-hidden="true" /> PNG
               </button>
@@ -2724,7 +2747,15 @@ export function VetoChartsExperience() {
                 {focus?<Minimize2 size={16}/>:<Maximize2 size={16}/>}
               </button>
               </div>
-            <VetoChartsErrorBoundary key={key} ru={ru}>
+            {nativePreview&&!focus&&!perfProbe&&<div className="vcp-extended-controls" data-vcp-primary-controls role="group" aria-label={ru?"Основной движок":"Primary renderer"}>
+              <button type="button" data-vcp-primary-choice="svg" aria-pressed={!nativePrimaryRequested} onClick={()=>{setNativePrimaryRequested(false);setNativePrimaryError(false);}}>SVG</button>
+              <button type="button" data-vcp-primary-choice="canvas" aria-pressed={nativePrimaryRequested} disabled={result.status!=="READY"||!selectedIdentityReady||liveSourceUntrusted||!displayedWindow.rows.length} onClick={()=>{setNativePrimaryRequested(true);setNativePrimaryError(false);setNativeComparisonOpen(false);}}>Canvas · Preview</button>
+              {nativePrimaryError&&<small role="status">{ru?"Canvas недоступен. Восстановлен SVG.":"Canvas unavailable. SVG restored."}</small>}
+              {nativePrimaryRequested&&!nativePrimaryActive&&<small role="status">{ru?"Используется резервный SVG.":"Using SVG fallback."}</small>}
+            </div>}
+            {nativePrimaryActive?<VetoChartsErrorBoundary key={key+":primary-native"} ru={ru} onRendererError={restoreSvg}>
+              <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>{renderNative(true)}</Suspense>
+            </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
@@ -2789,9 +2820,9 @@ export function VetoChartsExperience() {
                 onScenarioDismiss={() => setSelectedScenario(null)}
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
-            </VetoChartsErrorBoundary>
+            </VetoChartsErrorBoundary>}
               </div>
-            {nativePreview && !focus && <section className="vcp-engine-comparison" data-vcp-engine-comparison={nativeComparisonOpen?"open":"closed"}>
+            {nativePreview && !nativePrimaryActive && !nativePrimaryRequested && !focus && <section className="vcp-engine-comparison" data-vcp-engine-comparison={nativeComparisonOpen?"open":"closed"}>
               <button type="button" className="vcp-engine-comparison-toggle" aria-expanded={nativeComparisonOpen}
                 aria-controls="vcp-engine-comparison-body" onClick={()=>setNativeComparisonOpen(open=>!open)}>
                 <span>{ru?"Сравнение движков":"Renderer comparison"}</span>
@@ -2800,23 +2831,7 @@ export function VetoChartsExperience() {
               <div id="vcp-engine-comparison-body" hidden={!nativeComparisonOpen}>
               {nativeComparisonOpen && result.status === "READY" && displayedWindow.rows.length>0 && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
               <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
-                <VetoTerminalNativePreview result={result} objects={visible}
-                  context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
-                  viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
-                  drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
-                  scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
-                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
-                  interactive={nativeInteractive} canEditDrawings={!replay&&!storageError&&storageReady}
-                  onViewport={onViewport} onEvidence={id=>inspect(id,false,false)} onScenarioDismiss={()=>setSelectedScenario(null)}
-                  onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
-                  canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
-                  {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursorState?.owner==="native"?null:workspaceCursor,onTimeCursor:nativeWorkspaceCursor}:{})}
-                  canReplayAt={stamp=>canReplay&&(replay?.rows??closed).findIndex(row=>row.closeTime===stamp)>=replayMin}
-                  onReplay={stamp=>startReplay(stamp)}
-                  planPrices={planReady&&toolsExpanded&&planEditing?planPrices:null}
-                  helixMarker={markedHelixCandle?activeHelixMarker:null} onPlanPrice={setPlanPrice}
-                  onHelixMarker={()=>{helixDecisionRef.current?.scrollIntoView({block:"nearest"});helixDecisionRef.current?.focus({preventScroll:true});}}
-                  onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>String(p.price)));setView({selectedId:null});setLensOpen(false);}}/>
+                {renderNative(false)}
               </Suspense>
             </VetoChartsErrorBoundary>}
               {nativeComparisonOpen&&(result.status!=="READY"||!displayedWindow.rows.length)&&<p role="status">{ru?"Сравнение доступно после получения подтверждённых свечей.":"Comparison becomes available when confirmed candles arrive."}</p>}
