@@ -212,3 +212,9 @@
 [data-professional-preview="true"] [data-native-theme="light"] :is(.vcp-native-plan-handle,.vcp-native-helix-mark){background:#F5F5F6;color:#34343B;}
 [data-professional-preview="true"] :is(.vcp-native-plan-handle,.vcp-native-helix-mark)[hidden]{display:none;}
 @media(pointer:coarse){[data-professional-preview="true"] :is(.vcp-native-plan-handle,.vcp-native-helix-mark){min-height:44px;}}
+
+[data-professional-preview="true"] .vcp-native-linked-cursor{position:absolute;top:0;width:0;border-left:1px dashed #8C8C94;pointer-events:none;z-index:4;}
+[data-professional-preview="true"] .vcp-native-linked-cursor[hidden]{display:none;}
+[data-professional-preview="true"] .vcp-native-export-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;font-size:12px;}
+[data-professional-preview="true"] .vcp-native-export-row button{min-height:44px;padding:0 12px;border:1px solid #681A2B;border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
+[data-professional-preview="true"] .vcp-native-export-row button:disabled{opacity:.45;cursor:default;}
