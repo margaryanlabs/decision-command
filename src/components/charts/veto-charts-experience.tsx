@@ -1837,7 +1837,7 @@ export function VetoChartsExperience() {
   if(professionalPreview&&extendedResearch){
     return <div className="v10-workspace layout-dock" ref={workspaceRef} data-professional-preview="true" data-theme={terminalTheme}>
       <VetoTerminalHeader actions={<><button type="button" className="v43-theme-toggle" aria-label={ru?"Тема":"Theme"} onClick={()=>chooseTerminalTheme(terminalTheme==="dark"?"light":"dark")}>{terminalTheme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button><VetoLanguageSwitcher mode="compact"/></>}/>
-      <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} onInterval={openExtendedResearch} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
+      <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} onInterval={openExtendedResearch} onTerminalInterval={tf=>{chooseMarket(symbol,tf);setExtendedResearch(null);setReload(n=>n+1)}} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
     </div>;
   }
   return (
