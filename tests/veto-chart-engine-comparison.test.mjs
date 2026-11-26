@@ -909,3 +909,27 @@ test("shared evidence receipt refuses foreign, duplicate, future and untrusted e
  assert.equal(chartTechnicalEvidenceReceipt({...args,visibleClose:rows[0].closeTime}),null);
  assert.equal(chartTechnicalEvidenceReceipt({...args,result:{...args.result,status:"STALE"}}),null);
 });
+
+
+test("research cockpit stays WAIT and discloses only verified current slice boundaries",async()=>{
+ const {buildNativeChartEvidence,chartResearchCockpit,chartTechnicalEvidenceReceipt}=await import("../src/domain/chart-renderer-evidence.ts");
+ const e=buildNativeChartEvidence(rows,"BTC","hyperliquid","1h",asOf);
+ assert.ok(e);
+ const input={result:e.result,context:e.context,registry:e.objects,visibleClose:e.result.lastCloseTime,trusted:true,replaying:false};
+ const m=chartResearchCockpit(input);
+ assert.equal(m.state,"OBSERVATION");
+ assert.equal(m.decision,"WAIT");
+ assert.equal(m.tradeAuthorized,false);
+ assert.equal(m.observation.close,e.result.latestPrice);
+ for(const object of [m.observation.support,m.observation.resistance].filter(Boolean)){
+   assert.ok(chartTechnicalEvidenceReceipt({...input,selectedId:object.id}));
+ }
+ assert.equal(chartResearchCockpit({...input,replaying:true}).state,"REPLAY");
+ assert.equal(chartResearchCockpit({...input,visibleClose:rows[0].closeTime}).observation,null);
+ assert.equal(chartResearchCockpit({...input,trusted:false}).state,"UNVERIFIED");
+ assert.equal(chartResearchCockpit({...input,registry:[]}).observation.support,null);
+ assert.equal(chartResearchCockpit({...input,registry:[]}).observation.resistance,null);
+ const foreign=chartResearchCockpit({...input,registry:e.objects.map(o=>({...o,symbol:"ETH"}))});
+ assert.equal(foreign.observation.support,null);
+ assert.equal(foreign.observation.resistance,null);
+});
