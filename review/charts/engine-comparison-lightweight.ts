@@ -8,7 +8,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import {mountNativePlanControls} from "./engine-comparison-plan";
-import type {NativePlanLevel,NativePlanLine,NativeHelixMark} from "../../src/domain/chart-terminal-native-model";
+import {nativeScenarioEvidenceAt,type NativeScenarioOverlay,type NativePlanLevel,type NativePlanLine,type NativeHelixMark} from "../../src/domain/chart-terminal-native-model";
 import { drawingSegments } from "../../src/domain/chart-drawings";
 import type { ChartStudy } from "../../src/domain/chart-studies";
 import { projectNativeStudies } from "./engine-comparison-studies";
@@ -260,6 +260,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
   });
   observer.observe(host);
   let allManualDrawings:readonly ComparisonDrawing[]=[];
+  let activeScenarioOverlay:NativeScenarioOverlay|null=null;
   const pick = (event: { point?: { x: number; y: number }; paneIndex?: number }) => {
     if (restoring || disposed || view.readOnly || (event.paneIndex != null && event.paneIndex !== 0) || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
@@ -271,6 +272,8 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     const manualId=view.onDrawingSelect&&nativeDrawingHit(allManualDrawings,event.point,{left:0,right:scale.width(),top:0,bottom:chart.paneSize().height,
       x:t=>scale.timeToCoordinate(time(t))??NaN,y:p=>candles.priceToCoordinate(p)??NaN});
     if(manualId){view.onDrawingSelect?.(manualId);return;}
+    const scenarioId=nativeScenarioEvidenceAt(activeScenarioOverlay,event.point.y,p=>candles.priceToCoordinate(p));
+    if(scenarioId){view.onEvidence(scenarioId);return;}
     const extendedId=extendedMarkHit(marks(),event.point);
     if(extendedId){view.onEvidence(extendedId);return;}
     const id = comparisonEvidenceAt(evidenceObjects, event.point, confirmedThrough, (price, openTime) => {
@@ -493,13 +496,15 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
   }
   let overlayLines: ReturnType<typeof candles.createPriceLine>[]=[];
   let overlayKey="";
-  function setScenarioOverlay(overlay: {id:string;trigger:number;invalidation:number|null;direction:"ABOVE"|"BELOW";tradeAuthorized:false}|null){
+  function setScenarioOverlay(overlay:NativeScenarioOverlay|null){
     const key=JSON.stringify(overlay);
     if(key===overlayKey)return;
     overlayKey=key;
+    activeScenarioOverlay=null;
     for(const line of overlayLines)candles.removePriceLine(line);
     overlayLines=[];
     if(overlay && overlay.tradeAuthorized===false && Number.isFinite(overlay.trigger) && overlay.trigger>0){
+      activeScenarioOverlay=overlay;
       overlayLines.push(candles.createPriceLine({price:overlay.trigger,color:"#681A2B",lineWidth:2,
         lineStyle:LineStyle.Dashed,axisLabelVisible:true,title:"IF · "+overlay.direction}));
       if(overlay.invalidation!=null&&Number.isFinite(overlay.invalidation)&&overlay.invalidation>0)
