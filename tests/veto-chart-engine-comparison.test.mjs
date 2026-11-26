@@ -666,7 +666,14 @@ test("native evidence objects and renderer layers retain exact interval and venu
 test("compact owner preview keeps the established primary and mounts experimental renderer only on request",async()=>{
  const {readFileSync}=await import("node:fs");
  const shell=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
- assert.match(shell,/get\("nativeCompare"\)!=="closed"/);
+ const {professionalReviewOptions}=await import("../src/domain/chart-professional-layout.ts");
+ const host="veto-chart-professional-review.pages.dev";
+ assert.equal(professionalReviewOptions(true,host,"").compareOpen,false);
+ assert.equal(professionalReviewOptions(true,host,"?nativeCompare=open").compareOpen,true);
+ assert.equal(professionalReviewOptions(true,host,"?professional=1&nativeCanvas=1&nativeCompare=closed").compareOpen,false);
+ assert.equal(professionalReviewOptions(true,"localhost","?professional=1&nativeCanvas=1").compareOpen,true);
+ assert.equal(professionalReviewOptions(false,host,"?professional=1&nativeCanvas=1").native,false);
+ assert.match(shell,/useState\(\(\)=>reviewOptions\.compareOpen\)/);
  assert.match(shell,/aria-expanded=\{nativeComparisonOpen\}/);
  assert.match(shell,/hidden=\{!nativeComparisonOpen\}/);
  assert.match(shell,/nativeComparisonOpen && result.status === "READY"/);
