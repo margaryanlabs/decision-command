@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, P
 import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval } from "@/domain/chart-native-intervals";
-import { calculateChartStudy, isPaneStudy, studyPath, CHART_STUDIES, type ChartStudy } from "@/domain/chart-studies";
+import { calculateChartStudy, isPaneStudy, studyPath, CHART_STUDIES, chartStudyReferenceLevels, type ChartStudy } from "@/domain/chart-studies";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
 import { VetoChartsV62EffortResult } from "./veto-charts-v62-effort-result";
@@ -2567,7 +2567,7 @@ export function VetoChartsCanvas({
         return <section key={study.id + study.period} className="vc-chart-study-pane" data-chart-study-pane={study.id}>
           <span>{CHART_STUDIES.find(item => item.id === study.id)?.name} {study.period} · {close == null ? (ru ? "Недостаточно данных для свечи" : "No value at this candle") : f(close)}</span>
           <svg viewBox={`0 0 ${width} 61`} role="img" aria-label={study.id.toUpperCase()} preserveAspectRatio="none">
-            {(study.id === "rsi" ? [30, 70] : study.id === "stoch-rsi" ? [20, 80] : study.id === "adx" ? [25] : [0]).map(level => <line key={level} x1={g.left} x2={g.right}
+            {chartStudyReferenceLevels(study.id).map(level => <line key={level} x1={g.left} x2={g.right}
               y1={y(level)} y2={y(level)} stroke={CHART_INK.hoverText} strokeOpacity=".3" strokeDasharray="3 4" />)}
             {values.map((series, index) => <path key={index} d={studyPath(series, g.start, g.end, g.x, y)}
               fill="none" stroke={index ? CHART_INK.emaSlow : study.color} strokeWidth={study.width ?? 1.3}
