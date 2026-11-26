@@ -148,3 +148,27 @@ test("extended comparison intervals preserve aligned workspace state, closed bar
    assert.equal(state.layouts[2][0].interval,"1h");
  }
 });
+
+test("comparison technical context is source-bound, historical-prefix-only and withheld on stale or insufficient data",async()=>{
+ const {workspaceTechnicalSummary,workspacePaneWindow}=await import("../src/domain/chart-workspace.ts");
+ const span=1800000,now=Math.floor(1800000000000/span)*span;
+ const rows=Array.from({length:110},(_,i)=>{const openTime=now+(i-110)*span,close=100+i*.1+Math.sin(i/3);return {openTime,closeTime:openTime+span-1,open:close-.1,high:close+.5,low:close-.5,close,volume:10+i,trades:12}});
+ const market={coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid",label:"Bitcoin"};
+ const live=workspaceTechnicalSummary(rows,market,"30m","current",false,now+2000);
+ assert.equal(live.bars,110);
+ assert.equal(live.asOf,now-1);
+ assert.equal(live.historical,false);
+ const cut=rows[79].closeTime;
+ const historical=workspacePaneWindow(rows,{market:null,interval:"30m"},cut).history;
+ const past=workspaceTechnicalSummary(historical,market,"30m","current",true,now+2000);
+ assert.equal(past.bars,80);
+ assert.equal(past.asOf,cut);
+ assert.equal(past.historical,true);
+ assert.deepEqual(past,workspaceTechnicalSummary(rows.slice(0,80),market,"30m","current",true,now+2000));
+ assert.equal(workspaceTechnicalSummary(rows,market,"30m","stale",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+span+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows,null,"30m","current",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows.slice(-40),market,"30m","current",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows.filter((_,i)=>i!==80),market,"30m","current",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows,market,"3m","current",false,now+2000),null);
+});
