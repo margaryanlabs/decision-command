@@ -145,7 +145,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
             ctx.font="11px system-ui";
             for(const m of items){
               const active=m.id===selectedId;
-              ctx.strokeStyle=active?"#F5F5F6":m.candidate?"#a5a5ad":"#8c8c94";
+              ctx.strokeStyle=active?ink().selected:m.candidate?ink().text:ink().muted;
               ctx.fillStyle=ctx.strokeStyle;
               ctx.lineWidth=active?2:1;
               ctx.setLineDash(m.candidate?[4,3]:[]);
@@ -161,8 +161,8 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
               const y=Math.max(14,Math.min(mediaSize.height-3,m.a.y-5));
               if(labels.some(l=>Math.abs(l.y-y)<15&&x<l.x+l.w&&l.x<x+w))continue;
               labels.push({x,y,w});
-              ctx.fillStyle="#0A0A0C";ctx.fillRect(x,y-12,w,15);
-              ctx.fillStyle=m.id===selectedId?"#F5F5F6":"#bcbcc3";
+              ctx.fillStyle=ink().background;ctx.fillRect(x,y-12,w,15);
+              ctx.fillStyle=m.id===selectedId?ink().selected:ink().text;
               ctx.fillText(m.label,x+4,y);
             }
             ctx.restore();
@@ -309,10 +309,12 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   };
   candles.attachPrimitive(nativeDrawingPrimitive);
   const manualDisposers: (() => void)[] = [];
+  const manualColorUpdates: (()=>void)[]=[];
   function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
     const range = {...requestedRange};
     restoring=true;
     for (const remove of manualDisposers.splice(0)) remove();
+    manualColorUpdates.length=0;
     nativeDrawings=drawings.filter(d=>d.kind!=="horizontal"&&d.kind!=="trendline");
     nativeSelectedDrawing=selectedDrawingId;
     requestDrawingUpdate?.();
@@ -321,10 +323,12 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       if (drawing.kind === "horizontal") {
         const line = candles.createPriceLine({price: drawing.points[0]!.value, color: ink().selected, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true});
         manualDisposers.push(() => candles.removePriceLine(line));
+        manualColorUpdates.push(()=>line.applyOptions({color:ink().selected}));
       } else {
         const series = chart.addSeries(LineSeries, {color: ink().selected, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null});
         series.setData([...drawing.points].sort((a,b) => a.timestamp-b.timestamp).map(point => ({time: time(point.timestamp), value: point.value})));
         manualDisposers.push(() => chart.removeSeries(series));
+        manualColorUpdates.push(()=>series.applyOptions({color:ink().selected}));
       }
     }
     restoreRange(range);
@@ -404,7 +408,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     automaticEma=[];
     if(enabled){
       for(const [index,values] of [model.result.ema20,model.result.ema50].entries()){
-        const series=chart.addSeries(LineSeries,{color:index?"#8C8C94":"#C0C0C6",
+        const series=chart.addSeries(LineSeries,{color:index?ink().muted:ink().text,
           lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
         series.setData(model.result.rows.map((row,i)=>values[i]==null?{time:time(row.openTime)}:{time:time(row.openTime),value:values[i]!}));
         automaticEma.push(series);
@@ -444,6 +448,8 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     chart.applyOptions({layout:{background:{type:ColorType.Solid,color:colors.background},textColor:colors.text},
       grid:{vertLines:{color:colors.grid},horzLines:{color:colors.grid}}});
     host.dataset["engineTheme"]=theme;
+    for(const update of manualColorUpdates)update();
+    automaticEma.forEach((series,index)=>series.applyOptions({color:index?colors.muted:colors.text}));
     requestBandUpdate?.();
     requestDrawingUpdate?.();
     requestMarksUpdate?.();
@@ -466,7 +472,9 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       restoreRange(comparisonLogicalRange(model.plot.rows,next));
     },
     setViewport: (next: ComparisonView["viewport"]) => {
-      restoreRange(comparisonLogicalRange(model.plot.rows, next));
+      const range=comparisonLogicalRange(model.plot.rows,next);
+      if(formingTime!==null&&next.endTime==null)range.to+=1;
+      restoreRange(range);
     },
     select: (id: string | null, opposing: string | null = null) => {
       if (selectedId === id && opposingId === opposing) return;
