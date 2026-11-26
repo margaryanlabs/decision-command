@@ -299,3 +299,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - 4a7996d5, ec596601, 8b9433f9 and 0e238452 share oscillator reference levels between SVG and Canvas; add native pane guide lines and validate finite OHLCV, chronological unique, aligned exact-duration closed input before projecting indicators. 749ccb0e keeps guide colors synchronized to theme.
 - 4b6aa2f3 adds regression coverage comparing all 16 study types with canonical calculations, closed-only timestamps, reference guides and malformed candle rejection.
 - Consolidate with prior drawing-selection and lock changes in one owner-preview build. Full compilation, actual native pane appearance, all drawing tools and physical-device behavior remain to be verified. No primary renderer promotion or production change.
+
+## Stage 09–11 — native conditional scenario evidence linkage
+- Deployed 6e62440ba82b4beb07e1d6e0df5e4c4b02921a2c, Cloudflare 52209e89, 2026-11-26 10:57:13 UTC: 40+306+86+12=444 scoped tests passed and preview build succeeded. Browser drawing/indicator parity still open.
+- fc2144e8, 6ff28cca, e63c7762, 49003695 bind conditional trigger/invalidation lines to exact canonical registry IDs. Native click opens the existing Lens/Evidence path, even if the boundary is not in the ordinary visible object subset; current registry and overlay must agree. Historical viewport, replay, stale slice, ambiguous hit and execution remain guarded.
+- 8faeb6c5 adds ten isolated helper assertions, all passed with TypeScript annotations erased in JS. Full suite, compilation and native browser interaction pending. No additional build yet. No primary renderer promotion or production changes.
