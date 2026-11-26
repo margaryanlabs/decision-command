@@ -424,3 +424,29 @@ test("native manual hit testing respects anchor geometry, drawing order and plot
   assert.equal(nativeDrawingHit([trend],{x:110,y:100},plot),null);
   assert.equal(nativeDrawingHit([trend],{x:2,y:2},plot),null);
 });
+
+test("native plan levels are display-only, positive and withheld in replay or drawing mode",async()=>{
+  const {nativePlanLines}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {result}=buildEngineComparison(rows,asOf);
+  const prices={entry:"60000",stop:"59000",target:"62000"};
+  assert.deepEqual(nativePlanLines(result,prices,false,"cursor"),[{level:"entry",price:60000},{level:"stop",price:59000},{level:"target",price:62000}]);
+  assert.deepEqual(nativePlanLines(result,{entry:"",stop:"Infinity",target:"-1"},false,"cursor"),[]);
+  assert.deepEqual(nativePlanLines(result,prices,true,"cursor"),[]);
+  assert.deepEqual(nativePlanLines(result,prices,false,"trendline"),[]);
+  assert.deepEqual(nativePlanLines({...result,status:"STALE"},prices,false,"cursor"),[]);
+});
+test("native HELIX paper mark requires matching Binance USD-M market and observed visible candle",async()=>{
+  const {nativeHelixMark}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {result}=buildEngineComparison(rows,asOf);
+  const row=result.rows.at(-5);
+  const context={symbol:"BINANCE:USDM:BTCUSDT",interval:"1h",source:"Binance/klines",asOf};
+  const mark={key:"paper",market:context.symbol,time:row.openTime+1000,capturedAt:row.openTime+2000,action:"WAIT",decision:null,version:null,reason:null,paperNet:null};
+  const viewport={count:120,endTime:null};
+  assert.deepEqual(nativeHelixMark(result,mark,context,false,viewport),{time:row.openTime,action:"WAIT"});
+  assert.equal(nativeHelixMark(result,mark,context,true,viewport),null);
+  assert.equal(nativeHelixMark(result,mark,{...context,source:"Hyperliquid/candleSnapshot"},false,viewport),null);
+  assert.equal(nativeHelixMark(result,{...mark,market:"BINANCE:USDM:ETHUSDT"},context,false,viewport),null);
+  assert.equal(nativeHelixMark(result,mark,context,false,{count:40,endTime:result.rows.at(-10).closeTime}),null);
+  assert.equal(nativeHelixMark(result,{...mark,action:"LIVE"},context,false,viewport),null);
+  assert.equal(nativeHelixMark(result,{...mark,capturedAt:mark.time-1},context,false,viewport),null);
+});
