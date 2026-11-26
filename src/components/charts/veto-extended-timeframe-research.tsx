@@ -6,7 +6,8 @@ import {chartObjectLabel,visibleChartObjects,type ChartMode} from "@/domain/char
 import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/auto-chart-replay";
 import {isChartCloseCurrent,isChartSourceFetchRecent} from "@/domain/chart-source-receipt";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
-import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
+import {WORKSPACE_INTERVALS,workspaceMarketVenue,type WorkspaceInterval} from "@/domain/chart-workspace";
+import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
@@ -15,11 +16,21 @@ import {useComparisonCandles} from "./veto-chart-workspace";
 
 const noop=()=>{};
 const layers=["levels","ema","fibonacci","pivots","trendlines","structure"] as const;
-export function VetoExtendedTimeframeResearch({market,interval,onInterval,onExit,ru,theme}:{
+type ResearchProps={
  market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
-}){
- const venue=market?.venue==="Binance"?(market.binanceMarket==="spot"?"binance-spot":"binance-usdm"):"hyperliquid";
- const snapshot=useComparisonCandles(market?.coin??null,interval,!!market,240);
+};
+export function VetoExtendedTimeframeResearch(props:ResearchProps){
+ const {market,interval,ru,onExit}=props;
+ const venue=workspaceMarketVenue(market);
+ if(!market||!venue)return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-research-trade-authorized="false">
+   <header className="vcp-extended-header"><span role="status">{ru?"Источник не подтверждён":"Source not verified"}</span><button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button></header>
+ </section>;
+ // Source revalidation/removal and exact venue changes must discard local
+ // evidence, selected objects, viewport and frozen Replay before rendering.
+ return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
+}
+function VerifiedResearch({market,venue,interval,onInterval,onExit,ru,theme}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+ const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
  const [viewport,setViewport]=useState<ChartViewport>({count:84,endTime:null});
  const [mode,setMode]=useState<ChartMode>("intelligence");
@@ -32,13 +43,16 @@ export function VetoExtendedTimeframeResearch({market,interval,onInterval,onExit
  const raw=historical?.candles??snapshot.rows;
  const asOf=historical?.asOf??now;
  const result=useMemo(()=>analyzeNativeFixedChart(raw,venue,interval,asOf),[raw,venue,interval,asOf]);
- const verified=!!market&&(replay?historical?.cursor!==-1:current)&&result.status==="READY";
+ const verified=(replay?historical!==null&&historical.cursor>=0:current)&&result.status==="READY";
  const evidence=useMemo(()=>verified&&market?buildNativeChartEvidence(raw,market.coin,venue,interval,asOf):null,[verified,market,raw,venue,interval,asOf]);
  const objects=useMemo(()=>visibleChartObjects(evidence?.objects??[],mode,[...layers],selected),[evidence,mode,selected]);
  const focused=evidence?.objects.find(o=>o.id===selected);
  const plotResult=evidence?.result??{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
  function startReplay(stamp:number){
-   const rows=replay?.rows??snapshot.rows, fetchedAt=replay?.fetchedAt??snapshot.fetchedAt??0;
+   if(!evidence)return;
+   // Freeze the exact contiguous, validated closed prefix actually used by
+   // Intelligence, not the wider transport response or malformed older rows.
+   const rows=replay?.rows??evidence.result.rows, fetchedAt=replay?.fetchedAt??snapshot.fetchedAt??0;
    const index=rows.findIndex(row=>row.closeTime===stamp);
    if(index<MIN_AUTO_CHART_READY_BARS-1||(!replay&&!current)||buildNativeFixedReplayWindow(rows,index,fetchedAt,venue,interval).cursor<0)return;
    setReplay({rows:replay?.rows??freezeChartReplayCandles(rows),fetchedAt,index});
@@ -61,14 +75,14 @@ export function VetoExtendedTimeframeResearch({market,interval,onInterval,onExit
     onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop} onCreateDrawing={noop} onMoveDrawingAnchor={noop}
     selectedDrawingId={null} onSelectDrawing={noop} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
-    onCandleReplay={startReplay} replayAvailable={(!!replay||current)&&raw.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/>
+    onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/>
   {replay&&<div className="vcp-extended-controls" data-vcp-extended-replay>
     <button type="button" disabled={replay.index<=MIN_AUTO_CHART_READY_BARS-1} onClick={()=>startReplay(replay.rows[replay.index-1]!.closeTime)}>−1</button>
     <input aria-label="Replay" type="range" min={MIN_AUTO_CHART_READY_BARS-1} max={replay.rows.length-1} value={replay.index} onChange={e=>startReplay(replay.rows[Number(e.target.value)]!.closeTime)}/>
     <button type="button" disabled={replay.index>=replay.rows.length-1} onClick={()=>startReplay(replay.rows[replay.index+1]!.closeTime)}>+1</button>
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(v=>({...v,endTime:null}))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
-  {evidence&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><time dateTime={new Date(evidence.context.asOf).toISOString()}>{new Date(evidence.context.asOf).toISOString().slice(0,16).replace("T"," ")} UTC</time></div>}
+  {evidence&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
   {focused&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
  </section>;
 }
