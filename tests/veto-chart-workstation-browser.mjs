@@ -710,6 +710,36 @@ try {
     await page.getByRole("button",{name:"Undo",exact:true}).first().click();
     await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="0");
     await verifyShared();
+    // Practice plan only: no orders or exchange write actions.
+    const planner=page.locator("summary").filter({hasText:/^Position planner$/});
+    await planner.click();
+    const plannerPanel=planner.locator("..");
+    await plannerPanel.getByRole("button",{name:/Practice example/}).click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-plan-levels")==="3");
+    const priceFields=plannerPanel.locator('input[type="number"]');
+    const entry=priceFields.nth(0);
+    const handle=native.locator('[data-native-plan-level="entry"]');
+    await handle.scrollIntoViewIfNeeded();
+    const initialEntry=await entry.inputValue();
+    const initialStop=await priceFields.nth(1).inputValue();
+    const initialTarget=await priceFields.nth(2).inputValue();
+    await handle.click();
+    assert.equal(await entry.inputValue(),initialEntry,"a click must not edit the plan");
+    const h=await handle.boundingBox();
+    assert.ok(h);
+    const x=h.x+h.width/2,y=h.y+h.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x,y-16,{steps:5});
+    await page.mouse.up();
+    await page.waitForFunction(({before})=>{
+      const panel=[...document.querySelectorAll("summary")].find(s=>s.textContent.trim()==="Position planner")?.parentElement;
+      const value=panel?.querySelector('input[type="number"]')?.value;
+      return !!value&&value!==before&&Number.isFinite(Number(value))&&Number(value)>0;
+    },{before:initialEntry});
+    assert.equal(await priceFields.nth(1).inputValue(),initialStop);
+    assert.equal(await priceFields.nth(2).inputValue(),initialTarget);
+    await verifyShared();
     await page.setViewportSize({width:390,height:844});
     await verifyShared();
     for(const button of await root.locator('[data-vcp-native-action]').all()){
