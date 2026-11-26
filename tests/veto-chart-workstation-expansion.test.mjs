@@ -257,3 +257,24 @@ test("one compact timeframe toolbar retains extended selections without granting
  assert.match(research,/data-research-trade-authorized="false"/);
  assert.match(research,/data-vcp-research-replay-start/);
 });
+
+
+test("comparison bars require aligned finite OHLCV and independent panes navigate their own history",async()=>{
+ const {canReadWorkspaceCandle}=await import("../src/domain/chart-workspace.ts");
+ const good=bar(0,100,101,99,102);
+ const at=good.closeTime+1;
+ assert.equal(canReadWorkspaceCandle(good,"5m",at),true);
+ for(const bad of [
+   {...good,openTime:good.openTime+1,closeTime:good.closeTime+1},
+   {...good,close:NaN},{...good,high:98},{...good,low:103},
+   {...good,volume:-1},{...good,trades:1.5}
+ ])assert.equal(canReadWorkspaceCandle(bad,"5m",at+10),false);
+ assert.equal(canReadWorkspaceCandle(good,"5m",good.closeTime),false);
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-chart-workspace.tsx","utf8");
+ assert.match(source,/Malformed closed comparison candle/);
+ assert.match(source,/Duplicate or unordered comparison candle/);
+ assert.match(source,/if\(linked\)onJump\(time\)/);
+ assert.match(source,/else \{setCursor\(time\);onChange\(\{\.\.\.pane,end:time\}\);\}/);
+ assert.match(source,/visible\[index\] \?\? \(\(linked\?sharedCursor:cursor\)===null\?visible.at\(-1\):undefined\)/);
+});
