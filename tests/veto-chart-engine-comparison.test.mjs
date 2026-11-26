@@ -884,3 +884,28 @@ test("native pin and pointer captures remain scoped across live revisions",async
  assert.match(handles,/JSON.stringify\(previous\)!==JSON.stringify\(current\)\)release\(\)/);
  assert.match(handles,/id!==drag.id\|\|!previous\|\|!current\|\|!nativeDrawingAppearance\(current,id\).editable/);
 });
+
+
+test("shared evidence receipt refuses foreign, duplicate, future and untrusted evidence",async()=>{
+ const {buildNativeChartEvidence,chartTechnicalEvidenceReceipt}=await import("../src/domain/chart-renderer-evidence.ts");
+ const evidence=buildNativeChartEvidence(rows,"BTC","hyperliquid","1h",asOf);
+ assert.ok(evidence);
+ const input={result:evidence.result,context:evidence.context,registry:evidence.objects,visibleClose:evidence.result.lastCloseTime,trusted:true};
+ const object=evidence.objects.find(o=>chartTechnicalEvidenceReceipt({...input,selectedId:o.id}));
+ assert.ok(object);
+ const args={...input,selectedId:object.id};
+ const receipt=chartTechnicalEvidenceReceipt(args);
+ assert.ok(receipt);
+ assert.equal(receipt.tradeAuthorized,false);
+ assert.ok(receipt.bars.length>0);
+ assert.deepEqual(receipt.bars.map(b=>b.closeTime),[...new Set(object.candleRefs)].sort((a,b)=>a-b));
+ assert.equal(chartTechnicalEvidenceReceipt({...args,trusted:false}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,visibleClose:null}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,context:{...args.context,source:"Binance/klines"}}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,registry:[object,object]}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,registry:[{...object,state:"BROKEN"}]}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,registry:[{...object,asOf:object.asOf+1}]}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,registry:[{...object,anchors:object.anchors.map(a=>({...a,index:-1}))}]}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,visibleClose:rows[0].closeTime}),null);
+ assert.equal(chartTechnicalEvidenceReceipt({...args,result:{...args.result,status:"STALE"}}),null);
+});
