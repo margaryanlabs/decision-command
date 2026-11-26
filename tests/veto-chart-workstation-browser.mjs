@@ -673,6 +673,31 @@ try {
     await root.locator('[data-vcp-native-action="reset"]').click();
     await verifyShared();
     await page.waitForFunction(()=>document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count")==="120");
+    // Exercise real browser input rather than dispatching synthetic click sequences.
+    const tools=page.getByRole("button",{name:"Tools and indicators",exact:true});
+    await tools.click();
+    const selector=page.locator("select.veto-chart-drawing-kind");
+    await selector.selectOption("rectangle");
+    const pricePlot=native.locator('canvas[style*="z-index: 2"]').first();
+    await pricePlot.scrollIntoViewIfNeeded();
+    await pricePlot.click({position:{x:Math.round((await pricePlot.boundingBox()).width*.35),y:Math.round((await pricePlot.boundingBox()).height*.35)}});
+    await root.locator('[data-vcp-native-draft="second"]').waitFor();
+    const plotBox=await pricePlot.boundingBox();
+    assert.ok(plotBox);
+    await pricePlot.click({position:{x:Math.round(plotBox.width*.70),y:Math.round(plotBox.height*.62)}});
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="1");
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("veto-charts-user-drawings-v10")||"[]"));
+    assert.equal(saved.length,1);
+    assert.equal(saved[0].kind,"rectangle");
+    assert.equal(saved[0].points.length,2);
+    assert.notEqual(saved[0].points[0].time,saved[0].points[1].time);
+    await page.getByRole("button",{name:"Undo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="0");
+    await page.getByRole("button",{name:"Redo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="1");
+    await page.getByRole("button",{name:"Undo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="0");
+    await verifyShared();
     await page.setViewportSize({width:390,height:844});
     await verifyShared();
     for(const button of await root.locator('[data-vcp-native-action]').all()){
