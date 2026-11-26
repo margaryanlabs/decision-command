@@ -1176,7 +1176,7 @@ export function VetoChartsExperience() {
   const displayableDrawingIds = new Set(
     renderableManualDrawings(drawings, false, loadedDrawingCloseTimes).map((drawing) => drawing.id),
   );
-  const planReady = !replay && result.status === "READY" &&
+  const planReady = !replay && !extendedResearch && !liveSourceUntrusted && selectedIdentityReady && result.status === "READY" &&
     selectedVerifiedMarket?.assetClass === "crypto" &&
     ["USD", "USDC", "USDT"].includes(selectedVerifiedMarket.quote);
   const ready = result.status === "READY",
