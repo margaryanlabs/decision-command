@@ -301,10 +301,28 @@ test("extended research uses the terminal native renderer and study catalog with
  assert.match(source,/lazy\(\(\)=>import\("\.\/veto-terminal-native-preview"\)\)/);
  assert.match(source,/renderer==="canvas"&&evidence\?<Suspense/);
  assert.match(source,/<NativeChart result=\{evidence.result\} objects=\{objects\} registry=\{evidence.objects\} context=\{evidence.context\}/);
- assert.match(source,/<VetoChartStudies studies=\{studies\} onChange=\{setStudies\}/);
+ assert.match(source,/<VetoChartStudies studies=\{studies\} onChange=\{next=>onPresentation\(\{studies:next\}\)\}/);
  assert.match(source,/studies=\{studies\} drawings=\{\[\]\}/);
  assert.match(source,/canEditDrawings=\{false\} canAddDrawing=\{false\}/);
  assert.match(source,/planPrices=\{null\} helixMarker=\{null\}/);
  assert.match(source,/scenario=\{null\} replaying=\{!!replay\}/);
  assert.match(source,/data-research-trade-authorized="false"/);
+});
+
+
+test("first visit inherits presentation but never historical or execution state",async()=>{
+ const {inheritedChartPresentation}=await import("../src/domain/veto-charts-v60-display.ts");
+ const source={mode:"scenarios",layers:["levels","ema"],studies:[{id:"ema",period:21,color:"#F5F5F6",dashed:false}],selectedId:"other-evidence",viewport:{count:42,endTime:100},scenario:"not transferable"};
+ const result=inheritedChartPresentation(source);
+ assert.deepEqual(result,{mode:"intelligence",layers:source.layers,studies:source.studies,selectedId:null});
+ assert.notEqual(result.layers,source.layers);
+ assert.notEqual(result.studies,source.studies);
+ assert.notEqual(result.studies[0],source.studies[0]);
+ assert.equal(inheritedChartPresentation({...source,mode:"forensic"}).mode,"forensic");
+ assert.equal(inheritedChartPresentation({...source,mode:"clean"}).mode,"clean");
+ const {readFileSync}=await import("node:fs");
+ const terminal=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(terminal,/old\[targetKey\]\?old:/);
+ assert.match(terminal,/professionalPreview && WORKSPACE_INTERVALS.includes/);
+ assert.match(terminal,/presentation=\{extendedView\}/);
 });
