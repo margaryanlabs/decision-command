@@ -38,28 +38,35 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
     const market = symbol;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let controller: AbortController | undefined;
+    let cancelRequest: (() => void) | undefined;
+    let backoffUntil = 0;
     let running = false;
     let latest: number | null = null;
     async function poll() {
       if (cancelled || running) return;
       if (document.hidden || !navigator.onLine) {
-        setSnapshot(previous => previous.rows.length ? { ...previous, status: "stale" } : previous);
+        setSnapshot(previous => ({ ...previous, status: previous.rows.length ? "stale" : "unavailable" }));
         timer = setTimeout(poll, 15_000);
+        return;
+      }
+      const remaining = backoffUntil - Date.now();
+      if (remaining > 0) {
+        timer = setTimeout(poll, remaining);
         return;
       }
       running = true;
       const requestedAt = Date.now();
       const request = new AbortController();
-      controller = request;
       // Abort is advisory: a stalled transport must not hold the workspace
       // (including extended-timeframe research) in a permanent loading state.
       let timeout: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<never>((_, reject) => {
-        timeout = setTimeout(() => {
+        cancelRequest = () => {
+          clearTimeout(timeout);
           request.abort();
           reject(new Error("CHART_SOURCE_TIMEOUT"));
-        }, 12_000);
+        };
+        timeout = setTimeout(cancelRequest, 12_000);
       });
       let failed = false;
       try {
@@ -75,18 +82,24 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
         latest = next;
         const fetchedAt=Date.now();
         setSnapshot({ rows, fetchedAt, status: isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale" });
-      } catch {
+      } catch (error) {
         failed = true;
+        const code = error instanceof Error ? error.message.match(/(?:HTTP_|info )(429|451)$/)?.[1] : undefined;
+        if (code) backoffUntil = Date.now() + (code === "429" ? 120_000 : 300_000);
         if (!cancelled) setSnapshot(previous => ({ ...previous, status: previous.rows.length ? "stale" : "unavailable" }));
       } finally {
         clearTimeout(timeout);
+        cancelRequest = undefined;
         running = false;
-        if (!cancelled) timer = setTimeout(poll, nextChartCandlePollDelay(interval, Date.now(), latest, failed));
+        if (!cancelled) {
+          const now = Date.now();
+          timer = setTimeout(poll, Math.max(nextChartCandlePollDelay(interval, now, latest, failed), backoffUntil - now));
+        }
       }
     }
     const resume = () => {
       clearTimeout(timer);
-      if(document.hidden||!navigator.onLine)setSnapshot(previous=>previous.rows.length?{...previous,status:"stale"}:previous);
+      if(document.hidden||!navigator.onLine)setSnapshot(previous=>({...previous,status:previous.rows.length?"stale":"unavailable"}));
       void poll();
     };
     void poll();
@@ -96,7 +109,7 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      controller?.abort();
+      cancelRequest?.();
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
