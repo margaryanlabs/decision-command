@@ -19,7 +19,7 @@ export function clampProfessionalDockWidth(requested: number, workAreaWidth: num
 
 /** The dedicated owner review always opens Professional V2. Other standalone
  * reviews and local fixtures remain opt-in; the real production app stays off.
- * The comparison renderer is a QA disclosure, never a primary renderer switch. */
+ * The comparison renderer remains a QA disclosure; primary selection is explicitly gated. */
 export function professionalReviewOptions(standalone:boolean,hostname:string,search:string){
   const ownerHost=/^(?:[a-f0-9]{8}\.)?veto-chart-professional-review\.pages\.dev$/i.test(hostname);
   const query=new URLSearchParams(search);
@@ -28,4 +28,15 @@ export function professionalReviewOptions(standalone:boolean,hostname:string,sea
   const compareOpen=native&&(query.get("nativeCompare")==="open"||
     (query.get("nativeCompare")!=="closed"&&(!ownerHost||query.get("nativeCanvas")==="1")));
   return {professional,native,compareOpen,nativeInteractive:native&&query.get("nativeInteraction")==="1"};
+}
+
+
+/** An owner-selected candidate, never the production default. Keep the
+ * existing SVG path for source failures, unsupported fullscreen and perf QA. */
+export function usePrimaryCanvasCandidate(input:{
+  professional:boolean;native:boolean;requested:boolean;ready:boolean;hasVisibleBars:boolean;
+  verifiedMarket:boolean;sourceTrusted:boolean;focused:boolean;perfProbe:boolean;
+}):boolean{
+  return input.professional&&input.native&&input.requested&&input.ready&&
+    input.hasVisibleBars&&input.verifiedMarket&&input.sourceTrusted&&!input.focused&&!input.perfProbe;
 }
