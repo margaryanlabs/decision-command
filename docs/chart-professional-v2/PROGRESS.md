@@ -393,3 +393,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - 961a30a7 builds 48ae75b2 (closed model replacement) and was active on last check; no duplicate build.
 - c644d14c retains selected primary Canvas during focus/fullscreen. d5705930 sizes the plot for portrait and landscape without overflow masking. 55a0e4dc: 20 isolated predicate/source assertions passed.
 - Focus commits not included in 961a30a7. Browser fullscreen and rollover verification and physical Fold acceptance remain pending. Production unchanged.
+
+## Gate 02/06 — native interaction continuity
+- Deployment 961a30a7 of 48ae75b2 succeeded 12:11:19 UTC, 46+307+97+12=462 tests; typecheck/build/deploy succeeded. Actual live rollover has not been browser-verified.
+- 7162b963 retains pinned close only in its exact renderer scope and visible verified rows, clears obsolete linked hover and guards export against unapplied slice. cf429464 retains active drag on identical projection refreshes, cancels on actual drawing/lock/selection changes, rejects hidden handles and catches capture failures. Full slice replacement still cancels active drag and unfinished drawing drafts deliberately.
+- ff35838a adds 9 isolated source checks, all passed. This and focus changes require a new combined build and browser tests. No production changes.
