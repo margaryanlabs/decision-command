@@ -206,7 +206,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(researchViewportPreference(presentation.viewport))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
   {evidence&&visibleClose===evidence.result.lastCloseTime&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
-  {evidence&&<VetoResearchCockpit result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={visibleClose} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
+  {evidence&&<VetoResearchCockpit venue={venue} result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={visibleClose} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
     const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose,trusted:verified});
     if(!receipt)return;
     onPresentation({mode:mode==="clean"?"intelligence":mode,layers:[...new Set([...layers,chartObjectLayer(receipt.object)])]});
