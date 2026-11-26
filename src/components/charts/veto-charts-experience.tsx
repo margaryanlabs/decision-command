@@ -2762,7 +2762,8 @@ export function VetoChartsExperience() {
                   interactive={nativeInteractive} canEditDrawings={!replay&&!storageError&&storageReady}
                   onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
                   onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
-                  canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}/>
+                  canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
+                  onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>String(p.price)));setView({selectedId:null});setLensOpen(false);}}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
