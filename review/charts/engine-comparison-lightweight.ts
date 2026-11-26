@@ -272,7 +272,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     const manualId=view.onDrawingSelect&&nativeDrawingHit(allManualDrawings,event.point,{left:0,right:scale.width(),top:0,bottom:chart.paneSize().height,
       x:t=>scale.timeToCoordinate(time(t))??NaN,y:p=>candles.priceToCoordinate(p)??NaN});
     if(manualId){view.onDrawingSelect?.(manualId);return;}
-    const scenarioId=nativeScenarioEvidenceAt(activeScenarioOverlay,event.point.y,p=>candles.priceToCoordinate(p));
+    const scenarioId=confirmedThrough===model.result.lastCloseTime?nativeScenarioEvidenceAt(activeScenarioOverlay,event.point.y,p=>candles.priceToCoordinate(p)):null;
     if(scenarioId){view.onEvidence(scenarioId);return;}
     const extendedId=extendedMarkHit(marks(),event.point);
     if(extendedId){view.onEvidence(extendedId);return;}
