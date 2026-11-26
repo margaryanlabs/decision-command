@@ -53,8 +53,10 @@ export default function VetoTerminalNativePreview(props:Props){
     window.addEventListener("keydown",cancel);return()=>window.removeEventListener("keydown",cancel);
   },[props.interactive,props.drawingTool]);
   const objectKey=useMemo(()=>JSON.stringify(props.objects),[props.objects]);
-  const revision=props.sliceKey+"|"+props.context.source+"|"+objectKey;
+  const sliceRevision=props.sliceKey+"|"+props.context.source;
+  const revision=sliceRevision+"|"+objectKey;
   const model=useMemo(()=>buildTerminalNativeModel(latest.current.result,latest.current.objects,latest.current.context),[revision]);
+  const latestModel=useRef(model);latestModel.current=model;
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
   const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
@@ -93,7 +95,7 @@ export default function VetoTerminalNativePreview(props:Props){
       const p=latest.current;
       const mountedSlice=p.sliceKey,mountedSource=p.context.source;
       const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.context.source===mountedSource&&latest.current.interactive;
-      instance.current=mountLightweight(target,model,{viewport:p.viewport,extendedLayers:true,
+      instance.current=mountLightweight(target,latestModel.current,{viewport:p.viewport,extendedLayers:true,
         studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
         onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
@@ -117,6 +119,7 @@ export default function VetoTerminalNativePreview(props:Props){
           if(active()&&current.canEditDrawings&&!current.replaying)current.onDrawingMove(id,index,point);
         }}:{})});
       instance.current.setTheme(p.theme);
+      instance.current.setEvidence(latestModel.current);
       instance.current.select(p.selectedId);
       instance.current.setStudies(p.studies,null);
       instance.current.setDrawings(dynamic.current.projected,p.selectedDrawingId);
@@ -130,9 +133,9 @@ export default function VetoTerminalNativePreview(props:Props){
       setState("ready");
     }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");}});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
-  },[model,props.interactive,props.canEditDrawings]);
+  },[sliceRevision,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
-  useEffect(()=>{instance.current?.select(props.selectedId);},[props.selectedId]);
+  useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(props.selectedId);},[model,props.selectedId]);
   useEffect(()=>{instance.current?.setStudies(props.studies,pinnedTime);},[props.studies,pinnedTime,model,state]);
   useEffect(()=>{instance.current?.setDrawings(projected,props.selectedDrawingId);},[projected,props.selectedDrawingId]);
   useEffect(()=>{instance.current?.setDraftAnchor(draftRef.current?.key===draftKey?draftRef.current.point:null);},[draft,draftKey,state]);
