@@ -15,6 +15,7 @@ import {researchViewportPreference,sameChartViewport,type ChartViewport} from "@
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
+import {VetoChartsErrorBoundary} from "./veto-charts-error-boundary";
 import {useComparisonCandles} from "./veto-chart-workspace";
 import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 
@@ -77,7 +78,9 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const {mode,layers,studies}=presentation;
  const [selected,setSelected]=useState<string|null>(null);
  const renderer=presentation.researchRenderer??"svg";
- const setRenderer=(next:"svg"|"canvas")=>onPresentation({researchRenderer:next});
+ const [rendererFailed,setRendererFailed]=useState(false);
+ const setRenderer=(next:"svg"|"canvas")=>{setRendererFailed(false);onPresentation({researchRenderer:next});};
+ const restoreSvg=()=>{setRendererFailed(true);onPresentation({researchRenderer:"svg"});};
 
  const [replay,setReplay]=useState<{rows:Candle[];fetchedAt:number;index:number}|null>(null);
  const updateViewport=(next:ChartViewport)=>{
@@ -147,6 +150,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" data-vcp-research-renderer="svg" aria-pressed={renderer==="svg"} onClick={()=>setRenderer("svg")}>SVG</button>
     <button type="button" data-vcp-research-renderer="canvas" aria-pressed={renderer==="canvas"} disabled={!evidence} onClick={()=>setRenderer("canvas")}>Canvas · Preview</button>
   </div>
+  {rendererFailed&&<p role="status" data-vcp-research-renderer-fallback>{ru?"Canvas недоступен. Восстановлен SVG.":"Canvas unavailable. SVG restored."}</p>}
   <VetoChartStudies studies={studies} onChange={next=>onPresentation({studies:next})} ru={ru}/>
   <details className="vcp-extended-controls" data-vcp-research-drawings>
     <summary>{ru?"Рисунки":"Drawings"} · {drawings.length}</summary>
@@ -165,15 +169,15 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       <button type="button" disabled={!canEdit||d.locked} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.filter(item=>item.id!==d.id)));setSelectedDrawingId(null);}}>{ru?"Удалить":"Delete"}</button>
     </div>)}
   </details>
-  {renderer==="canvas"&&evidence?<Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
-    <NativeChart result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
+  {renderer==="canvas"&&evidence?<VetoChartsErrorBoundary key="research-native" ru={ru} onRendererError={restoreSvg}><Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
+    <NativeChart onRendererError={restoreSvg} result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
       viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={setSelected}
       studies={studies} ru={ru} drawings={drawings} selectedDrawingId={selectedDrawingId} scenario={null} replaying={!!replay}
       liveMidPrice={null} openCandle={null} ema={mode!=="clean"&&layers.includes("ema")} theme={theme} interactive={true}
       canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={setDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
-  </Suspense>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
+  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
     onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={noop} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
