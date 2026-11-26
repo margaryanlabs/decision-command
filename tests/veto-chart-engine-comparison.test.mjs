@@ -750,3 +750,23 @@ test("native conditional boundary clicks resolve exact evidence without guessing
  assert.equal(nativeScenarioEvidenceAt({...overlay,invalidation:null,invalidationEvidenceId:null},80,project),null);
  assert.equal(nativeScenarioEvidenceAt({...overlay,invalidation:100},100,project),null);
 });
+
+
+test("native scenario focus preserves explicit evidence selection and clears opposing highlight",async()=>{
+ const {nativeEvidenceSelection}=await import("../src/domain/chart-terminal-native-model.ts");
+ const overlay={id:"scenario",trigger:100,invalidation:80,triggerEvidenceId:"trigger",invalidationEvidenceId:"stop",direction:"ABOVE",tradeAuthorized:false};
+ assert.deepEqual(nativeEvidenceSelection(overlay,null),{selected:"trigger",opposing:"stop"});
+ assert.deepEqual(nativeEvidenceSelection(overlay,"trigger"),{selected:"trigger",opposing:"stop"});
+ assert.deepEqual(nativeEvidenceSelection(overlay,"stop"),{selected:"stop",opposing:"trigger"});
+ assert.deepEqual(nativeEvidenceSelection(overlay,"trend"),{selected:"trend",opposing:null});
+ assert.deepEqual(nativeEvidenceSelection(null,"stop"),{selected:"stop",opposing:null});
+ assert.deepEqual(nativeEvidenceSelection(null,null),{selected:null,opposing:null});
+ assert.deepEqual(nativeEvidenceSelection({...overlay,invalidation:null,invalidationEvidenceId:null},null),{selected:"trigger",opposing:null});
+ const {readFileSync}=await import("node:fs");
+ const component=readFileSync("src/components/charts/veto-terminal-native-preview.tsx","utf8");
+ const renderer=readFileSync("review/charts/engine-comparison-lightweight.ts","utf8");
+ assert.match(component,/select\(evidenceSelection.selected,evidenceSelection.opposing\)/);
+ assert.match(component,/data-vcp-native-scenario-dismiss onClick=\{props.onScenarioDismiss\}/);
+ assert.match(renderer,/activeScenarioOverlay!==null&&confirmedThrough===model.result.lastCloseTime/);
+ assert.match(renderer,/lineVisible:visible,axisLabelVisible:visible/);
+});
