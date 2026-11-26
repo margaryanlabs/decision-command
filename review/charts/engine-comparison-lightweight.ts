@@ -68,6 +68,13 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
   let selectedId: string | null = null;
   let opposingId: string | null = null;
   let confirmedThrough = 0;
+  let activeScenarioOverlay:NativeScenarioOverlay|null=null;
+  let overlayLines: ReturnType<typeof candles.createPriceLine>[]=[];
+  const refreshScenarioVisibility=()=>{
+    const visible=activeScenarioOverlay!==null&&confirmedThrough===model.result.lastCloseTime;
+    for(const line of overlayLines)line.applyOptions({lineVisible:visible,axisLabelVisible:visible});
+    host.dataset["engineScenarioOverlay"]=visible?"conditional":"none";
+  };
   const applyObjects = () => {
     for (const object of evidenceObjects) {
       paint.get(object.id)?.(object.id === selectedId, object.confirmedAt <= confirmedThrough, object.id === opposingId);
@@ -230,6 +237,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
       applyObjects();
       requestBandUpdate?.();
     }
+    refreshScenarioVisibility();
     requestMarksUpdate?.();
     host.dataset["engineExtendedMarks"] = String(marks().length);
     if(publish)view.onViewport(next);
@@ -260,7 +268,6 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
   });
   observer.observe(host);
   let allManualDrawings:readonly ComparisonDrawing[]=[];
-  let activeScenarioOverlay:NativeScenarioOverlay|null=null;
   const pick = (event: { point?: { x: number; y: number }; paneIndex?: number }) => {
     if (restoring || disposed || view.readOnly || (event.paneIndex != null && event.paneIndex !== 0) || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
@@ -494,7 +501,6 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     host.dataset["engineStudyPanes"]=String(panes.size);
     restoreRange(range);
   }
-  let overlayLines: ReturnType<typeof candles.createPriceLine>[]=[];
   let overlayKey="";
   function setScenarioOverlay(overlay:NativeScenarioOverlay|null){
     const key=JSON.stringify(overlay);
@@ -511,7 +517,7 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
         overlayLines.push(candles.createPriceLine({price:overlay.invalidation,color:"#8C8C94",lineWidth:1,
           lineStyle:LineStyle.Dotted,axisLabelVisible:true,title:"Invalidation"}));
     }
-    host.dataset["engineScenarioOverlay"]=overlayLines.length? "conditional":"none";
+    refreshScenarioVisibility();
   }
   let midLine: ReturnType<typeof candles.createPriceLine>|null=null;
   function setLiveMid(price:number|null){
