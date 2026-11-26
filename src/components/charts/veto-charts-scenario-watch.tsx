@@ -7,7 +7,7 @@ import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 }
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
 import {
-  advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isFreshScenarioWatchAnchor,
+  advanceScenarioWatchFromSnapshot, auditConfirmedScenarioWatch, createScenarioWatch, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
@@ -163,7 +163,7 @@ export function VetoChartsScenarioWatch({
       const next = prev.map(watch => {
         if (watch.symbol !== symbol || watch.interval !== interval ||
             watch.status !== "WATCHING") return watch;
-        const advanced = advanceScenarioWatch(watch, result.rows);
+        const advanced = advanceScenarioWatchFromSnapshot(watch, result.rows);
         if (advanced !== watch) changed = true;
         return advanced;
       });
