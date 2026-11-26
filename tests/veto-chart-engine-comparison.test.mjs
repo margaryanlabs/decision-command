@@ -305,3 +305,24 @@ test("advanced native drawings preserve canonical anchors and remain hidden in r
   assert.equal(comparisonDrawingProjection([{...drawings[0],locked:true}],rows,false,true)[0].locked,true);
   assert.deepEqual(comparisonDrawingProjection(drawings.filter(d=>d.kind!=="horizontal"),rows.slice(21),false,true),[]);
 });
+
+test("terminal native model uses actual symbol, venue, interval and canonical registry",async()=>{
+  const {buildTerminalNativeModel}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {buildChartIntelligence}=await import("../src/domain/chart-intelligence.ts");
+  const {analyzeChartStructure}=await import("../src/domain/veto-charts-structure.ts");
+  const {analyzeAutoChart}=await import("../src/domain/auto-chart-analysis.ts");
+  const scaled=rows.map((r,i)=>({...r,openTime:asOf-(240-i)*hour*4,closeTime:asOf-(240-i)*hour*4+hour*4-1}));
+  const result=analyzeAutoChart(scaled,"4h",asOf);
+  assert.equal(result.status,"READY");
+  const context={symbol:"ETH",interval:"4h",source:"Binance/klines",asOf};
+  const objects=buildChartIntelligence(result,analyzeChartStructure(result),"ETH","4h",asOf,"Binance/klines");
+  const native=buildTerminalNativeModel(result,objects,context);
+  assert.equal(native.plot,result);
+  assert.equal(native.result,result);
+  assert.ok(native.objects.length>0);
+  assert.ok(native.objects.every(o=>o.symbol==="ETH"&&o.interval==="4h"&&o.source==="Binance/klines"));
+  assert.ok(native.extendedLayers.every(l=>objects.some(o=>o.id===l.id)));
+  assert.equal(buildTerminalNativeModel(result,[],context).objects.length,0);
+  assert.equal(buildTerminalNativeModel({...result,status:"STALE"},objects,context).objects.length,0);
+  assert.equal(buildTerminalNativeModel(result,objects,{...context,source:"Hyperliquid/candleSnapshot"}).objects.length,0);
+});
