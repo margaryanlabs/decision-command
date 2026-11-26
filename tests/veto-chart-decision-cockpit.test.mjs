@@ -139,3 +139,21 @@ test("local draft risk review reports blockers and never authorizes execution",a
    assert.equal(item.tradeAuthorized,false);
  }
 });
+
+
+test("decision memory refuses a hypothesis whose exact trigger or invalidation cannot be reproduced",()=>{
+ const c=context([origin]);
+ assert.ok(trackChartSetup(c,candidate,"slice"));
+ for(const patch of [
+   {trigger:102},{invalidation:94},{invalidation:null},{opposingEvidenceObjectId:null},
+   {evidenceObjectId:"target"},{direction:"BELOW"},{horizonBars:5},
+   {source:"MANUAL"},{confirmation:"ONE_CLOSE"}
+ ]) assert.equal(trackChartSetup(c,{...candidate,...patch},"slice"),null);
+ for(const registry of [
+   objects.filter(o=>o.id!=="s"),
+   [...objects,objects[0]],
+   objects.map(o=>o.id==="r"?{...o,state:"CANDIDATE"}:o),
+   objects.map(o=>o.id==="s"?{...o,source:"Binance/klines"}:o)
+ ]) assert.equal(trackChartSetup({...c,objects:registry},candidate,"slice"),null);
+ assert.equal(trackChartSetup({...c,asOf:c.asOf+1},{...candidate,createdAt:c.asOf+1},"slice"),null);
+});
