@@ -1,6 +1,8 @@
 import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 import type { Candle } from "../data/market/market-intelligence";
-import { isChartMarketCoin } from "./veto-market-catalog.ts";
+import { isChartMarketCoin, type VetoMarket } from "./veto-market-catalog.ts";
+import { analyzeNativeFixedChart } from "./auto-chart-analysis.ts";
+import { isChartCloseCurrent } from "./chart-source-receipt.ts";
 
 // Shared read-only fixed intervals supported by all three connected candle providers.
 export const WORKSPACE_INTERVALS = ["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"] as const satisfies readonly NativeChartInterval[];
@@ -94,4 +96,20 @@ export function workspacePaneWindow(rows: readonly Candle[], pane: WorkspacePane
 export function workspacePlotBarAt(rows:readonly Candle[],x:number,y:number):Candle|null{
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<6||x>=272||y<8||y>111||!rows.length)return null;
   return rows[Math.floor((x-6)/266*rows.length)]??null;
+}
+
+/** Read-only evidence for the actual closed prefix of a comparison pane.
+ * Historical metrics are explicitly reconstructed, never presented as current
+ * or as a decision made in the past. No additional provider request. */
+export function workspaceTechnicalSummary(history:readonly Candle[],market:VetoMarket|null,interval:WorkspaceInterval,
+  sourceStatus:"loading"|"current"|"unavailable"|"stale",historical:boolean,observedAt:number){
+  const last=history.at(-1);
+  if(!market||sourceStatus!=="current"||!last||!Number.isSafeInteger(observedAt)||
+    last.closeTime>=observedAt||(!historical&&!isChartCloseCurrent(last.closeTime,interval,observedAt)))return null;
+  const venue=market.venue==="Hyperliquid"?"hyperliquid":market.binanceMarket==="spot"?"binance-spot":market.binanceMarket==="usdm"?"binance-usdm":null;
+  if(!venue)return null;
+  const result=analyzeNativeFixedChart(history,venue,interval,historical?last.closeTime+1:observedAt);
+  if(result.status!=="READY"||result.lastCloseTime!==last.closeTime)return null;
+  return {direction:result.direction,rsi:result.rsi14,atr:result.atr14,support:result.supports[0]?.price??null,
+    resistance:result.resistances[0]?.price??null,bars:result.rows.length,asOf:last.closeTime,historical};
 }
