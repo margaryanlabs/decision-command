@@ -134,6 +134,23 @@ try {
       if (await evidence.count()) assert.equal(await evidence.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, "Evidence must wrap");
 
       if (engine === "lightweight") {
+        const native = plot.locator(".veto-engine-canvas");
+        // A reset is an explicit 120-observed-bar request, independent of CSS
+        // width, asynchronous native layout or manual-series initialization.
+        await plot.getByRole("button", {name:"Сбросить положение",exact:true}).click();
+        await page.waitForFunction(() => document.querySelector('.veto-engine-plot .veto-engine-canvas')?.getAttribute("data-engine-observed-count")==="120");
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.equal(await native.getAttribute("data-engine-observed-count"),"120");
+        const end = await native.getAttribute("data-engine-observed-end");
+        const alternate = width === 1440 ? 390 : 1440;
+        await page.setViewportSize({width:alternate,height});
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+        assert.equal(await native.getAttribute("data-engine-observed-count"),"120","Native resize retains the requested count");
+        assert.equal(await native.getAttribute("data-engine-observed-end"),end,"Native resize retains the last observed candle");
+        await page.setViewportSize({width,height});
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+        assert.equal(await native.getAttribute("data-engine-observed-count"),"120");
+        assert.equal(await native.getAttribute("data-engine-observed-end"),end);
         const toolbar = plot.locator(".veto-engine-native-toolbar");
         assert.equal(await toolbar.getByRole("button").count(), 4);
         for (const control of await toolbar.getByRole("button").all()) {
@@ -181,14 +198,14 @@ try {
         });
         if (engine === "svg") await page.keyboard.up("Control");
         assert.notEqual(await range(), afterPan, engine + " must zoom to a new window");
-        if (engine === "kline") {
+        if (engine === "kline" || engine === "lightweight") {
           const beforeResize = (await range()).split(":").map(Number);
           await page.setViewportSize({ width: 390, height: 844 });
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const afterResize = (await range()).split(":").map(Number);
-          assert.ok(Math.abs(afterResize[1] - beforeResize[1]) <= 1, "KLine right edge after resize");
+          assert.ok(Math.abs(afterResize[1] - beforeResize[1]) <= 1, engine + " right edge after resize");
           assert.ok(Math.abs((afterResize[1] - afterResize[0]) - (beforeResize[1] - beforeResize[0])) <= 2,
-            "KLine visible span after resize");
+            engine + " visible span after resize");
           await page.setViewportSize({ width, height });
         }
       }
