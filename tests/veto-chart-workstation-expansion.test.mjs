@@ -214,3 +214,23 @@ test("research and comparison admit only exact catalog venue and market identity
   assert.equal(workspaceMarketVenue(market),null);
  }
 });
+
+
+test("dedicated owner review opens one professional workspace without URL flags and keeps production isolated",async()=>{
+ const {professionalReviewOptions}=await import("../src/domain/chart-professional-layout.ts");
+ const host="veto-chart-professional-review.pages.dev";
+ const owner={professional:true,native:true,compareOpen:false,nativeInteractive:false};
+ assert.deepEqual(professionalReviewOptions(true,host,""),owner);
+ assert.deepEqual(professionalReviewOptions(true,"d4f6168d."+host,"?lang=ru"),owner);
+ assert.deepEqual(professionalReviewOptions(true,host,"?lang=en"),owner);
+ const disabled={professional:false,native:false,compareOpen:false,nativeInteractive:false};
+ assert.deepEqual(professionalReviewOptions(false,host,"?professional=1&nativeCanvas=1"),disabled);
+ assert.deepEqual(professionalReviewOptions(true,"vetointelligence.com",""),disabled);
+ assert.deepEqual(professionalReviewOptions(true,host+".example.com",""),disabled);
+ assert.deepEqual(professionalReviewOptions(true,"localhost",""),disabled);
+ assert.deepEqual(professionalReviewOptions(true,host,"?professional=0"),disabled);
+ assert.deepEqual(professionalReviewOptions(true,host,"?nativeCanvas=0"),{...owner,native:false});
+ assert.deepEqual(professionalReviewOptions(true,host,"?nativeCompare=open"),{...owner,compareOpen:true});
+ assert.deepEqual(professionalReviewOptions(true,"localhost","?professional=1&nativeCanvas=1&nativeInteraction=1"),{...owner,compareOpen:true,nativeInteractive:true});
+ assert.deepEqual(professionalReviewOptions(true,host,"?professional=1&nativeCanvas=1&nativeCompare=closed"),owner);
+});
