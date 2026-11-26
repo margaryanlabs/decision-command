@@ -1,4 +1,5 @@
 import type { AutoChartInterval } from "./auto-chart-analysis.ts";
+import type { WorkspaceInterval } from "./chart-workspace.ts";
 
 /** Only intervals with the existing complete terminal pipeline may be selected.
  * Native transport capabilities alone do not grant analysis or strategy access. */
@@ -51,3 +52,11 @@ export const TERMINAL_TIMEFRAME_GROUPS = [
   {id:"days", intervals:["1d"]},
 ] as const satisfies readonly {id:string;intervals:readonly AutoChartInterval[]}[];
 
+
+/** One toolbar for all admitted workspace intervals. Keep the current
+ * research-only interval visible without promoting it to trading favorites. */
+export function quickWorkspaceTimeframes(favorites:readonly AutoChartInterval[],current:WorkspaceInterval,maximum=3):WorkspaceInterval[]{
+  if(isTerminalTimeframe(current))return quickTimeframes(favorites,current,maximum);
+  const count=Math.max(1,Math.min(TERMINAL_TIMEFRAMES.length,Math.floor(maximum)||1));
+  return [...normalizeTimeframeFavorites(favorites).slice(0,count-1),current];
+}
