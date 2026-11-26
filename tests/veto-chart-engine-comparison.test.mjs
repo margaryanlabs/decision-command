@@ -696,3 +696,40 @@ test("native drawing appearance separates selection, lock, axis labels and editi
  assert.match(selectionOnly,/manualColorUpdates/);
  assert.doesNotMatch(selectionOnly,/restoreRange|removeSeries|manualDisposers/);
 });
+
+
+test("native study parity covers all sixteen indicators, reference guides and malformed closed bars",async()=>{
+ const {projectNativeStudies}=await import("../review/charts/engine-comparison-studies.ts");
+ const {CHART_STUDIES,calculateChartStudy,chartStudyReferenceLevels}=await import("../src/domain/chart-studies.ts");
+ const closed=rows.slice(0,240);
+ assert.equal(CHART_STUDIES.length,16);
+ for(const spec of CHART_STUDIES){
+   const study={id:spec.id,period:spec.period,color:spec.color,dashed:false};
+   const anchor=spec.id==="anchored-vwap"?closed[100].closeTime:null;
+   const actual=projectNativeStudies(rows,hour,[study],asOf,anchor);
+   const expected=calculateChartStudy(closed,hour,study,anchor);
+   assert.equal(actual.length,expected.length,spec.id);
+   for(const [i,series] of actual.entries()){
+     assert.deepEqual(series.points.map(p=>p.value??null),expected[i],spec.id);
+     assert.deepEqual(series.referenceLevels,i===0?chartStudyReferenceLevels(spec.id):[],spec.id);
+     assert.ok(series.points.every(p=>p.time<asOf));
+   }
+ }
+ const study={id:"rsi",period:14,color:"#F5F5F6",dashed:false};
+ for(const bad of [
+   {...closed[20],openTime:closed[20].openTime+1},
+   {...closed[20],closeTime:closed[20].closeTime-1},
+   {...closed[20],high:0},
+   {...closed[20],close:Infinity},
+   {...closed[20],volume:-1},
+ ]){
+   const invalid=closed.map((r,i)=>i===20?bad:r);
+   assert.deepEqual(projectNativeStudies(invalid,hour,[study],asOf),[]);
+ }
+ assert.deepEqual(projectNativeStudies(closed,hour+.5,[study],asOf),[]);
+ assert.deepEqual(projectNativeStudies(closed,hour,[study],asOf+.5),[]);
+ assert.deepEqual(chartStudyReferenceLevels("rsi"),[30,70]);
+ assert.deepEqual(chartStudyReferenceLevels("stoch-rsi"),[20,80]);
+ assert.deepEqual(chartStudyReferenceLevels("adx"),[25]);
+ assert.deepEqual(chartStudyReferenceLevels("ema"),[]);
+});
