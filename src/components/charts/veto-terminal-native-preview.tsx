@@ -2,10 +2,10 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-analysis";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
-import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle} from "@/domain/chart-terminal-native-model";
+import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap} from "@/domain/chart-terminal-native-model";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
-import type {ManualChartDrawing,DrawingPoint} from "@/domain/chart-drawings";
+import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {comparisonDrawingProjection} from "../../../review/charts/engine-comparison-drawings";
 
@@ -17,7 +17,9 @@ type Props={
   scenario:ChartScenario|null; registry:readonly ChartIntelligenceObject[];
   replaying:boolean; liveMidPrice:number|null; ema:boolean;
   theme:"dark"|"light"; openCandle:Parameters<typeof nativeFormingCandle>[1];
-  interactive:boolean; canEditDrawings:boolean;
+  interactive:boolean; canEditDrawings:boolean; canAddDrawing:boolean; magnet:boolean;
+  drawingTool:DrawingTool; onDrawingTool:(tool:DrawingTool)=>void;
+  onCreateDrawing:(kind:DrawingKind,points:DrawingPoint[])=>void;
   onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void;
   onDrawingMove:(id:string,index:number,point:DrawingPoint)=>void;
 };
@@ -29,6 +31,14 @@ export default function VetoTerminalNativePreview(props:Props){
   const instance=useRef<Mounted|null>(null);
   const latest=useRef(props);latest.current=props;
   const [state,setState]=useState<"loading"|"ready"|"error">("loading");
+  const [draft,setDraft]=useState<DrawingPoint|null>(null);
+  const draftRef=useRef<{key:string;point:DrawingPoint}|null>(null);
+  const draftKey=props.sliceKey+"|"+props.drawingTool;
+  useEffect(()=>{draftRef.current=null;setDraft(null);},[draftKey,props.canAddDrawing,props.interactive]);
+  useEffect(()=>{if(!props.interactive||props.drawingTool==="cursor")return;
+    const cancel=(e:KeyboardEvent)=>{if(e.key==="Escape"){draftRef.current=null;setDraft(null);latest.current.onDrawingTool("cursor");}};
+    window.addEventListener("keydown",cancel);return()=>window.removeEventListener("keydown",cancel);
+  },[props.interactive,props.drawingTool]);
   const objectKey=props.objects.map(o=>o.id).join("|");
   const revision=props.sliceKey+"|"+objectKey;
   const model=useMemo(()=>buildTerminalNativeModel(latest.current.result,latest.current.objects,latest.current.context),[revision]);
@@ -51,6 +61,18 @@ export default function VetoTerminalNativePreview(props:Props){
         studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
         onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
+        onPlotPoint:point=>{
+          const current=latest.current;
+          if(!active()||current.drawingTool==="cursor")return false;
+          if(!current.canEditDrawings||!current.canAddDrawing||current.replaying)return true;
+          const key=current.sliceKey+"|"+current.drawingTool;
+          const prior=draftRef.current?.key===key?draftRef.current.point:null;
+          const next=nativeDrawingTap(current.result,current.viewport,current.drawingTool,point,prior,current.magnet);
+          draftRef.current=next.draft?{key,point:next.draft}:null;
+          setDraft(next.draft);
+          if(next.commit)current.onCreateDrawing(current.drawingTool,next.commit);
+          return true;
+        },
         ...(p.interactive&&p.canEditDrawings&&!p.replaying?{onDrawingMove:(id:string,index:number,point:DrawingPoint)=>{
           const current=latest.current;
           if(active()&&current.canEditDrawings&&!current.replaying)current.onDrawingMove(id,index,point);
@@ -85,6 +107,10 @@ export default function VetoTerminalNativePreview(props:Props){
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
         <button key={action} type="button" data-vcp-native-action={action} aria-label={description} title={description} disabled={state!=="ready"} onClick={()=>instance.current?.navigate(action)}>{label}</button>)}
+    </div>}
+    {props.interactive&&props.drawingTool!=="cursor"&&<div className="vcp-native-draft" role="status" data-vcp-native-draft={draft?"second":"first"}>
+      <span>{DRAWING_TOOLS[props.drawingTool][props.ru?"ru":"en"]} · {draft?(props.ru?"Выберите вторую опору":"Choose second anchor"):(props.ru?"Выберите опору":"Choose an anchor")}</span>
+      <button type="button" onClick={()=>props.onDrawingTool("cursor")}>{props.ru?"Отмена":"Cancel"}</button>
     </div>}
     {state==="error"&&<p role="status">{props.ru?"Canvas недоступен. Основной график сохранён.":"Canvas unavailable. Primary chart remains available."}</p>}
   </section>;
