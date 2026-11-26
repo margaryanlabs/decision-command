@@ -161,3 +161,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Stage 02/03 — native evidence lifecycle reconciliation candidate
 - Commits cbb23ce3 and da10af88 reconcile evidence resources by full projected content and ID. Same closed source revision retains the mounted native chart when mode/layer/selected object changes; resources are removed/recreated only if their projected content changes. Extended primitive uses latest registry. A changed closed slice or source still remounts to preserve data authority.
 - Combined with daea487b/d15cf514/17ffc30d live refresh fixes. Build and browser performance/identity receipt pending. No measured speedup claimed, SVG remains enabled, production unchanged.
+
+## Stage 02/03 — mode acceptance and bidirectional cursor correction
+- Published 7ae4c4f5 at 186fa0e965bb5268e9f244de319166ca1fbe5617: 28+298+80+12=418 scoped checks, zero failures. Hosted Chromium on BTC/4h kept the identical Canvas node and 120 closed bars with identical end 1795665599999 across five mode changes, Clean 0 objects/0 marks, Smart 2/4, Pro 10/45. Forming snapshot→stream observed. No measured speedup claimed.
+- Comparison→Canvas timestamp 1795463999999 observed; pointer exit cleared the marker. Reverse direction not confirmed in that run.
+- New commits 216ff9b4/e291df54/7b9b04f5 correct comparison price-pane geometry and test exclusion of axes. f4a4db58/cd659868/4f69b069/0cb6a87b add source-owned linked cursor state, actual native price-pane pointer resolution coalesced by animation frame, cleanup and Replay reset. These fixes are uncompiled/unverified at writing. Full bidirectional browser acceptance and resize/touch remain pending. No primary promotion, production unchanged.
