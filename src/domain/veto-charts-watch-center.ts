@@ -2,7 +2,7 @@ import type { Candle } from "@/data/market/market-intelligence";
 import type { ChartScenario } from "./chart-scenarios.ts";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "./auto-chart-analysis.ts";
 import {
-  advanceScenarioWatch,
+  advanceScenarioWatchFromSnapshot,
   isFreshScenarioWatchAnchor,
   type ScenarioWatch,
 } from "./veto-charts-scenario-watch.ts";
@@ -139,7 +139,7 @@ export function advanceWatchedMarket(
   const next = watches.map(watch => {
     if (watch.symbol !== symbol || watch.interval !== interval ||
         watch.status !== "WATCHING") return watch;
-    const advanced = advanceScenarioWatch(watch, closedBars);
+    const advanced = advanceScenarioWatchFromSnapshot(watch, closedBars);
     if (advanced !== watch) changed = true;
     return advanced;
   });
