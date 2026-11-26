@@ -293,3 +293,18 @@ test("cross-timeframe historical jumps never expose a later primary candle close
  assert.equal(workspaceClosedAtOrBefore(rows,NaN),-1);
  assert.equal(workspaceClosedAtOrBefore([],rows[1].closeTime),-1);
 });
+
+
+test("extended research uses the terminal native renderer and study catalog without execution authority",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(source,/lazy\(\(\)=>import\("\.\/veto-terminal-native-preview"\)\)/);
+ assert.match(source,/renderer==="canvas"&&evidence\?<Suspense/);
+ assert.match(source,/<NativeChart result=\{evidence.result\} objects=\{objects\} registry=\{evidence.objects\} context=\{evidence.context\}/);
+ assert.match(source,/<VetoChartStudies studies=\{studies\} onChange=\{setStudies\}/);
+ assert.match(source,/studies=\{studies\} drawings=\{\[\]\}/);
+ assert.match(source,/canEditDrawings=\{false\} canAddDrawing=\{false\}/);
+ assert.match(source,/planPrices=\{null\} helixMarker=\{null\}/);
+ assert.match(source,/scenario=\{null\} replaying=\{!!replay\}/);
+ assert.match(source,/data-research-trade-authorized="false"/);
+});
