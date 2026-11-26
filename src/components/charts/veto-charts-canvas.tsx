@@ -156,7 +156,7 @@ export function VetoChartsCanvas({
   openCandle: ReturnType<typeof useChartOpenCandle>["candle"];
   liveMidPrice: number | null;
   interval: NativeChartInterval;
-  objects: ChartIntelligenceObject[];
+  objects: ChartIntelligenceObject<NativeChartInterval>[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   viewport: ChartViewport;
@@ -1213,7 +1213,7 @@ export function VetoChartsCanvas({
     return () => element.removeEventListener("wheel", wheel);
   }, [result.rows, viewport, onViewport, g, position]);
   const choose = useCallback(
-    (object: ChartIntelligenceObject) =>
+    (object: ChartIntelligenceObject<NativeChartInterval>) =>
       onSelect(selectedId === object.id ? null : object.id),
     [onSelect, selectedId],
   );
