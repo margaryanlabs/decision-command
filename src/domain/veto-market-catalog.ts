@@ -167,7 +167,7 @@ const MARKET_QUERY_ALIASES: Readonly<Record<string,string>> = {
 export function normalizeMarketSearchQuery(query:string):string {
   const trimmed=query.trim().toLocaleLowerCase().slice(0,80);
   const compact=trimmed.replace(/[\s.,_-]+/g,"");
-  return MARKET_QUERY_ALIASES[compact] ?? trimmed;
+  return Object.prototype.hasOwnProperty.call(MARKET_QUERY_ALIASES,compact)?MARKET_QUERY_ALIASES[compact]!:trimmed;
 }
 
 /** Resolve only catalog members. Multi-token searches distinguish venue,
@@ -184,11 +184,13 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
     if(coin===needle)return 0;
     if(base===needle)return 1;
     if(pair===compact(needle))return 2;
-    const fields=[m.coin,m.base,m.quote,m.label,m.kind,m.venue,m.binanceSymbol??"",m.binanceMarket??"",m.dex??"",m.assetClass??"",m.kind==="perp"?"perpetual futures бессрочный":"spot спот",m.dex?"hip-3 hip3":""].map(x=>x.toLocaleLowerCase());
+    const fields=[m.coin,m.base,m.quote,m.label,m.binanceSymbol??"",m.dex??""].map(x=>x.toLocaleLowerCase());
+    const categories=[m.kind,m.venue,m.binanceMarket??"",m.assetClass??"",...(m.kind==="perp"?["perpetual","futures","бессрочный"]:["spot","спот"]),...(m.dex?["hip-3","hip3"]:[])].map(x=>x.toLocaleLowerCase());
+    const matches=(token:string)=>fields.some(x=>x.includes(token))||categories.includes(token);
     if(base.startsWith(needle))return 3;
     if(m.label.toLowerCase().startsWith(needle))return 4;
-    if(fields.some(x=>x.includes(needle)))return 5;
-    if(tokens.length>0&&tokens.every(token=>fields.some(x=>x.includes(token))||pair.includes(compact(token))))return 6;
+    if(matches(needle))return 5;
+    if(tokens.length>1&&tokens.every(token=>matches(token)||pair.includes(compact(token))))return 6;
     return Infinity;
   };
   return eligible.map(m=>({m,rank:rank(m)})).filter(x=>Number.isFinite(x.rank))
