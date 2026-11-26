@@ -32,7 +32,7 @@ type Props={
   planPrices:Record<NativePlanLevel,string>|null; helixMarker:ChartHelixMarker|null;
   onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
   linkedTimeCursor?:number|null; onTimeCursor?:(time:number|null)=>void;
-  canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void; onRendererError?:()=>void; primary?:boolean;
+  canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void; onRendererError?:(()=>void)|undefined; primary?:boolean;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
