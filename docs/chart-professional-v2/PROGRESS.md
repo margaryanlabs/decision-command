@@ -224,3 +224,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Consolidated preview c2e096bb triggered for f528780 (LIVE interval parsing and pane-scoped linked cursors); build active at last inspection.
 - b1b812b6/9ff744f4/2de9964d implement provider-native frozen Replay validation, wire the existing terminal Replay entry to that contract and add 11 shared fixed-interval tests. Reject mixed spans, misaligned candles, future/unclosed rows, duplicate/reordered index identity, unsupported venue intervals and out-of-range cursor. Preserve detached frozen OHLCV and recompute only the visible prefix. Existing live analysis and primary interval choices unchanged.
 - New Replay commits are not part of c2e096bb, await subsequent consolidated build/browser verification. No production, orders, or primary renderer promotion.
+
+## Stage 05/06 — primary plot duration migration
+- Preview c2e096bb at f528780 published successfully: 34+300+83+12=429 scoped checks, TypeScript and deploy successful. Includes native fixed stream parser and pane-specific linked cursor ownership; latest Replay and primary plot changes not included.
+- f9b81d9a/79b78853/c4f9fc27 migrate V61/V62 selected-candle descriptive OHLCV context and primary plot duration consumers (forming candle position, study math and range measurement) to the common NativeChartInterval type and fixed spans. d25008eb adds all twelve fixed-interval cases, selected-prefix equality, gap and invalid interval rejection. Provider validation remains upstream. Existing strategy contracts and primary menu unchanged.
+- New Replay and primary plot commits require consolidated build and browser checks. No primary renderer promotion or production change.
