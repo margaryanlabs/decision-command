@@ -52,12 +52,13 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
         button.setAttribute("aria-label","Drag drawing anchor " + (index + 1));
         button.tabIndex = -1; // The shared form remains the keyboard editing surface.
         button.addEventListener("pointerdown",event => {
-          if (!event.isPrimary || event.button !== 0 || !selected) return;
+          if (!event.isPrimary || event.button !== 0 || !selected || button!.hidden) return;
           event.preventDefault(); event.stopPropagation();
           const current = drawings.find(item => item.id === selected);
           if (!current?.points[index] || !nativeDrawingAppearance(current,selected).editable || current.points[index]!.anchorObserved === false) return;
+          release();
           active = {pointer:event.pointerId,id:current.id,index,button:button!,start:local(event)};
-          button!.setPointerCapture(event.pointerId);
+          try{button!.setPointerCapture(event.pointerId);}catch{release();schedule();return;}
           host.dataset["engineDragActive"] = "true";
         });
         button.addEventListener("pointermove",event => {
@@ -99,7 +100,14 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
   host.addEventListener("wheel",schedule,{passive:true});
   return {
     update(next: readonly ComparisonDrawing[], id: string | null) {
-      release();
+      const drag=active;
+      if(drag){
+        const previous=drawings.find(d=>d.id===drag.id),current=next.find(d=>d.id===drag.id);
+        // Identical projection refreshes must not cancel a gesture; any
+        // actual anchor/lock/selection change invalidates its captured state.
+        if(id!==drag.id||!previous||!current||!nativeDrawingAppearance(current,id).editable||
+          JSON.stringify(previous)!==JSON.stringify(current))release();
+      }
       drawings = next; selected = id; schedule();
     },
     schedule,
