@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  chartPositionNotionalCap,
   tradeRiskBudgetPreview,
   tradeRiskPreview,
 } from "@/domain/veto-trade-risk-preview";
@@ -49,6 +50,8 @@ export function VetoChartPositionPlan({
   const accountEquityUsd = numeric(equity);
   const maxAccountRiskPct = numeric(riskPct);
   const costs = cost.trim() ? { estimatedRoundTripCostPct: numeric(cost) } : {};
+  const assumedLeverage = derivative && leverage.trim() ? numeric(leverage) : undefined;
+  const buyingPowerCap = chartPositionNotionalCap(accountEquityUsd, derivative, assumedLeverage);
   const budget = ready
     ? tradeRiskBudgetPreview({
         side,
@@ -56,12 +59,14 @@ export function VetoChartPositionPlan({
         stop,
         accountEquityUsd,
         riskBudgetPct: maxAccountRiskPct,
+        ...(buyingPowerCap !== null ? { maxNotionalUsd: buyingPowerCap } : {}),
         ...costs,
       })
     : null;
   const positionUsd = notional.trim()
     ? numeric(notional)
     : budget?.hypotheticalNotionalCeilingUsd;
+  const exceedsBuyingPower = buyingPowerCap !== null && typeof positionUsd === "number" && positionUsd > buyingPowerCap;
   const preview = ready
     ? tradeRiskPreview({
         side,
@@ -204,7 +209,7 @@ export function VetoChartPositionPlan({
           {preview ? (
             <p data-position-risk-preview role="status">
               <strong>
-                {preview.assessment === "REVIEW_RISK_LIMIT_OR_MARGIN"
+                {preview.assessment === "REVIEW_RISK_LIMIT_OR_MARGIN" || exceedsBuyingPower
                   ? ru
                     ? "REVIEW · проверьте лимит риска и маржу"
                     : "REVIEW · check risk limit and margin"
@@ -218,6 +223,7 @@ export function VetoChartPositionPlan({
               {" · "}
               {ru ? "Потолок по риску" : "Risk ceiling"}{" "}
               {units(budget?.hypotheticalNotionalCeilingUsd ?? null)}
+              {" · "}{ru ? "Лимит капитала / плеча" : "Equity / leverage cap"} {units(buyingPowerCap)}
               {" · "}
               {ru ? "Номинал" : "Notional"} {units(preview.inputs.positionUsd)}
               {" · "}
@@ -239,6 +245,8 @@ export function VetoChartPositionPlan({
                 : "Enter equity and place entry, stop and target in the order required for the selected side."}
             </p>
           )}
+          {exceedsBuyingPower && <p role="alert" data-position-cap-exceeded>{ru ? "Номинал превышает модельный лимит капитала или плеча. Пересмотрите черновик." : "Notional exceeds the illustrative equity or leverage cap. Review the draft."}</p>}
+          {derivative && buyingPowerCap === null && <p role="status">{ru ? "Лимит маржи неизвестен: укажите капитал и предполагаемое плечо." : "Margin cap unknown: enter equity and assumed leverage."}</p>}
           <small>
             {ru
               ? "Линии можно перетаскивать. Издержки вводятся вручную. Допуск Risk Firewall и правила маржи проверяются отдельно."
