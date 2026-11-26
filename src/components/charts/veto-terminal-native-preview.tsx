@@ -68,9 +68,10 @@ export default function VetoTerminalNativePreview(props:Props){
   const readout=pinnedRow??hoveredRow??linked??visibleWindow.rows.at(-1)??null;
   const exportPng=async()=>{
     setExportError(false);
-    const capture=instance.current?.capture();
-    if(!capture||capture.end!==visibleWindow.rows.at(-1)?.closeTime||capture.count!==visibleWindow.rows.length){setExportError(true);return;}
-    try{await downloadNativeChartPlot(capture.bitmap,{market:props.context.symbol,timeframe:props.context.interval,
+    try{
+      const capture=instance.current?.capture();
+      if(!capture||capture.end!==visibleWindow.rows.at(-1)?.closeTime||capture.count!==visibleWindow.rows.length){setExportError(true);return;}
+      await downloadNativeChartPlot(capture.bitmap,{market:props.context.symbol,timeframe:props.context.interval,
       closedAt:capture.end,source:(props.replaying?"Replay · ":"")+props.context.source,background:props.theme==="light"?"#fff":"#0a0a0c"});}
     catch{setExportError(true);}
   };
@@ -80,10 +81,12 @@ export default function VetoTerminalNativePreview(props:Props){
   const helix=nativeHelixMark(props.result,props.helixMarker,props.context,props.replaying,props.viewport);
   const dynamic=useRef({projected,overlay,mid,forming,plan,helix});dynamic.current={projected,overlay,mid,forming,plan,helix};
   const syncPlan=()=>{
-    const p=latest.current;
-    instance.current?.setPlanOverlay(dynamic.current.plan,dynamic.current.helix,p.interactive,p.ru,
-      (level,price)=>{const current=latest.current;if(current.interactive&&!current.replaying&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
-      ()=>{const current=latest.current;if(current.helixMarker&&dynamic.current.helix&&!current.replaying)current.onHelixMarker();});
+    const p=latest.current,mounted=instance.current;
+    if(!mounted)return;
+    const isCurrent=()=>instance.current===mounted&&latest.current.sliceKey===p.sliceKey&&latest.current.context.source===p.context.source&&latest.current.interactive;
+    mounted.setPlanOverlay(dynamic.current.plan,dynamic.current.helix,p.interactive,p.ru,
+      (level,price)=>{const current=latest.current;if(isCurrent()&&!current.replaying&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
+      ()=>{const current=latest.current;if(isCurrent()&&current.helixMarker&&dynamic.current.helix&&!current.replaying)current.onHelixMarker();});
   };
   useEffect(()=>{
     const target=host.current;
