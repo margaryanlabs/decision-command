@@ -243,3 +243,13 @@
 [data-professional-preview="true"][data-theme="light"] .vcp-timeframe-popover{background:#F5F5F6;color:#34343B;border-color:#DEDEE3;box-shadow:0 12px 28px #0002}
 [data-professional-preview="true"] .vcp-timeframe-menu:not([open]) .vcp-timeframe-popover{display:none}
 @media(max-width:700px){[data-professional-preview="true"] [data-vcp-native-vwap] button{min-height:44px}}
+
+/* Preview-only renderer comparison: no duplicate chart when collapsed. */
+[data-professional-preview="true"] .vcp-engine-comparison{min-width:0;border:1px solid var(--v19-line,#39393e);border-radius:8px;margin-block:6px}
+[data-professional-preview="true"] .vcp-engine-comparison-toggle{width:100%;min-height:36px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;padding:6px 10px;background:transparent;color:inherit;border:0;font:inherit;font-size:12px;cursor:pointer}
+[data-professional-preview="true"] .vcp-engine-comparison-toggle span:last-child{opacity:.78}
+[data-professional-preview="true"] .vcp-engine-comparison-toggle:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+[data-professional-preview="true"] #vcp-engine-comparison-body[hidden]{display:none}
+[data-professional-preview="true"] #vcp-engine-comparison-body{min-width:0}
+[data-professional-preview="true"] #vcp-engine-comparison-body>p{padding:8px 10px;font-size:12px}
+@media(max-width:700px){[data-professional-preview="true"] .vcp-engine-comparison-toggle{min-height:44px}}
