@@ -155,3 +155,32 @@ export function nativeEvidenceMatchesClose(
     expectedClose<asOf&&result.lastCloseTime===expectedClose&&
     result.rows.at(-1)?.closeTime===expectedClose&&(!replaying||asOf===expectedClose+1);
 }
+
+
+/** Shared read-only evidence receipt for all native intervals. The visible
+ * right edge is a disclosure cutoff, not a new analyzer input or trade gate. */
+export function chartTechnicalEvidenceReceipt<I extends NativeChartInterval>(input:{
+  result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
+  selectedId:string|null;visibleClose:number|null;trusted:boolean;
+}){
+  const {result,context,registry,selectedId,visibleClose,trusted}=input;
+  if(!trusted||!selectedId||result.status!=="READY"||result.lastCloseTime===null||
+    result.lastCloseTime+1!==context.asOf||result.rows.at(-1)?.closeTime!==result.lastCloseTime||
+    visibleClose===null||!result.rows.some(row=>row.closeTime===visibleClose))return null;
+  const matches=registry.filter(o=>o.id===selectedId);
+  if(matches.length!==1)return null;
+  const o=matches[0]!;
+  if(o.asOf!==context.asOf||o.state==="BROKEN"||o.confirmedAt>visibleClose||
+    o.endTime>visibleClose||o.algorithmVersion!=="veto-chart-objects/10.1"||
+    !o.anchors.every(a=>{
+      const row=result.rows[a.index];
+      return !!row&&row.closeTime===a.time&&a.confirmedAt<=visibleClose&&
+        [row.high,row.low,row.close].includes(a.price);
+    })||o.candleRefs.some(t=>t>visibleClose))return null;
+  const verified=projectRendererLayers(result,[o],context,visibleClose);
+  if(verified.layers.length!==1||verified.withheldIds.length)return null;
+  const refs=new Set(o.candleRefs);
+  return {object:o,layer:verified.layers[0]!,bars:result.rows.filter(row=>refs.has(row.closeTime)),
+    state:o.state==="CANDIDATE"?"CANDIDATE" as const:"VERIFIED" as const,
+    tradeAuthorized:false as const};
+}
