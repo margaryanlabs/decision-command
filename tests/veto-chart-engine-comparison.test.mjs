@@ -645,3 +645,13 @@ test("native evidence objects and renderer layers retain exact interval and venu
    assert.equal(buildNativeChartEvidence(rows,"BTC","hyperliquid",interval,now+3*span+90001),null);
  }
 });
+
+test("compact owner preview keeps the established primary and mounts experimental renderer only on request",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const shell=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(shell,/get\("nativeCompare"\)!=="closed"/);
+ assert.match(shell,/aria-expanded=\{nativeComparisonOpen\}/);
+ assert.match(shell,/hidden=\{!nativeComparisonOpen\}/);
+ assert.match(shell,/nativeComparisonOpen && result.status === "READY"/);
+ assert.ok(shell.indexOf("<VetoChartsCanvas")<shell.indexOf("<VetoTerminalNativePreview result="));
+});
