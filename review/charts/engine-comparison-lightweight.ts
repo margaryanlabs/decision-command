@@ -17,8 +17,12 @@ import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, t
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
 
 export function mountLightweight(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
+  // Own the host resize so the library cannot change the requested candle
+  // count during its initial asynchronous autosize or a Fold transition.
+  let measuredWidth = Math.max(1,host.clientWidth);
+  let measuredHeight = Math.max(1,host.clientHeight);
   const chart = createChart(host, {
-    autoSize: true,
+    autoSize: false, width: measuredWidth, height: measuredHeight,
     ...(view.readOnly ? { handleScroll: false, handleScale: false } : {}),
     layout: {
       background: { type: ColorType.Solid, color: "#0A0A0C" },
@@ -26,7 +30,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       attributionLogo: true,
     },
     grid: { vertLines: { color: "#242428" }, horzLines: { color: "#242428" } },
-    timeScale: { timeVisible: true, rightOffset: 4, lockVisibleTimeRangeOnResize: true },
+    timeScale: { timeVisible: true, rightOffset: 0, lockVisibleTimeRangeOnResize: false },
   });
   const candles = chart.addSeries(CandlestickSeries, {
     upColor: "#61BDA9", downColor: "#D4828B",
@@ -163,13 +167,19 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     }],
   };
   if(view.extendedLayers)candles.attachPrimitive(marksPrimitive);
-  scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, view.viewport));
+  let requestedRange = comparisonLogicalRange(model.plot.rows, view.viewport);
+  let restoring = true;
+  let restoreFrame: number | null = null;
+  let disposed = false;
+  scale.setVisibleLogicalRange(requestedRange);
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
   const updateRange = () => {
+    if (restoring || disposed) return;
     const range = scale.getVisibleLogicalRange();
     if (!range) return;
     const next = nativeComparisonWindow(model.plot.rows, range.from, range.to);
     if (!next) return;
+    requestedRange = {from:range.from,to:range.to};
     handles?.schedule();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
@@ -184,8 +194,33 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     host.dataset["engineExtendedMarks"] = String(marks().length);
     view.onViewport(next);
   };
+  // Restore once after the native pane has laid out its new dimensions.
+  // During this frame do not publish transient ranges to the parent/follower.
+  const restoreRange = (range: {from:number;to:number}) => {
+    requestedRange = range;
+    restoring = true;
+    if (restoreFrame != null) cancelAnimationFrame(restoreFrame);
+    scale.setVisibleLogicalRange(range);
+    restoreFrame = requestAnimationFrame(() => {
+      restoreFrame = null;
+      if (disposed) return;
+      scale.setVisibleLogicalRange(requestedRange);
+      restoring = false;
+      updateRange();
+    });
+  };
+  const observer = new ResizeObserver(() => {
+    const width=host.clientWidth, height=host.clientHeight;
+    if(disposed || width<=0 || height<=0 || (width===measuredWidth&&height===measuredHeight)) return;
+    measuredWidth=width; measuredHeight=height;
+    const range={...requestedRange};
+    restoring=true;
+    chart.resize(width,height);
+    restoreRange(range);
+  });
+  observer.observe(host);
   const pick = (event: { point?: { x: number; y: number } }) => {
-    if (view.readOnly || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
+    if (restoring || disposed || view.readOnly || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
     const logical = scale.coordinateToLogical(event.point.x);
     const price = candles.coordinateToPrice(event.point.y);
@@ -203,7 +238,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   };
   scale.subscribeVisibleLogicalRangeChange(updateRange);
   chart.subscribeClick(pick);
-  updateRange();
+  restoreRange(requestedRange);
   if (!view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
     project: point => {
       const x = scale.timeToCoordinate(time(point.timestamp)), y = candles.priceToCoordinate(point.value);
@@ -218,7 +253,8 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
   });
   const manualDisposers: (() => void)[] = [];
   function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
-    const range = scale.getVisibleLogicalRange();
+    const range = {...requestedRange};
+    restoring=true;
     for (const remove of manualDisposers.splice(0)) remove();
     for (const drawing of drawings) {
       if (drawing.kind === "horizontal") {
@@ -230,22 +266,20 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
         manualDisposers.push(() => chart.removeSeries(series));
       }
     }
-    if (range) scale.setVisibleLogicalRange(range);
+    restoreRange(range);
     host.dataset["engineManualCount"] = String(drawings.length);
     handles?.update(drawings, selectedDrawingId);
   }
   return {
     setDrawings,
     navigate: (action: "in" | "out" | "latest" | "reset") => {
-      const range = scale.getVisibleLogicalRange();
-      if (!range) return;
+      const range = requestedRange;
       const current = nativeComparisonWindow(model.plot.rows, range.from, range.to);
       if (!current) return;
       const next = action === "reset" ? {count:120,endTime:null} :
         action === "latest" ? {...current,endTime:null} :
         zoomChartViewport(model.plot.rows,current,action === "in" ? .8 : 1.25);
-      scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows,next));
-      updateRange();
+      restoreRange(comparisonLogicalRange(model.plot.rows,next));
     },
     setViewport: (next: ComparisonView["viewport"]) => {
       scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, next));
@@ -260,6 +294,9 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       requestMarksUpdate?.();
     },
     dispose: () => {
+      disposed=true;
+      observer.disconnect();
+      if (restoreFrame != null) cancelAnimationFrame(restoreFrame);
       scale.unsubscribeVisibleLogicalRangeChange(updateRange);
       chart.unsubscribeClick(pick);
       handles?.dispose();
