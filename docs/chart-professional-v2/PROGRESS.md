@@ -402,3 +402,10 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Gate 02/06 — responsive native browser receipts
 - Immutable 961a30a7 (48ae75b2, 462 passing tests): hosted Chromium 1440x900 EN and 320x720 RU; BTC/4h Hyperliquid primary Canvas ready, zoom 120->96 and 40->32 respectively, same canvas DOM node through zoom and dark/light, return to SVG with native unmounted, exact document width 1440/320. Both HTTP 200. Scripted controls, not physical touch gestures or candle-rollover proof.
 - Combined focus and interaction package 5e1f5d1c queued manually as e081ac3e-94de-4155-ab91-9b1c4044520f; building at last check. Not yet verified or published. Next test focus enter/exit on this exact artifact at mobile and desktop, then investigate live closed-slice rollover and full acceptance. Production unchanged.
+
+## Gate 07/13/17 — extended drawing and focus browser acceptance
+- Immutable 961a30a7 (48ae75b2), hosted Chromium 390x844 RU, BTC/1m extended Canvas: ready real closed data, 40 bars, document width 390, trade-authorized false. Same Canvas node mounted throughout 26.133s observation; closed timestamp unchanged. Actual rollover remains unproven.
+- Same artifact, 820x1000 EN, BTC/30m extended Canvas: scripted synthetic mouse click on actual plot created horizontal drawing; native count 1 and scoped local storage count 1. Replay count zero, editing disabled, trade-authorized false, document width 820. Restore/reload, all tools and physical gestures remain open.
+- Parallel deployment e081ac3e of 5e1f5d1c succeeded 12:14:28 UTC: 48+307+97+12=464 tests, build and publish. Duplicate manual deployment 6d30afc5 of same SHA was launched before parallel receipt was visible; no further builds launched. 
+- e081ac3e hosted Chromium 390x844 RU primary Canvas: focus height 270->624->270 px, 40 bars retained, same Canvas node, width 390 throughout; no SVG duplicate. Mobile in-app focus, not native OS fullscreen or physical Fold.
+- Remaining: desktop fullscreen, true candle rollover, cross-market/interval parity, full owner gate. No production changes.
