@@ -5,6 +5,9 @@ import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
+import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
+import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
+import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
 import { workspaceBarAt,publishChartWorkspaceCursor,type WorkspaceCursorState,type WorkspaceCursorOwner, type WorkspaceSize } from "@/domain/chart-workspace";
 import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
@@ -312,6 +315,7 @@ export function VetoChartsExperience() {
   // Existing QA links retain the dual-renderer comparison. A compact owner
   // link starts collapsed; neither setting changes the primary renderer.
   const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>nativePreview&&new URLSearchParams(window.location.search).get("nativeCompare")!=="closed");
+  const [extendedResearch,setExtendedResearch]=useState<WorkspaceInterval|null>(null);
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
@@ -330,7 +334,7 @@ export function VetoChartsExperience() {
     const observer = new ResizeObserver(update);
     observer.observe(area); desktop.addEventListener("change", update); update();
     return () => { observer.disconnect(); desktop.removeEventListener("change", update); };
-  }, [professionalPreview]);
+  }, [professionalPreview,extendedResearch]);
   // Binance catalog is always available; source availability is independently checked.
   const binanceDataApproved = true;
   // Production members must not disappear when developer-only review mode
@@ -606,6 +610,7 @@ export function VetoChartsExperience() {
   }, [moreOpen]);
   useEffect(() => {
     const onShortcut = (event: globalThis.KeyboardEvent) => {
+      if(extendedResearch)return;
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey &&
           event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -614,7 +619,7 @@ export function VetoChartsExperience() {
     };
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
-  }, []);
+  }, [extendedResearch]);
   useEffect(() => {
     if (!lensOpen) return;
     const onEscape = (event: KeyboardEvent) => {
@@ -897,7 +902,7 @@ export function VetoChartsExperience() {
   const onSocketRecovery = useCallback(() => requestRestRecovery.current?.(), []);
   useEffect(() => {
     // Wait for the catalog decision before polling the restored/default chart.
-    if (requestedSavedMarket) return;
+    if (requestedSavedMarket||extendedResearch!==null) return;
     let cancelled = false,
       busy = false;
     let confirmed: readonly Candle[] = candleReconciliation.current?.key === key
@@ -1031,11 +1036,11 @@ export function VetoChartsExperience() {
       controller?.abort();
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket,professionalPreview,candleVenue]);
+  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket,professionalPreview,candleVenue,extendedResearch]);
   const current = source.key === key ? source : EMPTY;
-  const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
+  const liveMid = useChartMidQuote(symbol, !extendedResearch && !replay && selectedIdentityReady && !binanceSelected);
   const { candle: openCandle, phase: candleStreamPhase } = useChartOpenCandle(
-    symbol, interval, !replay && selectedIdentityReady,
+    symbol, interval, !extendedResearch && !replay && selectedIdentityReady,
     current.openSnapshot, current.fetchedAt, clock, onSocketRecovery,
   );
   const closed = useMemo(
@@ -1233,9 +1238,10 @@ export function VetoChartsExperience() {
         changeDrawingHistory(redoDrawingHistory);
       }
     };
+    if(extendedResearch)return;
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [changeDrawingHistory, replaying, storageError, storageReady]);
+  }, [changeDrawingHistory, replaying, storageError, storageReady,extendedResearch]);
   const openTab = (next: ContextTab) => {
     if (researchOnlySelected) {
       setResearchDock(next==="ask"?"ask":"scenarios");
@@ -1820,6 +1826,18 @@ export function VetoChartsExperience() {
     moreOpen:moreOpen||chartMoreOpen||chartModeOpen||timelineOpen,
     paletteOpen:quickOpen,chartFocused:focus,
   });
+  function openExtendedResearch(tf:WorkspaceInterval){
+    if(!professionalPreview||!selectedVerifiedMarket||isTerminalTimeframe(tf)||!WORKSPACE_INTERVALS.includes(tf))return;
+    setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
+    setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
+    setPlaying(false);setExtendedResearch(tf);
+  }
+  if(professionalPreview&&extendedResearch){
+    return <div className="v10-workspace layout-dock" ref={workspaceRef} data-professional-preview="true" data-theme={terminalTheme}>
+      <VetoTerminalHeader actions={<><button type="button" className="v43-theme-toggle" aria-label={ru?"Тема":"Theme"} onClick={()=>chooseTerminalTheme(terminalTheme==="dark"?"light":"dark")}>{terminalTheme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button><VetoLanguageSwitcher mode="compact"/></>}/>
+      <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} onInterval={openExtendedResearch} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
+    </div>;
+  }
   return (
     <div
       ref={workspaceRef}
@@ -1935,6 +1953,7 @@ export function VetoChartsExperience() {
           condition={view.mode!=="clean" && v104PlotVisibility!=="HISTORICAL" &&
             marketRead.state==="LIVE" ? marketRead.nearest : null}
           onMarket={chooseMarket} markets={markets}
+          {...(professionalPreview&&selectedVerifiedMarket&&!replay?{onResearchTimeframe:openExtendedResearch}:{})}
           catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
           binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
           {...(catalogSources === undefined ? {} : {catalogSources})}
