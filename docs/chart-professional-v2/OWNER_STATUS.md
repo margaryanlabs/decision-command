@@ -1,28 +1,30 @@
-# VETO Chart Professional V2 — owner status
+# VETO Chart Professional V2 — owner status / release gate
 Updated 2026-11-26. Source of truth: PRODUCT_SPEC.md, FEATURE_INVENTORY.md, PROGRESS.md, ACCEPTANCE.md, NATIVE_PRIMARY_GATE.md.
-Last published and partially browser-verified SHA: 2bca488b372b2f959977e0c6b8247b4d4f493fd1, deployment d4f6168d, 440 scoped tests. No full release approval.
-Owner entry: https://veto-chart-professional-review.pages.dev/veto-charts?professional=1&nativeCanvas=1&nativeCompare=closed&lang=ru
-Do not send the renderer comparison route as another product version. The production chart stays on Render and is not this review. Pending commits f768caea/2bae87ad/a50ae279 enable the dedicated Pages host to default to Professional with comparison closed; retain old QA flags for test links. Default not yet compiled or deployed. Twelve isolated logic assertions passed with a query stub; actual Node suite and browser acceptance pending.
 
-| Gate | Current state | Next acceptance |
+- Owner entry: https://veto-chart-professional-review.pages.dev/veto-charts?lang=ru (one dedicated review host, Professional default, native comparison closed).
+- Published SHA 8a9edc26dd48ec65488d339eca14b6c305a7c494; deployment 48e4f0cc-a0a2-4c59-99e5-4b30502936ab, completed 11:31:29 UTC. Scoped suite 44+307+90+12=453 passing; build and deployment succeeded.
+- Stage 16 CSS and its regression test (4e8bfa5f, 49ff7226) are committed but not included in that published SHA.
+- Prior real browser receipts cover BTC/Hyperliquid extended intervals, native comparisons and selected interactions. They are not proof of the latest entire build. Current browser matrix request hit Cloudflare HTTP 429; no new device acceptance claimed.
+
+| Gate | Evidence state | Remaining acceptance |
 |---|---|---|
-| 00 | Preview published, exact SHA verified | Preserve one owner URL |
-| 01 | Feature inventory and baseline captured | Compare actual final implementation against inventory |
-| 02 | Canvas comparison and benchmarks done; primary adoption OPEN | Feature parity, renderer choice and owner approval |
-| 03 | Layout candidate, desktop/mobile scripted receipts | Unified visual hierarchy, mobile/Fold, owner visual acceptance |
-| 04 | Search/catalog logic exists, expanded verified IDs | Logos, all venue discovery and interaction coverage |
-| 05 | Five main intervals; six additional research-only; 30m and 2h browser verified | One terminal state/plot; venue availability, extended interval integration, history paging |
-| 06 | Baseline controls and gestures | Native/fullscreen/touch parity |
-| 07 | Existing drawing/study systems and native candidate | Preserve all tools, edit and persistence, template parity |
-| 08 | Clean/Smart/Pro verified on research and existing UI | One plot and preservation across all contexts |
-| 09 | Automatic closed-bar analysis and native evidence | Full object registry and verified layer presentation |
-| 10 | Existing Intelligence/Lens and research evidence | Unified object inspection and source traceability |
-| 11 | Existing Decision Cockpit/scenarios, compact mobile candidate | Unified scenarios, focus, lifecycle and risk context |
-| 12 | Existing foreground watch and owner-gated alert code | Durable monitoring/notification proof, risk and saved scenarios |
-| 13 | Existing LIVE/flow modules | Per-venue streaming and coverage QA |
-| 14 | Existing Replay and native frozen prefix | Actual extended Replay browser interaction; Memory and Ask SSR QA |
-| 15 | Comparison workspace, extended intervals and cursor ownership | Shared-state parity and device interaction |
-| 16 | Scoped TS and browser checks | Full viewport/theme/locale/physical Fold/accessibility/performance |
-| 17 | NOT APPROVED | Full integration and explicit owner release |
+| 00 | VERIFIED preview, exact SHA | Preserve single owner URL |
+| 01 | Inventory and baseline captured | Final feature-preservation check |
+| 02 | Comparative benchmarks, candidate renderer implemented | Native primary parity and owner choice; SVG still primary |
+| 03 | Chart-first candidate, earlier scripted desktop/mobile receipts | Owner visual acceptance and Fold |
+| 04 | Verified market identity and catalog | Logos, provider discovery, search interaction coverage |
+| 05 | Five terminal intervals; six extra research intervals previously browser-tested on BTC/Hyperliquid | Unified terminal/renderer, all venues, history paging |
+| 06 | Existing controls and candidate gestures | Fullscreen, real touch and native parity |
+| 07 | Drawing tools and 16-study projection tests | All edit/lock/drag/anchor, templates and persistence interactions |
+| 08 | Existing Clean/Smart/Pro plus native modes | Integrated renderer parity |
+| 09 | Closed-bar analysis and canonical native evidence | Complete layer and interaction acceptance |
+| 10 | Lens/Intelligence and scenario evidence routing | Unified inspection and object selection browser QA |
+| 11 | Cockpit, scenario focus, structural drafts | Full lifecycle and risk/plan interactions |
+| 12 | Foreground Watch, correction guards, local risk review | Account-bound Risk Firewall, durable server notifications and authenticated writes |
+| 13 | LIVE candidate, receipt freshness and reconnect guards | Actual sustained per-venue feed/reconnect browser proof |
+| 14 | Replay/Ask guard, exact cursor and observation provenance | Unified Memory, authenticated receipts and AI scope; full browser QA |
+| 15 | Read-only comparison with independent navigation and linked cursor | Four-pane multi-venue interaction proof and renderer parity |
+| 16 | Scoped responsive hardening, pending build | Full 320–2560 matrix per spec, dark/light, RU/EN, accessibility, sustained performance, physical Fold |
+| 17 | RELEASE BLOCKED | All functional gates accepted, exact final build and explicit owner release |
 
-Next engineering priority: close Gate 05 and renderer parity before adding more separate research views. Existing read-only extended research is a transitional path, NOT the requested finished unified terminal. No separate product, no automatic promotion, no changes to orders, billing, other VETO products or Render production. Avoid unnecessary builds; use a consolidated build with browser proof.
+The count of passed tests is not a completion percentage. Do not represent partial research and candidate renderer work as finished unified terminal. Prioritize closing Gate 05 and the primary renderer parity before further expansion. No production merge/deploy, no live orders, no billing or unrelated product changes. No duplicate parallel builds.
