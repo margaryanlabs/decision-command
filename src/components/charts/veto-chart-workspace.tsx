@@ -52,10 +52,21 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
       const requestedAt = Date.now();
       const request = new AbortController();
       controller = request;
-      const timeout = setTimeout(() => request.abort(), 12_000);
+      // Abort is advisory: a stalled transport must not hold the workspace
+      // (including extended-timeframe research) in a permanent loading state.
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => {
+          request.abort();
+          reject(new Error("CHART_SOURCE_TIMEOUT"));
+        }, 12_000);
+      });
       let failed = false;
       try {
-        const received = await fetchCandles(market, interval, limit, request.signal);
+        const received = await Promise.race([
+          fetchCandles(market, interval, limit, request.signal),
+          deadline,
+        ]);
         if (cancelled) return;
         if (request.signal.aborted) throw new Error("Chart source timeout");
         const rows = received.filter(bar => canReadWorkspaceCandle(bar, interval, requestedAt));
