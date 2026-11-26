@@ -5,6 +5,7 @@ import type {
   AutoChartResult,
 } from "./auto-chart-analysis.ts";
 import type { ChartStructure } from "./veto-charts-structure.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 import { buildChartEventStudy } from "./chart-event-study.ts";
 
 export type ChartMode = "clean" | "intelligence" | "scenarios" | "forensic";
@@ -14,11 +15,11 @@ export type IntelligenceKind =
 export type ChartAnchor = { time: number; price: number; index: number; confirmedAt: number };
 /** The candle provider is provenance, never guessed from a display ticker. */
 export type ChartCandleSource = "Hyperliquid/candleSnapshot" | "Binance/klines";
-export type ChartIntelligenceObject = {
+export type ChartIntelligenceObject<I extends NativeChartInterval=AutoChartInterval> = {
   id: string;
   kind: IntelligenceKind;
   symbol: string;
-  interval: AutoChartInterval;
+  interval: I;
   source: ChartCandleSource;
   asOf: number;
   confirmedAt: number;
@@ -142,14 +143,14 @@ export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): strin
 }
 
 /** A single adapter: canvas, inspector, scenarios, tools and replay share these exact objects. */
-export function buildChartIntelligence(
+export function buildChartIntelligence<I extends NativeChartInterval>(
   result: AutoChartResult,
   structure: ChartStructure,
   symbol: string,
-  interval: AutoChartInterval,
+  interval: I,
   asOf: number,
   candleSource: ChartCandleSource = "Hyperliquid/candleSnapshot",
-): ChartIntelligenceObject[] {
+): ChartIntelligenceObject<I>[] {
   if (result.status !== "READY" || result.lastCloseTime == null || result.latestPrice == null)
     return [];
   const rows = result.rows;
@@ -162,8 +163,8 @@ export function buildChartIntelligence(
   const object = (
     kind: IntelligenceKind,
     points: ChartAnchor[],
-    props: Partial<ChartIntelligenceObject>,
-  ): ChartIntelligenceObject => ({
+    props: Partial<ChartIntelligenceObject<I>>,
+  ): ChartIntelligenceObject<I> => ({
     id: id(kind, points),
     kind,
     symbol,
@@ -198,7 +199,7 @@ export function buildChartIntelligence(
     priority: { score: 0, recency: 0, confirmations: 0, structural: 0, proximity: 0, quality: 1 },
     ...props,
   });
-  const objects: ChartIntelligenceObject[] = [];
+  const objects: ChartIntelligenceObject<I>[] = [];
   for (const level of [...result.supports, ...result.resistances]) {
     // Only exact cluster membership can substantiate an inspector touch claim.
     const points = (level.anchors ?? []).map(anchor);
