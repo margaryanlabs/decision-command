@@ -153,3 +153,15 @@ export function nativeScenarioEvidenceAt(overlay:NativeScenarioOverlay|null,y:nu
   if(!candidates.length||candidates.length>1&&Math.abs(candidates[0]!.distance-candidates[1]!.distance)<0.5)return null;
   return candidates[0]!.id;
 }
+
+
+/** Scenario focus is secondary to an explicitly selected analytical object.
+ * Only a currently admitted scenario may highlight its counterpart. */
+export function nativeEvidenceSelection(overlay:NativeScenarioOverlay|null,selectedId:string|null){
+  if(!overlay)return {selected:selectedId,opposing:null};
+  if(selectedId===null||selectedId===overlay.triggerEvidenceId)
+    return {selected:overlay.triggerEvidenceId,opposing:overlay.invalidationEvidenceId};
+  if(selectedId===overlay.invalidationEvidenceId)
+    return {selected:selectedId,opposing:overlay.triggerEvidenceId};
+  return {selected:selectedId,opposing:null};
+}
