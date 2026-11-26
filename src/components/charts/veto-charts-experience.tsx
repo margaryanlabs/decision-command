@@ -2800,7 +2800,7 @@ export function VetoChartsExperience() {
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
                   ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
                   interactive={nativeInteractive} canEditDrawings={!replay&&!storageError&&storageReady}
-                  onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
+                  onViewport={onViewport} onEvidence={id=>inspect(id,false,false)} onScenarioDismiss={()=>setSelectedScenario(null)}
                   onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
                   canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
                   {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursorState?.owner==="native"?null:workspaceCursor,onTimeCursor:nativeWorkspaceCursor}:{})}
