@@ -557,3 +557,27 @@ test("anchored study identity survives viewport and closed-window updates but ne
   assert.equal(nativeStudyAnchor({...result,status:"STALE"},scope,anchor),null);
   assert.equal(nativeStudyAnchor(result,scope,{scope,time:asOf+hour}),null);
 });
+
+test("native fixed forming candle validation shares venue boundaries without admitting unsupported streams",async()=>{
+ const {currentHyperliquidCandle,currentBinanceCandle,candleOpenAt,reconcileClosedCandles}=await import("../src/data/market/chart-open-candle.ts");
+ const {nativeCandleSpan,nativeChartIntervals}=await import("../src/domain/chart-native-intervals.ts");
+ const now=1800000010000;
+ for(const interval of nativeChartIntervals("binance-usdm")){
+   const span=nativeCandleSpan("binance-usdm",interval),t=candleOpenAt(now,interval);
+   const row={s:"BTC",i:interval,t,T:t+span-1,o:"100",h:"102",l:"99",c:"101",v:"5",n:2};
+   const expected={openTime:t,closeTime:t+span-1,open:100,high:102,low:99,close:101,volume:5,trades:2};
+   const hl={channel:"candle",data:row};
+   assert.deepEqual(currentHyperliquidCandle(hl,"BTC",interval,now),interval==="6h"?null:expected);
+   for(const venue of ["binance-spot","binance-usdm"]){
+     const frame={e:"kline",s:"BTCUSDT",E:now,k:{...row,s:"BTCUSDT",x:false}};
+     assert.deepEqual(currentBinanceCandle(frame,"BTCUSDT",interval,now,venue),{row:expected,eventTime:now});
+     assert.equal(currentBinanceCandle({...frame,k:{...frame.k,x:true}},"BTCUSDT",interval,now,venue),null);
+     assert.equal(currentBinanceCandle({...frame,k:{...frame.k,T:row.T+1}},"BTCUSDT",interval,now,venue),null);
+     assert.equal(currentBinanceCandle(frame,"ETHUSDT",interval,now,venue),null);
+   }
+   const closed={...expected,openTime:t-span,closeTime:t-1};
+   assert.equal(reconcileClosedCandles([], [closed],new Map(),interval).accepted,true);
+ }
+ assert.equal(currentHyperliquidCandle({channel:"candle",data:{}},"BTC","1w",now),null);
+ assert.equal(currentBinanceCandle({},"BTCUSDT","1M",now),null);
+});
