@@ -84,7 +84,7 @@ import {
   type AutoChartInterval,
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
-import { buildChartReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
+import { buildChartReplayWindow,buildNativeFixedReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
 import { isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
   isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay,
@@ -1047,13 +1047,11 @@ export function VetoChartsExperience() {
   const liveClock = replay ? null : clock;
   const liveFetchedAt = replay ? null : current.fetchedAt;
   const historical = useMemo(
-    () =>
-      buildChartReplayWindow(
-        frozenRows ?? liveRows ?? [],
-        frozenIndex,
-        frozenFetchedAt ?? (liveClock || liveFetchedAt || 0),
-      ),
-    [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
+    () => frozenRows&&frozenIndex!==null&&frozenFetchedAt!==null
+      ?buildNativeFixedReplayWindow(frozenRows,frozenIndex,frozenFetchedAt,
+        symbol.startsWith("BINANCE:SPOT:")?"binance-spot":symbol.startsWith("BINANCE:USDM:")?"binance-usdm":"hyperliquid",interval)
+      :buildChartReplayWindow(liveRows??[],null,liveClock||liveFetchedAt||0),
+    [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt,symbol,interval],
   );
   // A recent HTTP reply can still lack the latest settled exchange bar.
   // Replay uses its own frozen observation boundary.
