@@ -868,3 +868,19 @@ test("primary native focus expands plot without changing engine or hiding overfl
  assert.match(section,/orientation:landscape/);
  assert.doesNotMatch(section,/overflow\s*:\s*hidden|transform\s*:/);
 });
+
+
+test("native pin and pointer captures remain scoped across live revisions",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const component=readFileSync("src/components/charts/veto-terminal-native-preview.tsx","utf8");
+ assert.match(component,/pinned\?\.scope===mountKey\?pinned.time:null/);
+ assert.match(component,/pinned.scope!==mountKey\|\|pinnedTime===null/);
+ assert.match(component,/scope:mountedKey,time:stamp/);
+ assert.match(component,/if\(!p.replaying\)p.onTimeCursor\?\.\(null\)/);
+ assert.match(component,/if\(appliedSlice.current!==sliceRevision\|\|!capture/);
+ const handles=readFileSync("review/charts/engine-comparison-handles.ts","utf8");
+ assert.match(handles,/!selected \|\| button!\.hidden/);
+ assert.match(handles,/try\{button!\.setPointerCapture\(event.pointerId\);\}catch\{release\(\);schedule\(\);return;\}/);
+ assert.match(handles,/JSON.stringify\(previous\)!==JSON.stringify\(current\)\)release\(\)/);
+ assert.match(handles,/id!==drag.id\|\|!previous\|\|!current\|\|!nativeDrawingAppearance\(current,id\).editable/);
+});
