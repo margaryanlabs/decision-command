@@ -3504,7 +3504,7 @@ export function VetoChartsExperience() {
             onCopyEvidence={copyEvidence}
             onExportEvidence={exportEvidence}
           />}
-          {!researchOnlySelected && watchNotice.length > 0 && (
+          {!replay && !extendedResearch && !researchOnlySelected && watchNotice.length > 0 && (
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
               <div className="v29-watch-notice-head">
                 <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
@@ -3520,6 +3520,11 @@ export function VetoChartsExperience() {
                 {" "}{watchNotice[0]!.levelKind === "resistance" ? (ru ? "выше" : "above") :
                   (ru ? "ниже" : "below")} {fmt(watchNotice[0]!.threshold)}
               </strong>
+              {watchNotice[0]!.confirmedAt !== null && <small>
+                {ru ? "Закрытие подтверждения: " : "Confirmation close: "}
+                <time dateTime={new Date(watchNotice[0]!.confirmedAt!).toISOString()}>{new Date(watchNotice[0]!.confirmedAt!).toISOString().slice(0,16).replace("T"," ")} UTC</time>
+                {" · "}{ru ? "Локальное наблюдение, не торговый сигнал" : "Local observation, not a trade signal"}
+              </small>}
               {watchNotice.length > 1 && (
                 <small>{ru ? "Ещё подтверждений: " : "More confirmations: "}
                   {watchNotice.length - 1}</small>
