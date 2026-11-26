@@ -33,7 +33,7 @@ export function professionalReviewOptions(standalone:boolean,hostname:string,sea
 
 /** An owner-selected candidate, never the production default. Keep the
  * existing SVG path for source failures, unsupported fullscreen and perf QA. */
-export function usePrimaryCanvasCandidate(input:{
+export function primaryCanvasCandidateAllowed(input:{
   professional:boolean;native:boolean;requested:boolean;ready:boolean;hasVisibleBars:boolean;
   verifiedMarket:boolean;sourceTrusted:boolean;focused:boolean;perfProbe:boolean;
 }):boolean{
