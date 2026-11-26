@@ -5,6 +5,8 @@ import { chartObjectLabel } from "@/domain/chart-intelligence";
 import { chartWindow, sameChartViewport, type ChartViewport } from "@/domain/chart-viewport";
 import { commitDrawingHistory, emptyDrawingHistory, moveManualDrawingAnchor, redoDrawingHistory, undoDrawingHistory, type ManualChartDrawing, type DrawingPoint } from "@/domain/chart-drawings";
 import { comparisonDrawingPoint, comparisonDrawingProjection, type ComparisonDrawing } from "./engine-comparison-drawings";
+import type { ChartStudy } from "@/domain/chart-studies";
+import { comparisonStudies } from "./engine-comparison-studies";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import {
   buildEngineComparison,
@@ -62,14 +64,17 @@ type ChartProps = {
   ru: boolean;
   view: ComparisonView;
 };
-type MountedEngine = { select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[], selectedDrawingId?: string | null) => void; setViewport?: (viewport: ChartViewport) => void; navigate?: (action: "in" | "out" | "latest" | "reset") => void; dispose: () => void };
+type MountedEngine = { setStudies?: (studies:readonly ChartStudy[])=>void; select: (id: string | null, opposingId?: string | null) => void; setDrawings: (drawings: readonly ComparisonDrawing[], selectedDrawingId?: string | null) => void; setViewport?: (viewport: ChartViewport) => void; navigate?: (action: "in" | "out" | "latest" | "reset") => void; dispose: () => void };
 
-function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport, selectedDrawingId = null }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport; selectedDrawingId?: string | null }) {
+const noStudies: readonly ChartStudy[] = [];
+function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawings, followViewport, selectedDrawingId = null, studies = noStudies }: Omit<ChartProps, "onSelect"> & { engine: Exclude<Engine, "svg">; opposingId: string | null; drawings: readonly ComparisonDrawing[]; followViewport?: ChartViewport; selectedDrawingId?: string | null; studies?: readonly ChartStudy[] }) {
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<MountedEngine | null>(null);
   const initialView = useRef(view);
   const selection = useRef({ selectedId, opposingId });
   const currentDrawings = useRef({drawings,selectedDrawingId});
+  const currentStudies = useRef(studies);
+  useEffect(()=>{currentStudies.current=studies;mounted.current?.setStudies?.(studies);},[studies]);
   const followerRange = useRef(followViewport);
   useEffect(() => {
     followerRange.current = followViewport;
@@ -96,6 +101,7 @@ function CanvasEngine({ engine, model, selectedId, ru, view, opposingId, drawing
       if (!disposed) {
         mounted.current?.select(selection.current.selectedId, selection.current.opposingId);
         mounted.current?.setDrawings(currentDrawings.current.drawings,currentDrawings.current.selectedDrawingId);
+        mounted.current?.setStudies?.(currentStudies.current);
         if (followerRange.current) mounted.current?.setViewport?.(followerRange.current);
         setStatus("ready");
       }
@@ -133,6 +139,8 @@ function initialEngine(): Engine {
 export function EngineComparisonPage() {
   const ru = new URLSearchParams(window.location.search).get("lang") === "ru";
   const [engine, setEngine] = useState<Engine>(initialEngine);
+  const [studyIds,setStudyIds]=useState<string[]>([]);
+  const studies=useMemo(()=>comparisonStudies.filter(s=>studyIds.includes(s.id)),[studyIds]);
   const [limit, setLimit] = useState<number>(() =>
     new URLSearchParams(window.location.search).get("history") === "deep"
       ? comparisonDeepHistoryLimit : comparisonHistoryLimit);
@@ -330,6 +338,9 @@ export function EngineComparisonPage() {
           </>
         )}
       </nav>
+      {extendedLayers && <nav className="veto-engine-controls" aria-label={ru ? "Индикаторы" : "Indicators"}>
+        {comparisonStudies.map(s=><button key={s.id} type="button" data-study-id={s.id} aria-pressed={studyIds.includes(s.id)} onClick={()=>setStudyIds(old=>old.includes(s.id)?old.filter(id=>id!==s.id):[...old,s.id])}>{s.id==="bollinger"?"Bollinger":s.id==="volume-ma"?"Volume MA":s.id.toUpperCase()}</button>)}
+      </nav>}
       {model && <nav className="veto-engine-controls" aria-label={ru ? "Синхронизация" : "Synchronization"}>
         <button type="button" data-testid="review-link-toggle" aria-pressed={linked} onClick={() => { setLinkedViewport(viewport.current); linkedEnabled.current = !linkedEnabled.current; setLinked(linkedEnabled.current); }}>{ru ? "Связанный график" : "Linked chart"}</button>
       </nav>}
@@ -357,7 +368,7 @@ export function EngineComparisonPage() {
               ? <ExistingChart key={model.result.lastCloseTime} model={model} selectedId={selectedId}
                   onSelect={selectObject} ru={ru} view={view} replaying={replayOffset != null} scenario={scenario} onScenarioDismiss={dismissScenario} drawings={drawings} drawingId={drawingId} onDrawingSelect={setDrawingId} onDrawingMove={moveDrawing} />
               : <CanvasEngine key={engine + ":" + String(model.result.lastCloseTime) + ":" + String(replayOffset == null)}
-                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} selectedDrawingId={replayOffset == null ? drawingId : null} />}
+                  engine={engine} model={model} selectedId={selectedId} ru={ru} view={view} studies={extendedLayers?studies:noStudies} opposingId={scenario?.opposingEvidenceObjectId ?? null} drawings={projectedDrawings} selectedDrawingId={replayOffset == null ? drawingId : null} />}
           </section>
           {linked && <section className="veto-engine-linked" data-testid="review-linked-chart" aria-label={ru ? "Связанный график" : "Linked chart"}>
             <div className="veto-engine-section-heading">
