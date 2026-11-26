@@ -35,7 +35,11 @@ export function trackChartSetup(context: ChartContext, scenario: ChartScenario, 
     item.source === source && item.symbol === context.symbol && item.interval === context.interval &&
     (item.state === "ACTIVE" || item.state === "CONFIRMED") &&
     Number.isFinite(item.price) && item.price > 0 &&
-    Number.isSafeInteger(item.confirmedAt) && item.confirmedAt <= origin;
+    Number.isSafeInteger(item.confirmedAt) && item.confirmedAt <= origin &&
+    item.anchors.length > 0 &&
+    item.anchors.every(anchor => Number.isSafeInteger(anchor.time) &&
+      Number.isSafeInteger(anchor.confirmedAt) && anchor.time <= anchor.confirmedAt && anchor.confirmedAt <= origin) &&
+    item.candleRefs.every(time => Number.isSafeInteger(time) && time <= origin);
   const triggers = context.objects.filter(item => item.id === scenario.evidenceObjectId);
   if (triggers.length !== 1 || !eligible(triggers[0]!) ||
       triggers[0]!.kind !== kind || triggers[0]!.price !== scenario.trigger) return null;
@@ -48,9 +52,7 @@ export function trackChartSetup(context: ChartContext, scenario: ChartScenario, 
       : scenario.opposingEvidenceObjectId !== null) return null;
   const objects = [...triggers, ...opposing];
   const targetObjects = context.objects.filter(item =>
-    item.kind === kind && item.source === source && item.symbol === context.symbol &&
-    item.interval === context.interval && (item.state === "ACTIVE" || item.state === "CONFIRMED") &&
-    Number.isFinite(item.price) && item.price > 0 && item.confirmedAt <= origin);
+    item.kind === kind && eligible(item));
   const refs = new Set([origin, ...[...objects, ...targetObjects].flatMap(item => [...item.candleRefs, ...item.anchors.flatMap(a => [a.time, a.confirmedAt])])]);
   const frozen = new Map(context.result.rows.filter(bar => refs.has(bar.closeTime)).map(bar => [bar.closeTime, barKey(bar)]));
   if (frozen.size !== refs.size) return null;
