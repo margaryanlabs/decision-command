@@ -1,19 +1,23 @@
+import {useState} from "react";
+import {VetoResearchMtf} from "./veto-research-mtf";
 import {chartResearchCockpit,type RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {chartObjectLabel,type ChartIntelligenceObject} from "@/domain/chart-intelligence";
-import type {NativeChartInterval} from "@/domain/chart-native-intervals";
+import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
+import type {WorkspaceInterval} from "@/domain/chart-workspace";
 import type {AutoChartResult} from "@/domain/auto-chart-analysis";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import "./veto-decision-cockpit.css";
 
-export function VetoResearchCockpit<I extends NativeChartInterval>({result,context,registry,visibleClose,trusted,replaying,ru,onEvidence}:{
+export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context,registry,visibleClose,trusted,replaying,ru,onEvidence,venue}:{
  result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
- visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;
+ visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;venue:ChartCandleVenue;
 }){
+ const [open,setOpen]=useState(false);
  const model=chartResearchCockpit({result,context,registry,visibleClose,trusted,replaying});
  const observation=model.observation;
  const direction=observation?.direction;
  return <section className="vdc" data-research-cockpit data-market-state={model.state} data-trade-authorized="false" aria-label="Decision Cockpit · Research">
-  <details>
+  <details onToggle={e=>setOpen(e.currentTarget.open)}>
    <summary>
     <span className="vdc-heading"><b>Decision Cockpit</b><small>{context.symbol} · {context.interval.toUpperCase()} · {ru?"Исследование":"Research"}</small></span>
     <strong className="vdc-state" data-side="neutral" data-phase="wait">WAIT</strong>
@@ -32,6 +36,7 @@ export function VetoResearchCockpit<I extends NativeChartInterval>({result,conte
        <article key={side}><b>{side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance")}</b>
        {object?<><p>{formatVetoPrice(object.price)} · {chartObjectLabel(object,ru)}</p><button type="button" data-research-cockpit-evidence={object.id} onClick={()=>onEvidence(object.id)}>{ru?"Основание":"Evidence"}</button></>:<p>{ru?"Нет проверенного уровня":"No verified level"}</p>}</article>)}</div>
     </div>:<p role="status">{model.state==="HISTORICAL_VIEW"?(ru?"Историческое окно. Используйте Replay для расчёта на этом срезе.":"Historical viewport. Use Replay to calculate at this observation."):(ru?"Ожидаем проверенные закрытые свечи.":"Waiting for verified closed bars.")}</p>}
+    {open&&observation&&!replaying&&<VetoResearchMtf symbol={context.symbol} venue={venue} interval={context.interval} direction={observation.direction} ru={ru}/>}
    </div>
   </details>
  </section>;
