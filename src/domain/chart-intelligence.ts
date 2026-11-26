@@ -110,7 +110,7 @@ export const chartContextKey = (context: ChartContext) =>
   (context.activeScenarioId ? ":scenario:" + context.activeScenarioId : "");
 export const legacyLevelRef = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
-export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
+export const chartObjectLayer = (o: ChartIntelligenceObject<NativeChartInterval>): ChartLayer =>
   o.kind.endsWith("zone")
     ? "levels"
     : o.kind === "trendline"
@@ -120,7 +120,7 @@ export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
         : o.kind === "swing"
           ? "pivots"
           : "fibonacci";
-export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): string {
+export function chartObjectLabel(o: ChartIntelligenceObject<NativeChartInterval>, ru: boolean): string {
   if (o.kind === "structure_event") {
     const direction = o.label.endsWith("UP") ? "↑" : "↓";
     // Display names are explanatory only: keep immutable BOS_*/SHIFT? raw
@@ -335,14 +335,14 @@ export function buildChartIntelligence<I extends NativeChartInterval>(
 }
 
 /** Display salience is NOT a probability. Fibonacci is one grouped analytical entity. */
-export function visibleChartObjects(
-  objects: ChartIntelligenceObject[],
+export function visibleChartObjects<I extends NativeChartInterval>(
+  objects: ChartIntelligenceObject<I>[],
   mode: ChartMode,
   layers: ChartLayer[],
   selectedId: string | null,
-): ChartIntelligenceObject[] {
+): ChartIntelligenceObject<I>[] {
   if (mode === "clean") return [];
-  const enabled = (o: ChartIntelligenceObject) =>
+  const enabled = (o: ChartIntelligenceObject<I>) =>
     layers.includes(
       o.kind.endsWith("zone")
         ? "levels"
@@ -363,8 +363,8 @@ export function visibleChartObjects(
   // Contextual Intelligence: preserve the selected object, then choose the
   // highest-ranked *different* layers before filling remaining places.
   // Four near-identical pivots must not hide an available S/R zone or BOS.
-  const chosen: ChartIntelligenceObject[] = [];
-  const append = (o: ChartIntelligenceObject) => {
+  const chosen: ChartIntelligenceObject<I>[] = [];
+  const append = (o: ChartIntelligenceObject<I>) => {
     if (chosen.length < 4 && !chosen.some((item) => item.id === o.id)) chosen.push(o);
   };
   const selected = candidates.find((o) => o.id === selectedId);
@@ -372,7 +372,7 @@ export function visibleChartObjects(
 
   // A support zone and a resistance zone explain opposite market boundaries:
   // both deserve separate visibility slots even though they share the S/R layer.
-  const evidenceFamily = (o: ChartIntelligenceObject) =>
+  const evidenceFamily = (o: ChartIntelligenceObject<I>) =>
     o.kind === "support_zone" || o.kind === "resistance_zone" ? o.kind : chartObjectLayer(o);
   const represented = new Set(chosen.map(evidenceFamily));
   for (const candidate of candidates) {
