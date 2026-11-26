@@ -78,8 +78,8 @@ import {
   type VetoMarket,
 } from "@/domain/veto-market-catalog";
 import {
-  analyzeAutoChart,
-  closedAutoChartCandles,
+  analyzeAutoChart,analyzeNativeFixedChart,
+  closedAutoChartCandles,closedNativeFixedCandles,
   MIN_AUTO_CHART_READY_BARS,
   type AutoChartInterval,
   type AutoChartResult,
@@ -416,6 +416,7 @@ export function VetoChartsExperience() {
     resolveVerifiedSelectedMarket(market.coin, [market], perpOk, spotOk, binanceSpotOk, binanceUsdmOk)
   ) : [], [workspace.size, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk]);
   const binanceSelected = symbol.startsWith("BINANCE:");
+  const candleVenue=symbol.startsWith("BINANCE:SPOT:")?"binance-spot" as const:symbol.startsWith("BINANCE:USDM:")?"binance-usdm" as const:"hyperliquid" as const;
   const selectedBinanceCatalogStatus = binanceSelected && !selectedVerifiedMarket
     ? (symbol.startsWith("BINANCE:SPOT:") ? catalogSources?.binanceSpot : catalogSources?.binanceUsdm) ?? "loading"
     : null;
@@ -945,7 +946,9 @@ export function VetoChartsExperience() {
         // The provider snapshot was requested at requestStartedAt. Use the
         // request boundary because closedAutoChartCandles compares closeTime
         // strictly before that instant. A bar closing in flight stays separate.
-        const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt);
+        const observedClosedRows = professionalPreview
+          ?closedNativeFixedCandles(rows.filter(row=>row.openTime<=requestStartedAt),candleVenue,interval,requestStartedAt)
+          :closedAutoChartCandles(rows, interval, requestStartedAt);
         lastCloseTime = observedClosedRows.at(-1)?.closeTime ?? null;
         const latest = rows.at(-1);
         const openSnapshot = latest && latest.openTime <= requestStartedAt &&
@@ -1028,7 +1031,7 @@ export function VetoChartsExperience() {
       controller?.abort();
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);
+  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket,professionalPreview,candleVenue]);
   const current = source.key === key ? source : EMPTY;
   const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
   const { candle: openCandle, phase: candleStreamPhase } = useChartOpenCandle(
@@ -1036,8 +1039,8 @@ export function VetoChartsExperience() {
     current.openSnapshot, current.fetchedAt, clock, onSocketRecovery,
   );
   const closed = useMemo(
-    () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
-    [current.rows, current.fetchedAt, interval],
+    () => professionalPreview?closedNativeFixedCandles(current.rows,candleVenue,interval,current.fetchedAt):closedAutoChartCandles(current.rows, interval, current.fetchedAt),
+    [current.rows, current.fetchedAt, interval,professionalPreview,candleVenue],
   );
   // A historical session must remain physically frozen across the 15-second
   // wall clock tick and 60-second live source refresh. Only a replay cursor
@@ -1052,9 +1055,9 @@ export function VetoChartsExperience() {
   const historical = useMemo(
     () => frozenRows&&frozenIndex!==null&&frozenFetchedAt!==null
       ?buildNativeFixedReplayWindow(frozenRows,frozenIndex,frozenFetchedAt,
-        symbol.startsWith("BINANCE:SPOT:")?"binance-spot":symbol.startsWith("BINANCE:USDM:")?"binance-usdm":"hyperliquid",interval)
+        candleVenue,interval)
       :buildChartReplayWindow(liveRows??[],null,liveClock||liveFetchedAt||0),
-    [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt,symbol,interval],
+    [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt,candleVenue,interval],
   );
   // A recent HTTP reply can still lack the latest settled exchange bar.
   // Replay uses its own frozen observation boundary.
@@ -1063,11 +1066,11 @@ export function VetoChartsExperience() {
       !isChartCloseCurrent(closed.at(-1)?.closeTime ?? null, interval, clock) ||
       (binanceSelected && !selectedIdentityReady));
   const result: AutoChartResult = useMemo(() => {
-    const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
+    const analysis = professionalPreview?analyzeNativeFixedChart(historical.candles,candleVenue,interval,historical.asOf):analyzeAutoChart(historical.candles, interval, historical.asOf);
     return liveSourceUntrusted
       ? { ...analysis, status: analysis.rows.length ? "STALE" : "INSUFFICIENT" }
       : analysis;
-  }, [historical, interval, liveSourceUntrusted]);
+  }, [historical, interval, liveSourceUntrusted,professionalPreview,candleVenue]);
   const structure = useMemo(() => analyzeChartStructure(result), [result]);
   const asOf = result.lastCloseTime == null ? historical.asOf : result.lastCloseTime + 1;
   const candleSource = binanceSelected ? "Binance/klines" as const : "Hyperliquid/candleSnapshot" as const;
