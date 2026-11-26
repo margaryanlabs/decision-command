@@ -237,3 +237,21 @@ test("validated exchange spot and perp symbols survive Watch persistence", () =>
     assert.equal(watch, null, "Unsafe IDs must not enter Watch archive");
   }
 });
+
+
+test("full Watch snapshot rechecks the first close before confirming a second",async()=>{
+ const {advanceScenarioWatchFromSnapshot}=await import("../src/domain/veto-charts-scenario-watch.ts");
+ const pending=advanceScenarioWatch(make(),[bar(1,102)]);
+ const advance=bars=>advanceScenarioWatchFromSnapshot(pending,bars);
+ assert.equal(advance([bar(1,102),bar(2,103)]).status,"CONFIRMED");
+ const corrected=advance([bar(1,99),bar(2,103)]);
+ assert.equal(corrected.status,"WATCHING");
+ assert.equal(corrected.consecutiveCloses,1);
+ assert.deepEqual(corrected.confirmingBars,[START+2*SPAN]);
+ assert.equal(advance([bar(1,100)]).consecutiveCloses,0);
+ assert.equal(advance([bar(2,103)]).status,"DATA_GAP");
+ assert.equal(advance([bar(1,102),bar(1,99),bar(2,103)]).status,"DATA_GAP");
+ assert.equal(advance([]),pending);
+ assert.equal(advance([bar(1,102),bar(1,102),bar(2,103)]).status,"CONFIRMED");
+ assert.equal(advanceScenarioWatchFromSnapshot(corrected,[bar(2,103),bar(3,104)]).status,"CONFIRMED");
+});
