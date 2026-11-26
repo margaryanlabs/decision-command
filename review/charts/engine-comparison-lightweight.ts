@@ -464,8 +464,12 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineAutomaticEma"]=String(automaticEma.length);
     restoreRange(range);
   }
+  let formingRevision="";
   function setFormingCandle(forming:{row:import("../../src/data/market/market-intelligence").Candle;source:"stream"|"snapshot"}|null){
     const row=forming?.row;
+    const revision=row?[row.openTime,row.closeTime,row.open,row.high,row.low,row.close,row.volume,forming?.source].join("|"):"none";
+    if(revision===formingRevision)return;
+    formingRevision=revision;
     const nextTime=row?.openTime??null;
     const changed=nextTime!==formingTime;
     if(changed)restoring=true;
