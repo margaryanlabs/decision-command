@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-analysis";
+import type {AutoChartResult} from "@/domain/auto-chart-analysis";
+import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval} from "@/domain/chart-native-intervals";
+import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,nativeStudyAnchorScope,nativeStudyAnchor,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
@@ -14,11 +16,11 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {comparisonDrawingProjection} from "../../../review/charts/engine-comparison-drawings";
 
 type Props={
-  result:AutoChartResult; objects:readonly ChartIntelligenceObject[];
-  context:RendererEvidenceContext; sliceKey:string; viewport:ChartViewport;
+  result:AutoChartResult; objects:readonly ChartIntelligenceObject<NativeChartInterval>[];
+  context:RendererEvidenceContext<NativeChartInterval>; sliceKey:string; viewport:ChartViewport;
   selectedId:string|null; studies:readonly ChartStudy[]; ru:boolean;
   drawings:readonly ManualChartDrawing[]; selectedDrawingId:string|null;
-  scenario:ChartScenario|null; registry:readonly ChartIntelligenceObject[];
+  scenario:ChartScenario|null; registry:readonly ChartIntelligenceObject<NativeChartInterval>[];
   replaying:boolean; liveMidPrice:number|null; ema:boolean;
   theme:"dark"|"light"; openCandle:Parameters<typeof nativeFormingCandle>[1];
   interactive:boolean; canEditDrawings:boolean; canAddDrawing:boolean; magnet:boolean;
@@ -80,8 +82,8 @@ export default function VetoTerminalNativePreview(props:Props){
     catch{setExportError(true);}
   };
   const mid=props.replaying||props.viewport.endTime!=null?null:props.liveMidPrice;
-  const forming=nativeFormingCandle(props.result,props.openCandle,AUTO_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
-  const plan=nativePlanLines(props.result,props.planPrices,props.replaying,props.drawingTool);
+  const forming=nativeFormingCandle(props.result,props.openCandle,NATIVE_FIXED_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
+  const plan=nativePlanLines(props.result,isTerminalTimeframe(props.context.interval)?props.planPrices:null,props.replaying,props.drawingTool);
   const helix=nativeHelixMark(props.result,props.helixMarker,props.context,props.replaying,props.viewport);
   const dynamic=useRef({projected,overlay,mid,forming,plan,helix,anchorTime});dynamic.current={projected,overlay,mid,forming,plan,helix,anchorTime};
   const syncPlan=()=>{
@@ -89,7 +91,7 @@ export default function VetoTerminalNativePreview(props:Props){
     if(!mounted)return;
     const isCurrent=()=>instance.current===mounted&&latest.current.sliceKey===p.sliceKey&&latest.current.context.source===p.context.source&&latest.current.interactive;
     mounted.setPlanOverlay(dynamic.current.plan,dynamic.current.helix,p.interactive,p.ru,
-      (level,price)=>{const current=latest.current;if(isCurrent()&&!current.replaying&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
+      (level,price)=>{const current=latest.current;if(isCurrent()&&!current.replaying&&isTerminalTimeframe(current.context.interval)&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
       ()=>{const current=latest.current;if(isCurrent()&&current.helixMarker&&dynamic.current.helix&&!current.replaying)current.onHelixMarker();});
   };
   useEffect(()=>{
@@ -103,7 +105,7 @@ export default function VetoTerminalNativePreview(props:Props){
       const mountedSlice=p.sliceKey,mountedSource=p.context.source;
       const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.context.source===mountedSource&&latest.current.interactive;
       instance.current=mountLightweight(target,latestModel.current,{viewport:p.viewport,extendedLayers:true,
-        studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
+        studyStep:NATIVE_FIXED_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
         onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
