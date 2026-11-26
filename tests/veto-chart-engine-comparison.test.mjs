@@ -374,3 +374,19 @@ test("terminal forming bar stays display-only and requires exact contiguous sour
   assert.equal(nativeFormingCandle(result,{...forming,row:{...forming.row,closeTime:forming.row.closeTime+1}},hour,false,latest),null);
   assert.equal(JSON.stringify(result),snapshot);
 });
+
+test("native logical viewport round trip excludes forming slot from closed count and future padding",()=>{
+  const latest={count:120,endTime:null};
+  const range=comparisonLogicalRange(rows,latest,true);
+  assert.equal(range.to,rows.length);
+  assert.deepEqual(nativeComparisonWindow(rows,range.from,range.to,true),latest);
+  const padded={count:120,endTime:null,futureBars:6};
+  const withPad=comparisonLogicalRange(rows,padded,true);
+  assert.deepEqual(nativeComparisonWindow(rows,withPad.from,withPad.to,true),padded);
+  const historical={count:80,endTime:rows[120].closeTime};
+  const prior=comparisonLogicalRange(rows,historical,true);
+  assert.equal(prior.to,120);
+  assert.deepEqual(nativeComparisonWindow(rows,prior.from,prior.to,true),historical);
+  const between={count:80,endTime:rows[120].closeTime+1};
+  assert.equal(comparisonLogicalRange(rows,between,true).to,120);
+});
