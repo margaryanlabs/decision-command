@@ -1,4 +1,5 @@
 import {lazy,Suspense,useEffect,useMemo,useRef,useState} from "react";
+import {VetoResearchCockpit} from "./veto-research-cockpit";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {chartWindow} from "@/domain/chart-viewport";
 import {VetoChartStudies} from "./veto-chart-studies";
@@ -6,7 +7,7 @@ import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,emptyDrawingHistory,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,moveManualDrawingAnchor,createResearchDrawing,researchDrawingStorageKey,validResearchDrawingStore,type DrawingHistory,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
-import {buildNativeChartEvidence,nativeEvidenceMatchesClose} from "@/domain/chart-renderer-evidence";
+import {buildNativeChartEvidence,nativeEvidenceMatchesClose,chartTechnicalEvidenceReceipt} from "@/domain/chart-renderer-evidence";
 import {v60VisualMode,v60VisualPreset,V60_LAYER_OPTIONS,toggleV60Layer} from "@/domain/veto-charts-v60-display";
 import {chartObjectLabel,chartObjectLayer,visibleChartObjects,type ChartMode,type ChartLayer} from "@/domain/chart-intelligence";
 import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/auto-chart-replay";
@@ -203,6 +204,12 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(v=>({...v,endTime:null}))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
   {evidence&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
+  {evidence&&<VetoResearchCockpit result={evidence.result} context={evidence.context} registry={evidence.objects} visibleClose={chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null} trusted={verified} replaying={!!replay} ru={ru} onEvidence={id=>{
+    const receipt=chartTechnicalEvidenceReceipt({result:evidence.result,context:evidence.context,registry:evidence.objects,selectedId:id,visibleClose:chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null,trusted:verified});
+    if(!receipt)return;
+    onPresentation({mode:mode==="clean"?"intelligence":mode,layers:[...new Set([...layers,chartObjectLayer(receipt.object)])]});
+    setSelected(id);
+  }}/>}
   {evidence&&<VetoChartTechnicalEvidence result={evidence.result} context={evidence.context} registry={evidence.objects} selectedId={selected} visibleClose={chartWindow(evidence.result.rows,viewport).rows.at(-1)?.closeTime??null} trusted={verified} ru={ru} replaying={!!replay}/>}
   {focused&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
  </section>;
