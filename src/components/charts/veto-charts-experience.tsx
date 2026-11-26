@@ -381,7 +381,18 @@ export function VetoChartsExperience() {
     typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [workspace, setWorkspace] = useChartWorkspace();
-  const [workspaceCursor, setWorkspaceCursor] = useState<number | null>(null);
+  const [workspaceCursorState,setWorkspaceCursorState]=useState<{owner:"svg"|"native"|"comparison";time:number}|null>(null);
+  const workspaceCursor=workspaceCursorState?.time??null;
+  const publishWorkspaceCursor=useCallback((owner:"svg"|"native"|"comparison",time:number|null)=>{
+    setWorkspaceCursorState(previous=>{
+      if(time===null)return previous?.owner===owner?null:previous;
+      if(!Number.isSafeInteger(time))return previous;
+      return previous?.owner===owner&&previous.time===time?previous:{owner,time};
+    });
+  },[]);
+  const svgWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("svg",time),[publishWorkspaceCursor]);
+  const nativeWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("native",time),[publishWorkspaceCursor]);
+  const comparisonWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("comparison",time),[publishWorkspaceCursor]);
   const [plotExportError, setPlotExportError] = useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -412,7 +423,7 @@ export function VetoChartsExperience() {
   const researchOnlySelected = binanceSelected || symbol.includes(":");
   const selectedIdentityReady = !!selectedVerifiedMarket;
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
-  useEffect(() => setWorkspaceCursor(null), [symbol, interval, workspace.size, workspace.linked]);
+  useEffect(() => setWorkspaceCursorState(null), [symbol, interval, workspace.size, workspace.linked]);
   const [views, setViews] = useState<Record<string, View>>({});
   const [defaultCount, setDefaultCount] = useState(84);
   const [source, setSource] = useState<Snapshot>(EMPTY);
@@ -2689,7 +2700,7 @@ export function VetoChartsExperience() {
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 {...(!replay && workspace.size > 1 && workspace.linked
-                  ? { onTimeCursor: setWorkspaceCursor, linkedTimeCursor: workspaceCursor } : {})}
+                  ? { onTimeCursor: svgWorkspaceCursor, linkedTimeCursor: workspaceCursorState?.owner==="svg"?null:workspaceCursor } : {})}
                 result={result}
                 openCandle={openCandle}
                 liveMidPrice={liveMid?.value ?? null}
@@ -2763,7 +2774,7 @@ export function VetoChartsExperience() {
                   onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
                   onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
                   canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}
-                  {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursor,onTimeCursor:setWorkspaceCursor}:{})}
+                  {...(!replay&&workspace.size>1&&workspace.linked?{linkedTimeCursor:workspaceCursorState?.owner==="native"?null:workspaceCursor,onTimeCursor:nativeWorkspaceCursor}:{})}
                   canReplayAt={stamp=>canReplay&&(replay?.rows??closed).findIndex(row=>row.closeTime===stamp)>=replayMin}
                   onReplay={stamp=>startReplay(stamp)}
                   planPrices={planReady&&toolsExpanded&&planEditing?planPrices:null}
@@ -2795,7 +2806,7 @@ export function VetoChartsExperience() {
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted}
-              cursor={workspaceCursor} onCursor={setWorkspaceCursor} endTime={view.viewport.endTime ?? null}
+              cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
               onJump={time => {
                 const bar = result.rows[workspaceBarAt(result.rows, time)];
                 if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
