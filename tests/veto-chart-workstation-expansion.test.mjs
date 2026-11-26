@@ -179,3 +179,17 @@ test("comparison technical context is source-bound, historical-prefix-only and w
  assert.equal(workspaceTechnicalSummary(rows.filter((_,i)=>i!==80),market,"30m","current",false,now+2000),null);
  assert.equal(workspaceTechnicalSummary(rows,market,"3m","current",false,now+2000),null);
 });
+
+test("linked comparison cursor ownership survives late leave and unmount from another pane",async()=>{
+ const {publishChartWorkspaceCursor}=await import("../src/domain/chart-workspace.ts");
+ const a=publishChartWorkspaceCursor(null,"comparison:4:0:BTC:30m",100);
+ assert.equal(a.time,100);
+ assert.equal(publishChartWorkspaceCursor(a,a.owner,100),a);
+ const b=publishChartWorkspaceCursor(a,"comparison:4:1:ETH:1h",200);
+ assert.equal(publishChartWorkspaceCursor(b,a.owner,null),b);
+ const c=publishChartWorkspaceCursor(b,"native",300);
+ assert.equal(publishChartWorkspaceCursor(c,b.owner,null),c);
+ assert.equal(publishChartWorkspaceCursor(c,"native",NaN),c);
+ assert.equal(publishChartWorkspaceCursor(c,"native",-1),c);
+ assert.equal(publishChartWorkspaceCursor(c,"native",null),null);
+});
