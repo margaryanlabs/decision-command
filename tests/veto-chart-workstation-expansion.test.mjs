@@ -398,3 +398,22 @@ test("extended intervals share terminal shell and preserve verified market isola
  assert.match(source,/setReplay\(null\);setSelectedScenario\(null\);setHistoricalAskSeed\(null\);setWorkspaceCursorState\(null\)/);
  assert.doesNotMatch(source,/if\(professionalPreview&&extendedResearch&&extendedView&&extendedKey\)\{\s*return/);
 });
+
+
+test("shared layer switches retain presentation and retire hidden object selections",async()=>{
+ const {V60_LAYER_OPTIONS,toggleV60Layer}=await import("../src/domain/veto-charts-v60-display.ts");
+ const source={mode:"intelligence",layers:["levels","structure"],selectedId:"selected-zone"};
+ assert.equal(new Set(V60_LAYER_OPTIONS.map(o=>o.id)).size,6);
+ assert.deepEqual(toggleV60Layer(source,"levels","levels",null),{mode:"intelligence",layers:["structure"],selectedId:null});
+ assert.deepEqual(toggleV60Layer(source,"ema","levels",null),{mode:"intelligence",layers:["levels","structure","ema"],selectedId:"selected-zone"});
+ assert.equal(toggleV60Layer(source,"fibonacci","levels","fib").selectedId,"fib");
+ assert.equal(toggleV60Layer(source,"fibonacci","levels",null).selectedId,null);
+ assert.deepEqual(toggleV60Layer({mode:"clean",layers:[],selectedId:null},"pivots",null,null),{mode:"intelligence",layers:["pivots"],selectedId:null});
+ assert.deepEqual(source.layers,["levels","structure"]);
+ const {readFileSync}=await import("node:fs");
+ for(const path of ["src/components/charts/veto-charts-experience.tsx","src/components/charts/veto-extended-timeframe-research.tsx"]){
+   const text=readFileSync(path,"utf8");
+   assert.match(text,/V60_LAYER_OPTIONS.map/);
+   assert.match(text,/toggleV60Layer\(/);
+ }
+});
