@@ -5,6 +5,7 @@ import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
+import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
 import {VetoMarketPicker} from "./veto-market-picker";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
@@ -2703,6 +2704,7 @@ export function VetoChartsExperience() {
                             </p>
                           </>}
                         </div>}
+                        {professionalPreview&&<VetoChartTechnicalEvidence result={result} context={{symbol,interval,source:candleSource,asOf}} registry={objects} selectedId={selected.id} visibleClose={displayedWindow.rows.at(-1)?.closeTime??null} trusted={selectedIdentityReady&&!liveSourceUntrusted} ru={ru} replaying={!!replay}/>}
                         <small className="v46-lens-invalidation">
                           {ru ? "Условие отмены: " : "Invalidation: "}
                           {selectedExplanation.invalidation}
