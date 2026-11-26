@@ -10,7 +10,7 @@ import {
 import { drawingSegments } from "../../src/domain/chart-drawings";
 import type { ChartStudy } from "../../src/domain/chart-studies";
 import { projectNativeStudies } from "./engine-comparison-studies";
-import { zoomChartViewport } from "../../src/domain/chart-viewport";
+import { zoomChartViewport, sameChartViewport } from "../../src/domain/chart-viewport";
 import { mountComparisonHandles } from "./engine-comparison-handles";
 import { extendedNativeMarks, extendedMarkHit } from "./engine-comparison-native-marks";
 import type { EngineComparison } from "./engine-comparison-model";
@@ -172,17 +172,18 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     }],
   };
   if(view.extendedLayers)candles.attachPrimitive(marksPrimitive);
+  let formingTime:number|null=null;
   let requestedRange = comparisonLogicalRange(model.plot.rows, view.viewport);
   let restoring = true;
   let restoreFrame: number | null = null;
   let disposed = false;
   scale.setVisibleLogicalRange(requestedRange);
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
-  const updateRange = () => {
+  const updateRange = (publish = true) => {
     if (restoring || disposed) return;
     const range = scale.getVisibleLogicalRange();
     if (!range) return;
-    const next = nativeComparisonWindow(model.plot.rows, range.from, range.to);
+    const next = nativeComparisonWindow(model.plot.rows, range.from, range.to, formingTime!==null);
     if (!next) return;
     requestedRange = {from:range.from,to:range.to};
     handles?.schedule();
@@ -197,11 +198,11 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     }
     requestMarksUpdate?.();
     host.dataset["engineExtendedMarks"] = String(marks().length);
-    view.onViewport(next);
+    if(publish)view.onViewport(next);
   };
   // Restore once after the native pane has laid out its new dimensions.
   // During this frame do not publish transient ranges to the parent/follower.
-  const restoreRange = (range: {from:number;to:number}) => {
+  const restoreRange = (range: {from:number;to:number}, publish = !view.controlledViewport) => {
     requestedRange = range;
     restoring = true;
     if (restoreFrame != null) cancelAnimationFrame(restoreFrame);
@@ -211,7 +212,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       if (disposed) return;
       scale.setVisibleLogicalRange(requestedRange);
       restoring = false;
-      updateRange();
+      updateRange(publish);
     });
   };
   const observer = new ResizeObserver(() => {
@@ -241,7 +242,8 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     });
     if (id) view.onEvidence(id);
   };
-  scale.subscribeVisibleLogicalRangeChange(updateRange);
+  const onLogicalRangeChange=()=>updateRange(true);
+  scale.subscribeVisibleLogicalRangeChange(onLogicalRangeChange);
   chart.subscribeClick(pick);
   restoreRange(requestedRange);
   if (!view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
@@ -417,7 +419,6 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineAutomaticEma"]=String(automaticEma.length);
     restoreRange(range);
   }
-  let formingTime:number|null=null;
   function setFormingCandle(forming:{row:import("../../src/data/market/market-intelligence").Candle;source:"stream"|"snapshot"}|null){
     const row=forming?.row;
     const nextTime=row?.openTime??null;
@@ -464,17 +465,17 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     setDrawings,
     navigate: (action: "in" | "out" | "latest" | "reset") => {
       const range = requestedRange;
-      const current = nativeComparisonWindow(model.plot.rows, range.from, range.to);
+      const current = nativeComparisonWindow(model.plot.rows, range.from, range.to, formingTime!==null);
       if (!current) return;
       const next = action === "reset" ? {count:120,endTime:null} :
         action === "latest" ? {...current,endTime:null} :
         zoomChartViewport(model.plot.rows,current,action === "in" ? .8 : 1.25);
-      restoreRange(comparisonLogicalRange(model.plot.rows,next));
+      restoreRange(comparisonLogicalRange(model.plot.rows,next,formingTime!==null),true);
     },
     setViewport: (next: ComparisonView["viewport"]) => {
-      const range=comparisonLogicalRange(model.plot.rows,next);
-      if(formingTime!==null&&next.endTime==null)range.to+=1;
-      restoreRange(range);
+      const current=nativeComparisonWindow(model.plot.rows,requestedRange.from,requestedRange.to,formingTime!==null);
+      if(view.controlledViewport&&current&&sameChartViewport(current,next))return;
+      restoreRange(comparisonLogicalRange(model.plot.rows,next,formingTime!==null),false);
     },
     select: (id: string | null, opposing: string | null = null) => {
       if (selectedId === id && opposingId === opposing) return;
@@ -488,7 +489,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       disposed=true;
       observer.disconnect();
       if (restoreFrame != null) cancelAnimationFrame(restoreFrame);
-      scale.unsubscribeVisibleLogicalRangeChange(updateRange);
+      scale.unsubscribeVisibleLogicalRangeChange(onLogicalRangeChange);
       chart.unsubscribeClick(pick);
       handles?.dispose();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
