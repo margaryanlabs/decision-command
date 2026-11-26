@@ -182,3 +182,16 @@
 
 [data-professional-preview="true"] [data-vcp-native-preview][data-native-theme="light"] {background:#F5F5F6;color:#34343B;border-color:#DEDEE3;}
 [data-professional-preview="true"] [data-vcp-native-preview][data-native-theme="light"] > header small {color:#64646D;}
+
+/* Interactive native review: keep handles inside the actual plot and touch controls accessible. */
+[data-professional-preview="true"] .vcp-native-follower{position:relative;}
+[data-professional-preview="true"] .vcp-native-follower .veto-engine-handles{position:absolute;inset:0;pointer-events:none;z-index:5;}
+[data-professional-preview="true"] .vcp-native-follower .veto-engine-anchor-handle{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:44px;height:44px;min-width:0;padding:0;border:0;background:transparent;pointer-events:auto;touch-action:none;cursor:grab;}
+[data-professional-preview="true"] .vcp-native-follower .veto-engine-anchor-handle[hidden]{display:none;}
+[data-professional-preview="true"] .vcp-native-follower .veto-engine-anchor-handle::after{content:"";width:12px;height:12px;border:2px solid #F5F5F6;border-radius:50%;background:#0A0A0C;}
+[data-professional-preview="true"] [data-native-theme="light"] .veto-engine-anchor-handle::after{border-color:#34343B;background:#F5F5F6;}
+[data-professional-preview="true"] .vcp-native-controls{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px;padding:6px 8px;border-top:1px solid #39393E;}
+[data-professional-preview="true"] .vcp-native-controls button{width:44px;height:44px;padding:0;border:1px solid #39393E;border-radius:5px;background:#171719;color:#F5F5F6;font:20px system-ui;cursor:pointer;}
+[data-professional-preview="true"] [data-native-theme="light"] .vcp-native-controls button{background:#F5F5F6;color:#34343B;border-color:#DEDEE3;}
+[data-professional-preview="true"] .vcp-native-controls button:disabled{opacity:.45;cursor:default;}
+[data-professional-preview="true"] .vcp-native-controls button:focus-visible{outline:2px solid #681A2B;outline-offset:2px;}
