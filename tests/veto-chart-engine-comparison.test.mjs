@@ -956,3 +956,32 @@ test("research hypotheses require two verified boundaries and never grant execut
  assert.deepEqual(researchConditionalCases({...input,registry:e.objects.filter(o=>o.kind!=="support_zone")}),[]);
  assert.deepEqual(researchConditionalCases({...input,registry:e.objects.map(o=>({...o,source:"Binance/klines"}))}),[]);
 });
+
+
+test("research watch freezes evidence and subsequent closes, never authorizes trades",async()=>{
+ const {evaluateResearchWatch,advanceResearchWatch}=await import("../src/domain/chart-research-watch.ts");
+ const span=60000,origin=span*100-1;
+ const bar=(i,close)=>({openTime:origin+span*i-span+1,closeTime:origin+span*i,open:100,high:Math.max(100,close),low:Math.min(100,close),close,volume:10,trades:1});
+ const b0=bar(0,100);
+ const watch={hypothesis:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",direction:"ABOVE",origin,trigger:110,invalidation:90,horizonBars:12},venue:"hyperliquid",span,
+   frozen:new Map([[origin,[b0.openTime,b0.closeTime,b0.open,b0.high,b0.low,b0.close,b0.volume,b0.trades].join("|")]])};
+ const input=(rows,patch={})=>({result:{status:"READY",rows,lastCloseTime:rows.at(-1).closeTime},context:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",asOf:rows.at(-1).closeTime+1},trusted:true,replaying:false,...patch});
+ const check=(rows,patch={})=>evaluateResearchWatch(watch,input(rows,patch),"hyperliquid");
+ const b1=bar(1,111),b2=bar(2,112);
+ assert.equal(check([b0]).state,"WATCHING");
+ assert.equal(check([b0,b1]).state,"CONFIRMING");
+ assert.equal(check([b0,b1,b2]).state,"CONFIRMED");
+ assert.equal(check([b0,b1,b2]).confirmedAt,b2.closeTime);
+ assert.equal(check([b0,b1,b2]).tradeAuthorized,false);
+ assert.equal(check([b0,b1,bar(2,105)]).state,"WATCHING");
+ assert.equal(check([b0,bar(1,90)]).state,"INVALIDATED");
+ assert.equal(check([b0,...Array.from({length:12},(_,i)=>bar(i+1,100))]).state,"EXPIRED");
+ assert.equal(check([b0,b2]).reason,"GAP");
+ assert.equal(check([{...b0,volume:11},b1]).reason,"REVISED");
+ assert.equal(check([b0],{trusted:false}).reason,"SOURCE");
+ assert.equal(check([b0],{replaying:true}).reason,"REPLAY");
+ const advanced=advanceResearchWatch(watch,input([b0,b1]),"hyperliquid");
+ assert.equal(advanced.frozen.size,2);
+ assert.equal(evaluateResearchWatch(advanced,input([b0,{...b1,volume:11},b2]),"hyperliquid").reason,"REVISED");
+ assert.equal(watch.frozen.size,1);
+});
