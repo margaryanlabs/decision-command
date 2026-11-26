@@ -299,8 +299,8 @@ test("extended research uses the terminal native renderer and study catalog with
  const {readFileSync}=await import("node:fs");
  const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
  assert.match(source,/lazy\(\(\)=>import\("\.\/veto-terminal-native-preview"\)\)/);
- assert.match(source,/renderer==="canvas"&&evidence\?<Suspense/);
- assert.match(source,/<NativeChart result=\{evidence.result\} objects=\{objects\} registry=\{evidence.objects\} context=\{evidence.context\}/);
+ assert.match(source,/renderer==="canvas"&&evidence\?<VetoChartsErrorBoundary/);
+ assert.match(source,/<NativeChart onRendererError=\{restoreSvg\} result=\{evidence.result\} objects=\{objects\} registry=\{evidence.objects\} context=\{evidence.context\}/);
  assert.match(source,/<VetoChartStudies studies=\{studies\} onChange=\{next=>onPresentation\(\{studies:next\}\)\}/);
  assert.match(source,/studies=\{studies\} drawings=\{drawings\}/);
  assert.match(source,/canEditDrawings=\{canEdit\} canAddDrawing=\{canAdd\}/);
@@ -364,4 +364,15 @@ test("extended drawing storage preserves exact market, interval and observed anc
  assert.match(source,/const drawings=replay\?\[\]:drawingStore.history.present/);
  assert.match(source,/localStorage.getItem\(key\)!==previous.raw/);
  assert.match(source,/validResearchDrawingStore\(next.present,symbol,interval\)/);
+});
+
+
+test("extended research fallback retains the shared workspace and returns to SVG",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(source,/const restoreSvg=\(\)=>\{setRendererFailed\(true\);onPresentation\(\{researchRenderer:"svg"\}\);\}/);
+ assert.match(source,/data-vcp-research-renderer-fallback/);
+ assert.match(source,/<VetoChartsErrorBoundary key="research-native" ru=\{ru\} onRendererError=\{restoreSvg\}>/);
+ assert.match(source,/<NativeChart onRendererError=\{restoreSvg\}/);
+ assert.match(source,/<\/Suspense><\/VetoChartsErrorBoundary>:<VetoChartsCanvas/);
 });
