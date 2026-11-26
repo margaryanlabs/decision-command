@@ -154,7 +154,7 @@ test("chart percentages are labelled with explicit time windows",()=>{
 });
 
 test("provider-native fixed analysis reuses canonical math and preserves legacy interval contracts",async()=>{
-  const {analyzeNativeFixedChart,analyzeAutoChart,AUTO_CHART_INTERVALS}=await import("../src/domain/auto-chart-analysis.ts");
+  const {analyzeNativeFixedChart,closedNativeFixedCandles,analyzeAutoChart,AUTO_CHART_INTERVALS}=await import("../src/domain/auto-chart-analysis.ts");
   const {nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
   assert.deepEqual(Object.keys(AUTO_CHART_INTERVALS),["5m","15m","1h","4h","1d"]);
   for(const interval of ["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"]){
@@ -174,6 +174,11 @@ test("provider-native fixed analysis reuses canonical math and preserves legacy 
     if(Object.hasOwn(AUTO_CHART_INTERVALS,interval))assert.deepEqual(full,analyzeAutoChart(bars,interval,now));
     const forming={...bars.at(-1),openTime:now,closeTime:now+span-1};
     assert.deepEqual(analyzeNativeFixedChart([...bars,forming],"hyperliquid",interval,now),full);
+    assert.deepEqual(closedNativeFixedCandles([...bars,forming],"hyperliquid",interval,now),full.rows);
+    assert.deepEqual(closedNativeFixedCandles(bars,"hyperliquid",interval,bars.at(-1).closeTime),bars.slice(0,-1));
+    assert.deepEqual(closedNativeFixedCandles([...bars,{...bars.at(-1),close:bars.at(-1).close+.01}],"hyperliquid",interval,now),[]);
+    assert.deepEqual(closedNativeFixedCandles([...bars,{...forming,closeTime:forming.closeTime+1}],"hyperliquid",interval,now),[]);
+    assert.deepEqual(closedNativeFixedCandles(bars,"hyperliquid",interval,NaN),[]);
     assert.equal(analyzeNativeFixedChart(bars.filter((_,i)=>i!==80),"hyperliquid",interval,now).status,"INSUFFICIENT");
     assert.equal(analyzeNativeFixedChart([...bars,{...bars.at(-1),close:bars.at(-1).close+.01}],"hyperliquid",interval,now).status,"INSUFFICIENT");
     assert.equal(analyzeNativeFixedChart([...bars,{...forming,openTime:now+1,closeTime:now+span}],"hyperliquid",interval,now).status,"INSUFFICIENT");
