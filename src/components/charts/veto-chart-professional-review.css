@@ -195,3 +195,6 @@
 [data-professional-preview="true"] [data-native-theme="light"] .vcp-native-controls button{background:#F5F5F6;color:#34343B;border-color:#DEDEE3;}
 [data-professional-preview="true"] .vcp-native-controls button:disabled{opacity:.45;cursor:default;}
 [data-professional-preview="true"] .vcp-native-controls button:focus-visible{outline:2px solid #681A2B;outline-offset:2px;}
+
+[data-professional-preview="true"] .vcp-native-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid #39393E;font-size:12px;}
+[data-professional-preview="true"] .vcp-native-draft button{min-height:44px;padding:0 12px;border:1px solid #681A2B;border-radius:5px;background:transparent;color:inherit;cursor:pointer;}
