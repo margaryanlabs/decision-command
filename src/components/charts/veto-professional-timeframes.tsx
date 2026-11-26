@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from "react";
 import {ChevronDown,Star} from "lucide-react";
+import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
+import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {DEFAULT_TIMEFRAME_FAVORITES,TIMEFRAME_FAVORITES_KEY,TERMINAL_TIMEFRAME_GROUPS,normalizeTimeframeFavorites,quickTimeframes,toggleTimeframeFavorite,timeframeLabel} from "@/domain/chart-timeframe-preferences";
 
-export function VetoProfessionalTimeframes({ru,interval,onChange}:{ru:boolean;interval:AutoChartInterval;onChange:(value:AutoChartInterval)=>void}){
+export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch}:{ru:boolean;interval:AutoChartInterval;onChange:(value:AutoChartInterval)=>void;onResearch?:(tf:WorkspaceInterval)=>void}){
   const [favorites,setFavorites]=useState<AutoChartInterval[]>(()=>[...DEFAULT_TIMEFRAME_FAVORITES]);
   const [ready,setReady]=useState(false);
   const root=useRef<HTMLDetailsElement>(null);
@@ -37,6 +39,7 @@ export function VetoProfessionalTimeframes({ru,interval,onChange}:{ru:boolean;in
             <button type="button" data-vcp-timeframe-favorite={tf} aria-label={(ru?"Избранный интервал ":"Favorite interval ")+timeframeLabel(tf)} aria-pressed={favorites.includes(tf)} onClick={()=>setFavorites(previous=>toggleTimeframeFavorite(previous,tf))}><Star size={15} fill={favorites.includes(tf)?"currentColor":"none"}/></button>
           </div>)}
         </section>)}
+        {onResearch&&<section aria-label={ru?"Расширенное исследование":"Extended research"}><small>{ru?"Исследование · без торговли":"Research · no trading"}</small>{WORKSPACE_INTERVALS.filter(tf=>!isTerminalTimeframe(tf)).map(tf=><button key={tf} type="button" data-vcp-research-timeframe={tf} onClick={()=>{if(root.current)root.current.open=false;onResearch(tf)}}>{tf.toUpperCase()}</button>)}</section>}
         <small>{ru?"Только интервалы с поддерживаемым источником и аналитикой.":"Only intervals supported by the current data and analysis pipeline."}</small>
       </div>
     </details>
