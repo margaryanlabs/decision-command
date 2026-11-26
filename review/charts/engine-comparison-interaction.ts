@@ -1,6 +1,7 @@
 import type { Candle } from "../../src/data/market/market-intelligence.ts";
 import type { ChartViewport } from "../../src/domain/chart-viewport.ts";
-import type { ComparisonObject } from "./engine-comparison-model.ts";
+import type {RendererEvidence} from "../../src/domain/chart-renderer-evidence.ts";
+import type {NativeChartInterval} from "../../src/domain/chart-native-intervals.ts";
 import type { DrawingPoint } from "../../src/domain/chart-drawings.ts";
 
 export type PlotPoint = { x: number; y: number };
@@ -34,7 +35,7 @@ export function comparisonLogicalRange(rows: readonly Candle[], viewport: ChartV
 }
 
 export function comparisonEvidenceAt(
-  objects: readonly ComparisonObject[],
+  objects: readonly RendererEvidence<NativeChartInterval>[],
   point: PlotPoint,
   lastConfirmed: number,
   project: (price: number, openTime?: number) => PlotPoint | null,
