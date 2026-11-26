@@ -184,6 +184,15 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   let planControls:ReturnType<typeof mountNativePlanControls>|null=null;
   let linkedRow:import("../../src/data/market/market-intelligence").Candle|null=null;
   let linkedLine:HTMLDivElement|null=null;
+  let draftAnchor:import("../../src/domain/chart-drawings").DrawingPoint|null=null;
+  let draftMarker:HTMLDivElement|null=null;
+  const refreshDraft=()=>{
+    if(!draftMarker)return;
+    const row=draftAnchor?model.plot.rows.find(r=>r.closeTime===draftAnchor?.time):null;
+    const x=row?scale.timeToCoordinate(time(row.openTime)):null,y=draftAnchor?candles.priceToCoordinate(draftAnchor.price):null;
+    draftMarker.hidden=x==null||y==null||x<0||x>scale.width()||y<0||y>chart.paneSize().height;
+    if(x!=null&&y!=null){draftMarker.style.left=x+"px";draftMarker.style.top=y+"px";}
+  };
   const refreshLinked=()=>{
     if(!linkedLine)return;
     const x=linkedRow?scale.timeToCoordinate(time(linkedRow.openTime)):null;
@@ -200,6 +209,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     handles?.schedule();
     planControls?.schedule();
     refreshLinked();
+    refreshDraft();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
@@ -517,6 +527,11 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineHelixPaper"]=mark?mark.action:"none";
   }
   return {
+    setDraftAnchor:(point:import("../../src/domain/chart-drawings").DrawingPoint|null)=>{
+      draftAnchor=point&&Number.isFinite(point.price)&&point.price>0&&model.plot.rows.some(row=>row.closeTime===point.time)?point:null;
+      if(draftAnchor&&!draftMarker){draftMarker=document.createElement("div");draftMarker.className="vcp-native-draft-anchor";draftMarker.setAttribute("aria-hidden","true");host.append(draftMarker);}
+      refreshDraft();
+    },
     setLinkedCursor: (row:import("../../src/data/market/market-intelligence").Candle|null)=>{
       linkedRow=row&&byTime.get(time(row.openTime))?.closeTime===row.closeTime?row:null;
       if(!linkedLine&&linkedRow){linkedLine=document.createElement("div");linkedLine.className="vcp-native-linked-cursor";linkedLine.setAttribute("aria-hidden","true");host.append(linkedLine);}
@@ -571,6 +586,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       handles?.dispose();
       planControls?.dispose();
       linkedLine?.remove();
+      draftMarker?.remove();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(nativeDrawingPrimitive);
       candles.detachPrimitive(bandPrimitive);
