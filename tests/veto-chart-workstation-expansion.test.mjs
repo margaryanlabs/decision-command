@@ -120,3 +120,31 @@ test("an independent workspace pane restores validated study, range and anchored
   assert.equal(workspacePaneWindow(rows, state.layouts[4][0], 899_999).visible.at(-1).closeTime, 899_999);
   assert.equal(workspacePaneWindow(rows, state.layouts[4][1], null).visible.at(-1).closeTime, rows.at(-1).closeTime);
 });
+
+test("extended comparison intervals preserve aligned workspace state, closed bars and linked historical cutoff",async()=>{
+ const {WORKSPACE_INTERVALS,readChartWorkspace,canReadWorkspaceCandle,workspacePaneWindow,workspaceBarAt}=await import("../src/domain/chart-workspace.ts");
+ const {NATIVE_FIXED_CHART_INTERVALS,nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
+ const {isChartCloseCurrent,nextChartCandlePollDelay}=await import("../src/domain/chart-source-receipt.ts");
+ assert.equal(WORKSPACE_INTERVALS.length,11);
+ for(const interval of WORKSPACE_INTERVALS){
+   const span=NATIVE_FIXED_CHART_INTERVALS[interval];
+   for(const venue of ["hyperliquid","binance-spot","binance-usdm"])assert.equal(nativeCandleSpan(venue,interval),span);
+   const end=Math.floor(1800000000000/span)*span-1;
+   const rows=Array.from({length:4},(_,i)=>({openTime:end+1+(i-4)*span,closeTime:end+(i-3)*span,open:10,high:12,low:9,close:11,volume:2,trades:3}));
+   const state=readChartWorkspace({size:2,layouts:{2:[{market:"BTC",interval,end:rows[1].closeTime,study:"ema20"}]}});
+   assert.equal(state.layouts[2][0].interval,interval);
+   assert.equal(state.layouts[2][0].end,rows[1].closeTime);
+   assert.equal(workspacePaneWindow(rows,state.layouts[2][0],rows[0].closeTime).visible.at(-1).closeTime,rows[0].closeTime);
+   assert.equal(canReadWorkspaceCandle(rows[3],interval,end),false);
+   assert.equal(canReadWorkspaceCandle(rows[3],interval,end+1),true);
+   assert.equal(canReadWorkspaceCandle({...rows[3],closeTime:end+2},interval,end+3),false);
+   assert.equal(workspaceBarAt(rows,rows[2].openTime),2);
+   assert.equal(isChartCloseCurrent(end,interval,end+2001),true);
+   assert.equal(isChartCloseCurrent(end-span,interval,end+2001),false);
+   assert.ok(nextChartCandlePollDelay(interval,end+2001,end,false)>0);
+ }
+ for(const interval of ["1s","6h","1w","1M","constructor"]){
+   const state=readChartWorkspace({size:2,layouts:{2:[{market:"BTC",interval}]}});
+   assert.equal(state.layouts[2][0].interval,"1h");
+ }
+});
