@@ -817,7 +817,8 @@ test("primary Canvas is explicit, preview-only and falls back for unsupported st
  assert.equal(primaryCanvasCandidateAllowed(ok),true);
  for(const key of ["professional","native","requested","ready","hasVisibleBars","verifiedMarket","sourceTrusted"])
    assert.equal(primaryCanvasCandidateAllowed({...ok,[key]:false}),false,key);
- for(const key of ["focused","perfProbe"])assert.equal(primaryCanvasCandidateAllowed({...ok,[key]:true}),false,key);
+ assert.equal(primaryCanvasCandidateAllowed({...ok,focused:true}),true);
+ assert.equal(primaryCanvasCandidateAllowed({...ok,perfProbe:true}),false);
  const {readFileSync}=await import("node:fs");
  const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
  assert.match(source,/\[nativePrimaryRequested,setNativePrimaryRequested\]=useState\(false\)/);
@@ -854,4 +855,16 @@ test("native live slice replacement retains chart instance and invalidates stale
  assert.match(component,/mounted.setDrawings\(d.projected,p.selectedDrawingId\)/);
  assert.match(component,/mounted.setFormingCandle\(d.forming\)/);
  assert.match(component,/appliedSlice.current===latest.current.sliceKey\+"\|"\+latest.current.context.source/);
+});
+
+
+test("primary native focus expands plot without changing engine or hiding overflow",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const css=readFileSync("src/components/charts/veto-chart-professional-review.css","utf8");
+ const section=css.slice(css.indexOf("/* Primary Canvas follows the existing focus surface"));
+ assert.match(section,/\.is-focused \[data-vcp-native-primary="true"\] \.vcp-native-follower/);
+ assert.match(section,/100dvh - 240px/);
+ assert.match(section,/max-width:700px/);
+ assert.match(section,/orientation:landscape/);
+ assert.doesNotMatch(section,/overflow\s*:\s*hidden|transform\s*:/);
 });
