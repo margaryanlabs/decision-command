@@ -345,3 +345,9 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Stage 16 — narrow workspace layout hardening
 - 4e8bfa5f applies professional-preview-scoped reflow to comparison market/interval/study controls, long localized labels, native scenario/export actions and Position Planner draft risk review. At <=390px use a single-column control layout; touch/coarse pointers get 44px action targets. Neutral theme tokens and Burgundy #681A2B accent retained; no canvas scaling or page-wide overflow mask.
 - 49ff7226 adds responsive CSS regression guards. These changes have not yet been compiled or visually verified. Prior consolidated deployment 48e4f0cc (8a9edc26) was still in build on last check; do not start another build until it settles. Full width matrix and physical Fold acceptance remain open. Production unchanged.
+
+## Stage 17 — release audit, partial browser receipt
+- 48e4f0cc deployment of 8a9edc26 succeeded 2026-11-26 11:31:29 UTC: 44+307+90+12=453 scoped tests passed. Latest CSS hardening not included in this artifact.
+- 3d85f47c refreshes the owner status for every gate 00–17. Full release remains blocked by unified primary renderer/interval parity, durable account integration, all-device and all-venue acceptance.
+- Hosted Chromium on immutable deployment 48e4f0cc, RU 320x720: professional root loaded; native comparison default closed; document width exactly 320 in dark and light; comparison toggled to one additional pane (two charts), width stayed 320. Primary BTC Hyperliquid 4h had closed OHLCV and a forming WS candle. The script timed out waiting for the secondary candle plot; secondary data and close action NOT verified. Initial parallel browser request received Cloudflare HTTP 429, so the 1440 case is not confirmed. No physical Fold, full matrix, or integrated release approval.
+- Next: validate secondary source readiness and complete responsive build; no production changes.
