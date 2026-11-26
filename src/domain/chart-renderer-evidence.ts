@@ -184,3 +184,31 @@ export function chartTechnicalEvidenceReceipt<I extends NativeChartInterval>(inp
     state:o.state==="CANDIDATE"?"CANDIDATE" as const:"VERIFIED" as const,
     tradeAuthorized:false as const};
 }
+
+
+/** Research-only Cockpit projection. Do not run the legacy scenario/plan
+ * engine for unsupported intervals. A historical pan is not a Replay. */
+export function chartResearchCockpit<I extends NativeChartInterval>(input:{
+  result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
+  visibleClose:number|null;trusted:boolean;replaying:boolean;
+}){
+  const {result,context,registry,visibleClose,trusted,replaying}=input;
+  const base={decision:"WAIT" as const,tradeAuthorized:false as const};
+  if(!trusted||result.status!=="READY"||result.lastCloseTime===null||
+    result.lastCloseTime+1!==context.asOf||result.rows.at(-1)?.closeTime!==result.lastCloseTime||
+    !Number.isFinite(result.latestPrice)||result.latestPrice===null||result.latestPrice<=0)
+    return {...base,state:"UNVERIFIED" as const,observation:null};
+  if(visibleClose!==result.lastCloseTime)
+    return {...base,state:"HISTORICAL_VIEW" as const,observation:null};
+  const close=result.latestPrice;
+  const boundaries=registry.filter(o=>(o.kind==="support_zone"||o.kind==="resistance_zone")&&
+    (o.state==="ACTIVE"||o.state==="CONFIRMED"))
+    .flatMap(o=>chartTechnicalEvidenceReceipt({...input,selectedId:o.id})?[o]:[]);
+  const support=boundaries.filter(o=>o.kind==="support_zone"&&o.price<close)
+    .sort((a,b)=>b.price-a.price||a.id.localeCompare(b.id))[0]??null;
+  const resistance=boundaries.filter(o=>o.kind==="resistance_zone"&&o.price>close)
+    .sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id))[0]??null;
+  return {...base,state:replaying?"REPLAY" as const:"OBSERVATION" as const,
+    observation:{close,closeTime:result.lastCloseTime,direction:result.direction,rsi:result.rsi14,
+      atr:result.atr14,support,resistance}};
+}
