@@ -364,3 +364,7 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Previous deployment ac40ea7c of 1717cb9b succeeded 2026-11-26 11:40:51 UTC, 44+307+92+12=455 passing tests. Includes responsive CSS and causal comparison navigation.
 - 42301eab, e19ad851, 7c51bd36 share parent-owned mode/layers/studies across legacy and extended intervals, inherit presentation on first visit without overwriting destination settings, persist verified extended view keys on professional preview, preserve per-interval settings on return. Evidence selection and historical cursor do not transfer. Existing execution admission remains unchanged.
 - aa7aed00 adds regression assertions; full compile/browser checks for this batch pending. Extended view remains separate and read-only, not full unified primary terminal. No production change.
+
+## Gate 05 — extended interval viewport and renderer preference
+- 876b90b1, 3963254f and 00b3076d persist bounded zoom/padding and explicit SVG/Canvas choice in parent-owned per-interval workspace settings. Historical pan and Replay cursors remain local; Replay zoom never overwrites the current-market preference. 7061c895 adds eight isolated helper/source checks, all passed.
+- Consolidated build includes the previous shared presentation, Canvas and indicator integration. Full compilation and browser acceptance remain pending. Extended research still not equivalent to primary terminal, no drawing persistence or trading authority granted; production untouched.
