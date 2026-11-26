@@ -2,10 +2,11 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-analysis";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
-import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap} from "@/domain/chart-terminal-native-model";
+import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
 import {chartWindow,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
+import type {ChartHelixMarker} from "@/domain/chart-helix-marker";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
@@ -25,6 +26,8 @@ type Props={
   onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void;
   onDrawingMove:(id:string,index:number,point:DrawingPoint)=>void;
   onDrawingSelect:(id:string)=>void;
+  planPrices:Record<NativePlanLevel,string>|null; helixMarker:ChartHelixMarker|null;
+  onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -52,7 +55,15 @@ export default function VetoTerminalNativePreview(props:Props){
   const readout=hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:visibleWindow.rows.at(-1)??null;
   const mid=props.replaying||props.viewport.endTime!=null?null:props.liveMidPrice;
   const forming=nativeFormingCandle(props.result,props.openCandle,AUTO_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
-  const dynamic=useRef({projected,overlay,mid,forming});dynamic.current={projected,overlay,mid,forming};
+  const plan=nativePlanLines(props.result,props.planPrices,props.replaying,props.drawingTool);
+  const helix=nativeHelixMark(props.result,props.helixMarker,props.context,props.replaying,props.viewport);
+  const dynamic=useRef({projected,overlay,mid,forming,plan,helix});dynamic.current={projected,overlay,mid,forming,plan,helix};
+  const syncPlan=()=>{
+    const p=latest.current;
+    instance.current?.setPlanOverlay(dynamic.current.plan,dynamic.current.helix,p.interactive,p.ru,
+      (level,price)=>{const current=latest.current;if(current.interactive&&!current.replaying&&current.drawingTool==="cursor"&&current.planPrices&&Number.isFinite(price)&&price>0)current.onPlanPrice(level,String(price));},
+      ()=>{const current=latest.current;if(current.helixMarker&&dynamic.current.helix&&!current.replaying)current.onHelixMarker();});
+  };
   useEffect(()=>{
     const target=host.current;
     if(!target)return;
@@ -93,6 +104,7 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.setLiveMid(dynamic.current.mid);
       instance.current.setAutomaticEma(p.ema);
       instance.current.setFormingCandle(dynamic.current.forming);
+      syncPlan();
       setState("ready");
     }).catch(()=>{if(!cancelled)setState("error");});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
@@ -106,6 +118,7 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{instance.current?.setAutomaticEma(props.ema);},[props.ema]);
   useEffect(()=>{instance.current?.setTheme(props.theme);},[props.theme]);
   useEffect(()=>{instance.current?.setFormingCandle(forming);},[forming]);
+  useEffect(syncPlan,[props.planPrices,props.helixMarker,props.replaying,props.drawingTool,props.interactive,props.theme,props.ru,model,props.viewport.count,props.viewport.endTime]);
   return <section data-native-theme={props.theme} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
     data-vcp-native-interval={props.context.interval} data-vcp-native-symbol={props.context.symbol}
     data-vcp-native-withheld={model.withheldIds.length}
