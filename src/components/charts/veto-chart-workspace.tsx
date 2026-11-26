@@ -4,7 +4,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -130,8 +130,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const [cursor, setCursor] = useState<number | null>(null);
   const [showEvidence,setShowEvidence]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
-  const fetched = useComparisonCandles(market?.coin ?? null, pane.interval, primary === undefined);
-  const { rows, status, fetchedAt } = primary ?? fetched;
+  const verifiedVenue = workspaceMarketVenue(market);
+  const fetched = useComparisonCandles(verifiedVenue ? market!.coin : null, pane.interval, primary === undefined && verifiedVenue !== null);
+  const { rows, status, fetchedAt } = verifiedVenue ? primary ?? fetched : { rows: [], status: "unavailable" as const, fetchedAt: undefined };
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const historical=pane.end!=null||endTime!=null;
