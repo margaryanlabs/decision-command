@@ -1,5 +1,5 @@
 import type { Candle } from "../../src/data/market/market-intelligence.ts";
-import { isManualChartDrawing, renderableManualDrawings, type ManualChartDrawing, type DrawingPoint, type DrawingKind } from "../../src/domain/chart-drawings.ts";
+import { drawingSegments, isManualChartDrawing, renderableManualDrawings, type ManualChartDrawing, type DrawingPoint, type DrawingKind } from "../../src/domain/chart-drawings.ts";
 
 export type ComparisonDrawing = {
   id: string;
@@ -36,4 +36,27 @@ export function comparisonDrawingProjection(
       const points = drawing.points.map(point => ({ timestamp: byClose.get(point.time)!, value: point.price }));
       return [{ id: drawing.id, kind: drawing.kind, ...(drawing.locked ? {locked:true} : {}), points }];
     });
+}
+
+/** Hit-test exact projected manual geometry; no invented price or candle. */
+export function nativeDrawingHit(
+  drawings:readonly ComparisonDrawing[],point:{x:number;y:number},
+  plot:{left:number;right:number;top:number;bottom:number;x:(time:number)=>number;y:(price:number)=>number},
+  tolerance=10,
+):string|null{
+  if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<plot.left||point.x>plot.right||point.y<plot.top||point.y>plot.bottom)return null;
+  let id:string|null=null,best=tolerance;
+  for(const d of [...drawings].reverse()){
+    const anchors=d.points.map(p=>({time:p.timestamp,price:p.value}));
+    if(!anchors.length||!anchors.every(a=>Number.isFinite(plot.y(a.price))&&(d.kind==="horizontal"||Number.isFinite(plot.x(a.time)))))continue;
+    if(d.kind==="horizontal-ray"&&plot.x(anchors[0]!.time)>plot.right)continue;
+    for(const s of drawingSegments(d.kind,anchors,plot)){
+      if(![s.x1,s.x2,s.y1,s.y2].every(Number.isFinite))continue;
+      const dx=s.x2-s.x1,dy=s.y2-s.y1,len=dx*dx+dy*dy;
+      const t=len?Math.max(0,Math.min(1,((point.x-s.x1)*dx+(point.y-s.y1)*dy)/len)):0;
+      const distance=Math.hypot(point.x-s.x1-t*dx,point.y-s.y1-t*dy);
+      if(distance<best){best=distance;id=d.id;}
+    }
+  }
+  return id;
 }
