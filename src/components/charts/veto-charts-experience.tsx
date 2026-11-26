@@ -269,6 +269,7 @@ type View = {
   mode: ChartMode;
   selectedId: string | null;
   studies: ChartStudy[];
+  researchRenderer?: "svg" | "canvas";
 };
 const EMPTY_STUDIES: ChartStudy[] = [];
 const initialView = (count = 84): View => ({
@@ -776,6 +777,7 @@ export function VetoChartsExperience() {
                 ["levels", "ema", "fibonacci", "pivots", "trendlines", "structure"].includes(l),
               ),
               studies: readChartStudies(v.studies),
+              ...(professionalPreview && (v.researchRenderer==="svg"||v.researchRenderer==="canvas") ? {researchRenderer:v.researchRenderer}:{}),
               selectedId: typeof v.selectedId === "string" ? v.selectedId : null,
               viewport: {
                 count: Math.max(20, Math.min(240, v.viewport.count)),
