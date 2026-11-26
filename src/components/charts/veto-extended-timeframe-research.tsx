@@ -1,23 +1,23 @@
 import {useEffect,useMemo,useState} from "react";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
-import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS} from "@/domain/auto-chart-analysis";
+import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence} from "@/domain/chart-renderer-evidence";
 import {chartObjectLabel,visibleChartObjects,type ChartMode} from "@/domain/chart-intelligence";
 import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/auto-chart-replay";
 import {isChartCloseCurrent,isChartSourceFetchRecent} from "@/domain/chart-source-receipt";
-import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
-import {WORKSPACE_INTERVALS,workspaceMarketVenue,type WorkspaceInterval} from "@/domain/chart-workspace";
+import {workspaceMarketVenue,type WorkspaceInterval} from "@/domain/chart-workspace";
 import type {ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {useComparisonCandles} from "./veto-chart-workspace";
+import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 
 const noop=()=>{};
 const layers=["levels","ema","fibonacci","pivots","trendlines","structure"] as const;
 type ResearchProps={
- market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
+ market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onTerminalInterval:(tf:AutoChartInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
 };
 export function VetoExtendedTimeframeResearch(props:ResearchProps){
  const {market,interval,ru,onExit}=props;
@@ -29,7 +29,7 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  // evidence, selected objects, viewport and frozen Replay before rendering.
  return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
 }
-function VerifiedResearch({market,venue,interval,onInterval,onExit,ru,theme}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
  const [viewport,setViewport]=useState<ChartViewport>({count:84,endTime:null});
@@ -65,8 +65,9 @@ function VerifiedResearch({market,venue,interval,onInterval,onExit,ru,theme}:Res
   </header>
   <p role="note">{ru?"Расширенные интервалы: анализ и Replay. Торговые сценарии, ордера и сохранение рисунков пока недоступны.":"Extended intervals: analysis and Replay. Trading scenarios, orders and saved drawings are not available yet."}</p>
   <div className="vcp-extended-controls">
-   <label>{ru?"Интервал":"Timeframe"} <select aria-label={ru?"Расширенный интервал":"Extended timeframe"} value={interval} onChange={e=>{const tf=WORKSPACE_INTERVALS.find(x=>x===e.target.value);if(tf)onInterval(tf);}}>{WORKSPACE_INTERVALS.filter(tf=>!isTerminalTimeframe(tf)).map(tf=><option key={tf} value={tf}>{tf.toUpperCase()}</option>)}</select></label>
+   <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval}/>
    <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean","Clean"],["intelligence","Smart"],["forensic","Pro"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={mode===value} onClick={()=>{setMode(value);setSelected(null)}}>{label}</button>)}</div>
+   {!replay&&<button type="button" data-vcp-research-replay-start disabled={!evidence||evidence.result.rows.length<=MIN_AUTO_CHART_READY_BARS} onClick={()=>{const stamp=evidence?.result.rows.at(-2)?.closeTime;if(stamp!==undefined)startReplay(stamp)}}>Replay</button>}
    <span role="status" data-vcp-extended-state={evidence?(replay?"replay":"ready"):snapshot.status==="loading"?"loading":"withheld"}>{evidence?(replay?"Replay":ru?"Свечи подтверждены":"Closed bars verified"):snapshot.status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Данные не подтверждены":"Data unverified")}</span>
   </div>
   <VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
