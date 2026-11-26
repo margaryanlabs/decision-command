@@ -62,6 +62,7 @@ export type ComparisonView = {
   viewport: ChartViewport;
   /** Opt-in extended marks; supported by Lightweight only. */
   extendedLayers?: boolean;
+  studyStep?: number;
   onViewport: (viewport: ChartViewport) => void;
   onEvidence: (id: string) => void;
   /** Return true when an explicit drawing anchor edit owns this tap. */
