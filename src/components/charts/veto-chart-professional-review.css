@@ -173,3 +173,9 @@
   .v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-scenario-compact {grid-template-columns:minmax(0,1fr);}
   .v10-workspace[data-professional-preview="true"][data-theme] .v97-scenario-focus .v100-compact-controls {justify-content:flex-start;flex-wrap:wrap;}
 }
+
+/* Experimental native follower is isolated from the existing chart surface. */
+[data-professional-preview="true"] [data-vcp-native-preview] {min-width:0;max-width:100%;border:1px solid #39393e;border-radius:6px;background:#0A0A0C;color:#F5F5F6;margin-block:8px;}
+[data-professional-preview="true"] [data-vcp-native-preview] > header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:9px 12px;}
+[data-professional-preview="true"] [data-vcp-native-preview] > header small {color:#B8B8C0;font-size:11px;}
+[data-professional-preview="true"] .vcp-native-follower {width:100%;min-width:0;height:clamp(270px,36vw,440px);}
