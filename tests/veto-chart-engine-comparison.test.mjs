@@ -466,3 +466,21 @@ test("native linked cursor and replay selection cannot jump to absent or later c
   assert.equal(nativeLinkedCandle({...result,status:"STALE"},viewport,row.closeTime),null);
   assert.equal(nativeReplayClose(result,viewport,null),null);
 });
+
+test("native anchored VWAP matches shared study and withholds missing or future anchor",async()=>{
+  const {projectNativeStudies}=await import("../review/charts/engine-comparison-studies.ts");
+  const {calculateChartStudy}=await import("../src/domain/chart-studies.ts");
+  const study={id:"anchored-vwap",period:20,color:"#F5F5F6",dashed:false};
+  const anchor=rows[200].closeTime;
+  assert.deepEqual(projectNativeStudies(rows,hour,[study],asOf),[]);
+  assert.deepEqual(projectNativeStudies(rows,hour,[study],asOf,rows[240].closeTime),[]);
+  assert.deepEqual(projectNativeStudies(rows,hour,[study],asOf,anchor+1),[]);
+  const projected=projectNativeStudies(rows,hour,[study],asOf,anchor);
+  assert.equal(projected.length,1);
+  const expected=calculateChartStudy(rows.slice(0,240),hour,study,anchor)[0];
+  assert.deepEqual(projected[0].points.map(p=>p.value??null),expected);
+  assert.ok(projected[0].points.slice(0,200).every(p=>p.value===undefined));
+  const gap=rows.filter((_,i)=>i!==215);
+  const points=projectNativeStudies(gap,hour,[study],asOf,anchor)[0].points;
+  assert.ok(points.filter(p=>p.time>=rows[216].openTime).every(p=>p.value===undefined));
+});
