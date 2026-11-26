@@ -357,3 +357,20 @@ test("native scenario overlay cannot survive historical pan, replay or mismatche
   assert.equal(project(scenario,model.objects,context,"current",true),null);
   assert.equal(project(scenario,model.objects,context,"current",false,{count:120,endTime:rows[120].closeTime}),null);
 });
+
+test("terminal forming bar stays display-only and requires exact contiguous source window",async()=>{
+  const {nativeFormingCandle}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {result}=buildEngineComparison(rows,asOf);
+  const forming={row:rows[240],source:"snapshot"};
+  const latest={count:120,endTime:null};
+  const snapshot=JSON.stringify(result);
+  assert.equal(nativeFormingCandle(result,forming,hour,false,latest),forming);
+  assert.equal(nativeFormingCandle(result,{...forming,source:"stream"},hour,false,latest)?.source,"stream");
+  assert.equal(nativeFormingCandle(result,forming,hour,true,latest),null);
+  assert.equal(nativeFormingCandle(result,forming,hour,false,{count:120,endTime:rows[100].closeTime}),null);
+  assert.equal(nativeFormingCandle({...result,status:"STALE"},forming,hour,false,latest),null);
+  assert.equal(nativeFormingCandle(result,{...forming,row:rows[239]},hour,false,latest),null);
+  assert.equal(nativeFormingCandle(result,{...forming,row:{...forming.row,high:0}},hour,false,latest),null);
+  assert.equal(nativeFormingCandle(result,{...forming,row:{...forming.row,closeTime:forming.row.closeTime+1}},hour,false,latest),null);
+  assert.equal(JSON.stringify(result),snapshot);
+});
