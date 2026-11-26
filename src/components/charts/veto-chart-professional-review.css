@@ -237,3 +237,9 @@
 [data-professional-preview="true"] .vcp-timeframe-row>button:first-child{flex:1;justify-content:flex-start}
 [data-professional-preview="true"] .vcp-timeframe-bar :is(button,summary):focus-visible{outline:2px solid #B8B8C0;outline-offset:2px}
 @media(max-width:700px){[data-professional-preview="true"] .vcp-timeframe-bar button,[data-professional-preview="true"] .vcp-timeframe-menu>summary{min-height:44px;min-width:44px}}
+
+/* Keep anchored study actions compact, explicit and usable with touch. */
+[data-professional-preview="true"] [data-vcp-native-vwap] button{min-height:36px;padding:4px 9px;border:1px solid #681A2B;border-radius:5px;background:transparent;color:inherit;cursor:pointer;font:inherit}
+[data-professional-preview="true"][data-theme="light"] .vcp-timeframe-popover{background:#F5F5F6;color:#34343B;border-color:#DEDEE3;box-shadow:0 12px 28px #0002}
+[data-professional-preview="true"] .vcp-timeframe-menu:not([open]) .vcp-timeframe-popover{display:none}
+@media(max-width:700px){[data-professional-preview="true"] [data-vcp-native-vwap] button{min-height:44px}}
