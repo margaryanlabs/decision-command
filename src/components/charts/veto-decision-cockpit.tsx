@@ -176,8 +176,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             TP{index + 1} · {formatVetoPrice(target.price)} · {target.rewardRisk.toFixed(2)} R
           </li>)}</ol> : <p>{pick(["Подтверждённой цели за зоной нет.", "No confirmed target beyond the zone."])}</p>}
           <small>{pick(["R от неблагоприятного края зоны, до издержек.", "R uses the adverse edge of the zone, before costs."])}</small>
-          {plan.targets[0] && (!spot || long) && <button type="button" onClick={() =>
-            onPlan(plan.worst, plan.stop, plan.targets[0]!.price, long ? "LONG" : "SHORT")}>
+          {plan.targets[0] && currentTrack && (!spot || currentTrack.scenario.direction === "ABOVE") && <button type="button" onClick={() =>
+            onPlan(plan.worst, plan.stop, plan.targets[0]!.price, currentTrack.scenario.direction === "ABOVE" ? "LONG" : "SHORT")}>
             {pick(["Открыть черновик позиции", "Open position draft"])}</button>}
         </div>}
         {available && !context.replaying && <div className="vdc-mtf">
