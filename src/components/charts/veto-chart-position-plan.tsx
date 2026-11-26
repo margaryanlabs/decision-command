@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   chartPositionNotionalCap,
+  reviewChartPositionDraft,
   tradeRiskBudgetPreview,
   tradeRiskPreview,
 } from "@/domain/veto-trade-risk-preview";
@@ -80,6 +81,16 @@ export function VetoChartPositionPlan({
         ...costs,
       })
     : null;
+  const review = reviewChartPositionDraft({ready, preview, buyingPowerCap});
+  const reviewLabels = {
+    SOURCE_UNAVAILABLE: ["Источник недоступен", "Source unavailable"],
+    INVALID_DRAFT: ["Проверьте параметры позиции", "Check position inputs"],
+    COSTS_UNSPECIFIED: ["Издержки не указаны", "Costs not specified"],
+    BUYING_POWER_UNKNOWN: ["Лимит капитала неизвестен", "Buying-power cap unknown"],
+    BUYING_POWER_EXCEEDED: ["Номинал выше лимита капитала", "Notional exceeds buying power"],
+    RISK_LIMIT_EXCEEDED: ["Превышен лимит риска", "Risk limit exceeded"],
+    NET_TARGET_NONPOSITIVE: ["Цель не покрывает издержки", "Target does not cover costs"],
+  } as const;
   const units = (value: number | null) =>
     value === null ? "—" : formatVetoPrice(value) + " " + quote;
 
@@ -96,6 +107,11 @@ export function VetoChartPositionPlan({
           ? "Линейная модель · ручные допущения"
           : "Linear model · manual assumptions"}
       </small>
+      <div data-position-draft-review={review.state} data-trade-authorized="false" role="status">
+        <strong>{review.state === "WAIT" ? "WAIT" : "REVIEW ONLY"}</strong>
+        <small>{ru ? "Risk Firewall · допуск не запрошен" : "Risk Firewall · admission not requested"}</small>
+        {review.reasons.length > 0 && <ul>{review.reasons.map(reason => <li key={reason}>{reviewLabels[reason][ru ? 0 : 1]}</li>)}</ul>}
+      </div>
       {!ready ? (
         <p role="status">
           {ru
