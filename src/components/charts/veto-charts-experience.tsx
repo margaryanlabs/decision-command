@@ -1928,7 +1928,7 @@ export function VetoChartsExperience() {
       </>}/>
       <main className="v10-main">
         <VetoTerminalMarket
-          ru={ru} symbol={symbol} interval={interval} result={result}
+          professionalPreview={professionalPreview} ru={ru} symbol={symbol} interval={interval} result={result}
           liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
