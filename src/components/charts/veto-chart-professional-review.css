@@ -307,3 +307,25 @@
   [data-professional-preview="true"] .veto-chart-position-plan form{display:grid;grid-template-columns:minmax(0,1fr)}
   [data-professional-preview="true"] .vcp-native-export-row>button{flex:1 1 100%}
 }
+
+
+/* Primary Canvas follows the existing focus surface; comparison sizing is unchanged.
+ * Use dynamic viewport units without suppressing document scrolling. */
+[data-professional-preview="true"][data-vcp-primary-renderer="canvas"] [data-vcp-native-primary="true"]{
+  box-sizing:border-box;min-width:0;max-width:100%;
+}
+[data-professional-preview="true"].is-focused [data-vcp-native-primary="true"] .vcp-native-follower{
+  height:clamp(270px,calc(100vh - 240px),1100px);
+  height:clamp(270px,calc(100dvh - 240px),1100px);
+}
+@media(max-width:700px){
+  [data-professional-preview="true"].is-focused [data-vcp-native-primary="true"] .vcp-native-follower{
+    height:clamp(240px,calc(100vh - 220px),900px);
+    height:clamp(240px,calc(100dvh - 220px),900px);
+  }
+}
+@media(max-height:500px) and (orientation:landscape){
+  [data-professional-preview="true"].is-focused [data-vcp-native-primary="true"] .vcp-native-follower{
+    height:clamp(180px,calc(100dvh - 140px),360px);
+  }
+}
