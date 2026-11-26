@@ -309,3 +309,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - c5021b46, a42ba254 and 69bf9627 synchronize the verified scenario trigger and opposing invalidation with native evidence selection, preserve explicitly chosen unrelated objects, and connect accessible evidence/dismiss actions to the existing Lens and terminal state. No independent scenario state or execution authority.
 - 5898c8f8 immediately hides the native conditional price lines and axis labels when the visible end moves into history, independent of React state propagation. 01afcebe adds eleven isolated helper/source assertions, all passed; full compilation and browser acceptance pending.
 - Consolidate this with native scenario evidence click batch (26d56626) in one preview build. Existing 444-test preview remains published until success. No primary renderer promotion, production change or trade activation.
+
+## Stage 12 — Watch source-correction safety
+- Build db5b1dd9 for f4e9d7e3 passed all 446 scoped tests but failed TypeScript parsing (missing closing JSX conditional brace at native scenario actions). 49251aa9 repairs syntax; no failed build promoted.
+- 4edf72af adds full-snapshot partial confirmation revalidation: corrected first close resets streak, conflicting duplicates or missing first close before a newer bar fail closed. 493f8ce8 and ae2ac0b7 apply to cross-market and current chart Watch. Delta evaluator unchanged. 07abfc5a adds regression coverage.
+- New consolidated build needed; no browser or full suite result for this revision yet. Watch remains foreground/browser-local, not server background notification or order execution. Production untouched.
