@@ -111,7 +111,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);
   const observedAt=Math.max(clock,fetchedAt??0);
-  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,observedAt,fetchedAt),[history,market,pane.interval,status,historical,observedAt,fetchedAt]);
+  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,observedAt,fetchedAt??0),[history,market,pane.interval,status,historical,observedAt,fetchedAt]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
@@ -250,11 +250,11 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   </article>;
 }
 
-export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready,
+export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
   cursor, onCursor, endTime, onJump, ru }: {
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
-  rows: Candle[]; ready: boolean;
+  rows: Candle[]; ready: boolean; primaryFetchedAt:number;
   cursor: number | null; onCursor: (time: number | null) => void; endTime: number | null;
   onJump: (time: number) => void; ru: boolean;
 }) {
@@ -279,7 +279,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
       return <ComparisonPane key={size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent")}
         pane={pane} market={market} markets={markets}
-        {...(sharesPrimary ? { primary: { rows, status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
+        {...(sharesPrimary ? { primary: { rows, fetchedAt:primaryFetchedAt,status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
         onCursor={workspace.linked ? onCursor : () => {}}
         onJump={workspace.linked ? onJump : () => {}}
