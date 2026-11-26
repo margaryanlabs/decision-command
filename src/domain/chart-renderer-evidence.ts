@@ -212,3 +212,14 @@ export function chartResearchCockpit<I extends NativeChartInterval>(input:{
     observation:{close,closeTime:result.lastCloseTime,direction:result.direction,rsi:result.rsi14,
       atr:result.atr14,support,resistance}};
 }
+
+
+/** Two verified structural observations may agree or conflict. A range
+ * or missing observation is never a directional confirmation. */
+export function researchTimeframeRelation(
+  a:{direction:AutoChartResult["direction"]}|null,b:{direction:AutoChartResult["direction"]}|null,
+):"ALIGNED"|"CONFLICT"|"MIXED"|"UNAVAILABLE"{
+  if(!a?.direction||!b?.direction)return "UNAVAILABLE";
+  if(a.direction==="RANGE"||b.direction==="RANGE")return "MIXED";
+  return a.direction===b.direction?"ALIGNED":"CONFLICT";
+}
