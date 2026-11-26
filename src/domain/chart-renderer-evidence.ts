@@ -1,8 +1,10 @@
 import type { Candle } from "../data/market/market-intelligence.ts";
-import type { ChartCandleSource, ChartIntelligenceObject } from "./chart-intelligence.ts";
-import type { AutoChartInterval, AutoChartResult } from "./auto-chart-analysis.ts";
+import {buildChartIntelligence,type ChartCandleSource,type ChartIntelligenceObject} from "./chart-intelligence.ts";
+import {analyzeNativeFixedChart,type AutoChartInterval,type AutoChartResult} from "./auto-chart-analysis.ts";
 import { chartStructureBreakVisual } from "./chart-structure-visual.ts";
-import type {NativeChartInterval} from "./chart-native-intervals.ts";
+import {nativeCandleSpan,type NativeChartInterval,type ChartCandleVenue} from "./chart-native-intervals.ts";
+import {analyzeChartStructure} from "./veto-charts-structure.ts";
+import {isChartMarketCoin} from "./veto-market-catalog.ts";
 
 export type RendererEvidence<I extends NativeChartInterval=AutoChartInterval> = ChartIntelligenceObject<I> & {
   line: { from: number; to: number; startPrice: number; endPrice: number } | null;
@@ -123,4 +125,20 @@ export function projectRendererLayers<I extends NativeChartInterval>(
     } else withheldIds.push(o.id);
   }
   return {layers,withheldIds};
+}
+
+/** Read-only native evidence adapter. Never grants strategy/scenario admission.
+ * Source identity belongs to the supplied exact provider snapshot. */
+export function buildNativeChartEvidence<I extends NativeChartInterval>(rows:readonly Candle[],symbol:string,
+  venue:ChartCandleVenue,interval:I,observedAt:number){
+  if(!isChartMarketCoin(symbol)||nativeCandleSpan(venue,interval)===null||
+    (venue==="hyperliquid"?symbol.startsWith("BINANCE:"):
+      !(venue==="binance-spot"?/^BINANCE:SPOT:[A-Z0-9]{3,32}$/:/^BINANCE:USDM:[A-Z0-9]{3,32}$/).test(symbol)))return null;
+  const result=analyzeNativeFixedChart(rows,venue,interval,observedAt);
+  if(result.status!=="READY"||result.lastCloseTime===null)return null;
+  const source:ChartCandleSource=venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines";
+  const context:RendererEvidenceContext<I>={symbol,interval,source,asOf:result.lastCloseTime+1};
+  const objects=buildChartIntelligence(result,analyzeChartStructure(result),symbol,interval,context.asOf,source);
+  const projection=projectRendererLayers(result,objects,context,result.lastCloseTime);
+  return {result,context,objects,projection};
 }
