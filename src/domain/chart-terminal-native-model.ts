@@ -107,3 +107,16 @@ export function nativeHelixMark(
   const row=chartWindow(result.rows,viewport).rows.find(r=>r.openTime<=marker.time&&marker.time<=r.closeTime);
   return row?{time:row.openTime,action:marker.action as NativeHelixMark["action"]}:null;
 }
+
+/** Linked cursor resolves to a real closed candle inside the visible window. */
+export function nativeLinkedCandle(result:AutoChartResult,viewport:import("./chart-viewport.ts").ChartViewport,stamp:number|null){
+  if(stamp===null||!Number.isSafeInteger(stamp)||result.status!=="READY")return null;
+  return chartWindow(result.rows,viewport).rows.find(row=>row.openTime<=stamp&&stamp<=row.closeTime)??null;
+}
+
+/** No replay entry from a forming candle, unloaded time or unsupported prefix. */
+export function nativeReplayClose(result:AutoChartResult,viewport:import("./chart-viewport.ts").ChartViewport,stamp:number|null){
+  if(stamp===null||!Number.isSafeInteger(stamp)||result.status!=="READY")return null;
+  const row=chartWindow(result.rows,viewport).rows.find(r=>r.closeTime===stamp);
+  return row?.closeTime??null;
+}
