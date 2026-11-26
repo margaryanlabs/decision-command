@@ -3,7 +3,7 @@ import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-ana
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap} from "@/domain/chart-terminal-native-model";
-import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
+import {chartWindow,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
 import type {ChartScenario} from "@/domain/chart-scenarios";
@@ -48,6 +48,8 @@ export default function VetoTerminalNativePreview(props:Props){
   const model=useMemo(()=>buildTerminalNativeModel(latest.current.result,latest.current.objects,latest.current.context),[revision]);
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
+  const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
+  const readout=hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:visibleWindow.rows.at(-1)??null;
   const mid=props.replaying||props.viewport.endTime!=null?null:props.liveMidPrice;
   const forming=nativeFormingCandle(props.result,props.openCandle,AUTO_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
   const dynamic=useRef({projected,overlay,mid,forming});dynamic.current={projected,overlay,mid,forming};
@@ -109,8 +111,8 @@ export default function VetoTerminalNativePreview(props:Props){
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
     <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
-    <div className="vcp-native-ohlc" data-vcp-native-ohlc={hovered?"hover":"latest"}>
-      {(()=>{const row=hovered??model.plot.rows.at(-1);return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
+    <div className="vcp-native-ohlc" data-vcp-native-ohlc={readout===hovered&&hovered?"hover":"window"}>
+      {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
     <div ref={host} className="vcp-native-follower"/>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
