@@ -1,3 +1,4 @@
+import {nativeCandleSpan} from "../../domain/chart-native-intervals.ts";
 import {
   combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
   type VetoMarket,
@@ -300,15 +301,7 @@ export async function fetchHyperliquidCandleHistory(
   limit: number,
   signal?: AbortSignal,
 ): Promise<Candle[]> {
-  const intervals: Record<string, number> = {
-    "1m": 60_000,
-    "5m": 300_000,
-    "15m": 900_000,
-    "1h": 3_600_000,
-    "4h": 14_400_000,
-    "1d": 86_400_000,
-  };
-  const intervalMs = intervals[interval];
+  const intervalMs = nativeCandleSpan("hyperliquid",interval);
   if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 3_000 || symbol.startsWith("BINANCE:"))
     throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
