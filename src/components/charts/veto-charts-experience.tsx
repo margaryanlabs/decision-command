@@ -2755,7 +2755,7 @@ export function VetoChartsExperience() {
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
                   drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
-                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null}/>
+                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
