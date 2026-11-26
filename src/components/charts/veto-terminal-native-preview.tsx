@@ -181,7 +181,7 @@ export default function VetoTerminalNativePreview(props:Props){
       <button type="button" data-vcp-native-scenario-evidence="trigger" onClick={()=>props.onEvidence(overlay.triggerEvidenceId)}>{props.ru?"Подтверждение":"Confirmation"} · {formatVetoPrice(overlay.trigger)}</button>
       {overlay.invalidationEvidenceId&&overlay.invalidation!==null&&<button type="button" data-vcp-native-scenario-evidence="invalidation" onClick={()=>props.onEvidence(overlay.invalidationEvidenceId!)}>{props.ru?"Отмена гипотезы":"Invalidation"} · {formatVetoPrice(overlay.invalidation)}</button>}
       <button type="button" data-vcp-native-scenario-dismiss onClick={props.onScenarioDismiss}>{props.ru?"Сбросить сценарий":"Clear scenario"}</button>
-    </div>
+    </div>}
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
         <button key={action} type="button" data-vcp-native-action={action} aria-label={description} title={description} disabled={state!=="ready"} onClick={()=>instance.current?.navigate(action)}>{label}</button>)}
