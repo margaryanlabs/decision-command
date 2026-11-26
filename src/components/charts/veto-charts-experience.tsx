@@ -2806,7 +2806,7 @@ export function VetoChartsExperience() {
               }} />}
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
-              interval={interval} rows={closed} ready={!liveSourceUntrusted}
+              interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
               cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
               onJump={time => {
                 const bar = result.rows[workspaceBarAt(result.rows, time)];
