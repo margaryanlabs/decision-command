@@ -38,3 +38,20 @@ export function nativeScenarioOverlay(
   return {id:scenario.id,trigger:trigger.price,invalidation:opposing?.price??null,
     direction:scenario.direction as "ABOVE"|"BELOW",tradeAuthorized:false as const};
 }
+
+/** Forming candles are display-only. Never append to AutoChartResult or use
+ * them as registry receipts, study inputs or historical anchor candidates. */
+export function nativeFormingCandle(
+  result:AutoChartResult,
+  forming:{row:import("../data/market/market-intelligence.ts").Candle;source:"stream"|"snapshot"}|null,
+  step:number,replaying:boolean,viewport:import("./chart-viewport.ts").ChartViewport,
+){
+  const last=result.rows.at(-1), row=forming?.row;
+  if(!row||!last||result.status!=="READY"||replaying||viewport.endTime!=null||
+    !Number.isSafeInteger(step)||step<=0||row.openTime!==last.openTime+step||
+    row.closeTime!==row.openTime+step-1||!Number.isSafeInteger(row.openTime)||
+    ![row.open,row.high,row.low,row.close].every(p=>Number.isFinite(p)&&p>0)||
+    row.high<Math.max(row.open,row.close,row.low)||row.low>Math.min(row.open,row.close)||
+    !Number.isFinite(row.volume)||row.volume<0)return null;
+  return forming;
+}
