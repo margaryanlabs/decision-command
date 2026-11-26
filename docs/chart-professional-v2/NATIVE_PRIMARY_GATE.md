@@ -1,6 +1,6 @@
 # Native primary renderer — adoption gate
 
-Status: **NOT APPROVED FOR PRIMARY REPLACEMENT**. Owner approval and explicit production authorization remain mandatory. Published review SHA 186fa0e965bb5268e9f244de319166ca1fbe5617 (7ae4c4f5), 418 scoped checks passed. Browser receipts are scripted Chromium, not physical Fold or full Playwright acceptance.
+Status: **NOT APPROVED FOR PRIMARY REPLACEMENT**. Owner approval and explicit production authorization remain mandatory. Published review SHA 19688bd978de15fc926198cda1ac76cba4d935e8 (5bd9d50e), 419 scoped checks passed. Browser receipts are scripted Chromium, not physical Fold or full Playwright acceptance.
 
 | Capability | Verified or implemented candidate | Remaining acceptance |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Status: **NOT APPROVED FOR PRIMARY REPLACEMENT**. Owner approval and explicit pr
 | OHLC readout | Closed candle readout and selected Replay timestamp | native hover and mobile/full visual parity |
 | Scenario | Conditional trigger/invalidation overlay | quick scenarios, focus, dismissal, evidence interaction |
 | Position plan and HELIX | Three practice levels and handles verified; HELIX Paper candidate | actual plan drag and authenticated HELIX receipt |
-| Replay and linked cursor | Exact native Replay entry, LIVE hidden; comparison→Canvas linked cursor observed and cleared | Canvas→comparison input, cross-timeframe and full Time Machine |
+| Replay and linked cursor | Exact native Replay entry, LIVE hidden; bidirectional BTC/4h cursor exact timestamp match and clear on leave | cross-timeframe, physical touch, full Time Machine |
 | Chart capture and export | Real native PNG decoded 1038x476, 40685 bytes | HELIX DOM marker, community capture and export parity |
 | Theme, focus and mobile | 390x844 no horizontal overflow, 44px controls | 320–1440, physical Fold, light/dark, fullscreen |
 | Performance and stability | Isolated 3000-bar benchmark and mode switch DOM identity proof | sustained live workload, memory, error fallback and accessibility |
