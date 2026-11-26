@@ -7,6 +7,7 @@ type Case<I extends NativeChartInterval> = ReturnType<typeof researchConditional
 export type ResearchWatch<I extends NativeChartInterval> = {
  hypothesis:Case<I>;venue:ChartCandleVenue;span:number;frozen:ReadonlyMap<number,string>;
 };
+export type ResearchWatchEvent={state:"WATCHING"|"CONFIRMING"|"CONFIRMED"|"INVALIDATED"|"EXPIRED";closeTime:number;reason:"ORIGIN"|"FIRST_CLOSE"|"BREAK_FAILED"|"TWO_CLOSES"|"OPPOSITE_LEVEL"|"HORIZON"};
 const barKey=(b:Candle)=>[b.openTime,b.closeTime,b.open,b.high,b.low,b.close,b.volume,b.trades].join("|");
 export function startResearchWatch<I extends NativeChartInterval>(input:Input<I>,venue:ChartCandleVenue,direction:"ABOVE"|"BELOW"):ResearchWatch<I>|null{
  if(input.replaying||!input.trusted)return null;
@@ -25,7 +26,7 @@ export function startResearchWatch<I extends NativeChartInterval>(input:Input<I>
 }
 export function evaluateResearchWatch<I extends NativeChartInterval>(watch:ResearchWatch<I>,input:Input<I>,venue:ChartCandleVenue){
  const h=watch.hypothesis;
- const base={tradeAuthorized:false as const,observed:0,confirmedAt:null as number|null};
+ const base={tradeAuthorized:false as const,observed:0,confirmedAt:null as number|null,events:[] as ResearchWatchEvent[]};
  const unavailable=(reason:"SOURCE"|"GAP"|"REVISED"|"REPLAY")=>({...base,state:"UNAVAILABLE" as const,reason});
  if(input.replaying)return unavailable("REPLAY");
  if(!input.trusted||input.result.status!=="READY"||venue!==watch.venue||
@@ -44,19 +45,20 @@ export function evaluateResearchWatch<I extends NativeChartInterval>(watch:Resea
  }
  let state:"WATCHING"|"CONFIRMING"|"CONFIRMED"|"INVALIDATED"|"EXPIRED"="WATCHING";
  let confirmedAt:number|null=null,observed=0;
+ const events:ResearchWatchEvent[]=[{state:"WATCHING",closeTime:h.origin,reason:"ORIGIN"}];
  const above=h.direction==="ABOVE";
  for(let i=1;i<=h.horizonBars&&h.origin+watch.span*i<=input.result.lastCloseTime;i++){
    const b=rows.get(h.origin+watch.span*i);
    if(!b||b.openTime!==b.closeTime-watch.span+1||!Number.isFinite(b.close)||b.close<=0)return unavailable("GAP");
    observed=i;
-   if(above?b.close<=h.invalidation:b.close>=h.invalidation){state="INVALIDATED";break;}
-   if(i===h.horizonBars){state="EXPIRED";break;}
+   if(above?b.close<=h.invalidation:b.close>=h.invalidation){state="INVALIDATED";events.push({state,closeTime:b.closeTime,reason:"OPPOSITE_LEVEL"});break;}
+   if(i===h.horizonBars){state="EXPIRED";events.push({state,closeTime:b.closeTime,reason:"HORIZON"});break;}
    if(confirmedAt!==null)continue;
    const beyond=above?b.close>h.trigger:b.close<h.trigger;
-   if(beyond&&state==="CONFIRMING"){state="CONFIRMED";confirmedAt=b.closeTime;}
-   else state=beyond?"CONFIRMING":"WATCHING";
+   if(beyond&&state==="CONFIRMING"){state="CONFIRMED";confirmedAt=b.closeTime;events.push({state,closeTime:b.closeTime,reason:"TWO_CLOSES"});}
+   else {const next=beyond?"CONFIRMING":"WATCHING";if(next!==state)events.push({state:next,closeTime:b.closeTime,reason:beyond?"FIRST_CLOSE":"BREAK_FAILED"});state=next;}
  }
- return {state,reason:null,observed,confirmedAt,tradeAuthorized:false as const};
+ return {state,reason:null,observed,confirmedAt,events,tradeAuthorized:false as const};
 }
 
 
