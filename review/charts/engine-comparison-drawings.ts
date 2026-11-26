@@ -60,3 +60,12 @@ export function nativeDrawingHit(
   }
   return id;
 }
+
+
+/** Renderer-neutral selection/lock styling. Locked drawings remain selectable
+ * for inspection, but their edit handles are not enabled by selection. */
+export function nativeDrawingAppearance(drawing:Pick<ComparisonDrawing,"id"|"locked">,selectedId:string|null){
+  const selected=drawing.id===selectedId;
+  return {selected,width:selected?2 as const:1 as const,dashed:drawing.locked===true,
+    axisLabel:selected,editable:selected&&drawing.locked!==true};
+}
