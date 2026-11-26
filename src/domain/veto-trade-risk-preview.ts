@@ -142,3 +142,32 @@ export function chartPositionNotionalCap(equity:number,derivative:boolean,levera
   if(!inRange(leverage,1,125))return null;
   return Math.min(1_000_000_000,equity*leverage);
 }
+
+
+export type ChartDraftRiskReason =
+  | "SOURCE_UNAVAILABLE" | "INVALID_DRAFT" | "COSTS_UNSPECIFIED"
+  | "BUYING_POWER_UNKNOWN" | "BUYING_POWER_EXCEEDED"
+  | "RISK_LIMIT_EXCEEDED" | "NET_TARGET_NONPOSITIVE";
+
+/** Local draft review only. Passing model checks cannot substitute for the
+ * account-bound Risk Firewall, execution permission or venue margin rules. */
+export function reviewChartPositionDraft(args:{
+  ready:boolean;
+  preview:ReturnType<typeof tradeRiskPreview>;
+  buyingPowerCap:number|null;
+}){
+  const reasons:ChartDraftRiskReason[]=[];
+  if(!args.ready)reasons.push("SOURCE_UNAVAILABLE");
+  const p=args.preview;
+  if(!p)reasons.push("INVALID_DRAFT");
+  if(p){
+    if(p.inputs.estimatedRoundTripCostPct===null)reasons.push("COSTS_UNSPECIFIED");
+    if(p.warnings.includes("STATED_ACCOUNT_RISK_LIMIT_EXCEEDED"))reasons.push("RISK_LIMIT_EXCEEDED");
+    if(p.estimatedNetTargetProfitUsd!==null&&p.estimatedNetTargetProfitUsd<=0)reasons.push("NET_TARGET_NONPOSITIVE");
+  }
+  if(args.buyingPowerCap===null||!Number.isFinite(args.buyingPowerCap)||args.buyingPowerCap<=0)
+    reasons.push("BUYING_POWER_UNKNOWN");
+  else if(p&&p.inputs.positionUsd>args.buyingPowerCap)reasons.push("BUYING_POWER_EXCEEDED");
+  return {state:reasons.length?"WAIT":"MODEL_REVIEW_ONLY",reasons,
+    firewallAdmission:"NOT_REQUESTED",tradeAuthorized:false,execution:"DISABLED"} as const;
+}
