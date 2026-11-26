@@ -312,7 +312,11 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   candles.attachPrimitive(nativeDrawingPrimitive);
   const manualDisposers: (() => void)[] = [];
   const manualColorUpdates: (()=>void)[]=[];
+  let manualKey="";
   function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
+    const key=JSON.stringify([drawings,selectedDrawingId]);
+    if(key===manualKey)return;
+    manualKey=key;
     const range = {...requestedRange};
     restoring=true;
     for (const remove of manualDisposers.splice(0)) remove();
