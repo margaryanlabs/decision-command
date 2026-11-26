@@ -31,7 +31,7 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
 type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number };
 const loading: CandleSnapshot = { rows: [], status: "loading" };
 
-function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean): CandleSnapshot {
+export function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean, limit=120): CandleSnapshot {
   const [snapshot, setSnapshot] = useState<CandleSnapshot>(loading);
   useEffect(() => {
     if (!enabled || !symbol) return;
@@ -55,7 +55,7 @@ function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval
       const timeout = setTimeout(() => request.abort(), 12_000);
       let failed = false;
       try {
-        const received = await fetchCandles(market, interval, 120, request.signal);
+        const received = await fetchCandles(market, interval, limit, request.signal);
         if (cancelled) return;
         if (request.signal.aborted) throw new Error("Chart source timeout");
         const rows = received.filter(bar => canReadWorkspaceCandle(bar, interval, requestedAt));
@@ -90,7 +90,7 @@ function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
     };
-  }, [enabled, symbol, interval]);
+  }, [enabled, symbol, interval,limit]);
   return snapshot;
 }
 
