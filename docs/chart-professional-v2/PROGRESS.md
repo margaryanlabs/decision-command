@@ -318,3 +318,7 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Stage 12 — position planner buying-power guard
 - Published 16519b5e via 21e5c070 at 11:18:51 UTC: 42+307+86+12=447 tests passed, compilation/build/deploy successful. Scenario Watch correction and previous JSX repair included.
 - fe57b767 and 832ed14a add chart-only illustrative buying-power caps for spot (equity) and derivatives (explicit leverage only); automatic risk-budget sizing respects cap, manual excess is disclosed. 67cb9b0a derives plan draft side directly from tracked scenario. e0253e00 adds regression coverage. New risk batch not yet built or browser-tested. Existing generic risk calculator behavior retained; no account balance, actual margin, order permission or production change.
+
+## Stage 12 — explicit local draft-risk review
+- 064e5049 and c96b40aa report WAIT for unavailable source, invalid draft, unspecified costs, unknown or exceeded buying power, exceeded stated risk or nonpositive net target. Model review never authorizes execution and explicitly reports Risk Firewall admission NOT_REQUESTED. This is not a server/account Risk Firewall integration.
+- a20be881 withholds planner when data source or market identity is untrusted, on replay or in extended research. b9332359 adds regression coverage. Consolidate with previous buying-power package in one preview build. Full build and browser results pending; production unchanged.
