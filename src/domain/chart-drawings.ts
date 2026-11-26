@@ -172,7 +172,7 @@ export function updateMarketDrawingHistory(
   return next === current ? histories : { ...histories, [key]: next };
 }
 
-export function isManualChartDrawing(value: unknown): value is ManualChartDrawing {
+function validDrawingShape(value:unknown,intervals:readonly string[]):value is ManualChartDrawing {
   if (!value || typeof value !== "object") return false;
   const d = value as Partial<ManualChartDrawing>;
   return (
@@ -180,7 +180,7 @@ export function isManualChartDrawing(value: unknown): value is ManualChartDrawin
     typeof d.id === "string" &&
     d.id.length > 0 && d.id.length < 150 &&
     isChartMarketCoin(d.symbol) &&
-    ["5m", "15m", "1h", "4h", "1d"].includes(d.interval ?? "") &&
+    intervals.includes(d.interval ?? "") &&
     isDrawingKind(d.kind) &&
     (d.locked === undefined || typeof d.locked === "boolean") &&
     (d.hidden === undefined || typeof d.hidden === "boolean") &&
@@ -191,6 +191,32 @@ export function isManualChartDrawing(value: unknown): value is ManualChartDrawin
     ) &&
     (d.points.length === 1 || d.points[0]!.time !== d.points[1]!.time)
   );
+}
+
+export function isManualChartDrawing(value:unknown):value is ManualChartDrawing {
+  return validDrawingShape(value,["5m","15m","1h","4h","1d"]);
+}
+
+/** Separate preview-only storage contract: legacy/cloud drawing ledgers
+ * retain their existing five-interval admission and rollback compatibility. */
+export function isResearchManualChartDrawing(value:unknown):value is ManualChartDrawing{
+  return validDrawingShape(value,["1m","3m","30m","2h","8h","12h"]);
+}
+export function researchDrawingStorageKey(symbol:string,interval:string):string{
+  return "veto-chart-research-drawings-v1:"+encodeURIComponent(symbol)+":"+interval;
+}
+export function validResearchDrawingStore(value:unknown,symbol:string,interval:string):value is ManualChartDrawing[]{
+  if(!Array.isArray(value)||value.length>MAX_DRAWINGS_PER_MARKET)return false;
+  const ids=new Set<string>();
+  for(const drawing of value){
+    if(!isResearchManualChartDrawing(drawing)||drawing.symbol!==symbol||drawing.interval!==interval||ids.has(drawing.id))return false;
+    ids.add(drawing.id);
+  }
+  return true;
+}
+export function createResearchDrawing(symbol:string,interval:string,kind:DrawingKind,points:DrawingPoint[],id:string,observed:ReadonlySet<number>):ManualChartDrawing|null{
+  const drawing:ManualChartDrawing={id,origin:"USER",symbol,interval,kind,points:points.map(p=>({...p}))};
+  return isResearchManualChartDrawing(drawing)&&drawing.points.every(p=>observed.has(p.time))?drawing:null;
 }
 
 /** All geometry is derived from persisted price/time anchors and the current plot. */
