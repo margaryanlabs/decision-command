@@ -69,7 +69,7 @@ import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
 import { buildVetoLensPassport } from "@/domain/veto-charts-v70-lens-passport";
 import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
-import { v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -700,6 +700,8 @@ export function VetoChartsExperience() {
   const key = symbol + ":" + interval,
     view = views[key] ?? initialView(defaultCount),
     history = histories[key] ?? emptyDrawingHistory();
+  const extendedKey=extendedResearch===null?null:symbol+":"+extendedResearch;
+  const extendedView=extendedKey===null?null:views[extendedKey]??{...initialView(defaultCount),...inheritedChartPresentation(view)};
   const planPrices = positionPlan?.key === key ? positionPlan.prices : { entry: "", stop: "", target: "" };
   const planEditing = positionPlanKey === key;
   const setPlanPrice = useCallback((level: ChartPlanLevel, price: string) => {
@@ -753,7 +755,8 @@ export function VetoChartsExperience() {
                 const separator = name.lastIndexOf(":");
                 return separator > 0 &&
                   isChartMarketCoin(name.slice(0, separator)) &&
-                  INTERVALS.includes(name.slice(separator + 1) as AutoChartInterval);
+                  (INTERVALS.includes(name.slice(separator + 1) as AutoChartInterval) ||
+                    (professionalPreview && WORKSPACE_INTERVALS.includes(name.slice(separator + 1) as WorkspaceInterval)));
               })() ||
               !value ||
               typeof value !== "object"
@@ -1832,12 +1835,14 @@ export function VetoChartsExperience() {
     if(!professionalPreview||!selectedVerifiedMarket||isTerminalTimeframe(tf)||!WORKSPACE_INTERVALS.includes(tf))return;
     setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
     setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
+    const targetKey=symbol+":"+tf;
+    setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView??view)}});
     setPlaying(false);setExtendedResearch(tf);
   }
-  if(professionalPreview&&extendedResearch){
+  if(professionalPreview&&extendedResearch&&extendedView&&extendedKey){
     return <div className="v10-workspace layout-dock" ref={workspaceRef} data-professional-preview="true" data-theme={terminalTheme}>
       <VetoTerminalHeader actions={<><button type="button" className="v43-theme-toggle" aria-label={ru?"Тема":"Theme"} onClick={()=>chooseTerminalTheme(terminalTheme==="dark"?"light":"dark")}>{terminalTheme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button><VetoLanguageSwitcher mode="compact"/></>}/>
-      <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} onInterval={openExtendedResearch} onTerminalInterval={tf=>{chooseMarket(symbol,tf);setExtendedResearch(null);setReload(n=>n+1)}} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
+      <main className="v10-main"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);setExtendedResearch(null);setReload(n=>n+1)}} onExit={()=>{setExtendedResearch(null);setReload(n=>n+1)}}/></main>
     </div>;
   }
   return (
