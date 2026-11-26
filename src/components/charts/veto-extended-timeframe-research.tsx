@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from "react";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
-import {buildNativeChartEvidence} from "@/domain/chart-renderer-evidence";
+import {buildNativeChartEvidence,nativeEvidenceMatchesClose} from "@/domain/chart-renderer-evidence";
 import {chartObjectLabel,visibleChartObjects,type ChartMode} from "@/domain/chart-intelligence";
 import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/auto-chart-replay";
 import {isChartCloseCurrent,isChartSourceFetchRecent} from "@/domain/chart-source-receipt";
@@ -43,7 +43,8 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const raw=historical?.candles??snapshot.rows;
  const asOf=historical?.asOf??now;
  const result=useMemo(()=>analyzeNativeFixedChart(raw,venue,interval,asOf),[raw,venue,interval,asOf]);
- const verified=(replay?historical!==null&&historical.cursor>=0:current)&&result.status==="READY";
+ const expectedClose=replay?replay.rows[replay.index]?.closeTime:snapshot.rows.at(-1)?.closeTime;
+ const verified=(replay?historical!==null&&historical.cursor===replay.index:current)&&nativeEvidenceMatchesClose(result,expectedClose,asOf,!!replay);
  const evidence=useMemo(()=>verified&&market?buildNativeChartEvidence(raw,market.coin,venue,interval,asOf):null,[verified,market,raw,venue,interval,asOf]);
  const objects=useMemo(()=>visibleChartObjects(evidence?.objects??[],mode,[...layers],selected),[evidence,mode,selected]);
  const focused=evidence?.objects.find(o=>o.id===selected);
