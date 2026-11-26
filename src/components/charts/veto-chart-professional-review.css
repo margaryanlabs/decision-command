@@ -329,3 +329,14 @@
     height:clamp(180px,calc(100dvh - 140px),360px);
   }
 }
+
+
+/* Same source-candle disclosure in Lens and extended interval workspace. */
+[data-professional-preview="true"] .vcp-technical-evidence{min-width:0;max-width:100%;padding:10px;border:1px solid var(--v19-line,#39393e);border-radius:6px;display:grid;gap:6px;overflow-wrap:anywhere}
+[data-professional-preview="true"] .vcp-technical-evidence>summary{cursor:pointer;min-height:36px;font-weight:600}
+[data-professional-preview="true"] .vcp-technical-evidence[open]>:not(summary){margin-block:7px}
+[data-professional-preview="true"] .vcp-evidence-bars{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+[data-professional-preview="true"] .vcp-evidence-bars table{width:max-content;min-width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+[data-professional-preview="true"] .vcp-evidence-bars :is(th,td){white-space:nowrap;text-align:right;padding:6px;border-bottom:1px solid var(--v19-line,#39393e)}
+[data-professional-preview="true"] .vcp-evidence-bars :is(th,td):first-child{text-align:left}
+@media(pointer:coarse){[data-professional-preview="true"] .vcp-technical-evidence>summary{min-height:44px}}
