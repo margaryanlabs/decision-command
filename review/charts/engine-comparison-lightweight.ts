@@ -21,7 +21,7 @@ import type {RendererEvidence,RendererLayer} from "../../src/domain/chart-render
 
 // Geometry adapter has no dependency on the legacy scenario benchmark.
 export type NativePlotModel={result:AutoChartResult;plot:AutoChartResult;objects:RendererEvidence<NativeChartInterval>[];extendedLayers:RendererLayer[]};
-import { comparisonDrawingPoint, nativeDrawingHit, type ComparisonDrawing } from "./engine-comparison-drawings";
+import { comparisonDrawingPoint, nativeDrawingHit, nativeDrawingAppearance, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
@@ -367,10 +367,11 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
               // Native time scale preserves anchor order, including reverse rays.
               if(d.kind==="horizontal-ray" && x(points[0]!.time)>mediaSize.width)continue;
               const segments=drawingSegments(d.kind,points,{left:0,right:mediaSize.width,top:0,bottom:mediaSize.height,x,y});
-              ctx.strokeStyle=d.id===nativeSelectedDrawing?ink().selected:ink().text;
+              const appearance=nativeDrawingAppearance(d,nativeSelectedDrawing);
+              ctx.strokeStyle=appearance.selected?ink().selected:ink().text;
               ctx.fillStyle=ctx.strokeStyle;
-              ctx.lineWidth=d.id===nativeSelectedDrawing?2:1;
-              ctx.setLineDash(d.locked?[3,3]:[]);
+              ctx.lineWidth=appearance.width;
+              ctx.setLineDash(appearance.dashed?[3,3]:[]);
               if(d.kind==="rectangle"||d.kind==="price-range"){
                 const a=points[0]!,b=points[1]!;
                 ctx.save();ctx.fillStyle="rgba(165,165,173,0.10)";
@@ -400,8 +401,15 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
   const manualColorUpdates: (()=>void)[]=[];
   let manualKey="";
   function setDrawings(drawings: readonly ComparisonDrawing[], selectedDrawingId: string | null = null) {
-    const key=JSON.stringify([drawings,selectedDrawingId]);
-    if(key===manualKey)return;
+    const key=JSON.stringify(drawings);
+    if(key===manualKey){
+      if(nativeSelectedDrawing===selectedDrawingId)return;
+      nativeSelectedDrawing=selectedDrawingId;
+      for(const update of manualColorUpdates)update();
+      requestDrawingUpdate?.();
+      handles?.update(drawings,selectedDrawingId);
+      return;
+    }
     manualKey=key;
     const range = {...requestedRange};
     restoring=true;
@@ -414,14 +422,23 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     for (const drawing of drawings) {
       if (drawing.kind !== "horizontal" && drawing.kind !== "trendline") continue;
       if (drawing.kind === "horizontal") {
-        const line = candles.createPriceLine({price: drawing.points[0]!.value, color: ink().selected, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true});
+        const options=()=>{
+          const a=nativeDrawingAppearance(drawing,nativeSelectedDrawing);
+          return {price:drawing.points[0]!.value,color:a.selected?ink().selected:ink().text,lineWidth:a.width,
+            lineStyle:a.dashed?LineStyle.Dashed:LineStyle.Solid,axisLabelVisible:a.axisLabel};
+        };
+        const line = candles.createPriceLine(options());
         manualDisposers.push(() => candles.removePriceLine(line));
-        manualColorUpdates.push(()=>line.applyOptions({color:ink().selected}));
+        manualColorUpdates.push(()=>line.applyOptions(options()));
       } else {
-        const series = chart.addSeries(LineSeries, {color: ink().selected, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null});
+        const options=()=>{
+          const a=nativeDrawingAppearance(drawing,nativeSelectedDrawing);
+          return {color:a.selected?ink().selected:ink().text,lineWidth:a.width,lineStyle:a.dashed?LineStyle.Dashed:LineStyle.Solid};
+        };
+        const series = chart.addSeries(LineSeries, {...options(),priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
         series.setData([...drawing.points].sort((a,b) => a.timestamp-b.timestamp).map(point => ({time: time(point.timestamp), value: point.value})));
         manualDisposers.push(() => chart.removeSeries(series));
-        manualColorUpdates.push(()=>series.applyOptions({color:ink().selected}));
+        manualColorUpdates.push(()=>series.applyOptions(options()));
       }
     }
     restoreRange(range);
