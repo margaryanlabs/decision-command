@@ -113,3 +113,13 @@ export function workspaceTechnicalSummary(history:readonly Candle[],market:VetoM
   return {direction:result.direction,rsi:result.rsi14,atr:result.atr14,support:result.supports[0]?.price??null,
     resistance:result.resistances[0]?.price??null,bars:result.rows.length,asOf:last.closeTime,historical};
 }
+
+export type WorkspaceCursorOwner="svg"|"native"| `comparison:${string}`;
+export type WorkspaceCursorState={owner:WorkspaceCursorOwner;time:number}|null;
+/** Only the current publisher may clear the shared cursor; late cleanup
+ * from a replaced pane must not clear another pane's new observation. */
+export function publishChartWorkspaceCursor(previous:WorkspaceCursorState,owner:WorkspaceCursorOwner,time:number|null):WorkspaceCursorState{
+  if(time===null)return previous?.owner===owner?null:previous;
+  if(!Number.isSafeInteger(time)||time<0)return previous;
+  return previous?.owner===owner&&previous.time===time?previous:{owner,time};
+}
