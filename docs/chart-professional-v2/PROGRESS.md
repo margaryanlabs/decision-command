@@ -332,3 +332,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Published ad8d3bbd via 85b2db28 at 2026-11-26 11:25:46 UTC: 42+307+88+12=449 scoped tests passed, build/deploy successful. Includes local draft-risk review and buying-power cap; not live trading admission.
 - f1585500 adds a validated receipt-age predicate; 2eca88aa clears the publishable stream on disconnect while retaining the accepted monotonic candle baseline, requires fresh stream receipts independently of transport heartbeats, rejects future-dated/expired snapshots and withholds LIVE phase if no valid current stream candle can be displayed. REST fallback remains explicitly snapshot-sourced.
 - 01b2a2fe adds freshness boundary and source guards. Consolidate with the decision observation/Watch notice batch (21763e0e) for the next preview build. Actual reconnect browser behavior and full suite/compilation remain unverified for this batch; no execution permission, production or deployment configuration changes.
+
+## Stage 14 — exact extended research Replay evidence
+- cc3cb6a9 and d8c8d28c require READY analysis to match the latest observed close exactly, or the precise frozen replay index and as-of timestamp (close + 1 ms). An analyzer that drops the latest malformed bar cannot publish an earlier close as current. cc8afe81 adds eight boundary assertions, all passed in isolated JavaScript.
+- Reviewed existing Ask guard: present-day server archive is withheld in Replay and pending archive requests are aborted on context changes; no new LLM or full memory integration claimed.
+- Consolidate LIVE, Decision observation provenance, Watch notice isolation, and this Replay guard for next preview compilation. Browser acceptance pending; production untouched.
