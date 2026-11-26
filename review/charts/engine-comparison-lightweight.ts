@@ -7,6 +7,8 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
+import {mountNativePlanControls} from "./engine-comparison-plan";
+import type {NativePlanLevel,NativePlanLine,NativeHelixMark} from "../../src/domain/chart-terminal-native-model";
 import { drawingSegments } from "../../src/domain/chart-drawings";
 import type { ChartStudy } from "../../src/domain/chart-studies";
 import { projectNativeStudies } from "./engine-comparison-studies";
@@ -179,6 +181,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   let disposed = false;
   scale.setVisibleLogicalRange(requestedRange);
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
+  let planControls:ReturnType<typeof mountNativePlanControls>|null=null;
   const updateRange = (publish = true) => {
     if (restoring || disposed) return;
     const range = scale.getVisibleLogicalRange();
@@ -187,6 +190,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     if (!next) return;
     requestedRange = {from:range.from,to:range.to};
     handles?.schedule();
+    planControls?.schedule();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
@@ -475,7 +479,34 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     requestDrawingUpdate?.();
     requestMarksUpdate?.();
   }
+  const planSeries=new Map<NativePlanLevel,ReturnType<typeof candles.createPriceLine>>();
+  let planValues:readonly NativePlanLine[]=[];
+  let planKey="";
+  function planColor(level:NativePlanLevel){return level==="stop"?"#D4828B":level==="target"?"#61BDA9":ink().selected;}
+  function setPlanOverlay(lines:readonly NativePlanLine[],mark:NativeHelixMark|null,editable:boolean,ru:boolean,
+    onPrice:(level:NativePlanLevel,price:number)=>void,onHelix:()=>void){
+    planValues=lines;
+    const key=JSON.stringify([lines,mark,editable,ru,theme]);
+    if(key===planKey)return;
+    planKey=key;
+    for(const [level,line] of planSeries){if(!lines.some(p=>p.level===level)){candles.removePriceLine(line);planSeries.delete(level);}}
+    for(const item of lines){
+      const opts={price:item.price,color:planColor(item.level),lineWidth:1 as const,lineStyle:LineStyle.Dashed,axisLabelVisible:true,
+        title:({entry:ru?"Вход":"Entry",stop:ru?"Стоп":"Stop",target:ru?"Цель":"Target"})[item.level]};
+      const existing=planSeries.get(item.level);
+      if(existing)existing.applyOptions(opts);else planSeries.set(item.level,candles.createPriceLine(opts));
+    }
+    if(!planControls&&(lines.length||mark))planControls=mountNativePlanControls(host,{
+      y:p=>candles.priceToCoordinate(p),x:t=>scale.timeToCoordinate(time(t)),price:y=>candles.coordinateToPrice(y),
+      width:()=>scale.width(),height:()=>chart.paneSize().height,onPrice,onHelix,
+      preview:(level,price)=>{const value=price??planValues.find(p=>p.level===level)?.price;if(value!=null)planSeries.get(level)?.applyOptions({price:value});}
+    });
+    planControls?.set(lines,mark,editable&&!view.readOnly,ru);
+    host.dataset["enginePlanLevels"]=String(lines.length);
+    host.dataset["engineHelixPaper"]=mark?mark.action:"none";
+  }
   return {
+    setPlanOverlay,
     setTheme,
     setFormingCandle,
     setScenarioOverlay,
@@ -513,6 +544,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       chart.unsubscribeClick(pick);
       chart.unsubscribeCrosshairMove(onCrosshair);
       handles?.dispose();
+      planControls?.dispose();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(nativeDrawingPrimitive);
       candles.detachPrimitive(bandPrimitive);
