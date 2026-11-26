@@ -484,3 +484,13 @@ test("native anchored VWAP matches shared study and withholds missing or future 
   const points=projectNativeStudies(gap,hour,[study],asOf,anchor)[0].points;
   assert.ok(points.filter(p=>p.time>=rows[216].openTime).every(p=>p.value===undefined));
 });
+
+test("comparison pointer resolves actual candle coordinates, excludes axes and invalid positions",async()=>{
+  const {workspacePlotBarAt}=await import("../src/domain/chart-workspace.ts");
+  const bars=rows.slice(0,4);
+  for(let i=0;i<4;i++)assert.equal(workspacePlotBarAt(bars,6+(i+.5)*266/4,60),bars[i]);
+  assert.equal(workspacePlotBarAt(bars,6,8),bars[0]);
+  assert.equal(workspacePlotBarAt(bars,271.99,111),bars[3]);
+  for(const [x,y] of [[0,60],[272,60],[340,60],[50,0],[50,122],[NaN,60],[50,Infinity]])assert.equal(workspacePlotBarAt(bars,x,y),null);
+  assert.equal(workspacePlotBarAt([],50,60),null);
+});
