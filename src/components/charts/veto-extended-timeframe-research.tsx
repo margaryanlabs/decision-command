@@ -7,8 +7,8 @@ import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,emptyDrawingHistory,commitDrawingH
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence,nativeEvidenceMatchesClose} from "@/domain/chart-renderer-evidence";
-import {v60VisualMode,v60VisualPreset} from "@/domain/veto-charts-v60-display";
-import {chartObjectLabel,visibleChartObjects,type ChartMode,type ChartLayer} from "@/domain/chart-intelligence";
+import {v60VisualMode,v60VisualPreset,V60_LAYER_OPTIONS,toggleV60Layer} from "@/domain/veto-charts-v60-display";
+import {chartObjectLabel,chartObjectLayer,visibleChartObjects,type ChartMode,type ChartLayer} from "@/domain/chart-intelligence";
 import {buildNativeFixedReplayWindow,freezeChartReplayCandles} from "@/domain/auto-chart-replay";
 import {isChartCloseCurrent,isChartSourceFetchRecent} from "@/domain/chart-source-receipt";
 import {workspaceMarketVenue,type WorkspaceInterval} from "@/domain/chart-workspace";
@@ -153,6 +153,16 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" data-vcp-research-renderer="canvas" aria-pressed={renderer==="canvas"} disabled={!evidence} onClick={()=>setRenderer("canvas")}>Canvas · Preview</button>
   </div>
   {rendererFailed&&<p role="status" data-vcp-research-renderer-fallback>{ru?"Canvas недоступен. Восстановлен SVG.":"Canvas unavailable. SVG restored."}</p>}
+  <details className="vcp-extended-controls vcp-research-layers" data-vcp-research-layers>
+    <summary>{ru?"Аналитические слои":"Analysis layers"} · {mode==="clean"?0:layers.length}</summary>
+    {V60_LAYER_OPTIONS.map(({id,ru:labelRu,en:labelEn})=><label key={id}>
+      <input type="checkbox" data-vcp-layer={id} checked={mode!=="clean"&&layers.includes(id)} onChange={()=>{
+        const patch=toggleV60Layer({mode,layers:mode==="clean"?[]:layers,selectedId:selected},id,focused?chartObjectLayer(focused):null,evidence?.objects.find(o=>o.kind==="fibonacci")?.id??null);
+        onPresentation({mode:patch.mode,layers:patch.layers});setSelected(patch.selectedId);
+      }}/>
+      {ru?labelRu:labelEn}
+    </label>)}
+  </details>
   <VetoChartStudies studies={studies} onChange={next=>onPresentation({studies:next})} ru={ru}/>
   <details className="vcp-extended-controls" data-vcp-research-drawings>
     <summary>{ru?"Рисунки":"Drawings"} · {drawings.length}</summary>
