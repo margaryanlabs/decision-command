@@ -348,7 +348,7 @@ test("native scenario overlay cannot survive historical pan, replay or mismatche
   const latest={count:120,endTime:null};
   const project=(s=scenario,registry=model.objects,ctx=context,key="current",replay=false,viewport=latest)=>
     nativeScenarioOverlay(s,model.result,registry,ctx,key,replay,viewport);
-  assert.deepEqual(project(),{id:"test",trigger:trigger.price,invalidation:null,direction:scenario.direction,tradeAuthorized:false});
+  assert.deepEqual(project(),{id:"test",trigger:trigger.price,invalidation:null,triggerEvidenceId:trigger.id,invalidationEvidenceId:null,direction:scenario.direction,tradeAuthorized:false});
   assert.equal(project({...scenario,trigger:trigger.price+1}),null);
   assert.equal(project({...scenario,invalidation:trigger.price+1}),null);
   assert.equal(project(scenario,[]),null);
@@ -732,4 +732,21 @@ test("native study parity covers all sixteen indicators, reference guides and ma
  assert.deepEqual(chartStudyReferenceLevels("stoch-rsi"),[20,80]);
  assert.deepEqual(chartStudyReferenceLevels("adx"),[25]);
  assert.deepEqual(chartStudyReferenceLevels("ema"),[]);
+});
+
+
+test("native conditional boundary clicks resolve exact evidence without guessing",async()=>{
+ const {nativeScenarioEvidenceAt}=await import("../src/domain/chart-terminal-native-model.ts");
+ const overlay={id:"scenario",trigger:100,invalidation:80,triggerEvidenceId:"trigger",invalidationEvidenceId:"stop",direction:"ABOVE",tradeAuthorized:false};
+ const project=p=>p;
+ assert.equal(nativeScenarioEvidenceAt(overlay,100,project),"trigger");
+ assert.equal(nativeScenarioEvidenceAt(overlay,83,project),"stop");
+ assert.equal(nativeScenarioEvidenceAt(overlay,90,project),null);
+ assert.equal(nativeScenarioEvidenceAt(overlay,90,project,12),null);
+ assert.equal(nativeScenarioEvidenceAt(overlay,101,()=>null),null);
+ assert.equal(nativeScenarioEvidenceAt(overlay,NaN,project),null);
+ assert.equal(nativeScenarioEvidenceAt(null,100,project),null);
+ assert.equal(nativeScenarioEvidenceAt({...overlay,tradeAuthorized:true},100,project),null);
+ assert.equal(nativeScenarioEvidenceAt({...overlay,invalidation:null,invalidationEvidenceId:null},80,project),null);
+ assert.equal(nativeScenarioEvidenceAt({...overlay,invalidation:100},100,project),null);
 });
