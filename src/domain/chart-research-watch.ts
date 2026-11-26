@@ -72,3 +72,20 @@ export function advanceResearchWatch<I extends NativeChartInterval>(watch:Resear
  for(const b of input.result.rows)if(b.closeTime>watch.hypothesis.origin&&b.closeTime<=end&&!frozen.has(b.closeTime))frozen.set(b.closeTime,barKey(b));
  return frozen.size===watch.frozen.size?watch:{...watch,frozen};
 }
+
+
+/** Session receipt records when the client first saw each transition.
+ * Candle time and observation time are distinct, especially after gaps.
+ * Never overwrite an earlier receipt or imply server persistence. */
+export type ResearchWatchReceipt=ResearchWatchEvent&{observedAt:number};
+export function appendResearchWatchReceipts(previous:readonly ResearchWatchReceipt[],events:readonly ResearchWatchEvent[],observedAt:number):readonly ResearchWatchReceipt[]{
+ if(!Number.isSafeInteger(observedAt)||observedAt<=0||previous.length>13)return previous;
+ // Only append a matching prefix; a revised sequence cannot rewrite memory.
+ if(previous.some((event,i)=>!events[i]||event.closeTime!==events[i]!.closeTime||
+   event.state!==events[i]!.state||event.reason!==events[i]!.reason))return previous;
+ if(events.length<=previous.length||events.length>13||
+   events.some((event,i)=>!Number.isSafeInteger(event.closeTime)||event.closeTime>=observedAt||
+     (i>0&&event.closeTime<=events[i-1]!.closeTime))||
+   (previous.length>0&&observedAt<previous.at(-1)!.observedAt))return previous;
+ return [...previous,...events.slice(previous.length).map(event=>({...event,observedAt}))];
+}
