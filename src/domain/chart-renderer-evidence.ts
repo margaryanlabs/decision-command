@@ -2,13 +2,14 @@ import type { Candle } from "../data/market/market-intelligence.ts";
 import type { ChartCandleSource, ChartIntelligenceObject } from "./chart-intelligence.ts";
 import type { AutoChartInterval, AutoChartResult } from "./auto-chart-analysis.ts";
 import { chartStructureBreakVisual } from "./chart-structure-visual.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 
-export type RendererEvidence = ChartIntelligenceObject & {
+export type RendererEvidence<I extends NativeChartInterval=AutoChartInterval> = ChartIntelligenceObject<I> & {
   line: { from: number; to: number; startPrice: number; endPrice: number } | null;
 };
-export type RendererEvidenceContext = {
+export type RendererEvidenceContext<I extends NativeChartInterval=AutoChartInterval> = {
   symbol: string;
-  interval: AutoChartInterval;
+  interval: I;
   source: ChartCandleSource;
   asOf: number;
 };
@@ -16,15 +17,15 @@ export type RendererEvidenceContext = {
 /** Geometry only: no reanalysis, generated prices, identity changes or future bars.
  * Unsupported objects are explicit so a partial Canvas renderer cannot silently
  * replace a complete terminal. Use the same registry for selection and evidence. */
-export function projectRendererEvidence(
+export function projectRendererEvidence<I extends NativeChartInterval>(
   rows: readonly Candle[],
-  objects: readonly ChartIntelligenceObject[],
-  context: RendererEvidenceContext,
+  objects: readonly ChartIntelligenceObject<I>[],
+  context: RendererEvidenceContext<I>,
   includeExtended = false,
 ) {
   const observed = new Map(rows.filter(row => row.closeTime < context.asOf)
     .map(row => [row.closeTime, row.openTime]));
-  const projected: RendererEvidence[] = [];
+  const projected: RendererEvidence<I>[] = [];
   const unsupportedIds: string[] = [];
   const withheldIds: string[] = [];
   const validPrice = (price: number) => Number.isFinite(price) && price > 0;
@@ -72,10 +73,10 @@ export type RendererLayer =
   | { kind: "structure"; id: string; from: number; to: number; boundaryPrice: number; closePrice: number; label: string; candidate: boolean; confirmedAt: number }
   | { kind: "fibonacci"; id: string; from: number; levels: {ratio: number; price: number}[]; confirmedAt: number };
 
-export function projectRendererLayers(
+export function projectRendererLayers<I extends NativeChartInterval>(
   result: AutoChartResult,
-  objects: readonly ChartIntelligenceObject[],
-  context: RendererEvidenceContext,
+  objects: readonly ChartIntelligenceObject<I>[],
+  context: RendererEvidenceContext<I>,
   visibleLastCloseTime: number | null,
 ) {
   const layers: RendererLayer[] = [];
