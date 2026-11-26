@@ -2759,7 +2759,8 @@ export function VetoChartsExperience() {
                   ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
                   interactive={nativeInteractive} canEditDrawings={!replay&&!storageError&&storageReady}
                   onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
-                  onDrawingMove={updateDrawingAnchor}/>
+                  onDrawingMove={updateDrawingAnchor} drawingTool={replay||storageError||!storageReady||!canAddDrawing?"cursor":drawingTool}
+                  canAddDrawing={canAddDrawing} magnet={magnet} onDrawingTool={selectDrawingTool} onCreateDrawing={createDrawing}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
