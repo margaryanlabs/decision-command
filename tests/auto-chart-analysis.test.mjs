@@ -152,3 +152,33 @@ test("chart percentages are labelled with explicit time windows",()=>{
   assert.match(nowEngine,/changePct: ready && valid\(result\.closeToOpenPct\)/);
   assert.match(shell,/\? \(ru \? " · свеча " : " · bar "\)/);
 });
+
+test("provider-native fixed analysis reuses canonical math and preserves legacy interval contracts",async()=>{
+  const {analyzeNativeFixedChart,analyzeAutoChart,AUTO_CHART_INTERVALS}=await import("../src/domain/auto-chart-analysis.ts");
+  const {nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
+  assert.deepEqual(Object.keys(AUTO_CHART_INTERVALS),["5m","15m","1h","4h","1d"]);
+  for(const interval of ["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"]){
+    const span=nativeCandleSpan("hyperliquid",interval);
+    const now=Math.floor(Date.UTC(2026,10,26)/span)*span;
+    const bars=Array.from({length:100},(_,i)=>{
+      const openTime=now-(100-i)*span;
+      const close=100+i*.1+Math.sin(i/3);
+      return {openTime,closeTime:openTime+span-1,open:close-.1,high:close+.5,low:close-.5,close,volume:10+i,trades:20};
+    });
+    const full=analyzeNativeFixedChart(bars,"hyperliquid",interval,now);
+    assert.equal(full.status,"READY",interval);
+    assert.equal(full.rows.length,100);
+    assert.equal(full.lastCloseTime,now-1);
+    assert.equal(full.ema20.length,100);
+    assert.ok(Number.isFinite(full.rsi14));
+    if(Object.hasOwn(AUTO_CHART_INTERVALS,interval))assert.deepEqual(full,analyzeAutoChart(bars,interval,now));
+    const forming={...bars.at(-1),openTime:now,closeTime:now+span-1};
+    assert.deepEqual(analyzeNativeFixedChart([...bars,forming],"hyperliquid",interval,now),full);
+    assert.equal(analyzeNativeFixedChart(bars.filter((_,i)=>i!==80),"hyperliquid",interval,now).status,"INSUFFICIENT");
+    assert.equal(analyzeNativeFixedChart([...bars,{...bars.at(-1),close:bars.at(-1).close+.01}],"hyperliquid",interval,now).status,"INSUFFICIENT");
+    assert.equal(analyzeNativeFixedChart([...bars,{...forming,openTime:now+1,closeTime:now+span}],"hyperliquid",interval,now).status,"INSUFFICIENT");
+    assert.equal(analyzeNativeFixedChart(bars,"hyperliquid",interval,now+3*span+90001).status,"STALE");
+  }
+  assert.equal(analyzeNativeFixedChart([],"hyperliquid","6h",Date.now()).status,"INSUFFICIENT");
+  assert.equal(analyzeNativeFixedChart([],"binance-spot","1M",Date.now()).status,"INSUFFICIENT");
+});
