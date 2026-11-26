@@ -450,3 +450,19 @@ test("native HELIX paper mark requires matching Binance USD-M market and observe
   assert.equal(nativeHelixMark(result,{...mark,action:"LIVE"},context,false,viewport),null);
   assert.equal(nativeHelixMark(result,{...mark,capturedAt:mark.time-1},context,false,viewport),null);
 });
+
+test("native linked cursor and replay selection cannot jump to absent or later candles",async()=>{
+  const {nativeLinkedCandle,nativeReplayClose}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {result}=buildEngineComparison(rows,asOf);
+  const viewport={count:40,endTime:result.rows.at(-8).closeTime};
+  const row=result.rows.at(-10);
+  assert.deepEqual(nativeLinkedCandle(result,viewport,row.openTime+1000),row);
+  assert.equal(nativeReplayClose(result,viewport,row.closeTime),row.closeTime);
+  assert.equal(nativeReplayClose(result,viewport,row.openTime+1000),null);
+  assert.equal(nativeLinkedCandle(result,viewport,result.rows.at(-1).closeTime),null);
+  assert.equal(nativeReplayClose(result,viewport,result.rows.at(-1).closeTime),null);
+  assert.equal(nativeLinkedCandle(result,viewport,rows.at(-1).closeTime),null);
+  assert.equal(nativeReplayClose(result,viewport,rows.at(-1).closeTime),null);
+  assert.equal(nativeLinkedCandle({...result,status:"STALE"},viewport,row.closeTime),null);
+  assert.equal(nativeReplayClose(result,viewport,null),null);
+});
