@@ -311,7 +311,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
     {panes.map((pane, index) => {
       const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
-      const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent");
+      const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         pane={pane} market={market} markets={markets}
         {...(sharesPrimary ? { primary: { rows, fetchedAt:primaryFetchedAt,status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
