@@ -94,15 +94,17 @@ function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval
   return snapshot;
 }
 
-function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, ru }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, ru }: {
+  paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
-  onCursor: (time: number | null) => void; onJump: (time: number) => void;
+  onCursor: (paneId:string,time: number | null) => void; onJump: (time: number) => void;
   sharedCursor: number | null; endTime: number | null;
   primary?: CandleSnapshot; ru: boolean;
 }) {
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
+  useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const fetched = useComparisonCandles(market?.coin ?? null, pane.interval, primary === undefined);
   const { rows, status, fetchedAt } = primary ?? fetched;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
@@ -122,7 +124,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   // Reserve a real price-axis gutter instead of letting the last candles touch the labels.
   const x = (index: number) => 6 + (index + 0.5) * (266 / visible.length);
   const y = (price: number) => 11 + (high - price) * 96 / range;
-  const index = workspaceBarAt(visible, cursor ?? sharedCursor);
+  const index = workspaceBarAt(visible, linked?sharedCursor:cursor);
   const inspected = visible[index] ?? visible.at(-1);
   const barAtPointer=(svg:SVGSVGElement,clientX:number,clientY:number)=>{
     const matrix=svg.getScreenCTM();
@@ -199,9 +201,10 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         onPointerMove={event => {
           const bar=barAtPointer(event.currentTarget,event.clientX,event.clientY);
           setCursor(bar?.closeTime ?? null);
-          onCursor(bar?.closeTime ?? null);
+          if(linked)onCursor(paneId,bar?.closeTime ?? null);
         }}
-        onPointerLeave={() => { setCursor(null); onCursor(null); }}
+        onPointerLeave={() => { setCursor(null); if(linked)onCursor(paneId,null); }}
+        onPointerCancel={() => {setCursor(null);if(linked)onCursor(paneId,null);}}
         onClick={event => {
           const bar=barAtPointer(event.currentTarget,event.clientX,event.clientY);
           if (bar) onJump(bar.closeTime);
@@ -255,7 +258,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
-  cursor: number | null; onCursor: (time: number | null) => void; endTime: number | null;
+  cursor: number | null; onCursor: (paneId:string,time: number | null) => void; endTime: number | null;
   onJump: (time: number) => void; ru: boolean;
 }) {
   if (workspace.size === 1) return null;
@@ -277,11 +280,12 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
     {panes.map((pane, index) => {
       const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
-      return <ComparisonPane key={size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent")}
+      const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent");
+      return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         pane={pane} market={market} markets={markets}
         {...(sharesPrimary ? { primary: { rows, fetchedAt:primaryFetchedAt,status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
-        onCursor={workspace.linked ? onCursor : () => {}}
+        onCursor={onCursor}
         onJump={workspace.linked ? onJump : () => {}}
         onChange={next => onChange(previous => ({
           ...previous,
