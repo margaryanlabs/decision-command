@@ -164,6 +164,11 @@ test("comparison technical context is source-bound, historical-prefix-only and w
  assert.equal(past.bars,80);
  assert.equal(past.asOf,cut);
  assert.equal(past.historical,true);
+ assert.ok(live.objects.length>0);
+ assert.ok(past.objects.length>0);
+ assert.ok(past.objects.every(o=>o.interval==="30m"&&o.symbol==="BTC"&&o.confirmedAt<=cut&&o.candleRefs.every(time=>time<=cut)));
+ assert.ok(past.layers.every(l=>l.confirmedAt<=cut&&past.objects.some(o=>o.id===l.id)));
+
  assert.deepEqual(past,workspaceTechnicalSummary(rows.slice(0,80),market,"30m","current",true,now+2000));
  assert.equal(workspaceTechnicalSummary(rows,market,"30m","stale",false,now+2000),null);
  assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+2000,now+2001),null);
