@@ -673,6 +673,18 @@ try {
     await root.locator('[data-vcp-native-action="reset"]').click();
     await verifyShared();
     await page.waitForFunction(()=>document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count")==="120");
+    // The native renderer must retain actual candle Canvas identity on layer changes.
+    const originalPlot=await native.locator('canvas[style*="z-index: 2"]').first().elementHandle();
+    assert.ok(originalPlot);
+    for(const mode of ["clean","smart","pro"]){
+      await page.locator('[data-vcp-mode="'+mode+'"]').click();
+      await page.waitForFunction(mode=>document.querySelector('[data-vcp-mode="'+mode+'"]')?.getAttribute("aria-pressed")==="true",mode);
+      await verifyShared();
+      await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.hasAttribute("data-engine-evidence-objects"));
+      assert.equal(await originalPlot.evaluate(node=>node.isConnected&&node===document.querySelector('.vcp-native-follower canvas[style*="z-index: 2"]')),true);
+      if(mode==="clean")assert.equal(await native.getAttribute("data-engine-evidence-objects"),"0");
+    }
+    await originalPlot.dispose();
     // Exercise real browser input rather than dispatching synthetic click sequences.
     const tools=page.getByRole("button",{name:"Tools and indicators",exact:true});
     await tools.click();
