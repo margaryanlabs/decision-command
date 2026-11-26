@@ -28,7 +28,7 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
   return [workspace, setWorkspace];
 }
 
-type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale" };
+type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number };
 const loading: CandleSnapshot = { rows: [], status: "loading" };
 
 function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean): CandleSnapshot {
@@ -62,7 +62,8 @@ function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval
         const next = rows.at(-1)?.closeTime ?? null;
         if (next === null || (latest !== null && next < latest)) throw new Error("Unconfirmed snapshot");
         latest = next;
-        setSnapshot({ rows, status: isChartCloseCurrent(next, interval, Date.now()) ? "current" : "stale" });
+        const fetchedAt=Date.now();
+        setSnapshot({ rows, fetchedAt, status: isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale" });
       } catch {
         failed = true;
         if (!cancelled) setSnapshot(previous => ({ ...previous, status: previous.rows.length ? "stale" : "unavailable" }));
@@ -74,17 +75,20 @@ function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval
     }
     const resume = () => {
       clearTimeout(timer);
+      if(document.hidden||!navigator.onLine)setSnapshot(previous=>previous.rows.length?{...previous,status:"stale"}:previous);
       void poll();
     };
     void poll();
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
+    window.addEventListener("offline", resume);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       controller?.abort();
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
+      window.removeEventListener("offline", resume);
     };
   }, [enabled, symbol, interval]);
   return snapshot;
@@ -100,11 +104,14 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
   const fetched = useComparisonCandles(market?.coin ?? null, pane.interval, primary === undefined);
-  const { rows, status } = primary ?? fetched;
+  const { rows, status, fetchedAt } = primary ?? fetched;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const historical=pane.end!=null||endTime!=null;
-  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,Date.now()),[history,market,pane.interval,status,historical]);
+  const [clock,setClock]=useState(()=>Date.now());
+  useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);
+  const observedAt=Math.max(clock,fetchedAt??0);
+  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,observedAt,fetchedAt),[history,market,pane.interval,status,historical,observedAt,fetchedAt]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
@@ -270,7 +277,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
     {panes.map((pane, index) => {
       const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
-      return <ComparisonPane key={size + ":" + index + ":" + market?.coin + ":" + pane.interval}
+      return <ComparisonPane key={size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent")}
         pane={pane} market={market} markets={markets}
         {...(sharesPrimary ? { primary: { rows, status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
