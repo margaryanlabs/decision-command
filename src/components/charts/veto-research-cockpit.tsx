@@ -1,0 +1,38 @@
+import {chartResearchCockpit,type RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
+import {chartObjectLabel,type ChartIntelligenceObject} from "@/domain/chart-intelligence";
+import type {NativeChartInterval} from "@/domain/chart-native-intervals";
+import type {AutoChartResult} from "@/domain/auto-chart-analysis";
+import {formatVetoPrice} from "@/domain/veto-price-format";
+import "./veto-decision-cockpit.css";
+
+export function VetoResearchCockpit<I extends NativeChartInterval>({result,context,registry,visibleClose,trusted,replaying,ru,onEvidence}:{
+ result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
+ visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;
+}){
+ const model=chartResearchCockpit({result,context,registry,visibleClose,trusted,replaying});
+ const observation=model.observation;
+ const direction=observation?.direction;
+ return <section className="vdc" data-research-cockpit data-market-state={model.state} data-trade-authorized="false" aria-label="Decision Cockpit · Research">
+  <details>
+   <summary>
+    <span className="vdc-heading"><b>Decision Cockpit</b><small>{context.symbol} · {context.interval.toUpperCase()} · {ru?"Исследование":"Research"}</small></span>
+    <strong className="vdc-state" data-side="neutral" data-phase="wait">WAIT</strong>
+   </summary>
+   <div className="vdc-body">
+    <div className="vdc-authority-note" role="note">
+     <strong>{ru?"Наблюдение, не торговый сценарий":"Observation, not a trade setup"}</strong>
+     <span>{ru?"Торговый допуск не запрошен.":"Trade authorization not requested."}</span>
+    </div>
+    {observation?<div className="vdc-summary" data-research-observation>
+      <small>{replaying?"Replay":ru?"Последняя закрытая свеча":"Last closed bar"} · {new Date(observation.closeTime).toISOString()}</small>
+      <p>{ru?"Закрытие":"Close"} · {formatVetoPrice(observation.close)}</p>
+      <p>{ru?"Структура":"Structure"} · {direction==="UP"?(ru?"Восходящая":"Uptrend"):direction==="DOWN"?(ru?"Нисходящая":"Downtrend"):direction==="RANGE"?(ru?"Диапазон":"Range"):"—"}</p>
+      <small>RSI 14 · {observation.rsi?.toFixed(1)??"—"} · ATR 14 · {formatVetoPrice(observation.atr)}</small>
+      <div className="vdc-cases">{([["support",observation.support],["resistance",observation.resistance]] as const).map(([side,object])=>
+       <article key={side}><b>{side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance")}</b>
+       {object?<><p>{formatVetoPrice(object.price)} · {chartObjectLabel(object,ru)}</p><button type="button" data-research-cockpit-evidence={object.id} onClick={()=>onEvidence(object.id)}>{ru?"Основание":"Evidence"}</button></>:<p>{ru?"Нет проверенного уровня":"No verified level"}</p>}</article>)}</div>
+    </div>:<p role="status">{model.state==="HISTORICAL_VIEW"?(ru?"Историческое окно. Используйте Replay для расчёта на этом срезе.":"Historical viewport. Use Replay to calculate at this observation."):(ru?"Ожидаем проверенные закрытые свечи.":"Waiting for verified closed bars.")}</p>}
+   </div>
+  </details>
+ </section>;
+}
