@@ -625,3 +625,23 @@ test("selected candle range and effort context uses the same native fixed timefr
   assert.equal(readV61CandleContext(rows,selected,"constructor"),null);
  }
 });
+
+test("native evidence objects and renderer layers retain exact interval and venue identity",async()=>{
+ const {buildNativeChartEvidence,projectRendererEvidence}=await import("../src/domain/chart-renderer-evidence.ts");
+ const {nativeChartIntervals,nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
+ for(const interval of nativeChartIntervals("hyperliquid")){
+   const span=nativeCandleSpan("hyperliquid",interval),now=Math.floor(1800000000000/span)*span;
+   const rows=Array.from({length:120},(_,i)=>{const openTime=now+(i-120)*span,close=100+Math.sin(i/4)*5+i*.05;return {openTime,closeTime:openTime+span-1,open:close-.1,high:close+.7,low:close-.7,close,volume:50+i,trades:10}});
+   const native=buildNativeChartEvidence(rows,"BTC","hyperliquid",interval,now);
+   assert.ok(native);
+   assert.ok(native.objects.length>0);
+   assert.ok(native.projection.layers.length>0);
+   assert.ok(native.objects.every(o=>o.interval===interval&&o.symbol==="BTC"&&o.source==="Hyperliquid/candleSnapshot"&&o.confirmedAt<now&&o.id.includes(":"+interval+":")));
+   const wrong=projectRendererEvidence(native.result.rows,native.objects,{...native.context,interval:interval==="1m"?"3m":"1m"},true);
+   assert.equal(wrong.projected.length,0);
+   assert.equal(wrong.withheldIds.length,native.objects.length);
+   assert.equal(buildNativeChartEvidence(rows,"BINANCE:SPOT:BTCUSDT","hyperliquid",interval,now),null);
+   assert.equal(buildNativeChartEvidence(rows,"BTC","binance-usdm",interval,now),null);
+   assert.equal(buildNativeChartEvidence(rows,"BTC","hyperliquid",interval,now+3*span+90001),null);
+ }
+});
