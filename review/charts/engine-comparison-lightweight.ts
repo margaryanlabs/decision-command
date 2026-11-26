@@ -182,6 +182,14 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   scale.setVisibleLogicalRange(requestedRange);
   let handles: ReturnType<typeof mountComparisonHandles> | null = null;
   let planControls:ReturnType<typeof mountNativePlanControls>|null=null;
+  let linkedRow:import("../../src/data/market/market-intelligence").Candle|null=null;
+  let linkedLine:HTMLDivElement|null=null;
+  const refreshLinked=()=>{
+    if(!linkedLine)return;
+    const x=linkedRow?scale.timeToCoordinate(time(linkedRow.openTime)):null;
+    linkedLine.hidden=x==null||x<0||x>scale.width();
+    if(x!=null){linkedLine.style.left=x+"px";linkedLine.style.height=chart.paneSize().height+"px";}
+  };
   const updateRange = (publish = true) => {
     if (restoring || disposed) return;
     const range = scale.getVisibleLogicalRange();
@@ -191,6 +199,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     requestedRange = {from:range.from,to:range.to};
     handles?.schedule();
     planControls?.schedule();
+    refreshLinked();
     host.dataset["engineObservedEnd"] = String(next.endTime ?? model.plot.rows.at(-1)?.closeTime ?? "");
     host.dataset["engineObservedCount"] = String(next.count);
     host.dataset["engineRange"] = Math.round(range.from) + ":" + Math.round(range.to);
@@ -249,6 +258,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       return x == null || y == null ? null : { x, y };
     });
     if (id) view.onEvidence(id);
+    else if(anchor)view.onCandleSelect?.(anchor.time);
   };
   const onLogicalRangeChange=()=>updateRange(true);
   scale.subscribeVisibleLogicalRangeChange(onLogicalRangeChange);
@@ -506,6 +516,20 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineHelixPaper"]=mark?mark.action:"none";
   }
   return {
+    setLinkedCursor: (row:import("../../src/data/market/market-intelligence").Candle|null)=>{
+      linkedRow=row&&byTime.get(time(row.openTime))?.closeTime===row.closeTime?row:null;
+      if(!linkedLine&&linkedRow){linkedLine=document.createElement("div");linkedLine.className="vcp-native-linked-cursor";linkedLine.setAttribute("aria-hidden","true");host.append(linkedLine);}
+      refreshLinked();
+      host.dataset["engineLinkedCursor"]=linkedRow?String(linkedRow.closeTime):"none";
+    },
+    capture: ()=>{
+      if(disposed||restoring||!host.dataset["engineObservedEnd"])return null;
+      const end=Number(host.dataset["engineObservedEnd"]),count=Number(host.dataset["engineObservedCount"]);
+      if(!Number.isSafeInteger(end)||!Number.isSafeInteger(count)||count<=0)return null;
+      const bitmap=chart.takeScreenshot(true,false);
+      if(bitmap.width<1||bitmap.height<1)return null;
+      return {bitmap,end,count};
+    },
     setPlanOverlay,
     setTheme,
     setFormingCandle,
@@ -545,6 +569,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       chart.unsubscribeCrosshairMove(onCrosshair);
       handles?.dispose();
       planControls?.dispose();
+      linkedLine?.remove();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(nativeDrawingPrimitive);
       candles.detachPrimitive(bandPrimitive);
