@@ -1,4 +1,6 @@
-import {useEffect,useMemo,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useState} from "react";
+import {VetoChartStudies} from "./veto-chart-studies";
+import type {ChartStudy} from "@/domain/chart-studies";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence,nativeEvidenceMatchesClose} from "@/domain/chart-renderer-evidence";
@@ -14,6 +16,7 @@ import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {useComparisonCandles} from "./veto-chart-workspace";
 import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 
+const NativeChart=lazy(()=>import("./veto-terminal-native-preview"));
 const noop=()=>{};
 const layers=["levels","ema","fibonacci","pivots","trendlines","structure"] as const;
 type ResearchProps={
@@ -35,6 +38,8 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const [viewport,setViewport]=useState<ChartViewport>({count:84,endTime:null});
  const [mode,setMode]=useState<ChartMode>("intelligence");
  const [selected,setSelected]=useState<string|null>(null);
+ const [renderer,setRenderer]=useState<"svg"|"canvas">("svg");
+ const [studies,setStudies]=useState<ChartStudy[]>([]);
  const [replay,setReplay]=useState<{rows:Candle[];fetchedAt:number;index:number}|null>(null);
  useEffect(()=>{const t=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(t)},[]);
  const now=Math.max(clock,snapshot.fetchedAt??0);
@@ -48,6 +53,8 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const evidence=useMemo(()=>verified&&market?buildNativeChartEvidence(raw,market.coin,venue,interval,asOf):null,[verified,market,raw,venue,interval,asOf]);
  const objects=useMemo(()=>visibleChartObjects(evidence?.objects??[],mode,[...layers],selected),[evidence,mode,selected]);
  const focused=evidence?.objects.find(o=>o.id===selected);
+ const sliceKey=useMemo(()=>evidence?JSON.stringify([evidence.context,!!replay,evidence.result.rows]):"",[evidence,!!replay]);
+ const canReplayAt=(stamp:number)=>!!evidence&&evidence.result.rows.findIndex(row=>row.closeTime===stamp)>=MIN_AUTO_CHART_READY_BARS-1;
  const plotResult=evidence?.result??{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
  function startReplay(stamp:number){
    if(!evidence)return;
@@ -71,13 +78,26 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    {!replay&&<button type="button" data-vcp-research-replay-start disabled={!evidence||evidence.result.rows.length<=MIN_AUTO_CHART_READY_BARS} onClick={()=>{const stamp=evidence?.result.rows.at(-2)?.closeTime;if(stamp!==undefined)startReplay(stamp)}}>Replay</button>}
    <span role="status" data-vcp-extended-state={evidence?(replay?"replay":"ready"):snapshot.status==="loading"?"loading":"withheld"}>{evidence?(replay?"Replay":ru?"Свечи подтверждены":"Closed bars verified"):snapshot.status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Данные не подтверждены":"Data unverified")}</span>
   </div>
-  <VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
+  <div className="vcp-extended-controls" role="group" aria-label={ru?"Движок графика":"Chart renderer"}>
+    <button type="button" data-vcp-research-renderer="svg" aria-pressed={renderer==="svg"} onClick={()=>setRenderer("svg")}>SVG</button>
+    <button type="button" data-vcp-research-renderer="canvas" aria-pressed={renderer==="canvas"} disabled={!evidence} onClick={()=>setRenderer("canvas")}>Canvas · Preview</button>
+  </div>
+  <VetoChartStudies studies={studies} onChange={setStudies} ru={ru}/>
+  {renderer==="canvas"&&evidence?<Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
+    <NativeChart result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
+      viewport={viewport} onViewport={next=>setViewport(v=>sameChartViewport(v,next)?v:next)} selectedId={selected} onEvidence={setSelected}
+      studies={studies} ru={ru} drawings={[]} selectedDrawingId={null} scenario={null} replaying={!!replay}
+      liveMidPrice={null} openCandle={null} ema={mode!=="clean"} theme={theme} interactive={true}
+      canEditDrawings={false} canAddDrawing={false} magnet={false} drawingTool="cursor" onDrawingTool={noop}
+      onCreateDrawing={noop} onDrawingMove={noop} onDrawingSelect={noop} onScenarioDismiss={noop}
+      planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
+  </Suspense>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={next=>setViewport(v=>sameChartViewport(v,next)?v:next)}
-    ema={mode!=="clean"} drawings={[]} drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
+    ema={mode!=="clean"} studies={studies} drawings={[]} drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
     onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop} onCreateDrawing={noop} onMoveDrawingAnchor={noop}
     selectedDrawingId={null} onSelectDrawing={noop} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
-    onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/>
+    onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/> }
   {replay&&<div className="vcp-extended-controls" data-vcp-extended-replay>
     <button type="button" disabled={replay.index<=MIN_AUTO_CHART_READY_BARS-1} onClick={()=>startReplay(replay.rows[replay.index-1]!.closeTime)}>−1</button>
     <input aria-label="Replay" type="range" min={MIN_AUTO_CHART_READY_BARS-1} max={replay.rows.length-1} value={replay.index} onChange={e=>startReplay(replay.rows[Number(e.target.value)]!.closeTime)}/>
