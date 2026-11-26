@@ -1,6 +1,7 @@
-import {lazy,Suspense,useEffect,useMemo,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useRef,useState} from "react";
 import {VetoChartStudies} from "./veto-chart-studies";
 import type {ChartStudy} from "@/domain/chart-studies";
+import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,emptyDrawingHistory,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,moveManualDrawingAnchor,createResearchDrawing,researchDrawingStorageKey,validResearchDrawingStore,type DrawingHistory,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence,nativeEvidenceMatchesClose} from "@/domain/chart-renderer-evidence";
@@ -34,6 +35,41 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  // evidence, selected objects, viewport and frozen Replay before rendering.
  return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
 }
+function useResearchDrawings(symbol:string,interval:WorkspaceInterval){
+ const key=researchDrawingStorageKey(symbol,interval);
+ const [history,setHistory]=useState(emptyDrawingHistory);
+ const [ready,setReady]=useState(false);
+ const [failed,setFailed]=useState(false);
+ const ledger=useRef<{raw:string|null;history:DrawingHistory}|null>(null);
+ useEffect(()=>{
+   function load(){
+     try{
+       const raw=localStorage.getItem(key),value:unknown=JSON.parse(raw??"[]");
+       if(!validResearchDrawingStore(value,symbol,interval))throw Error("Invalid research drawing store");
+       const next={...emptyDrawingHistory(),present:value};
+       ledger.current={raw,history:next};setHistory(next);setFailed(false);setReady(true);
+     }catch{ledger.current=null;setFailed(true);setReady(false);}
+   }
+   load();
+   const sync=(event:StorageEvent)=>{if(event.key===key||event.key===null)load();};
+   window.addEventListener("storage",sync);
+   return()=>{ledger.current=null;window.removeEventListener("storage",sync);};
+ },[key,symbol,interval]);
+ const mutate=(update:(old:DrawingHistory)=>DrawingHistory)=>{
+   const previous=ledger.current;
+   if(!previous)return;
+   try{
+     if(localStorage.getItem(key)!==previous.raw)throw Error("Research drawing store changed");
+     const next=update(previous.history);
+     if(next===previous.history)return;
+     if(!validResearchDrawingStore(next.present,symbol,interval))throw Error("Invalid research drawing update");
+     const raw=JSON.stringify(next.present);
+     localStorage.setItem(key,raw);
+     ledger.current={raw,history:next};setHistory(next);
+   }catch{ledger.current=null;setFailed(true);setReady(false);}
+ };
+ return {history,ready,failed,mutate};
+}
 function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
@@ -64,6 +100,26 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const focused=evidence?.objects.find(o=>o.id===selected);
  const sliceKey=useMemo(()=>evidence?JSON.stringify([evidence.context,!!replay,evidence.result.rows]):"",[evidence,!!replay]);
  const canReplayAt=(stamp:number)=>!!evidence&&evidence.result.rows.findIndex(row=>row.closeTime===stamp)>=MIN_AUTO_CHART_READY_BARS-1;
+ const drawingStore=useResearchDrawings(market.coin,interval);
+ const [drawingTool,setDrawingTool]=useState<DrawingTool>("cursor");
+ const [selectedDrawingId,setSelectedDrawingId]=useState<string|null>(null);
+ const [magnet,setMagnet]=useState(false);
+ const canEdit=!!evidence&&!replay&&drawingStore.ready&&!drawingStore.failed;
+ const canAdd=canEdit&&drawingStore.history.present.length<MAX_DRAWINGS_PER_MARKET;
+ const drawings=replay?[]:drawingStore.history.present;
+ const observed=new Set(evidence?.result.rows.map(row=>row.closeTime)??[]);
+ const selectDrawing=(id:string)=>{if(!replay&&drawings.some(d=>d.id===id&&!d.hidden))setSelectedDrawingId(id);};
+ const createDrawing=(kind:DrawingKind,points:DrawingPoint[])=>{
+   if(!canAdd)return;
+   const drawing=createResearchDrawing(market.coin,interval,kind,points,crypto.randomUUID(),observed);
+   if(!drawing)return;
+   drawingStore.mutate(old=>old.present.length<MAX_DRAWINGS_PER_MARKET?commitDrawingHistory(old,[...old.present,drawing]):old);
+   setSelectedDrawingId(drawing.id);setDrawingTool("cursor");
+ };
+ const moveDrawing=(id:string,index:number,point:DrawingPoint)=>{
+   if(!canEdit)return;
+   drawingStore.mutate(old=>{const drawing=old.present.find(d=>d.id===id&&!d.hidden);const moved=drawing&&moveManualDrawingAnchor(drawing,index,point,observed);return moved?commitDrawingHistory(old,old.present.map(d=>d.id===id?moved:d)):old;});
+ };
  const plotResult=evidence?.result??{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
  function startReplay(stamp:number){
    if(!evidence)return;
@@ -73,14 +129,14 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    const index=rows.findIndex(row=>row.closeTime===stamp);
    if(index<MIN_AUTO_CHART_READY_BARS-1||(!replay&&!current)||buildNativeFixedReplayWindow(rows,index,fetchedAt,venue,interval).cursor<0)return;
    setReplay({rows:replay?.rows??freezeChartReplayCandles(rows),fetchedAt,index});
-   setSelected(null);setViewport(v=>({...v,endTime:null}));
+   setSelected(null);setSelectedDrawingId(null);setDrawingTool("cursor");setViewport(v=>({...v,endTime:null}));
  }
  return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-research-trade-authorized="false">
   <header className="vcp-extended-header">
    <div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>
    <button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button>
   </header>
-  <p role="note">{ru?"Расширенные интервалы: анализ и Replay. Торговые сценарии, ордера и сохранение рисунков пока недоступны.":"Extended intervals: analysis and Replay. Trading scenarios, orders and saved drawings are not available yet."}</p>
+  <p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. Торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. Trading scenarios and orders are not available yet."}</p>
   <div className="vcp-extended-controls">
    <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval}/>
    <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean","Clean"],["smart","Smart"],["pro","Pro"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={v60VisualMode(mode)===value} onClick={()=>{onPresentation(v60VisualPreset(value));setSelected(null)}}>{label}</button>)}</div>
@@ -92,19 +148,36 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" data-vcp-research-renderer="canvas" aria-pressed={renderer==="canvas"} disabled={!evidence} onClick={()=>setRenderer("canvas")}>Canvas · Preview</button>
   </div>
   <VetoChartStudies studies={studies} onChange={next=>onPresentation({studies:next})} ru={ru}/>
+  <details className="vcp-extended-controls" data-vcp-research-drawings>
+    <summary>{ru?"Рисунки":"Drawings"} · {drawings.length}</summary>
+    {drawingStore.failed&&<p role="status">{ru?"Хранилище рисунков недоступно. Данные не перезаписаны.":"Drawing storage unavailable. Data was not overwritten."}</p>}
+    <label>{ru?"Инструмент":"Tool"} <select value={canAdd?drawingTool:"cursor"} disabled={!canAdd} onChange={e=>{const tool=e.target.value;if(tool==="cursor"||Object.hasOwn(DRAWING_TOOLS,tool))setDrawingTool(tool as DrawingTool);}}>
+      <option value="cursor">{ru?"Курсор":"Cursor"}</option>
+      {Object.entries(DRAWING_TOOLS).map(([id,item])=><option key={id} value={id}>{item[ru?"ru":"en"]}</option>)}
+    </select></label>
+    <label><input type="checkbox" checked={magnet} onChange={e=>setMagnet(e.target.checked)}/>{ru?"Магнит":"Magnet"}</label>
+    <button type="button" disabled={!canEdit||!drawingStore.history.past.length} onClick={()=>{drawingStore.mutate(undoDrawingHistory);setSelectedDrawingId(null);}}>Undo</button>
+    <button type="button" disabled={!canEdit||!drawingStore.history.future.length} onClick={()=>{drawingStore.mutate(redoDrawingHistory);setSelectedDrawingId(null);}}>Redo</button>
+    {drawings.map(d=><div key={d.id}>
+      <button type="button" aria-pressed={selectedDrawingId===d.id} disabled={d.hidden} onClick={()=>selectDrawing(d.id)}>{DRAWING_TOOLS[d.kind][ru?"ru":"en"]} · {formatVetoPrice(d.points[0]!.price)}</button>
+      <button type="button" disabled={!canEdit} onClick={()=>drawingStore.mutate(old=>commitDrawingHistory(old,old.present.map(item=>item.id===d.id?{...item,locked:!item.locked}:item)))}>{d.locked?(ru?"Разблокировать":"Unlock"):(ru?"Блокировать":"Lock")}</button>
+      <button type="button" disabled={!canEdit} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.map(item=>item.id===d.id?{...item,hidden:!item.hidden}:item)));setSelectedDrawingId(null);}}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
+      <button type="button" disabled={!canEdit||d.locked} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.filter(item=>item.id!==d.id)));setSelectedDrawingId(null);}}>{ru?"Удалить":"Delete"}</button>
+    </div>)}
+  </details>
   {renderer==="canvas"&&evidence?<Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
     <NativeChart result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
       viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={setSelected}
-      studies={studies} ru={ru} drawings={[]} selectedDrawingId={null} scenario={null} replaying={!!replay}
+      studies={studies} ru={ru} drawings={drawings} selectedDrawingId={selectedDrawingId} scenario={null} replaying={!!replay}
       liveMidPrice={null} openCandle={null} ema={mode!=="clean"&&layers.includes("ema")} theme={theme} interactive={true}
-      canEditDrawings={false} canAddDrawing={false} magnet={false} drawingTool="cursor" onDrawingTool={noop}
-      onCreateDrawing={noop} onDrawingMove={noop} onDrawingSelect={noop} onScenarioDismiss={noop}
+      canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={setDrawingTool}
+      onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
   </Suspense>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={updateViewport}
-    ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={[]} drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
-    onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop} onCreateDrawing={noop} onMoveDrawingAnchor={noop}
-    selectedDrawingId={null} onSelectDrawing={noop} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
+    ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
+    onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={noop} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
+    selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
     onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/> }
   {replay&&<div className="vcp-extended-controls" data-vcp-extended-replay>
