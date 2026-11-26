@@ -14,7 +14,7 @@ import { zoomChartViewport, sameChartViewport } from "../../src/domain/chart-vie
 import { mountComparisonHandles } from "./engine-comparison-handles";
 import { extendedNativeMarks, extendedMarkHit } from "./engine-comparison-native-marks";
 import type { EngineComparison } from "./engine-comparison-model";
-import { comparisonDrawingPoint, type ComparisonDrawing } from "./engine-comparison-drawings";
+import { comparisonDrawingPoint, nativeDrawingHit, type ComparisonDrawing } from "./engine-comparison-drawings";
 import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, type ComparisonView } from "./engine-comparison-interaction";
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
@@ -225,6 +225,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     restoreRange(range);
   });
   observer.observe(host);
+  let allManualDrawings:readonly ComparisonDrawing[]=[];
   const pick = (event: { point?: { x: number; y: number }; paneIndex?: number }) => {
     if (restoring || disposed || view.readOnly || (event.paneIndex != null && event.paneIndex !== 0) || !event.point || event.point.x < 0 || event.point.x > scale.width() ||
       event.point.y < 0 || event.point.y > chart.paneSize().height) return;
@@ -233,6 +234,9 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     const anchor = logical == null || price == null ? null :
       comparisonDrawingPoint(model.plot.rows, Math.round(logical), price);
     if (view.onPlotPoint?.(anchor)) return;
+    const manualId=view.onDrawingSelect&&nativeDrawingHit(allManualDrawings,event.point,{left:0,right:scale.width(),top:0,bottom:chart.paneSize().height,
+      x:t=>scale.timeToCoordinate(time(t))??NaN,y:p=>candles.priceToCoordinate(p)??NaN});
+    if(manualId){view.onDrawingSelect?.(manualId);return;}
     const extendedId=extendedMarkHit(marks(),event.point);
     if(extendedId){view.onEvidence(extendedId);return;}
     const id = comparisonEvidenceAt(model.objects, event.point, confirmedThrough, (price, openTime) => {
@@ -245,6 +249,17 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   const onLogicalRangeChange=()=>updateRange(true);
   scale.subscribeVisibleLogicalRangeChange(onLogicalRangeChange);
   chart.subscribeClick(pick);
+  const byTime=new Map(model.plot.rows.map(row=>[time(row.openTime),row]));
+  let hoverTime:UTCTimestamp|null=null;
+  const onCrosshair=(event:{time?:import("lightweight-charts").Time;point?:{x:number;y:number};paneIndex?:number})=>{
+    if(!view.onHoverCandle||disposed)return;
+    const t=event.point&&(event.paneIndex==null||event.paneIndex===0)&&typeof event.time==="number"?event.time as UTCTimestamp:null;
+    const row=t!=null?byTime.get(t)??null:null;
+    const next=row?t:null;
+    if(next===hoverTime)return;
+    hoverTime=next;view.onHoverCandle(row);
+  };
+  chart.subscribeCrosshairMove(onCrosshair);
   restoreRange(requestedRange);
   if (!view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
     project: point => {
@@ -321,6 +336,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     restoring=true;
     for (const remove of manualDisposers.splice(0)) remove();
     manualColorUpdates.length=0;
+    allManualDrawings=drawings;
     nativeDrawings=drawings.filter(d=>d.kind!=="horizontal"&&d.kind!=="trendline");
     nativeSelectedDrawing=selectedDrawingId;
     requestDrawingUpdate?.();
@@ -495,6 +511,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       if (restoreFrame != null) cancelAnimationFrame(restoreFrame);
       scale.unsubscribeVisibleLogicalRangeChange(onLogicalRangeChange);
       chart.unsubscribeClick(pick);
+      chart.unsubscribeCrosshairMove(onCrosshair);
       handles?.dispose();
       if(view.extendedLayers)candles.detachPrimitive(marksPrimitive);
       candles.detachPrimitive(nativeDrawingPrimitive);
