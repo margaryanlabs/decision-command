@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
+import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
@@ -38,9 +39,9 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog, condition, liveMid,
+  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,
 }: {
-  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
+  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
@@ -134,10 +135,10 @@ export function VetoTerminalMarket({
       </div>
     </div>
     <div className="v18-market-meta">
-      <div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
         {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
           onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
-      </div>
+      </div>}
       <details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
