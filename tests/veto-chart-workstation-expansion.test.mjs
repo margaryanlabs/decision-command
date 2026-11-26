@@ -376,3 +376,25 @@ test("extended research fallback retains the shared workspace and returns to SVG
  assert.match(source,/<NativeChart onRendererError=\{restoreSvg\}/);
  assert.match(source,/<\/Suspense><\/VetoChartsErrorBoundary>:<VetoChartsCanvas/);
 });
+
+
+test("extended intervals share terminal shell and preserve verified market isolation",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(source,/const researchActive=professionalPreview&&extendedResearch!==null/);
+ assert.match(source,/data-vcp-active-interval=\{extendedResearch\?\?interval\}/);
+ assert.match(source,/\{researchActive\?researchContent:<>/);
+ assert.match(source,/data-vcp-unified-research/);
+ assert.match(source,/<VetoMarketPicker[^\n]*onSelect=\{chooseExtendedMarket\}/);
+ const start=source.indexOf("function chooseExtendedMarket("),end=source.indexOf("const researchContent=",start);
+ const choose=source.slice(start,end);
+ assert.match(choose,/resolveVerifiedSelectedMarket\(next,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk\)/);
+ assert.match(choose,/const target=next\+":"\+extendedResearch/);
+ assert.match(choose,/old\[target\]\?old:/);
+ assert.match(choose,/chooseMarket\(next,interval\)/);
+ assert.doesNotMatch(choose,/setExtendedResearch\(null\)/);
+ assert.match(source,/key=\{symbol\+":"\+extendedResearch\}/);
+ assert.match(source,/researchRenderer:extendedView\?\.researchRenderer\?\?\(nativePrimaryRequested\?"canvas":"svg"\)/);
+ assert.match(source,/setReplay\(null\);setSelectedScenario\(null\);setHistoricalAskSeed\(null\);setWorkspaceCursorState\(null\)/);
+ assert.doesNotMatch(source,/if\(professionalPreview&&extendedResearch&&extendedView&&extendedKey\)\{\s*return/);
+});
