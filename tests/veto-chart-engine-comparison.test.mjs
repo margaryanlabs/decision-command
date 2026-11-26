@@ -642,6 +642,16 @@ test("native evidence objects and renderer layers retain exact interval and venu
    assert.ok(model.objects.length+model.extendedLayers.length>0);
    assert.ok(model.objects.every(o=>o.interval===interval&&o.source===native.context.source));
    assert.ok(model.extendedLayers.every(l=>l.confirmedAt<now));
+   const {nativeStudyAnchorScope,nativeStudyAnchor,nativeScenarioOverlay,nativeHelixMark}=await import("../src/domain/chart-terminal-native-model.ts");
+   const scope=nativeStudyAnchorScope(native.context,false);
+   assert.equal(nativeStudyAnchor(native.result,scope,{scope,time:native.result.rows[0].closeTime}),native.result.rows[0].closeTime);
+   const otherScope=nativeStudyAnchorScope({...native.context,interval:interval==="1m"?"3m":"1m"},false);
+   assert.equal(nativeStudyAnchor(native.result,otherScope,{scope,time:native.result.rows[0].closeTime}),null);
+   if(!["5m","15m","1h","4h","1d"].includes(interval)){
+     assert.equal(nativeScenarioOverlay({state:"CONDITIONAL",contextKey:"x"},native.result,native.objects,native.context,"x",false,{count:120,endTime:null}),null);
+     assert.equal(nativeHelixMark({market:"BTC",time:now-1,capturedAt:now,action:"OPEN"},native.result,native.context,false,{count:120,endTime:null}),null);
+   }
+
 
    assert.ok(native.objects.every(o=>o.interval===interval&&o.symbol==="BTC"&&o.source==="Hyperliquid/candleSnapshot"&&o.confirmedAt<now&&o.id.includes(":"+interval+":")));
    const wrong=projectRendererEvidence(native.result.rows,native.objects,{...native.context,interval:interval==="1m"?"3m":"1m"},true);
