@@ -1,3 +1,4 @@
+import {nativeCandleSpan} from "../../domain/chart-native-intervals.ts";
 /**
  * Read-only Binance market adapters for VETO Charts.
  *
@@ -14,14 +15,7 @@ type BinanceKind = "spot" | "usdm";
 
 const symbolPattern = /^[A-Z0-9]{3,32}$/;
 const assetPattern = /^[A-Z0-9]{1,24}$/;
-const intervalMs: Record<string, number> = {
-  "1m": 60_000,
-  "5m": 300_000,
-  "15m": 900_000,
-  "1h": 3_600_000,
-  "4h": 14_400_000,
-  "1d": 86_400_000,
-};
+
 
 export function binanceInstrumentId(kind: BinanceKind, symbol: string): string | null {
   return symbolPattern.test(symbol)
@@ -120,7 +114,7 @@ export async function fetchBinanceCandles(
   instrumentId: string, interval: string, limit: number, signal?: AbortSignal,
 ): Promise<Candle[]> {
   const instrument = parseBinanceInstrumentId(instrumentId);
-  const span = intervalMs[interval];
+  const span = instrument ? nativeCandleSpan(instrument.kind==="spot"?"binance-spot":"binance-usdm",interval) : null;
   if (!instrument || !span || !Number.isInteger(limit) || limit < 2 || limit > 500)
     throw new Error("UNSUPPORTED_BINANCE_CANDLE_REQUEST");
   const endTime = Date.now();
