@@ -494,3 +494,28 @@ test("comparison pointer resolves actual candle coordinates, excludes axes and i
   for(const [x,y] of [[0,60],[272,60],[340,60],[50,0],[50,122],[NaN,60],[50,Infinity]])assert.equal(workspacePlotBarAt(bars,x,y),null);
   assert.equal(workspacePlotBarAt([],50,60),null);
 });
+
+test("market query retains exact venue identity, pair and multi-token relevance",async()=>{
+  const {searchMarkets}=await import("../src/domain/veto-market-catalog.ts");
+  const catalog=[
+    {coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid",label:"Bitcoin"},
+    {coin:"@107",base:"BTC",quote:"USDC",kind:"spot",venue:"Hyperliquid",label:"Bitcoin"},
+    {coin:"BINANCE:SPOT:BTCUSDT",base:"BTC",quote:"USDT",kind:"spot",venue:"Binance",binanceMarket:"spot",binanceSymbol:"BTCUSDT",label:"Bitcoin"},
+    {coin:"BINANCE:USDM:BTCUSDT",base:"BTC",quote:"USDT",kind:"perp",venue:"Binance",binanceMarket:"usdm",binanceSymbol:"BTCUSDT",label:"Bitcoin"},
+    {coin:"xyz:AAPL",base:"AAPL",quote:"USD",kind:"perp",venue:"Hyperliquid",dex:"xyz",assetClass:"equity",label:"AAPL"},
+  ];
+  assert.equal(searchMarkets(catalog,"BINANCE:USDM:BTCUSDT")[0].coin,"BINANCE:USDM:BTCUSDT");
+  assert.deepEqual(searchMarkets(catalog,"binance btc spot").map(m=>m.coin),["BINANCE:SPOT:BTCUSDT"]);
+  assert.deepEqual(searchMarkets(catalog,"BTC / USDC").map(m=>m.coin),["@107"]);
+  assert.deepEqual(searchMarkets(catalog,"Apple HIP-3").map(m=>m.coin),["xyz:AAPL"]);
+  assert.deepEqual(searchMarkets(catalog,"AAPL spot"),[]);
+  assert.deepEqual(searchMarkets(catalog,"unlisted stock"),[]);
+});
+test("timeframe preferences normalize stored values and keep active interval accessible",async()=>{
+  const {normalizeTimeframeFavorites,quickTimeframes,toggleTimeframeFavorite,TERMINAL_TIMEFRAME_GROUPS}=await import("../src/domain/chart-timeframe-preferences.ts");
+  assert.deepEqual(normalizeTimeframeFavorites(["4h","1s","4h","5m",null]),["5m","4h"]);
+  assert.deepEqual(quickTimeframes(["5m","15m","1h"],"1d",3),["5m","15m","1d"]);
+  assert.deepEqual(quickTimeframes([],"4h",3),["4h"]);
+  assert.deepEqual(toggleTimeframeFavorite(["5m","4h"],"5m"),["4h"]);
+  assert.deepEqual(TERMINAL_TIMEFRAME_GROUPS.flatMap(g=>g.intervals),["5m","15m","1h","4h","1d"]);
+});
