@@ -19,7 +19,7 @@ import { comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow, t
 
 const time = (ms: number) => (ms / 1000) as UTCTimestamp;
 
-export function mountLightweight(host: HTMLDivElement, model: EngineComparison, view: ComparisonView) {
+export function mountLightweight(host: HTMLDivElement, model: Pick<EngineComparison,"result"|"plot"|"objects"|"extendedLayers">, view: ComparisonView) {
   // Own the host resize so the library cannot change the requested candle
   // count during its initial asynchronous autosize or a Fold transition.
   let measuredWidth = Math.max(1,host.clientWidth);
@@ -338,7 +338,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     const range={...requestedRange};
     restoring=true;
     for(const remove of studyDisposers.splice(0))remove();
-    const projected=projectNativeStudies(model.plot.rows,3_600_000,studies,(model.result.lastCloseTime??0)+1);
+    const projected=projectNativeStudies(model.plot.rows,view.studyStep??3_600_000,studies,(model.result.lastCloseTime??0)+1);
     const panes=new Map<string,number>();
     for(const study of projected){
       const group=study.id.split(":").slice(0,2).join(":");
