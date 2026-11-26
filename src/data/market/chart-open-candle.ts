@@ -1,19 +1,26 @@
-import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "../../domain/auto-chart-analysis.ts";
+import { NATIVE_FIXED_CHART_INTERVALS,nativeCandleSpan,type NativeChartInterval,type ChartCandleVenue } from "../../domain/chart-native-intervals.ts";
 import type { Candle } from "./market-intelligence";
 
-export const candleOpenAt = (at: number, interval: AutoChartInterval) =>
-  Math.floor(at / AUTO_CHART_INTERVALS[interval]) * AUTO_CHART_INTERVALS[interval];
+export const candleOpenAt = (at: number, interval: NativeChartInterval) => {
+  const span=Object.hasOwn(NATIVE_FIXED_CHART_INTERVALS,interval)?NATIVE_FIXED_CHART_INTERVALS[interval]:NaN;
+  return Math.floor(at/span)*span;
+};
 
 const decimal = (value: unknown) => typeof value === "string" && value.trim()
   ? Number(value) : NaN;
 
 export function currentHyperliquidCandle(
-  frame: unknown, symbol: string, interval: AutoChartInterval, now: number,
+  frame: unknown, symbol: string, interval: NativeChartInterval, now: number,
 ): Candle | null {
+  return currentVenueCandle(frame,symbol,interval,now,"hyperliquid");
+}
+function currentVenueCandle(frame:unknown,symbol:string,interval:NativeChartInterval,now:number,venue:ChartCandleVenue):Candle|null {
+  const span=nativeCandleSpan(venue,interval);
+  if(span===null||!Number.isSafeInteger(now)||now<=0)return null;
   if (!frame || typeof frame !== "object" || !("channel" in frame) ||
       frame.channel !== "candle" || !("data" in frame)) return null;
   const openTime = candleOpenAt(now, interval);
-  const closeTime = openTime + AUTO_CHART_INTERVALS[interval] - 1;
+  const closeTime = openTime + span - 1;
   const data = Array.isArray(frame.data) ? frame.data : [frame.data];
   for (const row of data) {
     if (!row || row.s !== symbol || row.i !== interval || row.t !== openTime || row.T !== closeTime)
@@ -32,7 +39,8 @@ export function currentHyperliquidCandle(
 
 /** Binance emits exchange event time and an explicit kline completion flag. */
 export function currentBinanceCandle(
-  frame: unknown, symbol: string, interval: AutoChartInterval, now: number,
+  frame: unknown, symbol: string, interval: NativeChartInterval, now: number,
+  venue:"binance-spot"|"binance-usdm"="binance-usdm",
 ): { row: Candle; eventTime: number } | null {
   if (!frame || typeof frame !== "object" || !("e" in frame) ||
       frame.e !== "kline" || !("s" in frame) || frame.s !== symbol ||
@@ -41,11 +49,11 @@ export function currentBinanceCandle(
       !("k" in frame) || !frame.k || typeof frame.k !== "object") return null;
   const kline = frame.k as Record<string, unknown>;
   if (kline["x"] !== false) return null;
-  const row = currentHyperliquidCandle({ channel: "candle", data: {
+  const row = currentVenueCandle({ channel: "candle", data: {
     s: kline["s"], i: kline["i"], t: kline["t"], T: kline["T"],
     o: kline["o"], h: kline["h"], l: kline["l"], c: kline["c"],
     v: kline["v"], n: kline["n"],
-  } }, symbol, interval, now);
+  } }, symbol, interval, now,venue);
   return row && frame.E >= row.openTime ? { row, eventTime: frame.E } : null;
 }
 
@@ -67,14 +75,15 @@ function sameCandle(left: Candle, right: Candle): boolean {
  * independent second REST observation before adopting a provider revision. */
 export function reconcileClosedCandles(
   previous: readonly Candle[], incoming: readonly Candle[], pending: ReadonlyMap<number, Candle>,
-  interval: AutoChartInterval,
+  interval: NativeChartInterval,
 ) {
   const newest = incoming.at(-1);
   const previousNewest = previous.at(-1);
   if (!newest || (previousNewest && newest.openTime < previousNewest.openTime)) {
     return { rows: previous, pending: new Map<number, Candle>(), accepted: false };
   }
-  const span = AUTO_CHART_INTERVALS[interval];
+  const span = Object.hasOwn(NATIVE_FIXED_CHART_INTERVALS,interval)?NATIVE_FIXED_CHART_INTERVALS[interval]:NaN;
+  if(!Number.isFinite(span))return {rows:previous,pending:new Map<number,Candle>(),accepted:false};
   const keepFrom = newest.openTime - 239 * span;
   const rows = new Map(previous.filter(bar => bar.openTime >= keepFrom).map(bar => [bar.openTime, bar]));
   const nextPending = new Map<number, Candle>();
