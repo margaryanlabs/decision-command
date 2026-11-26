@@ -359,3 +359,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Gate 05/02 — shared renderer on extended timeframe research
 - c667a870 reuses the existing interactive terminal Canvas candidate and shared 16-indicator catalog in all six extended research intervals. SVG remains the default and available fallback; only one renderer is mounted at once, same verified evidence registry, viewport and Replay state. No additional candle fetch or trade capability. Study configuration is local to the mounted research market/interval, not persistent or synchronized with main terminal.
 - 88f194eb adds source-contract coverage. Full TypeScript/build, native indicator/Replay/browser interactions not yet verified. This is an integration increment, not completion of the unified primary terminal. Previous deployment ac40ea7c still building on last check; avoid duplicate parallel builds. Production untouched.
+
+## Gate 05 — shared presentation preferences across intervals
+- Previous deployment ac40ea7c of 1717cb9b succeeded 2026-11-26 11:40:51 UTC, 44+307+92+12=455 passing tests. Includes responsive CSS and causal comparison navigation.
+- 42301eab, e19ad851, 7c51bd36 share parent-owned mode/layers/studies across legacy and extended intervals, inherit presentation on first visit without overwriting destination settings, persist verified extended view keys on professional preview, preserve per-interval settings on return. Evidence selection and historical cursor do not transfer. Existing execution admission remains unchanged.
+- aa7aed00 adds regression assertions; full compile/browser checks for this batch pending. Extended view remains separate and read-only, not full unified primary terminal. No production change.
