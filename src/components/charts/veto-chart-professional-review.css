@@ -222,3 +222,18 @@
 [data-professional-preview="true"] .vcp-native-draft-anchor{position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border:2px solid #F5F5F6;border-radius:50%;background:#681A2B;pointer-events:none;z-index:5;}
 [data-professional-preview="true"] [data-native-theme="light"] .vcp-native-draft-anchor{border-color:#34343B;}
 [data-professional-preview="true"] .vcp-native-draft-anchor[hidden]{display:none;}
+
+/* Professional interval menu — no additional renderer or price request. */
+[data-professional-preview="true"] .vcp-timeframe-bar{display:flex;align-items:center;gap:3px;min-width:0;position:relative;flex:0 0 auto}
+[data-professional-preview="true"] .vcp-timeframe-bar button,
+[data-professional-preview="true"] .vcp-timeframe-menu>summary{min-height:36px;min-width:36px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+[data-professional-preview="true"] .vcp-timeframe-bar button[aria-pressed="true"]{border-color:#681A2B;background:rgba(104,26,43,.16)}
+[data-professional-preview="true"] .vcp-timeframe-menu>summary{list-style:none}
+[data-professional-preview="true"] .vcp-timeframe-menu>summary::-webkit-details-marker{display:none}
+[data-professional-preview="true"] .vcp-timeframe-popover{position:absolute;left:0;top:calc(100% + 6px);width:220px;max-width:calc(100vw - 28px);max-height:65vh;overflow:auto;z-index:90;padding:10px;background:#18181B;color:#F5F5F6;border:1px solid #3f3f46;border-radius:9px;box-shadow:0 12px 28px #0003;display:grid;gap:7px}
+[data-professional-preview="true"] .vcp-timeframe-popover section{display:grid;gap:2px}
+[data-professional-preview="true"] .vcp-timeframe-popover small{font-size:11px;opacity:.8}
+[data-professional-preview="true"] .vcp-timeframe-row{display:flex;gap:4px}
+[data-professional-preview="true"] .vcp-timeframe-row>button:first-child{flex:1;justify-content:flex-start}
+[data-professional-preview="true"] .vcp-timeframe-bar :is(button,summary):focus-visible{outline:2px solid #B8B8C0;outline-offset:2px}
+@media(max-width:700px){[data-professional-preview="true"] .vcp-timeframe-bar button,[data-professional-preview="true"] .vcp-timeframe-menu>summary{min-height:44px;min-width:44px}}
