@@ -93,3 +93,23 @@ test("excursion starts after confirmation and stops on the invalidation close", 
   assert.equal(receipt.adverse, (105 - 92) * 100 / 105);
   assert.equal(receipt.terminal, true);
 });
+
+
+test("chart position sizing respects spot capital and explicit derivative leverage",async()=>{
+ const {chartPositionNotionalCap,tradeRiskBudgetPreview}=await import("../src/domain/veto-trade-risk-preview.ts");
+ assert.equal(chartPositionNotionalCap(1000,false),1000);
+ assert.equal(chartPositionNotionalCap(1000,false,125),1000);
+ assert.equal(chartPositionNotionalCap(1000,true,3),3000);
+ assert.equal(chartPositionNotionalCap(1000,true),null);
+ assert.equal(chartPositionNotionalCap(1000,true,0),null);
+ assert.equal(chartPositionNotionalCap(1000,true,126),null);
+ assert.equal(chartPositionNotionalCap(NaN,false),null);
+ assert.equal(chartPositionNotionalCap(1e9,true,125),1e9);
+ const risk={side:"LONG",entry:100,stop:99.9,accountEquityUsd:1000,riskBudgetPct:1};
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:chartPositionNotionalCap(1000,false)}).hypotheticalNotionalCeilingUsd,1000);
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:chartPositionNotionalCap(1000,true,3)}).hypotheticalNotionalCeilingUsd,3000);
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:1000}).authorizesTrade,false);
+ const {readFileSync}=await import("node:fs");
+ const cockpit=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.match(cockpit,/onPlan\(plan.worst, plan.stop, plan.targets\[0\]!.price, currentTrack.scenario.direction === "ABOVE" \? "LONG" : "SHORT"\)/);
+});
