@@ -417,3 +417,14 @@ test("shared layer switches retain presentation and retire hidden object selecti
    assert.match(text,/toggleV60Layer\(/);
  }
 });
+
+
+test("extended viewport never discloses current evidence or metrics during historical pan",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(source,/const visibleClose=evidence\?chartWindow\(evidence.result.rows,viewport\).rows.at\(-1\)\?\.closeTime\?\?null:null/);
+ assert.match(source,/const focusedReceipt=evidence&&selected\?chartTechnicalEvidenceReceipt/);
+ assert.match(source,/\{focused&&focusedReceipt&&<aside/);
+ assert.match(source,/\{evidence&&visibleClose===evidence.result.lastCloseTime&&<div/);
+ assert.match(source,/setReplay\(null\);setSelected\(null\);setViewport\(researchViewportPreference\(presentation.viewport\)\)/);
+});
