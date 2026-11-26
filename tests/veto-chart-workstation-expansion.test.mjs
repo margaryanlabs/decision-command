@@ -166,6 +166,13 @@ test("comparison technical context is source-bound, historical-prefix-only and w
  assert.equal(past.historical,true);
  assert.deepEqual(past,workspaceTechnicalSummary(rows.slice(0,80),market,"30m","current",true,now+2000));
  assert.equal(workspaceTechnicalSummary(rows,market,"30m","stale",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+2000,now+2001),null);
+ assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+2000,now-180001),null);
+ assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+2000,now-1),null);
+ assert.equal(workspaceTechnicalSummary(rows,{...market,coin:"BINANCE:SPOT:BTCUSDT"},"30m","current",false,now+2000),null);
+ assert.equal(workspaceTechnicalSummary(rows,{...market,venue:"Binance",binanceMarket:"spot",binanceSymbol:"BTCUSDT"},"30m","current",false,now+2000),null);
+ assert.ok(workspaceTechnicalSummary(rows,{...market,coin:"BINANCE:SPOT:BTCUSDT",venue:"Binance",kind:"spot",binanceMarket:"spot",binanceSymbol:"BTCUSDT"},"30m","current",false,now+2000));
+
  assert.equal(workspaceTechnicalSummary(rows,market,"30m","current",false,now+span+2000),null);
  assert.equal(workspaceTechnicalSummary(rows,null,"30m","current",false,now+2000),null);
  assert.equal(workspaceTechnicalSummary(rows.slice(-40),market,"30m","current",false,now+2000),null);
