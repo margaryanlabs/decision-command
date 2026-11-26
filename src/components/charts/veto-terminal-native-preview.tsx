@@ -60,6 +60,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
+  const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
   const linked=nativeLinkedCandle(props.result,props.viewport,props.replaying?null:props.linkedTimeCursor??null);
   const readout=pinnedRow??(hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:linked??visibleWindow.rows.at(-1)??null);
   const exportPng=async()=>{
@@ -116,7 +117,7 @@ export default function VetoTerminalNativePreview(props:Props){
         }}:{})});
       instance.current.setTheme(p.theme);
       instance.current.select(p.selectedId);
-      instance.current.setStudies(p.studies);
+      instance.current.setStudies(p.studies,null);
       instance.current.setDrawings(dynamic.current.projected,p.selectedDrawingId);
       instance.current.setScenarioOverlay(dynamic.current.overlay);
       instance.current.setLiveMid(dynamic.current.mid);
@@ -130,7 +131,7 @@ export default function VetoTerminalNativePreview(props:Props){
   },[model,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.select(props.selectedId);},[props.selectedId]);
-  useEffect(()=>{instance.current?.setStudies(props.studies);},[props.studies]);
+  useEffect(()=>{instance.current?.setStudies(props.studies,pinnedTime);},[props.studies,pinnedTime,model,state]);
   useEffect(()=>{instance.current?.setDrawings(projected,props.selectedDrawingId);},[projected,props.selectedDrawingId]);
   useEffect(()=>{instance.current?.setScenarioOverlay(overlay);},[overlay]);
   useEffect(()=>{instance.current?.setLiveMid(mid);},[mid]);
@@ -147,6 +148,7 @@ export default function VetoTerminalNativePreview(props:Props){
     <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":readout===hovered&&hovered?"hover":linked?"linked":"window"}>
       {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
+    {anchoredVwap&&<div className="vcp-native-ohlc" data-vcp-native-vwap={pinnedTime===null?"awaiting-anchor":"anchored"}>{pinnedTime===null?(props.ru?"Anchored VWAP · выберите закрытую свечу":"Anchored VWAP · select a closed candle"):(props.ru?"Anchored VWAP · опора ":"Anchored VWAP · anchor ")+new Date(pinnedTime).toISOString().slice(0,16).replace("T"," ")+" UTC"}</div>}
     <div ref={host} className="vcp-native-follower"/>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
