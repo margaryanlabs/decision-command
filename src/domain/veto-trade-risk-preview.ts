@@ -131,3 +131,14 @@ export function tradeRiskBudgetPreview(value:unknown) {
     nextStep:"Verify market evidence, actual available margin, venue contract terms and risk policy independently."
   };
 }
+
+
+/** Chart-only buying-power illustration, never an exchange margin check.
+ * Spot cannot borrow. A derivative cap is calculated only from explicitly
+ * supplied leverage; an unknown leverage is not silently treated as 125x. */
+export function chartPositionNotionalCap(equity:number,derivative:boolean,leverage?:number):number|null{
+  if(!inRange(equity,0.01,1_000_000_000))return null;
+  if(!derivative)return equity;
+  if(!inRange(leverage,1,125))return null;
+  return Math.min(1_000_000_000,equity*leverage);
+}
