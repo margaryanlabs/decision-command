@@ -2,13 +2,14 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-analysis";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
-import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
+import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
 import {chartWindow,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
 import type {ChartHelixMarker} from "@/domain/chart-helix-marker";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import type {Candle} from "@/data/market/market-intelligence";
+import {downloadNativeChartPlot} from "@/lib/chart-plot-export";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {comparisonDrawingProjection} from "../../../review/charts/engine-comparison-drawings";
 
@@ -28,6 +29,8 @@ type Props={
   onDrawingSelect:(id:string)=>void;
   planPrices:Record<NativePlanLevel,string>|null; helixMarker:ChartHelixMarker|null;
   onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
+  linkedTimeCursor?:number|null; onTimeCursor?:(time:number|null)=>void;
+  canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -39,6 +42,9 @@ export default function VetoTerminalNativePreview(props:Props){
   const [state,setState]=useState<"loading"|"ready"|"error">("loading");
   const [draft,setDraft]=useState<DrawingPoint|null>(null);
   const [hovered,setHovered]=useState<Candle|null>(null);
+  const [pinned,setPinned]=useState<number|null>(null);
+  const [exportError,setExportError]=useState(false);
+  useEffect(()=>{setPinned(null);setExportError(false);},[props.sliceKey]);
   const draftRef=useRef<{key:string;point:DrawingPoint}|null>(null);
   const draftKey=props.sliceKey+"|"+props.drawingTool;
   useEffect(()=>{draftRef.current=null;setDraft(null);},[draftKey,props.canAddDrawing,props.interactive]);
@@ -52,7 +58,18 @@ export default function VetoTerminalNativePreview(props:Props){
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
   const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
-  const readout=hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:visibleWindow.rows.at(-1)??null;
+  const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned);
+  const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
+  const linked=nativeLinkedCandle(props.result,props.viewport,props.replaying?null:props.linkedTimeCursor??null);
+  const readout=pinnedRow??(hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:linked??visibleWindow.rows.at(-1)??null);
+  const exportPng=async()=>{
+    setExportError(false);
+    const capture=instance.current?.capture();
+    if(!capture||capture.end!==visibleWindow.rows.at(-1)?.closeTime||capture.count!==visibleWindow.rows.length){setExportError(true);return;}
+    try{await downloadNativeChartPlot(capture.bitmap,{market:props.context.symbol,timeframe:props.context.interval,
+      closedAt:capture.end,source:(props.replaying?"Replay · ":"")+props.context.source,background:props.theme==="light"?"#fff":"#0a0a0c"});}
+    catch{setExportError(true);}
+  };
   const mid=props.replaying||props.viewport.endTime!=null?null:props.liveMidPrice;
   const forming=nativeFormingCandle(props.result,props.openCandle,AUTO_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
   const plan=nativePlanLines(props.result,props.planPrices,props.replaying,props.drawingTool);
@@ -78,7 +95,8 @@ export default function VetoTerminalNativePreview(props:Props){
         studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
         onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
-        onHoverCandle:row=>{if(active())setHovered(row);},
+        onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
+        onCandleSelect:stamp=>{if(active())setPinned(previous=>previous===stamp?null:stamp);},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;
@@ -105,6 +123,7 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.setAutomaticEma(p.ema);
       instance.current.setFormingCandle(dynamic.current.forming);
       syncPlan();
+      instance.current.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       setState("ready");
     }).catch(()=>{if(!cancelled)setState("error");});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
@@ -118,13 +137,14 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{instance.current?.setAutomaticEma(props.ema);},[props.ema]);
   useEffect(()=>{instance.current?.setTheme(props.theme);},[props.theme]);
   useEffect(()=>{instance.current?.setFormingCandle(forming);},[forming]);
+  useEffect(()=>{instance.current?.setLinkedCursor(linked);},[linked]);
   useEffect(syncPlan,[props.planPrices,props.helixMarker,props.replaying,props.drawingTool,props.interactive,props.theme,props.ru,model,props.viewport.count,props.viewport.endTime]);
   return <section data-native-theme={props.theme} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
     data-vcp-native-interval={props.context.interval} data-vcp-native-symbol={props.context.symbol}
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
     <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
-    <div className="vcp-native-ohlc" data-vcp-native-ohlc={readout===hovered&&hovered?"hover":"window"}>
+    <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":readout===hovered&&hovered?"hover":linked?"linked":"window"}>
       {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
     <div ref={host} className="vcp-native-follower"/>
@@ -132,6 +152,10 @@ export default function VetoTerminalNativePreview(props:Props){
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
         <button key={action} type="button" data-vcp-native-action={action} aria-label={description} title={description} disabled={state!=="ready"} onClick={()=>instance.current?.navigate(action)}>{label}</button>)}
     </div>}
+    <div className="vcp-native-export-row"><button type="button" data-vcp-native-export="png" disabled={state!=="ready"} onClick={()=>void exportPng()}>PNG · Canvas</button>
+      {props.interactive&&pinnedTime!==null&&<button type="button" data-vcp-native-replay={pinnedTime} disabled={!props.canReplayAt(pinnedTime)} onClick={()=>{if(props.canReplayAt(pinnedTime)){props.onReplay(pinnedTime);setPinned(null);}}}>{props.ru?"Replay с выбранной свечи":"Replay to selected candle"}</button>}
+      {exportError&&<span role="status">{props.ru?"Экспорт недоступен — дождитесь синхронизации графика.":"Export unavailable — chart window must be synchronized."}</span>}
+    </div>
     {props.interactive&&props.drawingTool!=="cursor"&&<div className="vcp-native-draft" role="status" data-vcp-native-draft={draft?"second":"first"}>
       <span>{DRAWING_TOOLS[props.drawingTool][props.ru?"ru":"en"]} · {draft?(props.ru?"Выберите вторую опору":"Choose second anchor"):(props.ru?"Выберите опору":"Choose an anchor")}</span>
       <button type="button" onClick={()=>props.onDrawingTool("cursor")}>{props.ru?"Отмена":"Cancel"}</button>
