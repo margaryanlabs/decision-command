@@ -326,3 +326,34 @@ test("terminal native model uses actual symbol, venue, interval and canonical re
   assert.equal(buildTerminalNativeModel({...result,status:"STALE"},objects,context).objects.length,0);
   assert.equal(buildTerminalNativeModel(result,objects,{...context,source:"Hyperliquid/candleSnapshot"}).objects.length,0);
 });
+
+test("terminal native drawing scope respects selected market and timeframe",async()=>{
+  const {comparisonDrawingProjection}=await import("../review/charts/engine-comparison-drawings.ts");
+  const drawing={id:"eth",origin:"USER",symbol:"ETH",interval:"4h",kind:"horizontal",points:[{time:rows[10].closeTime,price:60000}]};
+  assert.deepEqual(comparisonDrawingProjection([drawing],rows,false,true),[]);
+  assert.equal(comparisonDrawingProjection([drawing],rows,false,true,{symbol:"ETH",interval:"4h"}).length,1);
+  assert.deepEqual(comparisonDrawingProjection([drawing],rows,false,true,{symbol:"ETH",interval:"1h"}),[]);
+  assert.deepEqual(comparisonDrawingProjection([drawing],rows,true,true,{symbol:"ETH",interval:"4h"}),[]);
+});
+test("native scenario overlay cannot survive historical pan, replay or mismatched evidence",async()=>{
+  const {nativeScenarioOverlay}=await import("../src/domain/chart-terminal-native-model.ts");
+  const model=buildEngineComparison(rows,asOf);
+  const context={symbol:"BTC",interval:"1h",source:"Hyperliquid/candleSnapshot",asOf};
+  const trigger=model.objects.find(o=>o.kind==="support_zone"&&(o.state==="ACTIVE"||o.state==="CONFIRMED")) ??
+    model.objects.find(o=>o.kind==="resistance_zone"&&(o.state==="ACTIVE"||o.state==="CONFIRMED"));
+  assert.ok(trigger);
+  const scenario={id:"test",contextKey:"current",state:"CONDITIONAL",confirmation:"TWO_FUTURE_CONSECUTIVE_CLOSES",
+    direction:trigger.kind==="support_zone"?"BELOW":"ABOVE",trigger:trigger.price,invalidation:null,
+    evidenceObjectId:trigger.id,opposingEvidenceObjectId:null};
+  const latest={count:120,endTime:null};
+  const project=(s=scenario,registry=model.objects,ctx=context,key="current",replay=false,viewport=latest)=>
+    nativeScenarioOverlay(s,model.result,registry,ctx,key,replay,viewport);
+  assert.deepEqual(project(),{id:"test",trigger:trigger.price,invalidation:null,direction:scenario.direction,tradeAuthorized:false});
+  assert.equal(project({...scenario,trigger:trigger.price+1}),null);
+  assert.equal(project({...scenario,invalidation:trigger.price+1}),null);
+  assert.equal(project(scenario,[]),null);
+  assert.equal(project(scenario,model.objects,{...context,source:"Binance/klines"}),null);
+  assert.equal(project(scenario,model.objects,context,"other"),null);
+  assert.equal(project(scenario,model.objects,context,"current",true),null);
+  assert.equal(project(scenario,model.objects,context,"current",false,{count:120,endTime:rows[120].closeTime}),null);
+});
