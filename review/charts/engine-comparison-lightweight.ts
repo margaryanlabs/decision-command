@@ -365,7 +365,56 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineStudyPanes"]=String(panes.size);
     restoreRange(range);
   }
+  let overlayLines: ReturnType<typeof candles.createPriceLine>[]=[];
+  let overlayKey="";
+  function setScenarioOverlay(overlay: {id:string;trigger:number;invalidation:number|null;direction:"ABOVE"|"BELOW";tradeAuthorized:false}|null){
+    const key=JSON.stringify(overlay);
+    if(key===overlayKey)return;
+    overlayKey=key;
+    for(const line of overlayLines)candles.removePriceLine(line);
+    overlayLines=[];
+    if(overlay && overlay.tradeAuthorized===false && Number.isFinite(overlay.trigger) && overlay.trigger>0){
+      overlayLines.push(candles.createPriceLine({price:overlay.trigger,color:"#681A2B",lineWidth:2,
+        lineStyle:LineStyle.Dashed,axisLabelVisible:true,title:"IF · "+overlay.direction}));
+      if(overlay.invalidation!=null&&Number.isFinite(overlay.invalidation)&&overlay.invalidation>0)
+        overlayLines.push(candles.createPriceLine({price:overlay.invalidation,color:"#8C8C94",lineWidth:1,
+          lineStyle:LineStyle.Dotted,axisLabelVisible:true,title:"Invalidation"}));
+    }
+    host.dataset["engineScenarioOverlay"]=overlayLines.length? "conditional":"none";
+  }
+  let midLine: ReturnType<typeof candles.createPriceLine>|null=null;
+  function setLiveMid(price:number|null){
+    if(price==null||!Number.isFinite(price)||price<=0){
+      if(midLine)candles.removePriceLine(midLine);
+      midLine=null;
+    }else if(midLine)midLine.applyOptions({price});
+    else midLine=candles.createPriceLine({price,color:"#8C8C94",lineWidth:1,
+      lineStyle:LineStyle.Dotted,axisLabelVisible:true,title:"MID"});
+    host.dataset["engineLiveMid"]=midLine?"visible":"none";
+  }
+  let automaticEma: import("lightweight-charts").ISeriesApi<"Line">[]=[];
+  // Use the existing analyzer's exact automatic EMA series (20/50), not EMA21.
+  function setAutomaticEma(enabled:boolean){
+    if(enabled&&automaticEma.length)return;
+    if(!enabled&&!automaticEma.length)return;
+    const range={...requestedRange};restoring=true;
+    for(const series of automaticEma)chart.removeSeries(series);
+    automaticEma=[];
+    if(enabled){
+      for(const [index,values] of [model.result.ema20,model.result.ema50].entries()){
+        const series=chart.addSeries(LineSeries,{color:index?"#8C8C94":"#C0C0C6",
+          lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+        series.setData(model.result.rows.map((row,i)=>values[i]==null?{time:time(row.openTime)}:{time:time(row.openTime),value:values[i]!}));
+        automaticEma.push(series);
+      }
+    }
+    host.dataset["engineAutomaticEma"]=String(automaticEma.length);
+    restoreRange(range);
+  }
   return {
+    setScenarioOverlay,
+    setLiveMid,
+    setAutomaticEma,
     setStudies,
     setDrawings,
     navigate: (action: "in" | "out" | "latest" | "reset") => {
