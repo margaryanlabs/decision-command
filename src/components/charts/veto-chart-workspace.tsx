@@ -76,7 +76,12 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
         ]);
         if (cancelled) return;
         if (request.signal.aborted) throw new Error("Chart source timeout");
+        if (received.some(bar=>!Number.isSafeInteger(bar.closeTime) ||
+          (bar.closeTime<requestedAt&&!canReadWorkspaceCandle(bar,interval,requestedAt))))
+          throw new Error("Malformed closed comparison candle");
         const rows = received.filter(bar => canReadWorkspaceCandle(bar, interval, requestedAt));
+        if(rows.some((bar,i)=>i>0&&bar.closeTime<=rows[i-1]!.closeTime))
+          throw new Error("Duplicate or unordered comparison candle");
         const next = rows.at(-1)?.closeTime ?? null;
         if (next === null || (latest !== null && next < latest)) throw new Error("Unconfirmed snapshot");
         latest = next;
@@ -151,7 +156,11 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const x = (index: number) => 6 + (index + 0.5) * (266 / visible.length);
   const y = (price: number) => 11 + (high - price) * 96 / range;
   const index = workspaceBarAt(visible, linked?sharedCursor:cursor);
-  const inspected = visible[index] ?? visible.at(-1);
+  const inspected = visible[index] ?? ((linked?sharedCursor:cursor)===null?visible.at(-1):undefined);
+  const jump=(time:number)=>{
+    if(linked)onJump(time);
+    else {setCursor(time);onChange({...pane,end:time});}
+  };
   const barAtPointer=(svg:SVGSVGElement,clientX:number,clientY:number)=>{
     const matrix=svg.getScreenCTM();
     if(!matrix)return null;
@@ -237,7 +246,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         onPointerCancel={() => {setCursor(null);if(linked)onCursor(paneId,null);}}
         onClick={event => {
           const bar=barAtPointer(event.currentTarget,event.clientX,event.clientY);
-          if (bar) onJump(bar.closeTime);
+          if (bar) jump(bar.closeTime);
         }}>
         <g className="vc-chart-comparison-gridlines" aria-hidden="true">
           {[12, 60, 108].map(level => <line key={level} x1="1" x2="275" y1={level} y2={level}
@@ -276,7 +285,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         {pane.end != null && <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>
           {ru ? "К последней" : "Latest"}
         </button>}
-        <button type="button" disabled={!inspected} onClick={() => inspected && onJump(inspected.closeTime)}>
+        <button type="button" disabled={!inspected} onClick={() => inspected && jump(inspected.closeTime)}>
           {ru ? "К свече" : "Go to candle"}
         </button>
       </footer>
