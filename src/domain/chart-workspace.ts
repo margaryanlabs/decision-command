@@ -1,4 +1,4 @@
-import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
+import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval, type ChartCandleVenue } from "./chart-native-intervals.ts";
 import type { Candle } from "../data/market/market-intelligence";
 import { isChartMarketCoin, type VetoMarket } from "./veto-market-catalog.ts";
 import { buildNativeChartEvidence } from "./chart-renderer-evidence.ts";
@@ -98,6 +98,18 @@ export function workspacePlotBarAt(rows:readonly Candle[],x:number,y:number):Can
   return rows[Math.floor((x-6)/266*rows.length)]??null;
 }
 
+/** Canonical read-only source admission shared by comparison and research.
+ * A display ticker or mismatched spot/perpetual record is not a feed identity. */
+export function workspaceMarketVenue(market:VetoMarket|null):ChartCandleVenue|null{
+  if(!market||!isChartMarketCoin(market.coin))return null;
+  if(market.venue==="Hyperliquid")return !market.coin.startsWith("BINANCE:")&&
+    (market.kind==="spot"||market.kind==="perp")?"hyperliquid":null;
+  if(market.venue!=="Binance"||!market.binanceSymbol||!/^[A-Z0-9]{3,32}$/.test(market.binanceSymbol))return null;
+  if(market.binanceMarket==="spot"&&market.kind==="spot"&&market.coin===`BINANCE:SPOT:${market.binanceSymbol}`)return "binance-spot";
+  if(market.binanceMarket==="usdm"&&market.kind==="perp"&&market.coin===`BINANCE:USDM:${market.binanceSymbol}`)return "binance-usdm";
+  return null;
+}
+
 /** Read-only evidence for the actual closed prefix of a comparison pane.
  * Historical metrics are explicitly reconstructed, never presented as current
  * or as a decision made in the past. No additional provider request. */
@@ -106,7 +118,7 @@ export function workspaceTechnicalSummary(history:readonly Candle[],market:VetoM
   const last=history.at(-1);
   if(!market||sourceStatus!=="current"||!last||!Number.isSafeInteger(observedAt)||
     last.closeTime>=observedAt||!isChartSourceFetchRecent(fetchedAt,observedAt)||last.closeTime>=fetchedAt||(!historical&&!isChartCloseCurrent(last.closeTime,interval,observedAt)))return null;
-  const venue=market.venue==="Hyperliquid"&&!market.coin.startsWith("BINANCE:")?"hyperliquid":market.venue==="Binance"&&market.binanceSymbol&&market.coin===`BINANCE:${market.binanceMarket==="spot"?"SPOT":"USDM"}:${market.binanceSymbol}`?(market.binanceMarket==="spot"&&market.kind==="spot"?"binance-spot":market.binanceMarket==="usdm"&&market.kind==="perp"?"binance-usdm":null):null;
+  const venue=workspaceMarketVenue(market);
   if(!venue)return null;
   const evidence=buildNativeChartEvidence(history,market.coin,venue,interval,historical?last.closeTime+1:observedAt);
   if(!evidence||evidence.result.lastCloseTime!==last.closeTime)return null;
