@@ -6,7 +6,7 @@
  * This is NOT buy/sell delta, order flow, a breakout signal or a forecast.
  */
 import type { Candle } from "../data/market/market-intelligence.ts";
-import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 
 export type V61RangeRegime = "EXPANDED" | "TYPICAL" | "COMPRESSED" | "UNAVAILABLE";
 export type V61HistoricalPosition = "ABOVE_PRIOR_HIGH" | "BELOW_PRIOR_LOW" | "WITHIN_PRIOR_RANGE";
@@ -37,9 +37,9 @@ const valid=(bar:Candle,span:number):boolean=>
 
 export function readV61CandleContext(
   rows:readonly Candle[], selectedCloseTime:number,
-  interval:AutoChartInterval,
+  interval:NativeChartInterval,
 ):V61CandleContext|null {
-  const span=AUTO_CHART_INTERVALS[interval];
+  const span=Object.hasOwn(NATIVE_FIXED_CHART_INTERVALS,interval)?NATIVE_FIXED_CHART_INTERVALS[interval]:null;
   if(!span||!Array.isArray(rows)||rows.length<21||
     !Number.isSafeInteger(selectedCloseTime))return null;
   const index=rows.findIndex(c=>c.closeTime===selectedCloseTime);
