@@ -390,3 +390,21 @@ test("native logical viewport round trip excludes forming slot from closed count
   const between={count:80,endTime:rows[120].closeTime+1};
   assert.equal(comparisonLogicalRange(rows,between,true).to,120);
 });
+
+test("native drawing creation uses observed anchors, magnet and distinct timestamps",async()=>{
+  const {nativeDrawingTap}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {result}=buildEngineComparison(rows,asOf);
+  const viewport={count:120,endTime:null};
+  const a=result.rows.at(-3),b=result.rows.at(-1);
+  const point={time:a.closeTime,price:a.close+0.001};
+  const first=nativeDrawingTap(result,viewport,"trendline",point,null,true);
+  assert.deepEqual(first,{draft:{time:a.closeTime,price:a.close},commit:null});
+  assert.deepEqual(nativeDrawingTap(result,viewport,"trendline",point,first.draft,true),first);
+  const second={time:b.closeTime,price:b.close};
+  assert.deepEqual(nativeDrawingTap(result,viewport,"trendline",second,first.draft,false),{draft:null,commit:[first.draft,second]});
+  assert.deepEqual(nativeDrawingTap(result,viewport,"vertical",point,null,true),{draft:null,commit:[first.draft]});
+  for(const p of [{time:rows.at(-1).closeTime,price:1},{time:result.rows[0].closeTime,price:1},{time:a.closeTime,price:NaN},null]){
+    assert.deepEqual(nativeDrawingTap(result,viewport,"horizontal",p,null,false),{draft:null,commit:null});
+  }
+  assert.deepEqual(nativeDrawingTap({...result,status:"STALE"},viewport,"horizontal",point,null,false),{draft:null,commit:null});
+});
