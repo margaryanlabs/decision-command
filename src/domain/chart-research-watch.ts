@@ -1,0 +1,60 @@
+import {researchConditionalCases,chartTechnicalEvidenceReceipt,chartResearchCockpit} from "./chart-renderer-evidence.ts";
+import {nativeCandleSpan,type NativeChartInterval,type ChartCandleVenue} from "./chart-native-intervals.ts";
+import type {Candle} from "../data/market/market-intelligence.ts";
+
+type Input<I extends NativeChartInterval> = Parameters<typeof chartResearchCockpit<I>>[0];
+type Case<I extends NativeChartInterval> = ReturnType<typeof researchConditionalCases<I>>[number];
+export type ResearchWatch<I extends NativeChartInterval> = {
+ hypothesis:Case<I>;venue:ChartCandleVenue;span:number;frozen:ReadonlyMap<number,string>;
+};
+const barKey=(b:Candle)=>[b.openTime,b.closeTime,b.open,b.high,b.low,b.close,b.volume,b.trades].join("|");
+export function startResearchWatch<I extends NativeChartInterval>(input:Input<I>,venue:ChartCandleVenue,direction:"ABOVE"|"BELOW"):ResearchWatch<I>|null{
+ if(input.replaying||!input.trusted)return null;
+ const hypothesis=researchConditionalCases(input).find(c=>c.direction===direction);
+ const span=nativeCandleSpan(venue,input.context.interval);
+ if(!hypothesis||span===null||input.context.source!==(venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines"))return null;
+ const refs=new Set<number>([hypothesis.origin]);
+ for(const id of [hypothesis.evidenceId,hypothesis.opposingEvidenceId]){
+   const receipt=chartTechnicalEvidenceReceipt({...input,selectedId:id});
+   if(!receipt)return null;
+   for(const b of receipt.bars)refs.add(b.closeTime);
+   for(const a of receipt.object.anchors){refs.add(a.time);refs.add(a.confirmedAt);}
+ }
+ const frozen=new Map(input.result.rows.filter(b=>refs.has(b.closeTime)).map(b=>[b.closeTime,barKey(b)]));
+ return frozen.size===refs.size?{hypothesis:{...hypothesis},venue,span,frozen}:null;
+}
+export function evaluateResearchWatch<I extends NativeChartInterval>(watch:ResearchWatch<I>,input:Input<I>,venue:ChartCandleVenue){
+ const h=watch.hypothesis;
+ const base={tradeAuthorized:false as const,observed:0,confirmedAt:null as number|null};
+ const unavailable=(reason:"SOURCE"|"GAP"|"REVISED"|"REPLAY")=>({...base,state:"UNAVAILABLE" as const,reason});
+ if(input.replaying)return unavailable("REPLAY");
+ if(!input.trusted||input.result.status!=="READY"||venue!==watch.venue||
+   h.symbol!==input.context.symbol||h.interval!==input.context.interval||h.source!==input.context.source||
+   input.result.lastCloseTime===null||input.context.asOf!==input.result.lastCloseTime+1||
+   input.result.rows.at(-1)?.closeTime!==input.result.lastCloseTime||input.result.lastCloseTime<h.origin)return unavailable("SOURCE");
+ const rows=new Map<number,Candle>();
+ for(const b of input.result.rows){
+   if(b.closeTime>=input.context.asOf||rows.has(b.closeTime))return unavailable("GAP");
+   rows.set(b.closeTime,b);
+ }
+ for(const [stamp,key] of watch.frozen){
+   const b=rows.get(stamp);
+   if(!b)return unavailable("GAP");
+   if(barKey(b)!==key)return unavailable("REVISED");
+ }
+ let state:"WATCHING"|"CONFIRMING"|"CONFIRMED"|"INVALIDATED"|"EXPIRED"="WATCHING";
+ let confirmedAt:number|null=null,observed=0;
+ const above=h.direction==="ABOVE";
+ for(let i=1;i<=h.horizonBars&&h.origin+watch.span*i<=input.result.lastCloseTime;i++){
+   const b=rows.get(h.origin+watch.span*i);
+   if(!b||b.openTime!==b.closeTime-watch.span+1||!Number.isFinite(b.close)||b.close<=0)return unavailable("GAP");
+   observed=i;
+   if(above?b.close<=h.invalidation:b.close>=h.invalidation){state="INVALIDATED";break;}
+   if(i===h.horizonBars){state="EXPIRED";break;}
+   if(confirmedAt!==null)continue;
+   const beyond=above?b.close>h.trigger:b.close<h.trigger;
+   if(beyond&&state==="CONFIRMING"){state="CONFIRMED";confirmedAt=b.closeTime;}
+   else state=beyond?"CONFIRMING":"WATCHING";
+ }
+ return {state,reason:null,observed,confirmedAt,tradeAuthorized:false as const};
+}
