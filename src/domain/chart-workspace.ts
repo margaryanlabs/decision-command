@@ -87,3 +87,9 @@ export function workspacePaneWindow(rows: readonly Candle[], pane: WorkspacePane
   const start = Math.max(0, history.length - count);
   return { history, visible: history.slice(start), start, count };
 }
+
+/** Resolve the actual comparison plot, not its price-axis gutter or padding. */
+export function workspacePlotBarAt(rows:readonly Candle[],x:number,y:number):Candle|null{
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<6||x>=272||y<8||y>111||!rows.length)return null;
+  return rows[Math.floor((x-6)/266*rows.length)]??null;
+}
