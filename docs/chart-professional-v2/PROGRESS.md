@@ -388,3 +388,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Published 54783c20 via cbde59f5 at 12:06:21 UTC, 45+307+97+12=461 scoped tests passed and TypeScript/build/deploy succeeded. Hosted Chromium RU 390x844 on immutable cbde59f5: primary SVG -> Canvas ready, BTC/4h actual data, 40 bars, no primary SVG duplicate, zoom to 32 bars, return to SVG with native unmounted; document width 390 throughout. This is scripted browser interaction, not physical Fold/gesture acceptance.
 - b9fc157c and 279f6b1a retain the native chart instance across a live closed-slice revision in the same market/source/interval, replace closed candle/volume series, clear old forming and derived geometry and repopulate evidence, studies, manual projections, plan, linked cursor and range from the current canonical state. A market/source/interval change or Replay cursor remounts. In-progress drawing drafts and pin are deliberately reset on slice revision; not incremental append-only data or persistence of ongoing gestures.
 - f1549349 adds 20 isolated source assertions, all passed. New model replacement has NOT yet passed compilation or real rollover/browser acceptance. Production unchanged.
+
+## Gate 06 — primary Canvas focus
+- 961a30a7 builds 48ae75b2 (closed model replacement) and was active on last check; no duplicate build.
+- c644d14c retains selected primary Canvas during focus/fullscreen. d5705930 sizes the plot for portrait and landscape without overflow masking. 55a0e4dc: 20 isolated predicate/source assertions passed.
+- Focus commits not included in 961a30a7. Browser fullscreen and rollover verification and physical Fold acceptance remain pending. Production unchanged.
