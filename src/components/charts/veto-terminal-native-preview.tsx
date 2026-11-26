@@ -3,9 +3,9 @@ import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-ana
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle} from "@/domain/chart-terminal-native-model";
-import type {ChartViewport} from "@/domain/chart-viewport";
+import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
-import type {ManualChartDrawing} from "@/domain/chart-drawings";
+import type {ManualChartDrawing,DrawingPoint} from "@/domain/chart-drawings";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {comparisonDrawingProjection} from "../../../review/charts/engine-comparison-drawings";
 
@@ -17,12 +17,13 @@ type Props={
   scenario:ChartScenario|null; registry:readonly ChartIntelligenceObject[];
   replaying:boolean; liveMidPrice:number|null; ema:boolean;
   theme:"dark"|"light"; openCandle:Parameters<typeof nativeFormingCandle>[1];
+  interactive:boolean; canEditDrawings:boolean;
+  onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void;
+  onDrawingMove:(id:string,index:number,point:DrawingPoint)=>void;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
-const noop=()=>{};
-
-/** Isolated, read-only follower. The existing terminal owns all interactions,
- * market requests, scenario authority, saved drawings and replay state. */
+/** Opt-in interactive surface. The terminal owns market requests, the shared
+ * viewport, scenario authority, drawing history and replay state. */
 export default function VetoTerminalNativePreview(props:Props){
   const host=useRef<HTMLDivElement>(null);
   const instance=useRef<Mounted|null>(null);
@@ -44,8 +45,16 @@ export default function VetoTerminalNativePreview(props:Props){
     void import("../../../review/charts/engine-comparison-lightweight").then(({mountLightweight})=>{
       if(cancelled)return;
       const p=latest.current;
+      const mountedSlice=p.sliceKey;
+      const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.interactive;
       instance.current=mountLightweight(target,model,{viewport:p.viewport,extendedLayers:true,
-        studyStep:AUTO_CHART_INTERVALS[p.context.interval],readOnly:true,onViewport:noop,onEvidence:noop});
+        studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
+        onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
+        onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
+        ...(p.interactive&&p.canEditDrawings&&!p.replaying?{onDrawingMove:(id:string,index:number,point:DrawingPoint)=>{
+          const current=latest.current;
+          if(active()&&current.canEditDrawings&&!current.replaying)current.onDrawingMove(id,index,point);
+        }}:{})});
       instance.current.setTheme(p.theme);
       instance.current.select(p.selectedId);
       instance.current.setStudies(p.studies);
@@ -57,7 +66,7 @@ export default function VetoTerminalNativePreview(props:Props){
       setState("ready");
     }).catch(()=>{if(!cancelled)setState("error");});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
-  },[model]);
+  },[model,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.select(props.selectedId);},[props.selectedId]);
   useEffect(()=>{instance.current?.setStudies(props.studies);},[props.studies]);
@@ -67,12 +76,16 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{instance.current?.setAutomaticEma(props.ema);},[props.ema]);
   useEffect(()=>{instance.current?.setTheme(props.theme);},[props.theme]);
   useEffect(()=>{instance.current?.setFormingCandle(forming);},[forming]);
-  return <section data-native-theme={props.theme} data-vcp-native-preview={state} data-vcp-native-source={props.context.source}
+  return <section data-native-theme={props.theme} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
     data-vcp-native-interval={props.context.interval} data-vcp-native-symbol={props.context.symbol}
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
-    <header><strong>Canvas · Preview</strong><small>{props.ru?"Закрытые данные + LIVE-свеча · следует за основным графиком · только просмотр":"Closed data + forming bar · follows primary chart · read only"}</small></header>
+    <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
     <div ref={host} className="vcp-native-follower"/>
+    {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
+      {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
+        <button key={action} type="button" data-vcp-native-action={action} aria-label={description} title={description} disabled={state!=="ready"} onClick={()=>instance.current?.navigate(action)}>{label}</button>)}
+    </div>}
     {state==="error"&&<p role="status">{props.ru?"Canvas недоступен. Основной график сохранён.":"Canvas unavailable. Primary chart remains available."}</p>}
   </section>;
 }
