@@ -4,7 +4,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspacePaneWindow, type ChartWorkspace, type WorkspacePane,
+  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, type ChartWorkspace, type WorkspacePane,
 } from "@/domain/chart-workspace";
 import { AUTO_CHART_INTERVALS, type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
@@ -114,6 +114,11 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
   const y = (price: number) => 11 + (high - price) * 96 / range;
   const index = workspaceBarAt(visible, cursor ?? sharedCursor);
   const inspected = visible[index] ?? visible.at(-1);
+  const barAtPointer=(svg:SVGSVGElement,clientX:number,clientY:number)=>{
+    const matrix=svg.getScreenCTM();
+    if(!matrix)return null;
+    try{const point=new DOMPoint(clientX,clientY).matrixTransform(matrix.inverse());return workspacePlotBarAt(visible,point.x,point.y);}catch{return null;}
+  };
   const path = studyPath(values, start, history.length - 1, i => x(i - start), y);
   const previous = start > 0 ? history[Math.max(0, history.length - 1 - Math.floor(count / 2))] : null;
   const firstClose = visible[0]?.close ?? null;
@@ -169,16 +174,15 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
     {visible.length > 0 && <>
       <svg viewBox="0 0 344 122" role="img" aria-label={ru ? "Свечи сравнения с ценовой шкалой" : "Comparison candles with price axis"}
         data-comparison-price-axis="true" data-comparison-close={visible.at(-1)?.closeTime}
+        data-comparison-cursor={index>=0?visible[index]?.closeTime:undefined}
         onPointerMove={event => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const bar = visible[Math.min(visible.length - 1, Math.max(0, Math.floor((event.clientX - rect.left) / rect.width * visible.length)))];
+          const bar=barAtPointer(event.currentTarget,event.clientX,event.clientY);
           setCursor(bar?.closeTime ?? null);
           onCursor(bar?.closeTime ?? null);
         }}
         onPointerLeave={() => { setCursor(null); onCursor(null); }}
         onClick={event => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const bar = visible[Math.min(visible.length - 1, Math.max(0, Math.floor((event.clientX - rect.left) / rect.width * visible.length)))];
+          const bar=barAtPointer(event.currentTarget,event.clientX,event.clientY);
           if (bar) onJump(bar.closeTime);
         }}>
         <g className="vc-chart-comparison-gridlines" aria-hidden="true">
@@ -197,7 +201,7 @@ function ComparisonPane({ pane, market, markets, onChange, onCursor, onJump, sha
         })}
         {path && <path d={path} data-comparison-study={pane.study} stroke="currentColor" opacity=".85"
           strokeWidth="1.35" fill="none" pointerEvents="none" />}
-        {index >= 0 && <line x1={x(index)} x2={x(index)} y1="0" y2="119" stroke="currentColor" strokeDasharray="3 3" />}
+        {index >= 0 && <line data-comparison-crosshair="true" x1={x(index)} x2={x(index)} y1="0" y2="119" stroke="currentColor" strokeDasharray="3 3" />}
         <g className="vc-chart-comparison-axis" aria-hidden="true">
           <text x="341" y="14" textAnchor="end">{formatVetoPrice(high)}</text>
           <text x="341" y="111" textAnchor="end">{formatVetoPrice(low)}</text>
