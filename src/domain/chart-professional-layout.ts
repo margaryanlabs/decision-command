@@ -32,11 +32,11 @@ export function professionalReviewOptions(standalone:boolean,hostname:string,sea
 
 
 /** An owner-selected candidate, never the production default. Keep the
- * existing SVG path for source failures, unsupported fullscreen and perf QA. */
+ * existing SVG path for source failures and perf QA. Focus changes layout, not the renderer. */
 export function primaryCanvasCandidateAllowed(input:{
   professional:boolean;native:boolean;requested:boolean;ready:boolean;hasVisibleBars:boolean;
   verifiedMarket:boolean;sourceTrusted:boolean;focused:boolean;perfProbe:boolean;
 }):boolean{
   return input.professional&&input.native&&input.requested&&input.ready&&
-    input.hasVisibleBars&&input.verifiedMarket&&input.sourceTrusted&&!input.focused&&!input.perfProbe;
+    input.hasVisibleBars&&input.verifiedMarket&&input.sourceTrusted&&!input.perfProbe;
 }
