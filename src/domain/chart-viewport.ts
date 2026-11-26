@@ -205,3 +205,12 @@ export function chartObjectFocusViewport(
     endTime: end === rows.length - 1 ? null : rows[end]!.closeTime,
   };
 }
+
+
+/** Only zoom/padding preferences are persisted for a research view. Historical
+ * pan and Replay windows stay local to the exact mounted source and cursor. */
+export function researchViewportPreference(view:ChartViewport):ChartViewport {
+  const count=Number.isFinite(view.count)?Math.max(20,Math.min(240,Math.round(view.count))):84;
+  const futureBars=Number.isFinite(view.futureBars)?Math.max(0,Math.min(48,Math.round(view.futureBars!))):0;
+  return {count,endTime:null,futureBars:Math.min(futureBars,Math.round(count*.6))};
+}
