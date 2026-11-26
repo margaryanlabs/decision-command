@@ -302,8 +302,8 @@ test("extended research uses the terminal native renderer and study catalog with
  assert.match(source,/renderer==="canvas"&&evidence\?<Suspense/);
  assert.match(source,/<NativeChart result=\{evidence.result\} objects=\{objects\} registry=\{evidence.objects\} context=\{evidence.context\}/);
  assert.match(source,/<VetoChartStudies studies=\{studies\} onChange=\{next=>onPresentation\(\{studies:next\}\)\}/);
- assert.match(source,/studies=\{studies\} drawings=\{\[\]\}/);
- assert.match(source,/canEditDrawings=\{false\} canAddDrawing=\{false\}/);
+ assert.match(source,/studies=\{studies\} drawings=\{drawings\}/);
+ assert.match(source,/canEditDrawings=\{canEdit\} canAddDrawing=\{canAdd\}/);
  assert.match(source,/planPrices=\{null\} helixMarker=\{null\}/);
  assert.match(source,/scenario=\{null\} replaying=\{!!replay\}/);
  assert.match(source,/data-research-trade-authorized="false"/);
@@ -341,4 +341,27 @@ test("research viewport preferences restore zoom but never a historical cursor",
  assert.match(research,/onPresentation\(\{viewport:preference\}\)/);
  const terminal=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
  assert.match(terminal,/v.researchRenderer==="svg"\|\|v.researchRenderer==="canvas"/);
+});
+
+
+test("extended drawing storage preserves exact market, interval and observed anchors without altering legacy ledger",async()=>{
+ const {createResearchDrawing,validResearchDrawingStore,isManualChartDrawing,researchDrawingStorageKey}=await import("../src/domain/chart-drawings.ts");
+ const time=1800000000000-1;
+ const drawing=createResearchDrawing("BTC","30m","horizontal",[{time,price:100}],"example",new Set([time]));
+ assert.ok(drawing);
+ assert.equal(isManualChartDrawing(drawing),false);
+ assert.equal(validResearchDrawingStore([drawing],"BTC","30m"),true);
+ assert.equal(validResearchDrawingStore([drawing],"ETH","30m"),false);
+ assert.equal(validResearchDrawingStore([drawing],"BTC","2h"),false);
+ assert.equal(validResearchDrawingStore([drawing,drawing],"BTC","30m"),false);
+ assert.equal(createResearchDrawing("BTC","30m","horizontal",[{time,price:100}],"example",new Set()),null);
+ assert.equal(createResearchDrawing("BTC","4h","horizontal",[{time,price:100}],"example",new Set([time])),null);
+ assert.equal(createResearchDrawing("BTC","30m","trendline",[{time,price:100},{time,price:101}],"example",new Set([time])),null);
+ assert.notEqual(researchDrawingStorageKey("BTC","30m"),researchDrawingStorageKey("BINANCE:SPOT:BTCUSDT","30m"));
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(source,/const canEdit=!!evidence&&!replay&&drawingStore.ready/);
+ assert.match(source,/const drawings=replay\?\[\]:drawingStore.history.present/);
+ assert.match(source,/localStorage.getItem\(key\)!==previous.raw/);
+ assert.match(source,/validResearchDrawingStore\(next.present,symbol,interval\)/);
 });
