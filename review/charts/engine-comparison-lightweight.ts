@@ -373,14 +373,15 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   }
   const studyDisposers: (()=>void)[]=[];
   let studyKey="";
-  function setStudies(studies:readonly ChartStudy[]) {
-    const key=JSON.stringify(studies);
+  function setStudies(studies:readonly ChartStudy[],anchorCloseTime:number|null=null) {
+    const anchor=studies.some(s=>s.id==="anchored-vwap"&&!s.hidden)?anchorCloseTime:null;
+    const key=JSON.stringify([studies,anchor]);
     if(key===studyKey)return;
     studyKey=key;
     const range={...requestedRange};
     restoring=true;
     for(const remove of studyDisposers.splice(0))remove();
-    const projected=projectNativeStudies(model.plot.rows,view.studyStep??3_600_000,studies,(model.result.lastCloseTime??0)+1);
+    const projected=projectNativeStudies(model.plot.rows,view.studyStep??3_600_000,studies,(model.result.lastCloseTime??0)+1,anchor);
     const panes=new Map<string,number>();
     for(const study of projected){
       const group=study.id.split(":").slice(0,2).join(":");
