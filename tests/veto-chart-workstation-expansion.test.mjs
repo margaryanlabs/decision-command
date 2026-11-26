@@ -428,3 +428,25 @@ test("extended viewport never discloses current evidence or metrics during histo
  assert.match(source,/\{evidence&&visibleClose===evidence.result.lastCloseTime&&<div/);
  assert.match(source,/setReplay\(null\);setSelected\(null\);setViewport\(researchViewportPreference\(presentation.viewport\)\)/);
 });
+
+
+test("research multi-timeframe comparison is bounded, source scoped and never a trade confirmation",async()=>{
+ const {researchTimeframeRelation}=await import("../src/domain/chart-renderer-evidence.ts");
+ assert.equal(researchTimeframeRelation({direction:"UP"},{direction:"UP"}),"ALIGNED");
+ assert.equal(researchTimeframeRelation({direction:"DOWN"},{direction:"DOWN"}),"ALIGNED");
+ assert.equal(researchTimeframeRelation({direction:"UP"},{direction:"DOWN"}),"CONFLICT");
+ assert.equal(researchTimeframeRelation({direction:"RANGE"},{direction:"RANGE"}),"MIXED");
+ assert.equal(researchTimeframeRelation({direction:"RANGE"},{direction:"UP"}),"MIXED");
+ assert.equal(researchTimeframeRelation({direction:null},{direction:"UP"}),"UNAVAILABLE");
+ assert.equal(researchTimeframeRelation({direction:"UP"},null),"UNAVAILABLE");
+ const {readFileSync}=await import("node:fs");
+ const cockpit=readFileSync("src/components/charts/veto-research-cockpit.tsx","utf8");
+ const mtf=readFileSync("src/components/charts/veto-research-mtf.tsx","utf8");
+ assert.match(cockpit,/open&&observation&&!replaying&&<VetoResearchMtf/);
+ assert.match(mtf,/key=\{JSON.stringify\(\[props.symbol,venue,interval,active\]\)\}/);
+ assert.match(mtf,/useComparisonCandles\(symbol,compare,true,96\)/);
+ assert.match(mtf,/isChartSourceFetchRecent/);
+ assert.match(mtf,/isChartCloseCurrent/);
+ assert.match(mtf,/nativeCandleSpan\(venue,tf\)!==null/);
+ assert.match(mtf,/data-trade-authorized="false"/);
+});
