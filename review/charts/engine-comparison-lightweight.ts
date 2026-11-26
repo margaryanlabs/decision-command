@@ -7,6 +7,8 @@ import {
   LineStyle,
   type UTCTimestamp,
 } from "lightweight-charts";
+import type { ChartStudy } from "../../src/domain/chart-studies";
+import { projectNativeStudies } from "./engine-comparison-studies";
 import { zoomChartViewport } from "../../src/domain/chart-viewport";
 import { mountComparisonHandles } from "./engine-comparison-handles";
 import { extendedNativeMarks, extendedMarkHit } from "./engine-comparison-native-marks";
@@ -270,7 +272,44 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
     host.dataset["engineManualCount"] = String(drawings.length);
     handles?.update(drawings, selectedDrawingId);
   }
+  const studyDisposers: (()=>void)[]=[];
+  let studyKey="";
+  function setStudies(studies:readonly ChartStudy[]) {
+    const key=JSON.stringify(studies);
+    if(key===studyKey)return;
+    studyKey=key;
+    const range={...requestedRange};
+    restoring=true;
+    for(const remove of studyDisposers.splice(0))remove();
+    const projected=projectNativeStudies(model.plot.rows,3_600_000,studies,(model.result.lastCloseTime??0)+1);
+    const panes=new Map<string,number>();
+    for(const study of projected){
+      const group=study.id.split(":").slice(0,2).join(":");
+      if(study.pane&&!panes.has(group))panes.set(group,panes.size+1);
+      const pane=study.pane?panes.get(group)!:0;
+      const data=study.points.map(p=>p.value===undefined?{time:time(p.time)}:{time:time(p.time),value:p.value});
+      const common={color:study.color,priceLineVisible:false,lastValueVisible:false};
+      if(study.histogram){
+        const series=chart.addSeries(HistogramSeries,common,pane);
+        series.setData(data);
+        studyDisposers.push(()=>chart.removeSeries(series));
+      }else{
+        const series=chart.addSeries(LineSeries,{...common,lineWidth:Math.max(1,Math.min(4,study.width)) as 1|2|3|4,
+          lineStyle:study.dashed?LineStyle.Dashed:LineStyle.Solid,crosshairMarkerVisible:false},pane);
+        series.setData(data);
+        studyDisposers.push(()=>chart.removeSeries(series));
+      }
+    }
+    // Allocate separate native scales for oscillators instead of distorting price.
+    const allPanes=chart.panes();
+    allPanes[0]?.setStretchFactor(4);
+    for(const pane of allPanes.slice(1))pane.setStretchFactor(1);
+    host.dataset["engineStudySeries"]=String(projected.length);
+    host.dataset["engineStudyPanes"]=String(panes.size);
+    restoreRange(range);
+  }
   return {
+    setStudies,
     setDrawings,
     navigate: (action: "in" | "out" | "latest" | "reset") => {
       const range = requestedRange;
@@ -282,8 +321,7 @@ export function mountLightweight(host: HTMLDivElement, model: EngineComparison, 
       restoreRange(comparisonLogicalRange(model.plot.rows,next));
     },
     setViewport: (next: ComparisonView["viewport"]) => {
-      scale.setVisibleLogicalRange(comparisonLogicalRange(model.plot.rows, next));
-      updateRange();
+      restoreRange(comparisonLogicalRange(model.plot.rows, next));
     },
     select: (id: string | null, opposing: string | null = null) => {
       if (selectedId === id && opposingId === opposing) return;
