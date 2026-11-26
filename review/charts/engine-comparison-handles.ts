@@ -1,5 +1,5 @@
 import type { DrawingPoint } from "../../src/domain/chart-drawings.ts";
-import type { ComparisonDrawing } from "./engine-comparison-drawings";
+import { nativeDrawingAppearance, type ComparisonDrawing } from "./engine-comparison-drawings";
 import type { PlotPoint } from "./engine-comparison-interaction";
 
 type HandleAdapter = {
@@ -38,7 +38,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
     frame = 0;
     if (active) return;
     const drawing = drawings.find(item => item.id === selected);
-    const points = drawing?.locked ? [] : drawing?.points ?? [];
+    const points = drawing && nativeDrawingAppearance(drawing,selected).editable ? drawing.points : [];
     for (const [index, button] of nodes) {
       if (!points[index]) {button.remove(); nodes.delete(index);}
     }
@@ -55,7 +55,7 @@ export function mountComparisonHandles(host: HTMLElement, adapter: HandleAdapter
           if (!event.isPrimary || event.button !== 0 || !selected) return;
           event.preventDefault(); event.stopPropagation();
           const current = drawings.find(item => item.id === selected);
-          if (!current?.points[index] || current.locked) return;
+          if (!current?.points[index] || !nativeDrawingAppearance(current,selected).editable || current.points[index]!.anchorObserved === false) return;
           active = {pointer:event.pointerId,id:current.id,index,button:button!,start:local(event)};
           button!.setPointerCapture(event.pointerId);
           host.dataset["engineDragActive"] = "true";
