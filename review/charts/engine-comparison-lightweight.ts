@@ -615,7 +615,36 @@ export function mountLightweight(host: HTMLDivElement, model: NativePlotModel, v
     host.dataset["enginePlanLevels"]=String(lines.length);
     host.dataset["engineHelixPaper"]=mark?mark.action:"none";
   }
+  /** Replace the closed slice on the existing chart instance. All derived
+   * geometry must be resubmitted by the owner before range restoration.
+   * Never promote the old forming bar to a closed observation. */
+  function replaceClosedModel(next:NativePlotModel,viewport:ComparisonView["viewport"]){
+    if(disposed)return;
+    restoring=true;
+    setScenarioOverlay(null);
+    setLiveMid(null);
+    setPlanOverlay([],null,false,false,()=>{},()=>{});
+    setDrawings([],null);
+    setStudies([],null);
+    setAutomaticEma(false);
+    for(const resource of objectResources.values())resource.dispose();
+    objectResources.clear();paint.clear();
+    evidenceObjects=[];extendedLayers=[];selectedId=null;opposingId=null;confirmedThrough=0;
+    model=next;
+    formingTime=null;formingRevision="";
+    host.dataset["engineFormingCandle"]="none";
+    candles.setData(model.plot.rows.map(r=>({time:time(r.openTime),open:r.open,high:r.high,low:r.low,close:r.close})));
+    volume.setData(model.plot.rows.map(r=>({time:time(r.openTime),value:r.volume,color:r.close>=r.open?"#427d71":"#8a555d"})));
+    byTime.clear();for(const row of model.plot.rows)byTime.set(time(row.openTime),row);
+    pointer=null;if(hoverFrame){cancelAnimationFrame(hoverFrame);hoverFrame=0;}
+    publishHover(null);
+    linkedRow=null;draftAnchor=null;
+    host.dataset["engineLinkedCursor"]="none";refreshLinked();refreshDraft();
+    requestBandUpdate?.();requestMarksUpdate?.();
+    restoreRange(comparisonLogicalRange(model.plot.rows,viewport),false);
+  }
   return {
+    replaceClosedModel,
     setEvidence:(next:Pick<NativePlotModel,"objects"|"extendedLayers">)=>{
       const keys=new Map(next.objects.map(object=>[object.id,JSON.stringify(object)]));
       const changed=objectResources.size!==keys.size||[...objectResources].some(([id,resource])=>keys.get(id)!==resource.key);
