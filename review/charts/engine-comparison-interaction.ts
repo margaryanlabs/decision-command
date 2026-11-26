@@ -77,5 +77,6 @@ export type ComparisonView = {
   onPlotPoint?: (point: DrawingPoint | null) => boolean;
   onDrawingSelect?: (id:string)=>void;
   onHoverCandle?: (row:Candle|null)=>void;
+  onCandleSelect?: (closeTime:number)=>void;
   onDrawingMove?: (id: string, index: number, point: DrawingPoint) => void;
 };
