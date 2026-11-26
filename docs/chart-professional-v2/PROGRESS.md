@@ -322,3 +322,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Stage 12 — explicit local draft-risk review
 - 064e5049 and c96b40aa report WAIT for unavailable source, invalid draft, unspecified costs, unknown or exceeded buying power, exceeded stated risk or nonpositive net target. Model review never authorizes execution and explicitly reports Risk Firewall admission NOT_REQUESTED. This is not a server/account Risk Firewall integration.
 - a20be881 withholds planner when data source or market identity is untrusted, on replay or in extended research. b9332359 adds regression coverage. Consolidate with previous buying-power package in one preview build. Full build and browser results pending; production unchanged.
+
+## Stage 12/14 — decision observation provenance and Watch notice isolation
+- 7f228ee1 and 7271d77f bind tracked hypothesis to the exact unique eligible trigger and opposing invalidation evidence, correct direction, same verified market/source/timeframe, closed origin and causal observed anchors. Shared eligibility applies to structural targets. ca920a13 adds rejection regressions for mismatched scenario/registry/slice.
+- 1ae3539b hides current Watch notices in Replay and extended research; display original confirmation close UTC and local observation/non-signal disclosure. Notices still come only from successful browser-local archive writes; no server background delivery claim.
+- This is hardening of the existing cockpit observation journal, not full platform-wide Decision Memory integration. New batch committed; compilation, full tests and browser acceptance pending. No production changes.
