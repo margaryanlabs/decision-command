@@ -107,7 +107,14 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current=mountLightweight(target,latestModel.current,{viewport:p.viewport,extendedLayers:true,
         studyStep:NATIVE_FIXED_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
-        onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
+        onEvidence:id=>{
+          if(!active())return;
+          const current=latest.current;
+          const overlay=dynamic.current.overlay;
+          const visible=current.objects.some(o=>o.id===id);
+          const scenarioBoundary=overlay!==null&&(overlay.triggerEvidenceId===id||overlay.invalidationEvidenceId===id);
+          if((visible||scenarioBoundary)&&current.registry.some(o=>o.id===id))current.onEvidence(id);
+        },
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
         onCandleSelect:stamp=>{if(active())setPinned(previous=>previous===stamp?null:stamp);},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
