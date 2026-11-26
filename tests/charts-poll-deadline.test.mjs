@@ -13,12 +13,13 @@ const source = fs.readFileSync(
   "utf8",
 );
 const start = source.lastIndexOf("  useEffect(() => {", source.indexOf("    let cancelled = false,"));
-const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket,professionalPreview,candleVenue]);";
+const endMatch=source.slice(start).match(/^  \}, \[key, symbol, interval, reload, binanceSelected,[^\n]+\]\);$/m);
+const endMarker=endMatch?.[0]??"UNMATCHED_POLLING_EFFECT";
 const end = source.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "real market polling effect must be located");
 const pollingEffect = stripTypeScriptTypes(source.slice(start, end + endMarker.length));
 
-function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null, professional = false) {
+function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null, professional = false, extendedResearch = null) {
   const timers = new Map();
   let nextId = 0;
   let cleanup;
@@ -59,7 +60,7 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     "reload", "EMPTY", "closedAutoChartCandles", "document", "navigator",
     "nextChartCandlePollDelay", "binanceSelected", "selectedIdentityReady",
     "selectedBinanceCatalogStatus", "requestedSavedMarket",
-    "candleReconciliation", "requestRestRecovery", "reconcileClosedCandles", "professionalPreview", "candleVenue", "closedNativeFixedCandles", pollingEffect,
+    "candleReconciliation", "requestRestRecovery", "reconcileClosedCandles", "professionalPreview", "candleVenue", "closedNativeFixedCandles", "extendedResearch", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
     FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
@@ -67,7 +68,7 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
     { visibilityState: "visible", addEventListener() {}, removeEventListener() {} },
     { onLine: true }, () => 60_000,
-    false, true, "ready", requestedMarket, { current: previous }, recovery, reconcileClosedCandles, professional, "hyperliquid", closedNativeFixedCandles,
+    false, true, "ready", requestedMarket, { current: previous }, recovery, reconcileClosedCandles, professional, "hyperliquid", closedNativeFixedCandles, extendedResearch,
   );
   return {
     get state() { return state; },
@@ -257,4 +258,10 @@ test("professional polling applies strict native history at the request boundary
   assert.deepEqual(poll.state.rows,[bar(boundary-2*span)]);
   assert.equal(poll.state.fetchedAt,now);
   poll.unmount();
+});
+
+test("primary REST polling stays idle in extended research",()=>{
+  const poll=mountPolling(()=>Promise.resolve([]),Date,undefined,null,true,"30m");
+  assert.equal(poll.requests,0);
+  assert.equal(poll.activeTimers,0);
 });
