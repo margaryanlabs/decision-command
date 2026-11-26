@@ -5,7 +5,7 @@ import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
-import { workspaceBarAt, type WorkspaceSize } from "@/domain/chart-workspace";
+import { workspaceBarAt,publishChartWorkspaceCursor,type WorkspaceCursorState,type WorkspaceCursorOwner, type WorkspaceSize } from "@/domain/chart-workspace";
 import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
@@ -381,18 +381,14 @@ export function VetoChartsExperience() {
     typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [workspace, setWorkspace] = useChartWorkspace();
-  const [workspaceCursorState,setWorkspaceCursorState]=useState<{owner:"svg"|"native"|"comparison";time:number}|null>(null);
+  const [workspaceCursorState,setWorkspaceCursorState]=useState<WorkspaceCursorState>(null);
   const workspaceCursor=workspaceCursorState?.time??null;
-  const publishWorkspaceCursor=useCallback((owner:"svg"|"native"|"comparison",time:number|null)=>{
-    setWorkspaceCursorState(previous=>{
-      if(time===null)return previous?.owner===owner?null:previous;
-      if(!Number.isSafeInteger(time))return previous;
-      return previous?.owner===owner&&previous.time===time?previous:{owner,time};
-    });
+  const publishWorkspaceCursor=useCallback((owner:WorkspaceCursorOwner,time:number|null)=>{
+    setWorkspaceCursorState(previous=>publishChartWorkspaceCursor(previous,owner,time));
   },[]);
   const svgWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("svg",time),[publishWorkspaceCursor]);
   const nativeWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("native",time),[publishWorkspaceCursor]);
-  const comparisonWorkspaceCursor=useCallback((time:number|null)=>publishWorkspaceCursor("comparison",time),[publishWorkspaceCursor]);
+  const comparisonWorkspaceCursor=useCallback((paneId:string,time:number|null)=>publishWorkspaceCursor(`comparison:${paneId}`,time),[publishWorkspaceCursor]);
   const [plotExportError, setPlotExportError] = useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
