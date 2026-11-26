@@ -234,3 +234,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - c2e096bb at f528780 published successfully: 34+300+83+12=429 scoped checks passed and build/deploy succeeded. Physical/device and updated multi-pane pointer QA pending.
 - c69f9be9/3d5f627d/bc7101b6 parameterize analytical object and projection types by native interval, retaining legacy default for existing scenario and trading context. ba01f06c adds a read-only adapter that uses the same analysis/structure/registry/projection for exact market, venue and interval; refuses invalid source identity and non-READY data. 6d21215a adds eleven interval evidence/projection provenance cases.
 - Replay and evidence batches await consolidated compile/tests; new intervals are not enabled on primary chart yet. No changes to production, trades or renderer owner gate.
+
+## Stage 03/16 — compact owner view and evidence type correction
+- 3a60a269 at 9bb2e85: 38+300+83+12=433 scoped checks passed; typecheck failed because the comparison model inferred literal 1h after generic evidence introduction. 09901456 restores explicit legacy multi-interval renderer contract. No deployed output from failed build.
+- 3ac754ee/3c696133/9bb2e853 add explicit renderer comparison disclosure. Existing QA URLs preserve open comparison; owner URL with nativeCompare=closed mounts only the established primary until opened. No primary promotion. 602a1254 compacts collapsed mobile Decision Cockpit while keeping status and full expanded readout.
+- New consolidated build and browser verification pending. Production unchanged.
