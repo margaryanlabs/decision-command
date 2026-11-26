@@ -7,6 +7,8 @@ import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
 import type {ChartScenario} from "@/domain/chart-scenarios";
+import type {Candle} from "@/data/market/market-intelligence";
+import {formatVetoPrice} from "@/domain/veto-price-format";
 import {comparisonDrawingProjection} from "../../../review/charts/engine-comparison-drawings";
 
 type Props={
@@ -22,6 +24,7 @@ type Props={
   onCreateDrawing:(kind:DrawingKind,points:DrawingPoint[])=>void;
   onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void;
   onDrawingMove:(id:string,index:number,point:DrawingPoint)=>void;
+  onDrawingSelect:(id:string)=>void;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -32,6 +35,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const latest=useRef(props);latest.current=props;
   const [state,setState]=useState<"loading"|"ready"|"error">("loading");
   const [draft,setDraft]=useState<DrawingPoint|null>(null);
+  const [hovered,setHovered]=useState<Candle|null>(null);
   const draftRef=useRef<{key:string;point:DrawingPoint}|null>(null);
   const draftKey=props.sliceKey+"|"+props.drawingTool;
   useEffect(()=>{draftRef.current=null;setDraft(null);},[draftKey,props.canAddDrawing,props.interactive]);
@@ -51,7 +55,7 @@ export default function VetoTerminalNativePreview(props:Props){
     const target=host.current;
     if(!target)return;
     let cancelled=false;
-    setState("loading");
+    setState("loading");setHovered(null);
     void import("../../../review/charts/engine-comparison-lightweight").then(({mountLightweight})=>{
       if(cancelled)return;
       const p=latest.current;
@@ -61,6 +65,8 @@ export default function VetoTerminalNativePreview(props:Props){
         studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
         onEvidence:id=>{if(active()&&latest.current.objects.some(o=>o.id===id))latest.current.onEvidence(id);},
+        onHoverCandle:row=>{if(active())setHovered(row);},
+        onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;
           if(!active()||current.drawingTool==="cursor")return false;
@@ -103,6 +109,9 @@ export default function VetoTerminalNativePreview(props:Props){
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
     <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
+    <div className="vcp-native-ohlc" data-vcp-native-ohlc={hovered?"hover":"latest"}>
+      {(()=>{const row=hovered??model.plot.rows.at(-1);return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
+    </div>
     <div ref={host} className="vcp-native-follower"/>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
