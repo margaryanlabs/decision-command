@@ -44,10 +44,10 @@ export default function VetoTerminalNativePreview(props:Props){
   const [state,setState]=useState<"loading"|"ready"|"error">("loading");
   const [draft,setDraft]=useState<DrawingPoint|null>(null);
   const [hovered,setHovered]=useState<Candle|null>(null);
-  const [pinned,setPinned]=useState<number|null>(null);
+  const [pinned,setPinned]=useState<{scope:string;time:number}|null>(null);
   const [studyAnchor,setStudyAnchor]=useState<{scope:string;time:number}|null>(null);
   const [exportError,setExportError]=useState(false);
-  useEffect(()=>{setPinned(null);setExportError(false);},[props.sliceKey]);
+  useEffect(()=>{setExportError(false);},[props.sliceKey]);
   const draftRef=useRef<{key:string;point:DrawingPoint}|null>(null);
   const draftKey=props.sliceKey+"|"+props.drawingTool;
   useEffect(()=>{draftRef.current=null;setDraft(null);},[draftKey,props.canAddDrawing,props.interactive]);
@@ -67,7 +67,8 @@ export default function VetoTerminalNativePreview(props:Props){
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
   const evidenceSelection=nativeEvidenceSelection(overlay,props.selectedId);
   const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
-  const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned);
+  const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned?.scope===mountKey?pinned.time:null);
+  useEffect(()=>{if(pinned&&(pinned.scope!==mountKey||pinnedTime===null))setPinned(null);},[pinned,mountKey,pinnedTime]);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
   const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
   const anchorScope=nativeStudyAnchorScope(props.context,props.replaying);
@@ -80,7 +81,7 @@ export default function VetoTerminalNativePreview(props:Props){
     setExportError(false);
     try{
       const capture=instance.current?.capture();
-      if(!capture||capture.end!==visibleWindow.rows.at(-1)?.closeTime||capture.count!==visibleWindow.rows.length){setExportError(true);return;}
+      if(appliedSlice.current!==sliceRevision||!capture||capture.end!==visibleWindow.rows.at(-1)?.closeTime||capture.count!==visibleWindow.rows.length){setExportError(true);return;}
       await downloadNativeChartPlot(capture.bitmap,{market:props.context.symbol,timeframe:props.context.interval,
       closedAt:capture.end,source:(props.replaying?"Replay · ":"")+props.context.source,background:props.theme==="light"?"#fff":"#0a0a0c"});}
     catch{setExportError(true);}
@@ -120,7 +121,7 @@ export default function VetoTerminalNativePreview(props:Props){
           if((visible||scenarioBoundary)&&current.registry.some(o=>o.id===id))current.onEvidence(id);
         },
         onHoverCandle:row=>{if(active()){setHovered(row);if(!latest.current.replaying)latest.current.onTimeCursor?.(row?.closeTime??null);}},
-        onCandleSelect:stamp=>{if(active())setPinned(previous=>previous===stamp?null:stamp);},
+        onCandleSelect:stamp=>{if(active())setPinned(previous=>previous?.scope===mountedKey&&previous.time===stamp?null:{scope:mountedKey,time:stamp});},
         onDrawingSelect:id=>{const current=latest.current;if(active()&&!current.replaying&&current.drawings.some(d=>d.id===id&&!d.hidden))current.onDrawingSelect(id);},
         onPlotPoint:point=>{
           const current=latest.current;
@@ -173,6 +174,7 @@ export default function VetoTerminalNativePreview(props:Props){
       mounted.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       syncPlan();
       setHovered(null);
+      if(!p.replaying)p.onTimeCursor?.(null);
       appliedSlice.current=sliceRevision;
     }catch{appliedSlice.current=null;mounted.dispose();instance.current=null;setState("error");p.onRendererError?.();}
   },[sliceRevision,mountKey]);
