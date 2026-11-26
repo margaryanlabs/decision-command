@@ -826,3 +826,32 @@ test("primary Canvas is explicit, preview-only and falls back for unsupported st
  assert.match(source,/if\(nativePrimaryActive\)\{setNativePrimaryRequested\(false\);return;\}/);
  assert.match(source,/toolsExpanded && !nativePrimaryActive && <div[^\n]*data-chart-export/);
 });
+
+
+test("native live slice replacement retains chart instance and invalidates stale geometry",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const renderer=readFileSync("review/charts/engine-comparison-lightweight.ts","utf8");
+ const start=renderer.indexOf("function replaceClosedModel(");
+ assert.ok(start>0);
+ const update=renderer.slice(start,renderer.indexOf("  return {\n    replaceClosedModel",start));
+ assert.match(update,/model=next/);
+ assert.match(update,/candles.setData\(model.plot.rows.map/);
+ assert.match(update,/volume.setData\(model.plot.rows.map/);
+ assert.match(update,/byTime.clear\(\)/);
+ assert.match(update,/formingTime=null;formingRevision=""/);
+ assert.match(update,/objectResources.clear\(\);paint.clear\(\)/);
+ assert.match(update,/confirmedThrough=0/);
+ assert.match(update,/setDrawings\(\[\],null\)/);
+ assert.match(update,/setStudies\(\[\],null\)/);
+ assert.match(update,/setPlanOverlay\(\[\],null,false/);
+ assert.match(update,/restoreRange\(comparisonLogicalRange\(model.plot.rows,viewport\),false\)/);
+ assert.doesNotMatch(update,/createChart\(|chart.remove\(/);
+ const component=readFileSync("src/components/charts/veto-terminal-native-preview.tsx","utf8");
+ assert.match(component,/\[mountKey,props.interactive,props.canEditDrawings\]/);
+ assert.match(component,/props.replaying\?sliceRevision:null/);
+ assert.match(component,/appliedSlice.current=null;\s*mounted.replaceClosedModel/);
+ assert.match(component,/mounted.setStudies\(p.studies,d.anchorTime\)/);
+ assert.match(component,/mounted.setDrawings\(d.projected,p.selectedDrawingId\)/);
+ assert.match(component,/mounted.setFormingCandle\(d.forming\)/);
+ assert.match(component,/appliedSlice.current===latest.current.sliceKey\+"\|"\+latest.current.context.source/);
+});
