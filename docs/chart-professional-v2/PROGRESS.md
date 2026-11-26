@@ -314,3 +314,7 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Build db5b1dd9 for f4e9d7e3 passed all 446 scoped tests but failed TypeScript parsing (missing closing JSX conditional brace at native scenario actions). 49251aa9 repairs syntax; no failed build promoted.
 - 4edf72af adds full-snapshot partial confirmation revalidation: corrected first close resets streak, conflicting duplicates or missing first close before a newer bar fail closed. 493f8ce8 and ae2ac0b7 apply to cross-market and current chart Watch. Delta evaluator unchanged. 07abfc5a adds regression coverage.
 - New consolidated build needed; no browser or full suite result for this revision yet. Watch remains foreground/browser-local, not server background notification or order execution. Production untouched.
+
+## Stage 12 — position planner buying-power guard
+- Published 16519b5e via 21e5c070 at 11:18:51 UTC: 42+307+86+12=447 tests passed, compilation/build/deploy successful. Scenario Watch correction and previous JSX repair included.
+- fe57b767 and 832ed14a add chart-only illustrative buying-power caps for spot (equity) and derivatives (explicit leverage only); automatic risk-budget sizing respects cap, manual excess is disclosed. 67cb9b0a derives plan draft side directly from tracked scenario. e0253e00 adds regression coverage. New risk batch not yet built or browser-tested. Existing generic risk calculator behavior retained; no account balance, actual margin, order permission or production change.
