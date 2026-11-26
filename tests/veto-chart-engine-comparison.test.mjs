@@ -581,3 +581,27 @@ test("native fixed forming candle validation shares venue boundaries without adm
  assert.equal(currentHyperliquidCandle({channel:"candle",data:{}},"BTC","1w",now),null);
  assert.equal(currentBinanceCandle({},"BTCUSDT","1M",now),null);
 });
+
+test("provider-native Replay rejects mismatched intervals, duplicate indices and future bars",async()=>{
+ const {buildNativeFixedReplayWindow,freezeChartReplayCandles}=await import("../src/domain/auto-chart-replay.ts");
+ const {analyzeNativeFixedChart}=await import("../src/domain/auto-chart-analysis.ts");
+ const {nativeChartIntervals,nativeCandleSpan}=await import("../src/domain/chart-native-intervals.ts");
+ for(const interval of nativeChartIntervals("hyperliquid")){
+  const span=nativeCandleSpan("hyperliquid",interval),now=Math.floor(1800000000000/span)*span;
+  const rows=Array.from({length:100},(_,i)=>{const openTime=now-(100-i)*span;return {openTime,closeTime:openTime+span-1,open:100+i,high:102+i,low:99+i,close:101+i,volume:5,trades:3}});
+  const frozen=freezeChartReplayCandles(rows);
+  const replay=buildNativeFixedReplayWindow(frozen,79,now,"hyperliquid",interval);
+  assert.equal(replay.candles.length,80);
+  assert.equal(replay.asOf,rows[79].closeTime+1);
+  assert.equal(analyzeNativeFixedChart(replay.candles,"hyperliquid",interval,replay.asOf).status,"READY");
+  assert.equal(buildNativeFixedReplayWindow(frozen,100,now,"hyperliquid",interval).cursor,-1);
+  assert.equal(buildNativeFixedReplayWindow([...frozen,frozen.at(-1)],79,now,"hyperliquid",interval).cursor,-1);
+  assert.equal(buildNativeFixedReplayWindow([...frozen].reverse(),79,now,"hyperliquid",interval).cursor,-1);
+  const invalid=[...frozen.slice(0,-1),{...frozen.at(-1),closeTime:now}];
+  assert.equal(buildNativeFixedReplayWindow(invalid,79,now,"hyperliquid",interval).cursor,-1);
+  assert.equal(buildNativeFixedReplayWindow(frozen,79,now,"hyperliquid",interval==="1m"?"3m":"1m").cursor,-1);
+  rows[79].close=99999;
+  assert.notEqual(replay.candles.at(-1).close,99999);
+ }
+ assert.equal(buildNativeFixedReplayWindow([],0,1800000000000,"hyperliquid","6h").cursor,-1);
+});
