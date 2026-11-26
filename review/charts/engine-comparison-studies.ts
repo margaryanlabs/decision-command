@@ -15,13 +15,14 @@ export const comparisonStudies = [
 /** The native renderer is a projection of the existing VETO calculations.
  * Keep whitespace through warmup/gaps, use the same bounded closed slice as
  * the existing indicator engine, and never fill from future candles. */
-export function projectNativeStudies(rows:readonly Candle[],step:number,studies:readonly ChartStudy[],asOf:number):NativeStudy[]{
+export function projectNativeStudies(rows:readonly Candle[],step:number,studies:readonly ChartStudy[],asOf:number,anchorCloseTime:number|null=null):NativeStudy[]{
   if(!Number.isFinite(asOf)||!Number.isFinite(step)||step<=0)return [];
   const closed=rows.filter(row=>row.closeTime<asOf);
   if(closed.some((r,i)=>!Number.isSafeInteger(r.openTime)||!Number.isSafeInteger(r.closeTime)||
     r.closeTime<r.openTime||(i>0&&r.openTime<=closed[i-1]!.openTime)))return [];
-  return readChartStudies(studies).filter(s=>!s.hidden&&s.id!=="anchored-vwap").flatMap(study=>
-    calculateChartStudy(closed,step,study).map((values,index)=>({
+  const anchor=anchorCloseTime!=null&&closed.some(r=>r.closeTime===anchorCloseTime)?anchorCloseTime:null;
+  return readChartStudies(studies).filter(s=>!s.hidden&&(s.id!=="anchored-vwap"||anchor!==null)).flatMap(study=>
+    calculateChartStudy(closed,step,study,anchor).map((values,index)=>({
       id:study.id+":"+study.period+":"+index,pane:isPaneStudy(study.id),
       histogram:study.id==="macd"&&index===2,
       color:index===0?study.color:index===1?"#92929A":"#66666E",
