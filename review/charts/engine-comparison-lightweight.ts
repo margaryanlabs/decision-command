@@ -281,15 +281,51 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   chart.subscribeClick(pick);
   const byTime=new Map(model.plot.rows.map(row=>[time(row.openTime),row]));
   let hoverTime:UTCTimestamp|null=null;
-  const onCrosshair=(event:{time?:import("lightweight-charts").Time;point?:{x:number;y:number};paneIndex?:number})=>{
+  const publishHover=(row:typeof model.plot.rows[number]|null)=>{
     if(!view.onHoverCandle||disposed)return;
-    const t=event.point&&(event.paneIndex==null||event.paneIndex===0)&&typeof event.time==="number"?event.time as UTCTimestamp:null;
-    const row=t!=null?byTime.get(t)??null:null;
-    const next=row?t:null;
+    const next=row?time(row.openTime):null;
     if(next===hoverTime)return;
-    hoverTime=next;view.onHoverCandle(row);
+    hoverTime=next;
+    host.dataset["engineHoveredClose"]=row?String(row.closeTime):"none";
+    view.onHoverCandle(row);
+  };
+  const onCrosshair=(event:{time?:import("lightweight-charts").Time;point?:{x:number;y:number};paneIndex?:number})=>{
+    if(view.controlledViewport||!view.onHoverCandle||disposed)return;
+    const t=event.point&&(event.paneIndex==null||event.paneIndex===0)&&typeof event.time==="number"?event.time as UTCTimestamp:null;
+    publishHover(t!=null?byTime.get(t)??null:null);
+  };
+  // Terminal hover uses observed bar coordinates in the real price pane.
+  // Pointer events include mouse/pen/touch and do not depend on crosshair event ordering.
+  let hoverFrame=0;
+  let pointer:{x:number;y:number}|null=null;
+  const readPointer=()=>{
+    hoverFrame=0;
+    if(disposed||restoring||!pointer){publishHover(null);return;}
+    const pane=host.querySelector("canvas");
+    const rect=pane?.getBoundingClientRect();
+    if(!rect||rect.width<=0||rect.height<=0){publishHover(null);return;}
+    const x=(pointer.x-rect.left)*scale.width()/rect.width;
+    const y=(pointer.y-rect.top)*chart.paneSize().height/rect.height;
+    if(x<0||x>=scale.width()||y<0||y>=chart.paneSize().height){publishHover(null);return;}
+    const logical=scale.coordinateToLogical(x);
+    const index=logical==null?-1:Math.round(logical);
+    const row=model.plot.rows[index];
+    publishHover(row&&index>=Math.ceil(requestedRange.from)&&index<=Math.floor(requestedRange.to)?row:null);
+  };
+  const onNativePointerMove=(event:PointerEvent)=>{
+    if(!view.controlledViewport||!view.onHoverCandle||view.readOnly)return;
+    pointer={x:event.clientX,y:event.clientY};
+    if(!hoverFrame)hoverFrame=requestAnimationFrame(readPointer);
+  };
+  const onNativePointerLeave=()=>{
+    pointer=null;
+    if(hoverFrame){cancelAnimationFrame(hoverFrame);hoverFrame=0;}
+    publishHover(null);
   };
   chart.subscribeCrosshairMove(onCrosshair);
+  host.addEventListener("pointermove",onNativePointerMove,{passive:true});
+  host.addEventListener("pointerleave",onNativePointerLeave);
+  host.addEventListener("pointercancel",onNativePointerLeave);
   restoreRange(requestedRange);
   if (!view.readOnly && view.onDrawingMove) handles = mountComparisonHandles(host, {
     project: point => {
@@ -606,6 +642,10 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       scale.unsubscribeVisibleLogicalRangeChange(onLogicalRangeChange);
       chart.unsubscribeClick(pick);
       chart.unsubscribeCrosshairMove(onCrosshair);
+      if(hoverFrame)cancelAnimationFrame(hoverFrame);
+      host.removeEventListener("pointermove",onNativePointerMove);
+      host.removeEventListener("pointerleave",onNativePointerLeave);
+      host.removeEventListener("pointercancel",onNativePointerLeave);
       handles?.dispose();
       planControls?.dispose();
       linkedLine?.remove();
