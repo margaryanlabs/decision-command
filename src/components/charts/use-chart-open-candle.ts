@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { candleOpenAt, currentBinanceCandle, currentHyperliquidCandle, formingCandleCanFollow } from "@/data/market/chart-open-candle";
 import { parseBinanceInstrumentId } from "@/data/market/binance-markets";
 import type { Candle } from "@/data/market/market-intelligence";
-import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
+import {nativeCandleSpan,type NativeChartInterval} from "@/domain/chart-native-intervals";
 
 type Observation = { key: string; row: Candle; at: number; eventTime: number };
 const socketMaxAge = 45_000;
@@ -10,15 +10,18 @@ const snapshotMaxAge = 90_000;
 type StreamPhase = "connecting" | "live" | "reconnecting" | "unavailable";
 
 export function useChartOpenCandle(
-  symbol: string, interval: AutoChartInterval, enabled: boolean,
+  symbol: string, interval: NativeChartInterval, enabled: boolean,
   snapshot: Candle | null, fetchedAt: number, clock: number, onRecovery: () => void,
 ) {
   const key = symbol + ":" + interval;
+  const binanceIdentity=parseBinanceInstrumentId(symbol);
+  const venue=binanceIdentity?(binanceIdentity.kind==="spot"?"binance-spot":"binance-usdm"):"hyperliquid";
+  const supported=(!symbol.startsWith("BINANCE:")||!!binanceIdentity)&&nativeCandleSpan(venue,interval)!==null;
   const [stream, setStream] = useState<Observation | null>(null);
   const [status, setStatus] = useState<{ key: string; phase: StreamPhase } | null>(null);
   useEffect(() => {
     setStream(null);
-    if (!enabled || typeof WebSocket === "undefined") return;
+    if (!enabled || !supported || typeof WebSocket === "undefined") return;
     const binance = parseBinanceInstrumentId(symbol);
     if (symbol.startsWith("BINANCE:") && !binance) return;
     const endpoint = binance
@@ -83,7 +86,7 @@ export function useChartOpenCandle(
           lastMessage = now;
           return;
         }
-        const observed = binance ? currentBinanceCandle(frame, binance.symbol, interval, now) : null;
+        const observed = binance ? currentBinanceCandle(frame, binance.symbol, interval, now,binance.kind==="spot"?"binance-spot":"binance-usdm") : null;
         const row = binance ? observed?.row : currentHyperliquidCandle(frame, symbol, interval, now);
         if (!row) return;
         const eventTime = observed?.eventTime ?? now;
@@ -128,10 +131,10 @@ export function useChartOpenCandle(
       window.removeEventListener("online", onVisibility);
       window.removeEventListener("offline", onVisibility);
     };
-  }, [key, symbol, interval, enabled, onRecovery]);
+  }, [key, symbol, interval, enabled, supported, onRecovery]);
 
-  const phase = enabled && status?.key === key ? status.phase : "unavailable";
-  if (!enabled || !clock) return { candle: null, phase };
+  const phase = enabled && supported && status?.key === key ? status.phase : "unavailable";
+  if (!enabled || !supported || !clock) return { candle: null, phase };
   const now = Math.max(clock, stream?.at ?? 0, fetchedAt);
   const openTime = candleOpenAt(now, interval);
   const openSnapshot = snapshot?.openTime === openTime && now - fetchedAt <= snapshotMaxAge
