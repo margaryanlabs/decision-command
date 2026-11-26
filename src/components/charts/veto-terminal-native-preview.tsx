@@ -32,7 +32,7 @@ type Props={
   planPrices:Record<NativePlanLevel,string>|null; helixMarker:ChartHelixMarker|null;
   onPlanPrice:(level:NativePlanLevel,price:string)=>void; onHelixMarker:()=>void;
   linkedTimeCursor?:number|null; onTimeCursor?:(time:number|null)=>void;
-  canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void;
+  canReplayAt:(time:number)=>boolean; onReplay:(time:number)=>void; onRendererError?:()=>void; primary?:boolean;
 };
 type Mounted=ReturnType<typeof import("../../../review/charts/engine-comparison-lightweight").mountLightweight>;
 /** Opt-in interactive surface. The terminal owns market requests, the shared
@@ -148,7 +148,7 @@ export default function VetoTerminalNativePreview(props:Props){
       syncPlan();
       instance.current.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       setState("ready");
-    }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");}});
+    }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");latest.current.onRendererError?.();}});
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;latest.current.onTimeCursor?.(null);};
   },[sliceRevision,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
@@ -163,11 +163,11 @@ export default function VetoTerminalNativePreview(props:Props){
   useEffect(()=>{instance.current?.setFormingCandle(forming);},[forming]);
   useEffect(()=>{instance.current?.setLinkedCursor(linked);},[linked]);
   useEffect(syncPlan,[props.planPrices,props.helixMarker,props.replaying,props.drawingTool,props.interactive,props.theme,props.ru,model,props.viewport.count,props.viewport.endTime]);
-  return <section data-native-theme={props.theme} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
+  return <section data-native-theme={props.theme} data-vcp-native-primary={props.primary?"true":undefined} data-vcp-native-preview={state} data-vcp-native-interactive={String(props.interactive)} data-vcp-native-source={props.context.source}
     data-vcp-native-interval={props.context.interval} data-vcp-native-symbol={props.context.symbol}
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
-    <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
+    <header><strong>{props.primary?"Canvas · "+(props.ru?"Основной график":"Primary chart"):"Canvas · Preview"}</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
     <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":hoveredRow?"hover":linked?"linked":"window"}>
       {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
