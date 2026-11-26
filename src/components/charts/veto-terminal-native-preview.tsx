@@ -4,7 +4,7 @@ import {NATIVE_FIXED_CHART_INTERVALS,type NativeChartInterval} from "@/domain/ch
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
-import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,nativeStudyAnchorScope,nativeStudyAnchor,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
+import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,nativeStudyAnchorScope,nativeStudyAnchor,nativeEvidenceSelection,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
 import {chartWindow,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
@@ -26,7 +26,7 @@ type Props={
   interactive:boolean; canEditDrawings:boolean; canAddDrawing:boolean; magnet:boolean;
   drawingTool:DrawingTool; onDrawingTool:(tool:DrawingTool)=>void;
   onCreateDrawing:(kind:DrawingKind,points:DrawingPoint[])=>void;
-  onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void;
+  onViewport:(next:ChartViewport)=>void; onEvidence:(id:string)=>void; onScenarioDismiss:()=>void;
   onDrawingMove:(id:string,index:number,point:DrawingPoint)=>void;
   onDrawingSelect:(id:string)=>void;
   planPrices:Record<NativePlanLevel,string>|null; helixMarker:ChartHelixMarker|null;
@@ -62,6 +62,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const latestModel=useRef(model);latestModel.current=model;
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
+  const evidenceSelection=nativeEvidenceSelection(overlay,props.selectedId);
   const visibleWindow=useMemo(()=>chartWindow(model.plot.rows,props.viewport),[model,props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
@@ -85,7 +86,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const forming=nativeFormingCandle(props.result,props.openCandle,NATIVE_FIXED_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
   const plan=nativePlanLines(props.result,isTerminalTimeframe(props.context.interval)?props.planPrices:null,props.replaying,props.drawingTool);
   const helix=nativeHelixMark(props.result,props.helixMarker,props.context,props.replaying,props.viewport);
-  const dynamic=useRef({projected,overlay,mid,forming,plan,helix,anchorTime});dynamic.current={projected,overlay,mid,forming,plan,helix,anchorTime};
+  const dynamic=useRef({projected,overlay,mid,forming,plan,helix,anchorTime,evidenceSelection});dynamic.current={projected,overlay,mid,forming,plan,helix,anchorTime,evidenceSelection};
   const syncPlan=()=>{
     const p=latest.current,mounted=instance.current;
     if(!mounted)return;
@@ -136,7 +137,7 @@ export default function VetoTerminalNativePreview(props:Props){
         }}:{})});
       instance.current.setTheme(p.theme);
       instance.current.setEvidence(latestModel.current);
-      instance.current.select(p.selectedId);
+      instance.current.select(dynamic.current.evidenceSelection.selected,dynamic.current.evidenceSelection.opposing);
       instance.current.setStudies(p.studies,dynamic.current.anchorTime);
       instance.current.setDrawings(dynamic.current.projected,p.selectedDrawingId);
       instance.current.setDraftAnchor(draftRef.current?.point??null);
@@ -151,7 +152,7 @@ export default function VetoTerminalNativePreview(props:Props){
     return()=>{cancelled=true;instance.current?.dispose();instance.current=null;latest.current.onTimeCursor?.(null);};
   },[sliceRevision,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
-  useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(props.selectedId);},[model,props.selectedId]);
+  useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(evidenceSelection.selected,evidenceSelection.opposing);},[model,evidenceSelection.selected,evidenceSelection.opposing]);
   useEffect(()=>{instance.current?.setStudies(props.studies,anchorTime);},[props.studies,anchorTime,model,state]);
   useEffect(()=>{instance.current?.setDrawings(projected,props.selectedDrawingId);},[projected,props.selectedDrawingId]);
   useEffect(()=>{instance.current?.setDraftAnchor(draftRef.current?.key===draftKey?draftRef.current.point:null);},[draft,draftKey,state]);
@@ -176,6 +177,11 @@ export default function VetoTerminalNativePreview(props:Props){
       {props.interactive&&anchorTime!==null&&<button type="button" data-vcp-vwap-clear onClick={()=>setStudyAnchor(null)}>{props.ru?"Сбросить опору":"Clear anchor"}</button>}
     </div>}
     <div ref={host} className="vcp-native-follower"/>
+    {overlay&&props.interactive&&state==="ready"&&<div className="vcp-native-export-row" data-vcp-native-scenario={overlay.id}>
+      <button type="button" data-vcp-native-scenario-evidence="trigger" onClick={()=>props.onEvidence(overlay.triggerEvidenceId)}>{props.ru?"Подтверждение":"Confirmation"} · {formatVetoPrice(overlay.trigger)}</button>
+      {overlay.invalidationEvidenceId&&overlay.invalidation!==null&&<button type="button" data-vcp-native-scenario-evidence="invalidation" onClick={()=>props.onEvidence(overlay.invalidationEvidenceId!)}>{props.ru?"Отмена гипотезы":"Invalidation"} · {formatVetoPrice(overlay.invalidation)}</button>}
+      <button type="button" data-vcp-native-scenario-dismiss onClick={props.onScenarioDismiss}>{props.ru?"Сбросить сценарий":"Clear scenario"}</button>
+    </div>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
         <button key={action} type="button" data-vcp-native-action={action} aria-label={description} title={description} disabled={state!=="ready"} onClick={()=>instance.current?.navigate(action)}>{label}</button>)}
