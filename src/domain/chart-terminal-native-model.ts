@@ -4,6 +4,7 @@ import {projectRendererEvidence,projectRendererLayers,type RendererEvidenceConte
 import type {AutoChartResult} from "./auto-chart-analysis.ts";
 import type {ChartIntelligenceObject} from "./chart-intelligence.ts";
 import type {NativeChartInterval} from "./chart-native-intervals.ts";
+import {isTerminalTimeframe} from "./chart-timeframe-preferences.ts";
 
 /** Native terminal comparison consumes the current canonical closed slice.
  * No BTC defaults, extra requests, reanalysis, or comparison-only object cap. */
@@ -21,11 +22,11 @@ export function buildTerminalNativeModel<I extends NativeChartInterval>(result:A
  * verified source-backed boundary. No confirmation, execution or risk claim. */
 export function nativeScenarioOverlay(
   scenario:import("./chart-scenarios.ts").ChartScenario|null,
-  result:AutoChartResult,registry:readonly ChartIntelligenceObject[],
-  context:RendererEvidenceContext,sliceKey:string,replaying:boolean,
+  result:AutoChartResult,registry:readonly ChartIntelligenceObject<NativeChartInterval>[],
+  context:RendererEvidenceContext<NativeChartInterval>,sliceKey:string,replaying:boolean,
   viewport:import("./chart-viewport.ts").ChartViewport,
 ){
-  if(!scenario||replaying||result.status!=="READY"||result.lastCloseTime==null||
+  if(!isTerminalTimeframe(context.interval)||!scenario||replaying||result.status!=="READY"||result.lastCloseTime==null||
     scenario.contextKey!==sliceKey||scenario.state!=="CONDITIONAL"||
     scenario.confirmation!=="TWO_FUTURE_CONSECUTIVE_CLOSES"||
     (viewport.endTime!=null&&viewport.endTime!==result.lastCloseTime))return null;
@@ -99,9 +100,9 @@ export function nativePlanLines(
  * Never construct a marker from the latest price or a foreign market. */
 export function nativeHelixMark(
   result:AutoChartResult,marker:import("./chart-helix-marker.ts").ChartHelixMarker|null,
-  context:RendererEvidenceContext,replaying:boolean,viewport:import("./chart-viewport.ts").ChartViewport,
+  context:RendererEvidenceContext<NativeChartInterval>,replaying:boolean,viewport:import("./chart-viewport.ts").ChartViewport,
 ):NativeHelixMark|null{
-  if(!marker||replaying||result.status!=="READY"||context.source!=="Binance/klines"||
+  if(!isTerminalTimeframe(context.interval)||!marker||replaying||result.status!=="READY"||context.source!=="Binance/klines"||
     !/^BINANCE:USDM:(BTC|ETH|SOL)USDT$/.test(context.symbol)||marker.market!==context.symbol||
     !Number.isSafeInteger(marker.time)||!Number.isSafeInteger(marker.capturedAt)||marker.time>marker.capturedAt||
     !["WAIT","OPEN","CLOSE","RISK_HALT"].includes(marker.action))return null;
@@ -124,7 +125,7 @@ export function nativeReplayClose(result:AutoChartResult,viewport:import("./char
 
 /** Anchored studies belong to one exact market/source/interval/replay context.
  * Panning does not invalidate an anchor; loss of confirmed history does. */
-export function nativeStudyAnchorScope(context:RendererEvidenceContext,replaying:boolean):string{
+export function nativeStudyAnchorScope(context:RendererEvidenceContext<NativeChartInterval>,replaying:boolean):string{
   return JSON.stringify([context.symbol,context.interval,context.source,replaying]);
 }
 export function nativeStudyAnchor(result:AutoChartResult,scope:string,anchor:{scope:string;time:number}|null):number|null{
