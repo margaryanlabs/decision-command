@@ -1,7 +1,7 @@
 import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 import type { Candle } from "../data/market/market-intelligence";
 import { isChartMarketCoin, type VetoMarket } from "./veto-market-catalog.ts";
-import { analyzeNativeFixedChart } from "./auto-chart-analysis.ts";
+import { buildNativeChartEvidence } from "./chart-renderer-evidence.ts";
 import { isChartCloseCurrent,isChartSourceFetchRecent } from "./chart-source-receipt.ts";
 
 // Shared read-only fixed intervals supported by all three connected candle providers.
@@ -108,10 +108,11 @@ export function workspaceTechnicalSummary(history:readonly Candle[],market:VetoM
     last.closeTime>=observedAt||!isChartSourceFetchRecent(fetchedAt,observedAt)||last.closeTime>=fetchedAt||(!historical&&!isChartCloseCurrent(last.closeTime,interval,observedAt)))return null;
   const venue=market.venue==="Hyperliquid"&&!market.coin.startsWith("BINANCE:")?"hyperliquid":market.venue==="Binance"&&market.binanceSymbol&&market.coin===`BINANCE:${market.binanceMarket==="spot"?"SPOT":"USDM"}:${market.binanceSymbol}`?(market.binanceMarket==="spot"&&market.kind==="spot"?"binance-spot":market.binanceMarket==="usdm"&&market.kind==="perp"?"binance-usdm":null):null;
   if(!venue)return null;
-  const result=analyzeNativeFixedChart(history,venue,interval,historical?last.closeTime+1:observedAt);
-  if(result.status!=="READY"||result.lastCloseTime!==last.closeTime)return null;
+  const evidence=buildNativeChartEvidence(history,market.coin,venue,interval,historical?last.closeTime+1:observedAt);
+  if(!evidence||evidence.result.lastCloseTime!==last.closeTime)return null;
+  const {result}=evidence;
   return {direction:result.direction,rsi:result.rsi14,atr:result.atr14,support:result.supports[0]?.price??null,
-    resistance:result.resistances[0]?.price??null,bars:result.rows.length,asOf:last.closeTime,historical};
+    resistance:result.resistances[0]?.price??null,bars:result.rows.length,asOf:last.closeTime,historical,objects:evidence.objects, layers:evidence.projection.layers};
 }
 
 export type WorkspaceCursorOwner="svg"|"native"| `comparison:${string}`;
