@@ -198,3 +198,19 @@ test("linked comparison cursor ownership survives late leave and unmount from an
  assert.equal(publishChartWorkspaceCursor(c,"native",-1),c);
  assert.equal(publishChartWorkspaceCursor(c,"native",null),null);
 });
+
+
+test("research and comparison admit only exact catalog venue and market identity",async()=>{
+ const {workspaceMarketVenue}=await import("../src/domain/chart-workspace.ts");
+ const base={coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid",label:"Bitcoin"};
+ const spot={...base,coin:"BINANCE:SPOT:BTCUSDT",venue:"Binance",kind:"spot",binanceMarket:"spot",binanceSymbol:"BTCUSDT"};
+ const perp={...spot,coin:"BINANCE:USDM:BTCUSDT",kind:"perp",binanceMarket:"usdm"};
+ assert.equal(workspaceMarketVenue(base),"hyperliquid");
+ assert.equal(workspaceMarketVenue({...base,coin:"xyz:NVDA"}),"hyperliquid");
+ assert.equal(workspaceMarketVenue({...base,coin:"@107",kind:"spot"}),"hyperliquid");
+ assert.equal(workspaceMarketVenue(spot),"binance-spot");
+ assert.equal(workspaceMarketVenue(perp),"binance-usdm");
+ for(const market of [null,{...base,coin:"BINANCE:SPOT:BTCUSDT"},{...spot,kind:"perp"},{...spot,coin:"BINANCE:SPOT:ETHUSDT"},{...perp,binanceMarket:undefined},{...perp,binanceSymbol:"btcusdt",coin:"BINANCE:USDM:btcusdt"},{...base,coin:"BAD..SYMBOL"},{...base,venue:"Other"}]){
+  assert.equal(workspaceMarketVenue(market),null);
+ }
+});
