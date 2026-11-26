@@ -770,3 +770,25 @@ test("native scenario focus preserves explicit evidence selection and clears opp
  assert.match(renderer,/activeScenarioOverlay!==null&&confirmedThrough===model.result.lastCloseTime/);
  assert.match(renderer,/lineVisible:visible,axisLabelVisible:visible/);
 });
+
+
+test("live forming candle freshness is independent of heartbeat and disconnect",async()=>{
+ const {isFreshChartCandleReceipt}=await import("../src/data/market/chart-open-candle.ts");
+ const now=1_800_000_000_000;
+ assert.equal(isFreshChartCandleReceipt(now,now,45_000),true);
+ assert.equal(isFreshChartCandleReceipt(now-45_000,now,45_000),true);
+ assert.equal(isFreshChartCandleReceipt(now-45_001,now,45_000),false);
+ assert.equal(isFreshChartCandleReceipt(now+1,now,45_000),false);
+ assert.equal(isFreshChartCandleReceipt(0,now,45_000),false);
+ assert.equal(isFreshChartCandleReceipt(NaN,now,45_000),false);
+ assert.equal(isFreshChartCandleReceipt(now,now,0),false);
+ assert.equal(isFreshChartCandleReceipt(now,Infinity,45_000),false);
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/use-chart-open-candle.ts","utf8");
+ const disconnect=source.slice(source.indexOf("const disconnect ="),source.indexOf("const reconnect ="));
+ assert.match(disconnect,/newest = null/);
+ assert.match(source,/lastAccepted && \(eventTime < lastAccepted.eventTime/);
+ assert.match(source,/isFreshChartCandleReceipt\(newest.at,now,socketMaxAge\)/);
+ assert.match(source,/phase === "live" && stream\?\.key === key/);
+ assert.match(source,/isFreshChartCandleReceipt\(fetchedAt,now,snapshotMaxAge\)/);
+});
