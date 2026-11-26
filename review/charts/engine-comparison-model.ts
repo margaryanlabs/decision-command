@@ -1,9 +1,9 @@
 import type { Candle } from "../../src/data/market/market-intelligence.ts";
-import { analyzeAutoChart } from "../../src/domain/auto-chart-analysis.ts";
+import { analyzeAutoChart, type AutoChartResult } from "../../src/domain/auto-chart-analysis.ts";
 import { buildChartIntelligence } from "../../src/domain/chart-intelligence.ts";
 import { analyzeChartStructure } from "../../src/domain/veto-charts-structure.ts";
-import { buildChartScenarios } from "../../src/domain/chart-scenarios.ts";
-import { projectRendererEvidence, projectRendererLayers, type RendererEvidence } from "../../src/domain/chart-renderer-evidence.ts";
+import { buildChartScenarios, type ChartScenario } from "../../src/domain/chart-scenarios.ts";
+import { projectRendererEvidence, projectRendererLayers, type RendererEvidence, type RendererLayer } from "../../src/domain/chart-renderer-evidence.ts";
 
 export const comparisonInterval = "1h";
 export const comparisonSymbol = "BTC";
@@ -14,7 +14,16 @@ export const comparisonHourMs = 3_600_000;
 
 export type ComparisonObject = RendererEvidence;
 
-export function buildEngineComparison(rows: readonly Candle[], asOf: number, limit = comparisonHistoryLimit) {
+export type EngineComparison = {
+  result: AutoChartResult;
+  objects: RendererEvidence[];
+  plot: AutoChartResult;
+  scenarios: ChartScenario[];
+  extendedLayers: RendererLayer[];
+  extendedObjects: RendererEvidence[];
+};
+
+export function buildEngineComparison(rows: readonly Candle[], asOf: number, limit = comparisonHistoryLimit): EngineComparison {
   const result = analyzeAutoChart(rows, comparisonInterval, asOf);
   const firstVisibleClose = result.rows.at(-comparisonBarCount)?.closeTime ?? 0;
   const structure = analyzeChartStructure(result);
@@ -65,4 +74,3 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number, lim
   return { result, objects, plot, scenarios, extendedLayers, extendedObjects };
 }
 
-export type EngineComparison = ReturnType<typeof buildEngineComparison>;
