@@ -85,8 +85,12 @@ test("Hyperliquid source rejects HTTP failure and recovers on a verified respons
 test("Hyperliquid candle source rejects unsupported timeframe and preserves abort cancellation", async () => {
   const original = globalThis.fetch;
   try {
-    await assert.rejects(() => fetchCandles("BTC", "8h", 40),
-      /UNSUPPORTED_CANDLE_REQUEST/);
+    let requests=0;
+    globalThis.fetch=async()=>{requests++;throw new Error("Unsupported interval reached network");};
+    for(const interval of ["6h","1s","1w","1M","constructor","__proto__"]){
+      await assert.rejects(() => fetchCandles("BTC",interval,40), /UNSUPPORTED_CANDLE_REQUEST/);
+    }
+    assert.equal(requests,0);
     await assert.rejects(() => fetchCandles("BTC", "4h", 501),
       /UNSUPPORTED_CANDLE_REQUEST/);
     globalThis.fetch = async (_url, options) => {
@@ -197,4 +201,26 @@ test("market candle source remains importable by native Node without Vite alias 
   const source = readFileSync(new URL("../src/data/market/market-intelligence.ts", import.meta.url), "utf8");
   assert.match(source, /from "\.\.\/\.\.\/domain\/veto-market-catalog\.ts"/);
   assert.doesNotMatch(source, /from ["']@\/domain\/veto-market-catalog/);
+});
+
+test("Hyperliquid newly supported native fixed intervals retain exact OHLCV and reject mislabeled span",async()=>{
+  const original=globalThis.fetch;
+  try{
+    for(const [interval,span] of [["1m",60000],["3m",180000],["30m",1800000],["2h",7200000],["8h",28800000],["12h",43200000]]){
+      const t=Math.floor(Date.now()/span)*span-span;
+      const row={...sample,t,T:t+span-1,i:interval};
+      globalThis.fetch=async(_url,options)=>{
+        const request=JSON.parse(options.body);
+        assert.equal(request.req.interval,interval);
+        assert.equal(request.req.coin,"BTC");
+        return okResponse([row]);
+      };
+      const bars=await fetchCandles("BTC",interval,40);
+      assert.equal(bars.length,1);
+      assert.equal(bars[0].closeTime-bars[0].openTime+1,span);
+      assert.equal(bars[0].close,Number(row.c));
+      globalThis.fetch=async()=>okResponse([{...row,T:row.T+1}]);
+      await assert.rejects(()=>fetchCandles("BTC",interval,40),/INVALID_CANDLE_SOURCE/);
+    }
+  }finally{globalThis.fetch=original;}
 });
