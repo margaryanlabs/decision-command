@@ -277,19 +277,23 @@ assert.ok(comparisonStart>=0&&comparisonEnd>comparisonStart);
 const comparisonHook=stripTypeScriptTypes(comparisonSource.slice(comparisonStart,comparisonEnd).replace("export function","function"));
 function mountComparison(fetchImpl){
   const loading={rows:[],status:"loading"};
-  let snapshot=loading,cleanup,requests=0,seq=0;
+  let snapshot=loading,cleanup,requests=0,seq=0,now=1_800_000_000_000;
   const timers=new Map();
   const setTimer=(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id;};
   const clearTimer=id=>timers.delete(id);
-  const events={addEventListener(){},removeEventListener(){}};
-  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window",comparisonHook+"\nreturn useComparisonCandles;")(
+  const listeners=new Map();
+  const events={addEventListener(name,fn){listeners.set(name,fn);},removeEventListener(name){listeners.delete(name);}};
+  const network={onLine:true};
+  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window","Date",comparisonHook+"\nreturn useComparisonCandles;")(
     initial=>[initial,update=>{snapshot=typeof update==="function"?update(snapshot):update;}],
     effect=>{cleanup=effect();},loading,(...args)=>{requests++;return fetchImpl(...args);},
     ()=>true,()=>true,()=>60_000,setTimer,clearTimer,AbortController,
-    {...events,hidden:false},{onLine:true},events);
+    {...events,hidden:false},network,events,{now:()=>now});
   hook("BTC","30m",true,240);
   return {get snapshot(){return snapshot;},get requests(){return requests;},get timers(){return timers.size;},
-    fire(delay){const entry=[...timers].find(([,timer])=>timer.delay===delay);assert.ok(entry,"expected active timer "+delay);timers.delete(entry[0]);entry[1].fn();},
+    fire(delay){const entry=[...timers].find(([,timer])=>timer.delay===delay);assert.ok(entry,"expected active timer "+delay);timers.delete(entry[0]);now+=delay;entry[1].fn();},
+    connection(online){network.onLine=online;listeners.get(online?"online":"offline")?.();},
+    get delays(){return [...timers.values()].map(timer=>timer.delay);},
     unmount(){cleanup();}};
 }
 test("extended research recovers from an abort-ignoring transport and ignores its late response",async()=>{
@@ -321,5 +325,33 @@ test("extended research cannot publish an expired snapshot after unmount",async(
   await flush();
   assert.equal(poll.snapshot.status,"loading");
   assert.deepEqual(poll.snapshot.rows,[]);
+  assert.equal(poll.timers,0);
+});
+
+test("comparison reconnect cannot bypass venue cooldown for HTTP 429 or 451",async()=>{
+  for(const [code,delay] of [[429,120_000],[451,300_000]]){
+    let attempt=0;
+    const poll=mountComparison(()=>++attempt===1?Promise.reject(new Error("BINANCE_SOURCE_HTTP_"+code)):Promise.resolve([{openTime:0,closeTime:1799999,close:42}]));
+    await flush();
+    assert.equal(poll.snapshot.status,"unavailable");
+    assert.deepEqual(poll.delays,[delay]);
+    poll.connection(false);
+    poll.connection(true);
+    assert.equal(poll.requests,1);
+    assert.deepEqual(poll.delays,[delay]);
+    poll.fire(delay);
+    await flush();
+    assert.equal(poll.requests,2);
+    assert.equal(poll.snapshot.status,"current");
+    poll.unmount();
+  }
+});
+test("comparison exit cancels the deadline even if transport never settles",async()=>{
+  const poll=mountComparison(()=>new Promise(()=>{}));
+  assert.equal(poll.timers,1);
+  poll.unmount();
+  assert.equal(poll.timers,0);
+  await flush();
+  assert.equal(poll.snapshot.status,"loading");
   assert.equal(poll.timers,0);
 });
