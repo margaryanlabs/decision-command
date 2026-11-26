@@ -52,8 +52,8 @@ export default function VetoTerminalNativePreview(props:Props){
     const cancel=(e:KeyboardEvent)=>{if(e.key==="Escape"){draftRef.current=null;setDraft(null);latest.current.onDrawingTool("cursor");}};
     window.addEventListener("keydown",cancel);return()=>window.removeEventListener("keydown",cancel);
   },[props.interactive,props.drawingTool]);
-  const objectKey=props.objects.map(o=>o.id).join("|");
-  const revision=props.sliceKey+"|"+objectKey;
+  const objectKey=useMemo(()=>JSON.stringify(props.objects),[props.objects]);
+  const revision=props.sliceKey+"|"+props.context.source+"|"+objectKey;
   const model=useMemo(()=>buildTerminalNativeModel(latest.current.result,latest.current.objects,latest.current.context),[revision]);
   const projected=useMemo(()=>comparisonDrawingProjection(props.drawings,model.plot.rows,props.replaying,true,props.context),[props.drawings,model,props.replaying,props.context.symbol,props.context.interval]);
   const overlay=nativeScenarioOverlay(props.scenario,props.result,props.registry,props.context,props.sliceKey,props.replaying,props.viewport);
@@ -62,7 +62,8 @@ export default function VetoTerminalNativePreview(props:Props){
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
   const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
   const linked=nativeLinkedCandle(props.result,props.viewport,props.replaying?null:props.linkedTimeCursor??null);
-  const readout=pinnedRow??(hovered&&visibleWindow.rows.some(row=>row.closeTime===hovered.closeTime)?hovered:linked??visibleWindow.rows.at(-1)??null);
+  const hoveredRow=hovered?visibleWindow.rows.find(row=>row.closeTime===hovered.closeTime):null;
+  const readout=pinnedRow??hoveredRow??linked??visibleWindow.rows.at(-1)??null;
   const exportPng=async()=>{
     setExportError(false);
     const capture=instance.current?.capture();
@@ -90,8 +91,8 @@ export default function VetoTerminalNativePreview(props:Props){
     void import("../../../review/charts/engine-comparison-lightweight").then(({mountLightweight})=>{
       if(cancelled)return;
       const p=latest.current;
-      const mountedSlice=p.sliceKey;
-      const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.interactive;
+      const mountedSlice=p.sliceKey,mountedSource=p.context.source;
+      const active=()=>!cancelled&&latest.current.sliceKey===mountedSlice&&latest.current.context.source===mountedSource&&latest.current.interactive;
       instance.current=mountLightweight(target,model,{viewport:p.viewport,extendedLayers:true,
         studyStep:AUTO_CHART_INTERVALS[p.context.interval],controlledViewport:true,readOnly:!p.interactive,
         onViewport:next=>{const current=latest.current;if(active()&&!sameChartViewport(current.viewport,next))current.onViewport(next);},
@@ -147,7 +148,7 @@ export default function VetoTerminalNativePreview(props:Props){
     data-vcp-native-withheld={model.withheldIds.length}
     aria-label={props.ru?"Экспериментальный Canvas":"Experimental Canvas"}>
     <header><strong>Canvas · Preview</strong><small>{props.interactive?(props.ru?"Общее окно · управление Canvas":"Shared viewport · Canvas controls"):(props.ru?"Закрытые данные + LIVE-свеча · только просмотр":"Closed data + forming bar · read only")}</small></header>
-    <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":readout===hovered&&hovered?"hover":linked?"linked":"window"}>
+    <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":hoveredRow?"hover":linked?"linked":"window"}>
       {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
     {anchoredVwap&&<div className="vcp-native-ohlc" data-vcp-native-vwap={pinnedTime===null?"awaiting-anchor":"anchored"}>{pinnedTime===null?(props.ru?"Anchored VWAP · выберите закрытую свечу":"Anchored VWAP · select a closed candle"):(props.ru?"Anchored VWAP · опора ":"Anchored VWAP · anchor ")+new Date(pinnedTime).toISOString().slice(0,16).replace("T"," ")+" UTC"}</div>}
