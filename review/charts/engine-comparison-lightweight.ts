@@ -58,15 +58,18 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   // Only focused boundaries get price-axis tags; the native axis handles collision.
   const objectColor = (side: string) => side === "support" ? "#61BDA9" : side === "resistance" ? "#D4828B" : "#a5a5ad";
   const paint = new Map<string, (selected: boolean, visible: boolean, opposing: boolean) => void>();
+  const objectResources=new Map<string,{key:string;dispose:()=>void}>();
+  let evidenceObjects=model.objects, extendedLayers=model.extendedLayers;
   let selectedId: string | null = null;
   let opposingId: string | null = null;
   let confirmedThrough = 0;
   const applyObjects = () => {
-    for (const object of model.objects) {
+    for (const object of evidenceObjects) {
       paint.get(object.id)?.(object.id === selectedId, object.confirmedAt <= confirmedThrough, object.id === opposingId);
     }
   };
-  for (const object of model.objects) {
+  function installObject(object:typeof evidenceObjects[number]) {
+    const key=JSON.stringify(object);
     const color = objectColor(object.side);
     if (object.line) {
       const series = chart.addSeries(LineSeries, {
@@ -79,6 +82,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
       ]);
       paint.set(object.id, (selected, visible, opposing) =>
         series.applyOptions({ visible, color, lineWidth: selected ? 3 : opposing ? 2 : 1 }));
+      objectResources.set(object.id,{key,dispose:()=>chart.removeSeries(series)});
     } else {
       const line = candles.createPriceLine({
         price: object.price, color, lineWidth: 1, lineStyle: LineStyle.Dashed,
@@ -94,8 +98,10 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
           color, lineWidth: selected ? 3 : opposing ? 2 : 1 });
         for (const boundary of boundaries) boundary.applyOptions({lineVisible: visible && selected});
       });
+      objectResources.set(object.id,{key,dispose:()=>{for(const boundary of boundaries)candles.removePriceLine(boundary);candles.removePriceLine(line);}});
     }
   }
+  for(const object of evidenceObjects)installObject(object);
   // Selected S/R bands are native Canvas primitives, behind the candles.
   // The bounds are the original observed cluster prices; no invented padding.
   let requestBandUpdate: (() => void) | undefined;
@@ -103,7 +109,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     zOrder: () => "bottom" as const,
     renderer: () => ({
       draw: (target: Parameters<import("lightweight-charts").IPrimitivePaneRenderer["draw"]>[0]) => {
-        const selected = model.objects.find(o => o.id === selectedId &&
+        const selected = evidenceObjects.find(o => o.id === selectedId &&
           o.confirmedAt <= confirmedThrough && (o.kind === "support_zone" || o.kind === "resistance_zone"));
         const band = selected?.band;
         if (!selected || !band || !band.every(p => Number.isFinite(p) && p > 0) || band[0] >= band[1]) return;
@@ -127,7 +133,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
   };
   candles.attachPrimitive(bandPrimitive);
   const scale = chart.timeScale();
-  const marks = () => extendedNativeMarks(view.extendedLayers ? model.extendedLayers : [],
+  const marks = () => extendedNativeMarks(view.extendedLayers ? extendedLayers : [],
     confirmedThrough,scale.width(),chart.paneSize().height,(timestamp,price)=>{
       const x=scale.timeToCoordinate(time(timestamp)), y=candles.priceToCoordinate(price);
       return x==null||y==null?null:{x,y};
@@ -262,7 +268,7 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     if(manualId){view.onDrawingSelect?.(manualId);return;}
     const extendedId=extendedMarkHit(marks(),event.point);
     if(extendedId){view.onEvidence(extendedId);return;}
-    const id = comparisonEvidenceAt(model.objects, event.point, confirmedThrough, (price, openTime) => {
+    const id = comparisonEvidenceAt(evidenceObjects, event.point, confirmedThrough, (price, openTime) => {
       const y = candles.priceToCoordinate(price);
       const x = openTime == null ? 0 : scale.timeToCoordinate(time(openTime));
       return x == null || y == null ? null : { x, y };
@@ -531,6 +537,19 @@ export function mountLightweight(host: HTMLDivElement, model: Pick<EngineCompari
     host.dataset["engineHelixPaper"]=mark?mark.action:"none";
   }
   return {
+    setEvidence:(next:Pick<EngineComparison,"objects"|"extendedLayers">)=>{
+      const keys=new Map(next.objects.map(object=>[object.id,JSON.stringify(object)]));
+      const changed=objectResources.size!==keys.size||[...objectResources].some(([id,resource])=>keys.get(id)!==resource.key);
+      if(changed){
+        const range={...requestedRange};restoring=true;
+        for(const [id,resource] of objectResources){if(keys.get(id)!==resource.key){resource.dispose();objectResources.delete(id);paint.delete(id);}}
+        for(const object of next.objects)if(!objectResources.has(object.id))installObject(object);
+        evidenceObjects=next.objects;extendedLayers=next.extendedLayers;applyObjects();restoreRange(range);
+      }else{evidenceObjects=next.objects;extendedLayers=next.extendedLayers;}
+      requestBandUpdate?.();requestMarksUpdate?.();
+      host.dataset["engineEvidenceObjects"]=String(evidenceObjects.length);
+      host.dataset["engineExtendedMarks"]=String(marks().length);
+    },
     setDraftAnchor:(point:import("../../src/domain/chart-drawings").DrawingPoint|null)=>{
       draftAnchor=point&&Number.isFinite(point.price)&&point.price>0&&model.plot.rows.some(row=>row.closeTime===point.time)?point:null;
       if(draftAnchor&&!draftMarker){draftMarker=document.createElement("div");draftMarker.className="vcp-native-draft-anchor";draftMarker.setAttribute("aria-hidden","true");host.append(draftMarker);}
