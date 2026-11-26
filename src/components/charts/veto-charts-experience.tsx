@@ -308,6 +308,7 @@ export function VetoChartsExperience() {
   // Isolated opt-in for actual workspace layout, not a renderer migration.
   const professionalPreview = standaloneReview && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("professional") === "1";
   const nativePreview = professionalPreview && new URLSearchParams(window.location.search).get("nativeCanvas") === "1";
+  const nativeInteractive = nativePreview && new URLSearchParams(window.location.search).get("nativeInteraction") === "1";
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
@@ -2755,7 +2756,10 @@ export function VetoChartsExperience() {
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
                   drawings={drawings} selectedDrawingId={selectedDrawingId} registry={objects}
                   scenario={view.mode==="clean"?null:scenario} replaying={!!replay}
-                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}/>
+                  ema={view.mode!=="clean"&&view.layers.includes("ema")} liveMidPrice={liveMid?.value??null} theme={terminalTheme} openCandle={openCandle}
+                  interactive={nativeInteractive} canEditDrawings={!replay&&!storageError&&storageReady}
+                  onViewport={onViewport} onEvidence={id=>inspect(id,false,false)}
+                  onDrawingMove={updateDrawingAnchor}/>
               </Suspense>
             </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
