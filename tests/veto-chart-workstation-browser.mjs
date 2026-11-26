@@ -649,6 +649,42 @@ try {
     await candidate.context.close();
     fixtureReceipt.push({name:"professional layout candidate — dock keyboard resize and mobile fallback",status:"PASS"});
   }
+  if (process.env.VETO_NATIVE_TERMINAL_QA === "1") {
+    const candidate=await open(1440,960,false,true,null,"?professional=1&nativeCanvas=1&nativeInteraction=1");
+    const page=candidate.page;
+    const root=page.locator('[data-vcp-native-preview="ready"][data-vcp-native-interactive="true"]');
+    await root.waitFor();
+    const native=root.locator(".vcp-native-follower");
+    const verifyShared=()=>page.waitForFunction(()=>{
+      const original=document.querySelector('[data-professional-preview="true"] svg[data-bars]');
+      const native=document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower');
+      return original&&native&&original.getAttribute("data-bars")===native.getAttribute("data-engine-observed-count")&&
+        original.getAttribute("data-end")===native.getAttribute("data-engine-observed-end");
+    });
+    await verifyShared();
+    const before=Number(await canvas(page).getAttribute("data-bars"));
+    await root.locator('[data-vcp-native-action="in"]').click();
+    await page.waitForFunction(previous=>Number(document.querySelector('[data-professional-preview="true"] svg[data-bars]')?.getAttribute("data-bars"))<previous,before);
+    await verifyShared();
+    const zoomed=Number(await native.getAttribute("data-engine-observed-count"));
+    await root.locator('[data-vcp-native-action="out"]').click();
+    await page.waitForFunction(previous=>Number(document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count"))>previous,zoomed);
+    await verifyShared();
+    await root.locator('[data-vcp-native-action="reset"]').click();
+    await verifyShared();
+    await page.waitForFunction(()=>document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count")==="120");
+    await page.setViewportSize({width:390,height:844});
+    await verifyShared();
+    for(const button of await root.locator('[data-vcp-native-action]').all()){
+      const bounds=await button.boundingBox();
+      assert.ok(bounds&&bounds.width>=44&&bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=391);
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(candidate.errors,[]);
+    await page.screenshot({path:output+"professional-native-interactive-mobile.png"});
+    await candidate.context.close();
+    fixtureReceipt.push({name:"native terminal candidate — shared zoom, reset and responsive controls",status:"PASS"});
+  }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
     await market.page
