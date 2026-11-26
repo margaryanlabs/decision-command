@@ -432,6 +432,7 @@ export function VetoChartsExperience() {
   const [replay, setReplay] = useState<{ rows: Candle[]; fetchedAt: number; index: number } | null>(
     null,
   );
+  useEffect(()=>setWorkspaceCursorState(null),[!!replay]);
   // Exchange metadata is discovered independently of candle polling.
   // A missing market listing may never be represented as full market coverage.
   useEffect(() => {
