@@ -536,3 +536,24 @@ test("native interval transport capabilities do not invent venue support or fixe
   }
   assert.equal(nativeCandleSpan("unknown","1m"),null);
 });
+
+test("anchored study identity survives viewport and closed-window updates but never crosses context",async()=>{
+  const {nativeStudyAnchor,nativeStudyAnchorScope}=await import("../src/domain/chart-terminal-native-model.ts");
+  const {analyzeAutoChart}=await import("../src/domain/auto-chart-analysis.ts");
+  const context={symbol:"BTC",interval:"1h",source:"Hyperliquid/candleSnapshot",asOf};
+  const scope=nativeStudyAnchorScope(context,false);
+  const result=analyzeAutoChart(rows,"1h",asOf);
+  const time=result.rows[100].closeTime;
+  const anchor={scope,time};
+  assert.equal(nativeStudyAnchor(result,scope,anchor),time);
+  assert.equal(nativeStudyAnchorScope({...context,asOf:asOf+hour},false),scope);
+  for(const next of [
+    nativeStudyAnchorScope({...context,symbol:"ETH"},false),
+    nativeStudyAnchorScope({...context,interval:"4h"},false),
+    nativeStudyAnchorScope({...context,source:"Binance/klines"},false),
+    nativeStudyAnchorScope(context,true)
+  ])assert.equal(nativeStudyAnchor(result,next,anchor),null);
+  assert.equal(nativeStudyAnchor({...result,rows:result.rows.slice(101)},scope,anchor),null);
+  assert.equal(nativeStudyAnchor({...result,status:"STALE"},scope,anchor),null);
+  assert.equal(nativeStudyAnchor(result,scope,{scope,time:asOf+hour}),null);
+});
