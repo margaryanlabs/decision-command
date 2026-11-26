@@ -71,7 +71,7 @@ import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
 import { buildVetoLensPassport } from "@/domain/veto-charts-v70-lens-passport";
 import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
-import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import { inheritedChartPresentation, v60VisualMode, v60VisualPreset, V60_LAYER_OPTIONS, toggleV60Layer, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -2348,53 +2348,14 @@ export function VetoChartsExperience() {
                     />
                     {drawingsText.forensic}
                   </label>
-                  {(
-                    [
-                      "levels",
-                      "trendlines",
-                      "structure",
-                      "fibonacci",
-                      "ema",
-                      "pivots",
-                    ] as ChartLayer[]
-                  ).map((l) => (
+                  {V60_LAYER_OPTIONS.map(({id:l,ru:labelRu,en:labelEn})=>(
                     <label key={l}>
-                      <input
-                        type="checkbox"
-                        checked={view.layers.includes(l)}
-                        onChange={() =>
-                          setView({
-                            mode: view.mode === "clean" ? "intelligence" : view.mode,
-                            selectedId:
-                              !view.layers.includes(l) && l === "fibonacci"
-                                ? (objects.find((o) => o.kind === "fibonacci")?.id ?? null)
-                                : selected && chartObjectLayer(selected) === l
-                                  ? null
-                                  : view.selectedId,
-                            layers: view.layers.includes(l)
-                              ? view.layers.filter((item) => item !== l)
-                              : [...view.layers, l],
-                          })
-                        }
-                      />
-                      {l === "levels"
-                        ? ru
-                          ? "Зоны S/R"
-                          : "S/R zones"
-                        : l === "trendlines"
-                          ? ru
-                            ? "Трендовые"
-                            : "Trendlines"
-                          : l === "structure"
-                            ? "BOS / Shift?"
-                            : l === "pivots"
-                              ? "HH/HL/LH/LL"
-                              : l === "ema"
-                                ? "EMA 20 / 50"
-                                : "Fibonacci"}
+                      <input type="checkbox" checked={view.layers.includes(l)}
+                        data-vcp-layer={l}
+                        onChange={()=>setView(toggleV60Layer(view,l,selected?chartObjectLayer(selected):null,objects.find(o=>o.kind==="fibonacci")?.id??null))}/>
+                      {ru?labelRu:labelEn}
                     </label>
-                  ))}
-                </div>
+                  ))}                </div>
               </details>
               <span className="v10-layer-summary">
                 {view.mode === "clean"
