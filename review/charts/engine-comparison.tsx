@@ -3,7 +3,7 @@ import { VetoChartsCanvas } from "@/components/charts/veto-charts-canvas";
 import { fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import { chartObjectLabel } from "@/domain/chart-intelligence";
 import { chartWindow, sameChartViewport, type ChartViewport } from "@/domain/chart-viewport";
-import { commitDrawingHistory, emptyDrawingHistory, moveManualDrawingAnchor, redoDrawingHistory, undoDrawingHistory, type ManualChartDrawing, type DrawingPoint } from "@/domain/chart-drawings";
+import { DRAWING_TOOLS, type DrawingKind, commitDrawingHistory, emptyDrawingHistory, moveManualDrawingAnchor, redoDrawingHistory, undoDrawingHistory, type ManualChartDrawing, type DrawingPoint } from "@/domain/chart-drawings";
 import { comparisonDrawingPoint, comparisonDrawingProjection, type ComparisonDrawing } from "./engine-comparison-drawings";
 import type { ChartStudy } from "@/domain/chart-studies";
 import { comparisonStudies } from "./engine-comparison-studies";
@@ -192,7 +192,7 @@ export function EngineComparisonPage() {
     return buildEngineComparison(snapshot.rows, replayClose ? replayClose.closeTime + 1 : snapshot.capturedAt, limit);
   }, [snapshot, replayOffset, limit]);
   const drawings = useMemo(() => replayOffset == null ? drawingHistory.present : [], [drawingHistory.present, replayOffset]);
-  const projectedDrawings = useMemo(() => model ? comparisonDrawingProjection(drawings, model.plot.rows, replayOffset != null) : [], [drawings, model, replayOffset]);
+  const projectedDrawings = useMemo(() => model ? comparisonDrawingProjection(drawings, model.plot.rows, replayOffset != null,engine === "lightweight") : [], [drawings, model, replayOffset,engine]);
   const moveDrawing = useCallback((id: string, index: number, point: DrawingPoint) => {
     if (!model || replayOffset != null) return;
     const loaded = new Set(model.plot.rows.map(row => row.closeTime));
@@ -239,15 +239,15 @@ export function EngineComparisonPage() {
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, [anchorEdit]);
-  const addDrawing = (kind: "horizontal" | "trendline") => {
+  const addDrawing = (kind: DrawingKind) => {
     if (!model || replayOffset != null || drawingHistory.present.length >= 20) return;
     const visible = chartWindow(model.plot.rows, viewport.current).rows;
     const last = visible.at(-1);
     const first = visible.at(-Math.min(12, visible.length));
-    if (!last || !first || (kind === "trendline" && first.closeTime === last.closeTime)) return;
+    if (!last || !first || (DRAWING_TOOLS[kind].anchors === 2 && first.closeTime === last.closeTime)) return;
     const drawing: ManualChartDrawing = {
       id: crypto.randomUUID(), origin: "USER", symbol: comparisonSymbol, interval: comparisonInterval, kind,
-      points: kind === "horizontal" ? [{time: last.closeTime, price: last.close}] :
+      points: DRAWING_TOOLS[kind].anchors === 1 ? [{time: last.closeTime, price: last.close}] :
         [{time: first.closeTime, price: first.close}, {time: last.closeTime, price: last.close}],
     };
     setDrawingHistory(previous => commitDrawingHistory(previous, [...previous.present, drawing]));
@@ -385,6 +385,7 @@ export function EngineComparisonPage() {
               <div className="veto-engine-drawing-actions">
                 <button type="button" data-testid="review-add-level" onClick={() => addDrawing("horizontal")} disabled={drawings.length >= 20}>{ru ? "+ Уровень" : "+ Level"}</button>
                 <button type="button" data-testid="review-add-trend" onClick={() => addDrawing("trendline")} disabled={drawings.length >= 20}>{ru ? "+ Тренд" : "+ Trend"}</button>
+                {extendedLayers && (Object.keys(DRAWING_TOOLS) as DrawingKind[]).filter(kind=>kind!=="horizontal"&&kind!=="trendline").map(kind=><button key={kind} type="button" data-drawing-kind={kind} onClick={()=>addDrawing(kind)} disabled={drawings.length>=20}>+ {DRAWING_TOOLS[kind][ru?"ru":"en"]}</button>)}
                 <button type="button" data-testid="review-undo" onClick={() => { armAnchor(null); setDrawingHistory(undoDrawingHistory); }} disabled={!drawingHistory.past.length}>{ru ? "Отменить" : "Undo"}</button>
                 <button type="button" data-testid="review-redo" onClick={() => { armAnchor(null); setDrawingHistory(redoDrawingHistory); }} disabled={!drawingHistory.future.length}>{ru ? "Повторить" : "Redo"}</button>
               </div>
@@ -392,7 +393,7 @@ export function EngineComparisonPage() {
               <p className="veto-engine-drawing-help">{ru ? "Начальные опоры — закрытия видимых свечей. Измените цену и свечу в редакторе." : "Initial anchors use visible candle closes. Edit the price and candle below."}</p>
               {drawings.map(drawing => <div key={drawing.id} className="veto-engine-drawing-row" data-testid="review-drawing">
                 <div className="veto-engine-section-heading">
-                  <button type="button" aria-pressed={drawingId === drawing.id} onClick={() => setDrawingId(drawing.id)}>{drawing.kind === "horizontal" ? (ru ? "Уровень" : "Level") : (ru ? "Тренд" : "Trend")}</button>
+                  <button type="button" aria-pressed={drawingId === drawing.id} onClick={() => setDrawingId(drawing.id)}>{drawing.kind==="trendline"?(ru?"Тренд":"Trend"):DRAWING_TOOLS[drawing.kind][ru?"ru":"en"]}</button>
                   <button type="button" onClick={() => { armAnchor(null); setDrawingHistory(previous => commitDrawingHistory(previous, previous.present.filter(item => item.id !== drawing.id))); if (drawingId === drawing.id) setDrawingId(null); }}>{ru ? "Удалить" : "Delete"}</button>
                 </div>
                 {drawing.points.map((point,index) => {
@@ -409,7 +410,7 @@ export function EngineComparisonPage() {
                     </select></label>
                     <label>{ru ? "Цена" : "Price"}<input name="price" type="number" min="0.00000001" step="any" defaultValue={point.price} required /></label>
                     <button type="submit">{ru ? "Применить" : "Apply"}</button>
-                    {engine !== "svg" && <button type="button" aria-pressed={anchorEdit?.id === drawing.id && anchorEdit.index === index} data-testid="review-arm-anchor" onClick={() => { setDrawingId(drawing.id); armAnchor({id:drawing.id,index}); }}>{ru ? "На графике" : "On chart"}</button>}
+                    {engine !== "svg" && (engine==="lightweight"||drawing.kind==="horizontal"||drawing.kind==="trendline") && <button type="button" aria-pressed={anchorEdit?.id === drawing.id && anchorEdit.index === index} data-testid="review-arm-anchor" onClick={() => { setDrawingId(drawing.id); armAnchor({id:drawing.id,index}); }}>{ru ? "На графике" : "On chart"}</button>}
                   </form>;
                 })}
               </div>)}
