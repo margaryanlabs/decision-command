@@ -12,15 +12,17 @@ type Adapter={
 export function mountNativePlanControls(host:HTMLElement,adapter:Adapter){
   const layer=document.createElement("div");layer.className="vcp-native-plan-layer";host.append(layer);
   let lines:readonly NativePlanLine[]=[],mark:NativeHelixMark|null=null,editable=false,ru=false,frame=0;
-  let active:{level:NativePlanLevel;pointer:number;button:HTMLButtonElement;value:number}|null=null;
+  let active:{level:NativePlanLevel;pointer:number;button:HTMLButtonElement;value:number;initial:number;startY:number;moved:boolean}|null=null;
   const buttons=new Map<NativePlanLevel,HTMLButtonElement>();
   const marker=document.createElement("button");marker.type="button";marker.className="vcp-native-helix-mark";marker.hidden=true;
   marker.addEventListener("click",e=>{e.stopPropagation();if(mark)adapter.onHelix();});layer.append(marker);
   const cancel=()=>{const drag=active;active=null;if(drag){adapter.preview(drag.level,null);if(drag.button.hasPointerCapture(drag.pointer))drag.button.releasePointerCapture(drag.pointer);}schedule();};
   const move=(e:PointerEvent)=>{if(active?.pointer!==e.pointerId)return;e.preventDefault();e.stopPropagation();
+    if(!active.moved&&Math.abs(e.clientY-active.startY)<4)return;
+    active.moved=true;
     const y=Math.max(0,Math.min(adapter.height(),e.clientY-host.getBoundingClientRect().top));
     const p=adapter.price(y);if(p!=null&&Number.isFinite(p)&&p>0){active.value=p;adapter.preview(active.level,p);active.button.style.top=y+"px";}};
-  const release=(e:PointerEvent)=>{if(active?.pointer!==e.pointerId)return;move(e);const drag=active;cancel();if(drag&&editable)adapter.onPrice(drag.level,Number(drag.value.toPrecision(10)));};
+  const release=(e:PointerEvent)=>{if(active?.pointer!==e.pointerId)return;move(e);const drag=active;cancel();if(drag&&editable&&drag.moved&&drag.value!==drag.initial)adapter.onPrice(drag.level,Number(drag.value.toPrecision(10)));};
   const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&active)cancel();};
   window.addEventListener("keydown",escape);
   function refresh(){
@@ -30,7 +32,7 @@ export function mountNativePlanControls(host:HTMLElement,adapter:Adapter){
       if(!editable)continue;
       let button=buttons.get(line.level);
       if(!button){button=document.createElement("button");button.type="button";button.className="vcp-native-plan-handle";button.dataset["nativePlanLevel"]=line.level;
-        button.addEventListener("pointerdown",e=>{const current=lines.find(p=>p.level===line.level);if(!editable||!current||!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();cancel();active={level:line.level,pointer:e.pointerId,button:button!,value:current.price};button!.setPointerCapture(e.pointerId);});
+        button.addEventListener("pointerdown",e=>{const current=lines.find(p=>p.level===line.level);if(!editable||!current||!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();cancel();active={level:line.level,pointer:e.pointerId,button:button!,value:current.price,initial:current.price,startY:e.clientY,moved:false};try{button!.setPointerCapture(e.pointerId);}catch{cancel();}});
         button.addEventListener("pointermove",move);button.addEventListener("pointerup",release);button.addEventListener("pointercancel",cancel);
         button.addEventListener("lostpointercapture",()=>{if(active?.button===button)cancel();});
         button.addEventListener("click",e=>{e.stopPropagation();e.preventDefault();});
@@ -49,5 +51,5 @@ export function mountNativePlanControls(host:HTMLElement,adapter:Adapter){
   function schedule(){if(!frame)frame=requestAnimationFrame(refresh);}
   const observer=new ResizeObserver(schedule);observer.observe(host);
   host.addEventListener("pointermove",schedule,{passive:true});host.addEventListener("wheel",schedule,{passive:true});
-  return {set(next:readonly NativePlanLine[],nextMark:NativeHelixMark|null,canEdit:boolean,russian:boolean){if(active&&(!canEdit||!next.some(p=>p.level===active?.level)))cancel();lines=next;mark=nextMark;editable=canEdit;ru=russian;schedule();},schedule,dispose(){cancel();if(frame)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",escape);host.removeEventListener("pointermove",schedule);host.removeEventListener("wheel",schedule);layer.remove();}};
+  return {set(next:readonly NativePlanLine[],nextMark:NativeHelixMark|null,canEdit:boolean,russian:boolean){const drag=active;if(drag&&(!canEdit||!next.some(p=>p.level===drag.level&&p.price===drag.initial)))cancel();lines=next;mark=nextMark;editable=canEdit;ru=russian;schedule();},schedule,dispose(){cancel();if(frame)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("keydown",escape);host.removeEventListener("pointermove",schedule);host.removeEventListener("wheel",schedule);layer.remove();}};
 }
