@@ -223,3 +223,22 @@ export function researchTimeframeRelation(
   if(a.direction==="RANGE"||b.direction==="RANGE")return "MIXED";
   return a.direction===b.direction?"ALIGNED":"CONFLICT";
 }
+
+
+/** Research hypotheses are not executable scenarios. Both boundaries must
+ * exist around the observed close, and each comes from the verified registry. */
+export function researchConditionalCases<I extends NativeChartInterval>(
+  input:Parameters<typeof chartResearchCockpit<I>>[0],
+){
+  const model=chartResearchCockpit(input),o=model.observation;
+  if(!o||!o.support||!o.resistance)return [];
+  const base={symbol:input.context.symbol,interval:input.context.interval,source:input.context.source,
+    origin:o.closeTime,confirmation:"TWO_FUTURE_CONSECUTIVE_CLOSES" as const,
+    horizonBars:12 as const,tradeAuthorized:false as const};
+  return [
+    {...base,direction:"ABOVE" as const,trigger:o.resistance.price,invalidation:o.support.price,
+      evidenceId:o.resistance.id,opposingEvidenceId:o.support.id},
+    {...base,direction:"BELOW" as const,trigger:o.support.price,invalidation:o.resistance.price,
+      evidenceId:o.support.id,opposingEvidenceId:o.resistance.id},
+  ];
+}
