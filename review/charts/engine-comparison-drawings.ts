@@ -1,5 +1,5 @@
 import type { Candle } from "../../src/data/market/market-intelligence.ts";
-import { drawingSegments, isManualChartDrawing, renderableManualDrawings, type ManualChartDrawing, type DrawingPoint, type DrawingKind } from "../../src/domain/chart-drawings.ts";
+import { drawingSegments, isManualChartDrawing, isResearchManualChartDrawing, renderableManualDrawings, type ManualChartDrawing, type DrawingPoint, type DrawingKind } from "../../src/domain/chart-drawings.ts";
 
 export type ComparisonDrawing = {
   id: string;
@@ -26,7 +26,7 @@ export function comparisonDrawingProjection(
   const byClose = new Map(rows.map(row => [row.closeTime, row.openTime]));
   return renderableManualDrawings(drawings, false, new Set(byClose.keys()))
     .flatMap<ComparisonDrawing>(drawing => {
-      if (!isManualChartDrawing(drawing) || drawing.symbol !== market.symbol || drawing.interval !== market.interval ||
+      if (!(isManualChartDrawing(drawing) || (extended && isResearchManualChartDrawing(drawing))) || drawing.symbol !== market.symbol || drawing.interval !== market.interval ||
         (!extended && drawing.kind !== "horizontal" && drawing.kind !== "trendline")) return [];
       if (drawing.kind === "horizontal") {
         return [{ id: drawing.id, kind: drawing.kind, ...(drawing.locked ? {locked:true} : {}), points: [
