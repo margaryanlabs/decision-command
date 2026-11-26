@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {AUTO_CHART_INTERVALS,type AutoChartResult} from "@/domain/auto-chart-analysis";
 import type {ChartIntelligenceObject} from "@/domain/chart-intelligence";
 import type {RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
-import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
+import {buildTerminalNativeModel,nativeScenarioOverlay,nativeFormingCandle,nativeDrawingTap,nativePlanLines,nativeHelixMark,nativeLinkedCandle,nativeReplayClose,nativeStudyAnchorScope,nativeStudyAnchor,type NativePlanLevel} from "@/domain/chart-terminal-native-model";
 import {chartWindow,sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {DRAWING_TOOLS,type ManualChartDrawing,type DrawingPoint,type DrawingTool,type DrawingKind} from "@/domain/chart-drawings";
@@ -43,6 +43,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const [draft,setDraft]=useState<DrawingPoint|null>(null);
   const [hovered,setHovered]=useState<Candle|null>(null);
   const [pinned,setPinned]=useState<number|null>(null);
+  const [studyAnchor,setStudyAnchor]=useState<{scope:string;time:number}|null>(null);
   const [exportError,setExportError]=useState(false);
   useEffect(()=>{setPinned(null);setExportError(false);},[props.sliceKey]);
   const draftRef=useRef<{key:string;point:DrawingPoint}|null>(null);
@@ -63,6 +64,9 @@ export default function VetoTerminalNativePreview(props:Props){
   const pinnedTime=nativeReplayClose(props.result,props.viewport,pinned);
   const pinnedRow=visibleWindow.rows.find(row=>row.closeTime===pinnedTime);
   const anchoredVwap=props.studies.some(study=>study.id==="anchored-vwap"&&!study.hidden);
+  const anchorScope=nativeStudyAnchorScope(props.context,props.replaying);
+  const anchorTime=anchoredVwap?nativeStudyAnchor(props.result,anchorScope,studyAnchor):null;
+  useEffect(()=>{if(studyAnchor&&anchorTime===null)setStudyAnchor(null);},[studyAnchor,anchorTime]);
   const linked=nativeLinkedCandle(props.result,props.viewport,props.replaying?null:props.linkedTimeCursor??null);
   const hoveredRow=hovered?visibleWindow.rows.find(row=>row.closeTime===hovered.closeTime):null;
   const readout=pinnedRow??hoveredRow??linked??visibleWindow.rows.at(-1)??null;
@@ -79,7 +83,7 @@ export default function VetoTerminalNativePreview(props:Props){
   const forming=nativeFormingCandle(props.result,props.openCandle,AUTO_CHART_INTERVALS[props.context.interval],props.replaying,props.viewport);
   const plan=nativePlanLines(props.result,props.planPrices,props.replaying,props.drawingTool);
   const helix=nativeHelixMark(props.result,props.helixMarker,props.context,props.replaying,props.viewport);
-  const dynamic=useRef({projected,overlay,mid,forming,plan,helix});dynamic.current={projected,overlay,mid,forming,plan,helix};
+  const dynamic=useRef({projected,overlay,mid,forming,plan,helix,anchorTime});dynamic.current={projected,overlay,mid,forming,plan,helix,anchorTime};
   const syncPlan=()=>{
     const p=latest.current,mounted=instance.current;
     if(!mounted)return;
@@ -124,7 +128,7 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.setTheme(p.theme);
       instance.current.setEvidence(latestModel.current);
       instance.current.select(p.selectedId);
-      instance.current.setStudies(p.studies,null);
+      instance.current.setStudies(p.studies,dynamic.current.anchorTime);
       instance.current.setDrawings(dynamic.current.projected,p.selectedDrawingId);
       instance.current.setDraftAnchor(draftRef.current?.point??null);
       instance.current.setScenarioOverlay(dynamic.current.overlay);
@@ -139,7 +143,7 @@ export default function VetoTerminalNativePreview(props:Props){
   },[sliceRevision,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(props.selectedId);},[model,props.selectedId]);
-  useEffect(()=>{instance.current?.setStudies(props.studies,pinnedTime);},[props.studies,pinnedTime,model,state]);
+  useEffect(()=>{instance.current?.setStudies(props.studies,anchorTime);},[props.studies,anchorTime,model,state]);
   useEffect(()=>{instance.current?.setDrawings(projected,props.selectedDrawingId);},[projected,props.selectedDrawingId]);
   useEffect(()=>{instance.current?.setDraftAnchor(draftRef.current?.key===draftKey?draftRef.current.point:null);},[draft,draftKey,state]);
   useEffect(()=>{instance.current?.setScenarioOverlay(overlay);},[overlay]);
@@ -157,7 +161,11 @@ export default function VetoTerminalNativePreview(props:Props){
     <div className="vcp-native-ohlc" data-vcp-native-ohlc={pinnedRow?"pinned":hoveredRow?"hover":linked?"linked":"window"}>
       {(()=>{const row=readout;return row?<><time dateTime={new Date(row.closeTime).toISOString()}>{new Date(row.closeTime).toISOString().slice(0,16).replace("T"," ")} UTC</time>{(["open","high","low","close"] as const).map((k,i)=><span key={k}>{["O","H","L","C"][i]} <b>{formatVetoPrice(row[k])}</b></span>)}</>:null;})()}
     </div>
-    {anchoredVwap&&<div className="vcp-native-ohlc" data-vcp-native-vwap={pinnedTime===null?"awaiting-anchor":"anchored"}>{pinnedTime===null?(props.ru?"Anchored VWAP · выберите закрытую свечу":"Anchored VWAP · select a closed candle"):(props.ru?"Anchored VWAP · опора ":"Anchored VWAP · anchor ")+new Date(pinnedTime).toISOString().slice(0,16).replace("T"," ")+" UTC"}</div>}
+    {anchoredVwap&&<div className="vcp-native-ohlc" data-vcp-native-vwap={anchorTime===null?"awaiting-anchor":"anchored"}>
+      <span>{anchorTime===null?(props.ru?"Anchored VWAP · выберите свечу и закрепите опору":"Anchored VWAP · select a candle and set anchor"):(props.ru?"Anchored VWAP · опора ":"Anchored VWAP · anchor ")+new Date(anchorTime).toISOString().slice(0,16).replace("T"," ")+" UTC"}</span>
+      {props.interactive&&pinnedTime!==null&&pinnedTime!==anchorTime&&<button type="button" data-vcp-vwap-set={pinnedTime} onClick={()=>setStudyAnchor({scope:anchorScope,time:pinnedTime})}>{props.ru?"Закрепить опору":"Set anchor"}</button>}
+      {props.interactive&&anchorTime!==null&&<button type="button" data-vcp-vwap-clear onClick={()=>setStudyAnchor(null)}>{props.ru?"Сбросить опору":"Clear anchor"}</button>}
+    </div>
     <div ref={host} className="vcp-native-follower"/>
     {props.interactive&&<div className="veto-engine-native-toolbar vcp-native-controls" aria-label={props.ru?"Управление Canvas":"Canvas controls"}>
       {([["in","+",props.ru?"Увеличить масштаб Canvas":"Zoom Canvas in"],["out","−",props.ru?"Уменьшить масштаб Canvas":"Zoom Canvas out"],["latest","→",props.ru?"Последняя свеча Canvas":"Canvas latest candle"],["reset","↺",props.ru?"Сбросить Canvas":"Reset Canvas"]] as const).map(([action,label,description])=>
