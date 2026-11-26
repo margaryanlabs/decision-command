@@ -985,3 +985,25 @@ test("research watch freezes evidence and subsequent closes, never authorizes tr
  assert.equal(evaluateResearchWatch(advanced,input([b0,{...b1,volume:11},b2]),"hyperliquid").reason,"REVISED");
  assert.equal(watch.frozen.size,1);
 });
+
+
+test("research Decision Memory appends observed transition receipts without rewriting history",async()=>{
+ const {appendResearchWatchReceipts}=await import("../src/domain/chart-research-watch.ts");
+ const origin={state:"WATCHING",closeTime:1000,reason:"ORIGIN"};
+ const first={state:"CONFIRMING",closeTime:2000,reason:"FIRST_CLOSE"};
+ const confirmed={state:"CONFIRMED",closeTime:3000,reason:"TWO_CLOSES"};
+ const initial=appendResearchWatchReceipts([], [origin],1500);
+ assert.deepEqual(initial,[{...origin,observedAt:1500}]);
+ const next=appendResearchWatchReceipts(initial,[origin,first,confirmed],4000);
+ assert.equal(next.length,3);
+ assert.equal(next[0].observedAt,1500);
+ assert.equal(next[1].observedAt,4000);
+ assert.equal(next[2].observedAt,4000);
+ assert.equal(appendResearchWatchReceipts(next,[origin,first,confirmed],5000),next);
+ assert.equal(appendResearchWatchReceipts(next,[origin,{...first,reason:"BREAK_FAILED"},confirmed],5000),next);
+ assert.equal(appendResearchWatchReceipts(initial,[origin,first],2000),initial);
+ assert.equal(appendResearchWatchReceipts(initial,[origin,first],1400),initial);
+ assert.equal(appendResearchWatchReceipts(initial,[origin,first,first],4000),initial);
+ assert.equal(appendResearchWatchReceipts(initial,[origin],5000),initial);
+ assert.equal(initial.length,1);
+});
