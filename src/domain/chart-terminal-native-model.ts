@@ -40,6 +40,7 @@ export function nativeScenarioOverlay(
     (scenario.direction==="ABOVE"?o.kind==="support_zone"&&o.price<trigger.price:o.kind==="resistance_zone"&&o.price>trigger.price));
   if(scenario.invalidation!=null&&!opposing)return null;
   return {id:scenario.id,trigger:trigger.price,invalidation:opposing?.price??null,
+    triggerEvidenceId:trigger.id,invalidationEvidenceId:opposing?.id??null,
     direction:scenario.direction as "ABOVE"|"BELOW",tradeAuthorized:false as const};
 }
 
@@ -131,4 +132,24 @@ export function nativeStudyAnchorScope(context:RendererEvidenceContext<NativeCha
 export function nativeStudyAnchor(result:AutoChartResult,scope:string,anchor:{scope:string;time:number}|null):number|null{
   if(!anchor||anchor.scope!==scope||result.status!=="READY"||!Number.isSafeInteger(anchor.time))return null;
   return result.rows.some(row=>row.closeTime===anchor.time)?anchor.time:null;
+}
+
+export type NativeScenarioOverlay=NonNullable<ReturnType<typeof nativeScenarioOverlay>>;
+
+/** Resolve a plotted conditional boundary to the exact evidence registry ID.
+ * Coincident or equally close boundaries are ambiguous; do not guess. */
+export function nativeScenarioEvidenceAt(overlay:NativeScenarioOverlay|null,y:number,
+  project:(price:number)=>number|null,tolerance=8):string|null{
+  if(!overlay||overlay.tradeAuthorized!==false||!Number.isFinite(y)||!Number.isFinite(tolerance)||tolerance<=0)return null;
+  const candidates=[{price:overlay.trigger,id:overlay.triggerEvidenceId},
+    {price:overlay.invalidation,id:overlay.invalidationEvidenceId}]
+    .flatMap(({price,id})=>{
+      if(price===null||!id||!Number.isFinite(price)||price<=0)return [];
+      const pixel=project(price);
+      if(pixel===null||!Number.isFinite(pixel))return [];
+      const distance=Math.abs(y-pixel);
+      return distance<=tolerance?[{id,distance}]:[];
+    }).sort((a,b)=>a.distance-b.distance);
+  if(!candidates.length||candidates.length>1&&Math.abs(candidates[0]!.distance-candidates[1]!.distance)<0.5)return null;
+  return candidates[0]!.id;
 }
