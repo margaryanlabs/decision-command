@@ -229,3 +229,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Preview c2e096bb at f528780 published successfully: 34+300+83+12=429 scoped checks, TypeScript and deploy successful. Includes native fixed stream parser and pane-specific linked cursor ownership; latest Replay and primary plot changes not included.
 - f9b81d9a/79b78853/c4f9fc27 migrate V61/V62 selected-candle descriptive OHLCV context and primary plot duration consumers (forming candle position, study math and range measurement) to the common NativeChartInterval type and fixed spans. d25008eb adds all twelve fixed-interval cases, selected-prefix equality, gap and invalid interval rejection. Provider validation remains upstream. Existing strategy contracts and primary menu unchanged.
 - New Replay and primary plot commits require consolidated build and browser checks. No primary renderer promotion or production change.
+
+## Stage 09/10 — shared native-interval evidence adapter
+- c2e096bb at f528780 published successfully: 34+300+83+12=429 scoped checks passed and build/deploy succeeded. Physical/device and updated multi-pane pointer QA pending.
+- c69f9be9/3d5f627d/bc7101b6 parameterize analytical object and projection types by native interval, retaining legacy default for existing scenario and trading context. ba01f06c adds a read-only adapter that uses the same analysis/structure/registry/projection for exact market, venue and interval; refuses invalid source identity and non-READY data. 6d21215a adds eleven interval evidence/projection provenance cases.
+- Replay and evidence batches await consolidated compile/tests; new intervals are not enabled on primary chart yet. No changes to production, trades or renderer owner gate.
