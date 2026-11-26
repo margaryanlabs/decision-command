@@ -132,7 +132,7 @@ export default function VetoTerminalNativePreview(props:Props){
       instance.current.setLinkedCursor(nativeLinkedCandle(p.result,p.viewport,p.replaying?null:p.linkedTimeCursor??null));
       setState("ready");
     }).catch(()=>{if(!cancelled){instance.current?.dispose();instance.current=null;setState("error");}});
-    return()=>{cancelled=true;instance.current?.dispose();instance.current=null;};
+    return()=>{cancelled=true;instance.current?.dispose();instance.current=null;latest.current.onTimeCursor?.(null);};
   },[sliceRevision,props.interactive,props.canEditDrawings]);
   useEffect(()=>{instance.current?.setViewport(props.viewport);},[props.viewport.count,props.viewport.endTime,props.viewport.futureBars]);
   useEffect(()=>{instance.current?.setEvidence(model);instance.current?.select(props.selectedId);},[model,props.selectedId]);
