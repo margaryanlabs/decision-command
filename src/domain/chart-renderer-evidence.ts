@@ -142,3 +142,16 @@ export function buildNativeChartEvidence<I extends NativeChartInterval>(rows:rea
   const projection=projectRendererLayers(result,objects,context,result.lastCloseTime);
   return {result,context,objects,projection};
 }
+
+
+/** A research cursor identifies an exact observed close, not merely the
+ * last surviving row of an analyzer that discarded invalid input. */
+export function nativeEvidenceMatchesClose(
+  result:Pick<AutoChartResult,"status"|"lastCloseTime"|"rows">,
+  expectedClose:number|null|undefined,asOf:number,replaying:boolean,
+):boolean{
+  return result.status==="READY"&&typeof expectedClose==="number"&&
+    Number.isSafeInteger(expectedClose)&&expectedClose>0&&Number.isSafeInteger(asOf)&&
+    expectedClose<asOf&&result.lastCloseTime===expectedClose&&
+    result.rows.at(-1)?.closeTime===expectedClose&&(!replaying||asOf===expectedClose+1);
+}
