@@ -239,6 +239,7 @@ import "./veto-responsive-terminal.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
+const VetoTerminalNativePreview = lazy(()=>import("./veto-terminal-native-preview"));
 const VetoPrivateAutoTrade = lazy(() =>
   import("./veto-auto-paper-live").then(m => ({default:m.VetoAutoPaperLive})));
 // V169: opt-in source-scoped research, no trading permissions.
@@ -306,6 +307,7 @@ export function VetoChartsExperience() {
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   // Isolated opt-in for actual workspace layout, not a renderer migration.
   const professionalPreview = standaloneReview && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("professional") === "1";
+  const nativePreview = professionalPreview && new URLSearchParams(window.location.search).get("nativeCanvas") === "1";
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
   const professionalDrag = useRef<{id:number;initial:number} | null>(null);
@@ -2746,6 +2748,13 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               </div>
+            {nativePreview && !focus && result.status === "READY" && <VetoChartsErrorBoundary key={key+":native"} ru={ru}>
+              <Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
+                <VetoTerminalNativePreview result={result} objects={visible}
+                  context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
+                  viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}/>
+              </Suspense>
+            </VetoChartsErrorBoundary>}
             {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios}
