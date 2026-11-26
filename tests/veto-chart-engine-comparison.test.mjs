@@ -636,6 +636,13 @@ test("native evidence objects and renderer layers retain exact interval and venu
    assert.ok(native);
    assert.ok(native.objects.length>0);
    assert.ok(native.projection.layers.length>0);
+   const {buildTerminalNativeModel}=await import("../src/domain/chart-terminal-native-model.ts");
+   const model=buildTerminalNativeModel(native.result,native.objects,native.context);
+   assert.equal(model.plot,native.result);
+   assert.ok(model.objects.length+model.extendedLayers.length>0);
+   assert.ok(model.objects.every(o=>o.interval===interval&&o.source===native.context.source));
+   assert.ok(model.extendedLayers.every(l=>l.confirmedAt<now));
+
    assert.ok(native.objects.every(o=>o.interval===interval&&o.symbol==="BTC"&&o.source==="Hyperliquid/candleSnapshot"&&o.confirmedAt<now&&o.id.includes(":"+interval+":")));
    const wrong=projectRendererEvidence(native.result.rows,native.objects,{...native.context,interval:interval==="1m"?"3m":"1m"},true);
    assert.equal(wrong.projected.length,0);
