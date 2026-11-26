@@ -15,7 +15,7 @@ import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin } from "@/domain/chart-professional-layout";
+import { clampProfessionalDockWidth, professionalDockDefault, professionalDockLimit, professionalDockMin, professionalDockMax, professionalDockDivider, professionalPlotMin, professionalReviewOptions } from "@/domain/chart-professional-layout";
 import { Link } from "@tanstack/react-router";
 import {chartsWorkstationCloudReady,vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
@@ -308,13 +308,15 @@ export function VetoChartsExperience() {
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
-  // Isolated opt-in for actual workspace layout, not a renderer migration.
-  const professionalPreview = standaloneReview && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("professional") === "1";
-  const nativePreview = professionalPreview && new URLSearchParams(window.location.search).get("nativeCanvas") === "1";
-  const nativeInteractive = nativePreview && new URLSearchParams(window.location.search).get("nativeInteraction") === "1";
-  // Existing QA links retain the dual-renderer comparison. A compact owner
-  // link starts collapsed; neither setting changes the primary renderer.
-  const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>nativePreview&&new URLSearchParams(window.location.search).get("nativeCompare")!=="closed");
+  // The dedicated owner review has one canonical workspace, including after
+  // language navigation drops optional QA parameters. Production stays gated.
+  const reviewOptions = professionalReviewOptions(standaloneReview && typeof window !== "undefined",
+    typeof window === "undefined" ? "" : window.location.hostname,
+    typeof window === "undefined" ? "" : window.location.search);
+  const professionalPreview = reviewOptions.professional;
+  const nativePreview = reviewOptions.native;
+  const nativeInteractive = reviewOptions.nativeInteractive;
+  const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>reviewOptions.compareOpen);
   const [extendedResearch,setExtendedResearch]=useState<WorkspaceInterval|null>(null);
   const [professionalDockWidth, setProfessionalDockWidth] = useState(professionalDockDefault);
   const professionalWorkAreaRef = useRef<HTMLElement>(null);
