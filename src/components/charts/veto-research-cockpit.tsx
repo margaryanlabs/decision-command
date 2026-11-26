@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,type ResearchWatch} from "@/domain/chart-research-watch";
+import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,appendResearchWatchReceipts,type ResearchWatch,type ResearchWatchReceipt} from "@/domain/chart-research-watch";
 import {VetoResearchMtf} from "./veto-research-mtf";
 import {chartResearchCockpit,researchConditionalCases,type RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {chartObjectLabel,type ChartIntelligenceObject} from "@/domain/chart-intelligence";
@@ -14,12 +14,21 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
  visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;venue:ChartCandleVenue;
 }){
  const [open,setOpen]=useState(false);
- const [watch,setWatch]=useState<ResearchWatch<I>|null>(null);
+ const [session,setSession]=useState<{watch:ResearchWatch<I>;receipts:readonly ResearchWatchReceipt[]}|null>(null);
+ const watch=session?.watch??null;
  const input={result,context,registry,visibleClose,trusted,replaying};
  const evaluation=watch&&!replaying&&visibleClose===result.lastCloseTime?evaluateResearchWatch(watch,input,venue):null;
  useEffect(()=>{
    if(replaying||visibleClose!==result.lastCloseTime)return;
-   setWatch(old=>old?advanceResearchWatch(old,input,venue):old);
+   const observedAt=Date.now();
+   setSession(old=>{
+     if(!old)return old;
+     const evaluation=evaluateResearchWatch(old.watch,input,venue);
+     if(evaluation.state==="UNAVAILABLE")return old;
+     const watch=advanceResearchWatch(old.watch,input,venue);
+     const receipts=appendResearchWatchReceipts(old.receipts,evaluation.events,observedAt);
+     return watch===old.watch&&receipts===old.receipts?old:{watch,receipts};
+   });
  },[result,context,registry,visibleClose,trusted,replaying,venue]);
  const model=chartResearchCockpit({result,context,registry,visibleClose,trusted,replaying});
  const observation=model.observation;
@@ -52,16 +61,25 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
         <p>{ru?"Два будущих последовательных закрытия":"Two future consecutive closes"} {item.direction==="ABOVE"?">":"<"} {formatVetoPrice(item.trigger)}</p>
         <p>{ru?"Условие отмены":"Invalidation"} · {formatVetoPrice(item.invalidation)}</p>
         <small>{ru?"Горизонт наблюдения":"Observation horizon"} · {item.horizonBars} {ru?"свечей":"bars"} · WAIT</small>
-        <div className="vdc-actions"><button type="button" onClick={()=>onEvidence(item.evidenceId)}>{ru?"Основание":"Evidence"}</button><button type="button" onClick={()=>onEvidence(item.opposingEvidenceId)}>{ru?"Основание отмены":"Invalidation evidence"}</button>{!replaying&&!watch&&<button type="button" data-research-watch-start={item.direction} onClick={()=>{const next=startResearchWatch(input,venue,item.direction);if(next)setWatch(next);}}>{ru?"Наблюдать":"Watch"}</button>}</div>
+        <div className="vdc-actions"><button type="button" onClick={()=>onEvidence(item.evidenceId)}>{ru?"Основание":"Evidence"}</button><button type="button" onClick={()=>onEvidence(item.opposingEvidenceId)}>{ru?"Основание отмены":"Invalidation evidence"}</button>{!replaying&&!watch&&<button type="button" data-research-watch-start={item.direction} onClick={()=>{const next=startResearchWatch(input,venue,item.direction);if(next)setSession({watch:next,receipts:appendResearchWatchReceipts([],evaluateResearchWatch(next,input,venue).events,Date.now())});}}>{ru?"Наблюдать":"Watch"}</button>}</div>
       </article>):<p>{ru?"Нет двух проверенных противоположных границ. WAIT.":"Two verified opposing boundaries are unavailable. WAIT."}</p>}
       <small>{ru?"Гипотезы пересчитываются на текущем срезе. Это не сохранённое наблюдение и не прогноз.":"Hypotheses are reconstructed at this slice. Not a saved watch or prediction."}</small>
     </section>}
     {watch&&!replaying&&<section className="vdc-track" data-research-watch data-research-watch-state={evaluation?.state??"PAUSED"} data-trade-authorized="false">
-      <div className="vdc-row"><b>{ru?"Зафиксированное наблюдение":"Frozen observation"}</b><button type="button" onClick={()=>setWatch(null)}>{ru?"Снять":"Clear"}</button></div>
+      <div className="vdc-row"><b>{ru?"Зафиксированное наблюдение":"Frozen observation"}</b><button type="button" onClick={()=>setSession(null)}>{ru?"Снять":"Clear"}</button></div>
       <p>{watch.hypothesis.direction==="ABOVE"?"↑":"↓"} {formatVetoPrice(watch.hypothesis.trigger)} · {ru?"Отмена":"Invalidation"} {formatVetoPrice(watch.hypothesis.invalidation)}</p>
       <small>{new Date(watch.hypothesis.origin).toISOString()} · {evaluation?.observed??"—"}/{watch.hypothesis.horizonBars} {ru?"свечей":"bars"}</small>
       <p role="status">{evaluation?.state??"PAUSED"}{evaluation?.reason?" · "+evaluation.reason:""}</p>
       {evaluation?.confirmedAt!=null&&<small>{ru?"Подтверждение условия":"Condition confirmed"} · {new Date(evaluation.confirmedAt).toISOString()}</small>}
+      <details data-research-decision-memory>
+        <summary>{ru?"Decision Memory · журнал наблюдения":"Decision Memory · observation log"} · {session?.receipts.length??0}</summary>
+        <ol>{session?.receipts.map(event=><li key={event.closeTime+":"+event.reason} data-research-memory-event={event.reason}>
+          <b>{event.state}</b> · {event.reason}<br/>
+          <small>{ru?"Закрытие свечи":"Candle close"}: {new Date(event.closeTime).toISOString()}</small><br/>
+          <small>{ru?"Впервые замечено":"First observed"}: {new Date(event.observedAt).toISOString()}</small>
+        </li>)}</ol>
+        <small>{ru?"Время закрытия и время регистрации в этой вкладке могут отличаться. Журнал не является серверным архивом.":"Candle close and first client observation can differ. This is not a server archive."}</small>
+      </details>
       <small>{ru?"Только в этой открытой вкладке и на этом рынке. Без уведомлений и ордеров.":"Only in this open tab and market. No notifications or orders."}</small>
     </section>}
     {open&&observation&&!replaying&&<VetoResearchMtf symbol={context.symbol} venue={venue} interval={context.interval} direction={observation.direction} ru={ru}/>}
