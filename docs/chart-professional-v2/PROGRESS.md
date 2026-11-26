@@ -368,3 +368,8 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Gate 05 — extended interval viewport and renderer preference
 - 876b90b1, 3963254f and 00b3076d persist bounded zoom/padding and explicit SVG/Canvas choice in parent-owned per-interval workspace settings. Historical pan and Replay cursors remain local; Replay zoom never overwrites the current-market preference. 7061c895 adds eight isolated helper/source checks, all passed.
 - Consolidated build includes the previous shared presentation, Canvas and indicator integration. Full compilation and browser acceptance remain pending. Extended research still not equivalent to primary terminal, no drawing persistence or trading authority granted; production untouched.
+
+## Gate 07/05 — extended interval drawing tools
+- Published 64fd5c00 via 4a852296 at 11:50:33 UTC, 44+307+95+12=458 scoped tests passed; shared renderer/settings included. Browser acceptance of that new package still open.
+- 655234b4 and ae5b76cc implement a separate validated extended drawing schema and native projection, preserving the existing five-interval legacy/cloud store. 1c2db783 wires nine shared tools, magnet, editing, selection, lock/hide/delete, Undo/Redo and exact local storage keys in SVG/Canvas. Only verified closed anchors allowed; Replay hides drawings and blocks modifications. Device storage errors/conflicting changed raw bytes block writes rather than replacing unknown data. Cross-tab check is not an atomic transaction.
+- ec41ea16 adds regression coverage. New package requires full build and actual browser creation/edit/restore tests; no account sync, no durable cloud drawing integration, no trade admission, no production change.
