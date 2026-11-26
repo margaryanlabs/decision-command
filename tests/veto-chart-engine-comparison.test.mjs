@@ -408,3 +408,19 @@ test("native drawing creation uses observed anchors, magnet and distinct timesta
   }
   assert.deepEqual(nativeDrawingTap({...result,status:"STALE"},viewport,"horizontal",point,null,false),{draft:null,commit:null});
 });
+
+test("native manual hit testing respects anchor geometry, drawing order and plot bounds",async()=>{
+  const {nativeDrawingHit}=await import("../review/charts/engine-comparison-drawings.ts");
+  const plot={left:0,right:100,top:0,bottom:100,x:t=>t,y:p=>p};
+  const level={id:"level",kind:"horizontal",points:[{timestamp:10,value:40}]};
+  const trend={id:"trend",kind:"trendline",points:[{timestamp:20,value:20},{timestamp:80,value:80}]};
+  const vertical={id:"vertical",kind:"vertical",points:[{timestamp:90,value:50}]};
+  const ray={id:"ray",kind:"horizontal-ray",points:[{timestamp:60,value:85}]};
+  assert.equal(nativeDrawingHit([level,trend],{x:40,y:40},plot),"trend");
+  assert.equal(nativeDrawingHit([level,trend],{x:5,y:42},plot),"level");
+  assert.equal(nativeDrawingHit([vertical],{x:89,y:15},plot),"vertical");
+  assert.equal(nativeDrawingHit([ray],{x:10,y:85},plot),null);
+  assert.equal(nativeDrawingHit([ray],{x:70,y:85},plot),"ray");
+  assert.equal(nativeDrawingHit([trend],{x:110,y:100},plot),null);
+  assert.equal(nativeDrawingHit([trend],{x:2,y:2},plot),null);
+});
