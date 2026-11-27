@@ -661,3 +661,13 @@ test("Replay validates the exact cursor and Memory does not expose future record
  assert.match(panel,/scopedMemory\.map/);
  assert.match(panel,/disabled=\{storage !== "ready"\|\|context\.replaying\}/);
 });
+
+
+test("SVG plot coalesces ResizeObserver updates and avoids duplicate hover renders",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
+ assert.match(source,/setHover\(previous=>previous\?\.index===next\?\.index&&previous\?\.price===next\?\.price\?previous:next\)/);
+ assert.match(source,/pendingWidth=w;\s*if\(frame!==null\)return;/);
+ assert.match(source,/setWidth\(previous=>previous===pendingWidth\?previous:pendingWidth\)/);
+ assert.match(source,/observer.disconnect\(\);if\(frame!==null\)window.cancelAnimationFrame\(frame\)/);
+});
