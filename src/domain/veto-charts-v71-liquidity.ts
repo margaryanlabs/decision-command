@@ -186,3 +186,29 @@ export function deriveLiquidityDynamics(input:VetoLiquidityInput):LiquidityDynam
  if(!bid&&!ask)return empty("NO_COMMON_LEVELS",spanMs);
  return {state:"OBSERVED",reason:"COMMON_PRICE_LEVELS",spanMs,bid,ask,tradeAuthorized:false};
 }
+
+
+/** Select actual retained, time-spaced snapshots ending at the exact latest L2.
+ * The raw three-frame wall detector remains unchanged. No interpolation.
+ * The input must belong to the current uninterrupted source session. */
+export const LIQUIDITY_SAMPLE_SPACING_MS=1_000;
+export function selectLiquidityDynamicsBooks(input:{
+ symbol:string;now:number;bookCurrent:boolean;latest:VetoLiveBook|null;
+ retained:readonly VetoLiveBook[];
+}):VetoLiveBook[]{
+ const {symbol,now,latest,retained}=input;
+ if(!input.bookCurrent||!latest||!Number.isSafeInteger(now)||now<=0||
+    !valid(latest,symbol,now))return [];
+ // Do not reorder an inconsistent sequence or stitch different instruments.
+ if(retained.some((b,i)=>b.symbol!==symbol||
+    !Number.isSafeInteger(b.observedAt)||(i>0&&b.observedAt<=retained[i-1]!.observedAt)))return [];
+ if(retained.some(b=>b.observedAt>latest.observedAt))return [];
+ const selected=[latest];
+ for(let i=retained.length-1;i>=0&&selected.length<3;i--){
+   const candidate=retained[i]!;
+   if(selected[0]!.observedAt-candidate.observedAt<LIQUIDITY_SAMPLE_SPACING_MS)continue;
+   if(!valid(candidate,symbol,now))continue;
+   selected.unshift(candidate);
+ }
+ return selected;
+}
