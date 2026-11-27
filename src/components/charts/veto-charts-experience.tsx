@@ -720,6 +720,7 @@ export function VetoChartsExperience() {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
+      if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
       if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
       if(designRecovery&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
@@ -735,7 +736,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,extendedResearch]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1961,7 +1962,7 @@ export function VetoChartsExperience() {
   }
   const researchActive=professionalPreview&&extendedResearch!==null&&extendedView!==null&&extendedKey!==null;
   function exitExtendedResearch(){
-    setAssetOpen(false);setTimeframeOpen(false);setExtendedResearch(null);setReload(n=>n+1);
+    setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);setExtendedResearch(null);setReload(n=>n+1);
     setFocus(false);if(document.fullscreenElement===workspaceRef.current)void document.exitFullscreen().catch(()=>{});
   }
   function chooseExtendedMarket(next:string){
@@ -1977,7 +1978,7 @@ export function VetoChartsExperience() {
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>
       <span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>
     </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} {...(designRecovery?{timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} {...(designRecovery?{timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
   const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
@@ -2297,7 +2298,7 @@ export function VetoChartsExperience() {
       data-vcd-size={designActive?designSize:undefined}
       data-vcd-context={designActive&&panelOpen?"open":undefined}
       data-vcd-research-controls={designRecovery&&researchActive?"true":undefined}
-      data-vcd-overlay={designRecovery&&researchActive?(assetOpen?"asset":timeframeOpen?"timeframe":"none"):designActive?(assetOpen?"asset":quickOpen?"quick":moreOpen?"more":toolsExpanded?"settings":panelOpen?"inspector":chartMoreOpen?"chart-more":chartModeOpen?"chart-mode":timeframeOpen?"timeframe":"none"):undefined}
+      data-vcd-overlay={designRecovery&&researchActive?(assetOpen?"asset":timeframeOpen?"timeframe":toolsExpanded?"settings":"none"):designActive?(assetOpen?"asset":quickOpen?"quick":moreOpen?"more":toolsExpanded?"settings":panelOpen?"inspector":chartMoreOpen?"chart-more":chartModeOpen?"chart-mode":timeframeOpen?"timeframe":"none"):undefined}
       data-vcd-desktop={designActive?designDesktop??"none":undefined}
       data-vcp-primary-renderer={professionalPreview&&!researchActive?(nativePrimaryActive?"canvas":"svg"):undefined}
       data-vcp-active-interval={extendedResearch??interval}
