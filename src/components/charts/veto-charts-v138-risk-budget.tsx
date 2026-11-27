@@ -2,32 +2,37 @@
 import {useState} from "react";
 import {Calculator,ChevronDown,ShieldAlert} from "lucide-react";
 import type {ChartScenario} from "@/domain/chart-scenarios";
-import {tradeRiskBudgetPreview} from "@/domain/veto-trade-risk-preview";
+import {tradeRiskBudgetPreview,chartPositionNotionalCap,tradeRiskPreview,reviewChartPositionDraft} from "@/domain/veto-trade-risk-preview";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 
 type Side=""|"ABOVE"|"BELOW";
+type RiskBoundary=Pick<ChartScenario,"trigger"|"invalidation">;
 const money=(v:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2,
 }).format(v);
 const validAmount=(v:string)=>v.trim()!==""&&Number.isFinite(Number(v));
-export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
- ru:boolean;sourceReady:boolean;above:ChartScenario|null;below:ChartScenario|null;
+export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind}:{
+ ru:boolean;sourceReady:boolean;above:RiskBoundary|null;below:RiskBoundary|null;marketKind?:"spot"|"perp";
 }){
  const [side,setSide]=useState<Side>("");
  const [capital,setCapital]=useState("");
  const [riskPct,setRiskPct]=useState("1");
  const [costPct,setCostPct]=useState("");
+ const [leverage,setLeverage]=useState("");
+ const cap=marketKind&&validAmount(capital)?chartPositionNotionalCap(Number(capital),marketKind==="perp",validAmount(leverage)?Number(leverage):undefined):null;
  const scenario=sourceReady?(side==="ABOVE"?above:side==="BELOW"?below:null):null;
  const entry=scenario?.trigger,stop=scenario?.invalidation;
  const hasBounds=entry!=null&&stop!=null&&Number.isFinite(entry)&&Number.isFinite(stop)&&entry>0&&stop>0;
  const inputsReady=hasBounds&&validAmount(capital)&&validAmount(riskPct)&&
-   (costPct.trim()===""||validAmount(costPct));
+   (costPct.trim()===""||validAmount(costPct))&&(!marketKind||cap!==null)&&!(marketKind==="spot"&&side==="BELOW");
  const estimate=inputsReady?tradeRiskBudgetPreview({
    side:side==="ABOVE"?"LONG":"SHORT",
    entry:entry!,stop:stop!,
    accountEquityUsd:Number(capital),riskBudgetPct:Number(riskPct),
    ...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{}),
+   ...(cap!==null?{maxNotionalUsd:cap}:{}),
  }):null;
+ const review=marketKind?reviewChartPositionDraft({ready:sourceReady, buyingPowerCap:cap,preview:estimate&&estimate.hypotheticalNotionalCeilingUsd>=0.01?tradeRiskPreview({side:side==="ABOVE"?"LONG":"SHORT",entry,stop,positionUsd:estimate.hypotheticalNotionalCeilingUsd,accountEquityUsd:Number(capital),maxAccountRiskPct:Number(riskPct),...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{})}):null}):null;
  return <details className="v138-risk-budget" data-v138-risk-budget>
    <summary><Calculator size={14}/><span>{ru?"Бюджет риска":"Risk budget"}</span>
      <small>{ru?"Только расчёт":"Math only"}</small><ChevronDown size={13}/></summary>
@@ -39,12 +44,14 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
          <select data-v138-risk-side value={side} onChange={e=>setSide(e.target.value as Side)}>
            <option value="">{ru?"Выберите уровень":"Select boundary"}</option>
            {sourceReady&&above&&<option value="ABOVE">{ru?"Выше":"Above"} {formatVetoPrice(above.trigger)}</option>}
-           {sourceReady&&below&&<option value="BELOW">{ru?"Ниже":"Below"} {formatVetoPrice(below.trigger)}</option>}
+           {sourceReady&&below&&marketKind!=="spot"&&<option value="BELOW">{ru?"Ниже":"Below"} {formatVetoPrice(below.trigger)}</option>}
          </select></label>
        <label>{ru?"Капитал · USD":"Equity · USD"}
          <input data-v138-risk-capital type="number" min="0.01" max="1000000000" step="any"
            inputMode="decimal" autoComplete="off" value={capital} placeholder="10000"
            onChange={e=>setCapital(e.target.value)}/></label>
+       {marketKind==="perp"&&<label>{ru?"Предполагаемое плечо":"Assumed leverage"}
+         <input data-v138-risk-leverage type="number" min="1" max="125" step="any" value={leverage} placeholder="1" onChange={e=>setLeverage(e.target.value)}/></label>}
        <label>{ru?"Риск на сценарий · %":"Risk limit · %"}
          <input data-v138-risk-limit type="number" min="0.01" max="100" step="0.1"
            inputMode="decimal" autoComplete="off" value={riskPct}
@@ -72,6 +79,12 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below}:{
          <div><small>{ru?"Издержки учтены":"Costs included"}</small>
            <strong>{estimate.costsIncluded?(ru?"По вашей оценке":"User estimate"):(ru?"НЕТ":"NO")}</strong></div>
        </div>}
+     {review&&<div data-chart-risk-review={review.state} data-firewall-admission={review.firewallAdmission} data-trade-authorized="false" role="status">
+       <small>{ru?"Локальная проверка модели":"Local model review"} · {review.state}</small>
+       {review.reasons.length>0&&<p>{review.reasons.join(" · ")}</p>}
+       {cap!==null&&<small>{ru?"Условный предел покупательной способности":"Illustrative buying power"}: {money(cap)}</small>}
+       <p>{ru?"Серверный Risk Firewall не запрошен. Торговый допуск не установлен.":"Server Risk Firewall not requested. No trade admission."}</p>
+     </div>}
      <p className="v138-risk-disclaimer">{ru?
        "Гипотетический линейный инструмент. Не учитывает гэпы, funding, ликвидацию и реальное проскальзывание. Не является рекомендацией, торговым допуском или настройкой Paper Bot. Данные и сумма не отправляются на сервер.":
        "Hypothetical linear instrument only. Excludes gaps, funding, liquidation and actual slippage. Not trading advice, trade admission or a Paper Bot setting. Inputs are not sent to a server."}</p>
