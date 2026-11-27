@@ -4,6 +4,9 @@ import {ChevronDown,Compass,ArrowUpRight,ShieldAlert,X} from "lucide-react";
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
+import {challengeConditionalHypothesis,challengeStructureLabel} from "@/domain/chart-conditional-challenge";
+import {chartTechnicalEvidenceReceipt} from "@/domain/chart-renderer-evidence";
+import {chartCandleSourceForSymbol} from "@/domain/chart-venue-capabilities";
 import {buildV196DecisionReadout} from "@/domain/veto-charts-v196-decision-readout";
 import "./veto-charts-v196-decision-checks.css";
 import {formatVetoPrice} from "@/domain/veto-price-format";
@@ -42,6 +45,11 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
  };
  const renderCase=(s:ChartScenario|null,label:string)=>{
    const trigger=s?.trigger;
+   const receiptInput={result:context.result,context:{symbol:context.symbol,interval:context.interval,source:chartCandleSourceForSymbol(context.symbol),asOf:context.asOf},registry:context.objects,visibleClose:context.visibleWindow?.lastCloseTime??null,trusted:valid};
+   const triggerReceipt=s?chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.evidenceObjectId}):null;
+   const opposingReceipt=s?chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.opposingEvidenceObjectId}):null;
+   const direction=s?.direction;
+   const challenge=s&&direction?challengeConditionalHypothesis({trusted:!!triggerReceipt&&triggerReceipt.object.price===s.trigger,replaying:context.replaying,direction:data.regime,hypothesis:direction,trigger:s.trigger,invalidation:opposingReceipt?.object.price===s.invalidation?s.invalidation:null,close:data.currentPrice}):null;
    return <div className="v137-hud-case" key={label}>
      <small>{label}</small>
      <strong>{trigger!=null&&valid?
@@ -50,6 +58,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
        <small className="v196-case-invalidation" title={ru?"Отмена сценария, не стоп-лосс":"Scenario invalidation, not stop-loss"}>
          {ru?"Отмена гипотезы":"Scenario invalidation"}: {formatVetoPrice(s.invalidation)}
        </small>}
+     {challenge&&challenge.state!=="WITHHELD"&&<small data-primary-challenge={challenge.state} data-challenge-structure={challenge.structure}>{challengeStructureLabel(challenge.structure,ru)}</small>}
      {s&&valid&&<button type="button" onClick={()=>onScenario(s)}>
        {ru?"На график":"On chart"}<ArrowUpRight size={12}/></button>}
    </div>;
