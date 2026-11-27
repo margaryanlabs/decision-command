@@ -36,7 +36,8 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
  const valid=data.state==="READY";
  const candidates=valid?[data.above,data.below].filter((s):s is ChartScenario=>
    !!s&&s.state==="CONDITIONAL"&&s.trigger!==null&&Number.isFinite(s.trigger)):[];
- const primary=valid?nearest:null;
+ // Resolve the nearest condition against the current verified scenario registry.
+ const primary=valid&&nearest?candidates.find(candidate=>candidate.id===nearest.id&&candidate.contextKey===nearest.contextKey)??null:null;
  const secondary=candidates.find(s=>s.direction!==primary?.direction)??null;
  const paperReview=verifiedPaperContext===undefined?buildChartPaperReviewReceipt(context,primary):buildProfessionalChartPaperReviewReceipt(context,primary,verifiedPaperContext);
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
@@ -69,6 +70,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
          {ru?"Отмена гипотезы":"Scenario invalidation"}: {formatVetoPrice(s.invalidation)}
        </small>}
      {challenge&&challenge.state!=="WITHHELD"&&<small data-primary-challenge={challenge.state} data-challenge-structure={challenge.structure}>{challengeStructureLabel(challenge.structure,ru)}</small>}
+     {embedded&&<small data-vcd-challenge-status={challenge?.state??"WITHHELD"}>{challenge?.state==="CONDITIONAL"?(ru?"Границы проверены · подтверждение ожидается":"Boundaries verified · confirmation pending"):challenge?.state==="INCOMPLETE"?(ru?"Условие неполное · проверьте границу отмены":"Incomplete condition · verify invalidation boundary"):(ru?"Проверка гипотезы недоступна":"Hypothesis check unavailable")}</small>}
      {s&&valid&&<button type="button" onClick={()=>onScenario(s)}>
        {ru?"На график":"On chart"}<ArrowUpRight size={12}/></button>}
    </div>;
@@ -111,6 +113,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
            (ru?"Недоступно":"Withheld")}</b>
        </div>)}
      </div>
+     {embedded&&<h3 className="vcd-challenge-heading">{ru?"Проверка гипотез · Challenge":"Hypothesis challenge"}</h3>}
      <div className="v137-hud-cases">
        {renderCase(primary,ru?"Ближайшее условие":"Nearest condition")}
        {renderCase(secondary,ru?"Альтернатива":"Alternative")}
@@ -134,6 +137,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
        <small>{ru?"Решение графика не запускало бота. Серверные записи пока не связаны общим Decision ID.":
          "This chart scenario did not start a bot. Server records have no shared Decision ID yet."}</small>
      </div>}
+     {embedded&&<h3 className="vcd-challenge-heading">{ru?"Риск · модельный расчёт":"Risk · model estimate"}</h3>}
      {riskMarketKind!==null&&<VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
        ru={ru} defaultExpanded={embedded} sourceReady={valid} above={riskMarketKind===undefined?data.above:riskBoundary(data.above)} below={riskMarketKind===undefined?data.below:riskBoundary(data.below)} {...(riskMarketKind?{marketKind:riskMarketKind}:{})}/>}
      {riskMarketKind===null&&<small>{ru?"Расчёт линейного риска для этого рынка не проверен.":"Linear risk math is not verified for this market."}</small>}
