@@ -144,11 +144,13 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const historical=pane.end!=null||endTime!=null;
-  const [clock,setClock]=useState(()=>Date.now());
+  const [,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);
-  const observedAt=Math.max(clock,Date.now());
+  const observedAt=Date.now();
   const status=rawStatus==="current"&&(!isChartSourceFetchRecent(fetchedAt??0,observedAt)||!isChartCloseCurrent(rows.at(-1)?.closeTime??null,pane.interval,observedAt))?"stale":rawStatus;
-  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,observedAt,fetchedAt??0),[history,market,pane.interval,status,historical,observedAt,fetchedAt]);
+  // Current-time admission above expires the receipt; calculation itself uses the stable receipt time.
+  // Pointer movement must not recalculate technical evidence for unchanged candles.
+  const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,fetchedAt??0,fetchedAt??0),[history,market,pane.interval,status,historical,fetchedAt]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
@@ -179,13 +181,14 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const lastClose = visible.at(-1)?.close ?? null;
   const windowChange = firstClose !== null && firstClose > 0 && lastClose !== null
     ? (lastClose / firstClose - 1) * 100 : null;
+  const referenceCurrent=!!workspaceMarketVenue(reference.market)&&reference.ready&&status==="current"&&
+    isChartSourceFetchRecent(reference.fetchedAt,observedAt)&&reference.interval===pane.interval&&
+    isChartCloseCurrent(reference.rows.at(-1)?.closeTime??null,pane.interval,observedAt);
   const relative=useMemo(()=>{
-    if(!workspaceMarketVenue(reference.market)||!reference.ready||status!=="current"||
-       !isChartSourceFetchRecent(reference.fetchedAt,observedAt)||
-       reference.interval!==pane.interval||!isChartCloseCurrent(reference.rows.at(-1)?.closeTime??null,pane.interval,observedAt))return null;
+    if(!referenceCurrent)return null;
     return compareClosedChartReturns({primary:reference.rows.filter(b=>reference.endTime===null||b.closeTime<=reference.endTime),
-      secondary:visible,primaryInterval:pane.interval,secondaryInterval:pane.interval,asOf:observedAt});
-  },[reference,status,pane.interval,visible,observedAt]);
+      secondary:visible,primaryInterval:pane.interval,secondaryInterval:pane.interval,asOf:Math.min(reference.fetchedAt,fetchedAt??0)});
+  },[reference,referenceCurrent,pane.interval,visible,fetchedAt]);
   const relativeReady=relative?.state==="OBSERVED";
   const statusText = {
     loading: ru ? "Загрузка" : "Loading",
@@ -260,7 +263,20 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
     </div>}
     {visible.length > 0 && <>
-      <svg viewBox="0 0 344 122" role="img" aria-label={ru ? "Свечи сравнения с ценовой шкалой" : "Comparison candles with price axis"}
+      <svg viewBox="0 0 344 122" role="group" tabIndex={0}
+        aria-label={ru?"Свечи сравнения. Стрелки — выбор свечи, Home/End — края, Enter — переход, Escape — сброс.":"Comparison candles. Arrow keys select a candle, Home/End select edges, Enter jumps, Escape clears."}
+        onKeyDown={event=>{
+          if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.key==="Escape"){event.preventDefault();setCursor(null);if(linked)onCursor(paneId,null);return;}
+          if(event.key==="Enter"){if(inspected){event.preventDefault();jump(inspected.closeTime);}return;}
+          if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+          event.preventDefault();
+          const next=event.key==="Home"?0:event.key==="End"?visible.length-1:
+            Math.max(0,Math.min(visible.length-1,(index>=0?index:visible.length-1)+(event.key==="ArrowLeft"?-1:1)));
+          const time=visible[next]?.closeTime??null;
+          setCursor(time);if(linked)onCursor(paneId,time);
+        }}
+        onBlur={()=>{setCursor(null);if(linked)onCursor(paneId,null);}}
         data-comparison-price-axis="true" data-comparison-close={visible.at(-1)?.closeTime}
         data-comparison-cursor={index>=0?visible[index]?.closeTime:undefined}
         onPointerMove={event => {
@@ -333,6 +349,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   const source1=useComparisonCandles(sources[1]?.kind==="FETCH"?sources[1].market?.coin??null:null,sources[1]?.interval??"1h",sources[1]?.kind==="FETCH");
   const source2=useComparisonCandles(sources[2]?.kind==="FETCH"?sources[2].market?.coin??null:null,sources[2]?.interval??"1h",sources[2]?.kind==="FETCH");
   const snapshots=[source0,source1,source2];
+  const reference=useMemo(()=>({market:primary,interval,rows,ready,fetchedAt:primaryFetchedAt,endTime}),[primary,interval,rows,ready,primaryFetchedAt,endTime]);
   if (workspace.size === 1) return null;
   const size = workspace.size;
   const panes = workspace.layouts[size];
@@ -381,7 +398,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         pane={pane} market={market} markets={markets}
-        reference={{market:primary,interval,rows,ready,fetchedAt:primaryFetchedAt,endTime}}
+        reference={reference}
         snapshot={snapshot} sourceKind={source.kind}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
         onCursor={onCursor}
