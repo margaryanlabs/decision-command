@@ -497,3 +497,36 @@ test("conditional challenge distinguishes opposed and range structure without gr
  assert.match(read("src/components/charts/veto-research-mtf.tsx"),/challengeStructure\(observation.direction,side\)/);
  assert.match(read("src/components/charts/veto-charts-v137-chart-decision-hud.tsx"),/chartTechnicalEvidenceReceipt\(\{\.\.\.receiptInput,selectedId:s.evidenceObjectId\}\)/);
 });
+
+
+test("professional research risk budget caps hypothetical buying power and never admits trades",async()=>{
+ const {chartPositionNotionalCap,tradeRiskBudgetPreview,tradeRiskPreview,reviewChartPositionDraft}=await import("../src/domain/veto-trade-risk-preview.ts");
+ const base={side:"LONG",entry:100,stop:99.9,accountEquityUsd:10000,riskBudgetPct:1};
+ const spot=chartPositionNotionalCap(10000,false);
+ assert.equal(spot,10000);
+ assert.equal(chartPositionNotionalCap(10000,true),null);
+ assert.equal(chartPositionNotionalCap(10000,true,126),null);
+ assert.equal(chartPositionNotionalCap(10000,true,2),20000);
+ const budget=tradeRiskBudgetPreview({...base,maxNotionalUsd:spot,estimatedRoundTripCostPct:0.2});
+ assert.equal(budget.hypotheticalNotionalCeilingUsd,10000);
+ assert.equal(budget.authorizesTrade,false);
+ const preview=tradeRiskPreview({side:"LONG",entry:100,stop:99.9,positionUsd:10000,accountEquityUsd:10000,maxAccountRiskPct:1,estimatedRoundTripCostPct:0.2});
+ const good=reviewChartPositionDraft({ready:true,preview,buyingPowerCap:spot});
+ assert.equal(good.state,"MODEL_REVIEW_ONLY");
+ assert.equal(good.firewallAdmission,"NOT_REQUESTED");
+ assert.equal(good.tradeAuthorized,false);
+ assert.equal(good.execution,"DISABLED");
+ assert.ok(reviewChartPositionDraft({ready:false,preview,buyingPowerCap:spot}).reasons.includes("SOURCE_UNAVAILABLE"));
+ assert.ok(reviewChartPositionDraft({ready:true,preview,buyingPowerCap:100}).reasons.includes("BUYING_POWER_EXCEEDED"));
+ assert.ok(reviewChartPositionDraft({ready:true,preview,buyingPowerCap:null}).reasons.includes("BUYING_POWER_UNKNOWN"));
+ const {readFileSync}=await import("node:fs");
+ const read=p=>readFileSync(p,"utf8");
+ const ui=read("src/components/charts/veto-charts-v138-risk-budget.tsx");
+ assert.match(ui,/marketKind==="spot"&&side==="BELOW"/);
+ assert.match(ui,/marketKind==="perp"&&<label/);
+ assert.match(ui,/data-firewall-admission=\{review.firewallAdmission\}/);
+ assert.match(ui,/data-trade-authorized="false"/);
+ assert.match(ui,/maxNotionalUsd:cap/);
+ assert.match(read("src/components/charts/veto-research-cockpit.tsx"),/sourceReady=\{ready&&cases.length===2\}/);
+ assert.match(read("src/components/charts/veto-charts-v137-chart-decision-hud.tsx"),/riskBoundary\(data.above\)/);
+});
