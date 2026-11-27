@@ -83,3 +83,33 @@ export function buildProfessionalChartPaperReviewReceipt(context:ChartContext,sc
      candidate.direction==="BELOW"&&trigger.object.kind==="support_zone"&&opposing.object.kind==="resistance_zone"&&trigger.object.price<close&&opposing.object.price>close))return null;
  return buildChartPaperReviewReceipt(context,candidate);
 }
+
+
+/** A captured review remains an immutable comparison, never a live signal.
+ * Currentness is separate from server-run matching and grants no authority.
+ * A changed slice includes a same-timestamp OHLCV revision via chartSliceKey. */
+export type ChartPaperReviewContextState =
+ "CURRENT_SLICE"|"SOURCE_UNAVAILABLE"|"REPLAY"|"HISTORICAL_VIEW"|
+ "DIFFERENT_SCOPE"|"SLICE_CHANGED";
+export function chartPaperReviewContextState(receipt:ChartPaperReviewReceipt,current:{
+ symbol:string;interval:string;sliceKey:string;lastClose:number|null;
+ visibleClose:number|null;trusted:boolean;replaying:boolean;
+}):ChartPaperReviewContextState{
+ if(receipt.symbol!==current.symbol||receipt.interval!==current.interval)return "DIFFERENT_SCOPE";
+ if(current.replaying)return "REPLAY";
+ if(!current.trusted||current.lastClose===null||!Number.isSafeInteger(current.lastClose)||current.lastClose<=0)return "SOURCE_UNAVAILABLE";
+ if(current.visibleClose!==current.lastClose)return "HISTORICAL_VIEW";
+ if(receipt.chartSliceKey!==current.sliceKey||receipt.closedAt!==current.lastClose)return "SLICE_CHANGED";
+ return "CURRENT_SLICE";
+}
+
+export function chartPaperReviewContextLabel(state:ChartPaperReviewContextState,ru:boolean):string{
+ switch(state){
+ case "CURRENT_SLICE":return ru?"Срез совпадает с текущим графиком.":"Captured slice matches the current chart.";
+ case "SOURCE_UNAVAILABLE":return ru?"Текущие данные не подтверждены. Показан ранее зафиксированный срез.":"Current data is unverified. Showing the previously captured slice.";
+ case "REPLAY":return ru?"Replay активен. Срез Paper Review не пересчитывается.":"Replay is active. The Paper Review slice is not recalculated.";
+ case "HISTORICAL_VIEW":return ru?"Открыто историческое окно. Срез сверки зафиксирован.":"Historical viewport. The review slice is frozen.";
+ case "DIFFERENT_SCOPE":return ru?"Рынок или интервал изменился. Срез сверки относится к прежнему контексту.":"Market or interval changed. The captured review belongs to the previous context.";
+ case "SLICE_CHANGED":return ru?"Свечи обновились или были скорректированы. Это прежний срез, не новое решение.":"Candles changed or were revised. This is the previous slice, not a new decision.";
+ }
+}
