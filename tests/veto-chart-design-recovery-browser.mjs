@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
 
-const before=process.env.VETO_DESIGN_BEFORE ?? "https://047c20c1.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
+const before=process.env.VETO_DESIGN_BEFORE ?? "https://1ccb1c61.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
 const after=process.env.VETO_DESIGN_AFTER;
 assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
 const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
@@ -20,10 +20,11 @@ try{
         const plot=page.locator("svg[data-bars][data-end]").first();
         await plot.waitFor({state:"visible",timeout:25000});
         await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached",timeout:25000});
+        await page.waitForTimeout(450);
         const geometry=await page.evaluate(()=>{
           const svg=document.querySelector("svg[data-bars][data-end]");
           const r=svg.getBoundingClientRect();
-          return {width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,plotTop:r.top,plotBottom:r.bottom,plotWidth:r.width,plotHeight:r.height,documentHeight:document.documentElement.scrollHeight};
+          return {width:innerWidth,height:innerHeight,visualHeight:visualViewport?.height??innerHeight,plotShare:r.height/(visualViewport?.height??innerHeight),documentWidth:document.documentElement.scrollWidth,plotTop:r.top,plotBottom:r.bottom,plotWidth:r.width,plotHeight:r.height,documentHeight:document.documentElement.scrollHeight};
         });
         await page.screenshot({path:output+device+"-"+variant+".png"});
         assert.equal(geometry.documentWidth,width,device+" "+variant+" overflow");
@@ -31,6 +32,11 @@ try{
           assert.equal(await page.locator("[data-vcd-review=true]").count(),1);
           assert.equal(await page.locator("[data-vcp-primary-controls]").count(),0);
           assert.equal(await page.locator("[data-vcp-engine-comparison]").count(),0);
+          assert.equal(await page.locator(".v18-chart-caption").count(),0);
+          assert.equal(await page.locator("[data-vcd-primary-drawing=true]").count(),1);
+          assert.equal(await page.locator(".v85-mobile-tools").count(),0);
+          assert.equal(await page.locator(".vcd-ohlcv:visible").count(),1);
+          if(device==="fold-open")assert.ok(geometry.plotShare>=.55,"Fold plot share below 55%: "+JSON.stringify(geometry));
           await page.waitForTimeout(400);
           const fit=await plot.evaluate(node=>{
             const box=node.getBoundingClientRect();
@@ -63,6 +69,7 @@ try{
           } else {
             const rail=page.locator(".vcd-drawing-rail");
             await rail.waitFor({state:"visible"});
+            assert.ok(await rail.evaluate(node=>getComputedStyle(node).flexDirection==="column"),"Desktop drawing rail must be vertical");
             const divider=page.locator(".vcp-dock-divider");
             await divider.waitFor({state:"visible"});
             const original=Number(await divider.getAttribute("aria-valuenow"));
