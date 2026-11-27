@@ -752,6 +752,37 @@ try {
     await candidate.context.close();
     fixtureReceipt.push({name:"native terminal candidate — shared zoom, reset and responsive controls",status:"PASS"});
   }
+  // Optional focused regression of the new comparison workspace. Fixture evidence only.
+  if (process.env.VETO_MULTI_CHART_QA === "1") {
+    const candidate=await open(1440,900,false,true,null,"?professional=1");
+    const {page}=candidate;
+    await page.locator("[data-comparison-toggle]").click();
+    await page.locator('[data-comparison-layout="4"]').click();
+    const panes=page.locator("[data-chart-comparison-pane]");
+    assert.equal(await panes.count(),3);
+    const align=page.locator("[data-comparison-align-interval]");
+    if(await align.isEnabled())await align.click();
+    await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].length===3&&
+      [...document.querySelectorAll("[data-comparison-source-kind]")].every(n=>n.getAttribute("data-comparison-source-kind")==="PRIMARY"));
+    for(const pane of [panes.nth(0),panes.nth(1)])await pane.getByLabel("Market",{exact:true}).selectOption("ETH");
+    await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].map(n=>n.getAttribute("data-comparison-source-kind")).join(",")==="FETCH,SHARED,PRIMARY");
+    await panes.first().locator('[data-comparison-relative="observed"]').waitFor();
+    const svg=panes.first().locator("svg[data-comparison-close]");
+    await svg.focus();
+    await svg.press("Home");
+    assert.ok(await svg.getAttribute("data-comparison-cursor"));
+    await svg.press("Escape");
+    assert.equal(await svg.getAttribute("data-comparison-cursor"),null);
+    for(const width of [320,360,375,390,430,600,700,820,1024,1440]){
+      await page.setViewportSize({width,height:width<=700?844:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), "Multi-chart overflow at "+width);
+      assert.equal(await panes.count(),3);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll(".vc-chart-comparison-pane,.vc-comparison-align")].every(n=>n.scrollWidth<=n.clientWidth+2)), "Pane overflow at "+width);
+    }
+    assert.deepEqual(candidate.errors,[]);
+    await candidate.context.close();
+    fixtureReceipt.push({name:"professional multi-chart source ownership, keyboard and ten viewport widths",status:"PASS"});
+  }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
     await market.page
