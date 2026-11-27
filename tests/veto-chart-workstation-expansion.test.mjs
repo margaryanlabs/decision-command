@@ -543,3 +543,14 @@ test("professional secondary viewport restores exact zoom and caps time at a sha
  const reset=alignWorkspaceComparison(restored,{kind:"RANGE",bars:60});
  assert.equal(workspacePaneViewport(reset.layouts[2][0],null).count,60);
 });
+
+
+test("shared SVG workspace height avoids browser globals during render and observes width-only Fold changes",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
+ assert.match(source,/const \[layoutViewportWidth, setLayoutViewportWidth\] = useState\(1000\)/);
+ assert.match(source,/setLayoutViewportWidth\(window\.innerWidth\)/);
+ assert.match(source,/window\.addEventListener\("resize", resize\)/);
+ assert.match(source,/workspaceCompact&&layoutViewportWidth>=600\?2:1/);
+ assert.doesNotMatch(source,/workspaceCompact&&window\.innerWidth>=600\?2:1/);
+});
