@@ -570,3 +570,7 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - 70281a62 renders missing-side coverage in RU/EN and exposes actual coverage state instead of treating all valid snapshot sequences as fully measured.
 - a9b21594: 10/10 isolated assertions passed using exact fetched helper with TypeScript syntax stripped, including absent common prices and valid spread event despite partial depth. Full compile/build and actual browser regression pending. No new source subscriptions, production changes or database changes.
 - Consolidate this with LIVE source identity, Ask auth separation and archive validation changes in one review build. Browser quota remains blocked. Latest previously verified preview 8f8f0156.
+
+
+## Gate 17 — consolidated build regression repair
+- Review deployment 585d22fa, exact 89a283c0, failed on two stale source contracts in tests/veto-charts-replay.test.mjs (engine 67/67; auto-charts 305/307). Both expected the former generic Supabase session lookup. 1be56ba1 replaces the obsolete expressions with seven verified source assertions covering lazy Charts identity, pre/post verified owner, matching session, cancellation and common deadline. No runtime authorization guard was relaxed. Seven isolated assertions passed against the actual context panel; integrated rerun pending. Browser quota remains blocked; no production deployment.
