@@ -326,11 +326,13 @@ export function VetoChartsCanvas({
   // Normal portrait mode stays stable, so the scenario ribbon remains easy to
   // reach; focused mode spends more viewport height on observed candles.
   const [focusViewportHeight, setFocusViewportHeight] = useState(800);
+  const [recoveryPlotHeight,setRecoveryPlotHeight]=useState<number|null>(null);
   useEffect(() => {
-    const resize = () => setFocusViewportHeight(window.innerHeight);
+    const resize = () => setFocusViewportHeight(window.visualViewport?.height ?? window.innerHeight);
     resize();
     window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize",resize);
+    return () => {window.removeEventListener("resize", resize);window.visualViewport?.removeEventListener("resize",resize);};
   }, []);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
@@ -344,7 +346,34 @@ export function VetoChartsCanvas({
     : Math.min(650, Math.max(480, width * 0.52));
   const height = layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
-    : recoveryLayout && !focused ? (mobile ? Math.max(220,Math.min(560,focusViewportHeight-275)) : Math.max(360,Math.min(760,focusViewportHeight-240))) : terminalHeight;
+    : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
+  // Allocate screen space without changing candle data or saved viewport.
+  useEffect(()=>{
+    if(!recoveryLayout||focused||!host.current)return;
+    const root=host.current.closest(".v10-workspace");
+    let frame=0;
+    const measure=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const node=host.current;
+        if(!node)return;
+        const viewportHeight=window.visualViewport?.height??window.innerHeight;
+        const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
+        const dock=root?.querySelector<HTMLElement>(".vcd-mobile-dock");
+        const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
+        const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
+        const available=Math.floor(viewportHeight-top-dockHeight-footer-8);
+        setRecoveryPlotHeight(Math.max(180,Math.min(850,available)));
+      });
+    };
+    const observer=new ResizeObserver(measure);
+    observer.observe(host.current);
+    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail").forEach(node=>observer.observe(node));
+    window.addEventListener("resize",measure);
+    window.visualViewport?.addEventListener("resize",measure);
+    measure();
+    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
+  },[recoveryLayout,focused,width]);
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {
@@ -395,8 +424,8 @@ export function VetoChartsCanvas({
     if (window.rows.length < 2) return null;
     const left = recoveryLayout ? (mobile ? 8 : 16) : (mobile ? 10 : 24),
       right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
-      top = 30,
-      bottom = height - 112;
+      top = recoveryLayout ? 18 : 30,
+      bottom = height - (recoveryLayout && height < 300 ? 85 : 112);
     // One pass to calculate plot extents rather than allocating three
     // temporary arrays and spreading values on each pan / pinch.
     let lo=Infinity,hi=-Infinity,maxVolume=1;
@@ -541,13 +570,13 @@ export function VetoChartsCanvas({
           <g key={price}>
             <line x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
-            <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+            {(!recoveryLayout || [g.rows.at(-1)?.close,g.mid].every(value=>value==null||Math.abs(g.y(value)-g.y(price))>24))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
               {f(price)}
-            </text>
+            </text>}
           </g>
         ))
       : [],
-    [g, theme],
+    [g, theme,recoveryLayout],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -1584,7 +1613,14 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
-      <div className="v10-ohlcv" aria-live="off">
+      {recoveryLayout?<details className="vcd-ohlcv">
+        <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
+          <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
+        <div className="vcd-ohlcv-detail">
+          {hovered&&<><span>O {f(hovered.open)}</span><span>H {f(hovered.high)}</span><span>L {f(hovered.low)}</span><span>C {f(hovered.close)}</span><span>V {f(hovered.volume)}</span><span>RVOL20 {inspection.relativeVolume20==null?"—":inspection.relativeVolume20.toFixed(2)+"×"}</span></>}
+          {g?.forming&&<div data-forming-ohlcv={g.forming.source}>{ru?"Текущая свеча":"Forming bar"} · {g.forming.source==="stream"?"WS":"REST"} · O {f(g.forming.row.open)} · H {f(g.forming.row.high)} · L {f(g.forming.row.low)} · C {f(g.forming.row.close)} · V {f(g.forming.row.volume)}</div>}
+        </div>
+      </details>:<><div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" :
           (ru ? "Последнее закрытие · OHLCV" : "Last closed bar · OHLCV")}</span>
         {hovered && (
@@ -1626,6 +1662,7 @@ export function VetoChartsCanvas({
         <span>C <b>{f(g.forming.row.close)}</b></span>
         <span>V <b>{f(g.forming.row.volume)}</b></span>
       </div>}
+      </>}
       {!g ? (
         <div className="v10-feed-empty" role="status">
           <Crosshair size={28} />
@@ -1843,8 +1880,8 @@ export function VetoChartsCanvas({
             const close = g.rows.at(-1)!.close;
             const midY = g.mid == null ? null : g.y(g.mid);
             const closeY = g.y(close);
-            const closeLabelY = midY == null || Math.abs(closeY-midY) >= 14 ? closeY
-              : midY > g.bottom-20 ? midY-16 : midY+16;
+            const closeLabelY = midY == null || Math.abs(closeY-midY) >= (recoveryLayout?24:14) ? closeY
+              : midY > g.bottom-28 ? midY-(recoveryLayout?26:16) : midY+(recoveryLayout?26:16);
             const label = (y: number, labelY: number, price: number, title: string, kind: string) =>
               <g data-price-line={kind} data-price={price} pointerEvents="none">
                 <line x1={g.left} x2={g.right} y1={y} y2={y}
@@ -1857,8 +1894,8 @@ export function VetoChartsCanvas({
                 </text>
               </g>;
             return <>
-              {label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
-              {midY != null && g.mid != null && label(midY, midY, g.mid, "Live MID", "mid")}
+              {(!recoveryLayout||!hover)&&label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
+              {midY != null && g.mid != null && (!recoveryLayout||!hover) && label(midY, midY, g.mid, "Live MID", "mid")}
             </>;
           })()}
           {scenarioRail.length > 0 && g.futureBars > 0 && (
@@ -2270,7 +2307,7 @@ export function VetoChartsCanvas({
               </g>
             )}
           </g>
-          {!hover && g.rows.at(-1) && (
+          {!hover && g.rows.at(-1) && (!recoveryLayout || !g.followsMarket) && (
             <g
               pointerEvents="none"
               aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
