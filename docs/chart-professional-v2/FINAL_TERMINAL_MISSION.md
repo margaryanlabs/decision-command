@@ -30,3 +30,6 @@ Primary and alternative conditional cards ordered before explanatory detail, wit
 
 ## Settings — sixth source pass
 Aligned existing workspace layout, export, indicators, drawing list, layers, input and disclosure surfaces. One settings scroll owner; expanded sections flow rather than use nested fixed scroll areas. Editing or duplicating saved drawings closes Settings to reveal existing price editor. No precision, study or drawing algorithms changed. Added browser disclosure and overflow checks. Build and device QA still required.
+
+## Consolidated preview build correction
+Preview c156e357 for f18b722a failed at typecheck:charts, TS1005 in veto-professional-timeframes.tsx line 62. Closed missing JSX expression delimiter. Earlier test stages passed; this does not establish successful integration or browser acceptance. Retry a single corrected preview. Production hold.

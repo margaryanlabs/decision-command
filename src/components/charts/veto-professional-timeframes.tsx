@@ -58,7 +58,7 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch,cont
             </div>
           </section>)}
           <small>{ru?"Иссл. — исследовательские интервалы, без исполнения. Доступность данных и анализа зависит от инструмента.":"Res. — research intervals, no execution. Source and analysis availability depend on the instrument."}</small>
-        </>
+        </>}
       </div>
     </details>
   </div>;
