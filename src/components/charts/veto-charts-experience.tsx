@@ -1,5 +1,5 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
-import { buildChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
+import { buildChartPaperReviewReceipt, buildProfessionalChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
 import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
@@ -2707,8 +2707,9 @@ export function VetoChartsExperience() {
                   setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);
                 }}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
+                {...(professionalPreview?{verifiedPaperContext:marketCapabilities.paperBot&&!liveSourceUntrusted}:{})}
                 onReviewPaper={receipt=>{
-                  if(!memberExperienceEnabled||receipt.symbol!==symbol||
+                  if(!memberExperienceEnabled||(professionalPreview&&(!marketCapabilities.paperBot||liveSourceUntrusted||replay||extendedResearch))||receipt.symbol!==symbol||
                      receipt.chartSliceKey!==activeChartSliceKey)return;
                   setPaperReview(receipt);
                   setFocusedPaperRunId(null);
@@ -2826,7 +2827,7 @@ export function VetoChartsExperience() {
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
               {...(memberExperienceEnabled && marketCapabilities.paperBot ? { onPaper: (candidate: ChartScenario) => {
-                const receipt = buildChartPaperReviewReceipt(context, candidate);
+                const receipt = professionalPreview?buildProfessionalChartPaperReviewReceipt(context,candidate,marketCapabilities.paperBot&&!liveSourceUntrusted):buildChartPaperReviewReceipt(context, candidate);
                 if (!receipt) return;
                 setPaperReview(receipt);
                 setFocusedPaperRunId(null);
