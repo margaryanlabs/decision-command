@@ -1440,3 +1440,30 @@ test("workspace one-shot alignment preserves independent markets, studies and in
  const single={...original,size:1};
  assert.equal(alignWorkspaceComparison(single,{kind:"LATEST"}),single);
 });
+
+
+test("comparison source planning shares only exact verified market and timeframe",async()=>{
+ const {planWorkspaceComparisonSources}=await import("../src/domain/chart-workspace.ts");
+ const btc={coin:"BTC",base:"BTC",quote:"USD",kind:"perp",venue:"Hyperliquid"};
+ const eth={...btc,coin:"ETH",base:"ETH"};
+ const binance={coin:"BINANCE:SPOT:BTCUSDT",base:"BTC",quote:"USDT",kind:"spot",venue:"Binance",binanceMarket:"spot",binanceSymbol:"BTCUSDT"};
+ const invalid={...binance,coin:"BINANCE:USDM:BTCUSDT"};
+ const workspace=(panes,size=4)=>({size,linked:true,layouts:{2:panes.slice(0,1),4:panes}});
+ const plan=(panes,primary=btc,size=4)=>planWorkspaceComparisonSources(workspace(panes,size),primary,"1h",[btc,eth,binance,invalid]);
+ const pane=(market,interval="1h")=>({market,interval});
+ let out=plan([pane(null),pane("ETH"),pane("ETH")]);
+ assert.deepEqual(out.map(p=>p.kind),["PRIMARY","FETCH","SHARED"]);
+ assert.deepEqual(out.map(p=>p.leader),[null,1,1]);
+ assert.equal(out[2].market,eth);
+ out=plan([pane("BTC","5m"),pane(null,"5m"),pane("BTC","1h")]);
+ assert.deepEqual(out.map(p=>p.kind),["FETCH","SHARED","PRIMARY"]);
+ assert.deepEqual(out.map(p=>p.leader),[0,0,null]);
+ out=plan([pane("ETH","5m"),pane("ETH","1h"),pane("ETH","5m")]);
+ assert.deepEqual(out.map(p=>p.kind),["FETCH","FETCH","SHARED"]);
+ assert.equal(out[2].leader,0);
+ assert.deepEqual(plan([pane("BTC"),pane(binance.coin),pane(binance.coin)]).map(p=>p.kind),["PRIMARY","FETCH","SHARED"]);
+ assert.deepEqual(plan([pane("UNKNOWN"),pane(invalid.coin),pane(null)],null).map(p=>p.kind),["UNAVAILABLE","UNAVAILABLE","UNAVAILABLE"]);
+ assert.deepEqual(plan([pane("ETH"),pane("BTC")],btc,2).map(p=>p.kind),["FETCH"]);
+ assert.deepEqual(plan([pane("ETH")],btc,1),[]);
+ assert.deepEqual(plan([pane("ETH"),pane("ETH"),pane("ETH")],null).map(p=>p.leader),[0,0,0]);
+});
