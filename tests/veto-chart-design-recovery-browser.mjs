@@ -313,6 +313,18 @@ try{
             await researchPlot.waitFor({state:"visible"});
             const plotHeight=await researchPlot.evaluate(node=>node.getBoundingClientRect().height);
             const barCount=await researchPlot.getAttribute("data-bars");
+            // Re-selecting the active 2H must not replace the chart or reset a frozen replay.
+            await researchPlot.evaluate(node=>{window.__researchPlot=node;});
+            const replayStart=research.locator('[data-vcp-research-replay-start]');
+            await replayStart.click();
+            const replayControls=research.locator('[data-vcp-extended-replay]');
+            await replayControls.waitFor({state:"visible"});
+            const replayCursor=await replayControls.locator('input[type="range"]').inputValue();
+            await research.locator('[data-vcp-timeframe="2h"]').click();
+            assert.equal(await replayControls.locator('input[type="range"]').inputValue(),replayCursor);
+            assert.ok(await researchPlot.evaluate(node=>node===window.__researchPlot),"Active interval replaced the plot");
+            await replayControls.getByRole("button",{name:"Exit Replay",exact:true}).click();
+            await replayControls.waitFor({state:"hidden"});
             const trigger=research.locator('[data-vcp-research-settings]');
             const bodyOverflow=await page.evaluate(()=>document.body.style.overflow);
             await trigger.click();
