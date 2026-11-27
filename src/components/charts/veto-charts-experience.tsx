@@ -1503,6 +1503,9 @@ export function VetoChartsExperience() {
     // Never replace an explicitly requested older timestamp with a later one.
     // A prefix below the analysis minimum cannot produce READY evidence.
     if (index < replayMin) return;
+    const fetchedAt=replay?.fetchedAt??current.fetchedAt;
+    const candidate=buildNativeFixedReplayWindow(rows,index,fetchedAt,candleVenue,interval);
+    if(candidate.cursor!==index||candidate.candles.at(-1)?.closeTime!==rows[index]?.closeTime)return;
     if (!keepStudy) setEventStudy(null);
     setHistoricalAskSeed(null);
     // Freeze the original candle series only ONCE. Switching event study
