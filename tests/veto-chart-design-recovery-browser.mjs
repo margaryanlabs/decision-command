@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
 
-const before=process.env.VETO_DESIGN_BEFORE ?? "https://d5c077cb.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
+const before=process.env.VETO_DESIGN_BEFORE ?? "https://047c20c1.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
 const after=process.env.VETO_DESIGN_AFTER;
 assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
 const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
@@ -10,9 +10,9 @@ await mkdir(output,{recursive:true});
 const browser=await chromium.launch(process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
 const receipts=[];
 try{
-  for(const [device,width,height] of [["desktop",1440,900],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390]]){
+  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390]]){
     for(const [variant,url] of [["before",before],["after",after]]){
-      const context=await browser.newContext({viewport:{width,height},hasTouch:device!=="desktop",deviceScaleFactor:1});
+      const context=await browser.newContext({viewport:{width,height},hasTouch:!device.startsWith("desktop"),deviceScaleFactor:1});
       const page=await context.newPage();
       const errors=[];page.on("pageerror",error=>errors.push(String(error)));
       try {
@@ -31,8 +31,16 @@ try{
           assert.equal(await page.locator("[data-vcd-review=true]").count(),1);
           assert.equal(await page.locator("[data-vcp-primary-controls]").count(),0);
           assert.equal(await page.locator("[data-vcp-engine-comparison]").count(),0);
+          await page.waitForTimeout(400);
+          const fit=await plot.evaluate(node=>{
+            const box=node.getBoundingClientRect();
+            const dock=document.querySelector(".vcd-mobile-dock");
+            const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;
+            return {top:box.top,bottom:box.bottom,dockTop};
+          });
+          assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
-          if(device!=="desktop"){
+          if(!device.startsWith("desktop")){
             const dock=page.locator(".vcd-mobile-dock");
             await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
             const intelligence=page.locator('[data-vcd-group="intelligence"]');
@@ -45,10 +53,23 @@ try{
             for(const label of ["Decisions","LIVE","More","Chart"]){
               await dock.getByRole("button",{name:label,exact:true}).click();
               if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});
+              if(label==="Decisions"){
+                await page.locator('[data-decision-cockpit] .vdc-body').waitFor({state:"visible"});
+                await page.locator('[data-vcd-embedded] .v137-chart-hud-panel').waitFor({state:"visible"});
+                assert.equal(await page.locator('[data-v138-risk-budget]').first().getAttribute("open"),"");
+                await page.screenshot({path:output+device+"-decisions.png"});
+              }
             }
           } else {
             const rail=page.locator(".vcd-drawing-rail");
             await rail.waitFor({state:"visible"});
+            const divider=page.locator(".vcp-dock-divider");
+            await divider.waitFor({state:"visible"});
+            const original=Number(await divider.getAttribute("aria-valuenow"));
+            await divider.focus();await page.keyboard.press("ArrowLeft");
+            assert.notEqual(Number(await divider.getAttribute("aria-valuenow")),original,"Lens width did not respond");
+            await page.keyboard.press("ArrowRight");
+            await page.screenshot({path:output+device+"-lens.png"});
             const decisions=page.locator('[data-vcd-group="decisions"]');
             await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
             await decisions.locator(".vcd-group-body").waitFor({state:"visible"});
