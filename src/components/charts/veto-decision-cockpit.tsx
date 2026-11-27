@@ -101,7 +101,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
     data-trade-authorized="false" aria-label="VETO Decision Cockpit">
     <details open={recoveryLayout?true:undefined}>
       <summary onClick={recoveryLayout?event=>event.preventDefault():undefined}>
-        <span className="vdc-heading"><b>Decision Cockpit</b>
+        <span className="vdc-heading"><b>{pick(["Панель решений","Decision Cockpit"])}</b>
           <small>{context.symbol} · {context.interval.toUpperCase()}{context.replaying ? " · Replay" : ""}</small></span>
         <span className="vdc-direction-rail" aria-label={pick(["Режим анализа, не торговая команда", "Research readout, not a trading command"])}>
           <span data-readout-pill="wait" data-active={readout.phase === "wait"}

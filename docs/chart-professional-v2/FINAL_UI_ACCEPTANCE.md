@@ -22,3 +22,6 @@ Source inspection is not browser acceptance. The baseline build passed 498 autom
 | RU/EN and dark/light | Existing theme and language controls | Every auxiliary surface and keyboard |
 ## Acceptance gates
 Original PRODUCT_SPEC gates 00–17 remain authoritative. This inventory is not owner sign-off. Android Back, native IME, server authorization, performance, screenshots and final browser acceptance remain open. Do not spend additional resources or deploy production without owner authorization.
+
+## P1 visual alignment (source changes; runtime not accepted)
+Review-only CSS aligns the Decision Cockpit, embedded challenge readout, Risk Budget, Watch and Evidence Inspector to the existing terminal theme. Removed decorative non-semantic accent colors in those specific surfaces; preserved market-state semantics and source warnings. Added Russian Decision Cockpit title and browser screenshot scenarios for visible decision surfaces. Challenge screenshot requires actual admissible evidence; absence is not a pass. No plot or analytics changes. Browser/Light/Dark/native Fold proof remains pending.

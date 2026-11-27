@@ -25,6 +25,14 @@ async function checkDecisionScroll(page,device){
   assert.ok(geometry.scrollHeight-geometry.clientHeight-geometry.scrollTop<=2,device+" Decisions bottom unreachable");
   if(!device.startsWith("desktop"))assert.ok(geometry.bottom<=geometry.dockTop+1,device+" Decisions overlaps navigation");
   await page.screenshot({path:output+device+"-decisions-bottom.png"});
+  // Capture the actual decision surfaces, not a separate design mock.
+  for(const [name,selector] of [["cockpit","[data-decision-cockpit]"],["challenge","[data-primary-challenge]"],["risk","[data-v138-risk-budget]"],["watch","[data-v29-watch-setup]"]]){
+    const surface=body.locator(selector).first();
+    if(await surface.isVisible()){
+      await surface.scrollIntoViewIfNeeded();
+      await page.screenshot({path:output+device+"-"+name+".png"});
+    }
+  }
   return geometry;
 }
 try{
