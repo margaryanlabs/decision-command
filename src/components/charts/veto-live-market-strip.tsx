@@ -14,7 +14,7 @@ import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
 import { derivePairedLivePulse, type PairedLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
-import { deriveVetoLiquidity, deriveLiquidityDynamics, type LiquidityDepthChange } from "@/domain/veto-charts-v71-liquidity";
+import { deriveVetoLiquidity, deriveLiquidityDynamics, selectLiquidityDynamicsBooks, deriveLiquidityAnomalies, type LiquidityDepthChange, type LiquidityAnomaly } from "@/domain/veto-charts-v71-liquidity";
 import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
@@ -132,7 +132,19 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     symbol,quote,books:state.bookHistory,now,
     bookCurrent,connected,
   });
-  const dynamics=deriveLiquidityDynamics({symbol,quote,books:state.bookHistory,now,bookCurrent,connected});
+  const dynamicsBooks=selectLiquidityDynamicsBooks({symbol,now,bookCurrent,latest:currentBook,retained:state.depthFrames});
+  const dynamicsInput={symbol,quote,books:dynamicsBooks,now,bookCurrent,connected};
+  const dynamics=deriveLiquidityDynamics(dynamicsInput);
+  const anomalies=deriveLiquidityAnomalies(dynamicsInput);
+  const anomalyLabel=(kind:LiquidityAnomaly["kind"])=>({
+    BID_DEPTH_EXPANSION:ru?"Рост глубины BID":"BID depth expansion",
+    BID_DEPTH_CONTRACTION:ru?"Снижение глубины BID":"BID depth contraction",
+    BID_DEPTH_REVERSAL:ru?"Разворот глубины BID":"BID depth reversal",
+    ASK_DEPTH_EXPANSION:ru?"Рост глубины ASK":"ASK depth expansion",
+    ASK_DEPTH_CONTRACTION:ru?"Снижение глубины ASK":"ASK depth contraction",
+    ASK_DEPTH_REVERSAL:ru?"Разворот глубины ASK":"ASK depth reversal",
+    SPREAD_WIDENING:ru?"Расширение спреда":"Spread widening",
+  })[kind];
   const depthLabel=(state:LiquidityDepthChange["state"])=>({
     EXPANDED:ru?"Рост объёма":"Depth expansion",CONTRACTED:ru?"Снижение объёма":"Depth contraction",
     MIXED:ru?"Разнонаправленное изменение":"Mixed change",STABLE:ru?"Без значимого изменения":"No material change",
@@ -385,10 +397,20 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                       </>}
                     </div>;
                   })}
-                </div>:<p>{dynamics.reason==="SHORT_SPAN"?
+                </div>:<p>{dynamicsBooks.length<3?(ru?"Ожидаем 3 разнесённых по времени снимка.":"Awaiting 3 time-spaced snapshots."):dynamics.reason==="SHORT_SPAN"?
                   (ru?"Интервал наблюдения меньше 1 с.":"Observation span is under 1s."):
                   (ru?"Недостаточно сопоставимых ценовых уровней.":"Insufficient comparable price levels.")}</p>}
                 <p>{ru?"Только одинаковые цены во всех трёх снимках. Изменение объёма не доказывает отмену, исполнение или манипуляцию.":"Only identical prices across all three snapshots. Depth changes do not establish cancellations, fills or manipulation."}</p>
+              </section>
+              <section className="v71-depth-dynamics" data-v71-anomalies={anomalies.length}>
+                <div className="v71-liquidity-wall-head"><strong>{ru?"Значимые изменения L2":"Material L2 changes"}</strong><small>{ru?"Пороговые наблюдения":"Threshold observations"}</small></div>
+                {anomalies.length?<div className="v71-depth-grid">{anomalies.map(event=>
+                  <div key={event.kind} data-v71-anomaly={event.kind}>
+                    <small>{anomalyLabel(event.kind)}</small>
+                    <b>{event.unit==="BPS"?number(event.from,2)+" → "+number(event.to,2)+" bps":amount(event.from,quote)+" → "+amount(event.to,quote)}</b>
+                    <small>{new Date(event.observedAt).toISOString().slice(11,19)} UTC</small>
+                  </div>)}</div>:<p>{ru?"В доступной выборке пороговые изменения не обнаружены; это не подтверждение спокойного рынка.":"No threshold events in the available sample; this does not establish a calm market."}</p>}
+                <p>{ru?"Не статистическая оценка аномальности и не сигнал сделки.":"Not a statistical anomaly score or trade signal."}</p>
               </section>
               <small className="v71-liquidity-source">
                 Hyperliquid L2 · {new Date(liquidity.observedFrom!).toISOString().slice(11,19)}
