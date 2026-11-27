@@ -567,10 +567,9 @@ export function VetoChartsCanvas({
   // Grid ticks stay at their real prices and are omitted only when crowded.
   const recoveryAxisLabels=useMemo(()=>new Map(
     recoveryLayout&&g?layoutChartPriceLabels([
-      ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:100}]:[
-        {id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100},
-        ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
-      ]),
+      ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:101}]:[]),
+      ...(!hover||g.followsMarket?[{id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100}]:[]),
+      ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
     ],g.top,g.bottom,26).map(item=>[item.id,item.y] as const):[]
   ),[recoveryLayout,g,hover]);
   const priceGridMarks = useMemo(
@@ -713,24 +712,32 @@ export function VetoChartsCanvas({
   // Their true observed price lines and the source prices never move.
   // A selected Fibonacci object retains its central ratio label, while ordinary
   // zone tags win over decorative ratio labels if vertical space runs out.
+  // Visual salience only. All evidence geometry, prices and selection
+  // stay intact. Duplicate zone prices share the strongest visible tag.
+  const recoveryEvidencePriority=useMemo(()=>{
+    const ranked=[...visibleObjects].sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)||b.priority.score-a.priority.score||a.id.localeCompare(b.id));
+    const zones=new Map<number,string>();
+    for(const object of ranked)if(object.kind.endsWith("zone")&&!zones.has(object.price))zones.set(object.price,object.id);
+    return {primary:new Set(ranked.slice(0,5).map(object=>object.id)),zones};
+  },[visibleObjects,selectedId]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
           [
             // Protect the last visible CLOSED candle's price badge against S/R.
-            ...(g.rows.at(-1) ? [{
+            ...(!recoveryLayout&&g.rows.at(-1) ? [{
               id: "__v58_last_closed_price__",
               idealY: g.y(g.rows.at(-1)!.close) - 6,
               selected: true, priority: Number.MAX_SAFE_INTEGER,
             }] : []),
             ...visibleObjects.flatMap((item) =>
             item.kind.endsWith("zone")
-              ? [{
+              ? (recoveryLayout&&recoveryEvidencePriority.zones.get(item.price)!==item.id?[]:[{
                   id: item.id,
                   idealY: g.y(item.price) - 6,
                   selected: selectedId === item.id,
                   priority: item.priority.score,
-                }]
+                }])
               : item.kind === "fibonacci"
                 ? result.fibonacci.flatMap((fib, index) => {
                   const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
@@ -747,10 +754,10 @@ export function VetoChartsCanvas({
            ],
           g.top,
           g.bottom,
-          mobile ? 20 : 19,
+          recoveryLayout ? 24 : mobile ? 20 : 19,
         ).map((item) => [item.id, item] as const)
       : [],
-  ), [g, visibleObjects, selectedId, result.fibonacci, mobile]);
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile,recoveryLayout,recoveryEvidencePriority]);
   // Structure event badges share screen space with the already allocated
   // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
   // alter actual prices or hide its selectable marker when labels are crowded.
@@ -1308,7 +1315,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : 1} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.58:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -1617,7 +1624,7 @@ export function VetoChartsCanvas({
             });
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
-    priceLabelPositions, selectedId, drawingTool, mobile, ru,
+    priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,
     result.fibonacci, choose,
   ]);
   return (
@@ -2352,7 +2359,7 @@ export function VetoChartsCanvas({
               </text>
             </g>
           )}
-          {hover && (
+          {hover && (!recoveryLayout||recoveryAxisLabels.has("hover")) && (
             <g pointerEvents="none">
               <rect
                 x={g.right + 1}
