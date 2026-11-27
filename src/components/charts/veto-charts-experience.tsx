@@ -1368,7 +1368,9 @@ export function VetoChartsExperience() {
     if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
-    if(designRecovery&&!researchOnlySelected&&!researchActive){setDesignSection("intelligence");setToolsExpanded(false);}
+    if(designRecovery&&!researchOnlySelected&&!researchActive){
+      setDesignSection("intelligence");setDesignDesktop("intelligence");setDesignSize("half");setToolsExpanded(false);
+    }
     setPanelOpen(true);
     setInspectorCollapsed(false);
     setFocus(false);
