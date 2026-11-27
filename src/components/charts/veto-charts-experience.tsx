@@ -564,10 +564,23 @@ export function VetoChartsExperience() {
   },[designRecovery]);
   const {asset:assetOpen,panel:panelOpen,more:moreOpen,quick:quickOpen,tools:toolsExpanded,chartMore:chartMoreOpen,chartMode:chartModeOpen,timeframe:timeframeOpen}=overlays;
   const {asset:setAssetOpen,panel:setPanelOpen,more:setMoreOpen,quick:setQuickOpen,tools:setToolsExpanded,chartMore:setChartMoreOpen,chartMode:setChartModeOpen,timeframe:setTimeframeOpen}=overlaySetters;
-  const settingsCategories=["appearance","layout","indicators","layers","drawings","navigation","workspace","export"] as const;
+  const settingsCategories=["appearance","scales","indicators","layers","drawings","layout","navigation","workspace","export"] as const;
   type SettingsCategory=(typeof settingsCategories)[number];
   const [settingsCategory,setSettingsCategory]=useState<SettingsCategory>("appearance");
-  const settingsNames:Record<SettingsCategory,readonly [string,string]>={appearance:["Внешний вид","Appearance"],layout:["Компоновка","Layout"],indicators:["Индикаторы","Indicators"],layers:["Слои AutoCharts","AutoCharts Layers"],drawings:["Рисунки","Drawings"],navigation:["Навигация","Navigation"],workspace:["Рабочая область","Workspace"],export:["Экспорт","Export"]};
+  const [settingsDetail,setSettingsDetail]=useState(false);
+  const [railExpanded,setRailExpanded]=useState(true);
+  const [railPinned,setRailPinned]=useState(true);
+  const [showPriceGrid,setShowPriceGrid]=useState(true);
+  const [showTimeGrid,setShowTimeGrid]=useState(true);
+  const chooseSettingsCategory=(category:SettingsCategory)=>{setSettingsCategory(category);setSettingsDetail(true);};
+  useEffect(()=>{
+    if(!designRecovery)return;
+    const media=window.matchMedia("(min-width:600px)");
+    const update=()=>setRailExpanded(media.matches);
+    update();media.addEventListener("change",update);
+    return()=>media.removeEventListener("change",update);
+  },[designRecovery]);
+  const settingsNames:Record<SettingsCategory,readonly [string,string]>={appearance:["Внешний вид","Appearance"],scales:["Шкалы и сетка","Scales & Grid"],layout:["Компоновка","Layout"],indicators:["Индикаторы","Indicators"],layers:["Слои AutoCharts","AutoCharts Layers"],drawings:["Инструменты рисования","Drawing Tools"],navigation:["Навигация и жесты","Navigation & Gestures"],workspace:["Рабочая область","Workspace"],export:["Экспорт","Export"]};
   const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
   const [decisionBeside, setDecisionBeside] = useState(false);
@@ -707,7 +720,8 @@ export function VetoChartsExperience() {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
-      if(designRecovery&&toolsExpanded){event.preventDefault();setToolsExpanded(false);return;}
+      if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
+      if(designRecovery&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
@@ -721,7 +735,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1396,7 +1410,8 @@ export function VetoChartsExperience() {
     setDrawingTool(tool);
   };
   const openMobileDrawingList=()=>{
-    setSettingsCategory("drawings");
+    chooseSettingsCategory("drawings");
+    setRailExpanded(false);
     setToolsExpanded(true);
     setPanelOpen(false);
     setMoreOpen(false);
@@ -2062,7 +2077,7 @@ export function VetoChartsExperience() {
                   setHelixMarker(null);
                   setPositionPlanKey(null);
                 }
-                if(!toolsExpanded&&designActive){setSettingsCategory("appearance");setDesignSection("chart");setDesignDesktop(null);}
+                if(!toolsExpanded&&designActive){setSettingsCategory("appearance");setSettingsDetail(false);setDesignSection("chart");setDesignDesktop(null);}
                 else if(toolsExpanded&&designActive)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));
               }}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
@@ -2447,12 +2462,17 @@ export function VetoChartsExperience() {
           data-vcp-docked={professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             {!designActive&&designActions}
-            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined} data-vcd-settings-category={designActive?settingsCategory:undefined}>
-            {designActive&&toolsExpanded&&<header className="vcd-tools-heading"><strong>{ru?"Настройки графика":"Chart settings"}</strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>{setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));}}><X size={18}/></button></header>}
-            {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>setSettingsCategory(category)}>{settingsNames[category][ru?0:1]}</button>)}</nav>}
+            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined} data-vcd-settings-category={designActive?settingsCategory:undefined} data-vcd-settings-detail={designActive?settingsDetail:undefined}>
+            {designActive&&toolsExpanded&&<header className="vcd-tools-heading">{settingsDetail&&<button className="vcd-settings-back" type="button" aria-label={ru?"Назад к категориям":"Back to categories"} onClick={()=>{setSettingsDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-settings-tab="'+settingsCategory+'"]')?.focus({preventScroll:true}));}}><ChevronLeft size={18}/></button>}<strong><span className="vcd-settings-title">{ru?"Настройки графика":"Chart settings"}</span><span className="vcd-settings-detail-title">{settingsNames[settingsCategory][ru?0:1]}</span></strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>{setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));}}><X size={18}/></button></header>}
+            {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>chooseSettingsCategory(category)}><span>{settingsNames[category][ru?0:1]}</span><ChevronRight size={14}/></button>)}</nav>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="appearance">
               <strong>{ru?"Тема":"Theme"}</strong><div role="group" aria-label={ru?"Тема":"Theme"}>{(["dark","light"] as const).map(theme=><button key={theme} type="button" aria-pressed={terminalTheme===theme} onClick={()=>chooseTerminalTheme(theme)}>{theme==="dark"?(ru?"Тёмная":"Dark"):(ru?"Светлая":"Light")}</button>)}</div>
               <strong>{ru?"Режим анализа":"Analysis mode"}</strong><div role="group" aria-label={ru?"Режим анализа":"Analysis mode"}>{(["clean","smart","pro"] as const).map(mode=><button key={mode} type="button" aria-pressed={v60VisualMode(view.mode)===mode} onClick={()=>selectV60Mode(mode)}>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</button>)}</div>
+            </div>}
+            {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="scales">
+              <label><input type="checkbox" checked={showPriceGrid} onChange={e=>setShowPriceGrid(e.currentTarget.checked)}/>{ru?"Горизонтальная сетка цен":"Horizontal price grid"}</label>
+              <label><input type="checkbox" checked={showTimeGrid} onChange={e=>setShowTimeGrid(e.currentTarget.checked)}/>{ru?"Вертикальная сетка времени":"Vertical time grid"}</label>
+              <small>{ru?"Шкалы цен и времени остаются видимыми. Настройки относятся к текущему сеансу SVG.":"Price and time labels remain visible. These preferences apply to the current SVG session."}</small>
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="navigation">
               <button type="button" onClick={()=>{setToolsExpanded(false);void toggleFocus();}}>{ru?"Фокус на графике":"Chart focus"}</button>
@@ -2928,18 +2948,26 @@ export function VetoChartsExperience() {
               <div className="vcd-workspace-primary" data-vcd-pane-index="0" data-vcd-pane-active={activeWorkspacePane===0} data-vcd-pane-expanded={expandedWorkspacePane===0} data-vcd-pane-inactive={activeWorkspacePane!==0} data-vcd-pane-excluded={expandedWorkspacePane!==null&&expandedWorkspacePane!==0}
                 onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>
                 {designActive&&!replay&&!focus&&workspace.size>1&&<div className="vcd-workspace-pane-head"><strong>{symbol} · {interval.toUpperCase()}</strong><button type="button" aria-label={expandedWorkspacePane===0?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть основной график":"Expand primary chart")} onClick={()=>expandWorkspacePane(0)}>{expandedWorkspacePane===0?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
-              <div className="v17-price-canvas">
+              <div className="v17-price-canvas" data-vcd-rail-expanded={designActive?railExpanded:undefined} data-vcd-rail-pinned={designActive?railPinned:undefined}>
               {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
+              <button type="button" className="vcd-rail-toggle" aria-label={railExpanded?(ru?"Свернуть инструменты рисования":"Collapse drawing tools"):(ru?"Развернуть инструменты рисования":"Expand drawing tools")} aria-expanded={railExpanded} onClick={()=>setRailExpanded(v=>!v)}>{railExpanded?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>
+              <div className="vcd-rail-tools" hidden={!railExpanded}>
+              <button type="button" className="vcd-rail-pin" aria-pressed={railPinned} aria-label={ru?"Закрепить инструменты рисования":"Pin drawing tools"} onClick={()=>setRailPinned(v=>!v)}>{railPinned?"●":"○"}</button>
               {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Crosshair,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
                 <button key={tool} type="button" aria-label={label} title={label} aria-pressed={drawingTool===tool}
                   disabled={tool!=="cursor"&&(!!replay||storageError||!storageReady||!canAddDrawing)}
-                  onClick={()=>selectDrawingTool(tool)}><Icon size={17}/></button>)}
+                  onClick={()=>{selectDrawingTool(tool);if(window.matchMedia("(max-width:599px)").matches)setRailExpanded(false);}}><Icon size={17}/></button>)}
+              <select className="vcd-rail-kind" aria-label={drawingsText.moreTools} value={drawingTool==="cursor"||drawingTool==="horizontal"||drawingTool==="trendline"?"":drawingTool} disabled={!!replay||storageError||!storageReady||!canAddDrawing} onChange={e=>{const value=e.currentTarget.value;if(isDrawingKind(value)){selectDrawingTool(value);if(window.matchMedia("(max-width:599px)").matches)setRailExpanded(false);}}}>
+                <option value="">{ru?"Линии / фигуры":"Lines / shapes"}</option>
+                {Object.entries(DRAWING_TOOLS).filter(([kind])=>kind!=="horizontal"&&kind!=="trendline").map(([kind])=><option key={kind} value={kind}>{kindLabels[kind as DrawingKind]}</option>)}
+              </select>
+              <button type="button" aria-label={drawingsText.snapOhlc} title={drawingsText.snapOhlc} aria-pressed={magnet} onClick={()=>setMagnet(v=>!v)}>{drawingsText.snap}</button>
               <button type="button" aria-label={drawingsText.undo} disabled={!!replay||storageError||!storageReady||!history.past.length}
                 onClick={()=>changeDrawingHistory(undoDrawingHistory)}><Undo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.redo} disabled={!!replay||storageError||!storageReady||!history.future.length}
                 onClick={()=>changeDrawingHistory(redoDrawingHistory)}><Redo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.myDrawings} title={drawingsText.myDrawings} onClick={openMobileDrawingList}><List size={17}/></button>
-            </div>}
+            </div></div>}
             <div className="v17-chart-command-row" data-veto-chart-command-row>
               {!designActive&&designLens}
               {!designActive&&designHud}
@@ -2967,6 +2995,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   recoveryLayout={designActive}
+                  showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
                   workspaceCompact={designActive&&!replay&&!focus&&workspace.size===4&&expandedWorkspacePane===null}
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}

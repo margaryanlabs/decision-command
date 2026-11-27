@@ -115,8 +115,8 @@ export function VetoMarketPicker({
   const relevantSources = sourceEntries.filter(({ source }) => {
     if (venueFilter === "Binance" && !source.startsWith("binance")) return false;
     if (venueFilter === "Hyperliquid" && source.startsWith("binance")) return false;
-    if (assetFilter !== "all" && assetFilter !== "crypto" && source !== "hip3") return false;
-    if (assetFilter === "crypto" && source === "hip3") return false;
+    if (effectiveClass !== "all" && effectiveClass !== "crypto" && source !== "hip3") return false;
+    if (effectiveClass === "crypto" && source === "hip3") return false;
     if (kind === "spot") return source === "hlSpot" || source === "binanceSpot";
     if (kind === "perp") return source !== "hlSpot" && source !== "binanceSpot";
     return true;
@@ -259,6 +259,17 @@ export function VetoMarketPicker({
           <button type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(true);setOnlyRecent(false);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Избранное":"Favorites"} · {favorites.length}</button>
           <button type="button" aria-pressed={onlyRecent} onClick={()=>{setOnlyFavorites(false);setOnlyRecent(true);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Недавние":"Recent"} · {recent.length}</button>
         </div>}
+        {controlledOpen!==undefined?<div className="vcd-catalog-selects">
+          <select aria-label={ru?"Тип рынка":"Market type"} value={kind} onChange={e=>{const value=e.currentTarget.value;if(value==="all"||value==="perp"||value==="spot"){setKind(value);if(value==="spot"&&effectiveClass!=="all"&&effectiveClass!=="crypto")setAssetFilter("all");}}}>
+            <option value="all">{ru?"Все рынки":"All markets"}</option><option value="spot">Spot</option><option value="perp">Perpetual</option>
+          </select>
+          <select aria-label={ru?"Класс инструмента":"Asset category"} value={chosenAssetFilter??""} onChange={e=>{const value=marketClassFilters.find(v=>v===e.currentTarget.value);setAssetFilter(value??null);if(value&&value!=="all"&&value!=="crypto"){if(venueFilter==="Binance")setVenueFilter("Hyperliquid");if(kind==="spot")setKind("perp");}}}>
+            <option value="">{ru?"Авто · крипто сначала":"Auto · crypto first"}</option>{marketClassFilters.map(value=><option key={value} value={value}>{classFilterLabel(value,ru)}</option>)}
+          </select>
+          {showBinance&&<select aria-label={ru?"Биржа":"Exchange"} value={venueFilter} onChange={e=>{const value=e.currentTarget.value;if(value==="all"||value==="Binance"||value==="Hyperliquid"){setVenueFilter(value);if(value==="Binance"&&effectiveClass!=="all"&&effectiveClass!=="crypto")setAssetFilter("all");}}}>
+            <option value="all">{ru?"Все биржи":"All exchanges"}</option><option>Hyperliquid</option><option>Binance</option>
+          </select>}
+        </div>:<>
         <div className="v43-market-filters">
           {(["all", "perp", "spot"] as const).map(value => (
             <button type="button" key={value} aria-pressed={kind === value}
@@ -306,6 +317,8 @@ export function VetoMarketPicker({
             ))}
           </div>
         )}
+
+        </>}
         <div className="v43-market-caption" role="status">
           <span>{sourcesLoading ? (ru ? "Проверяем остальные рынки…" : "Checking remaining markets…")
             : (ru ? "Доступные инструменты" : "Available instruments")}</span>

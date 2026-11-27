@@ -151,6 +151,7 @@ export function VetoChartsCanvas({
   rendererMode="batch",
   recoveryLayout=false,
   workspaceCompact=false,
+  showPriceGrid=true,showTimeGrid=true,
   onTimeCursor,
   linkedTimeCursor = null,
 }: {
@@ -205,6 +206,7 @@ export function VetoChartsCanvas({
   /** Owner review layout only; never changes source candles or viewport. */
   recoveryLayout?:boolean;
   workspaceCompact?:boolean;
+  showPriceGrid?:boolean;showTimeGrid?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
@@ -591,15 +593,15 @@ export function VetoChartsCanvas({
       ? Array.from({ length: 6 }, (_, i) =>
           g.high - ((g.high - g.low) * i) / 5).map((price) => (
           <g key={price}>
-            <line x1={g.left} x2={g.right}
-              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
+            {showPriceGrid&&<line data-vcd-grid-line="price" x1={g.left} x2={g.right}
+              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />}
             {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>24))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
               {f(price)}
             </text>}
           </g>
         ))
       : [],
-    [g, theme,recoveryLayout,recoveryAxisLabels],
+    [g, theme,recoveryLayout,recoveryAxisLabels,showPriceGrid],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -607,8 +609,8 @@ export function VetoChartsCanvas({
           g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
         ).map((index) => (
           <g key={index}>
-            <line x1={g.x(index)} x2={g.x(index)}
-              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />
+            {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
+              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
               textAnchor="middle" className="v10-axis">
               {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
@@ -618,7 +620,7 @@ export function VetoChartsCanvas({
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru, theme],
+    [g, mobile, height, result.rows, ru, theme,showTimeGrid],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.

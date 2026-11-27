@@ -27,3 +27,9 @@ Direct header layout selector 1/2/4 uses same workspace state as existing Settin
 IMPLEMENTED = source; UNIT TESTED = actual test receipt; BUILD VERIFIED = successful exact SHA; BROWSER VERIFIED = reproducible browser evidence; SERVER VERIFIED = authenticated server checks; OWNER ACCEPTED = explicit owner approval. Never infer a later status from an earlier one.
 ## Release hold
 Do not publish production. Consolidate corrected packages before isolated preview. No new infrastructure purchases. No V3 work.
+
+## Package 02 — adaptive rail, compact filters, settings navigation
+- Nine categories, desktop split navigation and narrow sequential list/detail with Back; actual SVG horizontal/vertical grid toggles retain axis labels (session-only, no Canvas parity claim).
+- Drawing rail supports collapse, desktop pin/unpin, temporary narrow overlay; additional existing drawing kinds and magnet surfaced; same drawing state/history, no viewport writes. Reduced-motion respected for short control transitions; no animated pan/zoom.
+- Review catalog uses native compact type/class/venue selectors, retains legacy controls outside review. Source warning scope matches effective favorite/recent class. Search still scans existing catalog before result cap. No fabricated instrument names or data.
+- Browser harness updated for nine categories, actual grid toggle, rail collapsed/expanded, preserved viewport. Source implementation only; visual/browsers/compilation not yet verified. Complete gesture conflict testing, actual full Multi-Chart and common research shell remain open.

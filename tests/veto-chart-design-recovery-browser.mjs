@@ -138,27 +138,45 @@ try{
           const tools=page.locator("[data-vcd-market]").getByRole("button",{name:"Chart settings",exact:true});
           assert.equal(await tools.count(),1);
           assert.equal(await page.locator(".vcd-drawing-rail").getByRole("button",{name:"All tools",exact:true}).count(),0);
+          const railToggle=page.locator(".vcd-rail-toggle");
+          const railWasExpanded=await railToggle.getAttribute("aria-expanded")==="true";
+          if(railWasExpanded)await railToggle.click();
+          await page.screenshot({path:output+device+"-rail-collapsed.png"});
+          await railToggle.click();
+          await page.screenshot({path:output+device+"-rail-expanded.png"});
+          assert.equal(await plot.getAttribute("data-bars"),stable.bars);
+          assert.equal(await plot.getAttribute("data-end"),stable.end);
+          if(!railWasExpanded)await railToggle.click();
           const initial=await plot.boundingBox();
           await tools.click();await settings.waitFor({state:"visible"});
           assert.equal(await settings.evaluate(node=>getComputedStyle(node).position),"fixed");
           await page.waitForTimeout(250);
           const expanded=await plot.boundingBox();
           assert.ok(initial&&expanded&&Math.abs(initial.y-expanded.y)<=1&&Math.abs(initial.height-expanded.height)<=1,"Settings displaced SVG");
-          for(const category of ["appearance","layout","indicators","layers","drawings","navigation","workspace","export"]){
+          const chooseCategory=async category=>{
+            const back=settings.getByRole("button",{name:"Back to categories",exact:true});
+            if(await back.isVisible())await back.click();
             await settings.locator('[data-vcd-settings-tab="'+category+'"]').click();
+          };
+          for(const category of ["appearance","scales","indicators","layers","drawings","layout","navigation","workspace","export"]){
+            await chooseCategory(category);
             await settings.locator('[data-vcd-settings-page="'+category+'"]:visible').first().waitFor({state:"visible"});
             await page.screenshot({path:output+device+"-settings-"+category+".png"});
           }
-          await settings.locator('[data-vcd-settings-tab="layout"]').click();
+          await chooseCategory("scales");
+          const priceGrid=settings.getByRole("checkbox",{name:"Horizontal price grid"});
+          await priceGrid.uncheck();assert.equal(await plot.locator('[data-vcd-grid-line="price"]').count(),0);
+          await priceGrid.check();assert.ok(await plot.locator('[data-vcd-grid-line="price"]').count()>0);
+          await chooseCategory("layout");
           await settings.locator('[data-chart-workspace-layout]').waitFor({state:"visible"});
           await page.screenshot({path:output+device+"-settings.png"});
-          await settings.locator('[data-vcd-settings-tab="indicators"]').click();
+          await chooseCategory("indicators");
           const indicators=settings.locator(".veto-chart-studies").filter({has:page.locator("form")}).first();
           await indicators.locator("summary").click();
           await indicators.locator("form").waitFor({state:"visible"});
           assert.ok(await indicators.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Indicators overflow");
           await page.screenshot({path:output+device+"-indicators.png"});
-          await settings.locator('[data-vcd-settings-tab="layers"]').click();
+          await chooseCategory("layers");
           await settings.locator(".v10-layer-menu>summary").click();
           assert.ok(await settings.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Settings overflow");
           await page.screenshot({path:output+device+"-layers.png"});
@@ -182,7 +200,7 @@ try{
             await active.locator(".vcd-workspace-pane-head button").click();
             assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
           }
-          await tools.click();await settings.locator('[data-vcd-settings-tab="layout"]').click();
+          await tools.click();await chooseCategory("layout");
           await settings.locator('[data-chart-workspace-layout]').selectOption("1");
           await settings.getByRole("button",{name:"Close settings",exact:true}).click();
           await page.screenshot({path:output+device+"-multichart-1.png"});
