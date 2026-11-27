@@ -89,3 +89,26 @@ export function appendResearchWatchReceipts(previous:readonly ResearchWatchRecei
    (previous.length>0&&observedAt<previous.at(-1)!.observedAt))return previous;
  return [...previous,...events.slice(previous.length).map(event=>({...event,observedAt}))];
 }
+
+
+/** Descriptive excursion after the actual confirmation candle close.
+ * Not a fill, realized return, PnL, simulated strategy or Paper Bot outcome. */
+export function researchWatchExcursion<I extends NativeChartInterval>(watch:ResearchWatch<I>,input:Input<I>,venue:ChartCandleVenue){
+ if(input.replaying||input.visibleClose!==input.result.lastCloseTime)return null;
+ const evaluation=evaluateResearchWatch(watch,input,venue);
+ if(evaluation.state==="UNAVAILABLE"||evaluation.confirmedAt===null)return null;
+ const rows=new Map(input.result.rows.map(b=>[b.closeTime,b]));
+ const base=rows.get(evaluation.confirmedAt)?.close;
+ if(base===undefined||!Number.isFinite(base)||base<=0)return null;
+ const end=watch.hypothesis.origin+watch.span*evaluation.observed;
+ let favorable=0,adverse=0,bars=0;
+ const above=watch.hypothesis.direction==="ABOVE";
+ for(let time=evaluation.confirmedAt+watch.span;time<=end;time+=watch.span){
+   const b=rows.get(time);
+   if(!b||!Number.isFinite(b.high)||!Number.isFinite(b.low)||b.low<=0||b.high<b.low)return null;
+   favorable=Math.max(favorable,100*(above?b.high-base:base-b.low)/base);
+   adverse=Math.max(adverse,100*(above?base-b.low:b.high-base)/base);
+   bars++;
+ }
+ return bars?{referenceClose:base,confirmedAt:evaluation.confirmedAt,bars,favorable,adverse,terminal:evaluation.state==="EXPIRED"||evaluation.state==="INVALIDATED",tradeAuthorized:false as const,kind:"PRICE_EXCURSION_ONLY" as const}:null;
+}
