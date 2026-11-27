@@ -5,7 +5,7 @@ import {
   type VetoLiveMarketState,
 } from "@/data/market/veto-live-market-stream";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import type { VetoLiveEvent } from "@/domain/veto-live-market";
+import { liveMarketStampCurrent, type VetoLiveEvent } from "@/domain/veto-live-market";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import type { Candle } from "@/data/market/market-intelligence";
@@ -90,48 +90,48 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     if(!enabled)return;
     return connectVetoLiveMarket(symbol,quote,setState);
   },[symbol,quote,enabled]);
-  useEffect(()=>{
-    const e=state.latestEvent;
-    if(!e || !enabled || !sound || played.current===e.id)return;
-    played.current=e.id;
-    if(audioRef.current)playChime(audioRef.current);
-  },[enabled,sound,state.latestEvent]);
+  // Recheck source timestamps at render time; transport flags alone can lag.
+  const now=Math.max(sourceClock,Date.now());
   const current=enabled && state.status!=="PAUSED";
-  // Transport "LIVE" alone is insufficient after a silent or stalled feed.
-  const live=enabled && state.status==="LIVE" &&
-    state.tradesCurrent && state.bookCurrent &&
-    state.tradesAt!==null && state.bookAt!==null &&
-    state.tradesAt<=sourceClock+5_000 && state.bookAt<=sourceClock+5_000 &&
-    sourceClock-state.tradesAt<=15_000 && sourceClock-state.bookAt<=15_000;
-  const lastTrade = enabled && state.tradesCurrent ? state.trades[0] : null;
-  const currentTrade = lastTrade?.symbol === symbol && lastTrade.time <= sourceClock + 5_000 &&
-    sourceClock - lastTrade.time <= 15_000 ? lastTrade : null;
-  const seenEvent=enabled && state.latestEvent &&
-    sourceClock-state.latestEvent.observedAt>=0 && sourceClock-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
-  const total=state.buyQuote+state.sellQuote;
+  const connected=current&&state.status!=="CONNECTING";
+  const tradesCurrent=connected&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now);
+  const bookCurrent=connected&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&
+    state.book?.symbol===symbol&&state.book.observedAt===state.bookAt;
+  const live=tradesCurrent&&bookCurrent;
+  const feedState=!enabled?"DISABLED":live?"LIVE":state.status==="LIVE"?"STALE":state.status;
+  const lastTrade=tradesCurrent?state.trades[0]:null;
+  const currentTrade=lastTrade?.symbol===symbol&&liveMarketStampCurrent(lastTrade.time,now)?lastTrade:null;
+  const seenEvent=state.latestEvent&&state.latestEvent.symbol===symbol&&
+    (state.latestEvent.source==="HYPERLIQUID_TRADES"?tradesCurrent:bookCurrent)&&
+    now-state.latestEvent.observedAt>=0&&now-state.latestEvent.observedAt<8_000?state.latestEvent:null;
+  useEffect(()=>{
+    if(!seenEvent||!sound||played.current===seenEvent.id)return;
+    played.current=seenEvent.id;
+    if(audioRef.current)playChime(audioRef.current);
+  },[sound,seenEvent]);
+  const total=tradesCurrent?state.buyQuote+state.sellQuote:0;
   const buyShare=total>0?state.buyQuote/total:0;
-  const currentBook=state.bookCurrent ? state.book : null;
+  const currentBook=bookCurrent?state.book:null;
   const bidDepth=currentBook?.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const askDepth=currentBook?.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const ratio=currentBook && bidDepth+askDepth>0 ? bidDepth/(bidDepth+askDepth) : null;
   const sessionCvd=deriveObservedSessionCvd({
     startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,
     buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,
-    tradeCount:state.session.tradeCount,now:sourceClock,
-    feedCurrent:state.tradesCurrent,connected:enabled && state.status!=="PAUSED" && state.status!=="CONNECTING",
+    tradeCount:state.session.tradeCount,now,
+    feedCurrent:tradesCurrent,connected,
   });
   const liquidity=deriveVetoLiquidity({
-    symbol,quote,books:state.bookHistory,now:sourceClock,
-    bookCurrent:enabled&&state.bookCurrent,
-    connected:enabled&&state.status!=="PAUSED"&&state.status!=="CONNECTING",
+    symbol,quote,books:state.bookHistory,now,
+    bookCurrent,connected,
   });
   const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
     tradeCount:state.tradeCount,
-    tradesAt:enabled&&state.tradesCurrent?state.tradesAt:null,
-    bookAt:enabled&&state.bookCurrent?state.bookAt:null,
-    book:enabled?currentBook:null,now:sourceClock});
+    tradesAt:tradesCurrent?state.tradesAt:null,
+    bookAt:bookCurrent?state.bookAt:null,
+    book:currentBook,now});
   return <section className="v54-live" data-v54-live-market
-    data-v54-feed-state={enabled?state.status:"DISABLED"}>
+    data-v54-feed-state={feedState}>
     <div className="v54-topline">
       <span className={"v54-mark"+(seenEvent?" is-event":"")} aria-hidden="true">
         <img src="/veto-mark.svg" width={20} height={20} alt=""/>
@@ -169,7 +169,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         (ru?"ИСТОЧНИКИ СОГЛАСОВАНЫ":"SOURCES ALIGNED")}</strong>
       <small>{pulse.kind==="UNAVAILABLE"?
         (ru?"Ожидаем свежих исполнений и стакана":"Waiting for fresh trades and book"):
-        (ru?"Сделки и лимитные заявки · 15-секундное окно":"Executions and resting quotes · 15s window")}
+        (ru?"Сделки до 60 с · источники не старше 15 с":"Trades up to 60s · sources within 15s")}
         {" · "}{ru?"Не торговый сигнал":"Not a trading signal"}</small>
       <ChevronDown size={15} aria-hidden="true"/>
     </button>
@@ -205,14 +205,14 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       </div>
       <div className="v55-source-strip" role="group"
         aria-label={ru?"Проверка актуальности независимых источников":"Independent feed freshness"}>
-        <span data-v55-current={state.tradesCurrent?"true":"false"}>
+        <span data-v55-current={tradesCurrent?"true":"false"}>
           <i aria-hidden="true"/>{ru?"Сделки":"Trades"}
-          {state.tradesCurrent && state.tradesAt!==null ?
+          {tradesCurrent && state.tradesAt!==null ?
             " · "+Math.max(0,Math.floor((Date.now()-state.tradesAt)/1000))+(ru?" с":"s") : " · —"}
         </span>
-        <span data-v55-current={state.bookCurrent?"true":"false"}>
+        <span data-v55-current={bookCurrent?"true":"false"}>
           <i aria-hidden="true"/>{ru?"Стакан L2":"L2 book"}
-          {state.bookCurrent && state.bookAt!==null ?
+          {bookCurrent && state.bookAt!==null ?
             " · "+Math.max(0,Math.floor((Date.now()-state.bookAt)/1000))+(ru?" с":"s") : " · —"}
         </span>
         <span className="v55-source-venue">Hyperliquid</span>
@@ -296,12 +296,12 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       </Suspense>}
       {view==="volume" && <Suspense fallback={<p className="v54-empty">{ru?"Загрузка…":"Loading…"}</p>}>
         <VetoChartFlowDetail symbol={symbol} trades={state.flowPrints} books={state.depthFrames}
-          tradesCurrent={enabled && state.tradesCurrent} bookCurrent={enabled && state.bookCurrent} now={sourceClock} ru={ru}/>
+          tradesCurrent={tradesCurrent} bookCurrent={bookCurrent} now={now} ru={ru}/>
       </Suspense>}
       {view==="trades" && <div className="v54-table" data-v54-trades>
         <div className="v54-table-head"><span>{ru?"Время UTC":"UTC time"}</span>
           <span>{ru?"Цена":"Price"}</span><span>{ru?"Количество":"Size"}</span></div>
-        {state.tradesCurrent && state.trades.length ? state.trades.slice(0,8).map(t=>
+        {tradesCurrent && state.trades.length ? state.trades.filter(t=>t.symbol===symbol&&liveMarketStampCurrent(t.time,now)).slice(0,8).map(t=>
           <div className="v54-table-row" key={t.id}>
             <time dateTime={new Date(t.time).toISOString()}>{new Date(t.time).toISOString().slice(11,19)}</time>
             <strong className={t.side==="B"?"is-buy":"is-sell"}>{number(t.price,t.price<1?6:2)}</strong>
