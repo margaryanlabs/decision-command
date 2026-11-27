@@ -121,3 +121,6 @@ Source reviewed: `e4be3d290704177271fa111a5126af59e7df5cc0`. This matrix is a so
 | 17 | Package ledger and partial static checks | Current exact build, full tests, screenshots, PR and explicit owner approval |
 
 Release decision: HOLD. First reconcile current compile and scoped suites; then isolated immutable preview, browser matrix, measured renderer parity, owner review and separate authenticated server checks. No production deployment, paid quota increase or trading authority. The 15-profile current harness lacks the original 2560px profile; add it before final acceptance. Do not count prepared browser assertions as passed tests.
+
+### Gate 16 follow-up
+Restored the original 2560 × 1440 profile in `78d0feb0`. Matrix now prepares 16 viewport profiles × 2 languages × 2 themes = 64 receipts per engine, 128 across both engines. Two targeted source checks passed. No browser run or new build; the missing profile is addressed at harness level only. Release HOLD remains.
