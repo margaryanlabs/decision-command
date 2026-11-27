@@ -62,3 +62,10 @@ Cloud Chromium at 1440 × 900, with 3,000 bars loaded and a window near 120 bars
 - [390 px capture](evidence/deep-history-mobile.jpg)
 
 Cloudflare reported 395 passing tests, three TypeScript checks and a successful deployment. The remaining Stage 02 parity checks are editable drawings, scenario focus, linked charts, touch and sustained workload.
+
+
+## Stage 15/16 · consolidated comparison preview browser evidence
+- Immutable preview: https://fb1d3e13.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=ru ; exact revision 8f8f0156c8ed9e084d883b81933856b0b2339306, deployment fb1d3e13-71e1-4377-b3db-01306d9a65ff published 2026-11-27 03:19:06 UTC. Build: 65+307+107+12=491 scoped tests passed, three TypeScript checks and Vite publication. Chunk size warning >500 kB remains.
+- Cloud Chromium live preview: initial desktop observation was WITHHELD; subsequent run waited for READY and used actual preview, no fixture interception. Opened comparison, selected four charts, aligned interval to 4H. All three secondary panes reported PRIMARY and observed relative results (same-market controls, not proof of different-asset correlation). Home selected close 1795147199999; Escape cleared it.
+- Dark theme at widths 320,360,375,390,430,600,700,820,1024,1440: viewport width equaled document scrollWidth in each case; 120 primary bars, 3 secondary panes, READY, zero measured overflow within panes or alignment controls, zero page errors in the second run. Light theme at 1440 also retained these properties. Physical Fold/touch, landscape, English browser run, different-market shared requests, latency/FPS and accessibility assistive technology remain unverified.
+- 71c4e648 adds optional VETO_MULTI_CHART_QA=1 fixture regression to the workstation browser harness for distinct-market source ownership and ten widths; newly added harness itself has not been run. Cloud browser temporarily returned HTTP429 before successful second run. Production not modified. This is scoped acceptance evidence, not final integrated release approval.
