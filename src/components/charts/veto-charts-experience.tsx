@@ -325,6 +325,7 @@ export function VetoChartsExperience() {
   const [designSection,setDesignSection]=useState<"chart"|"intelligence"|"decisions"|"live"|"more">("chart");
   const [designSize,setDesignSize]=useState<"peek"|"half"|"full">("half");
   const [designDesktop,setDesignDesktop]=useState<"intelligence"|"decisions"|"live"|"more"|null>(null);
+  const [designDecisionTarget,setDesignDecisionTarget]=useState<HTMLDivElement|null>(null);
   const nativeInteractive = reviewOptions.nativeInteractive;
   const [nativeComparisonOpen,setNativeComparisonOpen]=useState(()=>reviewOptions.compareOpen);
   const [nativePrimaryRequested,setNativePrimaryRequested]=useState(false);
@@ -1289,6 +1290,12 @@ export function VetoChartsExperience() {
       setResearchDock(next==="ask"?"ask":"scenarios");
       setMoreOpen(false);setPanelOpen(false);return;
     }
+    if (designRecovery && !researchOnlySelected && !researchActive && next==="scenarios") {
+      setSpace("charts");setTab("overview");setPanelOpen(false);setMoreOpen(false);
+      setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("half");
+      setLensOpen(false);setLensExpanded(false);setFocus(false);setTimelineOpen(false);
+      return;
+    }
     if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
@@ -1905,11 +1912,12 @@ export function VetoChartsExperience() {
     more:ru?"Ещё":"More",
   })[name];
   const designNavigate=(name:"chart"|"intelligence"|"decisions"|"live"|"more")=>{
-    setPanelOpen(false);setMoreOpen(false);setAnalysisFullscreen(false);
+    setPanelOpen(false);setMoreOpen(false);setAnalysisFullscreen(false);setToolsExpanded(false);
     setLensOpen(false);setLensExpanded(false);setChartMoreOpen(false);setChartModeOpen(false);
     if(name!=="more")setTimelineOpen(false);
     setDesignSection(name);
     if(name!=="chart")setDesignSize("half");
+    if(name==="intelligence"){setSpace("charts");setTab("overview");}
     // No market, timeframe, view, drawings, selected scenario or replay mutation.
   };
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
@@ -2341,7 +2349,8 @@ export function VetoChartsExperience() {
           data-vcp-docked={professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             {!designActive&&designActions}
-            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
+            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined}>
+            {designActive&&toolsExpanded&&<header className="vcd-tools-heading"><strong>{ru?"Настройки графика":"Chart settings"}</strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setToolsExpanded(false)}><X size={18}/></button></header>}
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <span className="vc92-terminal-release" aria-label="VETO Charts research terminal">VETO CHARTS · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
@@ -2805,8 +2814,8 @@ export function VetoChartsExperience() {
                 >
                   <span>
                     {ru
-                      ? "Прокрутка истории · автоматические объекты рассчитаны по текущему полному срезу. Для анализа без будущих данных включите Time Machine."
-                      : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}
+                      ? "История · объекты учитывают текущий срез, включая будущие свечи. Без будущих данных — Replay."
+                      : "History · objects use the current snapshot, including later bars. Use Replay to avoid look-ahead."}
                   </span>
                   <button
                     type="button"
@@ -2953,7 +2962,7 @@ export function VetoChartsExperience() {
             <section className="vcd-group" data-vcd-group="decisions">
               {designGroupHeader("decisions")}
               <div className="vcd-group-body" id="vcd-body-decisions">
-              {designActive&&<button type="button" className="vcd-section-action" onClick={()=>openTab("scenarios")}>{ru?"Сценарии, Watch и риск":"Scenarios, Watch & risk"} <ArrowUpRight size={15}/></button>}
+
             {!focus && (designActive||view.mode !== "clean") && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               recoveryLayout={designActive}
               historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
@@ -2976,6 +2985,7 @@ export function VetoChartsExperience() {
                 requestAnimationFrame(() => document.querySelector(".veto-chart-position-plan")?.scrollIntoView({ block: "nearest" }));
               }} />}
               {designActive&&<div className="vcd-decision-detail">{designHud}</div>}
+              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }
               </div></section>
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
@@ -3010,7 +3020,7 @@ export function VetoChartsExperience() {
               {designActive&&<div className="vcd-lens-in-panel">{designLens}</div>}
               {designActive&&<div className="vcd-section-actions">
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("overview")}>{ru?"Подробный анализ":"Full analysis"} <ArrowUpRight size={15}/></button>
-                <button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>Evidence <ArrowUpRight size={15}/></button>
+                <button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>{ru?"Доказательства":"Evidence"} <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("ask")}>Ask VETO <ArrowUpRight size={15}/></button>
               </div>}
             {!focus && !researchOnlySelected && <VetoTerminalIntelligence embedded={designActive}
@@ -3633,7 +3643,7 @@ export function VetoChartsExperience() {
               event.preventDefault();event.stopPropagation();
             }}
           />}
-          {panelOpen && !researchOnlySelected && (
+          {panelOpen && !researchOnlySelected && !designActive && (
             <button
               type="button"
               className="v10-panel-mask"
@@ -3647,7 +3657,10 @@ export function VetoChartsExperience() {
             historicalAskSeed={historicalAskSeed}
             tab={tab}
             space={space}
-            setTab={setTab}
+            setTab={next=>designActive&&next==="scenarios"?openTab(next):setTab(next)}
+            recoveryLayout={designActive}
+            decisionTarget={designActive?designDecisionTarget:null}
+            onSnapshot={()=>{setPanelOpen(false);setAnalysisFullscreen(false);setDesignSection("intelligence");setDesignDesktop("intelligence");}}
             ru={ru}
             open={panelOpen}
             onClose={closePanel}
