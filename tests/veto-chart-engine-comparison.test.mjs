@@ -1371,3 +1371,45 @@ test("observed volume compares equal completed windows and withholds missing or 
  assert.equal(calc({quote:"USDC"}).state,"OBSERVED");
  assert.equal(calc({buckets:[...baseline,recent,bucket(from-45000,1,1)]}).volumeRatio,3);
 });
+
+
+test("relative performance uses only exact consecutive closed timestamps and return correlation",async()=>{
+ const {compareClosedChartReturns}=await import("../src/domain/chart-relative-performance.ts");
+ const span=60000,base=1800000000000;
+ const logSteps=[.01,-.02,.03,.005,-.01,.04,-.03,.02,-.005,.012,.02,-.01];
+ const series=(mult=1,initial=100)=>{
+   let close=initial;
+   return [0,...logSteps].map((step,i)=>{
+     close*=Math.exp(step*mult);
+     return {openTime:base+i*span,closeTime:base+(i+1)*span-1,close};
+   });
+ };
+ const a=series(),b=series(2,500),c=series(-1,300);
+ const input={primary:a,secondary:b,primaryInterval:"1m",secondaryInterval:"1m",asOf:base+13*span};
+ const calc=patch=>compareClosedChartReturns({...input,...patch});
+ const out=calc({});
+ assert.equal(out.state,"OBSERVED");
+ assert.equal(out.bars,13);
+ assert.equal(out.returns,12);
+ assert.equal(out.from,a[0].closeTime);
+ assert.equal(out.to,a.at(-1).closeTime);
+ assert.ok(Math.abs(out.correlation-1)<1e-10);
+ assert.ok(Math.abs(out.primaryPct-(a.at(-1).close/a[0].close-1)*100)<1e-10);
+ assert.ok(Math.abs(out.differencePp-(out.secondaryPct-out.primaryPct))<1e-10);
+ assert.equal(out.tradeAuthorized,false);
+ assert.ok(Math.abs(calc({secondary:c}).correlation+1)<1e-10);
+ assert.equal(calc({secondary:series(0)}).correlation,null);
+ assert.equal(calc({secondaryInterval:"5m"}).reason,"INTERVAL_MISMATCH");
+ assert.equal(calc({secondary:b.slice(4)}).reason,"INSUFFICIENT_MATCHED_BARS");
+ assert.equal(calc({secondary:b.filter((_,i)=>i!==5)}).reason,"INSUFFICIENT_MATCHED_BARS");
+ assert.equal(calc({secondary:b.slice(1)}).bars,12);
+ assert.equal(calc({secondary:b.filter((_,i)=>i!==1)}).bars,11);
+ assert.equal(calc({asOf:a[11].closeTime}).to,a[10].closeTime);
+ assert.equal(calc({asOf:a[10].closeTime}).reason,"INSUFFICIENT_MATCHED_BARS");
+ assert.equal(calc({secondary:b.map(x=>({...x,openTime:x.openTime+60*span,closeTime:x.closeTime+60*span}))}).reason,"NO_OVERLAP");
+ assert.equal(calc({secondary:[...b,b.at(-1)]}).reason,"INVALID_SERIES");
+ assert.equal(calc({secondary:[...b].reverse()}).reason,"INVALID_SERIES");
+ assert.equal(calc({secondary:[{...b[0],close:0},...b.slice(1)]}).reason,"INVALID_SERIES");
+ assert.equal(calc({secondary:[{...b[0],closeTime:b[0].closeTime-1},...b.slice(1)]}).reason,"INVALID_SERIES");
+ assert.equal(calc({asOf:NaN}).reason,"INVALID_SERIES");
+});
