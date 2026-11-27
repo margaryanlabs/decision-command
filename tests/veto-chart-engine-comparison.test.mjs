@@ -1102,3 +1102,38 @@ test("professional Paper review preserves captured slice and separately disclose
  assert.match(paper,/chartPaperReviewContextLabel\(chartReviewContext,ru\)/);
  assert.match(paper,/compareChartPaperReview\(chartReview,run\?\?null\)/);
 });
+
+
+test("persisted decision-Paper outcome validates exact server anchor, run ID and ledger counts",async()=>{
+ const {parseDecisionPaperOutcome}=await import("../src/domain/veto-decision-paper-outcome.ts");
+ const anchor="v175-"+"a".repeat(64),run="12345678-1234-1234-1234-123456789abc";
+ const packet={mode:"FORWARD_PAPER",anchor_id:anchor,symbol:"BTC",run_id:run,strategy:"MOMENTUM",status:"RUNNING",observed_at:"2026-11-27T00:00:00Z",fills:3,closed_fills:1,realized_usd:-5,fees_usd:1};
+ const output=parseDecisionPaperOutcome(packet,anchor,"BTC");
+ assert.ok(output);
+ assert.equal(output.run_id,run);
+ assert.equal(output.realized_usd,-5);
+ assert.equal(output.closed_fills,1);
+ assert.equal(Object.hasOwn(output,"anchor_id"),false);
+ for(const patch of [
+   {mode:"LIVE"},{anchor_id:"v175-"+"b".repeat(64)},{symbol:"ETH"},
+   {run_id:"-".repeat(36)},{strategy:"UNKNOWN"},{status:"UNKNOWN"},{observed_at:"invalid"},
+   {fills:-1},{fills:1.5},{fills:Number.MAX_SAFE_INTEGER+1},{closed_fills:-1},
+   {closed_fills:4},{closed_fills:.5},{realized_usd:Infinity},{fees_usd:-1},{fees_usd:NaN},
+ ])assert.equal(parseDecisionPaperOutcome({...packet,...patch},anchor,"BTC"),null);
+ assert.equal(parseDecisionPaperOutcome(packet,"local-scenario","BTC"),null);
+ assert.equal(parseDecisionPaperOutcome(packet,anchor,"SOL"),null);
+ assert.equal(parseDecisionPaperOutcome(null,anchor,"BTC"),null);
+ assert.equal(parseDecisionPaperOutcome([packet],anchor,"BTC"),null);
+ assert.ok(parseDecisionPaperOutcome({...packet,fills:0,closed_fills:0,observed_at:null,realized_usd:0,fees_usd:0},anchor,"BTC"));
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-decision-paper-link.tsx","utf8");
+ assert.match(source,/key=\{JSON.stringify\(\[props.anchor,props.instrument,props.momentum,props.breakout\]\)\}/);
+ assert.match(source,/pending.current\?\.abort\(\)/);
+ assert.match(source,/if \(!isCurrent\(\)\) throw Error\("REQUEST_RETIRED"\)/);
+ assert.match(source,/if \(request !== generation.current\) return/);
+ assert.match(source,/after.data.user\?\.id !== before.data.user.id/);
+ assert.match(source,/parseDecisionPaperOutcome\(result.data, anchor, symbol\)/);
+ assert.match(source,/!loaded \|\| outcome \|\| !eligible/);
+ assert.match(source,/vc_chart_decision_paper_outcome/);
+ assert.match(source,/vc_chart_start_decision_paper/);
+});
