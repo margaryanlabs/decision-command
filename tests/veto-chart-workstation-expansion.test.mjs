@@ -630,3 +630,20 @@ test("embedded Challenge exposes actual status and risk requires verified curren
  assert.match(source,/data-vcd-challenge-status=\{challenge\?\.state\?\?"WITHHELD"\}/);
  assert.match(source,/className="vcd-challenge-heading"/);
 });
+
+
+test("Binance LIVE uses exact instrument identity and independent event freshness",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const flow=readFileSync("src/components/charts/veto-charts-cex-flow.tsx","utf8");
+ const stream=readFileSync("src/data/market/veto-multivenue-market-stream.ts","utf8");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(flow,/market.quote===candidate.quote&&market.binanceSymbol===candidate.exchangeSymbol&&market.coin===expected\+candidate.exchangeSymbol/);
+ assert.match(flow,/liveMarketStampCurrent\(state.tradesAt,now\)/);
+ assert.match(flow,/liveMarketStampCurrent\(state.bookAt,now\)/);
+ assert.match(flow,/state.trades\[0\]\?\.symbol===feed.symbol/);
+ assert.match(flow,/state.book\?\.symbol===feed.symbol/);
+ assert.match(flow,/tradesCurrent=\{tradesCurrent\} bookCurrent=\{bookCurrent\}/);
+ assert.match(stream,/active&&liveMarketStampCurrent\(bookAt,now\)/);
+ assert.match(stream,/active&&liveMarketStampCurrent\(tradesAt,now\)/);
+ assert.match(experience,/data-cex-flow-unavailable/);
+});
