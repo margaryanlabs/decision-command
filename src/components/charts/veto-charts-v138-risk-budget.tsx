@@ -11,6 +11,15 @@ const money=(v:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2,
 }).format(v);
 const validAmount=(v:string)=>v.trim()!==""&&Number.isFinite(Number(v));
+const riskReasonText:Record<string,readonly [string,string]>={
+ SOURCE_UNAVAILABLE:["Источник данных недоступен.","Verified data unavailable."],
+ INVALID_DRAFT:["Укажите корректные параметры позиции.","Enter valid position assumptions."],
+ COSTS_UNSPECIFIED:["Укажите оценку комиссий и других издержек.","Enter estimated fees and other costs."],
+ RISK_LIMIT_EXCEEDED:["Расчётный риск превышает указанный лимит.","Estimated risk exceeds your stated limit."],
+ NET_TARGET_NONPOSITIVE:["После издержек расчётная цель не даёт положительного результата.","Estimated target is not positive after costs."],
+ BUYING_POWER_UNKNOWN:["Не определён условный предел покупательной способности.","Illustrative buying power is unknown."],
+ BUYING_POWER_EXCEEDED:["Размер позиции превышает условный предел покупательной способности.","Position exceeds illustrative buying power."],
+};
 export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind,defaultExpanded=false}:{
  defaultExpanded?:boolean;
  ru:boolean;sourceReady:boolean;above:RiskBoundary|null;below:RiskBoundary|null;marketKind?:"spot"|"perp";
@@ -81,8 +90,9 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind,
            <strong>{estimate.costsIncluded?(ru?"По вашей оценке":"User estimate"):(ru?"НЕТ":"NO")}</strong></div>
        </div>}
      {review&&<div data-chart-risk-review={review.state} data-firewall-admission={review.firewallAdmission} data-trade-authorized="false" role="status">
-       <small>{ru?"Локальная проверка модели":"Local model review"} · {review.state}</small>
-       {review.reasons.length>0&&<p>{review.reasons.join(" · ")}</p>}
+       <small>{ru?"Локальная проверка модели":"Local model review"} · {review.state==="WAIT"?(ru?"Требуется проверка":"Review required"):(ru?"Только модельный расчёт":"Model review only")}</small>
+       {review.reasons.length>0&&<ul data-vcd-risk-explanations>{review.reasons.map(reason=><li key={reason}>{riskReasonText[reason]?.[ru?0:1]??(ru?"Требуется дополнительная проверка.":"Additional review required.")}</li>)}</ul>}
+       {review.reasons.length>0&&<details className="vcd-risk-diagnostics"><summary>{ru?"Диагностика":"Diagnostics"}</summary><code>{review.reasons.join(" · ")}</code></details>}
        {cap!==null&&<small>{ru?"Условный предел покупательной способности":"Illustrative buying power"}: {money(cap)}</small>}
        <p>{ru?"Серверный Risk Firewall не запрошен. Торговый допуск не установлен.":"Server Risk Firewall not requested. No trade admission."}</p>
      </div>}

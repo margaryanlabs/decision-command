@@ -24,3 +24,6 @@ Timeframe now uses same review overlay arbiter as Asset Search, Settings, More a
 
 ## Intelligence UX — fourth source pass
 Single existing inspector opens directly from Intelligence navigation; five tabs Overview / Structure / Context / Evidence / Ask VETO. Scenario Watch stays in Decisions. Context hosts existing market snapshot, Lens, research and the existing Cockpit multi-timeframe content via a single portal; Research Lab route opens Context instead of competing modal. Existing research-only venue and Replay guards remain. Mobile three-size controls preserve size across tabs. Source changes only; verify compilation, portal lifecycle, desktop focus, provider identity, and all five actual tabs before acceptance. No new AI engine, no production changes.
+
+## Decisions — fifth source pass
+Primary and alternative conditional cards ordered before explanatory detail, with explicit missing-boundary state. Risk model reasons localized in RU/EN with original codes in collapsed diagnostics; risk, data limitations and no server admission retained. No changes to scenario, challenge or risk algorithms. Existing HUD nearest-boundary evidence remains separate and is not an authorization. Source changes only; integrated build and browser evidence pending.

@@ -52,6 +52,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
   const primary = candidates.find(item => item.category === "PRIMARY");
+  const alternative = candidates.find(item => item.category === "ALTERNATIVE");
+  const orderedCases = [primary,alternative].filter((item):item is ChartScenario=>!!item&&item.state==="CONDITIONAL");
   const readout = cockpitReadout({
     available, replaying: context.replaying, spot,
     primaryDirection: primary?.state === "CONDITIONAL" ? primary.direction : null,
@@ -111,6 +113,29 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           </li>)}</ul>}
           {tied && mtfConflict && <p role="status">{pick(["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."])}</p>}
         </div>;
+  const scenarioCards=(available||recoveryLayout) && <div className="vdc-cases" data-vcd-scenario-cards={recoveryLayout?"true":undefined}>
+          {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => <article key={item.id} data-scenario-category={item.category}>
+            <div className="vdc-row"><b>{recoveryLayout?(item.category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])):item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
+              {recoveryLayout?<small>{item.direction==="ABOVE"?pick(["Выше","Above"]):pick(["Ниже","Below"])}</small>:primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
+            <p>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} · </small>}{item.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.trigger)} · {pick(["2 закрытия", "2 closes"])}</p>
+            <p>{pick(["Отмена", "Invalidation"])} · {formatVetoPrice(item.invalidation)}</p>
+            <div className="vdc-actions">
+              <button type="button" onClick={() => onScenario(item)}>{pick(["Показать на графике", "Show on chart"])}</button>
+              {item.evidenceObjectId && <button type="button" onClick={() => onEvidence(item.evidenceObjectId!)}>{pick(["Основание", "Evidence"])}</button>}
+              {onPaper && !context.replaying && <button type="button" onClick={() => onPaper(item)}>
+                {pick(["Открыть Paper Review", "Open Paper review"])}</button>}
+              {!context.replaying && <button type="button" onClick={() => {
+                const next = trackChartSetup(context, item, sliceKey);
+                if (next) setTracked(next);
+              }}>{pick(["Отслеживать", "Track setup"])}</button>}
+            </div>
+          </article>)}
+          {recoveryLayout&&(["PRIMARY","ALTERNATIVE"] as const).filter(category=>!available||!orderedCases.some(item=>item.category===category)).map(category=><article key={category} data-scenario-category={category}><b>{category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])}</b><p>{pick(["Подтверждённого условия пока нет.","No verified condition available."])}</p></article>)}
+          {available&&context.result.direction === "RANGE" && <article>
+            <b>{pick(["Диапазон", "Range"])}</b>
+            <p>{pick(["Структура не даёт преимущества одной стороне.", "The measured structure favors neither side."])}</p>
+          </article>}
+        </div>;
   return <section className="vdc" data-decision-cockpit data-market-state={status}
     data-decision-phase={readout.phase} data-direction={readout.side}
     data-trade-authorized="false" aria-label="VETO Decision Cockpit">
@@ -137,6 +162,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         </strong>
       </summary>
       <div className="vdc-body">
+        {recoveryLayout&&scenarioCards}
         {authorityExplanation && <div className="vdc-authority-note" data-cockpit-authority-note role="note">
           <strong>{pick(["VETO · НАБЛЮДЕНИЕ, НЕ СДЕЛКА", "VETO · OBSERVATION, NOT AN ORDER"])}</strong>
           <span>{authorityExplanation}</span>
@@ -147,28 +173,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           <small><Shield size={13} aria-hidden/>{pick(["Исследовательский сценарий · торговый допуск не запрошен", "Research setup · trade authorization not requested"])}</small>
           {spot && <small>{pick(["Продажа на споте относится к имеющемуся активу.", "Spot SELL refers to an asset already held."])}</small>}
         </div>
-        {available && <div className="vdc-cases">
-          {candidates.map(item => <article key={item.id}>
-            <div className="vdc-row"><b>{item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
-              {primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
-            <p>{item.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.trigger)} · {pick(["2 закрытия", "2 closes"])}</p>
-            <p>{pick(["Отмена", "Invalidation"])} · {formatVetoPrice(item.invalidation)}</p>
-            <div className="vdc-actions">
-              <button type="button" onClick={() => onScenario(item)}>{pick(["Показать на графике", "Show on chart"])}</button>
-              {item.evidenceObjectId && <button type="button" onClick={() => onEvidence(item.evidenceObjectId!)}>{pick(["Основание", "Evidence"])}</button>}
-              {onPaper && !context.replaying && <button type="button" onClick={() => onPaper(item)}>
-                {pick(["Открыть Paper Review", "Open Paper review"])}</button>}
-              {!context.replaying && <button type="button" onClick={() => {
-                const next = trackChartSetup(context, item, sliceKey);
-                if (next) setTracked(next);
-              }}>{pick(["Отслеживать", "Track setup"])}</button>}
-            </div>
-          </article>)}
-          {context.result.direction === "RANGE" && <article>
-            <b>{pick(["Диапазон", "Range"])}</b>
-            <p>{pick(["Структура не даёт преимущества одной стороне.", "The measured structure favors neither side."])}</p>
-          </article>}
-        </div>}
+        {!recoveryLayout&&scenarioCards}
         {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
           market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
         {evaluation && currentTrack && <div className="vdc-track">

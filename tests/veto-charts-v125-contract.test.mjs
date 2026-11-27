@@ -409,3 +409,15 @@ test("Review timeframe participates in unified overlay arbitration",()=>{
  assert.ok(tf.includes('onOpenChange?.(!controlledOpen)'));
  assert.ok(tf.includes('document.addEventListener("keydown",escape,true)'));
 });
+
+
+test("Review decisions expose ordered scenarios and separate localized risk diagnostics",()=>{
+ const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
+ const risk=read("../src/components/charts/veto-charts-v138-risk-budget.tsx");
+ assert.ok(cockpit.includes('[primary,alternative]'));
+ assert.ok(cockpit.includes('recoveryLayout&&scenarioCards'));
+ assert.ok(cockpit.includes('No verified condition available.'));
+ assert.ok(risk.includes('data-vcd-risk-explanations'));
+ assert.ok(risk.includes('vcd-risk-diagnostics'));
+ assert.ok(risk.includes('Server Risk Firewall not requested. No trade admission.'));
+});
