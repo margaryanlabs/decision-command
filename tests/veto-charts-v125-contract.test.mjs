@@ -44,7 +44,11 @@ test("V126 Radar is source derived, expires on a timer, and opens real Flow evid
  assert.match(strip,/prints:state\.flowPrints,book:currentBook\}/);
  assert.match(strip,/const pulse=pairing\.pulse/);
  assert.match(strip,/setSourceClock\(Date\.now\(\)\)/);
- assert.match(strip,/const now=Math\.max\(sourceClock,Date\.now\(\)\)/);
+ assert.match(strip,/const now=Date\.now\(\)/);
+ assert.match(strip,/state\.quote===quote/);
+ assert.match(strip,/state\.trades\[0\]\?\.symbol===symbol&&state\.trades\[0\]\?\.time===state\.tradesAt/);
+ assert.match(strip,/document\.visibilityState==="visible"/);
+ assert.match(strip,/navigator\.onLine/);
  assert.match(strip,/liveMarketStampCurrent\(state\.tradesAt,now\)/);
  assert.match(strip,/liveMarketStampCurrent\(state\.bookAt,now\)/);
  assert.match(pulse,/const pulse=deriveVetoLivePulse\(/);
