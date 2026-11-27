@@ -13,12 +13,13 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange,riskMarketKind}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  nearest:ChartScenario|null;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
  dismissForOtherSurface?:boolean;
  onExpandedChange?:(expanded:boolean)=>void;
+ riskMarketKind?:"spot"|"perp"|null;
 }){
  const detailsRef=useRef<HTMLDetailsElement>(null);
  // Native details: closing conflicting panels must not reset chart state,
@@ -42,6 +43,13 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
  const closeHud=()=>{
    detailsRef.current?.removeAttribute("open");
    detailsRef.current?.querySelector("summary")?.focus();
+ };
+ const riskBoundary=(s:ChartScenario|null)=>{
+   if(!valid||!s||s.direction===null)return null;
+   const receiptInput={result:context.result,context:{symbol:context.symbol,interval:context.interval,source:chartCandleSourceForSymbol(context.symbol),asOf:context.asOf},registry:context.objects,visibleClose:context.visibleWindow?.lastCloseTime??null,trusted:valid};
+   const a=chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.evidenceObjectId});
+   const b=chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.opposingEvidenceObjectId});
+   return a&&b&&a.object.price===s.trigger&&b.object.price===s.invalidation&&challengeConditionalHypothesis({trusted:true,replaying:context.replaying,direction:data.regime,hypothesis:s.direction,trigger:s.trigger,invalidation:s.invalidation,close:data.currentPrice}).state==="CONDITIONAL"?s:null;
  };
  const renderCase=(s:ChartScenario|null,label:string)=>{
    const trigger=s?.trigger;
@@ -124,8 +132,9 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
        <small>{ru?"Решение графика не запускало бота. Серверные записи пока не связаны общим Decision ID.":
          "This chart scenario did not start a bot. Server records have no shared Decision ID yet."}</small>
      </div>}
-     <VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
-       ru={ru} sourceReady={valid} above={data.above} below={data.below}/>
+     {riskMarketKind!==null&&<VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
+       ru={ru} sourceReady={valid} above={riskMarketKind===undefined?data.above:riskBoundary(data.above)} below={riskMarketKind===undefined?data.below:riskBoundary(data.below)} {...(riskMarketKind?{marketKind:riskMarketKind}:{})}/>}
+     {riskMarketKind===null&&<small>{ru?"Расчёт линейного риска для этого рынка не проверен.":"Linear risk math is not verified for this market."}</small>}
      <div className="v137-hud-veto">{readout.headline}
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
    </div>
