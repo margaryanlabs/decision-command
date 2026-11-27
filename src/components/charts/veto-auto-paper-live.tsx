@@ -11,7 +11,7 @@ import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
-import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
+import {compareChartPaperReview,chartPaperReviewContextLabel,type ChartPaperReviewReceipt,type ChartPaperReviewContextState} from "@/domain/veto-charts-v139-paper-review";
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
@@ -47,7 +47,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:PaperNumeric;fees:PaperNumeric;equity:PaperNumeric;high_water:PaperNumeric;last_price:PaperNumeric|null;
  last_observed_at:string|null;last_decision?:string|null;last_reason?:string|null;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;initialStrategy?:PaperStrategy|null;chartReview?:ChartPaperReviewReceipt|null;membershipPlan?:string};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;initialStrategy?:PaperStrategy|null;chartReview?:ChartPaperReviewReceipt|null;chartReviewContext?:ChartPaperReviewContextState|null;membershipPlan?:string};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -165,7 +165,7 @@ function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
  </svg>;
 }
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,initialStrategy=null,chartReview=null,membershipPlan}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,initialStrategy=null,chartReview=null,chartReviewContext=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  // The public observer RPC can fail independently of the owner's dashboard.
  const [observerUnavailable,setObserverUnavailable]=useState(false);
@@ -694,10 +694,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <a href="/pricing">{ru?"Посмотреть уровни VETO":"Explore VETO memberships"}<ChevronRight size={17}/></a>
      </section>}
     {chartReview&&<section className="v139-paper-review" data-v139-paper-review
-      data-v139-comparison={paperReviewStatus}
+      data-v139-comparison={paperReviewStatus} data-v139-chart-context={chartReviewContext??undefined}
       aria-label={ru?"Сравнение графика и серверного Paper-журнала":"Chart and Paper ledger comparison"}>
       <header><strong>DECISION → PAPER → OUTCOME</strong>
         <span>{ru?"Только сверка · без исполнения":"Review only · no execution"}</span></header>
+      {chartReviewContext&&<p className="v139-review-verdict" role="status" data-v139-slice-status={chartReviewContext}>{chartPaperReviewContextLabel(chartReviewContext,ru)}</p>}
       <div className="v139-paper-review-columns">
         <div><small>{ru?"ГРАФИК · ПОДТВЕРЖДЁННЫЙ СРЕЗ":"CHART · VERIFIED SLICE"}</small>
           <strong>{chartReview.symbol} / {chartReview.interval.toUpperCase()}</strong>
