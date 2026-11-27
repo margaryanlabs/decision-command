@@ -1007,3 +1007,27 @@ test("research Decision Memory appends observed transition receipts without rewr
  assert.equal(appendResearchWatchReceipts(initial,[origin],5000),initial);
  assert.equal(initial.length,1);
 });
+
+
+test("research excursion uses only bars after confirmation and stops at terminal event",async()=>{
+ const {researchWatchExcursion}=await import("../src/domain/chart-research-watch.ts");
+ const span=60000,origin=span*100-1;
+ const bar=(i,close,high=Math.max(100,close),low=Math.min(100,close))=>({openTime:origin+span*i-span+1,closeTime:origin+span*i,open:100,high,low,close,volume:10,trades:1});
+ const b0=bar(0,100);
+ const watch={hypothesis:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",direction:"ABOVE",origin,trigger:110,invalidation:90,horizonBars:12},venue:"hyperliquid",span,frozen:new Map([[origin,[b0.openTime,b0.closeTime,b0.open,b0.high,b0.low,b0.close,b0.volume,b0.trades].join("|")]])};
+ const rows=[b0,bar(1,111),bar(2,112,150,100),bar(3,115,120,105),bar(4,90,115,85),bar(5,200,220,100)];
+ const input=(rows,patch={})=>({result:{status:"READY",rows,lastCloseTime:rows.at(-1).closeTime},context:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",asOf:rows.at(-1).closeTime+1},visibleClose:rows.at(-1).closeTime,trusted:true,replaying:false,...patch});
+ assert.equal(researchWatchExcursion(watch,input(rows.slice(0,3)),"hyperliquid"),null);
+ const out=researchWatchExcursion(watch,input(rows),"hyperliquid");
+ assert.equal(out.bars,2);
+ assert.equal(out.referenceClose,112);
+ assert.ok(Math.abs(out.favorable-8/112*100)<1e-10);
+ assert.ok(Math.abs(out.adverse-27/112*100)<1e-10);
+ assert.equal(out.terminal,true);
+ assert.equal(out.tradeAuthorized,false);
+ assert.equal(out.kind,"PRICE_EXCURSION_ONLY");
+ assert.equal(researchWatchExcursion(watch,input(rows,{replaying:true}),"hyperliquid"),null);
+ assert.equal(researchWatchExcursion(watch,input(rows,{visibleClose:origin}),"hyperliquid"),null);
+ assert.equal(researchWatchExcursion(watch,input(rows,{trusted:false}),"hyperliquid"),null);
+ assert.equal(researchWatchExcursion(watch,input([b0,rows[1],rows[2],rows[4]]),"hyperliquid"),null);
+});
