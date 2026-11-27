@@ -569,3 +569,17 @@ test("professional research shares asset and timeframe overlay ownership without
  assert.match(research,/data-research-trade-authorized="false"/);
  assert.match(css,/data-vcd-research-controls="true"/);
 });
+
+test("research settings share overlay state and remain outside the chart layout flow",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const research=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
+ assert.match(experience,/settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid/);
+ assert.match(experience,/if\(designRecovery&&extendedResearch&&toolsExpanded\)return/);
+ assert.match(research,/dialog\.showModal\(\)/);
+ assert.match(research,/if\(dialog\.open\)dialog\.close\(\);document\.body\.style\.overflow=before/);
+ assert.match(research,/<dialog ref=\{settingsDialog\}/);
+ assert.match(research,/onCancel=\{event=>\{event\.preventDefault\(\);closeSettings\(\);\}\}/);
+ assert.match(research,/modalSettings&&tool!=="cursor"\)closeSettings\(\)/);
+ assert.match(research,/data-research-trade-authorized="false"/);
+});
