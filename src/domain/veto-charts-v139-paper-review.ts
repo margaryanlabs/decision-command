@@ -5,6 +5,8 @@
 import type {ChartContext} from "./chart-intelligence.ts";
 import {chartSliceKey} from "./chart-intelligence.ts";
 import type {ChartScenario} from "./chart-scenarios.ts";
+import {chartTechnicalEvidenceReceipt} from "./chart-renderer-evidence.ts";
+import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 import {buildV125DecisionSurface} from "./veto-charts-v125-decision-surface.ts";
 
 export type ChartPaperReviewReceipt={
@@ -55,4 +57,29 @@ export function compareChartPaperReview(receipt:ChartPaperReviewReceipt,
  if(!Number.isFinite(observed))return "NO_VERIFIED_PAPER_OBSERVATION";
  if(observed<receipt.closedAt)return "PAPER_OBSERVATION_OLDER";
  return "SAME_MARKET_UNLINKED";
+}
+
+
+/** Professional preview: no review handoff without an exact current scenario
+ * and two independently validated boundaries. This is not a server run link. */
+export function buildProfessionalChartPaperReviewReceipt(context:ChartContext,scenario:ChartScenario|null,trusted:boolean):ChartPaperReviewReceipt|null{
+ if(!trusted||!scenario||context.replaying||context.result.lastCloseTime===null||
+   context.visibleWindow?.lastCloseTime!==context.result.lastCloseTime||
+   context.asOf!==context.result.lastCloseTime+1)return null;
+ const decision=buildV125DecisionSurface(context);
+ const candidate=[decision.above,decision.below].find(c=>c?.id===scenario.id&&c.contextKey===scenario.contextKey);
+ if(!candidate||candidate.direction!==scenario.direction||candidate.trigger!==scenario.trigger||
+   candidate.invalidation!==scenario.invalidation||candidate.evidenceObjectId!==scenario.evidenceObjectId||
+   candidate.opposingEvidenceObjectId!==scenario.opposingEvidenceObjectId||
+   candidate.confirmation!==scenario.confirmation||candidate.createdAt!==scenario.createdAt)return null;
+ const input={result:context.result,context:{symbol:context.symbol,interval:context.interval,source:chartCandleSourceForSymbol(context.symbol),asOf:context.asOf},
+   registry:context.objects,visibleClose:context.result.lastCloseTime,trusted};
+ const trigger=chartTechnicalEvidenceReceipt({...input,selectedId:candidate.evidenceObjectId});
+ const opposing=chartTechnicalEvidenceReceipt({...input,selectedId:candidate.opposingEvidenceObjectId});
+ const close=context.result.latestPrice;
+ if(!trigger||!opposing||trigger.state!=="VERIFIED"||opposing.state!=="VERIFIED"||close===null||
+   trigger.object.price!==candidate.trigger||opposing.object.price!==candidate.invalidation||
+   !(candidate.direction==="ABOVE"?trigger.object.kind==="resistance_zone"&&opposing.object.kind==="support_zone"&&trigger.object.price>close&&opposing.object.price<close:
+     candidate.direction==="BELOW"&&trigger.object.kind==="support_zone"&&opposing.object.kind==="resistance_zone"&&trigger.object.price<close&&opposing.object.price>close))return null;
+ return buildChartPaperReviewReceipt(context,candidate);
 }
