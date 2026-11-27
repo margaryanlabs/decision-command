@@ -244,7 +244,8 @@ export function VetoChartsCanvas({
     if (hoverFrame.current != null) return;
     hoverFrame.current = window.requestAnimationFrame(() => {
       hoverFrame.current = null;
-      setHover(pendingHover.current);
+      const next=pendingHover.current;
+      setHover(previous=>previous?.index===next?.index&&previous?.price===next?.price?previous:next);
     });
   }, []);
   useEffect(
@@ -401,12 +402,20 @@ export function VetoChartsCanvas({
   },[recoveryLayout,focused,width,workspaceCompact,workspacePane]);
   useEffect(() => {
     if (!host.current) return;
+    let frame:number|null=null;
+    let pendingWidth=0;
     const observer = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect.width;
-      if (w) setWidth(w);
+      if (!w||!Number.isFinite(w))return;
+      pendingWidth=w;
+      if(frame!==null)return;
+      frame=window.requestAnimationFrame(()=>{
+        frame=null;
+        setWidth(previous=>previous===pendingWidth?previous:pendingWidth);
+      });
     });
     observer.observe(host.current);
-    return () => observer.disconnect();
+    return () => {observer.disconnect();if(frame!==null)window.cancelAnimationFrame(frame);};
   }, []);
   // A new closed candle should not destroy an unfinished user trendline.
   // Changing drawing tool or entering Replay still cancels the draft, and the
