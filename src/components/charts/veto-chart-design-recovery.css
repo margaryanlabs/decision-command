@@ -341,3 +341,18 @@
   [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v10-tabs {display:flex;overflow-x:auto;flex-wrap:nowrap}
   [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v10-tabs>button {flex:0 0 auto;min-height:44px}
 }
+
+[data-vcd-review="true"][data-theme] .v10-drawing-editor {
+  position:fixed;z-index:246;inset:auto 16px 16px auto;
+  width:min(460px,calc(100vw - 32px));max-height:65dvh;overflow:auto;
+  box-sizing:border-box;background:var(--vcd-bg);border:1px solid var(--vcd-line);border-radius:6px;
+}
+@media(max-width:900px) {
+  [data-vcd-review="true"][data-theme] .v10-drawing-editor {
+    inset:auto 4px calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px) + 4px) 4px;
+    width:auto;max-height:calc(100dvh - var(--vcd-nav) - env(safe-area-inset-bottom,0px) - 12px);
+  }
+  [data-vcd-review="true"][data-theme] .v10-chart-column {
+    padding-bottom:calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px) + 12px);
+  }
+}
