@@ -1328,3 +1328,46 @@ test("sampled L2 anomalies use actual time-spaced snapshots and explicit thresho
  assert.ok(widen[0].to>widen[0].from*2);
  assert.deepEqual(evalEvents([spreadBook(-7000,999,1001),spreadBook(-4000,999.8,1000.2),spreadBook(-1000,999,1001)]),[]);
 });
+
+
+test("observed volume compares equal completed windows and withholds missing or invalid samples",async()=>{
+ const {deriveLiveVolume}=await import("../src/domain/veto-live-volume.ts");
+ const now=1800000000000,to=now-5000,from=to-5000,start=from-40000;
+ const bucket=(time,buy,count,sell=0)=>({second:time/1000,buy,sell,count});
+ const baseline=Array.from({length:8},(_,i)=>bucket(start+i*5000,4000,2));
+ const recent=bucket(from,12000,6);
+ const input={now,latestTradeAt:now-100,startedAt:start,tradesCurrent:true,quote:"USD",buckets:[...baseline,recent]};
+ const calc=patch=>deriveLiveVolume({...input,...patch});
+ const out=calc({});
+ assert.equal(out.state,"OBSERVED");
+ assert.equal(out.from,from);
+ assert.equal(out.to,to);
+ assert.equal(out.baselineQuote,4000);
+ assert.equal(out.baselineCount,2);
+ assert.equal(out.volumeRatio,3);
+ assert.equal(out.countRatio,3);
+ assert.equal(out.volumeBurst,true);
+ assert.equal(out.countBurst,true);
+ assert.equal(out.tradeAuthorized,false);
+ assert.equal(calc({buckets:[...baseline,bucket(from,11999,6)]}).volumeBurst,false);
+ assert.equal(calc({buckets:[...baseline,bucket(from,12000,5)]}).countBurst,false);
+ assert.equal(calc({buckets:[...baseline,bucket(from,12000,2)]}).volumeBurst,false);
+ assert.equal(calc({buckets:[...baseline,bucket(from,9000,10)]}).countBurst,true);
+ assert.equal(calc({buckets:[...baseline,bucket(from,9000,10)]}).volumeBurst,false);
+ assert.equal(calc({buckets:[...baseline.slice(1),recent]}).reason,"INSUFFICIENT_SAMPLE");
+ assert.equal(calc({buckets:baseline}).reason,"INSUFFICIENT_SAMPLE");
+ assert.equal(calc({buckets:[...baseline,recent,recent]}).reason,"INVALID_SAMPLE");
+ assert.equal(calc({buckets:[...baseline,{...recent,buy:NaN}]}).reason,"INVALID_SAMPLE");
+ assert.equal(calc({buckets:[...baseline,{...recent,sell:-1}]}).reason,"INVALID_SAMPLE");
+ assert.equal(calc({buckets:[...baseline,{...recent,count:1.5}]}).reason,"INVALID_SAMPLE");
+ assert.equal(calc({buckets:[...baseline,recent,bucket(to,999999,999)]}).volumeRatio,3);
+ assert.equal(calc({buckets:[...baseline,recent,bucket(from+1000,4000,2)]}).volumeRatio,4);
+ assert.equal(calc({buckets:[...baseline.slice(0,7),bucket(start+35000,1000000,1000),recent]}).baselineQuote,4000);
+ assert.equal(calc({startedAt:start+1}).reason,"WARMUP");
+ assert.equal(calc({startedAt:null}).reason,"WARMUP");
+ assert.equal(calc({latestTradeAt:now-15001}).reason,"NO_CURRENT_TRADES");
+ assert.equal(calc({tradesCurrent:false}).reason,"NO_CURRENT_TRADES");
+ assert.equal(calc({quote:"BTC"}).reason,"UNSUPPORTED_QUOTE");
+ assert.equal(calc({quote:"USDC"}).state,"OBSERVED");
+ assert.equal(calc({buckets:[...baseline,recent,bucket(from-45000,1,1)]}).volumeRatio,3);
+});
