@@ -118,6 +118,12 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   },[sound,seenEvent]);
   const total=tradesCurrent?state.buyQuote+state.sellQuote:0;
   const buyShare=total>0?state.buyQuote/total:0;
+  const volume=state.volumeObservation;
+  const volumeReady=tradesCurrent&&volume.state==="OBSERVED"&&volume.to!==null&&now-volume.to<=11_000&&now>=volume.to;
+  const volumeLabel=!tradesCurrent||volume.reason==="NO_CURRENT_TRADES"?(ru?"Нет актуальных исполнений":"Current executions unavailable"):
+    volume.reason==="WARMUP"?(ru?"Накопление сопоставимых интервалов":"Collecting comparable windows"):
+    volume.reason==="UNSUPPORTED_QUOTE"?(ru?"Валюта котировки не поддерживается":"Quote currency unsupported"):
+    (ru?"Недостаточная или неактуальная выборка":"Insufficient or stale sample");
   const currentBook=bookCurrent?state.book:null;
   const bidDepth=currentBook?.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const askDepth=currentBook?.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
@@ -255,6 +261,27 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           <span>{ru?"Покупки":"Buys"} · {total>0?number(buyShare*100,0)+"%":"—"}</span>
           <span>{ru?"Продажи":"Sells"} · {total>0?number((1-buyShare)*100,0)+"%":"—"}</span>
         </div>
+        <section className="v71-depth-dynamics" data-v54-volume-intensity={volumeReady?"OBSERVED":"WITHHELD"}>
+          <div className="v71-liquidity-wall-head">
+            <strong>VETO / VOLUME INTELLIGENCE</strong>
+            <small>{ru?"5 с / медиана 8 окон":"5s / median of 8 windows"}</small>
+          </div>
+          {volumeReady?<><div className="v71-depth-grid">
+            <div data-v54-volume-burst={String(volume.volumeBurst)}>
+              <small>{ru?"Объём исполнений":"Executed notional"}</small>
+              <b>{number(volume.volumeRatio!,2)}×</b>
+              <small>{amount(volume.quoteVolume!,quote)} / {amount(volume.baselineQuote!,quote)}</small>
+              <small>{volume.volumeBurst?(ru?"Порог всплеска достигнут":"Burst threshold reached"):(ru?"Порог не достигнут":"Below burst threshold")}</small>
+            </div>
+            <div data-v54-count-burst={String(volume.countBurst)}>
+              <small>{ru?"Интенсивность сделок":"Execution intensity"}</small>
+              <b>{number(volume.countRatio!,2)}×</b>
+              <small>{number(volume.tradeCount!,0)} / {number(volume.baselineCount!,1)} {ru?"сделок":"trades"}</small>
+              <small>{volume.countBurst?(ru?"Порог всплеска достигнут":"Burst threshold reached"):(ru?"Порог не достигнут":"Below burst threshold")}</small>
+            </div>
+          </div><small>{new Date(volume.from!).toISOString().slice(11,19)}–{new Date(volume.to!).toISOString().slice(11,19)} UTC</small></>:<p>{volumeLabel}</p>}
+          <p>{ru?"Наблюдаемый поток этой сессии; запоздавшие сделки могут изменить значения. Порог 3×, не статистическая вероятность или торговый сигнал.":"Observed session sample; late trades may revise values. 3× threshold, not a statistical probability or trade signal."}</p>
+        </section>
         <div className="v68-cvd" data-v68-cvd data-v68-cvd-state={sessionCvd.status}
           aria-label={ru?"Наблюдаемый накопленный объём исполнений":"Observed cumulative execution volume delta"}>
           <div className="v68-cvd-heading">
