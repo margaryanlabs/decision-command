@@ -1494,3 +1494,23 @@ test("Decision Memory checks recorded price move against original close and obse
  assert.equal(valid([decision],[{...mark,source_closed_at_ms:t+step-1}]),false);
  assert.equal(valid([decision],[{...mark,observed_at:new Date(t+step-1).toISOString()}]),false);
 });
+
+
+test("liquidity change coverage separates missing price matches from quiet measured depth",async()=>{
+ const {liquidityChangeCoverage,deriveLiquidityAnomalies}=await import("../src/domain/veto-charts-v71-liquidity.ts");
+ const now=1800000000000;
+ const level=(price,size=100)=>({price,size,quoteNotional:price*size});
+ const book=(offset,bid=999,ask=1001)=>({symbol:"BTC",observedAt:now+offset,bids:[level(bid)],asks:[level(ask)]});
+ const input={symbol:"BTC",quote:"USD",now,connected:true,bookCurrent:true,books:[book(-3000),book(-2000),book(-1000)]};
+ const calc=patch=>liquidityChangeCoverage({...input,...patch});
+ assert.deepEqual(calc({}),{state:"OBSERVED",bid:true,ask:true,spread:true,tradeAuthorized:false});
+ assert.deepEqual(calc({books:[book(-3000),book(-2000,998),book(-1000)]}),{state:"PARTIAL",bid:false,ask:true,spread:true,tradeAuthorized:false});
+ assert.deepEqual(calc({books:[book(-3000),book(-2000,998,1002),book(-1000)]}),{state:"PARTIAL",bid:false,ask:false,spread:true,tradeAuthorized:false});
+ assert.equal(calc({bookCurrent:false}).state,"WITHHELD");
+ assert.equal(calc({quote:"BTC"}).state,"WITHHELD");
+ assert.equal(calc({books:input.books.slice(1)}).state,"WITHHELD");
+ assert.equal(calc({books:[book(-1900),book(-1500),book(-1000)]}).state,"WITHHELD");
+ assert.equal(calc({books:[book(-3000),{...book(-2000),symbol:"ETH"},book(-1000)]}).state,"WITHHELD");
+ assert.deepEqual(deriveLiquidityAnomalies({...input,books:[book(-3000,999.9,1000.1),book(-2000,999.8,1000.2),book(-1000)]}).map(e=>e.kind),["SPREAD_WIDENING"]);
+ assert.deepEqual(deriveLiquidityAnomalies(input),[]);
+});
