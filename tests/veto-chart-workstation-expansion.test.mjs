@@ -583,3 +583,13 @@ test("research settings share overlay state and remain outside the chart layout 
  assert.match(research,/modalSettings&&tool!=="cursor"\)closeSettings\(\)/);
  assert.match(research,/data-research-trade-authorized="false"/);
 });
+
+
+test("selecting the current timeframe does not restart the research session",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const timeframe=readFileSync("src/components/charts/veto-professional-timeframes.tsx","utf8");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(timeframe,/if\(value!==interval\)\{if\(isTerminalTimeframe\(value\)\)onChange\(value\);else onResearch\?\.\(value\);\}/);
+ assert.match(timeframe,/if\(fromMenu\)trigger\.current\?\.focus/);
+ assert.match(experience,/tf===extendedResearch\|\|isTerminalTimeframe\(tf\)/);
+});
