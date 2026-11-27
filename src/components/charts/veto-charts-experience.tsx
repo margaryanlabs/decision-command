@@ -2085,7 +2085,7 @@ export function VetoChartsExperience() {
                   </div>
                 )}
               </div>);
-  const designHud=(view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
+  const designHud=((designActive||view.mode!=="clean") && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru} embedded={designActive}
                 {...(professionalPreview?{riskMarketKind:selectedVerifiedMarket?.assetClass==="crypto"&&["USD","USDC","USDT"].includes(selectedVerifiedMarket.quote)?selectedVerifiedMarket.kind:null}:{})}
                 nearest={marketRead.nearest?.scenario ?? null}
                 dismissForOtherSurface={decisionHudDismissed}
