@@ -80,3 +80,7 @@ Primary and secondary working plots use the existing VetoChartsCanvas, not a new
 ## Package 12 — Motion and render scheduling (partial)
 - Existing gesture and hover frame schedulers, memoized geometry and reduced-motion rail transition audited. SVG ResizeObserver notifications now coalesce to one animation-frame measurement update, with duplicate width suppression and cancellation on cleanup. Hover state updates reuse the previous state when coordinates are unchanged. Existing pan, pinch, candle and drawing contracts preserved.
 - Source `ed05822f`, regression `4ed86677`; four targeted source checks passed. No runtime benchmark, FPS improvement claim, full compilation or browser acceptance. Panel motion and device-level gesture performance remain open. No deployment or added spend.
+
+## Package 12 — auxiliary surface motion continuation
+- Scoped 150ms opacity-only entry feedback for mobile groups, inspector, settings, catalog, timeframe and drawing rail tools; color transitions for navigation/actions. Close remains immediate, avoiding delayed hit targets. Reduced-motion mode disables the new effects. No animation of plot geometry or candle positions.
+- Source `763549e7`; regression `5bb23706`. Five targeted static checks passed. Runtime motion, exact FPS, close behavior, physical Fold and full build acceptance remain unverified. No deploy or added infrastructure spend.
