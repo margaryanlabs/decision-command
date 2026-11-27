@@ -159,6 +159,30 @@ export function combineMarkets(...groups: readonly VetoMarket[][]): VetoMarket[]
   return Array.from(selected.values());
 }
 
+/** Display-only name hints for recognized instruments. Never expand the catalog or
+ * infer an ownership right from the underlying of a builder perpetual. */
+const CRYPTO_DISPLAY_NAMES: Readonly<Record<string,string>> = {
+ BTC:"Bitcoin", ETH:"Ethereum", SOL:"Solana", BNB:"BNB", XRP:"XRP", ADA:"Cardano",
+ DOGE:"Dogecoin", AVAX:"Avalanche", DOT:"Polkadot", LINK:"Chainlink", LTC:"Litecoin",
+ BCH:"Bitcoin Cash", TON:"Toncoin", TRX:"TRON", HYPE:"Hyperliquid", SUI:"Sui",
+ UNI:"Uniswap", AAVE:"Aave", XLM:"Stellar", ATOM:"Cosmos", NEAR:"NEAR Protocol",
+ ARB:"Arbitrum", OP:"Optimism", USDC:"USD Coin", USDT:"Tether", SHIB:"Shiba Inu",
+ PEPE:"Pepe", WBTC:"Wrapped Bitcoin", ETC:"Ethereum Classic", FIL:"Filecoin"
+};
+const EQUITY_DISPLAY_NAMES: Readonly<Record<string,string>> = {
+ AAPL:"Apple", NVDA:"NVIDIA", AMD:"Advanced Micro Devices", MSFT:"Microsoft",
+ GOOGL:"Alphabet Class A", GOOG:"Alphabet Class C", META:"Meta Platforms",
+ AMZN:"Amazon", TSLA:"Tesla", COIN:"Coinbase", MSTR:"Strategy", HOOD:"Robinhood",
+ PLTR:"Palantir", MU:"Micron Technology", SNDK:"SanDisk", TSM:"Taiwan Semiconductor",
+ NFLX:"Netflix", UBER:"Uber Technologies", SHOP:"Shopify", QQQ:"Invesco QQQ",
+ SPY:"SPDR S&P 500 ETF", SOXL:"Direxion Daily Semiconductor Bull 3X"
+};
+export function marketDisplayName(market:VetoMarket):string {
+ const key=market.base.toUpperCase();
+ const known=market.dex?(market.assetClass==="equity"?EQUITY_DISPLAY_NAMES[key]:undefined):CRYPTO_DISPLAY_NAMES[key];
+ return known??market.label;
+}
+
 /** Common issuer and instrument-name aliases. Matching is still restricted
  * to exchange-confirmed listings; this never invents a security or price. */
 const MARKET_QUERY_ALIASES: Readonly<Record<string,string>> = {
@@ -192,7 +216,7 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
     if(coin===needle)return 0;
     if(base===needle)return 1;
     if(pair===compact(needle))return 2;
-    const fields=[m.coin,m.base,m.quote,m.label,m.binanceSymbol??"",m.dex??""].map(x=>x.toLocaleLowerCase());
+    const fields=[m.coin,m.base,m.quote,m.label,marketDisplayName(m),m.binanceSymbol??"",m.dex??""].map(x=>x.toLocaleLowerCase());
     const categories=[m.kind,m.venue,m.binanceMarket??"",m.assetClass??"",...(m.kind==="perp"?["perpetual","futures","бессрочный"]:["spot","спот"]),...(m.dex?["hip-3","hip3"]:[])].map(x=>x.toLocaleLowerCase());
     const matches=(token:string)=>fields.some(x=>x.includes(token))||categories.includes(token);
     if(base.startsWith(needle))return 3;

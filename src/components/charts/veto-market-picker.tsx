@@ -5,7 +5,7 @@ import type {
   ChartCatalogSourceStatus, ChartMarketCatalog,
 } from "@/data/market/market-intelligence";
 import {
-  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
+  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, marketDisplayName, type VetoMarket,
 } from "@/domain/veto-market-catalog";
 
 const FAV_KEY = "veto-chart-market-favorites-v1";
@@ -97,6 +97,8 @@ export function VetoMarketPicker({
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyRecent,setOnlyRecent]=useState(false);
+  const effectiveClass=chosenAssetFilter??(onlyFavorites||onlyRecent?"all":assetFilter);
   const available = markets.length ? markets : FALLBACK_MARKETS;
   const verified = (marketCoin: string) => resolveVerifiedSelectedMarket(
     marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
@@ -137,13 +139,13 @@ export function VetoMarketPicker({
       : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
   const { results, total } = useMemo(() => {
-    const byClass = assetFilter === "all" ? available
-      : available.filter(m => assetFilter === "hip3" ? !!m.dex : marketClass(m) === assetFilter);
+    const byClass = effectiveClass === "all" ? available
+      : available.filter(m => effectiveClass === "hip3" ? !!m.dex : marketClass(m) === effectiveClass);
     const byVenue = venueFilter === "all" ? byClass
       : byClass.filter(m => m.venue === venueFilter);
-    const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : byVenue;
+    const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : onlyRecent?byVenue.filter(m=>recent.includes(m.coin)):byVenue;
     return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
-  }, [available, query, kind, assetFilter, venueFilter, favorites, recent, onlyFavorites]);
+  }, [available, query, kind, effectiveClass, venueFilter, favorites, recent, onlyFavorites,onlyRecent]);
 
   const closePicker=(restore=false)=>{
     if(controlledOpen!==undefined)onOpenChange?.(false);
@@ -251,6 +253,12 @@ export function VetoMarketPicker({
             <X size={15}/></button>}
         </div>
         </div>
+        <div className="vcd-catalog-scroll">
+        {controlledOpen!==undefined&&<div className="vcd-catalog-views" role="group" aria-label={ru?"Список инструментов":"Instrument list"}>
+          <button type="button" aria-pressed={!onlyFavorites&&!onlyRecent} onClick={()=>{setOnlyFavorites(false);setOnlyRecent(false);setAssetFilter(null);}}>{ru?"Рынки":"Markets"}</button>
+          <button type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(true);setOnlyRecent(false);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Избранное":"Favorites"} · {favorites.length}</button>
+          <button type="button" aria-pressed={onlyRecent} onClick={()=>{setOnlyFavorites(false);setOnlyRecent(true);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Недавние":"Recent"} · {recent.length}</button>
+        </div>}
         <div className="v43-market-filters">
           {(["all", "perp", "spot"] as const).map(value => (
             <button type="button" key={value} aria-pressed={kind === value}
@@ -261,17 +269,17 @@ export function VetoMarketPicker({
               }}>{value === "all" ? (ru ? "Все" : "All")
                 : value === "perp" ? "Perpetual" : "Spot"}</button>
           ))}
-          <button type="button" className="v43-favorites-only"
+          {controlledOpen===undefined&&<button type="button" className="v43-favorites-only"
             aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(x => !x)}
             title={ru ? "Только избранное" : "Favorites only"}
             aria-label={ru ? "Показать только избранное" : "Show favorites only"}>
             <Star size={15} fill={onlyFavorites ? "currentColor" : "none"}/>
-          </button>
+          </button>}
         </div>
         <div className="v43-market-filters v151-market-class-filters"
           role="group" aria-label={ru ? "Класс инструмента" : "Asset category"}>
           {marketClassFilters.map(value => (
-            <button type="button" key={value} aria-pressed={assetFilter === value}
+            <button type="button" key={value} aria-pressed={effectiveClass === value}
               onClick={() => {
                 setAssetFilter(value);
                 if (value === "all" || value === "crypto") return;
@@ -336,7 +344,9 @@ export function VetoMarketPicker({
                   : <VetoCryptoLogo ticker={market.base} compact/>}</span>
                 <span className="v43-row-copy">
                   <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
-                  <small>{market.dex
+                  {controlledOpen!==undefined&&<span className="vcd-market-fullname">{marketDisplayName(market)}</span>}
+                  <small>{controlledOpen!==undefined&&<img className="vcd-exchange-mark" alt="" src={market.venue==="Binance"?"/assets/exchanges/binance.svg":"/assets/exchanges/hyperliquid.svg"}/>}
+                    {market.dex
                     ? `${className(market, ru)} · HIP-3 ${market.dex.toUpperCase()} · ${ru?"БЕССРОЧНЫЙ":"PERPETUAL"}`
                     : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
                 </span>
@@ -362,7 +372,7 @@ export function VetoMarketPicker({
               setKind("all");
               setAssetFilter("all");
               setVenueFilter("all");
-              setOnlyFavorites(false);
+              setOnlyFavorites(false);setOnlyRecent(false);
             }}>{ru ? "Сбросить фильтры" : "Reset filters"}</button>
           </p>}
         </div>
@@ -384,6 +394,7 @@ export function VetoMarketPicker({
             {showBinance ?
               ` · BN SPOT ${binanceSpotOk ? "✓" : "—"} · USD-M ${binanceUsdmOk ? "✓" : "—"}` : ""}
           </span>
+        </div>
         </div>
       </div>
     </details>
