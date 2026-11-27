@@ -9,6 +9,7 @@ import {
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
+import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import "./veto-chart-workspace.css";
 
@@ -127,13 +128,13 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
   return enabled&&symbol&&snapshot.scope===scope?snapshot:loading;
 }
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, ru }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, reference, ru }: {
   paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
   onCursor: (paneId:string,time: number | null) => void; onJump: (time: number) => void;
   sharedCursor: number | null; endTime: number | null;
-  primary?: CandleSnapshot; ru: boolean;
+  primary?: CandleSnapshot; reference:{market:VetoMarket|null;interval:AutoChartInterval;rows:Candle[];ready:boolean;fetchedAt:number;endTime:number|null}; ru: boolean;
 }) {
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
@@ -180,6 +181,14 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const lastClose = visible.at(-1)?.close ?? null;
   const windowChange = firstClose !== null && firstClose > 0 && lastClose !== null
     ? (lastClose / firstClose - 1) * 100 : null;
+  const relative=useMemo(()=>{
+    if(!workspaceMarketVenue(reference.market)||!reference.ready||status!=="current"||
+       !isChartSourceFetchRecent(reference.fetchedAt,observedAt)||
+       reference.interval!==pane.interval||!isChartCloseCurrent(reference.rows.at(-1)?.closeTime??null,pane.interval,observedAt))return null;
+    return compareClosedChartReturns({primary:reference.rows.filter(b=>reference.endTime===null||b.closeTime<=reference.endTime),
+      secondary:visible,primaryInterval:pane.interval,secondaryInterval:pane.interval,asOf:observedAt});
+  },[reference,status,pane.interval,visible,observedAt]);
+  const relativeReady=relative?.state==="OBSERVED";
   const statusText = {
     loading: ru ? "Загрузка" : "Loading",
     current: ru ? "Закрытые свечи" : "Closed candles",
@@ -222,6 +231,20 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         {ru ? "Δ окна" : "Window Δ"} {windowChange > 0 ? "+" : ""}{windowChange.toFixed(2)}%
       </span>}
     </div>
+    <details className="vc-chart-comparison-analysis" data-comparison-relative={relativeReady?"observed":"withheld"}>
+      <summary>{ru?"Сравнительная доходность":"Relative performance"}</summary>
+      {relative?.state==="OBSERVED"?<>
+        <small>{ru?"К основному графику":"Against primary"} · {reference.market?.coin} · {pane.interval.toUpperCase()}</small>
+        <dl>
+          <div><dt>{ru?"Основной":"Primary"}</dt><dd>{relative.primaryPct.toFixed(2)}%</dd></div>
+          <div><dt>{ru?"Эта панель":"This pane"}</dt><dd>{relative.secondaryPct.toFixed(2)}%</dd></div>
+          <div><dt>{ru?"Разница":"Difference"}</dt><dd>{relative.differencePp>0?"+":""}{relative.differencePp.toFixed(2)} {ru?"п.п.":"pp"}</dd></div>
+          <div><dt>{ru?"Корреляция лог-доходностей":"Log-return correlation"}</dt><dd>{relative.correlation===null?"—":relative.correlation.toFixed(3)}</dd></div>
+        </dl>
+        <small>{relative.returns} {ru?"пар доходностей":"paired returns"} · {new Date(relative.from).toISOString().slice(0,16).replace("T"," ")} — {new Date(relative.to).toISOString().slice(0,16).replace("T"," ")} UTC</small>
+        <p>{ru?"Доходность в валюте котировки, без FX-конвертации, комиссий и плеча. Корреляция не прогноз.":"Quote-currency returns, without FX conversion, fees or leverage. Correlation is not predictive."}</p>
+      </>:<p>{reference.interval!==pane.interval?(ru?"Выберите одинаковый интервал для обеих панелей.":"Use the same interval on both charts."):(ru?"Нужны актуальные источники и минимум 11 совпадающих последовательных закрытий.":"Requires current sources and at least 11 consecutive matching closes.")}</p>}
+    </details>
     {visible.length>0&&<details className="vc-chart-comparison-analysis" data-comparison-analysis={summary?"ready":"withheld"}>
       <summary>{ru?"Технический контекст":"Technical context"} · {historical?(ru?"История":"Historical"):(ru?"Закрытые свечи":"Closed bars")}</summary>
       {summary?<dl>
@@ -328,6 +351,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         pane={pane} market={market} markets={markets}
+        reference={{market:primary,interval,rows,ready,fetchedAt:primaryFetchedAt,endTime}}
         {...(sharesPrimary ? { primary: { rows, fetchedAt:primaryFetchedAt,status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
         onCursor={onCursor}
