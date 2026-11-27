@@ -510,3 +510,13 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 ## Gate 13 — combined preview build contract correction
 - Deployment 92dd7d12-3f5f-4814-83fc-c72163f50a39 at b6b5823f185593d1a19e017b3688c8cef7ff6ae5 failed during the scoped contract suite: 62+307+103=472 tests passed, 1 failed. Old V126 source assertion required the obsolete direct deriveVetoLivePulse call and old clock argument. It stopped before the final language suite, full TypeScript check and Vite publication.
 - afe947fe updates V126 contract to verify the actual paired execution/L2 call, current source clock and independent timestamp gates, downstream pulse, no post-snapshot trades and pair-lag boundary. All 13 source assertions in this specific contract passed in isolation against fetched source. No relaxation of the behavioral pairing tests or release gate. Retry the isolated review build; last successfully published preview remains 33bdc62. Production untouched.
+
+
+## Gate 13 — second build and shared state correction
+- Deployment e5e6ec77-fb99-4c63-bf22-246bf533dce3 at 4e83d1ee passed all 485 scoped tests (62+307+104+12), then failed typecheck:charts TS2345 because the existing non-Hyperliquid multivenue state producer lacked the new required volumeObservation field. No publication.
+- d6ecfe2d supplies a withheld observation through existing empty state for non-Hyperliquid adapters. No fabricated baseline or cross-venue aggregation. Hyperliquid continues to provide the measured observation. Full compilation remains to be verified.
+
+## Gate 15 — comparison source receipt hardening
+- Existing workspace already has opt-in 1/2/4 charts, per-pane market/interval/study, linked cursor and historical cut, verified provider routing and common technical evidence. Preserve these rather than create a second workspace.
+- 453ba556 tags comparison responses with market/interval/limit scope; stale asynchronous results cannot be rendered under another scope. Pending/failed snapshots are scoped, and pane current status is independently expired using the existing receipt-age and settled-close guards. Cached candles may remain visible with explicit stale status, but current window return/technical evidence are withheld.
+- cfac3277 adds source-level regression contract; full test/build and browser verification pending. Next: exact-time matched relative performance and return correlation, then compare native renderer interaction parity. Production unchanged.
