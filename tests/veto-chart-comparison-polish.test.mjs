@@ -103,3 +103,17 @@ test("Ask recorded history uses isolated Charts identity and retires private tur
  assert.match(memory,/session\.data\.session\.user\.id!==before\.data\.user\.id/);
  assert.match(memory,/generation===request\.current&&!abort\.signal\.aborted/);
 });
+
+
+test("Ask archive admits only validated prospective records and Decision Memory checks displayed arithmetic",()=>{
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ assert.match(panel,/\.ok===true/);
+ assert.match(panel,/scope==="PROSPECTIVE_RECEIPTS_ONLY"/);
+ assert.match(panel,/reviewProspectiveDecisionMemory\(\(raw as \{receipts:unknown\}\)\.receipts\)\.state!=="WITHHELD"/);
+ assert.match(panel,/Date\.parse\(r\.recorded_at\)>now/);
+ assert.match(panel,/r\.outcomes\.some\(o=>Date\.parse\(o\.recorded_at\)>now\)/);
+ assert.match(panel,/h\.direction==="neutral"\?h\.trigger!==null/);
+ assert.match(panel,/!Number\.isFinite\(h\.trigger\)\|\|h\.trigger<=0/);
+ const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
+ assert.match(memory,/validDecisionMarketMoves\(v\.decisions,v\.marks,Date\.now\(\)\)/);
+});
