@@ -3260,8 +3260,9 @@ export function VetoChartsExperience() {
               enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               ru={ru} onAsk={() => openTab("ask")}/>}
             {!focus && !replay && binanceSelected && selectedVerifiedMarket &&
-              ["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base) &&
-              <VetoChartsCexFlow key={"cex-flow:" + symbol} market={selectedVerifiedMarket} ru={ru}/>}
+              (["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base)?
+              <VetoChartsCexFlow key={"cex-flow:" + symbol} market={selectedVerifiedMarket} ru={ru}/>:designActive?<p role="status" data-cex-flow-unavailable>{ru?"Поток сделок и стакан для этого инструмента пока недоступны.":"Live trades and depth are not yet available for this instrument."}</p>:null)}
+            {designActive&&binanceSelected&&(replay||!selectedVerifiedMarket)&&<p role="status" data-cex-flow-unavailable>{ru?"LIVE отключён: Replay или неподтверждённый рынок.":"LIVE disabled: Replay or unverified market."}</p>}
             {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&
               <VetoBinanceFuturesContext key={"binance-futures-context:" + symbol} symbol={symbol}
                 quote={selectedVerifiedMarket.quote} ru={ru}
