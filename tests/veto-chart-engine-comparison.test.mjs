@@ -1467,3 +1467,30 @@ test("comparison source planning shares only exact verified market and timeframe
  assert.deepEqual(plan([pane("ETH")],btc,1),[]);
  assert.deepEqual(plan([pane("ETH"),pane("ETH"),pane("ETH")],null).map(p=>p.leader),[0,0,0]);
 });
+
+
+test("Decision Memory checks recorded price move against original close and observation time",async()=>{
+ const {validDecisionMarketMoves}=await import("../src/domain/veto-charts-v176-memory-replay.ts");
+ const t=Date.UTC(2026,10,20,0),step=14_400_000,now=t+25*step;
+ const decision={anchor_id:"a",reference_closed_at_ms:t,issuer_at_ms:t+1000,recorded_at:new Date(t+2000).toISOString(),reference_close:100};
+ const mark={anchor_id:"a",subsequent_closed_bars:1,source_closed_at_ms:t+step,observed_at:new Date(t+step+1000).toISOString(),source_close:105,price_move_pct:5};
+ const valid=(d=[decision],m=[mark],at=now)=>validDecisionMarketMoves(d,m,at);
+ assert.equal(valid(),true);
+ assert.equal(valid([decision],[]),true);
+ assert.equal(valid([],[]),true);
+ assert.equal(valid([decision],[{...mark,source_close:95,price_move_pct:-5}]),true);
+ assert.equal(valid([decision],[{...mark,source_close:100,price_move_pct:0}]),true);
+ assert.equal(valid([decision],[{...mark,source_close:100.123456789,price_move_pct:0.123457}]),true);
+ assert.equal(valid([decision],[{...mark,price_move_pct:5.001}]),false);
+ assert.equal(valid([decision],[{...mark,source_close:0}]),false);
+ assert.equal(valid([decision],[{...mark,price_move_pct:NaN}]),false);
+ assert.equal(valid([decision],[{...mark,anchor_id:"b"}]),false);
+ assert.equal(valid([decision],[mark,mark]),false);
+ assert.equal(valid([{...decision,reference_close:0}]),false);
+ assert.equal(valid([{...decision,reference_close:101}]),false);
+ assert.equal(valid([decision],[{...mark,observed_at:new Date(now+1).toISOString()}]),false);
+ assert.equal(valid([decision],[],t+1500),false);
+ assert.equal(valid([decision],[mark],NaN),false);
+ assert.equal(valid([decision],[{...mark,source_closed_at_ms:t+step-1}]),false);
+ assert.equal(valid([decision],[{...mark,observed_at:new Date(t+step-1).toISOString()}]),false);
+});
