@@ -149,7 +149,7 @@ export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closed
       </span>
     </strong>
     {compact?<details className="vcd-quote-detail">
-      <summary data-v53-quote-kind={mid?"MID":"CLOSED"} title={caption}>{mid?"MID":sourceState==="ready"||sourceState==="replay"?(ru?"Закр.":"Close"):caption}<span aria-hidden="true"> ▾</span></summary>
+      <summary data-vcd-quote-kind={mid?"MID":"CLOSED"} title={caption}>{mid?"MID":sourceState==="ready"||sourceState==="replay"?(ru?"Закр.":"Close"):caption}<span aria-hidden="true"> ▾</span></summary>
       <div className="vcd-quote-popover">{quoteDetails}</div>
     </details>:quoteDetails}
   </>;
