@@ -15,3 +15,6 @@ Baseline published SHA: bd47aa7a1045e024eb70e9fc6bfd0808e37eec6d. Review deploym
 | Gate 00–17 | Existing PRODUCT_SPEC and OWNER_STATUS remain acceptance authority | NO-GO until integrated evidence |
 
 Cloudflare: consolidate code changes, manual preview retry only; skipped GitHub push receipts are not running builds. No production changes. Prior published preview 1ca9eaa6 remains the current owner link until a new deployment is verified. No claimed physical device test, screenshots or PR from this commit.
+
+## Responsive workspace — second source pass
+Removed duplicate mobile safe-area/nav reservation from chart column, retained one main reservation; focus mode has none. SVG height measurement now observes footer and OHLCV, removes arbitrary maximum cap and retains normal height when a focused editor triggers keyboard-sized viewport reduction. Plot data, renderer, viewport count and analysis untouched. Short viewports retain usable minimum and may scroll. Added browser assertions for no duplicate bottom padding and at most 24px unused gap below footer in default mobile layout. Not executed; no physical or WebKit evidence yet. Native IME detection is heuristic and must be verified on devices. No new deployment in this pass.

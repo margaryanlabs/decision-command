@@ -71,9 +71,16 @@ try{
             const box=node.getBoundingClientRect();
             const dock=document.querySelector(".vcd-mobile-dock");
             const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;
-            return {top:box.top,bottom:box.bottom,dockTop};
+            const footer=node.closest(".v10-canvas")?.querySelector(".v10-canvas-foot");
+            const footerBottom=footer?.getBoundingClientRect().bottom??box.bottom;
+            const column=node.closest(".v10-chart-column");
+            return {top:box.top,bottom:box.bottom,dockTop,footerBottom,unusedBelowFooter:dockTop-footerBottom,columnPadding:column?parseFloat(getComputedStyle(column).paddingBottom):null};
           });
           assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
+          if(!device.startsWith("desktop")){
+            assert.equal(fit.columnPadding,0,device+" duplicate bottom reservation");
+            assert.ok(fit.unusedBelowFooter<=24,device+" unused chart viewport: "+JSON.stringify(fit));
+          }
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
           const tfMenu=page.locator(".vcp-timeframe-menu").first();
           await tfMenu.locator("summary").click();

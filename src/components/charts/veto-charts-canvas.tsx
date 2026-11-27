@@ -352,27 +352,39 @@ export function VetoChartsCanvas({
     if(!recoveryLayout||focused||!host.current)return;
     const root=host.current.closest(".v10-workspace");
     let frame=0;
+    // Input overlays may shrink/pan the visual viewport without a layout
+    // resize. Retain the last normal plot height during that transient IME.
+    let normalViewport:{width:number;height:number}|null=null;
     const measure=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         const node=host.current;
         if(!node)return;
         const viewportHeight=window.visualViewport?.height??window.innerHeight;
+        const active=document.activeElement;
+        const editing=active instanceof HTMLElement&&active.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]");
+        const keyboardLikely=editing&&normalViewport?.width===window.innerWidth&&normalViewport.height-viewportHeight>100;
+        if(!keyboardLikely)normalViewport={width:window.innerWidth,height:viewportHeight};
+        // Use document-relative top so ordinary scrolling cannot enlarge the plot.
+        // The dock's measured height already contains its safe-area padding.
         const top=(svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top)+window.scrollY;
         const dock=root?.querySelector<HTMLElement>(".vcd-mobile-dock");
         const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
         const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
-        const available=Math.floor(viewportHeight-top-dockHeight-footer-8);
-        setRecoveryPlotHeight(Math.max(180,Math.min(950,available)));
+        const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);
+        // Keep the minimum usable plot on unusually short viewports; allow real
+        // vertical scrolling rather than clipping chart or controls.
+        setRecoveryPlotHeight(Math.max(180,available));
       });
     };
     const observer=new ResizeObserver(measure);
     observer.observe(host.current);
-    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail").forEach(node=>observer.observe(node));
+    root?.querySelectorAll(".v18-header,.v18-market,.vcd-mobile-dock,.v17-chart-command-row,.vcd-drawing-rail,.v10-canvas-foot,.vcd-ohlcv").forEach(node=>observer.observe(node));
     window.addEventListener("resize",measure);
     window.visualViewport?.addEventListener("resize",measure);
+    document.addEventListener("focusout",measure);
     measure();
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);};
+    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
   },[recoveryLayout,focused,width]);
   useEffect(() => {
     if (!host.current) return;
