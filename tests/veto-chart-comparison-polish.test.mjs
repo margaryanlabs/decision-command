@@ -64,3 +64,24 @@ test("comparison candle receipts are scoped and lose current status when the sou
  const multivenue=read("src/data/market/veto-multivenue-market-stream.ts");
  assert.match(multivenue,/volumeObservation:emptyVetoLiveMarket\(feed\.quote\)\.volumeObservation/);
 });
+
+
+test("comparison evidence is memoized on source revision rather than cursor movement",()=>{
+ assert.match(workspace,/const observedAt=Date\.now\(\)/);
+ assert.match(workspace,/workspaceTechnicalSummary\(history,market,pane\.interval,status,historical,fetchedAt\?\?0,fetchedAt\?\?0\)/);
+ assert.match(workspace,/const reference=useMemo\(/);
+ assert.match(workspace,/\[reference,referenceCurrent,pane\.interval,visible,fetchedAt\]/);
+ assert.match(workspace,/asOf:Math\.min\(reference\.fetchedAt,fetchedAt\?\?0\)/);
+});
+test("comparison plot has keyboard navigation and visible focus without overflow masking",()=>{
+ assert.match(workspace,/role="group" tabIndex=\{0\}/);
+ assert.match(workspace,/\["ArrowLeft","ArrowRight","Home","End"\]/);
+ assert.match(workspace,/event\.key==="Enter"[\s\S]*?jump\(inspected\.closeTime\)/);
+ assert.match(workspace,/event\.key==="Escape"[\s\S]*?setCursor\(null\)/);
+ assert.match(workspace,/onBlur=\{\(\)=>\{setCursor\(null\)/);
+ const css=read("src/components/charts/veto-chart-workspace.css");
+ assert.match(css,/\.vc-chart-comparison-pane svg:focus-visible/);
+ assert.match(css,/\(pointer:coarse\)/);
+ assert.match(css,/min-height:44px/);
+ assert.doesNotMatch(css,/overflow-x\s*:\s*hidden/);
+});
