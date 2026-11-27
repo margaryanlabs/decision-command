@@ -1137,3 +1137,73 @@ test("persisted decision-Paper outcome validates exact server anchor, run ID and
  assert.match(source,/vc_chart_decision_paper_outcome/);
  assert.match(source,/vc_chart_start_decision_paper/);
 });
+
+
+test("VETO LIVE independently expires stale trades and book while transport stays connected",async()=>{
+ const {liveMarketStampCurrent}=await import("../src/domain/veto-live-market.ts");
+ const {connectVetoLiveMarket}=await import("../src/data/market/veto-live-market-stream.ts");
+ const now=1800000000000;
+ for(const [stamp,expected] of [[now,true],[now-15000,true],[now-15001,false],[now+5000,true],[now+5001,false],[null,false],[0,false],[NaN,false],[now+.1,false]])assert.equal(liveMarketStampCurrent(stamp,now),expected);
+ assert.equal(liveMarketStampCurrent(now,NaN),false);
+ const names=["window","document","navigator","WebSocket"],descriptors=names.map(n=>Object.getOwnPropertyDescriptor(globalThis,n));
+ const originalNow=Date.now;
+ let clock=now,tick,latest,socket,connections=0;
+ const events=new Map();
+ const target={addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
+ class Socket{
+   constructor(){socket=this;connections++;}
+   send(){}
+   close(){}
+   emit(packet){this.onmessage?.({data:JSON.stringify(packet)});}
+ }
+ const values=[{...target,setInterval:f=>(tick=f,1),clearInterval(){},setTimeout(){return 2},clearTimeout(){}},
+   {...target,visibilityState:"visible"},{onLine:true},Socket];
+ let stop;
+ try{
+   names.forEach((name,i)=>Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:values[i]}));
+   Date.now=()=>clock;
+   stop=connectVetoLiveMarket("BTC","USD",state=>{latest=state});
+   socket.onopen();
+   const trade=(tid,time=clock,side="B")=>socket.emit({channel:"trades",data:[{coin:"BTC",side,px:"100",sz:"2",time,tid}]});
+   const book=()=>socket.emit({channel:"l2Book",data:{coin:"BTC",time:clock,levels:[[{px:"99",sz:"10"}],[{px:"101",sz:"10"}]]}});
+   trade(1);book();tick();
+   assert.equal(latest.status,"LIVE");
+   assert.equal(latest.session.tradeCount,1);
+   clock+=10000;book();tick();
+   assert.equal(latest.status,"LIVE");
+   clock+=5001;book();tick();
+   assert.equal(latest.status,"DEGRADED");
+   assert.equal(latest.tradesCurrent,false);
+   assert.equal(latest.bookCurrent,true);
+   assert.equal(latest.trades.length,0);
+   assert.equal(latest.tradeCount,0);
+   assert.equal(latest.session.startedAt,null);
+   assert.equal(latest.session.buyQuote,0);
+   trade(2,clock-16000);tick();
+   assert.equal(latest.tradesCurrent,false);
+   trade(3);tick();
+   assert.equal(latest.status,"LIVE");
+   assert.equal(latest.session.tradeCount,1);
+   assert.equal(latest.session.startedAt,clock);
+   assert.equal(latest.session.buyQuote,200);
+   clock+=10000;trade(4);tick();
+   clock+=5001;trade(5);tick();
+   assert.equal(latest.tradesCurrent,true);
+   assert.equal(latest.bookCurrent,false);
+   assert.equal(latest.book,null);
+   assert.equal(latest.bookHistory.length,0);
+   assert.equal(latest.depthFrames.length,0);
+   book();tick();
+   assert.equal(latest.bookHistory.length,1);
+   assert.equal(latest.status,"LIVE");
+   assert.equal(connections,1,"independent source gaps do not fabricate a reconnect");
+   const queued=socket.onmessage;
+   stop();stop=undefined;
+   const before=latest;
+   queued({data:JSON.stringify({channel:"trades",data:[{coin:"BTC",side:"B",px:"100",sz:"2",time:clock,tid:6}]})});
+   assert.equal(latest,before);
+ }finally{
+   stop?.();Date.now=originalNow;
+   names.forEach((name,i)=>{if(descriptors[i])Object.defineProperty(globalThis,name,descriptors[i]);else delete globalThis[name];});
+ }
+});
