@@ -1031,3 +1031,23 @@ test("research excursion uses only bars after confirmation and stops at terminal
  assert.equal(researchWatchExcursion(watch,input(rows,{trusted:false}),"hyperliquid"),null);
  assert.equal(researchWatchExcursion(watch,input([b0,rows[1],rows[2],rows[4]]),"hyperliquid"),null);
 });
+
+
+test("professional Paper review rejects modified scenario and historical or untrusted handoff",async()=>{
+ const {buildProfessionalChartPaperReviewReceipt}=await import("../src/domain/veto-charts-v139-paper-review.ts");
+ const {buildNativeChartEvidence}=await import("../src/domain/chart-renderer-evidence.ts");
+ const {buildChartScenarios}=await import("../src/domain/chart-scenarios.ts");
+ const {analyzeChartStructure}=await import("../src/domain/veto-charts-structure.ts");
+ const e=buildNativeChartEvidence(rows,"BTC","hyperliquid","1h",asOf);
+ assert.ok(e);
+ const context={symbol:"BTC",interval:"1h",asOf:e.context.asOf,result:e.result,structure:analyzeChartStructure(e.result),objects:e.objects,replaying:false,selectedObjectId:null,visibleWindow:{lastCloseTime:e.result.lastCloseTime},activeScenarioId:null};
+ const scenario=buildChartScenarios(context).find(s=>s.state==="CONDITIONAL");
+ assert.ok(scenario);
+ assert.equal(buildProfessionalChartPaperReviewReceipt(context,null,true),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt(context,scenario,false),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt({...context,replaying:true},scenario,true),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt({...context,visibleWindow:{lastCloseTime:rows[0].closeTime}},scenario,true),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt(context,{...scenario,trigger:scenario.trigger+1},true),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt(context,{...scenario,opposingEvidenceObjectId:"unknown"},true),null);
+ assert.equal(buildProfessionalChartPaperReviewReceipt(context,{...scenario,direction:scenario.direction==="ABOVE"?"BELOW":"ABOVE"},true),null);
+});
