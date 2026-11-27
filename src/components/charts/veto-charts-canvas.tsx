@@ -332,9 +332,14 @@ export function VetoChartsCanvas({
   // Normal portrait mode stays stable, so the scenario ribbon remains easy to
   // reach; focused mode spends more viewport height on observed candles.
   const [focusViewportHeight, setFocusViewportHeight] = useState(800);
+  // Stable server/initial render; subscribe to actual layout width on mount.
+  const [layoutViewportWidth, setLayoutViewportWidth] = useState(1000);
   const [recoveryPlotHeight,setRecoveryPlotHeight]=useState<number|null>(null);
   useEffect(() => {
-    const resize = () => setFocusViewportHeight(window.visualViewport?.height ?? window.innerHeight);
+    const resize = () => {
+      setFocusViewportHeight(window.visualViewport?.height ?? window.innerHeight);
+      setLayoutViewportWidth(window.innerWidth);
+    };
     resize();
     window.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("resize",resize);
@@ -351,7 +356,7 @@ export function VetoChartsCanvas({
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
   const height = workspacePane
-    ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&window.innerWidth>=600?2:1))))
+    ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&layoutViewportWidth>=600?2:1))))
     : layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
     : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
