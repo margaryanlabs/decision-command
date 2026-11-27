@@ -11,15 +11,16 @@ import {buildV196DecisionReadout} from "@/domain/veto-charts-v196-decision-reado
 import "./veto-charts-v196-decision-checks.css";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
-import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
+import {buildChartPaperReviewReceipt,buildProfessionalChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange,riskMarketKind}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange,riskMarketKind,verifiedPaperContext}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  nearest:ChartScenario|null;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
  dismissForOtherSurface?:boolean;
  onExpandedChange?:(expanded:boolean)=>void;
  riskMarketKind?:"spot"|"perp"|null;
+ verifiedPaperContext?:boolean;
 }){
  const detailsRef=useRef<HTMLDetailsElement>(null);
  // Native details: closing conflicting panels must not reset chart state,
@@ -36,7 +37,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
    !!s&&s.state==="CONDITIONAL"&&s.trigger!==null&&Number.isFinite(s.trigger)):[];
  const primary=valid?nearest:null;
  const secondary=candidates.find(s=>s.direction!==primary?.direction)??null;
- const paperReview=buildChartPaperReviewReceipt(context,primary);
+ const paperReview=verifiedPaperContext===undefined?buildChartPaperReviewReceipt(context,primary):buildProfessionalChartPaperReviewReceipt(context,primary,verifiedPaperContext);
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
    data.regime==="DOWN"?(ru?"Снижение":"Down"):
    data.regime==="RANGE"?(ru?"Диапазон":"Range"):"—"):"—";
