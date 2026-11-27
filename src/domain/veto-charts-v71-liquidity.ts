@@ -220,12 +220,34 @@ export type LiquidityAnomaly={
  "ASK_DEPTH_EXPANSION"|"ASK_DEPTH_CONTRACTION"|"ASK_DEPTH_REVERSAL"|"SPREAD_WIDENING";
  from:number;to:number;unit:"QUOTE"|"BPS";observedAt:number;
 };
-export function deriveLiquidityAnomalies(input:VetoLiquidityInput):LiquidityAnomaly[]{
+export type LiquidityChangeCoverage={
+ state:"OBSERVED"|"PARTIAL"|"WITHHELD";
+ bid:boolean;ask:boolean;spread:boolean;
+ tradeAuthorized:false;
+};
+/** A valid snapshot sequence does not imply both sides have comparable depth.
+ * Spread can still be measured when the quoted prices have all moved. */
+export function liquidityChangeCoverage(input:VetoLiquidityInput):LiquidityChangeCoverage{
+ const none:LiquidityChangeCoverage={state:"WITHHELD",bid:false,ask:false,spread:false,tradeAuthorized:false};
  const base=deriveVetoLiquidity(input);
- if(base.state!=="OBSERVED")return [];
  const [first,middle,last]=input.books;
- if(!first||!middle||!last||middle.observedAt-first.observedAt<LIQUIDITY_SAMPLE_SPACING_MS||
-    last.observedAt-middle.observedAt<LIQUIDITY_SAMPLE_SPACING_MS)return [];
+ if(base.state!=="OBSERVED"||!first||!middle||!last||
+    middle.observedAt-first.observedAt<LIQUIDITY_SAMPLE_SPACING_MS||
+    last.observedAt-middle.observedAt<LIQUIDITY_SAMPLE_SPACING_MS)return none;
+ const dynamics=deriveLiquidityDynamics(input);
+ const bid=dynamics.bid!==null,ask=dynamics.ask!==null;
+ const spread=input.books.every(book=>{
+   const b=book.bids[0]!.price,a=book.asks[0]!.price;
+   const value=(a-b)/((a+b)/2)*10_000;
+   return finitePositive(value)&&value<10_000;
+ });
+ return {state:bid&&ask&&spread?"OBSERVED":bid||ask||spread?"PARTIAL":"WITHHELD",bid,ask,spread,tradeAuthorized:false};
+}
+export function deriveLiquidityAnomalies(input:VetoLiquidityInput):LiquidityAnomaly[]{
+ const coverage=liquidityChangeCoverage(input);
+ if(coverage.state==="WITHHELD")return [];
+ const [first,middle,last]=input.books;
+ if(!first||!middle||!last)return [];
  const dynamics=deriveLiquidityDynamics(input);
  const events:LiquidityAnomaly[]=[];
  for(const side of ["BID","ASK"] as const){
@@ -244,7 +266,7 @@ export function deriveLiquidityAnomalies(input:VetoLiquidityInput):LiquidityAnom
  const a=spread(first),b=spread(middle),c=spread(last);
  // Require widening versus BOTH earlier samples, not a one-tick bounce.
  const baseline=Math.max(a,b);
- if([a,b,c].every(n=>finitePositive(n)&&n<10_000)&&c>=2*baseline&&c-baseline>=2)
+ if(coverage.spread&&c>=2*baseline&&c-baseline>=2)
    events.push({kind:"SPREAD_WIDENING",from:baseline,to:c,unit:"BPS",observedAt:last.observedAt});
  return events;
 }
