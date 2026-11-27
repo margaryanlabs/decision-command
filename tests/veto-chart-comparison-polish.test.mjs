@@ -85,3 +85,21 @@ test("comparison plot has keyboard navigation and visible focus without overflow
  assert.match(css,/min-height:44px/);
  assert.doesNotMatch(css,/overflow-x\s*:\s*hidden/);
 });
+
+
+test("Ask recorded history uses isolated Charts identity and retires private turns on auth changes",()=>{
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ assert.doesNotMatch(panel,/import\("@\/lib\/supabase"\)/);
+ assert.match(panel,/import\("@\/lib\/veto-charts-identity"\)/);
+ assert.match(panel,/client\.auth\.getUser\(\), canceled/);
+ assert.match(panel,/session\.data\.session\?\.user\.id !== before\.data\.user\.id/);
+ assert.match(panel,/after\.data\.user\?\.id !== before\.data\.user\.id/);
+ assert.match(panel,/onAuthStateChange\(\(event\)/);
+ assert.match(panel,/pendingController\.abort\(\)/);
+ assert.match(panel,/old\.filter\(turn => !turn\.archive\)/);
+ assert.match(panel,/answer: pending, archive: true/);
+ assert.match(panel,/archiveAuthUnsubscribe\.current\?\.\(\)/);
+ const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
+ assert.match(memory,/session\.data\.session\.user\.id!==before\.data\.user\.id/);
+ assert.match(memory,/generation===request\.current&&!abort\.signal\.aborted/);
+});
