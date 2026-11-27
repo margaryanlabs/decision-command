@@ -1,4 +1,6 @@
 import {useEffect,useState} from "react";
+import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
+import "./veto-charts-v125-decision-surface.css";
 import {challengeConditionalHypothesis,challengeStructureLabel} from "@/domain/chart-conditional-challenge";
 import {buildV196DecisionReadout,type DecisionCheckInput} from "@/domain/veto-charts-v196-decision-readout";
 import "./veto-charts-v196-decision-checks.css";
@@ -12,9 +14,9 @@ import type {AutoChartResult} from "@/domain/auto-chart-analysis";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import "./veto-decision-cockpit.css";
 
-export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context,registry,visibleClose,trusted,replaying,ru,onEvidence,venue}:{
+export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context,registry,visibleClose,trusted,replaying,ru,onEvidence,venue,riskMarketKind}:{
  result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
- visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;venue:ChartCandleVenue;
+ visibleClose:number|null;trusted:boolean;replaying:boolean;ru:boolean;onEvidence:(id:string)=>void;venue:ChartCandleVenue;riskMarketKind:"spot"|"perp"|null;
 }){
  const [open,setOpen]=useState(false);
  const [session,setSession]=useState<{watch:ResearchWatch<I>;receipts:readonly ResearchWatchReceipt[]}|null>(null);
@@ -90,6 +92,7 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
       </article>):<p>{ru?"Нет двух проверенных противоположных границ. WAIT.":"Two verified opposing boundaries are unavailable. WAIT."}</p>}
       <small>{ru?"Гипотезы пересчитываются на текущем срезе. Это не сохранённое наблюдение и не прогноз.":"Hypotheses are reconstructed at this slice. Not a saved watch or prediction."}</small>
     </section>}
+    {!replaying&&riskMarketKind&&<VetoChartsV138RiskBudget ru={ru} sourceReady={ready&&cases.length===2} marketKind={riskMarketKind} above={cases.find(item=>item.direction==="ABOVE")??null} below={cases.find(item=>item.direction==="BELOW")??null}/>}
     {watch&&!replaying&&<section className="vdc-track" data-research-watch data-research-watch-state={evaluation?.state??"PAUSED"} data-trade-authorized="false">
       <div className="vdc-row"><b>{ru?"Зафиксированное наблюдение":"Frozen observation"}</b><button type="button" onClick={()=>setSession(null)}>{ru?"Снять":"Clear"}</button></div>
       <p>{watch.hypothesis.direction==="ABOVE"?"↑":"↓"} {formatVetoPrice(watch.hypothesis.trigger)} · {ru?"Отмена":"Invalidation"} {formatVetoPrice(watch.hypothesis.invalidation)}</p>
