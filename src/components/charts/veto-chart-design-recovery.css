@@ -140,3 +140,28 @@
   [data-vcd-review="true"][data-theme] {--vcd-nav:48px}
   [data-vcd-review="true"][data-theme] .vcd-mobile-dock>button {flex-direction:row;gap:4px}
 }
+
+/* Keep the market identity, actual price origin and source receipt readable.
+   Details remain in the existing source popup; mobile controls share one row. */
+@media(max-width:900px) {
+  [data-vcd-review="true"][data-theme] .v18-quote .v53-price-origin {font-size:9px;line-height:1.2}
+  [data-vcd-review="true"][data-theme] .v18-market-meta .vcp-timeframe-bar {flex:0 1 auto;max-width:100%}
+  [data-vcd-review="true"][data-theme] .vcd-group-header {flex:0 0 auto}
+  [data-vcd-review="true"][data-theme] .v10-panel-mask {z-index:225}
+  [data-vcd-review="true"][data-theme] .v10-panel.is-open {max-height:calc(100dvh - var(--vcd-nav) - env(safe-area-inset-bottom,0px))}
+  [data-vcd-review="true"][data-theme] .v10-ohlcv {white-space:nowrap;overflow-x:auto;overflow-y:hidden}
+  [data-vcd-review="true"][data-theme] .v18-chart-buttons>button[aria-controls="v16-advanced-controls"] {display:none!important}
+  [data-vcd-review="true"][data-theme] .vcd-drawing-rail {flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain}
+  [data-vcd-review="true"][data-theme] .vcd-drawing-rail>button {flex:0 0 44px}
+}
+@media(min-width:901px) {
+  [data-vcd-review="true"][data-theme] .v18-chart-buttons>button[aria-controls="v16-advanced-controls"] {display:none}
+}
+@media(max-height:520px) and (max-width:900px) and (orientation:landscape) {
+  [data-vcd-review="true"][data-theme] .v18-market {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+  [data-vcd-review="true"][data-theme] .v18-market-hero,[data-vcd-review="true"][data-theme] .v18-market-meta {min-width:0}
+  [data-vcd-review="true"][data-theme] .v17-price-canvas {display:grid;grid-template-columns:46px minmax(0,1fr)}
+  [data-vcd-review="true"][data-theme] .v17-chart-command-row {grid-column:1/-1;grid-row:1}
+  [data-vcd-review="true"][data-theme] .vcd-drawing-rail {grid-column:1;grid-row:2;flex-direction:column;align-self:stretch;overflow-y:auto;overflow-x:hidden;max-height:calc(100dvh - 160px);width:auto}
+  [data-vcd-review="true"][data-theme] .v17-price-canvas>.v10-canvas {grid-column:2;grid-row:2}
+}
