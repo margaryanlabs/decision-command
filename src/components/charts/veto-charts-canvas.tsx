@@ -1929,9 +1929,16 @@ export function VetoChartsCanvas({
                   startX, g.right, badgeY, g.top, g.bottom,
                 );
                 const priceLabel = chartScenarioRailPrice(label.trigger);
-                const textLabel = hitBox && hitBox.width > 55
-                  ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
-                  : priceLabel;
+                // A verified zone at the identical price already supplies the
+                // numeric label. Keep the scenario target and keyboard hitbox,
+                // but do not print that number a second time.
+                const priceAlreadyLabeled=recoveryLayout&&visibleObjects.some(object=>
+                  object.kind.endsWith("zone")&&object.price===label.trigger&&priceLabelPositions.has(object.id));
+                const textLabel = priceAlreadyLabeled
+                  ? (label.direction==="ABOVE"?"↑ IF":"↓ IF")
+                  : hitBox && hitBox.width > 55
+                    ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
+                    : priceLabel;
                 return (
                   <g
                     key={label.id}
