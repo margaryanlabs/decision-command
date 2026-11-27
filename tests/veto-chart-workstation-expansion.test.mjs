@@ -683,3 +683,15 @@ test("professional auxiliary motion is short, opacity-only and respects reduced 
  assert.doesNotMatch(css,/transition:[^;]*(height|width|transform|all)\b/);
  assert.match(css,/\.vcd-rail-tools:not\(\[hidden\]\)/);
 });
+
+
+test("professional Settings retains explicit actions when layout or export is unavailable",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ assert.match(source,/designActive&&toolsExpanded&&replay&&<div[^>]+data-vcd-settings-page="layout"/);
+ assert.match(source,/setToolsExpanded\(false\);returnToCurrent\(\);/);
+ assert.match(source,/designActive&&toolsExpanded&&nativePrimaryActive&&<div[^>]+data-vcd-settings-page="export"/);
+ assert.match(source,/setNativePrimaryRequested\(false\);\}\}>\{ru\?"Переключить на SVG"/);
+ assert.match(source,/aria-controls="vcd-drawing-rail-tools" aria-expanded=\{railExpanded\}/);
+ assert.match(source,/id="vcd-drawing-rail-tools" className="vcd-rail-tools" hidden=\{!railExpanded\}/);
+});
