@@ -34,9 +34,9 @@ const classFilterLabel = (value: MarketClassFilter, ru: boolean) =>
   ({
     all: ru ? "Все активы" : "All assets",
     crypto: ru ? "Крипто" : "Crypto",
-    equity: ru ? "Акции/ETF*" : "Stocks/ETFs*",
-    index: ru ? "Индексы*" : "Indices*",
-    commodity: ru ? "Сырьё*" : "Commodities*",
+    equity: ru ? "Акции/ETF · perp" : "Equity/ETF · perp",
+    index: ru ? "Индексы · perp" : "Index · perp",
+    commodity: ru ? "Сырьё · perp" : "Commodity · perp",
     hip3: "HIP-3",
   } as const)[value];
 
@@ -70,7 +70,7 @@ export function sourceStatusLabel(status: ChartCatalogSourceStatus, ru: boolean)
 
 export function VetoMarketPicker({
   ru, coin, markets, status, perpOk, spotOk, binanceSpotOk, binanceUsdmOk, sources,
-  onSelect, onRetry,
+  onSelect, onRetry, controlledOpen,onOpenChange,
 }: {
   ru: boolean;
   coin: string;
@@ -83,13 +83,14 @@ export function VetoMarketPicker({
   sources?: ChartMarketCatalog["sources"];
   onSelect: (coin: string) => void;
   onRetry?: () => void;
+  controlledOpen?:boolean;onOpenChange?:(open:boolean)=>void;
 }) {
   const root = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const triggerRef=useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
-  const [assetFilter, setAssetFilter] = useState<MarketClassFilter>("all");
+  const [assetFilter, setAssetFilter] = useState<MarketClassFilter>(controlledOpen===undefined?"all":"crypto");
   const [venueFilter, setVenueFilter] = useState<"all" | "Hyperliquid" | "Binance">("all");
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
@@ -142,15 +143,19 @@ export function VetoMarketPicker({
     return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
   }, [available, query, kind, assetFilter, venueFilter, favorites, recent, onlyFavorites]);
 
+  const closePicker=(restore=false)=>{
+    if(controlledOpen!==undefined)onOpenChange?.(false);
+    else if(root.current)root.current.open=false;
+    if(restore)triggerRef.current?.focus({preventScroll:true});
+  };
   useEffect(() => {
     const onOutside = (event: PointerEvent) => {
       if (root.current?.open && !root.current.contains(event.target as Node))
-        root.current.open = false;
+        closePicker();
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && root.current?.open) {
-        root.current.open = false;
-        triggerRef.current?.focus({preventScroll:true});
+        closePicker(true);
         event.preventDefault();
         event.stopPropagation();
       }
@@ -161,7 +166,14 @@ export function VetoMarketPicker({
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onEscape);
     };
-  }, []);
+  }, [controlledOpen,onOpenChange]);
+  useEffect(()=>{
+    if(!controlledOpen)return;
+    const old=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    const frame=requestAnimationFrame(()=>searchRef.current?.focus({preventScroll:true}));
+    return()=>{cancelAnimationFrame(frame);document.body.style.overflow=old;};
+  },[controlledOpen]);
 
   const persist = (key: string, values: string[]) => {
     try { localStorage.setItem(key, JSON.stringify(values)); }
@@ -183,19 +195,20 @@ export function VetoMarketPicker({
       persist(RECENT_KEY, values);
       return values;
     });
-    root.current?.removeAttribute("open");
+    closePicker();
     setQuery("");
     onSelect(marketCoin);
     triggerRef.current?.focus({preventScroll:true});
   };
   return (
     <details className="v43-market-picker" ref={root} data-v43-market-picker
+      {...(controlledOpen===undefined?{}:{open:controlledOpen})}
       onToggle={event => {
-        if (event.currentTarget.open) {
+        if (controlledOpen===undefined&&event.currentTarget.open) {
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary ref={triggerRef} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
+      <summary ref={triggerRef} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{current?.dex
@@ -207,8 +220,16 @@ export function VetoMarketPicker({
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
-      <div className="v43-market-popover" role="group"
-        aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}>
+      <div className="v43-market-popover" role={controlledOpen===undefined?"group":"dialog"}
+        aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}
+        onKeyDown={event=>{
+          if(controlledOpen!==true||event.key!=="Tab")return;
+          const nodes=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),summary,select:not(:disabled),[tabindex="0"]')).filter(node=>node.getClientRects().length>0);
+          const first=nodes[0],last=nodes.at(-1);
+          if(event.shiftKey&&document.activeElement===first&&last){event.preventDefault();last.focus();}
+          else if(!event.shiftKey&&document.activeElement===last&&first){event.preventDefault();first.focus();}
+        }}>
+        {controlledOpen!==undefined&&<header className="vcd-asset-heading"><strong>{ru?"Инструменты":"Instruments"}</strong><button type="button" onClick={()=>closePicker(true)} aria-label={ru?"Закрыть поиск":"Close asset search"}><X size={18}/></button></header>}
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
@@ -278,9 +299,9 @@ export function VetoMarketPicker({
         </div>
         {(sourceWarnings.length > 0 || (!sources && status === "degraded")) && <div className="v43-market-warning" role="status">
           <WifiOff size={14} aria-hidden="true"/>
-          <span>{sourceWarnings.length > 0
+          <details className="vcd-catalog-warning-detail"><summary>{sourceWarnings.length>0?(ru?`Ограничения источников: ${sourceWarnings.length}`:`Source limitations: ${sourceWarnings.length}`):(ru?"Каталог недоступен":"Catalog unavailable")}</summary><span>{sourceWarnings.length > 0
             ? sourceWarnings.map(({ source, state }) => `${sourceNames[source]} · ${sourceStatusLabel(state, ru)}`).join(" / ")
-            : (ru ? "Не удалось загрузить каталог" : "Unable to load market listings")}</span>
+            : (ru ? "Не удалось загрузить каталог" : "Unable to load market listings")}</span></details>
           {onRetry && <button type="button" className="v50-catalog-retry"
             onClick={onRetry} aria-label={ru ? "Повторить загрузку каталога" : "Retry market catalog"}>
             {ru ? "Повторить" : "Retry"}

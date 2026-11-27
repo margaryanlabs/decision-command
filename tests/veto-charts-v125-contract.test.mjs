@@ -368,3 +368,21 @@ test("Design freeze keeps one Intelligence action set and protects Decisions scr
  assert.ok(css.includes('[data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}'));
  assert.ok(css.includes('scroll-padding-block-end:16px'));
 });
+
+
+test("Final UI system keeps exclusive review overlays and presentation-only precision",async()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const picker=read("../src/components/charts/veto-market-picker.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(chart.includes('asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,[key]:true'));
+ assert.ok(chart.includes('setAssetOpen(false);setQuickOpen(false);'));
+ assert.ok(picker.includes('onOpenChange?.(!controlledOpen)'));
+ assert.ok(picker.includes('document.body.style.overflow=old'));
+ assert.ok(css.includes('[data-vcd-overlay="asset"]'));
+ const {formatDrawingEditorPrice,resolveDrawingEditorPrice}=await import("../src/domain/veto-price-format.ts");
+ const b={venue:"Binance",kind:"spot",tickSize:"0.05000000"},h={venue:"Hyperliquid",kind:"perp",szDecimals:3};
+ assert.equal(formatDrawingEditorPrice(123.478123,b),"123.50");
+ assert.equal(resolveDrawingEditorPrice("123.50",123.478123,b),123.478123);
+ assert.equal(resolveDrawingEditorPrice("124.05",123.478123,b),124.05);
+ assert.equal(formatDrawingEditorPrice(1234.5678,h),"1234.6");
+});

@@ -14,6 +14,7 @@ import { workspaceClosedAtOrBefore,publishChartWorkspaceCursor,type WorkspaceCur
 import type { ChartHelixMarker } from "@/domain/chart-helix-marker";
 import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";
 import { readChartStudies, type ChartStudy } from "@/domain/chart-studies";
+import {formatDrawingEditorPrice,resolveDrawingEditorPrice} from "@/domain/veto-price-format";
 import { VetoChartStudies } from "./veto-chart-studies";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -540,17 +541,25 @@ export function VetoChartsExperience() {
     [timelineOpen, setTimelineOpen] = useState(false);
   const [tab, setTab] = useState<ContextTab>("overview"),
     [space, setSpace] = useState<ChartSpace>("charts");
-  const [panelOpen, setPanelOpen] = useState(false),
-    [moreOpen, setMoreOpen] = useState(false),
-    [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
+  // One transaction arbitrates conflicting review overlays; closing a previous
+  // overlay cannot close its successor. Legacy terminal keeps its existing rules.
+  type Overlay = "asset"|"panel"|"more"|"quick"|"tools"|"chartMore"|"chartMode";
+  const [overlays,setOverlays]=useState<Record<Overlay,boolean>>({asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false});
+  const overlaySetters=useMemo(()=>{
+    const setter=(key:Overlay)=>(value:boolean|((old:boolean)=>boolean))=>setOverlays(old=>{
+      const next=typeof value==="function"?value(old[key]):value;
+      if(!next||!designRecovery)return old[key]===next?old:{...old,[key]:next};
+      return {asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,[key]:true};
+    });
+    return {asset:setter("asset"),panel:setter("panel"),more:setter("more"),quick:setter("quick"),tools:setter("tools"),chartMore:setter("chartMore"),chartMode:setter("chartMode")};
+  },[designRecovery]);
+  const {asset:assetOpen,panel:panelOpen,more:moreOpen,quick:quickOpen,tools:toolsExpanded,chartMore:chartMoreOpen,chartMode:chartModeOpen}=overlays;
+  const {asset:setAssetOpen,panel:setPanelOpen,more:setMoreOpen,quick:setQuickOpen,tools:setToolsExpanded,chartMore:setChartMoreOpen,chartMode:setChartModeOpen}=overlaySetters;
+  const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
   const [decisionBeside, setDecisionBeside] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [toolsExpanded, setToolsExpanded] = useState(false);
-  const [chartMoreOpen,setChartMoreOpen] = useState(false);
-  const [chartModeOpen,setChartModeOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -656,7 +665,8 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if(designRecovery&&toolsExpanded){setToolsExpanded(false);return;}
+      if(designRecovery&&assetOpen)return; // picker owns Escape and focus restoration
+      if(designRecovery&&toolsExpanded){event.preventDefault();setToolsExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
@@ -670,7 +680,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1195,12 +1205,13 @@ export function VetoChartsExperience() {
     Object.values(histories).reduce((total, item) => total + item.present.length, 0) < MAX_DRAWINGS_TOTAL;
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
+  const drawingPriceText=(price:number)=>formatDrawingEditorPrice(price,selectedVerifiedMarket);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
   // anchors while its numeric form is still mounted. Synchronize only when
   // saved points actually change, never on each keystroke of an unsaved edit.
   useLayoutEffect(() => {
-    setEditPrices(selectedDrawing?.points.map((point) => String(point.price)) ?? []);
-  }, [selectedDrawing?.id, selectedDrawing?.points]);
+    setEditPrices(selectedDrawing?.points.map((point) => drawingPriceText(point.price)) ?? []);
+  }, [selectedDrawing?.id, selectedDrawing?.points,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.tickSize,selectedVerifiedMarket?.szDecimals]);
   const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));
   const displayableDrawingIds = new Set(
     renderableManualDrawings(drawings, false, loadedDrawingCloseTimes).map((drawing) => drawing.id),
@@ -1280,13 +1291,13 @@ export function VetoChartsExperience() {
   useEffect(()=>{
     if(!designRecovery||designSection==="chart")return;
     const handler=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen){
+      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen){
         setDesignSection("chart");setTimelineOpen(false);
       }
     };
     document.addEventListener("keydown",handler);
     return()=>document.removeEventListener("keydown",handler);
-  },[designRecovery,designSection,panelOpen,moreOpen]);
+  },[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen]);
   const openTab = (next: ContextTab) => {
     if (researchOnlySelected) {
       setResearchDock(next==="ask"?"ask":"scenarios");
@@ -1609,7 +1620,7 @@ export function VetoChartsExperience() {
     changeDrawingHistory((old) => commitDrawingHistory(old, [...old.present, drawing]));
     setDrawingTool("cursor");
     setSelectedDrawingId(drawing.id);
-    setEditPrices(points.map((p) => String(p.price)));
+    setEditPrices(points.map((p) => drawingPriceText(p.price)));
     setView({ selectedId: null });
   }
   function updateDrawingAnchor(drawingId: string, anchorIndex: number, point: DrawingPoint) {
@@ -1637,7 +1648,7 @@ export function VetoChartsExperience() {
     });
     // The numeric editor mirrors the saved anchor values; this updates after
     // the pointer release rather than creating a history entry each frame.
-    if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => String(p.price)));
+    if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => drawingPriceText(p.price)));
   }
   const focusScenarioLevel = (id: string) => {
     // A focus request must belong to the exact selected scenario and the
@@ -1918,6 +1929,7 @@ export function VetoChartsExperience() {
     more:ru?"Ещё":"More",
   })[name];
   const designNavigate=(name:"chart"|"intelligence"|"decisions"|"live"|"more")=>{
+    setAssetOpen(false);setQuickOpen(false);
     setPanelOpen(false);setMoreOpen(false);setAnalysisFullscreen(false);setToolsExpanded(false);
     setLensOpen(false);setLensExpanded(false);setChartMoreOpen(false);setChartModeOpen(false);
     if(name!=="more")setTimelineOpen(false);
@@ -2181,7 +2193,7 @@ export function VetoChartsExperience() {
                   planPrices={planReady&&toolsExpanded&&planEditing?planPrices:null}
                   helixMarker={markedHelixCandle?activeHelixMarker:null} onPlanPrice={setPlanPrice}
                   onHelixMarker={()=>{helixDecisionRef.current?.scrollIntoView({block:"nearest"});helixDecisionRef.current?.focus({preventScroll:true});}}
-                  onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>String(p.price)));setView({selectedId:null});setLensOpen(false);}}/>);
+                  onDrawingSelect={id=>{const d=drawings.find(item=>item.id===id);if(!d||d.hidden)return;setSelectedDrawingId(id);setEditPrices(d.points.map(p=>drawingPriceText(p.price)));setView({selectedId:null});setLensOpen(false);}}/>);
   return (
     <div
       ref={workspaceRef}
@@ -2191,6 +2203,7 @@ export function VetoChartsExperience() {
       data-vcd-section={designActive?designSection:undefined}
       data-vcd-size={designActive?designSize:undefined}
       data-vcd-context={designActive&&panelOpen?"open":undefined}
+      data-vcd-overlay={designActive?(assetOpen?"asset":quickOpen?"quick":moreOpen?"more":toolsExpanded?"settings":panelOpen?"inspector":chartMoreOpen?"chart-more":chartModeOpen?"chart-mode":"none"):undefined}
       data-vcd-desktop={designActive?designDesktop??"none":undefined}
       data-vcp-primary-renderer={professionalPreview&&!researchActive?(nativePrimaryActive?"canvas":"svg"):undefined}
       data-vcp-active-interval={extendedResearch??interval}
@@ -2300,7 +2313,7 @@ export function VetoChartsExperience() {
       {researchActive?researchContent:<>
       <main className="v10-main">
         <VetoTerminalMarket
-          professionalPreview={professionalPreview} compact={designActive} chartActions={designActive?designActions:undefined} ru={ru} symbol={symbol} interval={interval} result={result}
+          professionalPreview={professionalPreview} compact={designActive} chartActions={designActive?designActions:undefined} {...(designActive?{assetOpen,onAssetOpenChange:setAssetOpen}:{})} ru={ru} symbol={symbol} interval={interval} result={result}
           liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
@@ -2542,7 +2555,7 @@ export function VetoChartsExperience() {
                             disabled={!!replay || storageError || !storageReady}
                             onClick={() => {
                               setSelectedDrawingId(drawing.id);
-                              setEditPrices(drawing.points.map((point) => String(point.price)));
+                              setEditPrices(drawing.points.map((point) => drawingPriceText(point.price)));
                               setDrawingTool("cursor");
                               if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
                             }}
@@ -2560,7 +2573,7 @@ export function VetoChartsExperience() {
                               const copy = { ...drawing, id: crypto.randomUUID(), locked: false, hidden: false };
                               changeDrawingHistory(old => commitDrawingHistory(old, [...old.present, copy]));
                               setSelectedDrawingId(copy.id);
-                              setEditPrices(copy.points.map(point => String(point.price)));
+                              setEditPrices(copy.points.map(point => drawingPriceText(point.price)));
                             }}>{drawingsText.duplicate}</button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
                             aria-pressed={!!drawing.hidden} aria-label={drawingsText.hide + " " + drawing.id}
@@ -2638,7 +2651,7 @@ export function VetoChartsExperience() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (storageError || !storageReady || selectedDrawing.locked) return;
-                  const prices = editPrices.map(Number);
+                  const prices = selectedDrawing.points.map((point,i)=>resolveDrawingEditorPrice(editPrices[i],point.price,selectedVerifiedMarket));
                   if (
                     prices.length !== selectedDrawing.points.length ||
                     prices.some((p) => !Number.isFinite(p) || p <= 0)
@@ -2669,7 +2682,7 @@ export function VetoChartsExperience() {
                       const next=drawings.find(d=>d.id===id);
                       if(next){
                         setSelectedDrawingId(next.id);
-                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setEditPrices(next.points.map(p=>drawingPriceText(p.price)));
                         setDrawingTool("cursor");
                       }
                     }}><ChevronLeft size={15}/></button>
@@ -2686,7 +2699,7 @@ export function VetoChartsExperience() {
                       const next=drawings.find(d=>d.id===id);
                       if(next){
                         setSelectedDrawingId(next.id);
-                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setEditPrices(next.points.map(p=>drawingPriceText(p.price)));
                         setDrawingTool("cursor");
                       }
                     }}><ChevronRight size={15}/></button>
@@ -2709,13 +2722,13 @@ export function VetoChartsExperience() {
                       aria-label={(ru ? "Цена опоры " : "Anchor price ") + (i + 1)}
                       type="number"
                       step="any"
-                      min="0.000001"
+                      min="0"
                       disabled={selectedDrawing.locked}
-                      value={editPrices[i] ?? String(p.price)}
+                      value={editPrices[i] ?? drawingPriceText(p.price)}
                       onChange={(e) =>
                         setEditPrices((old) =>
                           selectedDrawing.points.map((point, j) =>
-                            j === i ? e.target.value : (old[j] ?? String(point.price)),
+                            j === i ? e.target.value : (old[j] ?? drawingPriceText(point.price)),
                           ),
                         )
                       }
@@ -2922,7 +2935,7 @@ export function VetoChartsExperience() {
                 onSelectDrawing={(id) => {
                   const d = drawings.find((item) => item.id === id);
                   setSelectedDrawingId(id);
-                  setEditPrices(d?.points.map((p) => String(p.price)) ?? []);
+                  setEditPrices(d?.points.map((p) => drawingPriceText(p.price)) ?? []);
                   setView({ selectedId: null });
                 }}
                 ru={ru}

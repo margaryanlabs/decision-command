@@ -11,6 +11,9 @@ export type VetoMarket = {
   binanceMarket?: "spot" | "usdm";
   binanceSymbol?: string;
   label: string;
+  /** Optional exchange-provided precision, presentation only. */
+  tickSize?:string;
+  szDecimals?:number;
   // For HIP-3 this is the deployer-owned perpetual DEX namespace, not a
   // traditional securities exchange. Undefined for native perps and spot.
   dex?: string;
@@ -86,7 +89,7 @@ export function parsePerpMarkets(payload: unknown, dex = ""): VetoMarket[] {
   const seen = new Set<string>();
   for (const raw of universe) {
     if (!raw || typeof raw !== "object") continue;
-    const row = raw as { name?: unknown; isDelisted?: unknown };
+    const row = raw as { name?: unknown; isDelisted?: unknown;szDecimals?:unknown };
     if (typeof row.name !== "string" || row.isDelisted === true) continue;
     const prefix = dex ? dex + ":" : "";
     // HIP-3 metadata may already return prefixed names; never double-prefix
@@ -102,6 +105,7 @@ export function parsePerpMarkets(payload: unknown, dex = ""): VetoMarket[] {
     markets.push({
       coin, base, quote: "USD",
       kind: "perp", venue: "Hyperliquid",
+      ...(typeof row.szDecimals==="number"&&Number.isInteger(row.szDecimals)&&row.szDecimals>=0&&row.szDecimals<=6?{szDecimals:row.szDecimals}:{}),
       ...(dex ? { dex, assetClass: classifyHip3(base) } as const : { assetClass: "crypto" } as const),
       label: dex
         ? base + " · HIP-3 " + dex
@@ -116,11 +120,14 @@ export function parseSpotMarkets(payload: unknown): VetoMarket[] {
   const data = payload as { universe?: unknown; tokens?: unknown };
   if (!Array.isArray(data.universe) || !Array.isArray(data.tokens)) return [];
   const tokens = new Map<number, string>();
+  const sizes = new Map<number,number>();
   for (const token of data.tokens) {
     if (!token || typeof token !== "object") continue;
-    const t = token as { index?: unknown; name?: unknown };
-    if (typeof t.index === "number" && Number.isSafeInteger(t.index) && safeTicker(t.name))
+    const t = token as { index?: unknown; name?: unknown;szDecimals?:unknown };
+    if (typeof t.index === "number" && Number.isSafeInteger(t.index) && safeTicker(t.name)){
       tokens.set(t.index, t.name);
+      if(typeof t.szDecimals==="number"&&Number.isInteger(t.szDecimals)&&t.szDecimals>=0&&t.szDecimals<=8)sizes.set(t.index,t.szDecimals);
+    }
   }
   const seen = new Set<string>();
   const markets: VetoMarket[] = [];
@@ -139,7 +146,8 @@ export function parseSpotMarkets(payload: unknown): VetoMarket[] {
     if (!isChartMarketCoin(coin) || seen.has(coin)) continue;
     seen.add(coin);
     markets.push({ coin, base, quote, kind: "spot", venue: "Hyperliquid",
-      label: base + " / " + quote });
+      label: base + " / " + quote,
+      ...(sizes.has(pair.tokens[0])?{szDecimals:sizes.get(pair.tokens[0])!}:{}) });
   }
   return markets;
 }

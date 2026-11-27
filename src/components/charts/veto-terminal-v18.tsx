@@ -40,10 +40,11 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,
+  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,assetOpen,onAssetOpenChange,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean; compact?:boolean; chartActions?:ReactNode;
   onResearchTimeframe?:(tf:WorkspaceInterval)=>void;
+  assetOpen?:boolean;onAssetOpenChange?:(open:boolean)=>void;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
@@ -163,6 +164,7 @@ export function VetoTerminalMarket({
         binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
         {...(catalogSources === undefined ? {} : {sources: catalogSources})}
         onRetry={onRetryCatalog}
+        {...(assetOpen===undefined?{}:{controlledOpen:assetOpen,onOpenChange:onAssetOpenChange!})}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <VetoLiveMidQuote symbol={symbol}

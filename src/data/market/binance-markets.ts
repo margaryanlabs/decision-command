@@ -45,7 +45,7 @@ export function parseBinanceExchangeInfo(payload: unknown, kind: BinanceKind): V
     const row = raw as {
       symbol?: unknown; baseAsset?: unknown; quoteAsset?: unknown;
       status?: unknown; contractType?: unknown; isSpotTradingAllowed?: unknown;
-      underlyingType?: unknown;
+      underlyingType?: unknown;filters?:unknown;
     };
     if (row.status !== "TRADING" ||
         typeof row.symbol !== "string" || !symbolPattern.test(row.symbol) ||
@@ -60,11 +60,15 @@ export function parseBinanceExchangeInfo(payload: unknown, kind: BinanceKind): V
     const coin = binanceInstrumentId(kind, row.symbol);
     if (!coin || seen.has(coin)) continue;
     seen.add(coin);
+    const priceFilter=Array.isArray(row.filters)?row.filters.find((item:unknown)=>item&&typeof item==="object"&&(item as {filterType?:unknown}).filterType==="PRICE_FILTER"):null;
+    const rawTick=(priceFilter as {tickSize?:unknown}|null)?.tickSize;
+    const tickSize=typeof rawTick==="string"&&/^\d+(?:\.\d{1,18})?$/.test(rawTick)&&Number(rawTick)>0?rawTick:undefined;
     result.push({
       coin, base: row.baseAsset, quote: row.quoteAsset,
       kind: kind === "spot" ? "spot" : "perp",
       venue: "Binance", binanceMarket: kind,
       binanceSymbol: row.symbol, assetClass: "crypto",
+      ...(tickSize===undefined?{}:{tickSize}),
       label: row.baseAsset + " / " + row.quoteAsset,
     });
   }
