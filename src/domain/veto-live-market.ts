@@ -109,3 +109,12 @@ export function vetoLiveEventForBook(book: VetoLiveBook, quote: string): VetoLiv
     symbol:book.symbol,side,observedAt:book.observedAt,
     quoteNotional:side==="B"?flow.bidQuote:flow.askQuote,source:"HYPERLIQUID_L2"};
 }
+
+
+/** Independent source age checks shared by transport and display.
+ * A connected socket or a fresh receipt cannot renew an old exchange event. */
+export const LIVE_MARKET_FRESH_MS=15_000;
+export function liveMarketStampCurrent(stamp:number|null,now:number):boolean{
+ return stamp!==null&&Number.isSafeInteger(stamp)&&stamp>0&&Number.isSafeInteger(now)&&now>0&&
+   stamp>=now-LIVE_MARKET_FRESH_MS&&stamp<=now+5_000;
+}
