@@ -223,7 +223,7 @@
   [data-vcd-review="true"][data-theme] [data-vcd-market] .v43-selected-label {min-width:0}
   [data-vcd-review="true"][data-theme] [data-vcd-market] .v43-selected-label small {font-size:9px}
   [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-market-meta {gap:2px;padding:2px 4px}
-  [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-market-meta .vcp-mode-switch>button {min-width:0;padding:3px 5px;min-height:36px;font-size:11px}
+  [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-market-meta .vcp-mode-switch>button {min-width:44px;padding:3px 5px;min-height:44px;font-size:11px}
   [data-vcd-review="true"][data-theme] .vcd-drawing-rail {padding-block:0}
   [data-vcd-review="true"][data-theme] .vcd-ohlcv summary {min-height:32px}
   [data-vcd-review="true"][data-theme] .v10-canvas-foot>span:not(.v10-hidden-drawings-note) {font-size:10px}
@@ -237,4 +237,11 @@
   [data-vcd-review="true"][data-theme] [data-vcd-market] {display:flex;flex-direction:column}
   [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-market-hero {grid-template-columns:minmax(0,1fr) auto auto}
   [data-vcd-review="true"][data-theme] .vcd-drawing-rail {grid-row:2}
+}
+
+@media(max-width:900px) {
+  [data-vcd-review="true"][data-theme] [data-vcd-market] .v18-feed summary,
+  [data-vcd-review="true"][data-theme] [data-vcd-market] .v43-market-picker>summary {min-height:44px}
+  [data-vcd-review="true"][data-theme] .vcd-ohlcv summary {min-height:44px}
+  [data-vcd-review="true"][data-theme] .vcd-mobile-dock {box-sizing:border-box}
 }
