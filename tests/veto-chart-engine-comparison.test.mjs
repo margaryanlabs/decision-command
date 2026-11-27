@@ -1289,3 +1289,42 @@ test("liquidity dynamics uses common exact prices and does not turn absent quote
  assert.equal(evaluate({now:now+20000}).state,"WITHHELD");
  assert.equal(evaluate({books:books.slice(1)}).state,"WITHHELD");
 });
+
+
+test("sampled L2 anomalies use actual time-spaced snapshots and explicit thresholds",async()=>{
+ const {selectLiquidityDynamicsBooks,deriveLiquidityAnomalies}=await import("../src/domain/veto-charts-v71-liquidity.ts");
+ const now=1800000000000;
+ const level=(price,size)=>({price,size,quoteNotional:price*size});
+ const book=(offset,bidSize=100,askSize=100,bid=999,ask=1001)=>({symbol:"BTC",observedAt:now+offset,bids:[level(bid,bidSize),level(998,100)],asks:[level(ask,askSize),level(1002,100)]});
+ const old=book(-7000),middle=book(-4000,180,50),latest=book(-1000,250,20);
+ const input={symbol:"BTC",now,bookCurrent:true,latest,retained:[old,middle,book(-1500),latest]};
+ const pick=patch=>selectLiquidityDynamicsBooks({...input,...patch});
+ assert.deepEqual(pick({}),[old,middle,latest]);
+ assert.deepEqual(pick({retained:[old,middle]}),[old,middle,latest]);
+ assert.deepEqual(pick({retained:[book(-17000),middle,latest]}),[middle,latest]);
+ assert.deepEqual(pick({retained:[book(-1800),book(-1600),latest]}),[latest]);
+ assert.deepEqual(pick({retained:[middle,old,latest]}),[]);
+ assert.deepEqual(pick({retained:[old,{...middle,symbol:"ETH"},latest]}),[]);
+ assert.deepEqual(pick({retained:[old,middle,book(0)]}),[]);
+ assert.deepEqual(pick({latest:{...latest,symbol:"ETH"}}),[]);
+ assert.deepEqual(pick({bookCurrent:false}),[]);
+ const evalEvents=books=>deriveLiquidityAnomalies({symbol:"BTC",quote:"USD",now,connected:true,bookCurrent:true,books});
+ const events=evalEvents(pick({}));
+ assert.deepEqual(events.map(x=>x.kind),["BID_DEPTH_EXPANSION","ASK_DEPTH_CONTRACTION"]);
+ assert.equal(events[0].from,199700);
+ assert.equal(events[0].to,349550);
+ assert.equal(events[0].observedAt,latest.observedAt);
+ assert.deepEqual(evalEvents([old,book(-4000,300),book(-1000)]).map(x=>x.kind),["BID_DEPTH_REVERSAL"]);
+ assert.deepEqual(evalEvents([old,book(-4000),book(-1000)]),[]);
+ assert.deepEqual(evalEvents([book(-1800),book(-1500,300),latest]),[]);
+ assert.deepEqual(evalEvents([old,middle]),[]);
+ assert.deepEqual(evalEvents([old,{...middle,symbol:"ETH"},latest]),[]);
+ assert.deepEqual(evalEvents([book(-18000),middle,latest]),[]);
+ const spreadBook=(offset,bid,ask)=>({symbol:"BTC",observedAt:now+offset,bids:[level(bid,100)],asks:[level(ask,100)]});
+ const widen=evalEvents([spreadBook(-7000,999.9,1000.1),spreadBook(-4000,999.8,1000.2),spreadBook(-1000,999,1001)]);
+ assert.equal(widen.length,1);
+ assert.equal(widen[0].kind,"SPREAD_WIDENING");
+ assert.equal(widen[0].unit,"BPS");
+ assert.ok(widen[0].to>widen[0].from*2);
+ assert.deepEqual(evalEvents([spreadBook(-7000,999,1001),spreadBook(-4000,999.8,1000.2),spreadBook(-1000,999,1001)]),[]);
+});
