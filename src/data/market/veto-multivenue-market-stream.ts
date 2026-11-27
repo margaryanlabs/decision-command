@@ -117,6 +117,9 @@ function openVenueMarket(
       flowPrints:tradesCurrent?[...prints]:[],
       depthFrames:bookCurrent?[...depthFrames]:[],
       buyQuote:buy,sellQuote:sell,tradeCount:count,quote:feed.quote,
+      // Other venues do not yet provide the uninterrupted per-second baseline.
+      // Never infer it from their capped trade tape or label it as observed.
+      volumeObservation:emptyVetoLiveMarket(feed.quote).volumeObservation,
       session:{startedAt:sessionStartedAt,buyQuote:buy,sellQuote:sell,tradeCount:count},
       latestEvent:null,history:[],
     });
