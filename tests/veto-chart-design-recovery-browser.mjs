@@ -144,6 +144,14 @@ try{
           assert.ok(initial&&expanded&&Math.abs(initial.y-expanded.y)<=1&&Math.abs(initial.height-expanded.height)<=1,"Settings displaced SVG");
           await settings.locator('[data-chart-workspace-layout]').waitFor({state:"visible"});
           await page.screenshot({path:output+device+"-settings.png"});
+          const indicators=settings.locator(".veto-chart-studies").filter({has:page.locator("form")}).first();
+          await indicators.locator("summary").click();
+          await indicators.locator("form").waitFor({state:"visible"});
+          assert.ok(await indicators.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Indicators overflow");
+          await page.screenshot({path:output+device+"-indicators.png"});
+          await settings.locator(".v10-layer-menu>summary").click();
+          assert.ok(await settings.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Settings overflow");
+          await page.screenshot({path:output+device+"-layers.png"});
           await settings.getByRole("button",{name:"Close settings",exact:true}).click();
           await settings.waitFor({state:"hidden"});
           if(!device.startsWith("desktop")){

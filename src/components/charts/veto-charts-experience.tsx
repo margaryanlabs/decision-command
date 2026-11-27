@@ -2447,7 +2447,7 @@ export function VetoChartsExperience() {
                 <span>Ask VETO</span>
               </button>
             </div>
-            {toolsExpanded && !replay && <div className="vc-chart-workspace-options">
+            {toolsExpanded && !replay && <div className="vc-chart-workspace-options" data-vcd-setting-group={designActive?"workspace":undefined}>
               <label>{ru ? "Графики" : "Charts"} <select data-chart-workspace-layout
                 value={workspace.size} onChange={e => {const size=Number(e.currentTarget.value) as WorkspaceSize;setWorkspace(previous => ({ ...previous,size }));}}>
                 {[1, 2, 4].map(size => <option key={size} value={size}>{size}</option>)}
@@ -2458,7 +2458,7 @@ export function VetoChartsExperience() {
                 {ru ? "Связать курсор и время" : "Link cursor and time"}
               </label>}
             </div>}
-            {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export>
+            {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export data-vcd-setting-group={designActive?"export":undefined}>
               <button type="button" disabled={!displayedWindow.rows.length} onClick={() => void exportPlot("png")}>
                 <Download size={14} aria-hidden="true" /> PNG
               </button>
@@ -2592,6 +2592,7 @@ export function VetoChartsExperience() {
                               setEditPrices(drawing.points.map((point) => drawingPriceText(point.price)));
                               setDrawingTool("cursor");
                               if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
+                              if(designActive)setToolsExpanded(false);
                             }}
                           >
                             <span>
@@ -2608,6 +2609,7 @@ export function VetoChartsExperience() {
                               changeDrawingHistory(old => commitDrawingHistory(old, [...old.present, copy]));
                               setSelectedDrawingId(copy.id);
                               setEditPrices(copy.points.map(point => drawingPriceText(point.price)));
+                              if(designActive){if(drawingsMenuRef.current)drawingsMenuRef.current.open=false;setToolsExpanded(false);}
                             }}>{drawingsText.duplicate}</button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
                             aria-pressed={!!drawing.hidden} aria-label={drawingsText.hide + " " + drawing.id}

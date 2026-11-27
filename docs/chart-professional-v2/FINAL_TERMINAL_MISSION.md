@@ -27,3 +27,6 @@ Single existing inspector opens directly from Intelligence navigation; five tabs
 
 ## Decisions — fifth source pass
 Primary and alternative conditional cards ordered before explanatory detail, with explicit missing-boundary state. Risk model reasons localized in RU/EN with original codes in collapsed diagnostics; risk, data limitations and no server admission retained. No changes to scenario, challenge or risk algorithms. Existing HUD nearest-boundary evidence remains separate and is not an authorization. Source changes only; integrated build and browser evidence pending.
+
+## Settings — sixth source pass
+Aligned existing workspace layout, export, indicators, drawing list, layers, input and disclosure surfaces. One settings scroll owner; expanded sections flow rather than use nested fixed scroll areas. Editing or duplicating saved drawings closes Settings to reveal existing price editor. No precision, study or drawing algorithms changed. Added browser disclosure and overflow checks. Build and device QA still required.

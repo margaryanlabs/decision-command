@@ -600,3 +600,31 @@
 [data-vcd-review="true"][data-theme] [data-vcd-risk-explanations]{padding-inline-start:18px;margin-block:6px;line-height:1.5}
 [data-vcd-review="true"][data-theme] .vcd-risk-diagnostics{font-size:11px;color:var(--v19-muted);overflow-wrap:anywhere}
 @media(max-width:430px){[data-vcd-review="true"][data-theme] [data-vcd-scenario-cards="true"]{grid-template-columns:minmax(0,1fr)}}
+
+/* Final Settings P0. One scroll owner; expanded forms stay in normal flow. */
+[data-vcd-review="true"][data-theme] [data-vcd-tools="true"].is-expanded {scroll-padding-block:64px 16px}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies,.v10-user-drawings-menu,.v10-layer-menu,.vc-chart-workspace-options) {box-sizing:border-box;min-width:0;width:100%;max-width:100%;margin:4px 0;padding:8px;border:1px solid var(--v19-line);border-radius:6px;background:var(--v19-panel);color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies,.v10-user-drawings-menu,.v10-layer-menu)>summary {display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies form,.v10-layer-menu>div) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .v10-layer-menu:not([open])>div {display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies form>label {min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies form>label:first-child {grid-column:1/-1}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies form :is(input:not([type="checkbox"]),select) {width:100%;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies form input[type="color"] {padding:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.v10-user-drawings-list,.v10-layer-menu>div) {max-height:none;overflow:visible}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .v10-user-drawings-list>div {display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .v10-user-drawings-list>div>button:first-child {flex:1 1 100%;min-width:0;text-align:start;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies ul {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .veto-chart-studies li {flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .v10-drawing-toolbar {display:flex;flex-direction:column;align-items:stretch;gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] .v10-drawing-toolbar>[role="group"] {display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] :is(button,select,input):disabled {opacity:.55}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] [data-vcd-setting-group] {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+[data-vcd-review="true"][data-theme] [data-vcd-tools] [data-vcd-setting-group] label {min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies,.v10-user-drawings-menu,.v10-layer-menu)>summary,
+ [data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies button,.vc-chart-workspace-options button,.v10-user-drawings-list button,.v10-drawing-toolbar button) {min-height:44px}
+}
+@media(max-width:375px){
+ [data-vcd-review="true"][data-theme] [data-vcd-tools] :is(.veto-chart-studies form,.v10-layer-menu>div) {grid-template-columns:minmax(0,1fr)}
+}
