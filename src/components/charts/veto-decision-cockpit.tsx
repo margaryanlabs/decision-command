@@ -25,7 +25,7 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
+export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, onWatch, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
   mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
@@ -40,6 +40,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   onEvidence: (id: string) => void;
   onPlan: (entry: number, stop: number, target: number, side: "LONG" | "SHORT") => void;
   onPaper?: (candidate: ChartScenario) => void;
+  onWatch?: (candidate: ChartScenario) => void;
 }) {
   const pick = (pair: readonly [string, string]) => pair[ru ? 0 : 1];
   const [tracked, setTracked] = useState<TrackedChartSetup | null>(null);
@@ -125,11 +126,13 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               {item.evidenceObjectId && <button type="button" onClick={() => onEvidence(item.evidenceObjectId!)}>{pick(["Основание", "Evidence"])}</button>}
               {onPaper && !context.replaying && <button type="button" onClick={() => onPaper(item)}>
                 {pick(["Открыть Paper Review", "Open Paper review"])}</button>}
+              {recoveryLayout&&onWatch&&!context.replaying&&<button type="button" data-cockpit-watch-setup onClick={()=>onWatch(item)}>{pick(["Настроить Watch", "Set up Watch"])}</button>}
               {!context.replaying && <button type="button" aria-pressed={currentTrack?.scenario.id===item.id} onClick={() => {
                 if(currentTrack?.scenario.id===item.id)return;
                 const next = trackChartSetup(context, item, sliceKey);
                 if (next) setTracked(next);
               }}>{currentTrack?.scenario.id===item.id?pick(["Под наблюдением", "Tracking"]):pick(["Отслеживать", "Track setup"])}</button>}
+              {recoveryLayout&&onWatch&&!context.replaying&&<small className="vdc-observation-scope">{pick(["Track — наблюдение в этой вкладке. Watch — отдельная настройка условия.", "Track observes in this tab. Watch opens a separate condition setup."])}</small>}
             </div>
           </article>)}
           {recoveryLayout&&(["PRIMARY","ALTERNATIVE"] as const).filter(category=>!available||!orderedCases.some(item=>item.category===category)).map(category=><article key={category} data-scenario-category={category}><b>{category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])}</b><p>{pick(["Подтверждённого условия пока нет.","No verified condition available."])}</p></article>)}
