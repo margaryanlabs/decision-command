@@ -710,10 +710,10 @@ export function VetoChartsExperience() {
   const [storageReady, setStorageReady] = useState(false),
     [storageError, setStorageError] = useState(false);
   const key = symbol + ":" + interval,
-    view = views[key] ?? initialView(defaultCount, designRecovery ? 0.08 : 0.22),
+    view = views[key] ?? initialView(defaultCount, designRecovery ? 0.05 : 0.22),
     history = histories[key] ?? emptyDrawingHistory();
   const extendedKey=extendedResearch===null?null:symbol+":"+extendedResearch;
-  const extendedView=extendedKey===null?null:views[extendedKey]??{...initialView(defaultCount, designRecovery ? 0.08 : 0.22),...inheritedChartPresentation(view)};
+  const extendedView=extendedKey===null?null:views[extendedKey]??{...initialView(defaultCount, designRecovery ? 0.05 : 0.22),...inheritedChartPresentation(view)};
   const planPrices = positionPlan?.key === key ? positionPlan.prices : { entry: "", stop: "", target: "" };
   const planEditing = positionPlanKey === key;
   const setPlanPrice = useCallback((level: ChartPlanLevel, price: string) => {
@@ -731,7 +731,7 @@ export function VetoChartsExperience() {
     (patch: Partial<View>) =>
       setViews((old) => ({
         ...old,
-        [key]: { ...(old[key] ?? initialView(defaultCount, designRecovery ? 0.08 : 0.22)), ...patch },
+        [key]: { ...(old[key] ?? initialView(defaultCount, designRecovery ? 0.05 : 0.22)), ...patch },
       })),
     [key, defaultCount],
   );
@@ -739,14 +739,14 @@ export function VetoChartsExperience() {
     // Touch sensors emit redundant pinch/pan frames. Avoid invalidating the
     // entire chart tree when the confirmed viewport has not moved a pixel.
     setViews((old) => {
-      const current=old[key]??initialView(defaultCount, designRecovery ? 0.08 : 0.22);
+      const current=old[key]??initialView(defaultCount, designRecovery ? 0.05 : 0.22);
       if(sameChartViewport(current.viewport,viewport))return old;
       return {...old,[key]:{...current,viewport}};
     });
   },[key,defaultCount]);
 
   useEffect(() => {
-    setDefaultCount(window.matchMedia("(max-width:700px)").matches ? (designRecovery ? 36 : 40) : (designRecovery ? 100 : 120));
+    setDefaultCount(window.matchMedia("(max-width:700px)").matches ? (designRecovery ? 30 : 40) : (designRecovery ? (window.innerWidth<=900?56:90) : 120));
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
       // Unknown/legacy entries must remain recoverable in localStorage. An
@@ -802,7 +802,7 @@ export function VetoChartsExperience() {
           setViews(validated);
         }
       } else if (window.matchMedia("(max-width: 700px)").matches)
-        setViews({ "BTC:4h": { ...initialView(designRecovery ? 36 : 40, designRecovery ? 0.08 : 0.22) } });
+        setViews({ "BTC:4h": { ...initialView(designRecovery ? 30 : 40, designRecovery ? 0.05 : 0.22) } });
     } catch {
       setStorageError(true);
     }
@@ -1873,7 +1873,7 @@ export function VetoChartsExperience() {
     setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
     setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
     const targetKey=symbol+":"+tf;
-    setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount, designRecovery ? 0.08 : 0.22),...inheritedChartPresentation(extendedView??view),researchRenderer:extendedView?.researchRenderer??(nativePrimaryRequested?"canvas":"svg")}});
+    setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount, designRecovery ? 0.05 : 0.22),...inheritedChartPresentation(extendedView??view),researchRenderer:extendedView?.researchRenderer??(nativePrimaryRequested?"canvas":"svg")}});
     setReplay(null);setSelectedScenario(null);setHistoricalAskSeed(null);setWorkspaceCursorState(null);
     setPlaying(false);setExtendedResearch(tf);
   }
@@ -1886,7 +1886,7 @@ export function VetoChartsExperience() {
     if(!extendedResearch||!extendedView||next===symbol||!isChartMarketCoin(next)||
        !resolveVerifiedSelectedMarket(next,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk))return;
     const target=next+":"+extendedResearch;
-    setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.08 : 0.22),...inheritedChartPresentation(extendedView),researchRenderer:extendedView.researchRenderer??"svg"}});
+    setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.05 : 0.22),...inheritedChartPresentation(extendedView),researchRenderer:extendedView.researchRenderer??"svg"}});
     chooseMarket(next,interval);
     setWorkspaceCursorState(null);
   }
@@ -1895,7 +1895,7 @@ export function VetoChartsExperience() {
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket}/>
       <span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>
     </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.08 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.05 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
   const designLabel=(name:"intelligence"|"decisions"|"live"|"more")=>({
@@ -1929,7 +1929,7 @@ export function VetoChartsExperience() {
         <button type="button" aria-label={ru?"Вернуться к графику":"Return to chart"} onClick={()=>designNavigate("chart")}><X size={18}/></button>
       </div>
     </header>;
-  const designActions=(<VetoTerminalChartActions ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
+  const designActions=(<VetoTerminalChartActions compact={designActive} ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
               modeMenuOpen={chartModeOpen}
               onModeMenuOpenChange={open=>{
                 setChartModeOpen(open);
@@ -2455,7 +2455,7 @@ export function VetoChartsExperience() {
                     ["horizontal", Crosshair, drawingsText.manualLevel],
                     ["trendline", TrendingUp, drawingsText.manualTrend],
                   ] as const
-                ).map(([tool, Icon, label]) => (
+                ).filter(()=>!designActive).map(([tool, Icon, label]) => (
                   <button
                     type="button"
                     key={tool}
@@ -2481,6 +2481,7 @@ export function VetoChartsExperience() {
                 <button type="button" aria-pressed={magnet} onClick={() => setMagnet(value => !value)}
                   title={drawingsText.snapOhlc}
                   aria-label={drawingsText.snapOhlc}>{drawingsText.snap}</button>
+                {!designActive&&<>
                 <span className="v10-divider" />
                 <button
                   type="button"
@@ -2498,6 +2499,7 @@ export function VetoChartsExperience() {
                 >
                   <Redo2 size={15} />
                 </button>
+                </>}
               </div>
               <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
                 <summary
@@ -2828,7 +2830,7 @@ export function VetoChartsExperience() {
             <div className="v17-lens-stage" data-veto-lens-stage
               data-veto-decision-layout={!designActive&&decisionBeside&&!focus&&!researchOnlySelected?"beside":"below"}>
               <div className="v17-price-canvas">
-              {designActive&&<div className="vcd-drawing-rail" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
+              {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
               {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Crosshair,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
                 <button key={tool} type="button" aria-label={label} title={label} aria-pressed={drawingTool===tool}
                   disabled={tool!=="cursor"&&(!!replay||storageError||!storageReady||!canAddDrawing)}
@@ -2837,6 +2839,7 @@ export function VetoChartsExperience() {
                 onClick={()=>changeDrawingHistory(undoDrawingHistory)}><Undo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.redo} disabled={!!replay||storageError||!storageReady||!history.future.length}
                 onClick={()=>changeDrawingHistory(redoDrawingHistory)}><Redo2 size={16}/></button>
+              <button type="button" aria-label={drawingsText.myDrawings} onClick={openMobileDrawingList}><Layers3 size={17}/></button>
               <button type="button" aria-label={ru?"Все инструменты":"All tools"} aria-expanded={toolsExpanded}
                 onClick={()=>setToolsExpanded(old=>!old)}><Layers3 size={17}/></button>
             </div>}
@@ -3006,11 +3009,11 @@ export function VetoChartsExperience() {
               <div className="vcd-group-body" id="vcd-body-intelligence">
               {designActive&&<div className="vcd-lens-in-panel">{designLens}</div>}
               {designActive&&<div className="vcd-section-actions">
-                <button type="button" className="vcd-section-action" onClick={()=>openTab("overview")}>Lens <ArrowUpRight size={15}/></button>
+                <button type="button" className="vcd-section-action" onClick={()=>openTab("overview")}>{ru?"Подробный анализ":"Full analysis"} <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>Evidence <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("ask")}>Ask VETO <ArrowUpRight size={15}/></button>
               </div>}
-            {!focus && !researchOnlySelected && <VetoTerminalIntelligence
+            {!focus && !researchOnlySelected && <VetoTerminalIntelligence embedded={designActive}
               ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
               venue={selectedVerifiedMarket?.venue ?? null} interval={interval}
               historicalViewport={v104PlotVisibility==="HISTORICAL"}
