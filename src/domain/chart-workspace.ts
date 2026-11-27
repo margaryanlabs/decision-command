@@ -154,3 +154,20 @@ export function workspaceClosedAtOrBefore(rows:readonly Candle[],time:number):nu
   }
   return -1;
 }
+
+
+/** Explicit one-shot alignment. Independent market identities, studies and
+ * inactive layout are preserved. Historical cuts are not silently carried
+ * across a changed interval or across an explicit return to latest. */
+export function alignWorkspaceComparison(workspace:ChartWorkspace,action:
+ {kind:"INTERVAL";interval:WorkspaceInterval}|{kind:"RANGE";bars:WorkspacePane["bars"]}|{kind:"LATEST"}):ChartWorkspace{
+ if(workspace.size===1)return workspace;
+ if(action.kind==="INTERVAL"&&!WORKSPACE_INTERVALS.includes(action.interval))return workspace;
+ if(action.kind==="RANGE"&&!WORKSPACE_PANE_RANGES.some(n=>n===action.bars))return workspace;
+ const size=workspace.size;
+ return {...workspace,layouts:{...workspace.layouts,[size]:workspace.layouts[size].map(pane=>{
+   if(action.kind==="INTERVAL")return pane.interval===action.interval?pane:{...pane,interval:action.interval,end:undefined};
+   if(action.kind==="RANGE")return {...pane,bars:action.bars};
+   return {...pane,end:undefined};
+ })}};
+}
