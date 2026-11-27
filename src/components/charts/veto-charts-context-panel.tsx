@@ -37,6 +37,7 @@ import { explainV95ChartObject } from "@/domain/veto-charts-v95-rationale";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
+import {reviewProspectiveDecisionMemory} from "@/domain/veto-decision-memory-review";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -505,11 +506,14 @@ export function VetoChartsContextPanel({
           if (controller.signal.aborted || after.error ||
               after.data.user?.id !== before.data.user.id) return;
           if (response.ok && raw && typeof raw === "object" &&
-              Array.isArray((raw as {receipts?: unknown}).receipts)) {
+              (raw as {ok?:unknown}).ok===true &&
+              (raw as {scope?:unknown}).scope==="PROSPECTIVE_RECEIPTS_ONLY" &&
+              Array.isArray((raw as {receipts?: unknown}).receipts) &&
+              reviewProspectiveDecisionMemory((raw as {receipts:unknown}).receipts).state!=="WITHHELD") {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
               observed_price: number; receipt_sha256: string;
               hypotheses: Array<{direction: string; trigger: number | null}>;
-              outcomes?: Array<{direction: string; result: string}>};
+              outcomes: Array<{direction: string; result: string; recorded_at:string}>};
             const yesterday = /вчера|yesterday/iu.test(q);
             const similarity = /похож|аналог|similar|analogue/iu.test(q);
             const accuracy = /ошиб|точност|успеш|прибыл|accuracy|win.rate|wrong|profit/iu.test(q);
@@ -518,11 +522,16 @@ export function VetoChartsContextPanel({
             yesterdayStart.setDate(yesterdayStart.getDate() - 1);
             const todayStart = new Date();
             todayStart.setHours(0, 0, 0, 0);
-            const historical = ((raw as {receipts: Past[]}).receipts)
-              .filter((r) =>
-                r && r.symbol === context.symbol && r.timeframe === context.interval &&
-                Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
-                Number.isFinite(r.observed_price))
+            const records=(raw as {receipts: Past[]}).receipts;
+            // Review validates receipt IDs, directions, complete outcomes and chronology.
+            // Validate the additional fields used in this projection before formatting.
+            const now=Date.now();
+            if(records.some(r=>Date.parse(r.recorded_at)>now||
+              r.outcomes.some(o=>Date.parse(o.recorded_at)>now)||
+              r.hypotheses.some(h=>h.direction==="neutral"?h.trigger!==null:
+                typeof h.trigger!=="number"||!Number.isFinite(h.trigger)||h.trigger<=0)))return;
+            const historical = records
+              .filter((r) => r.symbol === context.symbol && r.timeframe === context.interval)
               .filter((r) =>
                 !yesterday ||
                 (Date.parse(r.recorded_at) >= yesterdayStart.getTime() &&
