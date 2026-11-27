@@ -498,7 +498,7 @@ export function VetoChartsCanvas({
       price,
       index,
       atTime,
-      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
+      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * (recoveryLayout?0.72:0.62))),
       maxVolume,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout]);
@@ -783,7 +783,7 @@ export function VetoChartsCanvas({
             .flatMap((object) => {
               const event = structureVisuals.get(object.id);
               if (!event) return [];
-              const badgeWidth = event.candidate ? 78 : 65;
+              const badgeWidth = recoveryLayout?(event.candidate?58:48):(event.candidate?78:65);
               const markerX = g.x(event.eventIndex);
               const markerY = g.y(event.closePrice);
               return [{
@@ -794,7 +794,7 @@ export function VetoChartsCanvas({
                 )),
                 y: Math.max(g.top + 2, Math.min(g.bottom - 24, markerY - 32)),
                 width: badgeWidth,
-                height: 22,
+                height: recoveryLayout?18:22,
                 selected: object.id === selectedId,
                 priority: object.priority.score,
               }];
@@ -818,7 +818,7 @@ export function VetoChartsCanvas({
         ).map((item) => [item.id, item] as const)
       : [],
   ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
-      priceLabelPositions, mobile]);
+      priceLabelPositions, mobile,recoveryLayout]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
@@ -1392,7 +1392,8 @@ export function VetoChartsCanvas({
                             fill={color}
                             fontSize="10"
                           >
-                            {object.side === "support" ? "S" : "R"} · {f(object.price)}
+                            {object.side === "support" ? "S" : "R"}{recoveryLayout?" ":" · "}{f(object.price)}
+                            <title>{object.side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance")} · {f(object.price)}</title>
                           </text>
                         </g>
                       )}
@@ -1497,20 +1498,21 @@ export function VetoChartsCanvas({
                             data-structure-badge-y={structureBadge.y}
                             x={structureBadge.x}
                             y={structureBadge.y}
-                            width={structure.candidate ? 78 : 65}
-                            height="22"
+                            width={recoveryLayout?(structure.candidate?58:48):(structure.candidate?78:65)}
+                            height={recoveryLayout?18:22}
                             rx="4"
                             fill={CHART_INK.structureBg}
                             stroke={structure.candidate ? CHART_INK.candidateBorder : CHART_INK.confirmedBorder}
                           />
                           <text
                             x={structureBadge.x + 5}
-                            y={structureBadge.y + 15}
+                            y={structureBadge.y + (recoveryLayout?12:15)}
                             fill={structure.candidate ? CHART_INK.candidateText : CHART_INK.confirmedText}
-                            fontSize="10"
+                            fontSize={recoveryLayout?"9":"10"}
                             fontWeight="650"
                           >
-                            {structure.label}
+                            {recoveryLayout?(structure.candidate?"SHIFT?":"BOS"):structure.label}
+                            <title>{structure.label} · {structure.candidate?(ru?"Кандидат смены структуры":"Candidate structure shift"):(ru?"Подтверждённый пробой структуры":"Confirmed structure break")}</title>
                           </text>
                         </>
                       )}
@@ -1920,7 +1922,7 @@ export function VetoChartsCanvas({
                 {(!recoveryLayout||recoveryAxisLabels.has(kind))&&<text x={g.right+4} y={(recoveryLayout?recoveryAxisLabels.get(kind)!:labelY)-1} fontSize="9" fill={CHART_INK.textBright}
                   stroke="var(--v19-plot-bg, #0a0a0c)" strokeWidth="3" paintOrder="stroke">
                   <title>{title + " " + f(price)}</title>
-                  {title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
+                  {recoveryLayout?(kind==="mid"?"MID":ru?"Закр.":"Close"):title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
                 </text>}
               </g>;
             return <>
@@ -2288,7 +2290,7 @@ export function VetoChartsCanvas({
                 data-v104-current-slice-only="true"
               >
                 <line
-                  x1={g.futureBars > 0 ? g.x(g.liveEnd) + (g.right - g.left) / g.span / 2 : g.left}
+                  x1={g.futureBars > 0 && (!recoveryLayout||(g.right-g.left)*g.futureBars/g.span>=40) ? g.x(g.liveEnd) + (g.right - g.left) / g.span / 2 : g.left}
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}
@@ -2297,7 +2299,7 @@ export function VetoChartsCanvas({
                   strokeWidth={g.futureBars > 0 ? "2.4" : "2.2"}
                   opacity=".96"
                 />
-                {g.futureBars === 0 && <rect
+                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <rect
                   x={g.left + 6}
                   y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
                   width={Math.min(320, g.right - g.left - 12)}
@@ -2306,7 +2308,7 @@ export function VetoChartsCanvas({
                   fill={CHART_INK.scenarioBg}
                   stroke={CHART_INK.scenarioBorder}
                 />}
-                {g.futureBars === 0 && <text
+                {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <text
                   x={g.left + 12}
                   y={
                     Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
@@ -2314,9 +2316,8 @@ export function VetoChartsCanvas({
                   fill={CHART_INK.scenarioText}
                   fontSize="9"
                 >
-                  IF · 2 {ru ? "закрытия" : "closes"}{" "}
-                  {visibleScenario.direction === "ABOVE" ? ">" : "<"} {f(visibleScenario.trigger)} ·{" "}
-                  {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
+                  IF {visibleScenario.direction === "ABOVE" ? "↑" : "↓"} {f(visibleScenario.trigger)} · 2 {ru ? "закр." : "closes"}
+                  <title>{ru?"Условие, не прогноз. Горизонт":"Conditional, not a forecast. Horizon"}: {visibleScenario.horizonBars} {ru?"свечей":"bars"}</title>
                 </text>}
               </g>
             )}
@@ -2755,9 +2756,9 @@ export function VetoChartsCanvas({
             disabled={!result.rows.length}
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => {
-              const count = recoveryLayout ? (mobile ? 30 : 90) : (mobile ? 40 : 120);
+              const count = recoveryLayout ? (width<500?28:width<900?48:76) : (mobile ? 40 : 120);
               setPriceZoom(1);
-              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.05:0.22)) });
+              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) });
             }}
           >
             <RotateCcw size={14} />
