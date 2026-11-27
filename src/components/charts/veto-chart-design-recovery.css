@@ -356,3 +356,13 @@
     padding-bottom:calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px) + 12px);
   }
 }
+
+/* Design freeze: presentation only; preserve SVG geometry and dimmed opposing evidence. */
+[data-vcd-review="true"][data-theme] .v10-auto-object[data-vcd-salience="secondary"][opacity="0.58"] {opacity:.74}
+@media(min-width:901px) {
+  [data-vcd-review="true"][data-theme][data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}
+}
+@media(max-width:900px) {
+  [data-vcd-review="true"][data-theme] [data-vcd-group="decisions"] {box-sizing:border-box;bottom:calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px) + 1px);max-height:calc(100dvh - var(--vcd-nav) - env(safe-area-inset-bottom,0px) - 1px)}
+  [data-vcd-review="true"][data-theme] [data-vcd-group="decisions"] .vcd-group-body {min-height:0;padding-block-end:16px;scroll-padding-block-end:16px}
+}

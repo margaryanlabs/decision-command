@@ -352,3 +352,18 @@ test("Phase 4 keeps settings outside plot flow and moves the original Watch into
  assert.match(browser,/1920,1080/);
  assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
 });
+
+
+test("Design freeze keeps one Intelligence action set and protects Decisions scroll without changing SVG",()=>{
+ const terminal=read("../src/components/charts/veto-terminal-v18.tsx");
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(terminal.includes('(!embedded && !compactReview) || moreContextOpen'));
+ assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAnalyze}'));
+ assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAsk}'));
+ assert.ok(terminal.includes('(!embedded||selectedObjectLabel)'));
+ assert.ok(chart.includes('setDesignSection(next??"chart");setToolsExpanded(false);setPanelOpen(false);setAnalysisFullscreen(false);'));
+ assert.ok(css.includes('[data-vcd-salience="secondary"][opacity="0.58"] {opacity:.74}'));
+ assert.ok(css.includes('[data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}'));
+ assert.ok(css.includes('scroll-padding-block-end:16px'));
+});

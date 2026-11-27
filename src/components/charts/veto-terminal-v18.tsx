@@ -432,7 +432,7 @@ export function VetoTerminalIntelligence({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const contextVisible = !compactReview || moreContextOpen;
+  const contextVisible = (!embedded && !compactReview) || moreContextOpen;
   const now = buildVetoNow(result, scenarios, replaying, sliceKey);
   const nearest = now.nearest;
   const followable = now.followable;
@@ -620,14 +620,14 @@ export function VetoTerminalIntelligence({
       {ru ? "Подтверждённые условия пока недоступны" : "No verified conditions available"}
     </div>}
     <div className="v18-insight-actions">
-      <button className="v18-insight-primary" type="button" onClick={onEvidence}>
-        <Sparkles size={17}/>{ru ? "Доказательства" : "View evidence"}<ArrowUpRight size={17}/>
-      </button>
-      <button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>
+      {(!embedded||selectedObjectLabel)&&<button className="v18-insight-primary" type="button" onClick={onEvidence}>
+        <Sparkles size={17}/>{embedded?(ru?"Доказательства объекта":"Selected object evidence"):(ru ? "Доказательства" : "View evidence")}<ArrowUpRight size={17}/>
+      </button>}
+      {!embedded&&<button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>}
       <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
       <button type="button" onClick={onWatch} disabled={!ready || (!upper && !lower)}
         data-v29-watch-entry><BellRing size={16}/>{ru ? "Следить" : "Watch"}</button>
-      <button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>
+      {!embedded&&<button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>}
     </div>
     <p className="v18-insight-note">{ru ?
       "Закрытые свечи · без торговых рекомендаций · калиброванные вероятности недоступны" :

@@ -9,6 +9,24 @@ const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
 await mkdir(output,{recursive:true});
 const browser=await chromium.launch(process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
 const receipts=[];
+async function checkDecisionScroll(page,device){
+  const body=page.locator('[data-vcd-group="decisions"] .vcd-group-body');
+  await body.waitFor({state:"visible"});
+  assert.equal(await page.locator('[data-replay-integrity]').count(),0,"Expected ordinary market mode");
+  await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});
+  await body.locator('[data-v29-watch-setup]').waitFor({state:"visible"});
+  const geometry=await body.evaluate(node=>{
+    node.scrollTop=node.scrollHeight;
+    const r=node.getBoundingClientRect();
+    const dock=document.querySelector(".vcd-mobile-dock");
+    const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;
+    return {top:r.top,bottom:r.bottom,dockTop,scrollTop:node.scrollTop,scrollHeight:node.scrollHeight,clientHeight:node.clientHeight};
+  });
+  assert.ok(geometry.scrollHeight-geometry.clientHeight-geometry.scrollTop<=2,device+" Decisions bottom unreachable");
+  if(!device.startsWith("desktop"))assert.ok(geometry.bottom<=geometry.dockTop+1,device+" Decisions overlaps navigation");
+  await page.screenshot({path:output+device+"-decisions-bottom.png"});
+  return geometry;
+}
 try{
   for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390]]){
     for(const [variant,url] of [["before",before],["after",after]]){
@@ -85,6 +103,7 @@ try{
                 await page.locator('[data-vcd-group="decisions"] [data-v29-watch-setup]').waitFor({state:"visible"});
                 assert.equal(await page.locator('[data-v29-watch-setup]').count(),1);
                 assert.equal(await page.locator('.v10-panel.is-open').count(),0);
+                await checkDecisionScroll(page,device);
                 if(device==="fold-open"){
                   for(const [w,h] of [[844,390],[320,700],[820,700]]){
                     await page.setViewportSize({width:w,height:h});await page.waitForTimeout(350);
@@ -112,12 +131,30 @@ try{
             const decisions=page.locator('[data-vcd-group="decisions"]');
             await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
             await decisions.locator(".vcd-group-body").waitFor({state:"visible"});
+            await checkDecisionScroll(page,device);
             await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
           }
           assert.ok(await plot.evaluate(node=>node===window.__designPlot),"chart remounted");
           assert.equal(await plot.getAttribute("data-bars"),stable.bars,"viewport count changed");
           // Current close may naturally advance while live. No assertion that freezes market time.
           assert.deepEqual(errors,[]);
+          if(["desktop","fold-cover","fold-open"].includes(device)){
+            for(const lang of ["en","ru"]){
+              const localized=new URL(url);localized.searchParams.set("lang",lang);
+              await page.goto(localized.href,{waitUntil:"domcontentloaded"});
+              await plot.waitFor({state:"visible",timeout:25000});
+              await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached",timeout:25000});
+              const workspace=page.locator('[data-vcd-review="true"]');
+              const sectionButton=device.startsWith("desktop")?page.locator('[data-vcd-group="decisions"]').getByRole("button",{name:lang==="ru"?"Решения":"Decisions",exact:true}):page.locator(".vcd-mobile-dock").getByRole("button",{name:lang==="ru"?"Решения":"Decisions",exact:true});
+              await sectionButton.waitFor({state:"visible"});
+              for(const theme of ["dark","light"]){
+                if(await workspace.getAttribute("data-theme")!==theme)await page.locator("[data-v43-theme-toggle]").click();
+                assert.equal(await workspace.getAttribute("data-theme"),theme);
+                assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+                await page.screenshot({path:output+device+"-"+lang+"-"+theme+".png"});
+              }
+            }
+          }
         }
         receipts.push({device,variant,geometry,errors});
       }finally{await context.close()}

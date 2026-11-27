@@ -1930,7 +1930,7 @@ export function VetoChartsExperience() {
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
     <header className="vcd-group-header">
       <button className="vcd-desktop-toggle" type="button" aria-expanded={designDesktop===name}
-        aria-controls={"vcd-body-"+name} onClick={()=>{const next=designDesktop===name?null:name;setDesignDesktop(next);setDesignSection(next??"chart");setToolsExpanded(false);}}>
+        aria-controls={"vcd-body-"+name} onClick={()=>{const next=designDesktop===name?null:name;setDesignDesktop(next);setDesignSection(next??"chart");setToolsExpanded(false);setPanelOpen(false);setAnalysisFullscreen(false);}}>
         {designLabel(name)} <ChevronDown size={15}/>
       </button>
       <div className="vcd-sheet-heading">
