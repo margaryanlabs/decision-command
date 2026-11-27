@@ -3037,7 +3037,7 @@ export function VetoChartsExperience() {
               evidenceCount={visible.length} scenarios={quickScenarios}
               selectedScenarioId={scenario?.id ?? null}
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
-              onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
+              onEvidence={() => selected ? inspect(selected.id,false,true) : discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}

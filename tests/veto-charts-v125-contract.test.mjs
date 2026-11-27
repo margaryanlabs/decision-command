@@ -362,6 +362,7 @@ test("Design freeze keeps one Intelligence action set and protects Decisions scr
  assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAnalyze}'));
  assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAsk}'));
  assert.ok(terminal.includes('(!embedded||selectedObjectLabel)'));
+ assert.ok(chart.includes('onEvidence={() => selected ? inspect(selected.id,false,true)'));
  assert.ok(chart.includes('setDesignSection(next??"chart");setToolsExpanded(false);setPanelOpen(false);setAnalysisFullscreen(false);'));
  assert.ok(css.includes('[data-vcd-salience="secondary"][opacity="0.58"] {opacity:.74}'));
  assert.ok(css.includes('[data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}'));
