@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {createPortal} from "react-dom";
 import {
   Activity,
   ArrowUpRight,
@@ -105,7 +106,12 @@ export function VetoChartsContextPanel({
   fullscreen,
   onCopyEvidence,
   onExportEvidence,
+  recoveryLayout=false,decisionTarget=null,decisionVisible=false,onSnapshot,
 }: {
+  recoveryLayout?:boolean;
+  decisionTarget?:HTMLDivElement|null;
+  decisionVisible?:boolean;
+  onSnapshot?:()=>void;
   context: ChartContext;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
@@ -268,7 +274,7 @@ export function VetoChartsContextPanel({
   }, [open, mobile, space, tab]);
 
   useEffect(() => {
-    if (!open || (!mobile && !fullscreen)) return;
+    if (!open || (!mobile && !fullscreen) || (recoveryLayout && !fullscreen)) return;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -309,7 +315,7 @@ export function VetoChartsContextPanel({
       document.body.style.overflow = overflow;
       if(previous?.isConnected)previous.focus({preventScroll:true});
     };
-  }, [open, mobile, fullscreen]);
+  }, [open, mobile, fullscreen,recoveryLayout]);
   // Run after the dialog's focus trap has focused its close control, so the
   // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
   // One-click VETO NOW follow is accepted only for this exact, current,
@@ -317,7 +323,7 @@ export function VetoChartsContextPanel({
   // to a different symbol, timeframe, or revised candle history.
   useEffect(() => {
     if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
-        !open || space !== "charts" || tab !== "scenarios") return;
+        (recoveryLayout ? !decisionVisible || !decisionTarget : !open || space !== "charts" || tab !== "scenarios")) return;
     const candidate = watchFollowRequest.scenario;
     // A shortcut may be received while the analysis sheet is closed. Do not
     // consume its nonce until the actual Scenarios panel is open.
@@ -340,10 +346,10 @@ export function VetoChartsContextPanel({
   // at the top of the much longer Scenario Lab. This fires only for explicit
   // user requests, and after the panel's ordinary top-of-tab reset.
   useEffect(() => {
-    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
-    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    if (!watchFocusNonce || (recoveryLayout ? !decisionVisible || !decisionTarget : !open || space !== "charts" || tab !== "scenarios")) return;
+    const setup = (recoveryLayout?decisionTarget:panelRef.current)?.querySelector<HTMLElement>("[data-v29-watch-setup]");
     setup?.scrollIntoView({ block: "nearest" });
-  }, [open, watchFocusNonce, space, tab]);
+  }, [open, watchFocusNonce, space, tab,recoveryLayout,decisionTarget,decisionVisible]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -656,11 +662,48 @@ export function VetoChartsContextPanel({
       <ChevronRight size={13} />
     </button>
   );
-  return (
+  const scenarioLab=(<VetoChartsScenarioLab
+            context={context}
+            ru={ru}
+            onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: verified.kind,
+                price: verified.price,
+              }));
+            }}
+            onSelect={onSelect}
+          />);
+  const scenarioWatch=(<VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
+            onWatchEvents={onWatchEvents}
+            ru={ru}
+            result={context.result}
+            symbol={context.symbol}
+            interval={context.interval}
+            ready={ready}
+            replaying={context.replaying}
+            onSelectLevel={onSelectLevel}
+          />);
+  return (<>
+    {recoveryLayout&&decisionTarget&&createPortal(<>
+      <details className="vcd-scenario-lab"><summary>{ru?"Подробные сценарии":"Scenario details"}</summary>{scenarioLab}</details>
+      {scenarioWatch}
+    </>,decisionTarget)}
     <aside
       id="v11-intelligence-inspector"
-      role={(mobile || fullscreen) && open ? "dialog" : undefined}
-      aria-modal={(mobile || fullscreen) && open ? true : undefined}
+      role={((mobile&&!recoveryLayout) || fullscreen) && open ? "dialog" : undefined}
+      aria-modal={((mobile&&!recoveryLayout) || fullscreen) && open ? true : undefined}
+      data-vcd-inspector={recoveryLayout?"true":undefined}
       tabIndex={-1}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
@@ -691,12 +734,12 @@ export function VetoChartsContextPanel({
           sheetGesture.current = null;
         }}
       >
-        <span className="v94-inspector-heading">
+        {recoveryLayout?<span className="vcd-inspector-heading">{ru?"Аналитика":"Intelligence"}</span>:<span className="v94-inspector-heading">
           <i aria-hidden="true"/>
           <strong>VETO <em>CHARTS</em></strong>
           <b className="v94-inspector-edition">RESEARCH</b>
           <small>{ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL ANALYSIS"}</small>
-        </span>
+        </span>}
         <button
           type="button"
           className="v12-sheet-handle"
@@ -762,7 +805,8 @@ export function VetoChartsContextPanel({
         role="tablist"
         aria-label={ru ? "Анализ графика" : "Chart analysis"}
       >
-        {(Object.keys(titles) as ContextTab[]).map((name) => (
+        {recoveryLayout&&<button type="button" className="vcd-snapshot-tab" onClick={onSnapshot}>{ru?"Срез":"Snapshot"}</button>}
+        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").map((name) => (
           <button
             type="button"
             key={name}
@@ -778,7 +822,7 @@ export function VetoChartsContextPanel({
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const names = Object.keys(titles) as ContextTab[];
+              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios");
               const index =
                 event.key === "Home"
                   ? 0
@@ -1400,48 +1444,9 @@ export function VetoChartsContextPanel({
               </div>
             </section>
           ))}
-        {space === "charts" && tab === "scenarios" && (
-          <VetoChartsScenarioLab
-            context={context}
-            ru={ru}
-            onScenario={onScenario}
-            onWatchScenario={(scenario) => {
-              // Scenario Lab and NOW must have the SAME exact-revision gate:
-              // old cards cannot prefill a Watch on a coincidentally equal price.
-              const verified = resolveChartScenarioWatchPrefill(
-                scenario, context.result, activeSliceKey, context.replaying,
-              );
-              if (!verified) return;
-              setWatchPrefill(previous => ({
-                nonce: (previous?.nonce ?? 0) + 1,
-                symbol: context.symbol,
-                interval: context.interval,
-                kind: verified.kind,
-                price: verified.price,
-              }));
-            }}
-            onSelect={onSelect}
-          />
-        )}
-        {/* Watches stay mounted while the workspace is open so new verified
-            closed bars can be evaluated even when the user reads Evidence,
-            Overview or Ask VETO. Do not claim background/server monitoring. */}
-        <div
-          hidden={space !== "charts" || tab !== "scenarios"}
-          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
-        >
-          <VetoChartsScenarioWatch
-            watchPrefill={watchPrefill}
-            onWatchEvents={onWatchEvents}
-            ru={ru}
-            result={context.result}
-            symbol={context.symbol}
-            interval={context.interval}
-            ready={ready}
-            replaying={context.replaying}
-            onSelectLevel={onSelectLevel}
-          />
-        </div>
+        {!recoveryLayout&&<>{space === "charts" && tab === "scenarios" && scenarioLab}
+        <div hidden={space !== "charts" || tab !== "scenarios"}
+          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}>{scenarioWatch}</div></>}
         {space === "charts" && tab === "ask" && (
           <>
             <div className="v11-copilot-context" data-copilot-context>
@@ -1618,6 +1623,6 @@ export function VetoChartsContextPanel({
         </span>
         <small>{context.result.lastCloseTime ? date(context.result.lastCloseTime, ru) : "—"}</small>
       </footer>
-    </aside>
+    </aside></>
   );
 }
