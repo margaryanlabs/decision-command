@@ -50,3 +50,17 @@ test("WAIT and WATCH are explicitly differentiated; conditional status never aut
   assert.match(cockpit, /data-trade-authorized="false"/);
   assert.doesNotMatch(cockpit, /submitOrder|placeOrder|executeOrder/);
 });
+
+
+test("comparison candle receipts are scoped and lose current status when the source stalls",()=>{
+ assert.match(workspace,/const scope=JSON.stringify\(\[symbol,interval,limit\]\)/);
+ assert.match(workspace,/setSnapshot\(\{\.\.\.loading,scope\}\)/);
+ assert.match(workspace,/previous\.scope===scope/);
+ assert.match(workspace,/setSnapshot\(\{ rows, fetchedAt, scope, status:/);
+ assert.match(workspace,/enabled&&symbol&&snapshot\.scope===scope\?snapshot:loading/);
+ assert.match(workspace,/rawStatus==="current"&&\(!isChartSourceFetchRecent\(fetchedAt\?\?0,observedAt\)/);
+ assert.match(workspace,/isChartCloseCurrent\(rows\.at\(-1\)\?\.closeTime\?\?null,pane\.interval,observedAt\)/);
+ assert.match(workspace,/status==="current" && windowChange !== null/);
+ const multivenue=read("src/data/market/veto-multivenue-market-stream.ts");
+ assert.match(multivenue,/volumeObservation:emptyVetoLiveMarket\(feed\.quote\)\.volumeObservation/);
+});
