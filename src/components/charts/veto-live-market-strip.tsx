@@ -14,7 +14,7 @@ import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
 import { derivePairedLivePulse, type PairedLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
-import { deriveVetoLiquidity, deriveLiquidityDynamics, selectLiquidityDynamicsBooks, deriveLiquidityAnomalies, type LiquidityDepthChange, type LiquidityAnomaly } from "@/domain/veto-charts-v71-liquidity";
+import { deriveVetoLiquidity, deriveLiquidityDynamics, selectLiquidityDynamicsBooks, deriveLiquidityAnomalies, liquidityChangeCoverage, type LiquidityDepthChange, type LiquidityAnomaly } from "@/domain/veto-charts-v71-liquidity";
 import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
@@ -147,7 +147,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const dynamicsInput={symbol,quote,books:dynamicsBooks,now,bookCurrent,connected};
   const dynamics=deriveLiquidityDynamics(dynamicsInput);
   const anomalies=deriveLiquidityAnomalies(dynamicsInput);
-  const anomalySampleReady=dynamicsBooks.length===3&&deriveVetoLiquidity(dynamicsInput).state==="OBSERVED";
+  const anomalyCoverage=liquidityChangeCoverage(dynamicsInput);
   const anomalyLabel=(kind:LiquidityAnomaly["kind"])=>({
     BID_DEPTH_EXPANSION:ru?"Рост глубины BID":"BID depth expansion",
     BID_DEPTH_CONTRACTION:ru?"Снижение глубины BID":"BID depth contraction",
@@ -435,14 +435,15 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                   (ru?"Недостаточно сопоставимых ценовых уровней.":"Insufficient comparable price levels.")}</p>}
                 <p>{ru?"Только одинаковые цены во всех трёх снимках. Изменение объёма не доказывает отмену, исполнение или манипуляцию.":"Only identical prices across all three snapshots. Depth changes do not establish cancellations, fills or manipulation."}</p>
               </section>
-              <section className="v71-depth-dynamics" data-v71-anomalies={anomalies.length} data-v71-anomaly-state={anomalySampleReady?"OBSERVED":"WITHHELD"}>
+              <section className="v71-depth-dynamics" data-v71-anomalies={anomalies.length} data-v71-anomaly-state={anomalyCoverage.state}>
                 <div className="v71-liquidity-wall-head"><strong>{ru?"Значимые изменения L2":"Material L2 changes"}</strong><small>{ru?"Пороговые наблюдения":"Threshold observations"}</small></div>
                 {anomalies.length?<div className="v71-depth-grid">{anomalies.map(event=>
                   <div key={event.kind} data-v71-anomaly={event.kind}>
                     <small>{anomalyLabel(event.kind)}</small>
                     <b>{event.unit==="BPS"?number(event.from,2)+" → "+number(event.to,2)+" bps":amount(event.from,quote)+" → "+amount(event.to,quote)}</b>
                     <small>{new Date(event.observedAt).toISOString().slice(11,19)} UTC</small>
-                  </div>)}</div>:<p>{!anomalySampleReady?(ru?"Недостаточно подтверждённых снимков для проверки изменений.":"Insufficient verified snapshots to assess changes."):(ru?"В доступной выборке пороговые изменения не обнаружены; это не подтверждение спокойного рынка.":"No threshold events in the available sample; this does not establish a calm market.")}</p>}
+                  </div>)}</div>:<p>{anomalyCoverage.state==="WITHHELD"?(ru?"Недостаточно подтверждённых снимков для проверки изменений.":"Insufficient verified snapshots to assess changes."):(ru?"В доступной выборке пороговые изменения не обнаружены; это не подтверждение спокойного рынка.":"No threshold events in the available sample; this does not establish a calm market.")}</p>}
+                {anomalyCoverage.state==="PARTIAL"&&<p data-v71-partial-coverage>{ru?"Частичная проверка:":"Partial coverage:"} {(["bid","ask","spread"] as const).filter(k=>!anomalyCoverage[k]).map(k=>k==="spread"?(ru?"спред":"spread"):k.toUpperCase()).join(", ")} {ru?"— недостаточно сопоставимых данных.":"— insufficient comparable data."}</p>}
                 <p>{ru?"Не статистическая оценка аномальности и не сигнал сделки.":"Not a statistical anomaly score or trade signal."}</p>
               </section>
               <small className="v71-liquidity-source">
