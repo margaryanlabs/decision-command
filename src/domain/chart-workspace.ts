@@ -171,3 +171,29 @@ export function alignWorkspaceComparison(workspace:ChartWorkspace,action:
    return {...pane,end:undefined};
  })}};
 }
+
+
+export type WorkspaceComparisonSource={
+ market:VetoMarket|null;interval:WorkspaceInterval;
+ kind:"PRIMARY"|"FETCH"|"SHARED"|"UNAVAILABLE";leader:number|null;
+};
+/** One fetch owner per exact verified market and interval in the active layout.
+ * A secondary may reuse the primary's receipt, never a similar ticker. */
+export function planWorkspaceComparisonSources(workspace:ChartWorkspace,primary:VetoMarket|null,
+ primaryInterval:string,markets:readonly VetoMarket[]):WorkspaceComparisonSource[]{
+ if(workspace.size===1)return [];
+ const leaders=new Map<string,number>();
+ return workspace.layouts[workspace.size].map((pane,index)=>{
+   const market=pane.market?markets.find(m=>m.coin===pane.market)??null:primary;
+   const venue=workspaceMarketVenue(market);
+   const common={market,interval:pane.interval};
+   if(!market||!venue)return {...common,kind:"UNAVAILABLE",leader:null};
+   if(primary&&workspaceMarketVenue(primary)===venue&&market.coin===primary.coin&&pane.interval===primaryInterval)
+     return {...common,kind:"PRIMARY",leader:null};
+   const key=JSON.stringify([venue,market.coin,pane.interval]);
+   const leader=leaders.get(key);
+   if(leader!==undefined)return {...common,kind:"SHARED",leader};
+   leaders.set(key,index);
+   return {...common,kind:"FETCH",leader:index};
+ });
+}
