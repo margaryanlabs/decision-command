@@ -41,6 +41,7 @@ import {
   Download,
   Globe2,
   Layers3,
+  List,
   MessageSquare,
   Maximize2,
   Minimize2,
@@ -2902,9 +2903,7 @@ export function VetoChartsExperience() {
                 onClick={()=>changeDrawingHistory(undoDrawingHistory)}><Undo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.redo} disabled={!!replay||storageError||!storageReady||!history.future.length}
                 onClick={()=>changeDrawingHistory(redoDrawingHistory)}><Redo2 size={16}/></button>
-              <button type="button" aria-label={drawingsText.myDrawings} onClick={openMobileDrawingList}><Layers3 size={17}/></button>
-              <button type="button" aria-label={ru?"Все инструменты":"All tools"} aria-expanded={toolsExpanded}
-                onClick={()=>{if(!toolsExpanded){setPanelOpen(false);setDesignSection("chart");}setToolsExpanded(old=>!old);}}><Layers3 size={17}/></button>
+              <button type="button" aria-label={drawingsText.myDrawings} title={drawingsText.myDrawings} onClick={openMobileDrawingList}><List size={17}/></button>
             </div>}
             <div className="v17-chart-command-row" data-veto-chart-command-row>
               {!designActive&&designLens}

@@ -135,7 +135,9 @@ try{
             await page.locator('.vcd-mobile-dock').getByRole("button",{name:"Chart",exact:true}).click();
           }
           const settings=page.locator('[data-vcd-tools="true"]');
-          const tools=page.locator(".vcd-drawing-rail").getByRole("button",{name:"All tools",exact:true});
+          const tools=page.locator("[data-vcd-market]").getByRole("button",{name:"Chart settings",exact:true});
+          assert.equal(await tools.count(),1);
+          assert.equal(await page.locator(".vcd-drawing-rail").getByRole("button",{name:"All tools",exact:true}).count(),0);
           const initial=await plot.boundingBox();
           await tools.click();await settings.waitFor({state:"visible"});
           assert.equal(await settings.evaluate(node=>getComputedStyle(node).position),"fixed");

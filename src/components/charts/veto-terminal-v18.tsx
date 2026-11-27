@@ -7,7 +7,7 @@ import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
-  Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
+  Activity, ArrowUpRight, BarChart3, BellRing, ChartCandlestick, ChevronDown, Clock3, Crosshair, MessageSquare,
   Globe2, Layers3, Columns2, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
@@ -180,11 +180,11 @@ export function VetoTerminalMarket({
         </span>
       </div>
       {compact&&sourceReceipt}
-      <div className="v18-bar-stats">
+      {!compact&&<div className="v18-bar-stats">
         <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
         <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
         <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
-      </div>
+      </div>}
     </div>
     <div className="v18-market-meta">
       {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(timeframeOpen===undefined?{}:{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange})} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
@@ -304,21 +304,23 @@ export function VetoTerminalChartActions({
       <small>{sourceLabel}</small>
     </span>}
     <div className="v18-chart-buttons">
-      {professionalPreview ? <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
+      {compact&&<span className="vcd-candle-kind" title={ru?"Свечной график":"Candlestick chart"} aria-label={ru?"Свечной график":"Candlestick chart"}><ChartCandlestick size={16}/></span>}
+      {professionalPreview && <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
         {(["clean","smart","pro"] as V60VisualMode[]).map(choice => <button key={choice} type="button"
           data-vcp-mode={choice} aria-pressed={mode===choice}
           title={V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}
           onClick={()=>{setMenuOpen(false);setMoreOpen(false);onMode(choice);}}>
           {choice==="clean"?"Clean":choice==="smart"?"Smart":"Pro"}
         </button>)}
-      </div> : <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
+      </div>}
+      {(!professionalPreview||compact)&&<div className={"v60-mode-anchor"+(professionalPreview?" vcd-compact-mode":"")} ref={menuRef} data-v60-mode-picker>
         <button type="button" ref={modeTriggerRef}
           data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
           onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
-          <Layers3 size={18}/>
+          {compact?<><span>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</span><ChevronDown size={12}/></>:<Layers3 size={18}/>}
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
@@ -344,14 +346,14 @@ export function VetoTerminalChartActions({
         </div>
       </div>}
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
-        aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
+        aria-label={compact?(ru?"Настройки графика":"Chart settings"):(ru ? "Инструменты и индикаторы" : "Tools and indicators")}><SlidersHorizontal size={18}/></button>
       <button type="button" data-v198-desktop-secondary="evidence" disabled={researchOnly}
         title={researchOnly
           ? (ru ? "Торговые решения VETO здесь ещё не подключены. Технические слои доступны."
                 : "VETO trading decisions are not connected here. Technical layers work.")
           : (ru ? "Открыть доказательства" : "Open evidence")}
         onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
-        <Crosshair size={18}/>
+        <ShieldCheck size={18}/>
       </button>
       {onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
         aria-label={ru ? (comparisonEnabled ? "Закрыть дополнительные графики" : "Открыть второй график") :
@@ -392,7 +394,7 @@ export function VetoTerminalChartActions({
                 else if(action.id==="history")onHistory();
                 else onFocus();
               }}>
-              {action.id==="evidence"?<Crosshair size={17} aria-hidden="true"/>:
+              {action.id==="evidence"?<ShieldCheck size={17} aria-hidden="true"/>:
                action.id==="history"?<Clock3 size={17} aria-hidden="true"/>:
                <Maximize2 size={17} aria-hidden="true"/>}
               <span>{action.id==="evidence"?(ru?"Доказательства":"Evidence"):

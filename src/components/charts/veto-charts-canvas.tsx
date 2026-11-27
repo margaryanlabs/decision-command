@@ -2408,10 +2408,10 @@ export function VetoChartsCanvas({
                 {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
               </strong>
             </div>
-            <div className="v21-ribbon-metrics">
+            {(!recoveryLayout||!candleDetailsOpen)&&<div className="v21-ribbon-metrics">
               <span>VOL <b>{f(candle.volume)}</b></span>
               <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
-            </div>
+            </div>}
             <div className="v21-ribbon-actions">
               <button type="button" className="v24-pin-a" data-v24-pin-a
                 aria-pressed={comparisonAnchorTime != null}
@@ -2485,12 +2485,12 @@ export function VetoChartsCanvas({
             <button type="button" onClick={() => setCandleDetailsOpen(false)}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
-          <div className="v20-candle-time">
+          {!recoveryLayout&&<div className="v20-candle-time">
             <strong>{time(candle.closeTime,ru)} UTC</strong>
             <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
               {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
             </span>
-          </div>
+          </div>}
           <div className="v20-candle-stats">
             <div><small>OPEN</small><b>{f(candle.open)}</b></div>
             <div><small>HIGH</small><b>{f(candle.high)}</b></div>
