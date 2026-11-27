@@ -1,5 +1,5 @@
 import { VetoDecisionCockpit } from "./veto-decision-cockpit";
-import { buildChartPaperReviewReceipt, buildProfessionalChartPaperReviewReceipt } from "@/domain/veto-charts-v139-paper-review";
+import { buildChartPaperReviewReceipt, buildProfessionalChartPaperReviewReceipt, chartPaperReviewContextState } from "@/domain/veto-charts-v139-paper-review";
 import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
@@ -1135,6 +1135,14 @@ export function VetoChartsExperience() {
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
+  // Keep the review's captured snapshot immutable, but disclose whether the
+  // visible professional chart still represents that exact verified slice.
+  const paperReviewContext=professionalPreview&&paperReview?chartPaperReviewContextState(paperReview,{
+    symbol,interval,sliceKey:activeChartSliceKey,lastClose:result.lastCloseTime,
+    visibleClose:context.visibleWindow?.lastCloseTime??null,
+    trusted:marketCapabilities.paperBot&&!liveSourceUntrusted&&!extendedResearch&&result.status==="READY",
+    replaying:!!replay,
+  }):null;
   const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;
   useEffect(() => {
     if (historicalAskSeed &&
@@ -3785,7 +3793,7 @@ export function VetoChartsExperience() {
       {memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
-             initialRunId={focusedPaperRunId} chartReview={paperReview}
+             initialRunId={focusedPaperRunId} chartReview={paperReview} chartReviewContext={paperReviewContext}
              onClose={() => {setAutoTradeOpen(false);setPaperReview(null);}}/>
         </Suspense>
       </div>}
