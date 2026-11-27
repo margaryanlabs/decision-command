@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {Maximize2,Minimize2} from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
@@ -128,7 +129,9 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
   return enabled&&symbol&&snapshot.scope===scope?snapshot:loading;
 }
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand }: {
+  reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
+  onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
@@ -196,7 +199,12 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     stale: ru ? "Данные устарели" : "Stale snapshot",
     unavailable: ru ? "Источник недоступен" : "Source unavailable",
   };
-  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-comparison-source-kind={sourceKind}>
+  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-comparison-source-kind={sourceKind}
+    data-vcd-pane-index={reviewLayout?paneIndex:undefined} data-vcd-pane-active={reviewLayout?activePane===paneIndex:undefined}
+    data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
+    data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
+    onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
+    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?.base??(ru?"Рынок":"Market")} · {pane.interval.toUpperCase()}</strong><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
     <header>
       <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
       <select id={inputId} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
@@ -232,32 +240,6 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         {ru ? "Δ окна" : "Window Δ"} {windowChange > 0 ? "+" : ""}{windowChange.toFixed(2)}%
       </span>}
     </div>
-    <details className="vc-chart-comparison-analysis" data-comparison-relative={relativeReady?"observed":"withheld"}>
-      <summary>{ru?"Сравнительная доходность":"Relative performance"}</summary>
-      {relative?.state==="OBSERVED"?<>
-        <small>{ru?"К основному графику":"Against primary"} · {reference.market?.coin} · {pane.interval.toUpperCase()}</small>
-        <dl>
-          <div><dt>{ru?"Основной":"Primary"}</dt><dd>{relative.primaryPct.toFixed(2)}%</dd></div>
-          <div><dt>{ru?"Эта панель":"This pane"}</dt><dd>{relative.secondaryPct.toFixed(2)}%</dd></div>
-          <div><dt>{ru?"Разница":"Difference"}</dt><dd>{relative.differencePp>0?"+":""}{relative.differencePp.toFixed(2)} {ru?"п.п.":"pp"}</dd></div>
-          <div><dt>{ru?"Корреляция лог-доходностей":"Log-return correlation"}</dt><dd>{relative.correlation===null?"—":relative.correlation.toFixed(3)}</dd></div>
-        </dl>
-        <small>{relative.returns} {ru?"пар доходностей":"paired returns"} · {new Date(relative.from).toISOString().slice(0,16).replace("T"," ")} — {new Date(relative.to).toISOString().slice(0,16).replace("T"," ")} UTC</small>
-        <p>{ru?"Доходность в валюте котировки, без FX-конвертации, комиссий и плеча. Корреляция не прогноз.":"Quote-currency returns, without FX conversion, fees or leverage. Correlation is not predictive."}</p>
-      </>:<p>{reference.interval!==pane.interval?(ru?"Выберите одинаковый интервал для обеих панелей.":"Use the same interval on both charts."):(ru?"Нужны актуальные источники и минимум 11 совпадающих последовательных закрытий.":"Requires current sources and at least 11 consecutive matching closes.")}</p>}
-    </details>
-    {visible.length>0&&<details className="vc-chart-comparison-analysis" data-comparison-analysis={summary?"ready":"withheld"}>
-      <summary>{ru?"Технический контекст":"Technical context"} · {historical?(ru?"История":"Historical"):(ru?"Закрытые свечи":"Closed bars")}</summary>
-      {summary?<dl>
-        <div><dt>{ru?"Режим":"Regime"}</dt><dd>{summary.direction==="UP"?(ru?"Восходящий":"Up"):summary.direction==="DOWN"?(ru?"Нисходящий":"Down"):(ru?"Диапазон":"Range")}</dd></div>
-        <div><dt>RSI 14</dt><dd>{summary.rsi?.toFixed(1)??"—"}</dd></div>
-        <div><dt>ATR 14</dt><dd>{formatVetoPrice(summary.atr)}</dd></div>
-        <div><dt>{ru?"Поддержка":"Support"}</dt><dd>{formatVetoPrice(summary.support)}</dd></div>
-        <div><dt>{ru?"Сопротивление":"Resistance"}</dt><dd>{formatVetoPrice(summary.resistance)}</dd></div>
-        <div><dt>{ru?"Выборка":"Sample"}</dt><dd data-comparison-analysis-bars={summary.bars}>{summary.bars} · <time dateTime={new Date(summary.asOf).toISOString()}>{new Date(summary.asOf).toISOString().slice(5,16).replace("T"," ")} UTC</time></dd></div>
-      </dl>:<p>{ru?"Недостаточно подтверждённой непрерывной истории или источник устарел.":"Insufficient confirmed contiguous history or stale source."}</p>}
-      {summary&&<button type="button" aria-pressed={showEvidence} data-comparison-evidence-toggle onClick={()=>setShowEvidence(v=>!v)}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")} · {summary.objects.length} {ru?"объектов анализа":"evidence objects"}</button>}
-    </details>}
     {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
       <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
       <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
@@ -332,11 +314,40 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         </button>
       </footer>
     </>}
+    <details className="vc-chart-comparison-analysis" data-comparison-relative={relativeReady?"observed":"withheld"}>
+      <summary>{ru?"Сравнительная доходность":"Relative performance"}</summary>
+      {relative?.state==="OBSERVED"?<>
+        <small>{ru?"К основному графику":"Against primary"} · {reference.market?.coin} · {pane.interval.toUpperCase()}</small>
+        <dl>
+          <div><dt>{ru?"Основной":"Primary"}</dt><dd>{relative.primaryPct.toFixed(2)}%</dd></div>
+          <div><dt>{ru?"Эта панель":"This pane"}</dt><dd>{relative.secondaryPct.toFixed(2)}%</dd></div>
+          <div><dt>{ru?"Разница":"Difference"}</dt><dd>{relative.differencePp>0?"+":""}{relative.differencePp.toFixed(2)} {ru?"п.п.":"pp"}</dd></div>
+          <div><dt>{ru?"Корреляция лог-доходностей":"Log-return correlation"}</dt><dd>{relative.correlation===null?"—":relative.correlation.toFixed(3)}</dd></div>
+        </dl>
+        <small>{relative.returns} {ru?"пар доходностей":"paired returns"} · {new Date(relative.from).toISOString().slice(0,16).replace("T"," ")} — {new Date(relative.to).toISOString().slice(0,16).replace("T"," ")} UTC</small>
+        <p>{ru?"Доходность в валюте котировки, без FX-конвертации, комиссий и плеча. Корреляция не прогноз.":"Quote-currency returns, without FX conversion, fees or leverage. Correlation is not predictive."}</p>
+      </>:<p>{reference.interval!==pane.interval?(ru?"Выберите одинаковый интервал для обеих панелей.":"Use the same interval on both charts."):(ru?"Нужны актуальные источники и минимум 11 совпадающих последовательных закрытий.":"Requires current sources and at least 11 consecutive matching closes.")}</p>}
+    </details>
+    {visible.length>0&&<details className="vc-chart-comparison-analysis" data-comparison-analysis={summary?"ready":"withheld"}>
+      <summary>{ru?"Технический контекст":"Technical context"} · {historical?(ru?"История":"Historical"):(ru?"Закрытые свечи":"Closed bars")}</summary>
+      {summary?<dl>
+        <div><dt>{ru?"Режим":"Regime"}</dt><dd>{summary.direction==="UP"?(ru?"Восходящий":"Up"):summary.direction==="DOWN"?(ru?"Нисходящий":"Down"):(ru?"Диапазон":"Range")}</dd></div>
+        <div><dt>RSI 14</dt><dd>{summary.rsi?.toFixed(1)??"—"}</dd></div>
+        <div><dt>ATR 14</dt><dd>{formatVetoPrice(summary.atr)}</dd></div>
+        <div><dt>{ru?"Поддержка":"Support"}</dt><dd>{formatVetoPrice(summary.support)}</dd></div>
+        <div><dt>{ru?"Сопротивление":"Resistance"}</dt><dd>{formatVetoPrice(summary.resistance)}</dd></div>
+        <div><dt>{ru?"Выборка":"Sample"}</dt><dd data-comparison-analysis-bars={summary.bars}>{summary.bars} · <time dateTime={new Date(summary.asOf).toISOString()}>{new Date(summary.asOf).toISOString().slice(5,16).replace("T"," ")} UTC</time></dd></div>
+      </dl>:<p>{ru?"Недостаточно подтверждённой непрерывной истории или источник устарел.":"Insufficient confirmed contiguous history or stale source."}</p>}
+      {summary&&<button type="button" aria-pressed={showEvidence} data-comparison-evidence-toggle onClick={()=>setShowEvidence(v=>!v)}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")} · {summary.objects.length} {ru?"объектов анализа":"evidence objects"}</button>}
+    </details>}
+
   </article>;
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru }: {
+  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand }: {
+  reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
+  onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
@@ -369,6 +380,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
       </button>
     </header>
+    {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
     <div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
       <div className="vc-comparison-layout-switch" role="group" aria-label={ru?"Количество графиков":"Chart count"}>
         {([2,4] as const).map(n=><button key={n} type="button" aria-pressed={size===n} data-comparison-layout={n} onClick={()=>onChange(previous=>({...previous,size:n}))}>{n} {ru?"графика":"charts"}</button>)}
@@ -397,6 +409,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         source.leader!==null?snapshots[source.leader]??loading:{rows:[],status:"unavailable"};
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
+        {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
         pane={pane} market={market} markets={markets}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}

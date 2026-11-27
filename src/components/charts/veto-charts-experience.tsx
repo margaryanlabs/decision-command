@@ -408,6 +408,11 @@ export function VetoChartsExperience() {
     typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [workspace, setWorkspace] = useChartWorkspace();
+  const [activeWorkspacePane,setActiveWorkspacePane]=useState(0);
+  const [expandedWorkspacePane,setExpandedWorkspacePane]=useState<number|null>(null);
+  useEffect(()=>{setActiveWorkspacePane(0);setExpandedWorkspacePane(null);},[workspace.size]);
+  const selectWorkspacePane=(index:number)=>{setActiveWorkspacePane(index);};
+  const expandWorkspacePane=(index:number)=>{setActiveWorkspacePane(index);setExpandedWorkspacePane(previous=>previous===index?null:index);};
   const [workspaceCursorState,setWorkspaceCursorState]=useState<WorkspaceCursorState>(null);
   const workspaceCursor=workspaceCursorState?.time??null;
   const publishWorkspaceCursor=useCallback((owner:WorkspaceCursorOwner,time:number|null)=>{
@@ -2893,6 +2898,10 @@ export function VetoChartsExperience() {
               )}
             <div className="v17-lens-stage" data-veto-lens-stage
               data-veto-decision-layout={!designActive&&decisionBeside&&!focus&&!researchOnlySelected?"beside":"below"}>
+              <div className="vcd-workspace-layout" data-vcd-workspace-grid={designActive&&!replay&&!focus&&workspace.size>1?workspace.size:undefined} data-vcd-expanded-pane={expandedWorkspacePane??undefined}>
+              <div className="vcd-workspace-primary" data-vcd-pane-index="0" data-vcd-pane-active={activeWorkspacePane===0} data-vcd-pane-expanded={expandedWorkspacePane===0} data-vcd-pane-inactive={activeWorkspacePane!==0} data-vcd-pane-excluded={expandedWorkspacePane!==null&&expandedWorkspacePane!==0}
+                onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>
+                {designActive&&!replay&&!focus&&workspace.size>1&&<div className="vcd-workspace-pane-head"><strong>{symbol} · {interval.toUpperCase()}</strong><button type="button" aria-label={expandedWorkspacePane===0?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть основной график":"Expand primary chart")} onClick={()=>expandWorkspacePane(0)}>{expandedWorkspacePane===0?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
               <div className="v17-price-canvas">
               {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
               {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Crosshair,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
@@ -2932,6 +2941,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>:<VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                   recoveryLayout={designActive}
+                  workspaceCompact={designActive&&!replay&&!focus&&workspace.size===4&&expandedWorkspacePane===null}
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 {...(!replay && workspace.size > 1 && workspace.linked
@@ -2996,6 +3006,18 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>}
+              </div></div>
+            {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
+              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane}:{})}
+              onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
+              interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
+              cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
+              primaryBars={displayedWindow.rows.length} onLatest={()=>{setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}
+              onJump={time => {
+                const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
+                if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
+              }} ru={ru} />}
+
               </div>
             {nativePreview && !nativePrimaryActive && !nativePrimaryRequested && !focus && <section className="vcp-engine-comparison" data-vcp-engine-comparison={nativeComparisonOpen?"open":"closed"}>
               <button type="button" className="vcp-engine-comparison-toggle" aria-expanded={nativeComparisonOpen}
@@ -3040,15 +3062,6 @@ export function VetoChartsExperience() {
               {designActive&&<div className="vcd-decision-detail">{designHud}</div>}
               {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }
               </div></section>
-            {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
-              onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
-              interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
-              cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
-              primaryBars={displayedWindow.rows.length} onLatest={()=>{setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}
-              onJump={time => {
-                const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
-                if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
-              }} ru={ru} />}
             {scenario && (
               <VetoChartsV97ScenarioFocus
                 professionalPreview={professionalPreview}

@@ -150,6 +150,7 @@ export function VetoChartsCanvas({
   theme,
   rendererMode="batch",
   recoveryLayout=false,
+  workspaceCompact=false,
   onTimeCursor,
   linkedTimeCursor = null,
 }: {
@@ -203,6 +204,7 @@ export function VetoChartsCanvas({
   rendererMode?:V81RendererMode;
   /** Owner review layout only; never changes source candles or viewport. */
   recoveryLayout?:boolean;
+  workspaceCompact?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
@@ -374,7 +376,7 @@ export function VetoChartsCanvas({
         const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);
         // Keep the minimum usable plot on unusually short viewports; allow real
         // vertical scrolling rather than clipping chart or controls.
-        setRecoveryPlotHeight(Math.max(180,available));
+        setRecoveryPlotHeight(Math.max(180,workspaceCompact&&window.innerWidth>=600?Math.floor(available/2)-20:available));
       });
     };
     const observer=new ResizeObserver(measure);
@@ -385,7 +387,7 @@ export function VetoChartsCanvas({
     document.addEventListener("focusout",measure);
     measure();
     return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
-  },[recoveryLayout,focused,width]);
+  },[recoveryLayout,focused,width,workspaceCompact]);
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {

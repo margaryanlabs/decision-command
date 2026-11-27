@@ -703,3 +703,33 @@
 @media(max-width:900px){
  [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button{min-width:40px;min-height:40px}
 }
+
+/* Multi-chart: actual primary renderer plus existing independent comparison panes.
+ * All pane state remains mounted across selection/expansion. */
+.vcd-workspace-layout,.vcd-workspace-primary{display:contents}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px;align-items:start;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid]>.vc-chart-comparison-grid{display:contents}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vc-chart-comparison-head,.vc-comparison-align,.vcd-workspace-tabs){grid-column:1/-1;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head{order:-3;padding:2px 4px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-tabs{order:-2;display:flex;flex-wrap:wrap;gap:3px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-comparison-align{order:-1;display:flex;flex-wrap:wrap;padding:2px 4px;gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vcd-workspace-primary,.vc-chart-comparison-pane){display:block;min-width:0;align-self:stretch;border:1px solid var(--v19-line);border-radius:5px;padding:4px;background:var(--v19-panel)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] [data-vcd-pane-active=true]{border-color:#681A2B;box-shadow:inset 0 0 0 1px #681A2B}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] [data-vcd-pane-excluded=true]{display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid][data-vcd-expanded-pane]{grid-template-columns:minmax(0,1fr)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-pane-head{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 4px;font-size:12px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-pane-head strong{overflow-wrap:anywhere;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vcd-workspace-pane-head,.vcd-workspace-tabs) button{min-height:34px;padding:4px 8px;border:1px solid var(--v19-line);border-radius:4px;background:var(--v19-control);color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-tabs button[aria-pressed=true]{background:#681A2B;color:#F5F5F6}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>svg{width:100%;max-height:none;min-height:150px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>header>label{display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>header>select:first-of-type{grid-column:1/-1;width:100%;max-width:none}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>header>select{min-width:0;max-width:100%}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-pane>footer{gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-analysis>summary{font-size:11px}
+@media(max-width:599px){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid]{grid-template-columns:minmax(0,1fr)}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] [data-vcd-pane-inactive=true]{display:none}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vcd-workspace-pane-head,.vcd-workspace-tabs) button{min-height:44px}
+}
