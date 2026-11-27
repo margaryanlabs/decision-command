@@ -144,13 +144,21 @@ try{
           await page.waitForTimeout(250);
           const expanded=await plot.boundingBox();
           assert.ok(initial&&expanded&&Math.abs(initial.y-expanded.y)<=1&&Math.abs(initial.height-expanded.height)<=1,"Settings displaced SVG");
+          for(const category of ["appearance","layout","indicators","layers","drawings","navigation","workspace","export"]){
+            await settings.locator('[data-vcd-settings-tab="'+category+'"]').click();
+            await settings.locator('[data-vcd-settings-page="'+category+'"]:visible').first().waitFor({state:"visible"});
+            await page.screenshot({path:output+device+"-settings-"+category+".png"});
+          }
+          await settings.locator('[data-vcd-settings-tab="layout"]').click();
           await settings.locator('[data-chart-workspace-layout]').waitFor({state:"visible"});
           await page.screenshot({path:output+device+"-settings.png"});
+          await settings.locator('[data-vcd-settings-tab="indicators"]').click();
           const indicators=settings.locator(".veto-chart-studies").filter({has:page.locator("form")}).first();
           await indicators.locator("summary").click();
           await indicators.locator("form").waitFor({state:"visible"});
           assert.ok(await indicators.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Indicators overflow");
           await page.screenshot({path:output+device+"-indicators.png"});
+          await settings.locator('[data-vcd-settings-tab="layers"]').click();
           await settings.locator(".v10-layer-menu>summary").click();
           assert.ok(await settings.evaluate(node=>node.scrollWidth<=node.clientWidth+1),"Settings overflow");
           await page.screenshot({path:output+device+"-layers.png"});

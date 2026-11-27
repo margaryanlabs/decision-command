@@ -564,6 +564,10 @@ export function VetoChartsExperience() {
   },[designRecovery]);
   const {asset:assetOpen,panel:panelOpen,more:moreOpen,quick:quickOpen,tools:toolsExpanded,chartMore:chartMoreOpen,chartMode:chartModeOpen,timeframe:timeframeOpen}=overlays;
   const {asset:setAssetOpen,panel:setPanelOpen,more:setMoreOpen,quick:setQuickOpen,tools:setToolsExpanded,chartMore:setChartMoreOpen,chartMode:setChartModeOpen,timeframe:setTimeframeOpen}=overlaySetters;
+  const settingsCategories=["appearance","layout","indicators","layers","drawings","navigation","workspace","export"] as const;
+  type SettingsCategory=(typeof settingsCategories)[number];
+  const [settingsCategory,setSettingsCategory]=useState<SettingsCategory>("appearance");
+  const settingsNames:Record<SettingsCategory,readonly [string,string]>={appearance:["Внешний вид","Appearance"],layout:["Компоновка","Layout"],indicators:["Индикаторы","Indicators"],layers:["Слои AutoCharts","AutoCharts Layers"],drawings:["Рисунки","Drawings"],navigation:["Навигация","Navigation"],workspace:["Рабочая область","Workspace"],export:["Экспорт","Export"]};
   const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
   const [decisionBeside, setDecisionBeside] = useState(false);
@@ -1231,7 +1235,7 @@ export function VetoChartsExperience() {
     objects, rows: result.rows, symbol, interval, sliceKey: activeChartSliceKey,
   });
   const helixChartMarket = !replay && selectedIdentityReady && /^BINANCE:USDM:(BTC|ETH|SOL)USDT$/.test(symbol);
-  const activeHelixMarker = helixChartMarket && toolsExpanded && helixPanelOpen &&
+  const activeHelixMarker = helixChartMarket && (toolsExpanded||designRecovery) && helixPanelOpen &&
     helixMarker?.market === symbol ? helixMarker : null;
   const focusHelixMarker = useCallback((marker: ChartHelixMarker | null) => {
     setHelixMarker(marker);
@@ -1392,6 +1396,7 @@ export function VetoChartsExperience() {
     setDrawingTool(tool);
   };
   const openMobileDrawingList=()=>{
+    setSettingsCategory("drawings");
     setToolsExpanded(true);
     setPanelOpen(false);
     setMoreOpen(false);
@@ -1959,6 +1964,34 @@ export function VetoChartsExperience() {
     <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
+  const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
+                {...(suggestedPlan?.key === key ? { suggestedSide: suggestedPlan.side } : {})}
+                ready={planReady} last={result.rows.at(-1)?.close ?? null} ru={ru} market={symbol}
+                quote={selectedVerifiedMarket?.quote ?? "USD"} derivative={selectedVerifiedMarket?.kind === "perp"}
+                onOpen={open => setPositionPlanKey(open ? key : null)} />);
+  const helixJournal=(<details className="veto-chart-studies" onToggle={event => {
+                setHelixPanelOpen(event.currentTarget.open);
+                if(!event.currentTarget.open) setHelixMarker(null);
+              }}>
+                <summary>HELIX Paper</summary>
+                {helixPanelOpen && (helixChartMarket ? <Suspense fallback={<p role="status">{ru ? "Загрузка…" : "Loading…"}</p>}>
+                  <ChartHelixJournal key={symbol} ru={ru} view="intelligence" chartMarket={symbol}
+                    onChartMarker={focusHelixMarker} />
+                </Suspense> : <p>{ru
+                  ? "Записи этого журнала привязаны к Binance USD-M BTC, ETH и SOL. Выберите соответствующий рынок в текущем режиме."
+                  : "This journal is bound to Binance USD-M BTC, ETH and SOL. Select the matching market in the current view."}{" "}
+                  <a href="/helix-private?view=intelligence">HELIX Intelligence</a></p>)}
+                {activeHelixMarker && <div ref={helixDecisionRef} tabIndex={-1} role="status" data-chart-helix-decision>
+                  <p><strong>{activeHelixMarker.action}</strong> · {symbol} · {date(activeHelixMarker.time, ru)}</p>
+                  {activeHelixMarker.version && <p>{activeHelixMarker.version} · {activeHelixMarker.decision}</p>}
+                  {activeHelixMarker.reason && <p>{activeHelixMarker.reason}</p>}
+                  {activeHelixMarker.paperNet !== null && <p>Paper net · {fmt(activeHelixMarker.paperNet)} USD</p>}
+                  {markedHelixCandle ? <button type="button" onClick={() => setView({
+                    viewport: chartObjectFocusViewport(result.rows, view.viewport, [markedHelixCandle.closeTime], false),
+                  })}>{ru ? "К свече события" : "Go to event candle"}</button> :
+                    <small>{ru ? "Ожидаем закрытую свечу с этой отметкой времени." : "No completed candle at this timestamp in the loaded window."}</small>}
+                </div>}
+              </details>);
   const designLabel=(name:"intelligence"|"decisions"|"live"|"more")=>({
     intelligence:ru?"Аналитика":"Intelligence",
     decisions:ru?"Решения":"Decisions",
@@ -2021,11 +2054,12 @@ export function VetoChartsExperience() {
                 setChartMoreOpen(false);
                 setChartModeOpen(false);
                 setToolsExpanded(!toolsExpanded);
-                if (toolsExpanded) {
+                if (toolsExpanded&&!designActive) {
                   setHelixPanelOpen(false);
                   setHelixMarker(null);
                   setPositionPlanKey(null);
                 }
+                if(!toolsExpanded&&designActive)setSettingsCategory("appearance");
               }}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onHistory={() => {
@@ -2409,8 +2443,18 @@ export function VetoChartsExperience() {
           data-vcp-docked={professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
             {!designActive&&designActions}
-            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined}>
+            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined} data-vcd-settings-category={designActive?settingsCategory:undefined}>
             {designActive&&toolsExpanded&&<header className="vcd-tools-heading"><strong>{ru?"Настройки графика":"Chart settings"}</strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setToolsExpanded(false)}><X size={18}/></button></header>}
+            {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>setSettingsCategory(category)}>{settingsNames[category][ru?0:1]}</button>)}</nav>}
+            {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="appearance">
+              <strong>{ru?"Тема":"Theme"}</strong><div role="group" aria-label={ru?"Тема":"Theme"}>{(["dark","light"] as const).map(theme=><button key={theme} type="button" aria-pressed={terminalTheme===theme} onClick={()=>chooseTerminalTheme(theme)}>{theme==="dark"?(ru?"Тёмная":"Dark"):(ru?"Светлая":"Light")}</button>)}</div>
+              <strong>{ru?"Режим анализа":"Analysis mode"}</strong><div role="group" aria-label={ru?"Режим анализа":"Analysis mode"}>{(["clean","smart","pro"] as const).map(mode=><button key={mode} type="button" aria-pressed={v60VisualMode(view.mode)===mode} onClick={()=>selectV60Mode(mode)}>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</button>)}</div>
+            </div>}
+            {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="navigation">
+              <button type="button" onClick={()=>{setToolsExpanded(false);void toggleFocus();}}>{ru?"Фокус на графике":"Chart focus"}</button>
+              <button type="button" onClick={()=>{setToolsExpanded(false);designNavigate("more");setTimelineOpen(true);}}>Time Machine</button>
+              <button type="button" onClick={()=>{setToolsExpanded(false);setReload(n=>n+1);}}>{ru?"Обновить источник":"Refresh source"}</button>
+            </div>}
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <span className="vc92-terminal-release" aria-label="VETO Charts research terminal">VETO CHARTS · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
@@ -2453,18 +2497,22 @@ export function VetoChartsExperience() {
                 <span>Ask VETO</span>
               </button>
             </div>
-            {toolsExpanded && !replay && <div className="vc-chart-workspace-options" data-vcd-setting-group={designActive?"workspace":undefined}>
+            {toolsExpanded && !replay && <div className="vc-chart-workspace-options" data-vcd-setting-group={designActive?"workspace":undefined} data-vcd-settings-page={designActive?"layout":undefined}>
               <label>{ru ? "Графики" : "Charts"} <select data-chart-workspace-layout
                 value={workspace.size} onChange={e => {const size=Number(e.currentTarget.value) as WorkspaceSize;setWorkspace(previous => ({ ...previous,size }));}}>
                 {[1, 2, 4].map(size => <option key={size} value={size}>{size}</option>)}
               </select></label>
-              {workspace.size > 1 && <label>
+              {!designActive&&workspace.size > 1 && <label>
                 <input type="checkbox" checked={workspace.linked}
                   onChange={e => {const linked=e.currentTarget.checked;setWorkspace(previous => ({ ...previous, linked }));}} />
                 {ru ? "Связать курсор и время" : "Link cursor and time"}
               </label>}
             </div>}
-            {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export data-vcd-setting-group={designActive?"export":undefined}>
+            {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="workspace">
+              <label><input type="checkbox" checked={workspace.linked} disabled={workspace.size===1||!!replay} onChange={e=>{const linked=e.currentTarget.checked;setWorkspace(previous=>({...previous,linked}));}}/>{ru?"Связать время и курсор":"Link time and cursor"}</label>
+              <button type="button" onClick={()=>{setToolsExpanded(false);setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}>{ru?"К последним свечам основного графика":"Primary chart to latest"}</button>
+            </div>}
+            {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export data-vcd-setting-group={designActive?"export":undefined} data-vcd-settings-page={designActive?"export":undefined}>
               <button type="button" disabled={!displayedWindow.rows.length} onClick={() => void exportPlot("png")}>
                 <Download size={14} aria-hidden="true" /> PNG
               </button>
@@ -2474,38 +2522,12 @@ export function VetoChartsExperience() {
               {plotExportError && <span role="status">{ru ? "График не удалось экспортировать." : "Chart export failed."}</span>}
             </div>}
             {toolsExpanded && <>
-              <VetoChartStudies key={key} studies={view.studies} ru={ru}
-                onChange={studies => setView({ studies })} />
-              {!replay && chartsWorkstationCloudReady && <VetoChartPriceAlerts key={key + ":" + memberOwnerId} ru={ru} symbol={symbol} interval={interval}
-                verified={selectedIdentityReady} signedIn={memberSignedIn} />}
-              <VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
-                {...(suggestedPlan?.key === key ? { suggestedSide: suggestedPlan.side } : {})}
-                ready={planReady} last={result.rows.at(-1)?.close ?? null} ru={ru} market={symbol}
-                quote={selectedVerifiedMarket?.quote ?? "USD"} derivative={selectedVerifiedMarket?.kind === "perp"}
-                onOpen={open => setPositionPlanKey(open ? key : null)} />
-              <details className="veto-chart-studies" onToggle={event => {
-                setHelixPanelOpen(event.currentTarget.open);
-                if(!event.currentTarget.open) setHelixMarker(null);
-              }}>
-                <summary>HELIX Paper</summary>
-                {helixPanelOpen && (helixChartMarket ? <Suspense fallback={<p role="status">{ru ? "Загрузка…" : "Loading…"}</p>}>
-                  <ChartHelixJournal key={symbol} ru={ru} view="intelligence" chartMarket={symbol}
-                    onChartMarker={focusHelixMarker} />
-                </Suspense> : <p>{ru
-                  ? "Записи этого журнала привязаны к Binance USD-M BTC, ETH и SOL. Выберите соответствующий рынок в текущем режиме."
-                  : "This journal is bound to Binance USD-M BTC, ETH and SOL. Select the matching market in the current view."}{" "}
-                  <a href="/helix-private?view=intelligence">HELIX Intelligence</a></p>)}
-                {activeHelixMarker && <div ref={helixDecisionRef} tabIndex={-1} role="status" data-chart-helix-decision>
-                  <p><strong>{activeHelixMarker.action}</strong> · {symbol} · {date(activeHelixMarker.time, ru)}</p>
-                  {activeHelixMarker.version && <p>{activeHelixMarker.version} · {activeHelixMarker.decision}</p>}
-                  {activeHelixMarker.reason && <p>{activeHelixMarker.reason}</p>}
-                  {activeHelixMarker.paperNet !== null && <p>Paper net · {fmt(activeHelixMarker.paperNet)} USD</p>}
-                  {markedHelixCandle ? <button type="button" onClick={() => setView({
-                    viewport: chartObjectFocusViewport(result.rows, view.viewport, [markedHelixCandle.closeTime], false),
-                  })}>{ru ? "К свече события" : "Go to event candle"}</button> :
-                    <small>{ru ? "Ожидаем закрытую свечу с этой отметкой времени." : "No completed candle at this timestamp in the loaded window."}</small>}
-                </div>}
-              </details>
+              <div className="vcd-settings-wrap" data-vcd-settings-page={designActive?"indicators":undefined}><VetoChartStudies key={key} studies={view.studies} ru={ru}
+                onChange={studies => setView({ studies })} /></div>
+              <div className="vcd-settings-wrap" data-vcd-settings-page={designActive?"navigation":undefined}>{!replay && chartsWorkstationCloudReady && <VetoChartPriceAlerts key={key + ":" + memberOwnerId} ru={ru} symbol={symbol} interval={interval}
+                verified={selectedIdentityReady} signedIn={memberSignedIn} />}</div>
+              {!designActive&&positionPlanner}
+              {!designActive&&helixJournal}
             </>}
             <div className={"v10-drawing-toolbar" + (toolsExpanded ? " v15-tools-open" : "")}>
               <button type="button" className="v15-tools-toggle" aria-expanded={toolsExpanded}
@@ -2515,7 +2537,7 @@ export function VetoChartsExperience() {
                 <span>{ru ? "Инструменты" : "Tools"}</span>
                 <ChevronDown size={13} />
               </button>
-              <div role="group" aria-label={ru ? "Ручные инструменты" : "Manual tools"}>
+              <div role="group" data-vcd-settings-page={designActive?"drawings":undefined} aria-label={ru ? "Ручные инструменты" : "Manual tools"}>
                 {(
                   [
                     ["cursor", MousePointer2, drawingsText.selectPan],
@@ -2568,7 +2590,7 @@ export function VetoChartsExperience() {
                 </button>
                 </>}
               </div>
-              <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
+              <details className="v10-user-drawings-menu" data-vcd-settings-page={designActive?"drawings":undefined} ref={drawingsMenuRef}>
                 <summary
                   aria-label={`${drawingsText.myDrawings}: ${drawings.length}`}
                 >
@@ -2652,7 +2674,7 @@ export function VetoChartsExperience() {
                   )}
                 </div>
               </details>
-              <details className="v10-layer-menu">
+              <details className="v10-layer-menu" data-vcd-settings-page={designActive?"layers":undefined}>
                 <summary>
                   <Layers3 size={14} />
                   {drawingsText.layers}
@@ -2678,7 +2700,7 @@ export function VetoChartsExperience() {
                     </label>
                   ))}                </div>
               </details>
-              <span className="v10-layer-summary">
+              <span className="v10-layer-summary" data-vcd-settings-page={designActive?"layers":undefined}>
                 {view.mode === "clean"
                   ? ru
                     ? "Свечи и ваши рисунки"
@@ -2965,7 +2987,7 @@ export function VetoChartsExperience() {
                   helixDecisionRef.current?.scrollIntoView({ block: "nearest" });
                   helixDecisionRef.current?.focus({ preventScroll: true });
                 }}
-                planPrices={planReady && toolsExpanded && planEditing ? planPrices : null}
+                planPrices={planReady && (toolsExpanded||designActive) && planEditing ? planPrices : null}
                 onPlanPrice={setPlanPrice}
                 canAddDrawing={canAddDrawing}
                 onDrawingTool={selectDrawingTool}
@@ -3055,11 +3077,13 @@ export function VetoChartsExperience() {
                 if (!planReady) return;
                 setPositionPlan({ key, prices: { entry: String(entry), stop: String(stop), target: String(target) } });
                 setSuggestedPlan(previous => ({ key, side, revision: (previous?.revision ?? 0) + 1 }));
-                setToolsExpanded(true);
+                if(designActive){setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("full");setToolsExpanded(false);}
+                else setToolsExpanded(true);
                 setPositionPlanKey(key);
                 requestAnimationFrame(() => document.querySelector(".veto-chart-position-plan")?.scrollIntoView({ block: "nearest" }));
               }} />}
               {designActive&&<div className="vcd-decision-detail">{designHud}</div>}
+              {designActive&&<section className="vcd-position-risk" aria-label={ru?"План позиции и риск":"Position plan and risk"}>{positionPlanner}</section>}
               {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }
               </div></section>
             {scenario && (
@@ -3226,6 +3250,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" onClick={()=>void toggleFocus()}>{ru?"На весь экран":"Fullscreen"} <Maximize2 size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
                 </div>}
+            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>Paper Workspace</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
