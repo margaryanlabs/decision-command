@@ -13,7 +13,8 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,buildProfessionalChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange,riskMarketKind,verifiedPaperContext}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange,riskMarketKind,verifiedPaperContext,embedded=false}:{
+ embedded?:boolean;
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  nearest:ChartScenario|null;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
@@ -26,10 +27,10 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
  // Native details: closing conflicting panels must not reset chart state,
  // scenario, risk inputs or the evidence/paper comparison.
  useEffect(()=>{
-   if(dismissForOtherSurface && detailsRef.current?.open){
+   if(!embedded && dismissForOtherSurface && detailsRef.current?.open){
      detailsRef.current.open=false;
    }
- },[dismissForOtherSurface]);
+ },[dismissForOtherSurface,embedded]);
  const data=buildV125DecisionSurface(context);
  const readout=buildV196DecisionReadout(data,ru);
  const valid=data.state==="READY";
@@ -72,15 +73,15 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
        {ru?"На график":"On chart"}<ArrowUpRight size={12}/></button>}
    </div>;
  };
- return <details ref={detailsRef} className="v137-chart-hud" data-v137-chart-hud
+ return <details ref={detailsRef} open={embedded?true:undefined} data-vcd-embedded={embedded?"true":undefined} className="v137-chart-hud" data-v137-chart-hud
    onToggle={e=>{
      // Ignore nested Risk Budget <details> toggle events.
-     if(e.target===e.currentTarget)onExpandedChange?.(e.currentTarget.open);
+     if(!embedded&&e.target===e.currentTarget)onExpandedChange?.(e.currentTarget.open);
    }}
    data-v196-decision-readout="conditional-only"
-   onKeyDown={e=>{if(e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
+   onKeyDown={e=>{if(!embedded&&e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} data-v137-reason={data.reason} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>
-   <summary><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
+   <summary onClick={embedded?event=>event.preventDefault():undefined}><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
      <span>{primary ? (ru?"Ждём два закрытия":"Awaiting two closes") : valid ?
        (ru?"Нет условия":"No boundary") : data.reason==="HISTORICAL_PAN" ?
        (ru?"Исторический участок":"Historical viewport") : data.reason==="REPLAY" ?
@@ -134,7 +135,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
          "This chart scenario did not start a bot. Server records have no shared Decision ID yet."}</small>
      </div>}
      {riskMarketKind!==null&&<VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
-       ru={ru} sourceReady={valid} above={riskMarketKind===undefined?data.above:riskBoundary(data.above)} below={riskMarketKind===undefined?data.below:riskBoundary(data.below)} {...(riskMarketKind?{marketKind:riskMarketKind}:{})}/>}
+       ru={ru} defaultExpanded={embedded} sourceReady={valid} above={riskMarketKind===undefined?data.above:riskBoundary(data.above)} below={riskMarketKind===undefined?data.below:riskBoundary(data.below)} {...(riskMarketKind?{marketKind:riskMarketKind}:{})}/>}
      {riskMarketKind===null&&<small>{ru?"Расчёт линейного риска для этого рынка не проверен.":"Linear risk math is not verified for this market."}</small>}
      <div className="v137-hud-veto">{readout.headline}
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
