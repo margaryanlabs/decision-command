@@ -7,7 +7,10 @@ const after=process.env.VETO_DESIGN_AFTER;
 assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
 const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
 await mkdir(output,{recursive:true});
-const browser=await chromium.launch(process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
+const {webkit}=await import("playwright");
+const engine=process.env.VETO_BROWSER_ENGINE??"chromium";
+assert.ok(["chromium","webkit"].includes(engine),"Unsupported browser engine");
+const browser=await (engine==="webkit"?webkit:chromium).launch(engine==="chromium"&&process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
 const receipts=[];
 async function checkDecisionScroll(page,device){
   const body=page.locator('[data-vcd-group="decisions"] .vcd-group-body');
@@ -36,7 +39,7 @@ async function checkDecisionScroll(page,device){
   return geometry;
 }
 try{
-  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390]]){
+  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390],["narrow-360",360,800],["iphone-375",375,812],["iphone-393",393,852],["iphone-414",414,896],["mobile-430",430,932],["tablet-600",600,960],["tablet-700",700,1000],["desktop-1024",1024,768],["desktop-1280",1280,800]]){
     for(const [variant,url] of [["before",before],["after",after]]){
       const context=await browser.newContext({viewport:{width,height},hasTouch:!device.startsWith("desktop"),deviceScaleFactor:1});
       const page=await context.newPage();
@@ -72,6 +75,16 @@ try{
           });
           assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
+          const tfMenu=page.locator(".vcp-timeframe-menu").first();
+          await tfMenu.locator("summary").click();
+          await tfMenu.locator(".vcp-timeframe-popover").waitFor({state:"visible"});
+          assert.equal(await tfMenu.locator("[data-vcp-timeframe-favorite]:visible").count(),0);
+          await page.screenshot({path:output+device+"-timeframes.png"});
+          await tfMenu.locator("[data-vcp-edit-timeframe-favorites]").click();
+          assert.equal(await tfMenu.locator("[data-vcp-timeframe-favorite]:visible").count(),5);
+          await page.screenshot({path:output+device+"-timeframe-favorites.png"});
+          await page.keyboard.press("Escape");
+          await tfMenu.locator(".vcp-timeframe-popover").waitFor({state:"hidden"});
           const assetTrigger=page.locator('.v43-market-picker>summary').first();
           const originalOverflow=await page.evaluate(()=>document.body.style.overflow);
           await assetTrigger.click();

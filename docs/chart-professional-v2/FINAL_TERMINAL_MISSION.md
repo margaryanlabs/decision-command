@@ -1,0 +1,17 @@
+# Final terminal completion mission — owner review 1ca9eaa6
+Baseline published SHA: bd47aa7a1045e024eb70e9fc6bfd0808e37eec6d. Review deployment succeeded. Owner supplied written defect list referencing a physical Fold video (73s); actual video was not available to this session. No frame-specific evidence invented. SVG primary; design freeze for core; no scope expansion; production hold.
+
+| Owner issue | Current action | Acceptance |
+|---|---|---|
+| Responsive unused height | Inspect existing measured SVG height, canvas footer, dock and duplicated padding; preserve renderer | Open, browser geometry and physical device |
+| Unified panels | Existing exclusive overlay state; timeframe compact content menu | Open, Android Back, all menus, focus and scroll |
+| Timeframe | Group all existing admitted intervals by minutes/hours/days; separate quick favorites editor; mark research-only intervals | Source change, build and runtime pending |
+| Asset search | Crypto-first browsing, typed query defaults to full catalog, explicit filters honored, header/search sticky together, blur before selection | Source change, BTC/ETH/SOL and venue identity QA pending |
+| Intelligence | Existing component inventory; unified Overview/Structure/Context/Evidence/Ask still to verify | Open |
+| Decisions | Existing cockpit, risk and watch; readable explanations and scenario order | Open |
+| Settings | Existing fixed review overlay; remaining control clipping QA | Open |
+| P1 | Prior auxiliary style changes; verify Pro labels and themes | Open |
+| Device matrix | Expanded Chromium/WebKit browser harness to all requested widths, plus Fold landscape | Harness only; no executed result |
+| Gate 00–17 | Existing PRODUCT_SPEC and OWNER_STATUS remain acceptance authority | NO-GO until integrated evidence |
+
+Cloudflare: consolidate code changes, manual preview retry only; skipped GitHub push receipts are not running builds. No production changes. Prior published preview 1ca9eaa6 remains the current owner link until a new deployment is verified. No claimed physical device test, screenshots or PR from this commit.

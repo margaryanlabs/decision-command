@@ -352,3 +352,18 @@
 [data-professional-preview="true"] [data-vcp-unified-research] :is(.v10-chart-column,.vcp-extended-research){
   min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
 }
+
+/* Compact interval selection; the favorite editor is a separate state.
+   No interval eligibility, aggregation, or order authorization changes. */
+[data-professional-preview="true"] .vcp-timeframe-popover {width:272px;max-width:calc(100vw - 16px);box-sizing:border-box;max-height:min(70dvh,520px);background:var(--v19-panel,#18181B);color:var(--v19-text,#F5F5F6);border-color:var(--v19-line,#34343a);border-radius:8px}
+[data-professional-preview="true"] .vcp-timeframe-heading {display:flex;justify-content:space-between;align-items:center;gap:6px}
+[data-professional-preview="true"] .vcp-timeframe-popover section {gap:4px;margin-block:8px}
+[data-professional-preview="true"] .vcp-timeframe-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+[data-professional-preview="true"] .vcp-timeframe-grid button {min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:3px;flex-direction:column;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-control);color:var(--v19-text);font-variant-numeric:tabular-nums}
+[data-professional-preview="true"] .vcp-timeframe-grid button[aria-pressed="true"] {background:#681A2B;color:#F5F5F6;border-color:#681A2B}
+[data-professional-preview="true"] .vcp-timeframe-grid button>small {font-size:9px;line-height:1.1}
+[data-professional-preview="true"] .vcp-timeframe-heading button {font-size:11px}
+@media(max-width:900px){
+  [data-professional-preview="true"] .vcp-timeframe-grid button,
+  [data-professional-preview="true"] .vcp-timeframe-heading button {min-height:44px}
+}

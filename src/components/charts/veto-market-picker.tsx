@@ -90,7 +90,9 @@ export function VetoMarketPicker({
   const triggerRef=useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
-  const [assetFilter, setAssetFilter] = useState<MarketClassFilter>(controlledOpen===undefined?"all":"crypto");
+  const [chosenAssetFilter, setAssetFilter] = useState<MarketClassFilter|null>(null);
+  // Crypto-first browsing; typed search spans all classes unless a filter was explicitly selected.
+  const assetFilter=chosenAssetFilter??(controlledOpen===undefined||query.trim()?"all":"crypto");
   const [venueFilter, setVenueFilter] = useState<"all" | "Hyperliquid" | "Binance">("all");
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
@@ -195,8 +197,10 @@ export function VetoMarketPicker({
       persist(RECENT_KEY, values);
       return values;
     });
+    searchRef.current?.blur();
     closePicker();
     setQuery("");
+    setAssetFilter(null);
     onSelect(marketCoin);
     triggerRef.current?.focus({preventScroll:true});
   };
@@ -229,6 +233,7 @@ export function VetoMarketPicker({
           if(event.shiftKey&&document.activeElement===first&&last){event.preventDefault();last.focus();}
           else if(!event.shiftKey&&document.activeElement===last&&first){event.preventDefault();first.focus();}
         }}>
+        <div className="vcd-asset-search-head">
         {controlledOpen!==undefined&&<header className="vcd-asset-heading"><strong>{ru?"Инструменты":"Instruments"}</strong><button type="button" onClick={()=>closePicker(true)} aria-label={ru?"Закрыть поиск":"Close asset search"}><X size={18}/></button></header>}
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
@@ -244,6 +249,7 @@ export function VetoMarketPicker({
           {query && <button type="button" aria-label={ru ? "Очистить" : "Clear"}
             onClick={() => {setQuery(""); searchRef.current?.focus();}}>
             <X size={15}/></button>}
+        </div>
         </div>
         <div className="v43-market-filters">
           {(["all", "perp", "spot"] as const).map(value => (

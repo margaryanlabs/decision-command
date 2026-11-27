@@ -545,3 +545,17 @@
 @media(max-width:380px){
   [data-vcd-review="true"][data-theme] [data-vcd-group="more"] .vcd-section-actions {grid-template-columns:minmax(0,1fr)}
 }
+
+/* FINAL TERMINAL P0: keep the catalog title and editable search together. */
+[data-vcd-review="true"][data-theme] .vcd-asset-search-head {
+  position:sticky;top:-10px;z-index:3;background:var(--v19-panel);padding-block:4px;
+}
+[data-vcd-review="true"][data-theme] .vcd-asset-search-head .vcd-asset-heading {position:static;padding:0}
+[data-vcd-review="true"][data-theme] .vcd-asset-search-head .v43-market-search {margin-bottom:0}
+@media(max-width:900px){
+  [data-vcd-review="true"][data-theme] .v43-market-results {max-height:none;overflow:visible}
+  [data-vcd-review="true"][data-theme] .vcp-timeframe-popover {
+    position:fixed;inset:auto 8px calc(max(var(--vcd-visual-inset,0px),var(--vcd-nav) + env(safe-area-inset-bottom,0px)) + 6px) auto;
+    width:min(272px,calc(100vw - 16px));max-height:calc(var(--vcd-visual-height,100dvh) - 80px);z-index:249;
+  }
+}
