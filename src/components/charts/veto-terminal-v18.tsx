@@ -40,9 +40,9 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,
+  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,
 }: {
-  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean;
+  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean; compact?:boolean; chartActions?:ReactNode;
   onResearchTimeframe?:(tf:WorkspaceInterval)=>void;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
@@ -110,38 +110,7 @@ export function VetoTerminalMarket({
     stale: "STALE DATA", ready: "CLOSED BARS VERIFIED",
     insufficient: "INSUFFICIENT",
   } as const)[receipt.state];
-  return <section className="v18-market" data-v18-market>
-    <div className="v18-market-hero">
-      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
-        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
-        binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
-        {...(catalogSources === undefined ? {} : {sources: catalogSources})}
-        onRetry={onRetryCatalog}
-        onSelect={(selected) => onMarket(selected)}/>
-      <div className="v18-quote" data-v27-quote-state={receipt.state}>
-        <VetoLiveMidQuote symbol={symbol}
-          mid={liveMid}
-          enabled={!replaying &&
-            !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
-          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
-          sourceState={receipt.state} interval={interval} condition={condition}/>
-        <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
-          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
-        </span>
-      </div>
-      <div className="v18-bar-stats">
-        <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
-        <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
-        <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
-      </div>
-    </div>
-    <div className="v18-market-meta">
-      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
-        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
-          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
-      </div>}
-      <details className="v18-feed v27-source-receipt"
+  const sourceReceipt=(<details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
           title={receiptState}>
@@ -186,7 +155,41 @@ export function VetoTerminalMarket({
           </dl>
           <p className="v27-source-note">{receiptNote}</p>
         </div>
-      </details>
+      </details>);
+  return <section className="v18-market" data-v18-market data-vcd-market={compact?"true":undefined}>
+    <div className="v18-market-hero">
+      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
+        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
+        {...(catalogSources === undefined ? {} : {sources: catalogSources})}
+        onRetry={onRetryCatalog}
+        onSelect={(selected) => onMarket(selected)}/>
+      <div className="v18-quote" data-v27-quote-state={receipt.state}>
+        <VetoLiveMidQuote symbol={symbol}
+          mid={liveMid}
+          enabled={!replaying &&
+            !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
+          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
+          sourceState={receipt.state} interval={interval} condition={compact?null:condition}/>
+        <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
+          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
+          <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
+        </span>
+      </div>
+      {compact&&sourceReceipt}
+      <div className="v18-bar-stats">
+        <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
+        <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
+        <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
+      </div>
+    </div>
+    <div className="v18-market-meta">
+      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
+          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
+      </div>}
+      {compact&&chartActions}
+      {!compact&&sourceReceipt}
       <div className="v18-market-actions">
         <button type="button" onClick={onRefresh} aria-label={ru ? "Обновить источник" : "Refresh source"}>
           <RefreshCw size={16}/>
