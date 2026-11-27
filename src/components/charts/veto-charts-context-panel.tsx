@@ -184,6 +184,13 @@ export function VetoChartsContextPanel({
   useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
+  const [memoryScope,setMemoryScope]=useState<"current"|"all">("current");
+  const memoryRaw=useRef<string|null>(null);
+  const scopedMemory=saved.filter(record=>{
+    const sameScope=record.symbol===context.symbol&&record.interval===context.interval;
+    if(context.replaying)return sameScope&&record.capturedAt<=context.asOf&&record.lastClosedAt<context.asOf;
+    return memoryScope==="all"||sameScope;
+  });
   const [storage, setStorage] = useState("loading");
   const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
   const handledFollowNonceRef = useRef<number | null>(null);
@@ -385,8 +392,10 @@ export function VetoChartsContextPanel({
   }, [open, mobile]);
   useEffect(() => {
     try {
-      const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
+      const raw=localStorage.getItem(MEMORY_KEY);
+      const data: unknown = JSON.parse(raw ?? "[]");
       if (!isChartMemoryArchive(data)) throw new Error("INCOMPATIBLE_CHART_MEMORY");
+      memoryRaw.current=raw;
       setSaved(data);
       setStorage("ready");
     } catch {
@@ -399,7 +408,10 @@ export function VetoChartsContextPanel({
       return;
     }
     try {
-      localStorage.setItem(MEMORY_KEY, JSON.stringify(next));
+      if(localStorage.getItem(MEMORY_KEY)!==memoryRaw.current)throw Error("MEMORY_CHANGED_IN_ANOTHER_TAB");
+      const raw=JSON.stringify(next);
+      localStorage.setItem(MEMORY_KEY, raw);
+      memoryRaw.current=raw;
       setSaved(next);
     } catch {
       setStorage("failed");
@@ -932,11 +944,13 @@ export function VetoChartsContextPanel({
         )}
         {space === "memory" && (
           <div className="v10-memory">
-            <Suspense fallback={<p className="v10-note" role="status">
+            {!context.replaying&&<Suspense fallback={<p className="v10-note" role="status">
               {ru ? "Открываем Market Memory…" : "Loading Market Memory…"}
             </p>}>
               <VetoChartsProspectiveMemory context={context} ru={ru} />
-            </Suspense>
+            </Suspense>}
+            {context.replaying&&<p role="status" className="v10-note">{ru?"Серверный архив скрыт в Replay: более поздние записи могут содержать будущие сведения.":"Server archive hidden in Replay: later records may contain future information."}</p>}
+            {!context.replaying&&<label className="v10-note">{ru?"Область локального архива":"Local archive scope"} <select value={memoryScope} onChange={e=>setMemoryScope(e.currentTarget.value==="all"?"all":"current")}><option value="current">{context.symbol} · {context.interval.toUpperCase()}</option><option value="all">{ru?"Все рынки и интервалы":"All markets and intervals"}</option></select></label>}
             <p className="v10-note">
               {ru
                 ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
@@ -990,12 +1004,12 @@ export function VetoChartsContextPanel({
                 </button>
               </div>
             )}
-            {saved.length === 0 && (
+            {scopedMemory.length === 0 && (
               <p className="v10-note">
-                {ru ? "Сохранённых наблюдений пока нет." : "No saved observations yet."}
+                {ru ? "Нет сохранённых наблюдений для выбранной области." : "No saved observations in this scope."}
               </p>
             )}
-            {saved.map((s) => (
+            {scopedMemory.map((s) => (
               <article key={s.id}>
                 <header>
                   <b>
@@ -1004,8 +1018,8 @@ export function VetoChartsContextPanel({
                   <button
                     type="button"
                     aria-label={ru ? "Удалить наблюдение" : "Remove observation"}
-                    disabled={storage !== "ready"}
-                    onClick={() => save(saved.filter((x) => x.id !== s.id))}
+                    disabled={storage !== "ready"||context.replaying}
+                    onClick={() => {if(!context.replaying)save(saved.filter((x) => x.id !== s.id));}}
                   >
                     <X size={14} />
                   </button>
