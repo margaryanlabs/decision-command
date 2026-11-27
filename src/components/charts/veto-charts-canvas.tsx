@@ -425,7 +425,7 @@ export function VetoChartsCanvas({
     const left = recoveryLayout ? (mobile ? 8 : 16) : (mobile ? 10 : 24),
       right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
       top = recoveryLayout ? 18 : 30,
-      bottom = height - (recoveryLayout && height < 300 ? 85 : 112);
+      bottom = height - 112;
     // One pass to calculate plot extents rather than allocating three
     // temporary arrays and spreading values on each pan / pinch.
     let lo=Infinity,hi=-Infinity,maxVolume=1;
@@ -563,6 +563,16 @@ export function VetoChartsCanvas({
   )) : [], [g, studySeries]);
   // Static grid labels and date formatting do not change with the crosshair.
   // Recalculate only for an actual viewport, language, or source change.
+  // Use the existing screen-space label allocator for actual quote tags.
+  // Grid ticks stay at their real prices and are omitted only when crowded.
+  const recoveryAxisLabels=useMemo(()=>new Map(
+    recoveryLayout&&g?layoutChartPriceLabels([
+      ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:100}]:[
+        {id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100},
+        ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
+      ]),
+    ],g.top,g.bottom,26).map(item=>[item.id,item.y] as const):[]
+  ),[recoveryLayout,g,hover]);
   const priceGridMarks = useMemo(
     () => g
       ? Array.from({ length: 6 }, (_, i) =>
@@ -570,13 +580,13 @@ export function VetoChartsCanvas({
           <g key={price}>
             <line x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
-            {(!recoveryLayout || [g.rows.at(-1)?.close,g.mid].every(value=>value==null||Math.abs(g.y(value)-g.y(price))>24))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+            {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>24))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
               {f(price)}
             </text>}
           </g>
         ))
       : [],
-    [g, theme,recoveryLayout],
+    [g, theme,recoveryLayout,recoveryAxisLabels],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -1887,15 +1897,15 @@ export function VetoChartsCanvas({
                 <line x1={g.left} x2={g.right} y1={y} y2={y}
                   stroke={kind === "mid" ? CHART_INK.textBright : CHART_INK.futureMuted}
                   strokeDasharray={kind === "mid" ? "5 3" : "2 4"} opacity=".8"/>
-                <text x={g.right+4} y={labelY-1} fontSize="9" fill={CHART_INK.textBright}
+                {(!recoveryLayout||recoveryAxisLabels.has(kind))&&<text x={g.right+4} y={(recoveryLayout?recoveryAxisLabels.get(kind)!:labelY)-1} fontSize="9" fill={CHART_INK.textBright}
                   stroke="var(--v19-plot-bg, #0a0a0c)" strokeWidth="3" paintOrder="stroke">
                   <title>{title + " " + f(price)}</title>
                   {title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
-                </text>
+                </text>}
               </g>;
             return <>
-              {(!recoveryLayout||!hover)&&label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
-              {midY != null && g.mid != null && (!recoveryLayout||!hover) && label(midY, midY, g.mid, "Live MID", "mid")}
+              {label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
+              {midY != null && g.mid != null && label(midY, midY, g.mid, "Live MID", "mid")}
             </>;
           })()}
           {scenarioRail.length > 0 && g.futureBars > 0 && (
@@ -2325,11 +2335,11 @@ export function VetoChartsCanvas({
               <rect
                 x={g.right + 1}
                 width={width - g.right - 2}
-                y={g.y(g.rows.at(-1)!.close) - 10}
+                y={(recoveryLayout?(recoveryAxisLabels.get("closed")??g.y(g.rows.at(-1)!.close)):g.y(g.rows.at(-1)!.close)) - 10}
                 height="20"
                 fill={CHART_INK.lastCloseBadge}
               />
-              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill={CHART_INK.darkText} fontSize="10">
+              <text x={g.right + 6} y={(recoveryLayout?(recoveryAxisLabels.get("closed")??g.y(g.rows.at(-1)!.close)):g.y(g.rows.at(-1)!.close)) + 4} fill={CHART_INK.darkText} fontSize="10">
                 {f(g.rows.at(-1)!.close)}
               </text>
             </g>
@@ -2339,11 +2349,11 @@ export function VetoChartsCanvas({
               <rect
                 x={g.right + 1}
                 width={width - g.right - 2}
-                y={g.y(hover.price) - 10}
+                y={(recoveryLayout?(recoveryAxisLabels.get("hover")??g.y(hover.price)):g.y(hover.price)) - 10}
                 height="20"
                 fill={CHART_INK.hoverBg}
               />
-              <text x={g.right + 6} y={g.y(hover.price) + 4} fill={CHART_INK.hoverText} fontSize="10">
+              <text x={g.right + 6} y={(recoveryLayout?(recoveryAxisLabels.get("hover")??g.y(hover.price)):g.y(hover.price)) + 4} fill={CHART_INK.hoverText} fontSize="10">
                 {f(hover.price)}
               </text>
             </g>
