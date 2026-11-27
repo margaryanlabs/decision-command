@@ -563,3 +563,10 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - Traced actual GET /api/charts-memory response (owner-scoped, ok, PROSPECTIVE_RECEIPTS_ONLY, latest 20 receipts) and existing V120 review, V175/V176 server mark math. 2b9e7254/9bd01b55 recompute every V176 price move using the server six-decimal rule, withhold inconsistent or future dated decisions/marks, keep original chronology/anchor uniqueness. No claim of independent exchange attestation or trading PnL.
 - 2db6ab35 reuses V120 review on the full bounded archive before Ask filters; requires API success and scope, rejects future receipt/outcome times and invalid displayed triggers. Existing review covers IDs, hashes, direction, chronology, partial/cross-receipt outcomes. No LLM connection or actual account read performed.
 - e4981178: 18/18 isolated assertions on exact fetched arithmetic helper with TypeScript-only syntax stripped. 9103cea5: 8/8 isolated source-contract assertions passed. Full build/authenticated runtime verification outstanding. Browser quota still blocked; no production or database changes.
+
+
+## Gate 17 — liquidity observation coverage
+- 53c0630e adds explicit OBSERVED/PARTIAL/WITHHELD coverage for BID depth, ASK depth and spread. A valid sequence of three spaced L2 books is insufficient to assert depth stability when quoted prices do not match; spread may still be observable independently. Threshold events retain existing semantics and no trading authority.
+- 70281a62 renders missing-side coverage in RU/EN and exposes actual coverage state instead of treating all valid snapshot sequences as fully measured.
+- a9b21594: 10/10 isolated assertions passed using exact fetched helper with TypeScript syntax stripped, including absent common prices and valid spread event despite partial depth. Full compile/build and actual browser regression pending. No new source subscriptions, production changes or database changes.
+- Consolidate this with LIVE source identity, Ask auth separation and archive validation changes in one review build. Browser quota remains blocked. Latest previously verified preview 8f8f0156.
