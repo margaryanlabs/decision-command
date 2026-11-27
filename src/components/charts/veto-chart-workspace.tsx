@@ -1,11 +1,15 @@
-import { useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback,useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {VetoChartsCanvas} from "./veto-charts-canvas";
+import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
+import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
+import type {ChartStudy} from "@/domain/chart-studies";
 import {Maximize2,Minimize2} from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -129,7 +133,9 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
   return enabled&&symbol&&snapshot.scope===scope?snapshot:loading;
 }
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand }: {
+const noop=()=>{};
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
+  theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   paneId:string; linked:boolean;
@@ -142,6 +148,8 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
   const [showEvidence,setShowEvidence]=useState(false);
+  const [selectedObject,setSelectedObject]=useState<string|null>(null);
+  const [miniResearch,setMiniResearch]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
@@ -193,6 +201,25 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       secondary:visible,primaryInterval:pane.interval,secondaryInterval:pane.interval,asOf:Math.min(reference.fetchedAt,fetchedAt??0)});
   },[reference,referenceCurrent,pane.interval,visible,fetchedAt]);
   const relativeReady=relative?.state==="OBSERVED";
+  // Reuse the exact admitted closed-candle transport; no extra fetch owner.
+  const fullRows=useMemo(()=>workspaceWindow(rows,endTime,rows.length),[rows,endTime]);
+  const fullViewport=useMemo(()=>workspacePaneViewport(pane,endTime),[pane,endTime]);
+  const fullResult=useMemo(()=>{
+    const venue=workspaceMarketVenue(market);
+    const stamp=fullRows.at(-1)?.closeTime;
+    const result=analyzeNativeFixedChart(venue?fullRows:[],venue??"hyperliquid",pane.interval,stamp===undefined?0:stamp+1);
+    return status==="current"?result:{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
+  },[fullRows,market,pane.interval,status]);
+  const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
+  const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
+  const updateFullViewport=(next:ChartViewport)=>{
+    if(sameChartViewport(fullViewport,next))return;
+    const updated=updateWorkspacePaneViewport(pane,next);
+    onChange(updated);
+    // Existing linked time contract: publish only a completed close, never a
+    // containing candle or artificial right-offset slot. Zoom remains local.
+    if(linked&&next.endTime!==null&&next.endTime!==fullViewport.endTime&&updated.end!==undefined)onJump(updated.end);
+  };
   const statusText = {
     loading: ru ? "Загрузка" : "Loading",
     current: ru ? "Закрытые свечи" : "Closed candles",
@@ -244,7 +271,21 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
       <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
     </div>}
-    {visible.length > 0 && <>
+    {reviewLayout&&<div className="vcd-full-secondary" data-vcd-secondary-renderer="svg" data-trade-authorized="false">
+      <VetoChartsCanvas result={fullResult} openCandle={null} liveMidPrice={null} interval={pane.interval}
+        objects={showEvidence&&summary?summary.objects:[]} selectedId={selectedObject} onSelect={setSelectedObject}
+        viewport={fullViewport} onViewport={updateFullViewport} ema={false} studies={fullStudies} drawings={[]}
+        drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
+        onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop}
+        onCreateDrawing={noop} onMoveDrawingAnchor={noop} selectedDrawingId={null} onSelectDrawing={noop}
+        ru={ru} waiting={status==="loading"} sourceFailed={status==="unavailable"} replaying={false}
+        scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
+        onCandleReplay={noop} replayAvailable={false} focused={false} theme={theme} recoveryLayout
+        workspacePane workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
+        onTimeCursor={publishCursor} linkedTimeCursor={linked?sharedCursor:null}/>
+    </div>}
+    {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
+    {visible.length > 0 && (!reviewLayout||miniResearch) && <>
       <svg viewBox="0 0 344 122" role="group" tabIndex={0}
         aria-label={ru?"Свечи сравнения. Стрелки — выбор свечи, Home/End — края, Enter — переход, Escape — сброс.":"Comparison candles. Arrow keys select a candle, Home/End select edges, Enter jumps, Escape clears."}
         onKeyDown={event=>{
@@ -301,7 +342,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         </time> · {formatVetoPrice(inspected.close)}</>}</span>
         <button type="button" onClick={() => {
           const index = WORKSPACE_PANE_RANGES.indexOf(count);
-          onChange({ ...pane, bars: WORKSPACE_PANE_RANGES[(index + 1) % WORKSPACE_PANE_RANGES.length] ?? 42 });
+          onChange({ ...pane, bars: WORKSPACE_PANE_RANGES[(index + 1) % WORKSPACE_PANE_RANGES.length] ?? 42,viewCount:undefined,futureBars:undefined });
         }} aria-label={ru ? "Масштаб сравнения" : "Comparison zoom"}>{count} {ru ? "свечей" : "bars"}</button>
         <button type="button" disabled={!previous} onClick={() => previous && onChange({ ...pane, end: previous.closeTime })}>
           {ru ? "Раньше" : "Earlier"}
@@ -345,7 +386,8 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand }: {
+  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
+  theme?:"dark"|"light";showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
@@ -389,7 +431,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         onClick={()=>commonInterval&&onChange(previous=>alignWorkspaceComparison(previous,{kind:"INTERVAL",interval:commonInterval}))}>
         {ru?"Таймфрейм основного":"Match primary interval"} · {interval.toUpperCase()}
       </button>
-      <button type="button" data-comparison-align-range disabled={panes.some(p=>p.interval!==interval)||panes.every(p=>(p.bars??42)===nearestRange)}
+      <button type="button" data-comparison-align-range disabled={panes.some(p=>p.interval!==interval)||panes.every(p=>(p.viewCount??p.bars??42)===nearestRange)}
         onClick={()=>onChange(previous=>alignWorkspaceComparison(previous,{kind:"RANGE",bars:nearestRange}))}>
         {ru?"Ближайший масштаб":"Nearest primary zoom"} · {nearestRange}
       </button>
@@ -409,7 +451,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         source.leader!==null?snapshots[source.leader]??loading:{rows:[],status:"unavailable"};
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
-        {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
+        {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,theme,quad:size===4,showPriceGrid,showTimeGrid,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
         pane={pane} market={market} markets={markets}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}

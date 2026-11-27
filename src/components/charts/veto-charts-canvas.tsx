@@ -151,6 +151,7 @@ export function VetoChartsCanvas({
   rendererMode="batch",
   recoveryLayout=false,
   workspaceCompact=false,
+  workspacePane=false,
   showPriceGrid=true,showTimeGrid=true,
   onTimeCursor,
   linkedTimeCursor = null,
@@ -206,6 +207,7 @@ export function VetoChartsCanvas({
   /** Owner review layout only; never changes source candles or viewport. */
   recoveryLayout?:boolean;
   workspaceCompact?:boolean;
+  workspacePane?:boolean;
   showPriceGrid?:boolean;showTimeGrid?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
@@ -348,12 +350,14 @@ export function VetoChartsCanvas({
       ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
-  const height = layout === "mini-app" && mobile
+  const height = workspacePane
+    ? Math.max(220,Math.min(720,Math.floor((focusViewportHeight-240)/(workspaceCompact&&window.innerWidth>=600?2:1))))
+    : layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
     : recoveryLayout && !focused ? (recoveryPlotHeight ?? (mobile ? Math.max(180,Math.min(560,focusViewportHeight-235)) : Math.max(300,Math.min(760,focusViewportHeight-200)))) : terminalHeight;
   // Allocate screen space without changing candle data or saved viewport.
   useEffect(()=>{
-    if(!recoveryLayout||focused||!host.current)return;
+    if(!recoveryLayout||focused||workspacePane||!host.current)return;
     const root=host.current.closest(".v10-workspace");
     let frame=0;
     // Input overlays may shrink/pan the visual viewport without a layout
@@ -389,7 +393,7 @@ export function VetoChartsCanvas({
     document.addEventListener("focusout",measure);
     measure();
     return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener("resize",measure);window.visualViewport?.removeEventListener("resize",measure);document.removeEventListener("focusout",measure);};
-  },[recoveryLayout,focused,width,workspaceCompact]);
+  },[recoveryLayout,focused,width,workspaceCompact,workspacePane]);
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {
@@ -2437,7 +2441,7 @@ export function VetoChartsCanvas({
                 <ChevronRight size={16}/>
               </button>
               <button type="button" className="v21-ribbon-expand"
-                aria-expanded={candleDetailsOpen} aria-controls="v21-candle-details"
+                aria-expanded={candleDetailsOpen} aria-controls={"v21-candle-details-"+clip}
                 onClick={() => setCandleDetailsOpen((value) => !value)}>
                 {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
                 <ChevronDown size={15} aria-hidden="true"/>
@@ -2483,7 +2487,7 @@ export function VetoChartsCanvas({
             </section>
           )}
           {candleDetailsOpen && (
-        <section id="v21-candle-details" className="v20-candle-inspector" data-v20-candle-inspector
+        <section id={"v21-candle-details-"+clip} className="v20-candle-inspector" data-v20-candle-inspector
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
           <div className="v20-candle-heading">
             <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>

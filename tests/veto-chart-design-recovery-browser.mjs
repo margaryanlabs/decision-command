@@ -189,6 +189,8 @@ try{
             const grid=page.locator('[data-vcd-workspace-grid="'+n+'"]');
             await grid.waitFor({state:"visible"});
             assert.equal(await grid.locator('[data-vcd-pane-index]').count(),n);
+            assert.equal(await grid.locator('[data-vcd-secondary-renderer="svg"]').count(),n-1);
+            assert.equal(await grid.locator('[data-vcd-secondary-renderer="svg"][data-trade-authorized="false"]').count(),n-1);
             assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
             await page.screenshot({path:output+device+"-multichart-"+n+".png"});
             await grid.locator(".vcd-workspace-tabs button").last().click();

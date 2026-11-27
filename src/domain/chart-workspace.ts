@@ -3,6 +3,7 @@ import type { Candle } from "../data/market/market-intelligence";
 import { isChartMarketCoin, type VetoMarket } from "./veto-market-catalog.ts";
 import { buildNativeChartEvidence } from "./chart-renderer-evidence.ts";
 import { isChartCloseCurrent,isChartSourceFetchRecent } from "./chart-source-receipt.ts";
+import type {ChartViewport} from "./chart-viewport.ts";
 
 // Shared read-only fixed intervals supported by all three connected candle providers.
 export const WORKSPACE_INTERVALS = ["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d"] as const satisfies readonly NativeChartInterval[];
@@ -16,6 +17,9 @@ export type WorkspacePane = {
   bars?: (typeof WORKSPACE_PANE_RANGES)[number];
   study?: (typeof WORKSPACE_PANE_STUDIES)[number] | undefined;
   end?: number | undefined;
+  /** Exact SVG viewport preferences, independent of the legacy comparison preset. */
+  viewCount?:number|undefined;
+  futureBars?:number|undefined;
 };
 export type ChartWorkspace = {
   size: WorkspaceSize;
@@ -43,6 +47,8 @@ function readPane(value: unknown, fallback: WorkspacePane): WorkspacePane {
     interval,
     ...(bars ? { bars } : {}),
     ...(study ? { study } : {}),
+    ...(typeof pane.viewCount==="number"&&Number.isInteger(pane.viewCount)&&pane.viewCount>=20&&pane.viewCount<=10000?{viewCount:pane.viewCount}:{}),
+    ...(typeof pane.futureBars==="number"&&Number.isInteger(pane.futureBars)&&pane.futureBars>=0&&pane.futureBars<=48?{futureBars:pane.futureBars}:{}),
     ...(typeof end === "number" && Number.isSafeInteger(end) && end >= 0 && end < 253402300799999 &&
        (end + 1) % NATIVE_FIXED_CHART_INTERVALS[interval] === 0 ? { end } : {}),
   };
@@ -92,11 +98,27 @@ export function canReadWorkspaceCandle(bar: Candle, interval: WorkspaceInterval,
 export function workspacePaneWindow(rows: readonly Candle[], pane: WorkspacePane, sharedEnd: number | null) {
   const end = Math.min(pane.end ?? Infinity, sharedEnd ?? Infinity);
   const history = workspaceWindow(rows, Number.isFinite(end) ? end : null, rows.length);
-  const count = pane.bars ?? 42;
+  const count = pane.viewCount ?? pane.bars ?? 42;
   const start = Math.max(0, history.length - count);
   return { history, visible: history.slice(start), start, count };
 }
 
+/** The shared cutoff is a hard upper bound, including on a slower interval.
+ * Never infer future OHLCV from an incomplete containing candle. */
+export function workspacePaneViewport(pane:WorkspacePane,sharedEnd:number|null):ChartViewport{
+ const count=pane.viewCount??pane.bars??42;
+ const end=Math.min(pane.end??Infinity,sharedEnd??Infinity);
+ const endTime=Number.isFinite(end)?end:null;
+ return {count,endTime,futureBars:endTime===null?Math.min(pane.futureBars??0,48,Math.round(count*.6)):0};
+}
+export function updateWorkspacePaneViewport(pane:WorkspacePane,next:ChartViewport):WorkspacePane{
+ const span=NATIVE_FIXED_CHART_INTERVALS[pane.interval];
+ const end=next.endTime;
+ const validEnd=end!==null&&Number.isSafeInteger(end)&&end>=0&&end<253402300799999&&(end+1)%span===0;
+ return {...pane,viewCount:Number.isFinite(next.count)?Math.max(20,Math.min(10000,Math.round(next.count))):pane.viewCount??42,
+  futureBars:validEnd?0:Number.isFinite(next.futureBars)?Math.max(0,Math.min(48,Math.round(next.futureBars!))):0,
+  end:validEnd?end:undefined};
+}
 /** Resolve the actual comparison plot, not its price-axis gutter or padding. */
 export function workspacePlotBarAt(rows:readonly Candle[],x:number,y:number):Candle|null{
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<6||x>=272||y<8||y>111||!rows.length)return null;
@@ -167,7 +189,7 @@ export function alignWorkspaceComparison(workspace:ChartWorkspace,action:
  const size=workspace.size;
  return {...workspace,layouts:{...workspace.layouts,[size]:workspace.layouts[size].map(pane=>{
    if(action.kind==="INTERVAL")return pane.interval===action.interval?pane:{...pane,interval:action.interval,end:undefined};
-   if(action.kind==="RANGE")return {...pane,bars:action.bars};
+   if(action.kind==="RANGE")return {...pane,bars:action.bars,viewCount:undefined,futureBars:undefined};
    return {...pane,end:undefined};
  })}};
 }

@@ -2996,6 +2996,7 @@ export function VetoChartsExperience() {
               <VetoChartsCanvas
                   recoveryLayout={designActive}
                   showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
+                  workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceCompact={designActive&&!replay&&!focus&&workspace.size===4&&expandedWorkspacePane===null}
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
@@ -3063,7 +3064,7 @@ export function VetoChartsExperience() {
             </VetoChartsErrorBoundary>}
               </div></div>
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
-              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane}:{})}
+              {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid}:{})}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
               cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}

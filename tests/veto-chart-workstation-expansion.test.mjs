@@ -530,3 +530,16 @@ test("professional research risk budget caps hypothetical buying power and never
  assert.match(read("src/components/charts/veto-research-cockpit.tsx"),/sourceReady=\{ready&&cases.length===2\}/);
  assert.match(read("src/components/charts/veto-charts-v137-chart-decision-hud.tsx"),/riskBoundary\(data.above\)/);
 });
+
+
+test("professional secondary viewport restores exact zoom and caps time at a shared closed cutoff",async()=>{
+ const {readChartWorkspace,workspacePaneViewport,updateWorkspacePaneViewport,workspacePaneWindow,alignWorkspaceComparison}=await import("../src/domain/chart-workspace.ts");
+ const pane={market:"BTC",interval:"1h"};
+ const next=updateWorkspacePaneViewport(pane,{count:57,endTime:7199999,futureBars:8});
+ assert.equal(next.viewCount,57);assert.equal(next.end,7199999);assert.equal(next.futureBars,0);
+ const restored=readChartWorkspace({size:2,layouts:{2:[next]}});
+ assert.deepEqual(workspacePaneViewport(restored.layouts[2][0],3599999),{count:57,endTime:3599999,futureBars:0});
+ assert.equal(updateWorkspacePaneViewport(pane,{count:NaN,endTime:3600000}).end,undefined);
+ const reset=alignWorkspaceComparison(restored,{kind:"RANGE",bars:60});
+ assert.equal(workspacePaneViewport(reset.layouts[2][0],null).count,60);
+});
