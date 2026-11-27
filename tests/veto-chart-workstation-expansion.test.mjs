@@ -554,3 +554,18 @@ test("shared SVG workspace height avoids browser globals during render and obser
  assert.match(source,/workspaceCompact&&layoutViewportWidth>=600\?2:1/);
  assert.doesNotMatch(source,/workspaceCompact&&window\.innerWidth>=600\?2:1/);
 });
+
+
+test("professional research shares asset and timeframe overlay ownership without enabling trading",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=path=>readFileSync(path,"utf8");
+ const experience=read("src/components/charts/veto-charts-experience.tsx");
+ const research=read("src/components/charts/veto-extended-timeframe-research.tsx");
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ assert.match(experience,/onSelect=\{chooseExtendedMarket\}.*controlledOpen:assetOpen,onOpenChange:setAssetOpen/);
+ assert.match(experience,/professionalShell=\{designRecovery\}.*timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid/);
+ assert.match(research,/controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange/);
+ assert.match(research,/showPriceGrid=\{showPriceGrid\} showTimeGrid=\{showTimeGrid\}/);
+ assert.match(research,/data-research-trade-authorized="false"/);
+ assert.match(css,/data-vcd-research-controls="true"/);
+});
