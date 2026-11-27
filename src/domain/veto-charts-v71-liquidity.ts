@@ -132,3 +132,57 @@ export function deriveVetoLiquidity(input:VetoLiquidityInput):VetoLiquidityResul
     historicalReplay:false,exchangeWide:false,tradingAuthorized:false,
   };
 }
+
+
+/** Measured changes on identical quoted prices retained in all three snapshots.
+ * Missing prices are not zero: they may have moved outside the published depth.
+ * No inference of cancellations, executions, spoofing or order identity. */
+export const LIQUIDITY_CHANGE_MIN_SPAN_MS=1_000;
+export const LIQUIDITY_CHANGE_THRESHOLD_PCT=30;
+export const LIQUIDITY_CHANGE_MIN_QUOTE=10_000;
+export type LiquidityDepthChange={
+ side:"BID"|"ASK";matchedLevels:number;
+ firstQuote:number;lastQuote:number;changeQuote:number;changePct:number;
+ minQuote:number;maxQuote:number;
+ state:"EXPANDED"|"CONTRACTED"|"MIXED"|"STABLE";
+};
+export type LiquidityDynamics={
+ state:"OBSERVED"|"WITHHELD";reason:"COMMON_PRICE_LEVELS"|"INVALID_BOOKS"|"SHORT_SPAN"|"NO_COMMON_LEVELS";
+ spanMs:number|null;bid:LiquidityDepthChange|null;ask:LiquidityDepthChange|null;
+ tradeAuthorized:false;
+};
+export function deriveLiquidityDynamics(input:VetoLiquidityInput):LiquidityDynamics{
+ const empty=(reason:LiquidityDynamics["reason"],spanMs:number|null=null):LiquidityDynamics=>({
+   state:"WITHHELD",reason,spanMs,bid:null,ask:null,tradeAuthorized:false,
+ });
+ const base=deriveVetoLiquidity(input);
+ if(base.state!=="OBSERVED")return empty("INVALID_BOOKS");
+ const [first,middle,last]=input.books;
+ if(!first||!middle||!last)return empty("INVALID_BOOKS");
+ const spanMs=last.observedAt-first.observedAt;
+ if(spanMs<LIQUIDITY_CHANGE_MIN_SPAN_MS)return empty("SHORT_SPAN",spanMs);
+ // Fixed latest-mid band; compare exactly the same prices, not a moving band.
+ const mid=(last.bids[0]!.price+last.asks[0]!.price)/2;
+ const measure=(side:"BID"|"ASK"):LiquidityDepthChange|null=>{
+   const key=side==="BID"?"bids":"asks";
+   const a=new Map(first[key].map(l=>[l.price,l.quoteNotional]));
+   const b=new Map(middle[key].map(l=>[l.price,l.quoteNotional]));
+   const common=last[key].filter(l=>Math.abs(l.price-mid)/mid*10_000<=VETO_LIQUIDITY_BAND_BPS&&a.has(l.price)&&b.has(l.price));
+   if(!common.length)return null;
+   const totals=[common.reduce((n,l)=>n+a.get(l.price)!,0),
+     common.reduce((n,l)=>n+b.get(l.price)!,0),common.reduce((n,l)=>n+l.quoteNotional,0)];
+   if(totals.some(n=>!finitePositive(n)))return null;
+   const [firstQuote,midQuote,lastQuote]=totals as [number,number,number];
+   const changeQuote=lastQuote-firstQuote,changePct=changeQuote/firstQuote*100;
+   const minQuote=Math.min(...totals),maxQuote=Math.max(...totals);
+   const material=(delta:number,base:number)=>Math.abs(delta)>=LIQUIDITY_CHANGE_MIN_QUOTE&&Math.abs(delta/base*100)>=LIQUIDITY_CHANGE_THRESHOLD_PCT;
+   const firstStep=midQuote-firstQuote,lastStep=lastQuote-midQuote;
+   const reversal=firstStep*lastStep<0&&material(firstStep,firstQuote)&&material(lastStep,midQuote);
+   const state=reversal?"MIXED":material(changeQuote,firstQuote)?changeQuote>0?"EXPANDED":"CONTRACTED":"STABLE";
+   if(!Number.isFinite(changePct))return null;
+   return {side,matchedLevels:common.length,firstQuote,lastQuote,changeQuote,changePct,minQuote,maxQuote,state};
+ };
+ const bid=measure("BID"),ask=measure("ASK");
+ if(!bid&&!ask)return empty("NO_COMMON_LEVELS",spanMs);
+ return {state:"OBSERVED",reason:"COMMON_PRICE_LEVELS",spanMs,bid,ask,tradeAuthorized:false};
+}
