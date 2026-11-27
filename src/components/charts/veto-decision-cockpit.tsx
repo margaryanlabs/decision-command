@@ -24,7 +24,8 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner }: {
+export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner, recoveryLayout=false }: {
+  recoveryLayout?:boolean;
   historyOwner: string | null;
   context: ChartContext;
   marketReady: boolean;
@@ -98,8 +99,8 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   return <section className="vdc" data-decision-cockpit data-market-state={status}
     data-decision-phase={readout.phase} data-direction={readout.side}
     data-trade-authorized="false" aria-label="VETO Decision Cockpit">
-    <details>
-      <summary>
+    <details open={recoveryLayout?true:undefined}>
+      <summary onClick={recoveryLayout?event=>event.preventDefault():undefined}>
         <span className="vdc-heading"><b>Decision Cockpit</b>
           <small>{context.symbol} · {context.interval.toUpperCase()}{context.replaying ? " · Replay" : ""}</small></span>
         <span className="vdc-direction-rail" aria-label={pick(["Режим анализа, не торговая команда", "Research readout, not a trading command"])}>
