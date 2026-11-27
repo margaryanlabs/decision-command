@@ -4,7 +4,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, alignWorkspaceComparison, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -322,16 +322,19 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, onCursor, endTime, onJump, ru }: {
+  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru }: {
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
   cursor: number | null; onCursor: (paneId:string,time: number | null) => void; endTime: number | null;
-  onJump: (time: number) => void; ru: boolean;
+  onJump: (time: number) => void; onLatest:()=>void; primaryBars:number; ru: boolean;
 }) {
   if (workspace.size === 1) return null;
   const size = workspace.size;
   const panes = workspace.layouts[size];
+  const commonInterval=WORKSPACE_INTERVALS.find(tf=>tf===interval);
+  const nearestRange=WORKSPACE_PANE_RANGES.reduce((best,n)=>Math.abs(n-primaryBars)<Math.abs(best-primaryBars)?n:best);
+  const historical=endTime!==null||panes.some(p=>p.end!==undefined);
   return <section className="vc-chart-comparison-grid" data-chart-workspace-size={size}
     aria-label={ru ? "Сравнение графиков" : "Chart comparison"}>
     <header className="vc-chart-comparison-head">
@@ -345,6 +348,22 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
       </button>
     </header>
+    <div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
+      <button type="button" data-comparison-align-interval disabled={!commonInterval||panes.every(p=>p.interval===commonInterval)}
+        onClick={()=>commonInterval&&onChange(previous=>alignWorkspaceComparison(previous,{kind:"INTERVAL",interval:commonInterval}))}>
+        {ru?"Таймфрейм основного":"Match primary interval"} · {interval.toUpperCase()}
+      </button>
+      <button type="button" data-comparison-align-range disabled={panes.some(p=>p.interval!==interval)||panes.every(p=>(p.bars??42)===nearestRange)}
+        onClick={()=>onChange(previous=>alignWorkspaceComparison(previous,{kind:"RANGE",bars:nearestRange}))}>
+        {ru?"Ближайший масштаб":"Nearest primary zoom"} · {nearestRange}
+      </button>
+      <button type="button" data-comparison-align-latest disabled={!historical}
+        onClick={()=>{onChange(previous=>alignWorkspaceComparison(previous,{kind:"LATEST"}));onLatest();}}>
+        {ru?"Все к последним свечам":"All to latest"}
+      </button>
+      <label><input type="checkbox" checked={workspace.linked} onChange={event=>onChange(previous=>({...previous,linked:event.target.checked}))}/>
+        {ru?"Связать время и курсор":"Link time and cursor"}</label>
+    </div>
     {panes.map((pane, index) => {
       const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
       const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
