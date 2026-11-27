@@ -149,6 +149,7 @@ export function VetoChartsCanvas({
   layout,
   theme,
   rendererMode="batch",
+  recoveryLayout=false,
   onTimeCursor,
   linkedTimeCursor = null,
 }: {
@@ -200,6 +201,8 @@ export function VetoChartsCanvas({
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
+  /** Owner review layout only; never changes source candles or viewport. */
+  recoveryLayout?:boolean;
   onTimeCursor?: (time: number | null) => void;
   linkedTimeCursor?: number | null;
 }) {
@@ -341,7 +344,7 @@ export function VetoChartsCanvas({
     : Math.min(650, Math.max(480, width * 0.52));
   const height = layout === "mini-app" && mobile
     ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
-    : terminalHeight;
+    : recoveryLayout && !focused ? (mobile ? Math.max(220,Math.min(560,focusViewportHeight-275)) : Math.max(360,Math.min(760,focusViewportHeight-240))) : terminalHeight;
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {
@@ -390,8 +393,8 @@ export function VetoChartsCanvas({
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
-    const left = mobile ? 10 : 24,
-      right = width - (mobile ? 76 : 92),
+    const left = recoveryLayout ? (mobile ? 8 : 16) : (mobile ? 10 : 24),
+      right = width - (recoveryLayout ? (mobile ? 72 : 88) : (mobile ? 76 : 92)),
       top = 30,
       bottom = height - 112;
     // One pass to calculate plot extents rather than allocating three
@@ -457,7 +460,7 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
