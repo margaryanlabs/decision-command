@@ -5,7 +5,7 @@ import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import type {AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {DEFAULT_TIMEFRAME_FAVORITES,TIMEFRAME_FAVORITES_KEY,TERMINAL_TIMEFRAME_GROUPS,normalizeTimeframeFavorites,quickWorkspaceTimeframes,toggleTimeframeFavorite,timeframeLabel} from "@/domain/chart-timeframe-preferences";
 
-export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch}:{ru:boolean;interval:WorkspaceInterval;onChange:(value:AutoChartInterval)=>void;onResearch?:(tf:WorkspaceInterval)=>void}){
+export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch,controlledOpen,onOpenChange}:{ru:boolean;interval:WorkspaceInterval;onChange:(value:AutoChartInterval)=>void;onResearch?:(tf:WorkspaceInterval)=>void;controlledOpen?:boolean;onOpenChange?:(open:boolean)=>void}){
   const [favorites,setFavorites]=useState<AutoChartInterval[]>(()=>[...DEFAULT_TIMEFRAME_FAVORITES]);
   const [ready,setReady]=useState(false);
   const [editingFavorites,setEditingFavorites]=useState(false);
@@ -19,20 +19,21 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch}:{ru
     if(!ready)return;
     try{localStorage.setItem(TIMEFRAME_FAVORITES_KEY,JSON.stringify(favorites));}catch{}
   },[ready,favorites]);
+  const close=()=>{if(controlledOpen!==undefined)onOpenChange?.(false);else if(root.current)root.current.open=false;setEditingFavorites(false);};
   useEffect(()=>{
-    const outside=(event:PointerEvent)=>{if(root.current?.open&&!root.current.contains(event.target as Node))root.current.open=false;};
-    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"&&root.current?.open){event.preventDefault();event.stopPropagation();root.current.open=false;trigger.current?.focus({preventScroll:true});}};
-    document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);
-    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
-  },[]);
-  const choose=(value:WorkspaceInterval)=>{if(root.current)root.current.open=false;if(isTerminalTimeframe(value))onChange(value);else onResearch?.(value);trigger.current?.focus({preventScroll:true});};
+    const outside=(event:PointerEvent)=>{if(root.current?.open&&!root.current.contains(event.target as Node))close();};
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!event.defaultPrevented&&root.current?.open){event.preventDefault();event.stopPropagation();close();trigger.current?.focus({preventScroll:true});}};
+    document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape,true);
+    return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);};
+  },[controlledOpen,onOpenChange]);
+  const choose=(value:WorkspaceInterval)=>{close();if(isTerminalTimeframe(value))onChange(value);else onResearch?.(value);trigger.current?.focus({preventScroll:true});};
   // Keep the active extended interval visible in the same compact toolbar.
   const quick=quickWorkspaceTimeframes(favorites,interval,3);
   const names={minutes:ru?"Минуты":"Minutes",hours:ru?"Часы":"Hours",days:ru?"Дни":"Days"};
   return <div className="vcp-timeframe-bar" data-vcp-timeframes role="group" aria-label={ru?"Таймфрейм":"Timeframe"}>
     {quick.map(tf=><button type="button" key={tf} data-vcp-timeframe={tf} aria-pressed={interval===tf} onClick={()=>choose(tf)}>{tf.toUpperCase()}</button>)}
-    <details ref={root} className="vcp-timeframe-menu" onToggle={event=>{if(!event.currentTarget.open)setEditingFavorites(false);}}>
-      <summary ref={trigger} aria-label={ru?"Все доступные таймфреймы":"All supported timeframes"}><ChevronDown size={16}/></summary>
+    <details ref={root} className="vcp-timeframe-menu" {...(controlledOpen===undefined?{}:{open:controlledOpen})} onToggle={event=>{if(!event.currentTarget.open)setEditingFavorites(false);}}>
+      <summary ref={trigger} aria-expanded={controlledOpen} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru?"Все доступные таймфреймы":"All supported timeframes"}><ChevronDown size={16}/></summary>
       <div className="vcp-timeframe-popover">
         <header className="vcp-timeframe-heading">
           <strong>{ru?"Таймфреймы":"Timeframes"}</strong>

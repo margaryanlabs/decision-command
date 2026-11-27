@@ -543,18 +543,18 @@ export function VetoChartsExperience() {
     [space, setSpace] = useState<ChartSpace>("charts");
   // One transaction arbitrates conflicting review overlays; closing a previous
   // overlay cannot close its successor. Legacy terminal keeps its existing rules.
-  type Overlay = "asset"|"panel"|"more"|"quick"|"tools"|"chartMore"|"chartMode";
-  const [overlays,setOverlays]=useState<Record<Overlay,boolean>>({asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false});
+  type Overlay = "asset"|"panel"|"more"|"quick"|"tools"|"chartMore"|"chartMode"|"timeframe";
+  const [overlays,setOverlays]=useState<Record<Overlay,boolean>>({asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false});
   const overlaySetters=useMemo(()=>{
     const setter=(key:Overlay)=>(value:boolean|((old:boolean)=>boolean))=>setOverlays(old=>{
       const next=typeof value==="function"?value(old[key]):value;
       if(!next||!designRecovery)return old[key]===next?old:{...old,[key]:next};
-      return {asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,[key]:true};
+      return {asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false,[key]:true};
     });
-    return {asset:setter("asset"),panel:setter("panel"),more:setter("more"),quick:setter("quick"),tools:setter("tools"),chartMore:setter("chartMore"),chartMode:setter("chartMode")};
+    return {asset:setter("asset"),panel:setter("panel"),more:setter("more"),quick:setter("quick"),tools:setter("tools"),chartMore:setter("chartMore"),chartMode:setter("chartMode"),timeframe:setter("timeframe")};
   },[designRecovery]);
-  const {asset:assetOpen,panel:panelOpen,more:moreOpen,quick:quickOpen,tools:toolsExpanded,chartMore:chartMoreOpen,chartMode:chartModeOpen}=overlays;
-  const {asset:setAssetOpen,panel:setPanelOpen,more:setMoreOpen,quick:setQuickOpen,tools:setToolsExpanded,chartMore:setChartMoreOpen,chartMode:setChartModeOpen}=overlaySetters;
+  const {asset:assetOpen,panel:panelOpen,more:moreOpen,quick:quickOpen,tools:toolsExpanded,chartMore:chartMoreOpen,chartMode:chartModeOpen,timeframe:timeframeOpen}=overlays;
+  const {asset:setAssetOpen,panel:setPanelOpen,more:setMoreOpen,quick:setQuickOpen,tools:setToolsExpanded,chartMore:setChartMoreOpen,chartMode:setChartModeOpen,timeframe:setTimeframeOpen}=overlaySetters;
   const [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
   const [decisionBeside, setDecisionBeside] = useState(false);
@@ -693,7 +693,7 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if(designRecovery&&assetOpen)return; // picker owns Escape and focus restoration
+      if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
       if(designRecovery&&toolsExpanded){event.preventDefault();setToolsExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
@@ -708,7 +708,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1319,13 +1319,13 @@ export function VetoChartsExperience() {
   useEffect(()=>{
     if(!designRecovery||designSection==="chart")return;
     const handler=(event:KeyboardEvent)=>{
-      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen){
+      if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen&&!timeframeOpen){
         setDesignSection("chart");setTimelineOpen(false);
       }
     };
     document.addEventListener("keydown",handler);
     return()=>document.removeEventListener("keydown",handler);
-  },[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen]);
+  },[designRecovery,designSection,panelOpen,moreOpen,assetOpen,quickOpen,toolsExpanded,chartMoreOpen,chartModeOpen,timeframeOpen]);
   const openTab = (next: ContextTab) => {
     if (researchOnlySelected) {
       setResearchDock(next==="ask"?"ask":"scenarios");
@@ -1957,7 +1957,7 @@ export function VetoChartsExperience() {
     more:ru?"Ещё":"More",
   })[name];
   const designNavigate=(name:"chart"|"intelligence"|"decisions"|"live"|"more")=>{
-    setAssetOpen(false);setQuickOpen(false);
+    setAssetOpen(false);setQuickOpen(false);setTimeframeOpen(false);
     setPanelOpen(false);setMoreOpen(false);setAnalysisFullscreen(false);setToolsExpanded(false);
     setLensOpen(false);setLensExpanded(false);setChartMoreOpen(false);setChartModeOpen(false);
     if(name!=="more")setTimelineOpen(false);
@@ -1970,7 +1970,7 @@ export function VetoChartsExperience() {
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
     <header className="vcd-group-header">
       <button className="vcd-desktop-toggle" type="button" aria-expanded={designDesktop===name}
-        aria-controls={"vcd-body-"+name} onClick={()=>{const next=designDesktop===name?null:name;setDesignDesktop(next);setDesignSection(next??"chart");setToolsExpanded(false);setPanelOpen(false);setAnalysisFullscreen(false);}}>
+        aria-controls={"vcd-body-"+name} onClick={()=>designNavigate(designDesktop===name?"chart":name)}>
         {designLabel(name)} <ChevronDown size={15}/>
       </button>
       <div className="vcd-sheet-heading">
@@ -2234,7 +2234,7 @@ export function VetoChartsExperience() {
       data-vcd-section={designActive?designSection:undefined}
       data-vcd-size={designActive?designSize:undefined}
       data-vcd-context={designActive&&panelOpen?"open":undefined}
-      data-vcd-overlay={designActive?(assetOpen?"asset":quickOpen?"quick":moreOpen?"more":toolsExpanded?"settings":panelOpen?"inspector":chartMoreOpen?"chart-more":chartModeOpen?"chart-mode":"none"):undefined}
+      data-vcd-overlay={designActive?(assetOpen?"asset":quickOpen?"quick":moreOpen?"more":toolsExpanded?"settings":panelOpen?"inspector":chartMoreOpen?"chart-more":chartModeOpen?"chart-mode":timeframeOpen?"timeframe":"none"):undefined}
       data-vcd-desktop={designActive?designDesktop??"none":undefined}
       data-vcp-primary-renderer={professionalPreview&&!researchActive?(nativePrimaryActive?"canvas":"svg"):undefined}
       data-vcp-active-interval={extendedResearch??interval}
@@ -2344,7 +2344,7 @@ export function VetoChartsExperience() {
       {researchActive?researchContent:<>
       <main className="v10-main">
         <VetoTerminalMarket
-          professionalPreview={professionalPreview} compact={designActive} chartActions={designActive?designActions:undefined} {...(designActive?{assetOpen,onAssetOpenChange:setAssetOpen}:{})} ru={ru} symbol={symbol} interval={interval} result={result}
+          professionalPreview={professionalPreview} compact={designActive} chartActions={designActive?designActions:undefined} {...(designActive?{assetOpen,onAssetOpenChange:setAssetOpen,timeframeOpen,onTimeframeOpenChange:(open:boolean)=>{setTimeframeOpen(open);if(open){setLensOpen(false);setLensExpanded(false);setAnalysisFullscreen(false);}}}:{})} ru={ru} symbol={symbol} interval={interval} result={result}
           liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}

@@ -40,11 +40,12 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,assetOpen,onAssetOpenChange,
+  catalogSources, onRetryCatalog, condition, liveMid, professionalPreview=false,onResearchTimeframe,compact=false,chartActions,assetOpen,onAssetOpenChange,timeframeOpen,onTimeframeOpenChange,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval; professionalPreview?:boolean; compact?:boolean; chartActions?:ReactNode;
   onResearchTimeframe?:(tf:WorkspaceInterval)=>void;
   assetOpen?:boolean;onAssetOpenChange?:(open:boolean)=>void;
+  timeframeOpen?:boolean;onTimeframeOpenChange?:(open:boolean)=>void;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
@@ -186,7 +187,7 @@ export function VetoTerminalMarket({
       </div>
     </div>
     <div className="v18-market-meta">
-      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+      {professionalPreview?<VetoProfessionalTimeframes ru={ru} interval={interval} onChange={tf=>onMarket(symbol,tf)} {...(timeframeOpen===undefined?{}:{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange})} {...(onResearchTimeframe?{onResearch:onResearchTimeframe}:{})}/>:<div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
         {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
           onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
       </div>}

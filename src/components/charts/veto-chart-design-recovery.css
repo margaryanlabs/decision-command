@@ -368,7 +368,10 @@
 }
 
 /* Final UI system: only auxiliary surfaces, never the plot. */
-[data-vcd-review="true"][data-theme][data-vcd-overlay="asset"] :is(.vcd-group,.v10-drawing-editor) {display:none}
+[data-vcd-review="true"][data-theme][data-vcd-overlay="asset"] .v10-drawing-editor {display:none}
+@media(max-width:900px){
+  [data-vcd-review="true"][data-theme]:is([data-vcd-overlay="asset"],[data-vcd-overlay="timeframe"],[data-vcd-overlay="settings"],[data-vcd-overlay="quick"],[data-vcd-overlay="more"],[data-vcd-overlay="chart-more"],[data-vcd-overlay="chart-mode"]) .vcd-group {display:none}
+}
 [data-vcd-review="true"][data-theme]:is([data-vcd-overlay="quick"],[data-vcd-overlay="more"],[data-vcd-overlay="settings"],[data-vcd-overlay="inspector"]) .v10-drawing-editor {display:none}
 [data-vcd-review="true"][data-theme] .v43-market-popover {box-sizing:border-box;max-height:min(78dvh,720px);overflow:auto;overscroll-behavior:contain;border-radius:8px;padding:10px;z-index:250}
 [data-vcd-review="true"][data-theme] .vcd-asset-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:14px}
@@ -565,4 +568,10 @@
   [data-vcd-review="true"][data-theme] .v10-main {padding-bottom:calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(var(--vcd-nav) + env(safe-area-inset-bottom,0px))}
   [data-vcd-review="true"][data-theme] .v10-chart-column {padding-bottom:0}
   [data-vcd-review="true"][data-theme].is-focused .v10-main {padding-bottom:0;scroll-padding-bottom:0}
+}
+
+/* Short actions fit their content; analytic sheets keep their own size. */
+@media(max-width:900px){
+  [data-vcd-review="true"][data-theme] .v10-more-menu {height:auto;min-height:0;max-height:calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-bottom,0px) - 12px);overflow-y:auto;overscroll-behavior:contain}
+  [data-vcd-review="true"][data-theme] .vcp-timeframe-popover {height:auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 }

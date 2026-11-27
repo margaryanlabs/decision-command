@@ -94,7 +94,10 @@ try{
           await tfMenu.locator(".vcp-timeframe-popover").waitFor({state:"hidden"});
           const assetTrigger=page.locator('.v43-market-picker>summary').first();
           const originalOverflow=await page.evaluate(()=>document.body.style.overflow);
+          await tfMenu.locator("summary").click();
+          assert.equal(await page.locator('[data-vcd-review]').getAttribute("data-vcd-overlay"),"timeframe");
           await assetTrigger.click();
+          await tfMenu.locator(".vcp-timeframe-popover").waitFor({state:"hidden"});
           const asset=page.locator('.v43-market-picker[open] .v43-market-popover');
           await asset.waitFor({state:"visible"});
           assert.equal(await page.locator('[data-vcd-review]').getAttribute("data-vcd-overlay"),"asset");

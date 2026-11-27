@@ -363,7 +363,7 @@ test("Design freeze keeps one Intelligence action set and protects Decisions scr
  assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAsk}'));
  assert.ok(terminal.includes('(!embedded||selectedObjectLabel)'));
  assert.ok(chart.includes('onEvidence={() => selected ? inspect(selected.id,false,true)'));
- assert.ok(chart.includes('setDesignSection(next??"chart");setToolsExpanded(false);setPanelOpen(false);setAnalysisFullscreen(false);'));
+ assert.ok(chart.includes('onClick={()=>designNavigate(designDesktop===name?"chart":name)}'));
  assert.ok(css.includes('[data-vcd-salience="secondary"][opacity="0.58"] {opacity:.74}'));
  assert.ok(css.includes('[data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}'));
  assert.ok(css.includes('scroll-padding-block-end:16px'));
@@ -374,7 +374,7 @@ test("Final UI system keeps exclusive review overlays and presentation-only prec
  const chart=read("../src/components/charts/veto-charts-experience.tsx");
  const picker=read("../src/components/charts/veto-market-picker.tsx");
  const css=read("../src/components/charts/veto-chart-design-recovery.css");
- assert.ok(chart.includes('asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,[key]:true'));
+ assert.ok(chart.includes('asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false,[key]:true'));
  assert.ok(chart.includes('setAssetOpen(false);setQuickOpen(false);'));
  assert.ok(picker.includes('onOpenChange?.(!controlledOpen)'));
  assert.ok(picker.includes('document.body.style.overflow=old'));
@@ -396,4 +396,16 @@ test("Review auxiliary surfaces follow visual viewport without changing plot geo
  assert.ok(chart.includes('root.style.setProperty("--vcd-visual-height"'));
  assert.ok(css.includes('var(--vcd-visual-height,100dvh)'));
  assert.ok(css.includes('var(--vcd-visual-inset,0px)'));
+});
+
+
+test("Review timeframe participates in unified overlay arbitration",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const terminal=read("../src/components/charts/veto-terminal-v18.tsx");
+ const tf=read("../src/components/charts/veto-professional-timeframes.tsx");
+ assert.ok(chart.includes('timeframe:setter("timeframe")'));
+ assert.ok(chart.includes('setTimeframeOpen(false)'));
+ assert.ok(terminal.includes('controlledOpen:timeframeOpen'));
+ assert.ok(tf.includes('onOpenChange?.(!controlledOpen)'));
+ assert.ok(tf.includes('document.addEventListener("keydown",escape,true)'));
 });
