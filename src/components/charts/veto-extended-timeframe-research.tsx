@@ -26,6 +26,7 @@ const NativeChart=lazy(()=>import("./veto-terminal-native-preview"));
 const noop=()=>{};
 type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[];viewport:ChartViewport;researchRenderer?:"svg"|"canvas"};
 type ResearchProps={
+ professionalShell?:boolean;rendererLab?:boolean;
  presentation:Presentation;onPresentation:(patch:Partial<Presentation>)=>void;
  market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onTerminalInterval:(tf:AutoChartInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
 };
@@ -74,13 +75,13 @@ function useResearchDrawings(symbol:string,interval:WorkspaceInterval){
  };
  return {history,ready,failed,mutate};
 }
-function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
  const [viewport,setViewport]=useState<ChartViewport>(()=>researchViewportPreference(presentation.viewport));
  const {mode,layers,studies}=presentation;
  const [selected,setSelected]=useState<string|null>(null);
- const renderer=presentation.researchRenderer??"svg";
+ const renderer=professionalShell&&!rendererLab?"svg":presentation.researchRenderer??"svg";
  const [rendererFailed,setRendererFailed]=useState(false);
  const setRenderer=(next:"svg"|"canvas")=>{setRendererFailed(false);onPresentation({researchRenderer:next});};
  const restoreSvg=()=>{setRendererFailed(true);onPresentation({researchRenderer:"svg"});};
@@ -139,7 +140,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    setReplay({rows:replay?.rows??freezeChartReplayCandles(rows),fetchedAt,index});
    setSelected(null);setSelectedDrawingId(null);setDrawingTool("cursor");setViewport(v=>({...v,endTime:null}));
  }
- return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-research-trade-authorized="false">
+ return <section className="vcp-extended-research" data-vcp-extended-research={interval} data-vcd-research-professional={professionalShell?"true":undefined} data-research-trade-authorized="false">
   <header className="vcp-extended-header">
    <div><strong>{market?market.base+"/"+market.quote: "—"} · {interval.toUpperCase()}</strong><small>{market?.venue??"—"} · {ru?"Исследование · закрытые свечи":"Research · closed candles"}</small></div>
    <button type="button" onClick={onExit}>{ru?"Вернуться в терминал":"Return to terminal"}</button>
@@ -151,11 +152,12 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    {!replay&&<button type="button" data-vcp-research-replay-start disabled={!evidence||evidence.result.rows.length<=MIN_AUTO_CHART_READY_BARS} onClick={()=>{const stamp=evidence?.result.rows.at(-2)?.closeTime;if(stamp!==undefined)startReplay(stamp)}}>Replay</button>}
    <span role="status" data-vcp-extended-state={evidence?(replay?"replay":"ready"):snapshot.status==="loading"?"loading":"withheld"}>{evidence?(replay?"Replay":ru?"Свечи подтверждены":"Closed bars verified"):snapshot.status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Данные не подтверждены":"Data unverified")}</span>
   </div>
-  <div className="vcp-extended-controls" role="group" aria-label={ru?"Движок графика":"Chart renderer"}>
+  {(!professionalShell||rendererLab)&&<div className="vcp-extended-controls" role="group" aria-label={ru?"Движок графика":"Chart renderer"}>
     <button type="button" data-vcp-research-renderer="svg" aria-pressed={renderer==="svg"} onClick={()=>setRenderer("svg")}>SVG</button>
     <button type="button" data-vcp-research-renderer="canvas" aria-pressed={renderer==="canvas"} disabled={!evidence} onClick={()=>setRenderer("canvas")}>Canvas · Preview</button>
-  </div>
-  {rendererFailed&&<p role="status" data-vcp-research-renderer-fallback>{ru?"Canvas недоступен. Восстановлен SVG.":"Canvas unavailable. SVG restored."}</p>}
+  </div>}
+  {rendererFailed&&(!professionalShell||rendererLab)&&<p role="status" data-vcp-research-renderer-fallback>{ru?"Canvas недоступен. Восстановлен SVG.":"Canvas unavailable. SVG restored."}</p>}
+  <div className="vcd-research-settings">
   <details className="vcp-extended-controls vcp-research-layers" data-vcp-research-layers>
     <summary>{ru?"Аналитические слои":"Analysis layers"} · {mode==="clean"?0:layers.length}</summary>
     {V60_LAYER_OPTIONS.map(({id,ru:labelRu,en:labelEn})=><label key={id}>
@@ -184,6 +186,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       <button type="button" disabled={!canEdit||d.locked} onClick={()=>{drawingStore.mutate(old=>commitDrawingHistory(old,old.present.filter(item=>item.id!==d.id)));setSelectedDrawingId(null);}}>{ru?"Удалить":"Delete"}</button>
     </div>)}
   </details>
+  </div>
   {renderer==="canvas"&&evidence?<VetoChartsErrorBoundary key="research-native" ru={ru} onRendererError={restoreSvg}><Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
     <NativeChart onRendererError={restoreSvg} result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
       viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={setSelected}
@@ -192,10 +195,10 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
       canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={setDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
-  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
+  </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
     objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
-    onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={noop} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
+    onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
     selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
     onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/> }

@@ -1938,6 +1938,7 @@ export function VetoChartsExperience() {
     if(!professionalPreview||!selectedVerifiedMarket||isTerminalTimeframe(tf)||!WORKSPACE_INTERVALS.includes(tf))return;
     setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
     setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
+    setToolsExpanded(false);setAssetOpen(false);setTimeframeOpen(false);setDesignSection("chart");setDesignDesktop(null);
     const targetKey=symbol+":"+tf;
     setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView??view),researchRenderer:extendedView?.researchRenderer??(nativePrimaryRequested?"canvas":"svg")}});
     setReplay(null);setSelectedScenario(null);setHistoricalAskSeed(null);setWorkspaceCursorState(null);
@@ -1956,12 +1957,12 @@ export function VetoChartsExperience() {
     chooseMarket(next,interval);
     setWorkspaceCursorState(null);
   }
-  const researchContent=researchActive&&extendedResearch&&extendedView&&extendedKey?<main className="v10-main" data-vcp-unified-research>
+  const researchContent=researchActive&&extendedResearch&&extendedView&&extendedKey?<main className="v10-main" data-vcp-unified-research data-vcd-research-shell={designRecovery?"true":undefined}>
     <section className="v18-market" data-v18-market><div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket}/>
       <span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>
     </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
   const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
@@ -2044,6 +2045,7 @@ export function VetoChartsExperience() {
               }}
               researchOnly={researchOnlySelected}
               comparisonEnabled={workspace.size > 1}
+              workspaceSize={workspace.size} onWorkspaceSize={size=>setWorkspace(previous=>({...previous,size}))}
               comparisonAvailable={!replay && !focus}
               onCompareToggle={() => setWorkspace(previous => ({
                 ...previous, size: previous.size > 1 ? 1 : 2,

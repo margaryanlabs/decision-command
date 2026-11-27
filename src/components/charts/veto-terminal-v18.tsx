@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
-import type {WorkspaceInterval} from "@/domain/chart-workspace";
+import type {WorkspaceInterval,WorkspaceSize} from "@/domain/chart-workspace";
 import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
 import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
@@ -230,7 +230,7 @@ export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false, compact=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
-  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,
+  comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,workspaceSize=1,onWorkspaceSize,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;compact?:boolean;
@@ -242,6 +242,8 @@ export function VetoTerminalChartActions({
   comparisonEnabled?:boolean;
   comparisonAvailable?:boolean;
   onCompareToggle?:(()=>void)|undefined;
+  workspaceSize?:WorkspaceSize;
+  onWorkspaceSize?:(size:WorkspaceSize)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -355,7 +357,12 @@ export function VetoTerminalChartActions({
         onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <ShieldCheck size={18}/>
       </button>
-      {onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
+      {compact&&onWorkspaceSize?<label className="vcd-layout-selector" title={ru?"Компоновка графиков":"Chart layout"}>
+        <Columns2 size={16} aria-hidden="true"/>
+        <select data-vcd-layout-selector aria-label={ru?"Количество графиков":"Chart layout"} value={workspaceSize} disabled={!comparisonAvailable} onChange={e=>{const n=Number(e.currentTarget.value);if(n===1||n===2||n===4)onWorkspaceSize(n);}}>
+          {([1,2,4] as const).map(n=><option key={n} value={n}>{n} {ru?"граф.":"charts"}</option>)}
+        </select>
+      </label>:onCompareToggle && <button type="button" data-comparison-toggle aria-pressed={comparisonEnabled}
         aria-label={ru ? (comparisonEnabled ? "Закрыть дополнительные графики" : "Открыть второй график") :
           (comparisonEnabled ? "Close comparison charts" : "Open comparison chart")}
         title={ru ? (comparisonEnabled ? "Закрыть сравнение" : "Сравнить графики") :

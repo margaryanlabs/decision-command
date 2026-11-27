@@ -165,10 +165,9 @@ try{
           await settings.getByRole("button",{name:"Close settings",exact:true}).click();
           await settings.waitFor({state:"hidden"});
           for(const n of [2,4]){
-            await tools.click();
-            await settings.locator('[data-vcd-settings-tab="layout"]').click();
-            await settings.locator('[data-chart-workspace-layout]').selectOption(String(n));
-            await settings.getByRole("button",{name:"Close settings",exact:true}).click();
+            const layoutSelector=page.locator('[data-vcd-layout-selector]');
+            await layoutSelector.waitFor({state:"visible"});
+            await layoutSelector.selectOption(String(n));
             const grid=page.locator('[data-vcd-workspace-grid="'+n+'"]');
             await grid.waitFor({state:"visible"});
             assert.equal(await grid.locator('[data-vcd-pane-index]').count(),n);
