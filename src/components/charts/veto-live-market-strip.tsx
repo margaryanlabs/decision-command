@@ -14,7 +14,7 @@ import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
 import { derivePairedLivePulse, type PairedLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
-import { deriveVetoLiquidity } from "@/domain/veto-charts-v71-liquidity";
+import { deriveVetoLiquidity, deriveLiquidityDynamics, type LiquidityDepthChange } from "@/domain/veto-charts-v71-liquidity";
 import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
@@ -132,6 +132,11 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     symbol,quote,books:state.bookHistory,now,
     bookCurrent,connected,
   });
+  const dynamics=deriveLiquidityDynamics({symbol,quote,books:state.bookHistory,now,bookCurrent,connected});
+  const depthLabel=(state:LiquidityDepthChange["state"])=>({
+    EXPANDED:ru?"Рост объёма":"Depth expansion",CONTRACTED:ru?"Снижение объёма":"Depth contraction",
+    MIXED:ru?"Разнонаправленное изменение":"Mixed change",STABLE:ru?"Без значимого изменения":"No material change",
+  })[state];
   const pairing=derivePairedLivePulse({symbol,now,tradesCurrent,bookCurrent,
     prints:state.flowPrints,book:currentBook});
   const pulse=pairing.pulse;
@@ -363,6 +368,28 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
               </div> : <p>{ru
                 ?"Не найдено уровней, сохраняющихся во всех трёх снимках. Это не отсутствие ликвидности."
                 :"No price level persisted across all three snapshots. This does not mean liquidity is absent."}</p>}
+              <section className="v71-depth-dynamics" data-v71-depth-dynamics={dynamics.state}>
+                <div className="v71-liquidity-wall-head">
+                  <strong>{ru?"Динамика глубины":"Depth dynamics"}</strong>
+                  {dynamics.spanMs!==null&&<small>{number(dynamics.spanMs/1000,2)} s</small>}
+                </div>
+                {dynamics.state==="OBSERVED"?<div className="v71-depth-grid">
+                  {(["bid","ask"] as const).map(side=>{
+                    const change=dynamics[side];
+                    return <div key={side} data-v71-depth-side={side}>
+                      <small>{side.toUpperCase()} · {change?depthLabel(change.state):(ru?"Нет общих цен":"No common prices")}</small>
+                      {change&&<>
+                        <b>{change.changePct>0?"+":""}{number(change.changePct,1)}%</b>
+                        <small>{amount(change.firstQuote,quote)} → {amount(change.lastQuote,quote)}</small>
+                        <small>{change.matchedLevels} {ru?"общих уровней":"matched levels"}</small>
+                      </>}
+                    </div>;
+                  })}
+                </div>:<p>{dynamics.reason==="SHORT_SPAN"?
+                  (ru?"Интервал наблюдения меньше 1 с.":"Observation span is under 1s."):
+                  (ru?"Недостаточно сопоставимых ценовых уровней.":"Insufficient comparable price levels.")}</p>}
+                <p>{ru?"Только одинаковые цены во всех трёх снимках. Изменение объёма не доказывает отмену, исполнение или манипуляцию.":"Only identical prices across all three snapshots. Depth changes do not establish cancellations, fills or manipulation."}</p>
+              </section>
               <small className="v71-liquidity-source">
                 Hyperliquid L2 · {new Date(liquidity.observedFrom!).toISOString().slice(11,19)}
                 {"–"}{new Date(liquidity.observedTo!).toISOString().slice(11,19)} UTC
