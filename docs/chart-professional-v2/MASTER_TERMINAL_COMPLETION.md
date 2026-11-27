@@ -95,3 +95,29 @@ Primary and secondary working plots use the existing VetoChartsCanvas, not a new
 
 ## Package 15 — device acceptance coverage (partial)
 - Reviewed 15 existing viewport/orientation profiles, Chromium/WebKit options, reduced keyboard viewport simulation, research 2H selectors and active interval Replay regression against current source. Expanded RU/EN and Dark/Light coverage from three selected devices to every profile (60 combinations per engine), with a separate receipt count and reduced-motion check. Commit `06853216`; six targeted static checks passed. These are prepared assertions, not passed browser tests. Existing prior-build receipts do not establish acceptance of current HEAD. Physical Fold, real IME, actual browser engines, accessibility and screenshot verification remain outstanding. No new deployment or spend.
+
+## Package 16 — PRODUCT_SPEC Gate 00–17 traceability
+Source reviewed: `e4be3d290704177271fa111a5126af59e7df5cc0`. This matrix is a source/receipt reconciliation, not a release certification. All gates remain open for exact-current-revision acceptance; earlier browser and build receipts retain their original SHA only. No pull-request-triggered workflow runs returned for reviewed SHA (connector scope limited). No authenticated server or physical owner receipt.
+
+| Gate | Implemented / earlier evidence | Remaining acceptance or scope gap |
+| --- | --- | --- |
+| 00 | Earlier exact preview/build receipts; current source branch | No exact current build/HTTPS preview/browser receipt |
+| 01 | Prior preservation inventory, acceptance and package ledger | Complete control inventory and semantic baseline diff outstanding |
+| 02 | Prior real-data three-renderer comparison; package 14 telemetry | New controlled 1k/3k/10k+ tests, parity and device memory/latency |
+| 03 | Packages 02–05 and 12: chart-first layout, rail, settings, motion | Visual acceptance and physical Fold, remaining research shell gaps |
+| 04 | Packages 02/04: verified catalog identity, compact filters | Full catalog/search, keyboard, logos and mobile checks |
+| 05 | Packages 01/04/06: SVG research, shared picker/grid, idempotent interval | Unified shell/interval source parity not complete; research execution withheld |
+| 06 | Packages 02/06/12/13: rail, gestures, settings controls | Runtime fullscreen, touch, panel focus and duplicate controls |
+| 07 | Existing drawings/studies; packages 02/03/05/11/13 | Full drawing lifecycle, templates and secondary-pane parity |
+| 08 | Existing Clean/Smart/Pro; package 04 shared presentation | Layer/state visual parity across intervals, themes, devices |
+| 09 | Existing AutoCharts orchestration; retained analysis | Current integrated causal object and automatic recomputation tests |
+| 10 | Packages 04/07: evidence routing and research controls | Intelligence hierarchy, inspector, exact evidence and Ask runtime |
+| 11 | Packages 07–09: conditional scenarios, horizon, Challenge | Duplicate cards, actual state transitions and visual acceptance |
+| 12 | Packages 08/09: explicit Watch setup, verified risk boundaries | Notifications/deep links, persistence, server Risk Firewall and authenticated checks |
+| 13 | Package 10: exact Binance identity and freshness gating | Live WebSocket, reconnect, sustained flow and venue parity |
+| 14 | Packages 06/11: Replay cursor, Memory scope, prior Ask safeguards | Drawing lifecycle, authenticated Memory/Ask and causal runtime |
+| 15 | Packages 01/03: direct 1/2/4, independent SVG panes | Secondary read-only limitations; sync, full parity and geometry checks |
+| 16 | Packages 12/14/15: motion, telemetry and test matrix | Both browser engines, physical Fold, IME, accessibility, 2560px profile, performance |
+| 17 | Package ledger and partial static checks | Current exact build, full tests, screenshots, PR and explicit owner approval |
+
+Release decision: HOLD. First reconcile current compile and scoped suites; then isolated immutable preview, browser matrix, measured renderer parity, owner review and separate authenticated server checks. No production deployment, paid quota increase or trading authority. The 15-profile current harness lacks the original 2560px profile; add it before final acceptance. Do not count prepared browser assertions as passed tests.
