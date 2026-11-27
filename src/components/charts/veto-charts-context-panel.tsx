@@ -468,21 +468,29 @@ export function VetoChartsContextPanel({
         // Import Auth only after the user explicitly asks for server receipts.
         // Race the dynamic import against the SAME abort used for stale
         // market changes and the strict 15-second deadline.
-        const { supabase } = await Promise.race([
-          import("@/lib/supabase"), canceled,
+        const { vetoChartsSupabase } = await Promise.race([
+          import("@/lib/veto-charts-identity"), canceled,
         ]);
         if (controller.signal.aborted) return;
-        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
-        if (controller.signal.aborted) return;
-        const token = session?.data.session?.access_token;
+        const client = vetoChartsSupabase();
+        if (!client) return;
+        const before = await Promise.race([client.auth.getUser(), canceled]);
+        if (before.error || !before.data.user || controller.signal.aborted) return;
+        const session = await Promise.race([client.auth.getSession(), canceled]);
+        if (controller.signal.aborted || session.error ||
+            session.data.session?.user.id !== before.data.user.id) return;
+        const token = session.data.session?.access_token;
         if (token) {
           const response = await Promise.race([fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
             signal: controller.signal,
           }), canceled]);
+          if (!(response.headers.get("content-type")??"").toLowerCase().includes("application/json")) return;
           const raw: unknown = await Promise.race([response.json(), canceled]);
-          if (controller.signal.aborted) return;
+          const after = await Promise.race([client.auth.getUser(), canceled]);
+          if (controller.signal.aborted || after.error ||
+              after.data.user?.id !== before.data.user.id) return;
           if (response.ok && raw && typeof raw === "object" &&
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
