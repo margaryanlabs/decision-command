@@ -626,6 +626,13 @@ export function VetoChartsExperience() {
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);
   const lensTriggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!designRecovery||!toolsExpanded)return;
+    const trigger=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const panel=document.getElementById("v16-advanced-controls");
+    const frame=requestAnimationFrame(()=>panel?.querySelector<HTMLButtonElement>(".vcd-tools-heading button")?.focus({preventScroll:true}));
+    return()=>{cancelAnimationFrame(frame);if(trigger?.isConnected&&(document.activeElement===document.body||panel?.contains(document.activeElement)))trigger.focus({preventScroll:true});};
+  },[designRecovery,toolsExpanded]);
   useEffect(() => {
     if (!moreOpen) return;
     // The popup precedes the dock in document order; move keyboard focus
@@ -671,7 +678,7 @@ export function VetoChartsExperience() {
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
-      if (moreOpen) moreTriggerRef.current?.focus({ preventScroll: true });
+      if (moreOpen){event.preventDefault();moreTriggerRef.current?.focus({ preventScroll: true });}
       setMoreOpen(false);
     };
     const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
@@ -3832,6 +3839,9 @@ export function VetoChartsExperience() {
         <div id="v64-mobile-more" className="v10-more-menu" ref={morePanelRef}
           role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
           <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
+          {designActive&&<button type="button" onClick={()=>setAssetOpen(true)}>
+            <Search size={17}/>{ru?"Поиск инструментов":"Asset search"}
+          </button>}
           <button type="button" onClick={() => {
             setMoreOpen(false);
             setPanelOpen(false);

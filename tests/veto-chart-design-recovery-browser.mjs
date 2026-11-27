@@ -78,7 +78,8 @@ try{
             await page.locator('.vcd-mobile-dock').getByRole("button",{name:"More",exact:true}).click();
             await page.locator('[data-vcd-group="more"]').getByRole("button",{name:"All sections",exact:true}).click();
             await page.locator('.v10-more-menu').waitFor({state:"visible"});
-            await assetTrigger.click();
+            await page.screenshot({path:output+device+"-more.png"});
+            await page.locator('.v10-more-menu').getByRole("button",{name:"Asset search",exact:true}).click();
             await asset.waitFor({state:"visible"});
             assert.equal(await page.locator('.v10-more-menu:visible').count(),0,"Asset and More overlap");
             await page.keyboard.press("Escape");await asset.waitFor({state:"hidden"});
