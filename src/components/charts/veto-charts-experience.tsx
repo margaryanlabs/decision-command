@@ -655,7 +655,9 @@ export function VetoChartsExperience() {
   }, []);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if(designRecovery&&toolsExpanded){setToolsExpanded(false);return;}
+      if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
       if (moreOpen) moreTriggerRef.current?.focus({ preventScroll: true });
@@ -668,7 +670,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1345,6 +1347,7 @@ export function VetoChartsExperience() {
     setToolsExpanded(true);
     setPanelOpen(false);
     setMoreOpen(false);
+    if(designRecovery)setDesignSection("chart");
     selectDrawingTool("cursor");
     if(drawingsMenuRef.current)drawingsMenuRef.current.open=true;
     // The controls are normally collapsed. Reveal the existing list without
@@ -1411,6 +1414,7 @@ export function VetoChartsExperience() {
       setChartModeOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
+      if(designRecovery&&window.matchMedia("(max-width:900px)").matches){setDesignSection("intelligence");setDesignSize("half");setPanelOpen(false);setToolsExpanded(false);}
     }
     if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
@@ -1698,6 +1702,7 @@ export function VetoChartsExperience() {
       setMoreOpen(false);setPanelOpen(false);return;
     }
     setSpace(next);
+    if(designRecovery){setDesignSection(next==="charts"?"intelligence":"more");setToolsExpanded(false);}
     setPanelOpen(true);
     setInspectorCollapsed(false);
     setFocus(false);
@@ -1996,8 +2001,8 @@ export function VetoChartsExperience() {
                   }}
                 >
                   <Activity size={15} aria-hidden="true" />
-                  <strong>VETO LENS</strong>
-                  <span>{ru ? "Почему?" : "Why?"}</span>
+                  <strong>{designActive?(ru?"Объяснение объекта":"Object explanation"):"VETO LENS"}</strong>
+                  {!designActive&&<span>{ru ? "Почему?" : "Why?"}</span>}
                   <ChevronDown size={13} aria-hidden="true" />
                 </button>
                 {lensOpen && (
@@ -2851,7 +2856,7 @@ export function VetoChartsExperience() {
                 onClick={()=>changeDrawingHistory(redoDrawingHistory)}><Redo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.myDrawings} onClick={openMobileDrawingList}><Layers3 size={17}/></button>
               <button type="button" aria-label={ru?"Все инструменты":"All tools"} aria-expanded={toolsExpanded}
-                onClick={()=>setToolsExpanded(old=>!old)}><Layers3 size={17}/></button>
+                onClick={()=>{if(!toolsExpanded){setPanelOpen(false);setDesignSection("chart");}setToolsExpanded(old=>!old);}}><Layers3 size={17}/></button>
             </div>}
             <div className="v17-chart-command-row" data-veto-chart-command-row>
               {!designActive&&designLens}
@@ -3021,6 +3026,7 @@ export function VetoChartsExperience() {
               {designActive&&<div className="vcd-lens-in-panel">{designLens}</div>}
               {designActive&&<div className="vcd-section-actions">
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("overview")}>{ru?"Подробный анализ":"Full analysis"} <ArrowUpRight size={15}/></button>
+                <button type="button" className="vcd-section-action" onClick={()=>openTab("structure")}>{ru?"Структура":"Structure"} <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>{ru?"Доказательства":"Evidence"} <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("ask")}>Ask VETO <ArrowUpRight size={15}/></button>
               </div>}
@@ -3862,9 +3868,9 @@ export function VetoChartsExperience() {
       {designActive&&<nav className="vcd-mobile-dock" aria-label={ru?"Разделы терминала":"Terminal sections"}>
         {([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"],["live",Radar,"LIVE"],["more",MoreHorizontal,ru?"Ещё":"More"]] as const).map(([name,Icon,label])=>
           <button key={name} type="button" ref={name==="more"?moreTriggerRef:undefined}
-            aria-current={!panelOpen&&designSection===name?"page":undefined}
-            aria-expanded={name==="chart"?undefined:!panelOpen&&designSection===name}
-            aria-controls={name==="chart"?undefined:"vcd-body-"+name}
+            aria-current={designSection===name?"page":undefined}
+            aria-expanded={name==="chart"?undefined:designSection===name}
+            aria-controls={name==="chart"?undefined:panelOpen&&designSection===name?"v11-intelligence-inspector":"vcd-body-"+name}
             onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}
       </nav>}
       {!designActive&&<nav
