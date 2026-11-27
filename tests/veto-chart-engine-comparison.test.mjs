@@ -965,7 +965,7 @@ test("research watch freezes evidence and subsequent closes, never authorizes tr
  const b0=bar(0,100);
  const watch={hypothesis:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",direction:"ABOVE",origin,trigger:110,invalidation:90,horizonBars:12},venue:"hyperliquid",span,
    frozen:new Map([[origin,[b0.openTime,b0.closeTime,b0.open,b0.high,b0.low,b0.close,b0.volume,b0.trades].join("|")]])};
- const input=(rows,patch={})=>({result:{status:"READY",rows,lastCloseTime:rows.at(-1).closeTime},context:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",asOf:rows.at(-1).closeTime+1},trusted:true,replaying:false,...patch});
+ const input=(rows,patch={})=>({result:{status:"READY",rows,lastCloseTime:rows.at(-1).closeTime},context:{symbol:"BTC",interval:"1m",source:"Hyperliquid/candleSnapshot",asOf:rows.at(-1).closeTime+1},visibleClose:rows.at(-1).closeTime,trusted:true,replaying:false,...patch});
  const check=(rows,patch={})=>evaluateResearchWatch(watch,input(rows,patch),"hyperliquid");
  const b1=bar(1,111),b2=bar(2,112);
  assert.equal(check([b0]).state,"WATCHING");
@@ -980,6 +980,18 @@ test("research watch freezes evidence and subsequent closes, never authorizes tr
  assert.equal(check([{...b0,volume:11},b1]).reason,"REVISED");
  assert.equal(check([b0],{trusted:false}).reason,"SOURCE");
  assert.equal(check([b0],{replaying:true}).reason,"REPLAY");
+ for(const visibleClose of [origin,null,b2.closeTime+span]){
+   const historical=input([b0,b1,b2],{visibleClose});
+   const withheld=evaluateResearchWatch(watch,historical,"hyperliquid");
+   assert.equal(withheld.state,"UNAVAILABLE");
+   assert.equal(withheld.reason,"HISTORICAL_VIEW");
+   assert.equal(withheld.confirmedAt,null);
+   assert.equal(withheld.observed,0);
+   assert.deepEqual(withheld.events,[]);
+   assert.equal(withheld.tradeAuthorized,false);
+   assert.equal(advanceResearchWatch(watch,historical,"hyperliquid"),watch);
+ }
+ assert.equal(check([b0,b1,b2]).state,"CONFIRMED","return to latest closed candle restores exact evaluation");
  const advanced=advanceResearchWatch(watch,input([b0,b1]),"hyperliquid");
  assert.equal(advanced.frozen.size,2);
  assert.equal(evaluateResearchWatch(advanced,input([b0,{...b1,volume:11},b2]),"hyperliquid").reason,"REVISED");
