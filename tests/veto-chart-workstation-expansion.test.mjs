@@ -450,3 +450,23 @@ test("research multi-timeframe comparison is bounded, source scoped and never a 
  assert.match(mtf,/nativeCandleSpan\(venue,tf\)!==null/);
  assert.match(mtf,/data-trade-authorized="false"/);
 });
+
+
+test("research Cockpit uses the canonical why-WAIT proof checklist, not a second decision engine",async()=>{
+ const {buildV196DecisionReadout}=await import("../src/domain/veto-charts-v196-decision-readout.ts");
+ const boundary={state:"CONDITIONAL",trigger:110,confirmation:"TWO_FUTURE_CONSECUTIVE_CLOSES"};
+ const ready=buildV196DecisionReadout({state:"READY",reason:"CURRENT_CLOSED_CANDLES",above:boundary,below:null},false);
+ assert.equal(ready.admitsTrade,false);
+ assert.equal(ready.checks.find(c=>c.id==="confirmation").status,"pending");
+ for(const reason of ["REPLAY","HISTORICAL_PAN","SOURCE_NOT_READY"]){
+   const data=buildV196DecisionReadout({state:"WITHHELD",reason,above:boundary,below:null},true);
+   assert.equal(data.checks.find(c=>c.id==="closed_slice").status,"withheld");
+   assert.equal(data.checks.find(c=>c.id==="boundary").status,"withheld");
+   assert.equal(data.admitsTrade,false);
+ }
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-research-cockpit.tsx","utf8");
+ assert.match(source,/const decision=buildV196DecisionReadout/);
+ assert.match(source,/data-research-decision-checks/);
+ assert.match(source,/const ready=model.state==="OBSERVATION"/);
+});
