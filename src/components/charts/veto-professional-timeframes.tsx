@@ -26,7 +26,13 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch,cont
     document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape,true);
     return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);};
   },[controlledOpen,onOpenChange]);
-  const choose=(value:WorkspaceInterval)=>{close();if(isTerminalTimeframe(value))onChange(value);else onResearch?.(value);trigger.current?.focus({preventScroll:true});};
+  const choose=(value:WorkspaceInterval)=>{
+    const fromMenu=root.current?.open===true;
+    close();
+    // Clicking the active interval must not restart research or reset Replay.
+    if(value!==interval){if(isTerminalTimeframe(value))onChange(value);else onResearch?.(value);}
+    if(fromMenu)trigger.current?.focus({preventScroll:true});
+  };
   // Keep the active extended interval visible in the same compact toolbar.
   const quick=quickWorkspaceTimeframes(favorites,interval,3);
   const names={minutes:ru?"Минуты":"Minutes",hours:ru?"Часы":"Hours",days:ru?"Дни":"Days"};
