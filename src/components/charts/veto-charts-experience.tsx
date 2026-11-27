@@ -2853,6 +2853,7 @@ export function VetoChartsExperience() {
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
               cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
+              primaryBars={displayedWindow.rows.length} onLatest={()=>{setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}
               onJump={time => {
                 const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
                 if (bar) setView({ viewport: { ...view.viewport, endTime: bar.closeTime } });
