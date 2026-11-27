@@ -850,3 +850,15 @@
 /* Master 04: research uses the same picker surfaces without enabling the primary trading shell. */
 [data-vcd-research-controls="true"][data-theme]{--vcd-nav:0px;--vcd-bg:var(--v19-panel);--vcd-line:var(--v19-line);--vcd-text:var(--v19-text)}
 [data-vcd-research-controls="true"] :is(.v43-market-popover,.vcp-timeframe-popover) :is(button,input,select,summary):focus-visible{outline:2px solid var(--v19-text);outline-offset:2px}
+
+/* Master 05: settings live in the top layer, never in chart layout flow. */
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog{box-sizing:border-box;width:min(500px,calc(100% - 16px));max-width:none;max-height:calc(var(--vcd-visual-height,100dvh) - 24px);padding:0;border:1px solid var(--vcd-line);border-radius:8px;background:var(--vcd-bg);color:var(--vcd-text);overflow:auto;overscroll-behavior:contain}
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog::backdrop{background:rgba(0,0,0,.48)}
+[data-vcd-research-shell="true"] .vcd-research-settings-inner{padding:12px;min-width:0}
+[data-vcd-research-shell="true"] .vcd-research-settings-inner>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+[data-vcd-research-shell="true"] .vcd-research-settings-inner>header button{min-width:44px;min-height:44px}
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog .vcd-research-settings{display:flex;flex-direction:column;gap:6px}
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog .vcd-research-settings>details{display:block;flex:none;padding:8px;min-width:0}
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog .vcd-research-settings>details>summary{cursor:pointer;min-height:32px;padding:5px;font-size:13px}
+[data-vcd-research-shell="true"] .vcd-research-settings-dialog :is(button,select,input,summary):focus-visible{outline:2px solid var(--vcd-text);outline-offset:2px}
+@media(max-width:599px){[data-vcd-research-shell="true"] .vcd-research-settings-dialog{margin:auto auto max(8px,env(safe-area-inset-bottom,0px));width:calc(100% - 16px)}}
