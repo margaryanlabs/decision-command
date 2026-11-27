@@ -322,3 +322,33 @@ test("Phase 3 keeps a single compact drawing and quote surface and measures Fold
  assert.match(browser,/1920,1080/);
  assert.match(browser,/chart remounted/);
 });
+
+
+test("Phase 4 keeps settings outside plot flow and moves the original Watch into Decisions",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const panel=read("../src/components/charts/veto-charts-context-panel.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ const browser=read("./veto-chart-design-recovery-browser.mjs");
+ assert.match(chart,/data-vcd-tools=\{designActive\?"true":undefined\}/);
+ assert.match(css,/\[data-vcd-tools="true"\]\.is-expanded\s*\{\s*display:block;position:fixed/);
+ assert.match(chart,/className="vcd-decision-watch" ref=\{setDesignDecisionTarget\}/);
+ assert.match(panel,/recoveryLayout&&decisionTarget&&createPortal/);
+ assert.match(panel,/\{scenarioWatch\}\s*<\/>,decisionTarget\)/);
+ assert.equal((panel.match(/<VetoChartsScenarioWatch\b/g)||[]).length,1);
+ assert.match(panel,/resolveChartScenarioWatchPrefill\(/);
+ assert.match(panel,/filter\(name=>!recoveryLayout\|\|name!=="scenarios"\)/);
+ assert.match(panel,/data-vcd-inspector=\{recoveryLayout\?"true":undefined\}/);
+ assert.match(chart,/setDesignDesktop\(name==="chart"\?null:name\)/);
+ assert.match(canvas,/recoveryEvidencePriority\.zones\.get\(item\.price\)!==item\.id/);
+ assert.match(canvas,/data-vcd-salience=/);
+ assert.match(canvas,/id:"closed".*priority:100/);
+ assert.match(canvas,/id:"mid".*priority:99/);
+ assert.match(chart,/data-viewport-provenance="current-snapshot"/);
+ assert.match(chart,/including later bars\. Use Replay to avoid look-ahead/);
+ assert.match(css,/\.v21-candle-ribbon,\.v20-candle-inspector,\.v22-scenario-focus/);
+ assert.match(browser,/Settings displaced SVG/);
+ assert.match(browser,/Rotation remounted SVG/);
+ assert.match(browser,/1920,1080/);
+ assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
+});
