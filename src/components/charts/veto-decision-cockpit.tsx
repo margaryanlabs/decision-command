@@ -119,15 +119,17 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               {recoveryLayout?<small>{item.direction==="ABOVE"?pick(["Выше","Above"]):pick(["Ниже","Below"])}</small>:primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
             <p>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} · </small>}{item.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.trigger)} · {pick(["2 закрытия", "2 closes"])}</p>
             <p>{pick(["Отмена", "Invalidation"])} · {formatVetoPrice(item.invalidation)}</p>
+            {recoveryLayout&&<p data-cockpit-horizon>{pick(["Горизонт наблюдения", "Observation horizon"])} · {item.horizonBars} {pick(["закрытых свечей", "closed bars"])}</p>}
             <div className="vdc-actions">
               <button type="button" onClick={() => onScenario(item)}>{pick(["Показать на графике", "Show on chart"])}</button>
               {item.evidenceObjectId && <button type="button" onClick={() => onEvidence(item.evidenceObjectId!)}>{pick(["Основание", "Evidence"])}</button>}
               {onPaper && !context.replaying && <button type="button" onClick={() => onPaper(item)}>
                 {pick(["Открыть Paper Review", "Open Paper review"])}</button>}
-              {!context.replaying && <button type="button" onClick={() => {
+              {!context.replaying && <button type="button" aria-pressed={currentTrack?.scenario.id===item.id} onClick={() => {
+                if(currentTrack?.scenario.id===item.id)return;
                 const next = trackChartSetup(context, item, sliceKey);
                 if (next) setTracked(next);
-              }}>{pick(["Отслеживать", "Track setup"])}</button>}
+              }}>{currentTrack?.scenario.id===item.id?pick(["Под наблюдением", "Tracking"]):pick(["Отслеживать", "Track setup"])}</button>}
             </div>
           </article>)}
           {recoveryLayout&&(["PRIMARY","ALTERNATIVE"] as const).filter(category=>!available||!orderedCases.some(item=>item.category===category)).map(category=><article key={category} data-scenario-category={category}><b>{category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])}</b><p>{pick(["Подтверждённого условия пока нет.","No verified condition available."])}</p></article>)}
