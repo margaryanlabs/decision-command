@@ -1299,6 +1299,7 @@ export function VetoChartsExperience() {
     if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
+    if(designRecovery&&!researchOnlySelected&&!researchActive){setDesignSection("intelligence");setToolsExpanded(false);}
     setPanelOpen(true);
     setInspectorCollapsed(false);
     setFocus(false);
@@ -3660,6 +3661,7 @@ export function VetoChartsExperience() {
             setTab={next=>designActive&&next==="scenarios"?openTab(next):setTab(next)}
             recoveryLayout={designActive}
             decisionTarget={designActive?designDecisionTarget:null}
+            decisionVisible={designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions":designDesktop==="decisions")}
             onSnapshot={()=>{setPanelOpen(false);setAnalysisFullscreen(false);setDesignSection("intelligence");setDesignDesktop("intelligence");}}
             ru={ru}
             open={panelOpen}
