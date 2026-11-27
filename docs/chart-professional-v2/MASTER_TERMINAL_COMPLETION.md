@@ -84,3 +84,7 @@ Primary and secondary working plots use the existing VetoChartsCanvas, not a new
 ## Package 12 — auxiliary surface motion continuation
 - Scoped 150ms opacity-only entry feedback for mobile groups, inspector, settings, catalog, timeframe and drawing rail tools; color transitions for navigation/actions. Close remains immediate, avoiding delayed hit targets. Reduced-motion mode disables the new effects. No animation of plot geometry or candle positions.
 - Source `763549e7`; regression `5bb23706`. Five targeted static checks passed. Runtime motion, exact FPS, close behavior, physical Fold and full build acceptance remain unverified. No deploy or added infrastructure spend.
+
+## Package 13 — control availability audit (partial)
+- Audited the nine Settings categories, existing drawing rail, workspace layout and export gating. Layout no longer presents an empty category during Replay: explain restriction and offer explicit exit. Export no longer presents an empty category in experimental native-renderer mode: explain SVG requirement and offer switch to existing SVG. Drawing rail toggle explicitly references its controlled hidden tool group. Existing chart geometry, stored workspace and trade restrictions unchanged.
+- Source `77b67175`; regression `70a0c863`. Six targeted static checks passed. Complete control inventory, duplicate control elimination, runtime keyboard/focus behavior, full compile and browser acceptance remain outstanding. No deployment or added spend.
