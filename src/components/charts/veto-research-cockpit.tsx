@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import {challengeConditionalHypothesis,challengeStructureLabel} from "@/domain/chart-conditional-challenge";
 import {buildV196DecisionReadout,type DecisionCheckInput} from "@/domain/veto-charts-v196-decision-readout";
 import "./veto-charts-v196-decision-checks.css";
 import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,appendResearchWatchReceipts,type ResearchWatch,type ResearchWatchReceipt} from "@/domain/chart-research-watch";
@@ -45,7 +46,7 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
    reason:replaying?"REPLAY":model.state==="HISTORICAL_VIEW"?"HISTORICAL_PAN":ready?"CURRENT_CLOSED_CANDLES":"SOURCE_NOT_READY",
    above:boundary("ABOVE"),below:boundary("BELOW")},ru);
  return <section className="vdc" data-research-cockpit data-market-state={model.state} data-trade-authorized="false" aria-label="Decision Cockpit · Research">
-  <details onToggle={e=>setOpen(e.currentTarget.open)}>
+  <details onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
    <summary>
     <span className="vdc-heading"><b>Decision Cockpit</b><small>{context.symbol} · {context.interval.toUpperCase()} · {ru?"Исследование":"Research"}</small></span>
     <strong className="vdc-state" data-side="neutral" data-phase="wait">WAIT</strong>
@@ -78,6 +79,12 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
         <b>{item.direction==="ABOVE"?(ru?"Пробой вверх":"Upside break"):(ru?"Пробой вниз":"Downside break")}</b>
         <p>{ru?"Два будущих последовательных закрытия":"Two future consecutive closes"} {item.direction==="ABOVE"?">":"<"} {formatVetoPrice(item.trigger)}</p>
         <p>{ru?"Условие отмены":"Invalidation"} · {formatVetoPrice(item.invalidation)}</p>
+        {!replaying&&(()=>{const challenge=challengeConditionalHypothesis({trusted:ready,replaying,direction:observation.direction,hypothesis:item.direction,trigger:item.trigger,invalidation:item.invalidation,close:observation.close});
+          return <div data-research-challenge={challenge.state} data-challenge-structure={challenge.structure}>
+            <strong>{ru?"Контраргументы":"Challenge"}</strong>
+            <p>{challengeStructureLabel(challenge.structure,ru)}</p>
+            <small>{challenge.opposingBoundary?(ru?"Противоположная граница подтверждена; её пересечение отменяет гипотезу.":"Opposing boundary observed; crossing it invalidates the hypothesis."):(ru?"Противоположная граница не установлена.":"Opposing boundary unavailable.")}</small>
+          </div>;})()}
         <small>{ru?"Горизонт наблюдения":"Observation horizon"} · {item.horizonBars} {ru?"свечей":"bars"} · WAIT</small>
         <div className="vdc-actions"><button type="button" onClick={()=>onEvidence(item.evidenceId)}>{ru?"Основание":"Evidence"}</button><button type="button" onClick={()=>onEvidence(item.opposingEvidenceId)}>{ru?"Основание отмены":"Invalidation evidence"}</button>{!replaying&&!watch&&<button type="button" data-research-watch-start={item.direction} onClick={()=>{const next=startResearchWatch(input,venue,item.direction);if(next)setSession({watch:next,receipts:appendResearchWatchReceipts([],evaluateResearchWatch(next,input,venue).events,Date.now())});}}>{ru?"Наблюдать":"Watch"}</button>}</div>
       </article>):<p>{ru?"Нет двух проверенных противоположных границ. WAIT.":"Two verified opposing boundaries are unavailable. WAIT."}</p>}
