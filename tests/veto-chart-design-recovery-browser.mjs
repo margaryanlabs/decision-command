@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import {mkdir,writeFile} from "node:fs/promises";
+import {chromium} from "playwright";
+
+const before=process.env.VETO_DESIGN_BEFORE ?? "https://d5c077cb.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
+const after=process.env.VETO_DESIGN_AFTER;
+assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
+const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
+await mkdir(output,{recursive:true});
+const browser=await chromium.launch(process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
+const receipts=[];
+try{
+  for(const [device,width,height] of [["desktop",1440,900],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390]]){
+    for(const [variant,url] of [["before",before],["after",after]]){
+      const context=await browser.newContext({viewport:{width,height},hasTouch:device!=="desktop",deviceScaleFactor:1});
+      const page=await context.newPage();
+      const errors=[];page.on("pageerror",error=>errors.push(String(error)));
+      try {
+        await page.goto(url,{waitUntil:"domcontentloaded"});
+        const plot=page.locator("svg[data-bars][data-end]").first();
+        await plot.waitFor({state:"visible",timeout:25000});
+        await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached",timeout:25000});
+        const geometry=await page.evaluate(()=>{
+          const svg=document.querySelector("svg[data-bars][data-end]");
+          const r=svg.getBoundingClientRect();
+          return {width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,plotTop:r.top,plotBottom:r.bottom,plotWidth:r.width,plotHeight:r.height,documentHeight:document.documentElement.scrollHeight};
+        });
+        await page.screenshot({path:output+device+"-"+variant+".png"});
+        assert.equal(geometry.documentWidth,width,device+" "+variant+" overflow");
+        if(variant==="after"){
+          assert.equal(await page.locator("[data-vcd-review=true]").count(),1);
+          assert.equal(await page.locator("[data-vcp-primary-controls]").count(),0);
+          assert.equal(await page.locator("[data-vcp-engine-comparison]").count(),0);
+          const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
+          if(device!=="desktop"){
+            const dock=page.locator(".vcd-mobile-dock");
+            await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
+            const intelligence=page.locator('[data-vcd-group="intelligence"]');
+            await intelligence.waitFor({state:"visible"});
+            for(const size of ["Peek","Full","Half"]){
+              await intelligence.getByRole("button",{name:size,exact:true}).click();
+              assert.equal(await page.locator("[data-vcd-review]").getAttribute("data-vcd-size"),size.toLowerCase());
+              await page.screenshot({path:output+device+"-"+size.toLowerCase()+".png"});
+            }
+            for(const label of ["Decisions","LIVE","More","Chart"]){
+              await dock.getByRole("button",{name:label,exact:true}).click();
+              if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});
+            }
+          } else {
+            const rail=page.locator(".vcd-drawing-rail");
+            await rail.waitFor({state:"visible"});
+            const decisions=page.locator('[data-vcd-group="decisions"]');
+            await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
+            await decisions.locator(".vcd-group-body").waitFor({state:"visible"});
+            await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
+          }
+          assert.ok(await plot.evaluate(node=>node===window.__designPlot),"chart remounted");
+          assert.equal(await plot.getAttribute("data-bars"),stable.bars,"viewport count changed");
+          // Current close may naturally advance while live. No assertion that freezes market time.
+          assert.deepEqual(errors,[]);
+        }
+        receipts.push({device,variant,geometry,errors});
+      }finally{await context.close()}
+    }
+  }
+}finally{
+  await writeFile(output+"receipts.json",JSON.stringify(receipts,null,2));
+  await browser.close();
+}
