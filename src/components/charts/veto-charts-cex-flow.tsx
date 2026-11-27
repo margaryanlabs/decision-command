@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from "react";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {chartBookDepthReadout} from "@/domain/chart-order-flow";
+import {liveMarketStampCurrent} from "@/domain/veto-live-market";
 import {VetoChartFlowDetail} from "./veto-chart-flow-detail";
 import {connectVetoMultiVenueMarket,emptyVetoMultiVenueMarket,vetoVenueFeed} from "@/data/market/veto-multivenue-market-stream";
 import "./veto-charts-cex-flow.css";
@@ -11,18 +12,27 @@ import "./veto-charts-cex-flow.css";
  */
 export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
   const venue=market.binanceMarket==="usdm"?"binance-usdm" as const:"binance-spot" as const;
-  const feed=useMemo(()=>vetoVenueFeed(venue,market.base),[venue,market.base]);
+  const feed=useMemo(()=>{
+    const candidate=vetoVenueFeed(venue,market.base);
+    const expected=venue==="binance-usdm"?"BINANCE:USDM:":"BINANCE:SPOT:";
+    return market.venue==="Binance"&&candidate&&market.quote===candidate.quote&&market.binanceSymbol===candidate.exchangeSymbol&&market.coin===expected+candidate.exchangeSymbol?candidate:null;
+  },[venue,market.base,market.venue,market.quote,market.binanceSymbol,market.coin]);
   const [state,setState]=useState(()=>feed?emptyVetoMultiVenueMarket(feed):null);
   useEffect(()=>{
     if(!feed){setState(null);return;}
     setState(emptyVetoMultiVenueMarket(feed));
     return connectVetoMultiVenueMarket(feed,setState);
   },[feed]);
-  if(!feed||!state)return null;
   const tr=(en:string,translated:string)=>ru?translated:en;
-  const depth=state.bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
+  if(!feed||!state)return <section className="veto-cex-flow" data-cex-flow-unavailable role="status">{tr("Live order flow is not verified for this exact instrument.","Поток сделок и стакан для этого инструмента не подтверждены.")}</section>;
+  const now=Date.now();
+  const active=state.venue===feed.venue&&state.quote===feed.quote&&state.status!=="PAUSED"&&(typeof document==="undefined"||!document.hidden)&&(typeof navigator==="undefined"||navigator.onLine);
+  const tradesCurrent=active&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now)&&state.trades[0]?.symbol===feed.symbol;
+  const bookCurrent=active&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&state.book?.symbol===feed.symbol;
+  const feedState=!active?"PAUSED":tradesCurrent&&bookCurrent?"LIVE":state.status==="LIVE"?"DEGRADED":state.status;
+  const depth=bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
   const num=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:7}).format(n);
-  const prints=state.tradesCurrent?state.trades.slice(0,6):[];
+  const prints=tradesCurrent?state.trades.slice(0,6):[];
   const depthSource = !depth ? tr("Waiting for market depth", "Ожидаем стакан")
     : state.quality === "BINANCE_SEQUENCED_20" ? tr("Sequence-verified top 20", "20 уровней, последовательность проверена")
     : tr("Top 20 · WebSocket snapshots", "20 уровней · снимки WebSocket");
@@ -31,7 +41,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     CONNECTING: tr("Connecting to Binance", "Подключение к Binance"),
     DEGRADED: tr("Partial or delayed feed", "Частичный поток или задержка"),
     PAUSED: tr("Feed paused", "Поток приостановлен"),
-  }[state.status];
+  }[feedState];
   return <section className="veto-cex-flow" data-cex-flow data-source={venue}>
     <header className="veto-cex-flow__head">
       <div>
@@ -41,13 +51,13 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
       <a href={"/scalp?symbol="+feed.base+"&venue="+venue}>{tr("Full Scalp","Открыть Scalp")}</a>
     </header>
     <div className="veto-cex-flow__meta">
-      <span role="status" data-state={state.status}>{status}</span>
+      <span role="status" data-state={feedState}>{status}</span>
       <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
-      <span>{tr("Session CVD","CVD сессии")}: {state.tradesCurrent&&state.session.tradeCount?num(state.session.buyQuote-state.session.sellQuote)+" USDT":"—"}</span>
+      <span>{tr("Session CVD","CVD сессии")}: {tradesCurrent&&state.session.tradeCount?num(state.session.buyQuote-state.session.sellQuote)+" USDT":"—"}</span>
     </div>
     <div className="veto-cex-flow__panes">
       <section><h3>{tr("Bid / Ask depth","Стакан Bid / Ask")}</h3>
-        {state.bookCurrent&&state.book?<div className="veto-cex-flow__depth">
+        {bookCurrent&&state.book?<div className="veto-cex-flow__depth">
           {([["bid",state.book.bids],["ask",state.book.asks]] as const).map(([side,levels])=>
             <table key={side} data-side={side}><thead><tr><th>{side==="bid"?"Bid":"Ask"}</th><th>{tr("Size","Объём")}</th></tr></thead>
               <tbody>{levels.slice(0,8).map(level=><tr key={level.price}><td>{num(level.price)}</td><td>{num(level.size)}</td></tr>)}</tbody>
@@ -68,8 +78,8 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
       <summary>{tr("Footprint, Volume Profile and L2 session heatmap","Footprint, Volume Profile и тепловая карта L2")}</summary>
       <VetoChartFlowDetail symbol={feed.symbol} venueLabel={"Binance "+(venue==="binance-spot"?"Spot":"Futures")}
         trades={state.flowPrints} books={state.depthFrames}
-        tradesCurrent={state.tradesCurrent} bookCurrent={state.bookCurrent}
-        now={Date.now()} ru={ru}/>
+        tradesCurrent={tradesCurrent} bookCurrent={bookCurrent}
+        now={now} ru={ru}/>
     </details>
     <small>{tr("Exchange-specific public observations, not trading account data. No order execution. Snapshots show only top 20 levels.",
       "Публичные данные выбранной биржи, не данные торгового счёта. Ордера не отправляются. Только 20 уровней стакана.")}</small>
