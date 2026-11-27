@@ -386,3 +386,14 @@ test("Final UI system keeps exclusive review overlays and presentation-only prec
  assert.equal(resolveDrawingEditorPrice("124.05",123.478123,b),124.05);
  assert.equal(formatDrawingEditorPrice(1234.5678,h),"1234.6");
 });
+
+
+test("Review auxiliary surfaces follow visual viewport without changing plot geometry",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(chart.includes('visual?.addEventListener("resize",sync)'));
+ assert.ok(chart.includes('visual?.removeEventListener("resize",sync)'));
+ assert.ok(chart.includes('root.style.setProperty("--vcd-visual-height"'));
+ assert.ok(css.includes('var(--vcd-visual-height,100dvh)'));
+ assert.ok(css.includes('var(--vcd-visual-inset,0px)'));
+});

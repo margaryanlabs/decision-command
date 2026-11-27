@@ -389,3 +389,18 @@
 [data-vcd-review="true"][data-theme] .v43-market-filters button {min-height:40px}
 [data-vcd-review="true"][data-theme] :is(.v10-drawing-editor,[data-vcd-tools="true"]) :is(input:not([type="checkbox"]):not([type="radio"]),select) {min-height:44px;font-size:16px}
 }
+
+/* VisualViewport responds to the on-screen keyboard independently of the
+   chart layout. Keep the header, close action and form within reach. */
+@media(max-width:900px){
+  [data-vcd-review="true"][data-theme] .v43-market-popover {
+    top:calc(var(--vcd-visual-top,0px) + env(safe-area-inset-top,0px) + 4px);
+    max-height:max(0px,calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 8px));
+  }
+  [data-vcd-review="true"][data-theme] :is([data-vcd-tools="true"].is-expanded,.v10-drawing-editor) {
+    bottom:calc(max(var(--vcd-visual-inset,0px),var(--vcd-nav) + env(safe-area-inset-bottom,0px)) + 4px);
+    max-height:max(0px,calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px));
+  }
+  [data-vcd-review="true"][data-theme] .vcd-asset-heading {position:sticky;top:-10px;background:var(--v19-panel);z-index:1;padding-block:4px}
+  [data-vcd-review="true"][data-theme] .v43-market-search input {font-size:16px}
+}

@@ -622,6 +622,26 @@ export function VetoChartsExperience() {
     };
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
+  // The Android keyboard can shrink the visual viewport without changing
+  // the layout viewport. Bound auxiliary surfaces, never resize the plot.
+  useEffect(()=>{
+    if(!designRecovery)return;
+    const root=workspaceRef.current,visual=window.visualViewport;
+    if(!root)return;
+    let frame=0;
+    const sync=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const top=Math.max(0,visual?.offsetTop??0);
+        const height=visual?.height??window.innerHeight;
+        root.style.setProperty("--vcd-visual-height",Math.max(0,height)+"px");
+        root.style.setProperty("--vcd-visual-top",top+"px");
+        root.style.setProperty("--vcd-visual-inset",Math.max(0,window.innerHeight-top-height)+"px");
+      });
+    };
+    sync();visual?.addEventListener("resize",sync);visual?.addEventListener("scroll",sync);window.addEventListener("resize",sync);
+    return()=>{cancelAnimationFrame(frame);visual?.removeEventListener("resize",sync);visual?.removeEventListener("scroll",sync);window.removeEventListener("resize",sync);for(const key of ["--vcd-visual-height","--vcd-visual-top","--vcd-visual-inset"])root.style.removeProperty(key);};
+  },[designRecovery]);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);

@@ -65,15 +65,33 @@ try{
           assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
           const assetTrigger=page.locator('.v43-market-picker>summary').first();
+          const originalOverflow=await page.evaluate(()=>document.body.style.overflow);
           await assetTrigger.click();
           const asset=page.locator('.v43-market-picker[open] .v43-market-popover');
           await asset.waitFor({state:"visible"});
           assert.equal(await page.locator('[data-vcd-review]').getAttribute("data-vcd-overlay"),"asset");
           assert.equal(await page.locator('.v10-more-menu:visible').count(),0);
           await page.screenshot({path:output+device+"-asset-search.png"});
+          assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
+          const assetInput=asset.getByRole("textbox").first();
+          await assetInput.waitFor({state:"visible"});
+          await assetInput.focus();
+          await page.keyboard.press("Shift+Tab");
+          assert.ok(await asset.evaluate(node=>node.contains(document.activeElement)),"Asset focus escaped dialog");
+          if(!device.startsWith("desktop")){
+            // Reduced layout viewport is a deterministic keyboard-sized
+            // geometry proxy, not proof of native Android IME behavior.
+            await page.setViewportSize({width,height:Math.max(320,Math.round(height*.6))});
+            await page.waitForFunction(()=>document.querySelector('[data-vcd-review]')?.style.getPropertyValue("--vcd-visual-height")===String(window.visualViewport?.height??innerHeight)+"px");
+            const keyboardFit=await asset.evaluate(node=>{const r=node.getBoundingClientRect(),v=window.visualViewport;return r.top>=0&&r.bottom<=(v?.offsetTop??0)+(v?.height??innerHeight)+1;});
+            assert.ok(keyboardFit,"Asset exceeds reduced visual viewport");
+            await page.screenshot({path:output+device+"-asset-reduced-viewport.png"});
+            await page.setViewportSize({width,height});
+          }
           await page.keyboard.press("Escape");
           await asset.waitFor({state:"hidden"});
           assert.ok(await assetTrigger.evaluate(node=>document.activeElement===node),"Asset Search did not return focus");
+          assert.equal(await page.evaluate(()=>document.body.style.overflow),originalOverflow,"Asset scroll lock leaked");
           if(!device.startsWith("desktop")){
             await page.locator('.vcd-mobile-dock').getByRole("button",{name:"More",exact:true}).click();
             await page.locator('[data-vcd-group="more"]').getByRole("button",{name:"All sections",exact:true}).click();

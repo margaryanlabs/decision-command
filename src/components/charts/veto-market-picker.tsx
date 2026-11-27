@@ -154,7 +154,7 @@ export function VetoMarketPicker({
         closePicker();
     };
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && root.current?.open) {
+      if (event.key === "Escape" && !event.defaultPrevented && root.current?.open) {
         closePicker(true);
         event.preventDefault();
         event.stopPropagation();
@@ -208,7 +208,7 @@ export function VetoMarketPicker({
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary ref={triggerRef} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
+      <summary ref={triggerRef} aria-expanded={controlledOpen} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{current?.dex
