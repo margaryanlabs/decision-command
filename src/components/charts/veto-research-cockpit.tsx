@@ -4,7 +4,7 @@ import "./veto-charts-v125-decision-surface.css";
 import {challengeConditionalHypothesis,challengeStructureLabel} from "@/domain/chart-conditional-challenge";
 import {buildV196DecisionReadout,type DecisionCheckInput} from "@/domain/veto-charts-v196-decision-readout";
 import "./veto-charts-v196-decision-checks.css";
-import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,appendResearchWatchReceipts,type ResearchWatch,type ResearchWatchReceipt} from "@/domain/chart-research-watch";
+import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,appendResearchWatchReceipts,researchWatchExcursion,type ResearchWatch,type ResearchWatchReceipt} from "@/domain/chart-research-watch";
 import {VetoResearchMtf} from "./veto-research-mtf";
 import {chartResearchCockpit,researchConditionalCases,type RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
 import {chartObjectLabel,type ChartIntelligenceObject} from "@/domain/chart-intelligence";
@@ -23,6 +23,7 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
  const watch=session?.watch??null;
  const input={result,context,registry,visibleClose,trusted,replaying};
  const evaluation=watch&&!replaying&&visibleClose===result.lastCloseTime?evaluateResearchWatch(watch,input,venue):null;
+ const excursion=watch&&!replaying?researchWatchExcursion(watch,input,venue):null;
  useEffect(()=>{
    if(replaying||visibleClose!==result.lastCloseTime)return;
    const observedAt=Date.now();
@@ -99,6 +100,11 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
       <small>{new Date(watch.hypothesis.origin).toISOString()} · {evaluation?.observed??"—"}/{watch.hypothesis.horizonBars} {ru?"свечей":"bars"}</small>
       <p role="status">{evaluation?.state??"PAUSED"}{evaluation?.reason?" · "+evaluation.reason:""}</p>
       {evaluation?.confirmedAt!=null&&<small>{ru?"Подтверждение условия":"Condition confirmed"} · {new Date(evaluation.confirmedAt).toISOString()}</small>}
+      {excursion&&<div data-research-price-excursion data-trade-authorized="false">
+        <b>{ru?"Движение после подтверждения":"Price excursion after confirmation"}</b>
+        <p>MFE +{excursion.favorable.toFixed(2)}% / MAE −{excursion.adverse.toFixed(2)}% · {excursion.bars} {ru?"закр. свечей":"closed bars"}</p>
+        <small>{ru?"От цены закрытия подтверждения; не PnL, не исполненная сделка и не результат Paper Bot.":"Relative to the confirmation close; not PnL, a fill or a Paper Bot result."} · {excursion.terminal?(ru?"Окно завершено":"Window complete"):(ru?"Окно открыто":"Window open")}</small>
+      </div>}
       <details data-research-decision-memory>
         <summary>{ru?"Decision Memory · журнал наблюдения":"Decision Memory · observation log"} · {session?.receipts.length??0}</summary>
         <ol>{session?.receipts.map(event=><li key={event.closeTime+":"+event.reason} data-research-memory-event={event.reason}>
