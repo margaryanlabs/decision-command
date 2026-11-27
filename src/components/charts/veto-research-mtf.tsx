@@ -1,4 +1,5 @@
 import {useEffect,useState,useMemo} from "react";
+import {challengeStructure,challengeStructureLabel} from "@/domain/chart-conditional-challenge";
 import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
 import {nativeCandleSpan,type ChartCandleVenue} from "@/domain/chart-native-intervals";
 import {buildNativeChartEvidence,chartResearchCockpit,researchTimeframeRelation} from "@/domain/chart-renderer-evidence";
@@ -37,6 +38,7 @@ function MtfObservation({symbol,venue,interval,direction,ru,compare}:Props&{comp
  return <div data-vcp-mtf-relation={relation} data-vcp-mtf-interval={compare} role="status">
    <strong>{interval.toUpperCase()} / {compare.toUpperCase()} · {label}</strong>
    {observation&&evidence?<><p>{observation.direction??"—"} · RSI 14 {observation.rsi?.toFixed(1)??"—"} · ATR 14 {formatVetoPrice(observation.atr)}</p>
-     <small>{evidence.context.source} · {new Date(observation.closeTime).toISOString()}</small></>:<p>{snapshot.status==="loading"?(ru?"Загрузка закрытых свечей…":"Loading closed bars…"):(ru?"Данные сравнения не подтверждены.":"Comparison data unverified.")}</p>}
+     <small>{evidence.context.source} · {new Date(observation.closeTime).toISOString()}</small>
+     <div data-mtf-challenge>{(["ABOVE","BELOW"] as const).map(side=>{const state=challengeStructure(observation.direction,side);return <p key={side} data-mtf-challenge-side={side} data-challenge-structure={state}>{side==="ABOVE"?"↑":"↓"} {challengeStructureLabel(state,ru)}</p>})}</div></>:<p>{snapshot.status==="loading"?(ru?"Загрузка закрытых свечей…":"Loading closed bars…"):(ru?"Данные сравнения не подтверждены.":"Comparison data unverified.")}</p>}
  </div>;
 }
