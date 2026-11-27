@@ -75,7 +75,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
   // A stale websocket must cease to look live even if it stops dispatching events.
-  const [sourceClock,setSourceClock]=useState(()=>Date.now());
+  const [,setSourceClock]=useState(()=>Date.now());
   useEffect(()=>{
     const tick=()=>setSourceClock(Date.now());
     const timer=window.setInterval(()=>{
@@ -83,9 +83,11 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     },5_000);
     document.addEventListener("visibilitychange",tick);
     window.addEventListener("offline",tick);
+    window.addEventListener("online",tick);
     return()=>{window.clearInterval(timer);
       document.removeEventListener("visibilitychange",tick);
-      window.removeEventListener("offline",tick);};
+      window.removeEventListener("offline",tick);
+      window.removeEventListener("online",tick);};
   },[]);
   const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives"|"research"|"volume">("flow");
   const [sound,setSound]=useState(false);
@@ -98,10 +100,13 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     return connectVetoLiveMarket(symbol,quote,setState);
   },[symbol,quote,enabled]);
   // Recheck source timestamps at render time; transport flags alone can lag.
-  const now=Math.max(sourceClock,Date.now());
-  const current=enabled && state.status!=="PAUSED";
+  const now=Date.now();
+  const current=enabled && state.quote===quote && state.status!=="PAUSED" &&
+    (typeof document==="undefined"||document.visibilityState==="visible") &&
+    (typeof navigator==="undefined"||navigator.onLine);
   const connected=current&&state.status!=="CONNECTING";
-  const tradesCurrent=connected&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now);
+  const tradesCurrent=connected&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now)&&
+    state.trades[0]?.symbol===symbol&&state.trades[0]?.time===state.tradesAt;
   const bookCurrent=connected&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&
     state.book?.symbol===symbol&&state.book.observedAt===state.bookAt;
   const live=tradesCurrent&&bookCurrent;
