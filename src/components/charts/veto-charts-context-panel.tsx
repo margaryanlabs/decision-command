@@ -341,7 +341,7 @@ export function VetoChartsContextPanel({
       price: verified.price,
     }));
   }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
-      context.symbol, context.interval, activeSliceKey]);
+      context.symbol, context.interval, activeSliceKey,recoveryLayout,decisionVisible,decisionTarget]);
   // The main-market Watch action should land on the actual Watch setup, not
   // at the top of the much longer Scenario Lab. This fires only for explicit
   // user requests, and after the panel's ordinary top-of-tab reset.
