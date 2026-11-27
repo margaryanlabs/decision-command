@@ -11,7 +11,8 @@ const money=(v:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2,
 }).format(v);
 const validAmount=(v:string)=>v.trim()!==""&&Number.isFinite(Number(v));
-export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind}:{
+export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind,defaultExpanded=false}:{
+ defaultExpanded?:boolean;
  ru:boolean;sourceReady:boolean;above:RiskBoundary|null;below:RiskBoundary|null;marketKind?:"spot"|"perp";
 }){
  const [side,setSide]=useState<Side>("");
@@ -33,7 +34,7 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind}
    ...(cap!==null?{maxNotionalUsd:cap}:{}),
  }):null;
  const review=marketKind?reviewChartPositionDraft({ready:sourceReady, buyingPowerCap:cap,preview:estimate&&estimate.hypotheticalNotionalCeilingUsd>=0.01?tradeRiskPreview({side:side==="ABOVE"?"LONG":"SHORT",entry,stop,positionUsd:estimate.hypotheticalNotionalCeilingUsd,accountEquityUsd:Number(capital),maxAccountRiskPct:Number(riskPct),...(marketKind==="perp"?{leverage:Number(leverage)}:{}),...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{})}):null}):null;
- return <details className="v138-risk-budget" data-v138-risk-budget>
+ return <details open={defaultExpanded?true:undefined} className="v138-risk-budget" data-v138-risk-budget>
    <summary><Calculator size={14}/><span>{ru?"Бюджет риска":"Risk budget"}</span>
      <small>{ru?"Только расчёт":"Math only"}</small><ChevronDown size={13}/></summary>
    <div className="v138-risk-panel">
