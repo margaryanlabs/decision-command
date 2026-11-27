@@ -212,3 +212,39 @@ export function selectLiquidityDynamicsBooks(input:{
  }
  return selected;
 }
+
+
+/** Threshold-based observations, not statistical anomalies or predictions. */
+export type LiquidityAnomaly={
+ kind:"BID_DEPTH_EXPANSION"|"BID_DEPTH_CONTRACTION"|"BID_DEPTH_REVERSAL"|
+ "ASK_DEPTH_EXPANSION"|"ASK_DEPTH_CONTRACTION"|"ASK_DEPTH_REVERSAL"|"SPREAD_WIDENING";
+ from:number;to:number;unit:"QUOTE"|"BPS";observedAt:number;
+};
+export function deriveLiquidityAnomalies(input:VetoLiquidityInput):LiquidityAnomaly[]{
+ const base=deriveVetoLiquidity(input);
+ if(base.state!=="OBSERVED")return [];
+ const [first,middle,last]=input.books;
+ if(!first||!middle||!last||middle.observedAt-first.observedAt<LIQUIDITY_SAMPLE_SPACING_MS||
+    last.observedAt-middle.observedAt<LIQUIDITY_SAMPLE_SPACING_MS)return [];
+ const dynamics=deriveLiquidityDynamics(input);
+ const events:LiquidityAnomaly[]=[];
+ for(const side of ["BID","ASK"] as const){
+   const change=side==="BID"?dynamics.bid:dynamics.ask;
+   if(!change||change.state==="STABLE")continue;
+   const kind=side==="BID"?
+     change.state==="EXPANDED"?"BID_DEPTH_EXPANSION":change.state==="CONTRACTED"?"BID_DEPTH_CONTRACTION":"BID_DEPTH_REVERSAL":
+     change.state==="EXPANDED"?"ASK_DEPTH_EXPANSION":change.state==="CONTRACTED"?"ASK_DEPTH_CONTRACTION":"ASK_DEPTH_REVERSAL";
+   events.push({kind,from:change.state==="MIXED"?change.minQuote:change.firstQuote,
+     to:change.state==="MIXED"?change.maxQuote:change.lastQuote,unit:"QUOTE",observedAt:last.observedAt});
+ }
+ const spread=(book:VetoLiveBook)=>{
+   const bid=book.bids[0]!.price,ask=book.asks[0]!.price;
+   return (ask-bid)/((ask+bid)/2)*10_000;
+ };
+ const a=spread(first),b=spread(middle),c=spread(last);
+ // Require widening versus BOTH earlier samples, not a one-tick bounce.
+ const baseline=Math.max(a,b);
+ if([a,b,c].every(n=>finitePositive(n)&&n<10_000)&&c>=2*baseline&&c-baseline>=2)
+   events.push({kind:"SPREAD_WIDENING",from:baseline,to:c,unit:"BPS",observedAt:last.observedAt});
+ return events;
+}
