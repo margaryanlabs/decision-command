@@ -1383,6 +1383,12 @@ export function VetoChartsExperience() {
       setLensExpanded(false);
     }
   };
+  const followDecisionScenario = (candidate: ChartScenario) => {
+    if(replaying||!ready||candidate.state!=="CONDITIONAL"||candidate.contextKey!==chartSliceKey(context))return;
+    setWatchFollowRequest(previous=>({nonce:(previous?.nonce??0)+1,scenario:candidate}));
+    openTab("scenarios");
+    setWatchFocusNonce(n=>n+1);
+  };
   const askAboutReplay = () => {
     if (!replay || !ready || result.lastCloseTime == null) return;
     const question = ru
@@ -3104,6 +3110,7 @@ export function VetoChartsExperience() {
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
               onScenario={showScenarioOnChart} onEvidence={id => inspect(id, false, true)}
+              {...(designActive&&ready&&!replaying?{onWatch:followDecisionScenario}:{})}
               {...(memberExperienceEnabled && marketCapabilities.paperBot ? { onPaper: (candidate: ChartScenario) => {
                 const receipt = professionalPreview?buildProfessionalChartPaperReviewReceipt(context,candidate,marketCapabilities.paperBot&&!liveSourceUntrusted):buildChartPaperReviewReceipt(context, candidate);
                 if (!receipt) return;
@@ -3159,16 +3166,7 @@ export function VetoChartsExperience() {
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
               onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
-              onFollowScenario={(candidate) => {
-                if (replaying || !ready || candidate.state !== "CONDITIONAL" ||
-                    candidate.contextKey !== chartSliceKey(context)) return;
-                setWatchFollowRequest(previous => ({
-                  nonce: (previous?.nonce ?? 0) + 1,
-                  scenario: candidate,
-                }));
-                openTab("scenarios");
-                setWatchFocusNonce(n => n + 1);
-              }}
+              onFollowScenario={followDecisionScenario}
               onScenario={showScenarioOnChart}
             />}
             {/* V190: keep strategies adjacent to the chart decision and Paper dock,
@@ -3231,15 +3229,7 @@ export function VetoChartsExperience() {
             </section>
             {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface context={context} ru={ru}
               onScenario={showScenarioOnChart}
-              onWatch={(candidate)=>{
-                if(replaying||!ready||candidate.state!=="CONDITIONAL"||
-                  candidate.contextKey!==chartSliceKey(context))return;
-                setWatchFollowRequest(previous=>({
-                  nonce:(previous?.nonce??0)+1,scenario:candidate,
-                }));
-                openTab("scenarios");
-                setWatchFocusNonce(n=>n+1);
-              }}/>} 
+              onWatch={followDecisionScenario}/>} 
 
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
