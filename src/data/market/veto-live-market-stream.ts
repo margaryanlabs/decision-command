@@ -1,3 +1,4 @@
+import { deriveLiveVolume, type LiveVolumeBucket, type LiveVolumeObservation } from "../../domain/veto-live-volume.ts";
 import { CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS } from "../../domain/chart-order-flow.ts";
 import {
   parseVetoLiveBook, parseVetoLiveTrades, vetoLiveEventForTrade,
@@ -15,6 +16,7 @@ export type VetoLiveMarketState = {
   flowPrints: VetoLiveTrade[];
   depthFrames: VetoLiveBook[];
   buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
+  volumeObservation: LiveVolumeObservation;
   /** Only uninterrupted observed, non-snapshot executions. Reconnect resets. */
   session: { startedAt:number|null; buyQuote:number; sellQuote:number; tradeCount:number };
   latestEvent: VetoLiveEvent | null; history: VetoLiveEvent[];
@@ -22,7 +24,7 @@ export type VetoLiveMarketState = {
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
   tradesAt:null,bookAt:null,trades:[],book:null,bookHistory:[],flowPrints:[],depthFrames:[],buyQuote:0,sellQuote:0,
-  quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
+  quote,tradeCount:0,volumeObservation:deriveLiveVolume({now:0,latestTradeAt:null,startedAt:null,tradesCurrent:false,quote,buckets:[]}),session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -43,7 +45,7 @@ export function connectVetoLiveMarket(
   let book:VetoLiveBook|null=null, bookHistory:VetoLiveBook[]=[], newest:VetoLiveTrade[]=[];
   let flowPrints:VetoLiveTrade[]=[];
   let depthFrames:VetoLiveBook[]=[];
-  let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
+  let buckets:LiveVolumeBucket[]=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let sessionStartedAt:number|null=null,sessionBuy=0,sessionSell=0,sessionCount=0;
   const resetSession=()=>{sessionStartedAt=null;sessionBuy=0;sessionSell=0;sessionCount=0;};
@@ -106,6 +108,7 @@ export function connectVetoLiveMarket(
       bookHistory:bookCurrent?[...bookHistory]:[],
       flowPrints:tradesCurrent?[...flowPrints]:[],depthFrames:bookCurrent?[...depthFrames]:[],
       buyQuote:tradesCurrent?buyQuote:0,sellQuote:tradesCurrent?sellQuote:0,tradeCount:tradesCurrent?tradeCount:0,quote,
+      volumeObservation:deriveLiveVolume({now,latestTradeAt:tradesAt,startedAt:sessionStartedAt,tradesCurrent,quote,buckets}),
       session:{startedAt:sessionStartedAt,buyQuote:sessionBuy,sellQuote:sessionSell,tradeCount:sessionCount},
       latestEvent:lastEvent,history:[...history]});
   };
