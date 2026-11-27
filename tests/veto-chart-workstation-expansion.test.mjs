@@ -671,3 +671,15 @@ test("SVG plot coalesces ResizeObserver updates and avoids duplicate hover rende
  assert.match(source,/setWidth\(previous=>previous===pendingWidth\?previous:pendingWidth\)/);
  assert.match(source,/observer.disconnect\(\);if\(frame!==null\)window.cancelAnimationFrame\(frame\)/);
 });
+
+
+test("professional auxiliary motion is short, opacity-only and respects reduced motion",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8").split("/* Master 12: brief entry feedback")[1];
+ assert.ok(css);
+ assert.match(css,/@keyframes vcd-surface-enter\{from\{opacity:\.65\}to\{opacity:1\}\}/);
+ assert.match(css,/animation:vcd-surface-enter 150ms ease-out/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*animation:none;transition:none/);
+ assert.doesNotMatch(css,/transition:[^;]*(height|width|transform|all)\b/);
+ assert.match(css,/\.vcd-rail-tools:not\(\[hidden\]\)/);
+});
