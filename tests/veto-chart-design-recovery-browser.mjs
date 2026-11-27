@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
 
-const before=process.env.VETO_DESIGN_BEFORE ?? "https://1ccb1c61.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
+const before=process.env.VETO_DESIGN_BEFORE ?? "https://bababb04.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
 const after=process.env.VETO_DESIGN_AFTER;
 assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
 const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
@@ -46,6 +46,18 @@ try{
           });
           assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
+          const settings=page.locator('[data-vcd-tools="true"]');
+          const tools=page.locator(".vcd-drawing-rail").getByRole("button",{name:"All tools",exact:true});
+          const initial=await plot.boundingBox();
+          await tools.click();await settings.waitFor({state:"visible"});
+          assert.equal(await settings.evaluate(node=>getComputedStyle(node).position),"fixed");
+          await page.waitForTimeout(250);
+          const expanded=await plot.boundingBox();
+          assert.ok(initial&&expanded&&Math.abs(initial.y-expanded.y)<=1&&Math.abs(initial.height-expanded.height)<=1,"Settings displaced SVG");
+          await settings.locator('[data-chart-workspace-layout]').waitFor({state:"visible"});
+          await page.screenshot({path:output+device+"-settings.png"});
+          await settings.getByRole("button",{name:"Close settings",exact:true}).click();
+          await settings.waitFor({state:"hidden"});
           if(!device.startsWith("desktop")){
             const dock=page.locator(".vcd-mobile-dock");
             await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
@@ -56,6 +68,13 @@ try{
               assert.equal(await page.locator("[data-vcd-review]").getAttribute("data-vcd-size"),size.toLowerCase());
               await page.screenshot({path:output+device+"-"+size.toLowerCase()+".png"});
             }
+            await intelligence.getByRole("button",{name:"Evidence",exact:true}).click();
+            const inspector=page.locator('[data-vcd-inspector="true"]');
+            await inspector.waitFor({state:"visible"});
+            assert.equal(await page.locator(".v10-panel-mask").count(),0);
+            assert.equal(await inspector.getAttribute("aria-modal"),null);
+            await inspector.getByRole("button",{name:"Snapshot",exact:true}).click();
+            await intelligence.waitFor({state:"visible"});
             for(const label of ["Decisions","LIVE","More","Chart"]){
               await dock.getByRole("button",{name:label,exact:true}).click();
               if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});
@@ -63,6 +82,19 @@ try{
                 await page.locator('[data-decision-cockpit] .vdc-body').waitFor({state:"visible"});
                 await page.locator('[data-vcd-embedded] .v137-chart-hud-panel').waitFor({state:"visible"});
                 assert.equal(await page.locator('[data-v138-risk-budget]').first().getAttribute("open"),"");
+                await page.locator('[data-vcd-group="decisions"] [data-v29-watch-setup]').waitFor({state:"visible"});
+                assert.equal(await page.locator('[data-v29-watch-setup]').count(),1);
+                assert.equal(await page.locator('.v10-panel.is-open').count(),0);
+                if(device==="fold-open"){
+                  for(const [w,h] of [[844,390],[320,700],[820,700]]){
+                    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(350);
+                    assert.equal(await page.locator("[data-vcd-review]").getAttribute("data-vcd-section"),"decisions");
+                    assert.ok(await plot.evaluate(node=>node===window.__designPlot),"Rotation remounted SVG");
+                    assert.equal(await plot.getAttribute("data-bars"),stable.bars,"Rotation changed saved visible bars");
+                    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),w);
+                    await page.screenshot({path:output+device+"-rotation-"+w+"x"+h+".png"});
+                  }
+                }
                 await page.screenshot({path:output+device+"-decisions.png"});
               }
             }
