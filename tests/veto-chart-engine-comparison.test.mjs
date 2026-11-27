@@ -1244,3 +1244,48 @@ test("VETO LIVE pairs only contemporaneous same-market executions before the boo
  assert.equal(evaluate({prints:rows.map(t=>({...t,side:"A"})),book:{...book,bids:[level(99,10)],asks:[level(101,100)]}}).pulse.kind,"SELL_ALIGNED");
  assert.equal(evaluate({book:{...book,bids:[level(99,10)],asks:[level(101,10)]}}).pulse.kind,"MIXED");
 });
+
+
+test("liquidity dynamics uses common exact prices and does not turn absent quotes into zero depth",async()=>{
+ const {deriveLiquidityDynamics}=await import("../src/domain/veto-charts-v71-liquidity.ts");
+ const now=1800000000000;
+ const level=(price,size)=>({price,size,quoteNotional:price*size});
+ const book=(offset,bidSize,askSize)=>({symbol:"BTC",observedAt:now+offset,bids:[level(999, bidSize),level(998,100)],asks:[level(1001,askSize),level(1002,100)]});
+ const books=[book(-3000,100,100),book(-2000,180,50),book(-1000,250,20)];
+ const input={symbol:"BTC",quote:"USD",now,connected:true,bookCurrent:true,books};
+ const evaluate=patch=>deriveLiquidityDynamics({...input,...patch});
+ const out=evaluate({});
+ assert.equal(out.state,"OBSERVED");
+ assert.equal(out.spanMs,2000);
+ assert.equal(out.tradeAuthorized,false);
+ assert.equal(out.bid.state,"EXPANDED");
+ assert.equal(out.ask.state,"CONTRACTED");
+ assert.equal(out.bid.matchedLevels,2);
+ assert.equal(out.bid.firstQuote,199700);
+ assert.equal(out.bid.lastQuote,349550);
+ assert.equal(out.bid.changeQuote,149850);
+ assert.equal(out.ask.changeQuote,-80080);
+ assert.equal(out.bid.minQuote,out.bid.firstQuote);
+ assert.equal(out.bid.maxQuote,out.bid.lastQuote);
+ const reversed=evaluate({books:[book(-3000,100,100),book(-2000,300,100),book(-1000,100,100)]});
+ assert.equal(reversed.bid.state,"MIXED");
+ assert.equal(reversed.bid.changePct,0);
+ assert.equal(reversed.ask.state,"STABLE");
+ const disappearing=books.map((b,i)=>i===1?{...b,bids:[level(998,100)]}:b);
+ const partial=evaluate({books:disappearing});
+ assert.equal(partial.bid.matchedLevels,1);
+ assert.equal(partial.bid.changeQuote,0);
+ assert.equal(partial.bid.state,"STABLE");
+ const noBid=books.map((b,i)=>i===1?{...b,bids:[level(997,100)]}:b);
+ assert.equal(evaluate({books:noBid}).bid,null);
+ const noCommon=books.map((b,i)=>i===1?{...b,bids:[level(997,100)],asks:[level(1003,100)]}:b);
+ assert.equal(evaluate({books:noCommon}).reason,"NO_COMMON_LEVELS");
+ assert.equal(evaluate({books:books.map((b,i)=>({...b,observedAt:now-3+i}))}).reason,"SHORT_SPAN");
+ assert.equal(evaluate({books:[books[1],books[0],books[2]]}).reason,"INVALID_BOOKS");
+ assert.equal(evaluate({books:[{...books[0],symbol:"ETH"},...books.slice(1)]}).state,"WITHHELD");
+ assert.equal(evaluate({bookCurrent:false}).state,"WITHHELD");
+ assert.equal(evaluate({connected:false}).state,"WITHHELD");
+ assert.equal(evaluate({quote:"BTC"}).state,"WITHHELD");
+ assert.equal(evaluate({now:now+20000}).state,"WITHHELD");
+ assert.equal(evaluate({books:books.slice(1)}).state,"WITHHELD");
+});
