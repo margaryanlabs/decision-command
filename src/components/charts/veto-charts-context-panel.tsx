@@ -171,7 +171,9 @@ export function VetoChartsContextPanel({
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
+  const archiveAuthUnsubscribe = useRef<(() => void) | null>(null);
+  useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
@@ -439,7 +441,7 @@ export function VetoChartsContextPanel({
       evidenceIds: [],
       action: null,
     };
-    setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    setTurns((old) => [...old.slice(-7), { question: q, answer: pending, archive: true }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
     let timedOut = false;
@@ -474,6 +476,17 @@ export function VetoChartsContextPanel({
         if (controller.signal.aborted) return;
         const client = vetoChartsSupabase();
         if (!client) return;
+        // Auth transitions retire both in-flight and already displayed private archive turns.
+        // Local chart evidence is public and can stay in the same context.
+        if (!archiveAuthUnsubscribe.current) {
+          const {data:{subscription}} = client.auth.onAuthStateChange((event) => {
+            if (event === "INITIAL_SESSION") return;
+            for (const pendingController of pendingArchiveControllers.current) pendingController.abort();
+            pendingArchiveControllers.current.clear();
+            setTurns(old => old.filter(turn => !turn.archive));
+          });
+          archiveAuthUnsubscribe.current = () => subscription.unsubscribe();
+        }
         const before = await Promise.race([client.auth.getUser(), canceled]);
         if (before.error || !before.data.user || controller.signal.aborted) return;
         const session = await Promise.race([client.auth.getSession(), canceled]);
