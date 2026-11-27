@@ -1,4 +1,6 @@
 import {useEffect,useState} from "react";
+import {buildV196DecisionReadout,type DecisionCheckInput} from "@/domain/veto-charts-v196-decision-readout";
+import "./veto-charts-v196-decision-checks.css";
 import {startResearchWatch,evaluateResearchWatch,advanceResearchWatch,appendResearchWatchReceipts,type ResearchWatch,type ResearchWatchReceipt} from "@/domain/chart-research-watch";
 import {VetoResearchMtf} from "./veto-research-mtf";
 import {chartResearchCockpit,researchConditionalCases,type RendererEvidenceContext} from "@/domain/chart-renderer-evidence";
@@ -34,6 +36,14 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
  const observation=model.observation;
  const cases=researchConditionalCases({result,context,registry,visibleClose,trusted,replaying});
  const direction=observation?.direction;
+ const ready=model.state==="OBSERVATION";
+ const boundary=(direction:"ABOVE"|"BELOW"):DecisionCheckInput["above"]=>{
+   const item=ready?cases.find(c=>c.direction===direction):null;
+   return item?{state:"CONDITIONAL",trigger:item.trigger,confirmation:item.confirmation}:null;
+ };
+ const decision=buildV196DecisionReadout({state:ready?"READY":"WITHHELD",
+   reason:replaying?"REPLAY":model.state==="HISTORICAL_VIEW"?"HISTORICAL_PAN":ready?"CURRENT_CLOSED_CANDLES":"SOURCE_NOT_READY",
+   above:boundary("ABOVE"),below:boundary("BELOW")},ru);
  return <section className="vdc" data-research-cockpit data-market-state={model.state} data-trade-authorized="false" aria-label="Decision Cockpit · Research">
   <details onToggle={e=>setOpen(e.currentTarget.open)}>
    <summary>
@@ -45,6 +55,14 @@ export function VetoResearchCockpit<I extends WorkspaceInterval>({result,context
      <strong>{ru?"Наблюдение, не торговый сценарий":"Observation, not a trade setup"}</strong>
      <span>{ru?"Торговый допуск не запрошен.":"Trade authorization not requested."}</span>
     </div>
+    <details data-research-decision-checks>
+      <summary>{ru?"Почему WAIT":"Why WAIT"}</summary>
+      <p>{decision.explanation}</p>
+      <div className="v196-decision-checks" role="list">{decision.checks.map(check=><div key={check.id} role="listitem" className="v196-decision-check" data-v196-check={check.id} data-v196-status={check.status}>
+        <span className="v196-check-dot" aria-hidden="true"/><div><strong>{check.label}</strong><small>{check.detail}</small></div>
+      </div>)}</div>
+      <small>{decision.headline}</small>
+    </details>
     {observation?<div className="vdc-summary" data-research-observation>
       <small>{replaying?"Replay":ru?"Последняя закрытая свеча":"Last closed bar"} · {new Date(observation.closeTime).toISOString()}</small>
       <p>{ru?"Закрытие":"Close"} · {formatVetoPrice(observation.close)}</p>
