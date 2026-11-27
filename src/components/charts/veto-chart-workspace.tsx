@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
-import { isChartCloseCurrent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
+import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
   readChartWorkspace, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
@@ -28,14 +28,18 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
   return [workspace, setWorkspace];
 }
 
-type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number };
+type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number; scope?:string };
 const loading: CandleSnapshot = { rows: [], status: "loading" };
 
 export function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean, limit=120): CandleSnapshot {
+  const scope=JSON.stringify([symbol,interval,limit]);
   const [snapshot, setSnapshot] = useState<CandleSnapshot>(loading);
   useEffect(() => {
     if (!enabled || !symbol) return;
     const market = symbol;
+    setSnapshot({...loading,scope});
+    const markUnavailable=(previous:CandleSnapshot):CandleSnapshot=>previous.scope===scope?
+      {...previous,status:previous.rows.length?"stale":"unavailable"}:{...loading,scope,status:"unavailable"};
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelRequest: (() => void) | undefined;
@@ -45,7 +49,7 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
     async function poll() {
       if (cancelled || running) return;
       if (document.hidden || !navigator.onLine) {
-        setSnapshot(previous => ({ ...previous, status: previous.rows.length ? "stale" : "unavailable" }));
+        setSnapshot(markUnavailable);
         timer = setTimeout(poll, 15_000);
         return;
       }
@@ -86,12 +90,12 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
         if (next === null || (latest !== null && next < latest)) throw new Error("Unconfirmed snapshot");
         latest = next;
         const fetchedAt=Date.now();
-        setSnapshot({ rows, fetchedAt, status: isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale" });
+        setSnapshot({ rows, fetchedAt, scope, status: isChartCloseCurrent(next, interval, fetchedAt)&&!document.hidden&&navigator.onLine ? "current" : "stale" });
       } catch (error) {
         failed = true;
         const code = error instanceof Error ? error.message.match(/(?:HTTP_|info )(429|451)$/)?.[1] : undefined;
         if (code) backoffUntil = Date.now() + (code === "429" ? 120_000 : 300_000);
-        if (!cancelled) setSnapshot(previous => ({ ...previous, status: previous.rows.length ? "stale" : "unavailable" }));
+        if (!cancelled) setSnapshot(markUnavailable);
       } finally {
         clearTimeout(timeout);
         cancelRequest = undefined;
@@ -104,7 +108,7 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
     }
     const resume = () => {
       clearTimeout(timer);
-      if(document.hidden||!navigator.onLine)setSnapshot(previous=>({...previous,status:previous.rows.length?"stale":"unavailable"}));
+      if(document.hidden||!navigator.onLine)setSnapshot(markUnavailable);
       void poll();
     };
     void poll();
@@ -119,8 +123,8 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
     };
-  }, [enabled, symbol, interval,limit]);
-  return snapshot;
+  }, [enabled, symbol, interval,limit,scope]);
+  return enabled&&symbol&&snapshot.scope===scope?snapshot:loading;
 }
 
 function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, ru }: {
@@ -137,13 +141,14 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const verifiedVenue = workspaceMarketVenue(market);
   const fetched = useComparisonCandles(verifiedVenue ? market!.coin : null, pane.interval, primary === undefined && verifiedVenue !== null);
-  const { rows, status, fetchedAt } = verifiedVenue ? primary ?? fetched : { rows: [], status: "unavailable" as const, fetchedAt: undefined };
+  const { rows, status:rawStatus, fetchedAt } = verifiedVenue ? primary ?? fetched : { rows: [], status: "unavailable" as const, fetchedAt: undefined };
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const historical=pane.end!=null||endTime!=null;
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);
-  const observedAt=Math.max(clock,fetchedAt??0);
+  const observedAt=Math.max(clock,Date.now());
+  const status=rawStatus==="current"&&(!isChartSourceFetchRecent(fetchedAt??0,observedAt)||!isChartCloseCurrent(rows.at(-1)?.closeTime??null,pane.interval,observedAt))?"stale":rawStatus;
   const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,observedAt,fetchedAt??0),[history,market,pane.interval,status,historical,observedAt,fetchedAt]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
@@ -210,7 +215,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       <span className="vc-chart-comparison-source" data-source-state={status}>
         {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
       </span>
-      {windowChange !== null && Number.isFinite(windowChange) && <span className="vc-chart-comparison-change"
+      {status==="current" && windowChange !== null && Number.isFinite(windowChange) && <span className="vc-chart-comparison-change"
         data-direction={windowChange > 0 ? "up" : windowChange < 0 ? "down" : "flat"}
         title={ru ? "Изменение между первой и последней отображёнными закрытыми свечами" :
           "Change between the first and last displayed closed candles"}>
