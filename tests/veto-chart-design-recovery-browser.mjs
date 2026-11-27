@@ -182,6 +182,13 @@ try{
             await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
           }
           // Enter through the visible More section, not a hidden timeline.
+          const liveSection=page.locator('[data-vcd-group="live"]');
+          const liveButton=device.startsWith("desktop")?liveSection.getByRole("button",{name:"LIVE",exact:true}):page.locator(".vcd-mobile-dock").getByRole("button",{name:"LIVE",exact:true});
+          await liveButton.click();
+          await liveSection.locator(".vcd-group-body").waitFor({state:"visible"});
+          await page.screenshot({path:output+device+"-live.png"});
+          if(device.startsWith("desktop"))await liveButton.click();
+          else await page.locator(".vcd-mobile-dock").getByRole("button",{name:"Chart",exact:true}).click();
           const moreSection=page.locator('[data-vcd-group="more"]');
           const moreButton=device.startsWith("desktop")?moreSection.getByRole("button",{name:"More",exact:true}):page.locator(".vcd-mobile-dock").getByRole("button",{name:"More",exact:true});
           await moreButton.click();

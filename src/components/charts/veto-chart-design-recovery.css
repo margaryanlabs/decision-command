@@ -479,3 +479,69 @@
 @media(max-width:380px){
   [data-vcd-review="true"][data-theme] .vcd-group-body .v137-hud-cases {grid-template-columns:minmax(0,1fr)}
 }
+
+/* FINAL UI P1 — remaining auxiliary surfaces, theme tokens only.
+   Market direction and unavailable/source status semantics remain intact. */
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-live,.v153-futures-context,.veto-cex-flow) {
+  color:var(--v19-text);background:var(--v19-panel);border-color:var(--v19-line);border-radius:6px;min-width:0;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-mark,.v54-choices,.v54-book-side,.v55-pulse,.v55-source-strip>span:not(.v55-source-venue),.v153-context-metric,.v153-context-depth) {
+  background:var(--v19-control);border-color:var(--v19-line);border-radius:6px;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v54-mark.is-event {border-color:var(--v19-line-strong);animation:none}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-summary small,.v54-summary em,.v54-table-head,.v54-book-side>strong,.v54-details p,.v54-footer>span,.v54-history summary,.v54-history time,.v55-source-venue,.v55-pulse>small,.v55-pulse-head>span) {color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-flow-head b,.v54-table-row,.v54-history ol,.v55-pulse-head,.v55-pulse>p) {color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-details,.v54-table-head,.v54-table-row,.v54-footer,.v54-history) {border-color:var(--v19-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-expand,.v54-sound,.v54-footer button) {
+  color:var(--v19-text);background:var(--v19-control);border-color:var(--v19-line);border-radius:6px;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v54-choices button {color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v54-choices button[aria-pressed="true"] {background:#681A2B;color:#F5F5F6}
+[data-vcd-review="true"][data-theme="light"] [data-vcd-group="live"] :is(.v54-live .is-buy,.v54-flow-foot span:first-child) {color:#166448}
+[data-vcd-review="true"][data-theme="light"] [data-vcd-group="live"] :is(.v54-live .is-sell,.v54-flow-foot span:last-child) {color:#9D303D}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v54-balance[data-empty="true"] {background:var(--v19-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v55-pulse[data-v55-pulse="DIVERGENT"] {border-color:var(--v19-line-strong)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v55-pulse[data-v55-pulse="DIVERGENT"] .v55-pulse-head>span {color:var(--v19-text);font-weight:700}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes>section {border-color:var(--v19-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow table :is(th,td) {border-color:var(--v19-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow :is(p,small) {color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] :is(.v10-timeline,.v23-time-capsule,.v10-event-study,.v10-event-comparison,.vc166-sources) {
+  background:var(--v19-panel);color:var(--v19-text);border-color:var(--v19-line);border-radius:6px;min-width:0;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] :is(.v10-replay-controls button,.v10-replay-toggle,.v23-capsule-actions button,.v10-event-comparison-export) {
+  color:var(--v19-text);background:var(--v19-control);border-color:var(--v19-line);border-radius:6px;font-size:12px;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] .v23-capsule-data>div {
+  background:var(--v19-control);border-color:var(--v19-line);border-radius:6px;min-width:0;
+}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] .v23-capsule-data small {color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] .v23-capsule-data strong {color:var(--v19-text);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] .vcd-section-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-vcd-review="true"][data-theme] [data-vcd-group="more"] .vcd-section-action {justify-content:space-between;min-width:0;text-align:start;background:var(--v19-control);border-radius:6px}
+[data-vcd-review="true"][data-theme] .v10-more-menu {
+  color:var(--v19-text);background:var(--v19-panel);border-color:var(--v19-line);border-radius:8px;
+}
+[data-vcd-review="true"][data-theme] .v10-more-menu :is(button,a) {
+  color:var(--v19-text);background:var(--v19-control);border-color:var(--v19-line);border-radius:6px;
+}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory,.v176-memory-body>article,.v176-memory-strategies>div,.v11-prospective-memory,.v11-prospective-receipt,.v120-memory-review,.v120-memory-review-grid>div) {
+  background:var(--v19-panel);color:var(--v19-text);border-color:var(--v19-line);border-radius:6px;
+}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory-body>p,.v176-memory-row small,.v176-memory-body>article>code,.v176-memory-strategies small,.v176-memory-strategies span,.v176-memory-marks small,.v176-replay-facts dt,.v176-memory>summary>span:last-child,.v176-memory-strategies b,.v176-move-neutral,.v120-memory-review-head span,.v120-memory-review-grid small,.v120-memory-review-detail summary,.v120-memory-review-detail>div,.v120-memory-review>p) {color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory>summary>span:first-child svg,.v120-memory-review-head h4,.v120-memory-review-grid strong,.v120-memory-review-detail>div strong) {color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory-body,.v176-memory-disclaimer,.v120-memory-review-detail,.v120-memory-review-detail>div,.v120-memory-review>p,.v120-memory-review-head>span) {border-color:var(--v19-line)}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory-body>button,.v11-prospective-actions button:first-child) {
+  background:#681A2B;color:#F5F5F6;border-color:#681A2B;border-radius:6px;
+}
+[data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v11-prospective-actions button:not(:first-child),.v11-prospective-receipt button) {
+  background:var(--v19-control);color:var(--v19-text);border-color:var(--v19-line);border-radius:6px;
+}
+@media(max-width:900px){
+  [data-vcd-review="true"][data-theme] [data-vcd-group="live"] :is(.v54-expand,.v54-sound,.v54-footer button,.v54-choices button) {min-height:44px}
+  [data-vcd-review="true"][data-theme] [data-vcd-group="more"] :is(.v10-replay-controls button,.v10-replay-toggle,.v23-capsule-actions button,.v10-event-comparison-export) {min-height:44px}
+  [data-vcd-review="true"][data-theme] .v10-more-menu :is(button,a) {min-height:44px}
+  [data-vcd-review="true"][data-theme] :is(.vcd-group-body,[data-vcd-inspector="true"]) :is(.v176-memory-body>button,.v11-prospective-actions button,.v11-prospective-receipt button) {min-height:44px}
+}
+@media(max-width:380px){
+  [data-vcd-review="true"][data-theme] [data-vcd-group="more"] .vcd-section-actions {grid-template-columns:minmax(0,1fr)}
+}
