@@ -136,6 +136,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const dynamicsInput={symbol,quote,books:dynamicsBooks,now,bookCurrent,connected};
   const dynamics=deriveLiquidityDynamics(dynamicsInput);
   const anomalies=deriveLiquidityAnomalies(dynamicsInput);
+  const anomalySampleReady=dynamicsBooks.length===3&&deriveVetoLiquidity(dynamicsInput).state==="OBSERVED";
   const anomalyLabel=(kind:LiquidityAnomaly["kind"])=>({
     BID_DEPTH_EXPANSION:ru?"Рост глубины BID":"BID depth expansion",
     BID_DEPTH_CONTRACTION:ru?"Снижение глубины BID":"BID depth contraction",
@@ -402,14 +403,14 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                   (ru?"Недостаточно сопоставимых ценовых уровней.":"Insufficient comparable price levels.")}</p>}
                 <p>{ru?"Только одинаковые цены во всех трёх снимках. Изменение объёма не доказывает отмену, исполнение или манипуляцию.":"Only identical prices across all three snapshots. Depth changes do not establish cancellations, fills or manipulation."}</p>
               </section>
-              <section className="v71-depth-dynamics" data-v71-anomalies={anomalies.length}>
+              <section className="v71-depth-dynamics" data-v71-anomalies={anomalies.length} data-v71-anomaly-state={anomalySampleReady?"OBSERVED":"WITHHELD"}>
                 <div className="v71-liquidity-wall-head"><strong>{ru?"Значимые изменения L2":"Material L2 changes"}</strong><small>{ru?"Пороговые наблюдения":"Threshold observations"}</small></div>
                 {anomalies.length?<div className="v71-depth-grid">{anomalies.map(event=>
                   <div key={event.kind} data-v71-anomaly={event.kind}>
                     <small>{anomalyLabel(event.kind)}</small>
                     <b>{event.unit==="BPS"?number(event.from,2)+" → "+number(event.to,2)+" bps":amount(event.from,quote)+" → "+amount(event.to,quote)}</b>
                     <small>{new Date(event.observedAt).toISOString().slice(11,19)} UTC</small>
-                  </div>)}</div>:<p>{ru?"В доступной выборке пороговые изменения не обнаружены; это не подтверждение спокойного рынка.":"No threshold events in the available sample; this does not establish a calm market."}</p>}
+                  </div>)}</div>:<p>{!anomalySampleReady?(ru?"Недостаточно подтверждённых снимков для проверки изменений.":"Insufficient verified snapshots to assess changes."):(ru?"В доступной выборке пороговые изменения не обнаружены; это не подтверждение спокойного рынка.":"No threshold events in the available sample; this does not establish a calm market.")}</p>}
                 <p>{ru?"Не статистическая оценка аномальности и не сигнал сделки.":"Not a statistical anomaly score or trade signal."}</p>
               </section>
               <small className="v71-liquidity-source">
