@@ -12,7 +12,7 @@ import type { Candle } from "@/data/market/market-intelligence";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
-import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
+import { derivePairedLivePulse, type PairedLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
 import { deriveVetoLiquidity } from "@/domain/veto-charts-v71-liquidity";
 import "./veto-charts-v71-liquidity.css";
@@ -27,6 +27,13 @@ const number = (n: number, digits=2) =>
 const amount = (n:number,quote:string) =>
   number(n>=1_000_000?n/1_000_000:n>=1_000?n/1_000:n,1) +
   (n>=1_000_000?"m":n>=1_000?"k":"") + " " + quote;
+const pairingLabel=(state:PairedLivePulse["state"],ru:boolean):string=>({
+  PAIRED:ru?"Сделки до снимка L2 · выборка до 15 с":"Executions before L2 snapshot · up to 15s sample",
+  NO_CURRENT_BOOK:ru?"Нет актуального стакана":"Current L2 unavailable",
+  NO_CURRENT_TRADES:ru?"Нет свежего потока сделок":"Current trades unavailable",
+  UNPAIRED:ru?"Нет синхронной пары сделок и L2":"Trades and L2 not time-paired",
+  INSUFFICIENT_SAMPLE:ru?"Недостаточная выборка сделок":"Insufficient execution sample",
+})[state];
 const pulseLabel=(kind:VetoLivePulse["kind"],ru:boolean):string=>({
   UNAVAILABLE:ru?"Ожидаю подтверждённый поток и стакан":"Awaiting verified trades and book",
   BUY_ALIGNED:ru?"Покупки и bid-ликвидность совпадают":"Buys and bid depth align",
@@ -125,11 +132,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     symbol,quote,books:state.bookHistory,now,
     bookCurrent,connected,
   });
-  const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
-    tradeCount:state.tradeCount,
-    tradesAt:tradesCurrent?state.tradesAt:null,
-    bookAt:bookCurrent?state.bookAt:null,
-    book:currentBook,now});
+  const pairing=derivePairedLivePulse({symbol,now,tradesCurrent,bookCurrent,
+    prints:state.flowPrints,book:currentBook});
+  const pulse=pairing.pulse;
   return <section className="v54-live" data-v54-live-market
     data-v54-feed-state={feedState}>
     <div className="v54-topline">
@@ -158,7 +163,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       </button>
     </div>
     <button type="button" className="v126-contradiction-radar"
-      data-v126-radar={pulse.kind}
+      data-v126-radar={pulse.kind} data-v126-pairing={pairing.state}
       aria-label={ru?"Открыть проверку потока сделок и L2":"Inspect observed trades versus L2"}
       onClick={()=>{setExpanded(true);setView("flow");}}>
       <span className="v126-radar-title"><ArrowLeftRight size={15}/>
@@ -167,9 +172,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         pulse.kind==="DIVERGENT"?(ru?"ПОТОК И L2 РАСХОДЯТСЯ":"FLOW AND L2 DISAGREE"):
         pulse.kind==="MIXED"?(ru?"НЕТ СОВПАДЕНИЯ":"MIXED OBSERVATIONS"):
         (ru?"ИСТОЧНИКИ СОГЛАСОВАНЫ":"SOURCES ALIGNED")}</strong>
-      <small>{pulse.kind==="UNAVAILABLE"?
-        (ru?"Ожидаем свежих исполнений и стакана":"Waiting for fresh trades and book"):
-        (ru?"Сделки до 60 с · источники не старше 15 с":"Trades up to 60s · sources within 15s")}
+      <small>{pairingLabel(pairing.state,ru)}
         {" · "}{ru?"Не торговый сигнал":"Not a trading signal"}</small>
       <ChevronDown size={15} aria-hidden="true"/>
     </button>
@@ -270,11 +273,12 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
               pulse.kind==="MIXED"?(ru?"СМЕШАННО":"MIXED"):
               (ru?"СОГЛАСИЕ":"ALIGNED")}</span>
           </div>
-          <p>{pulseLabel(pulse.kind,ru)}</p>
+          <p>{pulse.kind==="UNAVAILABLE"?pairingLabel(pairing.state,ru):pulseLabel(pulse.kind,ru)}</p>
           {pulse.kind!=="UNAVAILABLE" &&
             <small>{ru?"Доля агрессивных покупок":"Aggressive buy share"} {number(pulse.tradeShare*100,0)}% ·
               {" "}{ru?"Доля заявок на покупку в L2 (5 уровней)":"L2 bid depth share (5 levels)"} {number(pulse.bookShare*100,0)}% ·
-              {" "}{state.tradeCount}{ru?" наблюдаемых сделок":" observed trades"}</small>}
+              {" "}{pairing.tradeCount}{ru?" сделок в выборке":" sampled trades"} · {ru?"разница времени":"time gap"} {number((pairing.pairLagMs??0)/1000,2)} s</small>}
+          <small>{ru?"Выборка наблюдаемых исполнений, не полный поток биржи.":"Observed execution sample, not the complete exchange feed."}</small>
         </div>
         <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
