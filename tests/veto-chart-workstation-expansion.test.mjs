@@ -605,3 +605,16 @@ test("decision cockpit routes evidence to visible Intelligence and preserves act
  assert.match(cockpit,/if\(currentTrack\?\.scenario\.id===item\.id\)return;/);
  assert.match(cockpit,/data-trade-authorized="false"/);
 });
+
+
+test("Decision Cockpit Watch setup reuses exact-slice admission without replacing local tracking",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const cockpit=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.match(experience,/const followDecisionScenario = \(candidate: ChartScenario\) => \{\s*if\(replaying\|\|!ready\|\|candidate.state!=="CONDITIONAL"\|\|candidate.contextKey!==chartSliceKey\(context\)\)return;/);
+ assert.match(experience,/onFollowScenario=\{followDecisionScenario\}/);
+ assert.match(experience,/onWatch=\{followDecisionScenario\}/);
+ assert.match(experience,/designActive&&ready&&!replaying\?\{onWatch:followDecisionScenario\}/);
+ assert.match(cockpit,/recoveryLayout&&onWatch&&!context.replaying&&<button type="button" data-cockpit-watch-setup/);
+ assert.match(cockpit,/data-trade-authorized="false"/);
+});
