@@ -170,7 +170,7 @@ export function VetoTerminalMarket({
           enabled={!replaying &&
             !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
-          sourceState={receipt.state} interval={interval} condition={compact?null:condition}/>
+          sourceState={receipt.state} interval={interval} condition={condition} compact={compact}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
           <small>{" · " + interval.toUpperCase() + (ru ? " свеча откр. → закр." : " bar open → close")}</small>
@@ -224,13 +224,13 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false,
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false, professionalPreview=false, compact=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
   modeMenuOpen, onModeMenuOpenChange,
   comparisonEnabled=false, comparisonAvailable=true, onCompareToggle,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;professionalPreview?:boolean;compact?:boolean;
   researchOnly?:boolean;
   secondaryOpen?:boolean;
   onSecondaryOpenChange?:(open:boolean)=>void;
@@ -297,9 +297,9 @@ export function VetoTerminalChartActions({
     };
   },[moreOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools data-vcp-command-bar={professionalPreview ? "true" : undefined}>
-    <span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
+    {!compact&&<span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
-    </span>
+    </span>}
     <div className="v18-chart-buttons">
       {professionalPreview ? <div className="vcp-mode-switch" role="group" aria-label={ru ? "Режим графика" : "Chart display mode"} data-vcp-mode-switch>
         {(["clean","smart","pro"] as V60VisualMode[]).map(choice => <button key={choice} type="button"
@@ -407,9 +407,9 @@ export function VetoTerminalChartActions({
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
   replaying, sliceKey, venue, interval, historicalViewport,
-  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
+  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario, embedded=false,
 }: {
-  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;embedded?:boolean;
   venue:string|null;interval:AutoChartInterval;historicalViewport:boolean;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
@@ -452,10 +452,10 @@ export function VetoTerminalIntelligence({
     : (ru ? "Консолидация" : "Consolidation");
   return <section className="v18-insight" data-v18-insight aria-label="VETO Intelligence">
     <header className="v18-insight-header">
-      <div className="v18-insight-title">
+      {!embedded&&<div className="v18-insight-title">
         <img src="/veto-mark.svg" width={25} height={25} alt=""/>
         <div><strong>VETO Intelligence</strong><small>{ru ? "Исследовательский контекст рынка" : "Evidence-based market context"}</small></div>
-      </div>
+      </div>}
       <span className="v18-insight-integrity"><ShieldCheck size={15}/>
         {ready ? (ru ? "СВЕЧИ ПРОВЕРЕНЫ" : "CLOSED BARS VERIFIED") :
           result.status === "STALE" ? (ru ? "СВЕЧИ УСТАРЕЛИ" : "STALE BARS") :
@@ -465,7 +465,7 @@ export function VetoTerminalIntelligence({
     <div className="v30-now" data-v30-now data-now-state={now.state}
       aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
       <div className="v30-now-head">
-        <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
+        <strong><Activity size={14} aria-hidden="true"/> {embedded?(ru?"Рыночный срез":"Market snapshot"):"VETO NOW"}</strong>
         <span>{now.state === "LIVE" ? (ru ? "ПО ЗАКРЫТЫМ СВЕЧАМ" : "CLOSED-BAR SNAPSHOT")
           : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
           : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
