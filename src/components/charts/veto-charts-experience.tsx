@@ -2698,6 +2698,7 @@ export function VetoChartsExperience() {
                 )}
               </div>
               {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
+                {...(professionalPreview?{riskMarketKind:selectedVerifiedMarket?.assetClass==="crypto"&&["USD","USDC","USDT"].includes(selectedVerifiedMarket.quote)?selectedVerifiedMarket.kind:null}:{})}
                 nearest={marketRead.nearest?.scenario ?? null}
                 dismissForOtherSurface={decisionHudDismissed}
                 onExpandedChange={expanded=>{
