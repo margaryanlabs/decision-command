@@ -8,7 +8,7 @@ import {
 } from "../../domain/veto-multivenue-flow.ts";
 import {parseKrakenPrecisionFrame} from "../../domain/veto-kraken-venue-flow.ts";
 import {connectVetoLiveMarket,emptyVetoLiveMarket,type VetoLiveMarketState} from "./veto-live-market-stream.ts";
-import type {VetoLiveBook,VetoLiveTrade} from "../../domain/veto-live-market.ts";
+import {liveMarketStampCurrent,type VetoLiveBook,type VetoLiveTrade} from "../../domain/veto-live-market.ts";
 
 export type VetoMultiVenueState = VetoLiveMarketState & {
   venue:VetoFlowVenue;
@@ -103,8 +103,8 @@ function openVenueMarket(
     prints=prints.filter(p=>p.time>=now-CHART_FLOW_WINDOW_MS && p.time<=now+5_000).slice(-CHART_MAX_PRINTS);
     depthFrames=depthFrames.filter(f=>f.observedAt>=now-CHART_FLOW_WINDOW_MS).slice(-CHART_MAX_BOOKS);
     bookHistory=bookHistory.filter(f=>f.observedAt>=now-CHART_FLOW_WINDOW_MS).slice(-CHART_MAX_BOOKS);
-    const bookCurrent=active&&bookAt!==null&&now-bookAt<=15_000;
-    const tradesCurrent=active&&tradesAt!==null&&now-tradesAt<=15_000;
+    const bookCurrent=active&&liveMarketStampCurrent(bookAt,now);
+    const tradesCurrent=active&&liveMarketStampCurrent(tradesAt,now);
     const status:VetoLiveMarketState["status"]= !visible()?"PAUSED":
       !online?(issue?"DEGRADED":"CONNECTING"):
       bookCurrent&&tradesCurrent?"LIVE":now-openedAt>=15_000?"DEGRADED":"CONNECTING";
