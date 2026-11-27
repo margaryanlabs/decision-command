@@ -593,3 +593,15 @@ test("selecting the current timeframe does not restart the research session",asy
  assert.match(timeframe,/if\(fromMenu\)trigger\.current\?\.focus/);
  assert.match(experience,/tf===extendedResearch\|\|isTerminalTimeframe\(tf\)/);
 });
+
+
+test("decision cockpit routes evidence to visible Intelligence and preserves active observation",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const cockpit=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.match(experience,/setDesignSection\("intelligence"\);setDesignDesktop\("intelligence"\);setDesignSize\("half"\);setToolsExpanded\(false\)/);
+ assert.match(cockpit,/data-cockpit-horizon[^>]*>.*item\.horizonBars/);
+ assert.match(cockpit,/aria-pressed=\{currentTrack\?\.scenario\.id===item\.id\}/);
+ assert.match(cockpit,/if\(currentTrack\?\.scenario\.id===item\.id\)return;/);
+ assert.match(cockpit,/data-trade-authorized="false"/);
+});
