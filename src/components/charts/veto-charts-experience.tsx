@@ -1400,7 +1400,7 @@ export function VetoChartsExperience() {
     setToolsExpanded(true);
     setPanelOpen(false);
     setMoreOpen(false);
-    if(designRecovery)setDesignSection("chart");
+    if(designRecovery){setDesignSection("chart");setDesignDesktop(null);}
     selectDrawingTool("cursor");
     if(drawingsMenuRef.current)drawingsMenuRef.current.open=true;
     // The controls are normally collapsed. Reveal the existing list without
@@ -2002,7 +2002,8 @@ export function VetoChartsExperience() {
     setAssetOpen(false);setQuickOpen(false);setTimeframeOpen(false);
     setPanelOpen(false);setMoreOpen(false);setAnalysisFullscreen(false);setToolsExpanded(false);
     setLensOpen(false);setLensExpanded(false);setChartMoreOpen(false);setChartModeOpen(false);
-    if(name!=="more")setTimelineOpen(false);
+    if(name!=="more"){setTimelineOpen(false);setHelixPanelOpen(false);setHelixMarker(null);}
+    if(name!=="decisions")setPositionPlanKey(null);
     setDesignSection(name);
     setDesignDesktop(name==="chart"?null:name);
     if(name!=="chart")setDesignSize("half");
@@ -2059,7 +2060,8 @@ export function VetoChartsExperience() {
                   setHelixMarker(null);
                   setPositionPlanKey(null);
                 }
-                if(!toolsExpanded&&designActive)setSettingsCategory("appearance");
+                if(!toolsExpanded&&designActive){setSettingsCategory("appearance");setDesignSection("chart");setDesignDesktop(null);}
+                else if(toolsExpanded&&designActive)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));
               }}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onHistory={() => {
@@ -2444,7 +2446,7 @@ export function VetoChartsExperience() {
           <div className="v10-chart-column">
             {!designActive&&designActions}
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined} data-vcd-settings-category={designActive?settingsCategory:undefined}>
-            {designActive&&toolsExpanded&&<header className="vcd-tools-heading"><strong>{ru?"Настройки графика":"Chart settings"}</strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setToolsExpanded(false)}><X size={18}/></button></header>}
+            {designActive&&toolsExpanded&&<header className="vcd-tools-heading"><strong>{ru?"Настройки графика":"Chart settings"}</strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>{setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));}}><X size={18}/></button></header>}
             {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>setSettingsCategory(category)}>{settingsNames[category][ru?0:1]}</button>)}</nav>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="appearance">
               <strong>{ru?"Тема":"Theme"}</strong><div role="group" aria-label={ru?"Тема":"Theme"}>{(["dark","light"] as const).map(theme=><button key={theme} type="button" aria-pressed={terminalTheme===theme} onClick={()=>chooseTerminalTheme(theme)}>{theme==="dark"?(ru?"Тёмная":"Dark"):(ru?"Светлая":"Light")}</button>)}</div>
@@ -3247,7 +3249,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("radar")}>{ru?"Радар":"Radar"} <ArrowUpRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("research")}>{ru?"Исследования":"Research"} <ArrowUpRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
-                  <button type="button" className="vcd-section-action" onClick={()=>void toggleFocus()}>{ru?"На весь экран":"Fullscreen"} <Maximize2 size={15}/></button>
+                  <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
                 </div>}
             {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>Paper Workspace</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}

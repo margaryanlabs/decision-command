@@ -759,3 +759,14 @@
 [data-vcd-review="true"][data-theme] .vcd-position-risk form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 [data-vcd-review="true"][data-theme] .vcd-position-risk form :is(input,select){min-width:0;width:100%;box-sizing:border-box}
 @media(max-width:900px){[data-vcd-review="true"][data-theme] :is(.vcd-settings-tabs,.vcd-settings-page) button{min-height:44px}}
+
+/* Explicit layout restoration for the selected category, not UA display defaults. */
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="indicators"] .vcd-settings-wrap[data-vcd-settings-page="indicators"],
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="navigation"] .vcd-settings-wrap[data-vcd-settings-page="navigation"]{display:block!important;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="appearance"] .vcd-settings-page[data-vcd-settings-page="appearance"],
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="navigation"] .vcd-settings-page[data-vcd-settings-page="navigation"],
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="workspace"] .vcd-settings-page[data-vcd-settings-page="workspace"]{display:grid!important}
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="layout"] [data-vcd-settings-page="layout"],
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="export"] [data-vcd-settings-page="export"],
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category="drawings"] [role="group"][data-vcd-settings-page="drawings"]{display:flex!important;flex-wrap:wrap;gap:6px}
+[data-vcd-review="true"][data-theme] [data-vcd-settings-category] .vcd-settings-tabs button:focus-visible{outline:2px solid currentColor;outline-offset:1px}

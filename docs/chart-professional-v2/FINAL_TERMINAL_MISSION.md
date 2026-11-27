@@ -51,3 +51,19 @@ Existing primary SVG and existing read-only secondary comparison panes composed 
 
 ## CEO b26477ad — categorized Settings source pass
 Eight categories use existing settings state and controls; theme and mode use canonical handlers. Position Planner relocated to Decisions/Risk in review; legacy unchanged. HELIX Paper journal under More > Paper Workspace, with existing Paper Bot entry where eligible; no added execution privileges. Drawings shortcut selects Drawings category. Settings screenshots added to browser harness, not executed. Remaining: verify conditional visibility, settings scroll/focus, Paper/plan marker lifecycle, multichart geometry and all device QA. No release claim.
+
+## CEO b26477ad — Control inventory / consolidation
+Source audit, not browser certification:
+| Control | Review placement | Canonical behavior |
+| --- | --- | --- |
+| Settings | Header sliders | One tools overlay, category state, focus restoration on close |
+| More chart actions | Header ellipsis, compact | Chart-only evidence/time machine/focus; existing secondary menu |
+| More | Bottom/desktop navigation | Product and research sections, Paper Workspace |
+| AutoCharts Layers | Settings > Layers | Existing layer toggles |
+| Drawing tools | Rail cursor/level/trend; Settings > Drawings | Existing drawing tool state, history; list icon distinct |
+| Multi-Chart | Header columns + Settings Layout + workspace selector | Same workspace size; active/expanded state separate |
+| Chart focus / Fullscreen | Header / Navigation / More | Same toggleFocus, browser fullscreen on desktop only; remove duplicate market action |
+| Candle info | OHLCV disclosure / selected-candle ribbon and passport | Selected candle only, no duplicate compact metrics in passport |
+| Chart zoom | Footer four controls | Existing viewport functions |
+| Evidence | Shield icon | Existing evidence inspector |
+Added browser checks for 1/2/4, active tab, expanded/restore, eight categories; compare baseline b26477ad, separate engine evidence folders. Actual browser runs pending; no claim physical or emulated acceptance. Consolidated preview requested next.

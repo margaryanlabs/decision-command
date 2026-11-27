@@ -193,13 +193,13 @@ export function VetoTerminalMarket({
       </div>}
       {compact&&chartActions}
       {!compact&&sourceReceipt}
-      <div className="v18-market-actions">
+      {!compact&&<div className="v18-market-actions">
         <button type="button" onClick={onRefresh} aria-label={ru ? "Обновить источник" : "Refresh source"}>
           <RefreshCw size={16}/>
         </button>
         <button type="button" onClick={onFocus} aria-pressed={focus}
           aria-label={ru ? "Развернуть рынок" : "Market fullscreen"}><Maximize2 size={16}/></button>
-      </div>
+      </div>}
     </div>
   </section>;
 }

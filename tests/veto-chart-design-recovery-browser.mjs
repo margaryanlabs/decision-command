@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "playwright";
 
-const before=process.env.VETO_DESIGN_BEFORE ?? "https://bababb04.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
+const before=process.env.VETO_DESIGN_BEFORE ?? "https://b26477ad.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en";
 const after=process.env.VETO_DESIGN_AFTER;
 assert.ok(after,"Set VETO_DESIGN_AFTER to an immutable owner review URL");
-const output=new URL("../dist/chart-design-evidence/",import.meta.url).pathname;
+const output=new URL("../dist/chart-design-evidence/"+(process.env.VETO_BROWSER_ENGINE??"chromium")+"/",import.meta.url).pathname;
 await mkdir(output,{recursive:true});
 const {webkit}=await import("playwright");
 const engine=process.env.VETO_BROWSER_ENGINE??"chromium";
@@ -164,6 +164,29 @@ try{
           await page.screenshot({path:output+device+"-layers.png"});
           await settings.getByRole("button",{name:"Close settings",exact:true}).click();
           await settings.waitFor({state:"hidden"});
+          for(const n of [2,4]){
+            await tools.click();
+            await settings.locator('[data-vcd-settings-tab="layout"]').click();
+            await settings.locator('[data-chart-workspace-layout]').selectOption(String(n));
+            await settings.getByRole("button",{name:"Close settings",exact:true}).click();
+            const grid=page.locator('[data-vcd-workspace-grid="'+n+'"]');
+            await grid.waitFor({state:"visible"});
+            assert.equal(await grid.locator('[data-vcd-pane-index]').count(),n);
+            assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
+            await page.screenshot({path:output+device+"-multichart-"+n+".png"});
+            await grid.locator(".vcd-workspace-tabs button").last().click();
+            const active=grid.locator('[data-vcd-pane-active="true"]');
+            assert.equal(await active.count(),1);
+            await active.locator(".vcd-workspace-pane-head button").click();
+            assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1);
+            await page.screenshot({path:output+device+"-multichart-"+n+"-expanded.png"});
+            await active.locator(".vcd-workspace-pane-head button").click();
+            assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
+          }
+          await tools.click();await settings.locator('[data-vcd-settings-tab="layout"]').click();
+          await settings.locator('[data-chart-workspace-layout]').selectOption("1");
+          await settings.getByRole("button",{name:"Close settings",exact:true}).click();
+          await page.screenshot({path:output+device+"-multichart-1.png"});
           if(!device.startsWith("desktop")){
             const dock=page.locator(".vcd-mobile-dock");
             await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
