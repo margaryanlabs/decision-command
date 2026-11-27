@@ -470,3 +470,30 @@ test("research Cockpit uses the canonical why-WAIT proof checklist, not a second
  assert.match(source,/data-research-decision-checks/);
  assert.match(source,/const ready=model.state==="OBSERVATION"/);
 });
+
+
+test("conditional challenge distinguishes opposed and range structure without granting execution",async()=>{
+ const {challengeStructure,challengeConditionalHypothesis}=await import("../src/domain/chart-conditional-challenge.ts");
+ const input={trusted:true,replaying:false,direction:"UP",hypothesis:"ABOVE",trigger:110,invalidation:90,close:100};
+ assert.equal(challengeConditionalHypothesis(input).state,"CONDITIONAL");
+ assert.equal(challengeConditionalHypothesis(input).structure,"CONSISTENT");
+ assert.equal(challengeConditionalHypothesis({...input,direction:"DOWN"}).structure,"OPPOSED");
+ assert.equal(challengeConditionalHypothesis({...input,direction:"RANGE"}).structure,"RANGE");
+ assert.equal(challengeConditionalHypothesis({...input,direction:null}).structure,"UNAVAILABLE");
+ assert.equal(challengeConditionalHypothesis({...input,trigger:99}).state,"INCOMPLETE");
+ assert.equal(challengeConditionalHypothesis({...input,invalidation:105}).opposingBoundary,false);
+ assert.equal(challengeConditionalHypothesis({...input,invalidation:null}).state,"INCOMPLETE");
+ assert.equal(challengeConditionalHypothesis({...input,close:NaN}).state,"WITHHELD");
+ assert.equal(challengeConditionalHypothesis({...input,replaying:true}).state,"WITHHELD");
+ assert.equal(challengeConditionalHypothesis({...input,trusted:false}).state,"WITHHELD");
+ const down=challengeConditionalHypothesis({...input,hypothesis:"BELOW",trigger:90,invalidation:110,direction:"DOWN"});
+ assert.equal(down.state,"CONDITIONAL");
+ assert.equal(down.structure,"CONSISTENT");
+ assert.equal(down.tradeAuthorized,false);
+ assert.equal(challengeStructure("UP","BELOW"),"OPPOSED");
+ const {readFileSync}=await import("node:fs");
+ const read=p=>readFileSync(p,"utf8");
+ assert.match(read("src/components/charts/veto-research-cockpit.tsx"),/challengeConditionalHypothesis\(/);
+ assert.match(read("src/components/charts/veto-research-mtf.tsx"),/challengeStructure\(observation.direction,side\)/);
+ assert.match(read("src/components/charts/veto-charts-v137-chart-decision-hud.tsx"),/chartTechnicalEvidenceReceipt\(\{\.\.\.receiptInput,selectedId:s.evidenceObjectId\}\)/);
+});
