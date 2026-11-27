@@ -539,3 +539,9 @@ The deployed source revision is `d5b487b08c2bed272786b0e37179226f1f60011d` at [i
 - df8e0fc0 moves independent comparison polling into three fixed hook slots in the existing workspace parent; duplicate secondary panes consume the leader snapshot, retain independent chart preferences, and do not start their own fetch loops. Existing extended research consumer unchanged. No global cache or measured provider-request reduction claim; scope migration can restart a poll.
 - 508f8a56 styles direct 2/4 chart controls in approved VETO palette; preserves inactive layout and existing close control. 18a10b00 adds 12/12 passing isolated assertions against exact fetched source-plan helper and actual source admission functions after stripping TypeScript annotations. Real browser request-count, mobile/Fold interaction, full compile and combined publication remain to be verified.
 - Batch the relative-performance, alignment and polling changes in the isolated review project; no production changes.
+
+
+## Gate 16 — comparison responsiveness and accessibility
+- 3e57ac4f: current-time source receipt checks remain on render/timer; technical evidence and matched returns are memoized against stable receipt timestamps and source revision instead of pointer-motion time. No measured FPS gain claimed. Added focusable comparison plot, arrow/Home/End candle inspection, explicit Enter jump, Escape/blur cursor retirement; existing mouse/touch controls preserved.
+- 88181e25: visible keyboard focus, 44px touch targets for comparison controls, narrow-width select and footer reflow, no document overflow masking.
+- 3ca38edb: 14/14 isolated source-contract assertions passed across the two new tests. Actual screen-reader, keyboard interaction, viewport matrix and real Galaxy Z Fold 5 remain unverified. Full integrated build and browser acceptance pending. Gate 15 pending review had only queued metadata; submit one consolidated exact-revision review build. Production unchanged.
