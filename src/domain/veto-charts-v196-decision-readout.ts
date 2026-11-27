@@ -20,9 +20,15 @@ export type V196DecisionReadout = {
   evidenceScope:"CLOSED_BAR_CONDITIONAL";
 };
 
-export function buildV196DecisionReadout(data:V125DecisionSurface,ru:boolean):V196DecisionReadout {
+/** Shared decision checklist accepts only the evidence facts it evaluates.
+ * A research hypothesis does not need an executable ChartScenario identity. */
+export type DecisionCheckInput=Pick<V125DecisionSurface,"state"|"reason">&{
+ above:Pick<NonNullable<V125DecisionSurface["above"]>,"state"|"trigger"|"confirmation">|null;
+ below:Pick<NonNullable<V125DecisionSurface["below"]>,"state"|"trigger"|"confirmation">|null;
+};
+export function buildV196DecisionReadout(data:DecisionCheckInput,ru:boolean):V196DecisionReadout {
   const ready=data.state==="READY"&&data.reason==="CURRENT_CLOSED_CANDLES";
-  const validBoundary=(scenario:V125DecisionSurface["above"]):boolean=>
+  const validBoundary=(scenario:DecisionCheckInput["above"]):boolean=>
     ready && !!scenario && scenario.state==="CONDITIONAL" &&
     scenario.trigger!==null && Number.isFinite(scenario.trigger) &&
     scenario.trigger>0 && scenario.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES";
