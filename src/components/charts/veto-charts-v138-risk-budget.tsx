@@ -32,7 +32,7 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind}
    ...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{}),
    ...(cap!==null?{maxNotionalUsd:cap}:{}),
  }):null;
- const review=marketKind?reviewChartPositionDraft({ready:sourceReady, buyingPowerCap:cap,preview:estimate&&estimate.hypotheticalNotionalCeilingUsd>=0.01?tradeRiskPreview({side:side==="ABOVE"?"LONG":"SHORT",entry,stop,positionUsd:estimate.hypotheticalNotionalCeilingUsd,accountEquityUsd:Number(capital),maxAccountRiskPct:Number(riskPct),...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{})}):null}):null;
+ const review=marketKind?reviewChartPositionDraft({ready:sourceReady, buyingPowerCap:cap,preview:estimate&&estimate.hypotheticalNotionalCeilingUsd>=0.01?tradeRiskPreview({side:side==="ABOVE"?"LONG":"SHORT",entry,stop,positionUsd:estimate.hypotheticalNotionalCeilingUsd,accountEquityUsd:Number(capital),maxAccountRiskPct:Number(riskPct),...(marketKind==="perp"?{leverage:Number(leverage)}:{}),...(costPct.trim()?{estimatedRoundTripCostPct:Number(costPct)}:{})}):null}):null;
  return <details className="v138-risk-budget" data-v138-risk-budget>
    <summary><Calculator size={14}/><span>{ru?"Бюджет риска":"Risk budget"}</span>
      <small>{ru?"Только расчёт":"Math only"}</small><ChevronDown size={13}/></summary>
@@ -85,6 +85,7 @@ export function VetoChartsV138RiskBudget({ru,sourceReady,above,below,marketKind}
        {cap!==null&&<small>{ru?"Условный предел покупательной способности":"Illustrative buying power"}: {money(cap)}</small>}
        <p>{ru?"Серверный Risk Firewall не запрошен. Торговый допуск не установлен.":"Server Risk Firewall not requested. No trade admission."}</p>
      </div>}
+     {marketKind&&<small>{ru?"Котировки USD/USDC/USDT для иллюстрации считаются эквивалентными USD; реальный курс и доступная маржа не проверяются.":"USD/USDC/USDT quotes are treated as USD for illustration; actual conversion and available margin are not verified."}</small>}
      <p className="v138-risk-disclaimer">{ru?
        "Гипотетический линейный инструмент. Не учитывает гэпы, funding, ликвидацию и реальное проскальзывание. Не является рекомендацией, торговым допуском или настройкой Paper Bot. Данные и сумма не отправляются на сервер.":
        "Hypothetical linear instrument only. Excludes gaps, funding, liquidation and actual slippage. Not trading advice, trade admission or a Paper Bot setting. Inputs are not sent to a server."}</p>
