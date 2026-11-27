@@ -67,7 +67,7 @@ import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-cen
 import "./veto-charts-intelligence-panel.css";
 import "./veto-charts-final-evidence-default.css";
 
-export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
+export type ContextTab = "overview" | "structure" | "context" | "scenarios" | "evidence" | "ask";
 export type ChartSpace = "charts" | "radar" | "memory" | "research";
 const fmt = (n: number | null | undefined) =>
   n == null || !Number.isFinite(n)
@@ -106,12 +106,13 @@ export function VetoChartsContextPanel({
   fullscreen,
   onCopyEvidence,
   onExportEvidence,
-  recoveryLayout=false,decisionTarget=null,decisionVisible=false,onSnapshot,
+  recoveryLayout=false,decisionTarget=null,decisionVisible=false,onContextTarget,onMtfTarget,
 }: {
   recoveryLayout?:boolean;
   decisionTarget?:HTMLDivElement|null;
   decisionVisible?:boolean;
-  onSnapshot?:()=>void;
+  onContextTarget?:(node:HTMLDivElement|null)=>void;
+  onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
@@ -199,8 +200,9 @@ export function VetoChartsContextPanel({
   // the existing half-height stop. A new tab starts with a predictable height
   // and never mutates the chart viewport or candle inspection.
   useEffect(() => {
-    if (open) setSheetSize(initialMobileChartSheetStop(space, tab));
-  }, [open, space, tab]);
+    if (open&&!recoveryLayout) setSheetSize(initialMobileChartSheetStop(space, tab));
+  }, [open, space, tab,recoveryLayout]);
+  useEffect(()=>{if(open&&recoveryLayout)setSheetSize("half");},[open,recoveryLayout]);
   const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
   const handleSwipeConsumedClick = useRef(false);
   const stepSheet = (direction: "up" | "down") => {
@@ -605,6 +607,7 @@ export function VetoChartsContextPanel({
     ? {
         overview: "Обзор",
         structure: "Структура",
+        context: "Контекст",
         scenarios: "Сценарии",
         evidence: "Доказательства",
         ask: "Ask VETO",
@@ -612,6 +615,7 @@ export function VetoChartsContextPanel({
     : {
         overview: "Overview",
         structure: "Structure",
+        context: "Context",
         scenarios: "Scenarios",
         evidence: "Evidence",
         ask: "Ask VETO",
@@ -620,6 +624,7 @@ export function VetoChartsContextPanel({
     ? {
         overview: "Сначала проверь источник и закрытую свечу. Статус READY означает наличие наблюдаемых данных, а не торговую рекомендацию.",
         structure: "Изучай подтверждённые уровни, объекты и их время появления. Движение после выбранной свечи не учитывается как известное заранее.",
+        context: "Сравните подтверждённые интервалы и дополнительные исследования. Исторический срез не использует текущие данные.",
         scenarios: "Сценарии — условные исследования, не прогноз доходности. Проверь условия, отмену гипотезы и качество источника.",
         evidence: "Сопоставляй объект на графике с основаниями, исходными свечами и историческим контекстом.",
         ask: "Задавай вопросы по текущему рынку и таймфрейму. Ответы относятся к выбранному срезу и не заменяют самостоятельный анализ.",
@@ -627,6 +632,7 @@ export function VetoChartsContextPanel({
     : {
         overview: "Check the source and latest closed candle first. READY confirms observed data, not a trade recommendation.",
         structure: "Inspect confirmed levels, objects and their confirmation times. Later candles are not treated as prior knowledge.",
+        context: "Compare verified timeframes and additional research. Historical slices do not use current evidence.",
         scenarios: "Scenarios are conditional research, not return forecasts. Review conditions, invalidation and source quality.",
         evidence: "Match each chart object with source candles, context and inspectable evidence.",
         ask: "Ask about the selected symbol and timeframe. Answers apply to this chart slice, not a trading instruction.",
@@ -776,7 +782,7 @@ export function VetoChartsContextPanel({
         >
           <span aria-hidden="true" />
         </button>
-        <button type="button" className="v46-sheet-resize"
+        {recoveryLayout&&mobile?<div className="vcd-intelligence-sizes" role="group" aria-label={ru?"Высота панели":"Panel height"}>{(["peek","half","full"] as const).map(size=><button key={size} type="button" aria-pressed={sheetSize===size} onClick={()=>setSheetSize(size)}>{ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}</button>)}</div>:<button type="button" className="v46-sheet-resize"
           aria-label={sheetSize === "full"
             ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
             : (ru ? "Развернуть панель анализа" : "Expand analysis panel")}
@@ -784,7 +790,7 @@ export function VetoChartsContextPanel({
           onClick={() => setSheetSize(current => current === "full" ? "half" : "full")}>
           {sheetSize === "full" ? (ru ? "Уменьшить" : "Collapse")
             : (ru ? "Развернуть" : "Expand")}
-        </button>
+        </button>}
         <button
           type="button"
           onClick={onClose}
@@ -805,8 +811,7 @@ export function VetoChartsContextPanel({
         role="tablist"
         aria-label={ru ? "Анализ графика" : "Chart analysis"}
       >
-        {recoveryLayout&&<button type="button" className="vcd-snapshot-tab" onClick={onSnapshot}>{ru?"Срез":"Snapshot"}</button>}
-        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").map((name) => (
+        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context").map((name) => (
           <button
             type="button"
             key={name}
@@ -822,7 +827,7 @@ export function VetoChartsContextPanel({
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios");
+              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context");
               const index =
                 event.key === "Home"
                   ? 0
@@ -838,7 +843,7 @@ export function VetoChartsContextPanel({
             }}
           >
             {name==="overview"?<Activity size={15} aria-hidden="true"/>:
-              name==="structure"?<Layers3 size={15} aria-hidden="true"/>:
+              name==="structure"||name==="context"?<Layers3 size={15} aria-hidden="true"/>:
               name==="scenarios"?<GitBranch size={15} aria-hidden="true"/>:
               name==="evidence"?<ShieldCheck size={15} aria-hidden="true"/>:
               <MessageSquare size={15} aria-hidden="true"/>}
@@ -888,7 +893,11 @@ export function VetoChartsContextPanel({
             />
           </Suspense>
         )}
-        {space === "research" && (
+        {recoveryLayout&&<div hidden={space!=="charts"||tab!=="context"} data-vcd-intelligence-context>
+          <div ref={onMtfTarget} data-vcd-mtf-target/>
+          <div ref={onContextTarget} data-vcd-context-target/>
+        </div>}
+        {(space === "research" || (recoveryLayout&&space==="charts"&&tab==="context")) && (
           <>
             <Suspense fallback={<p className="v10-note" role="status">
               {ru ? "Открываем исследование…" : "Loading research…"}

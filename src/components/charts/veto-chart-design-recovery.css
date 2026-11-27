@@ -575,3 +575,20 @@
   [data-vcd-review="true"][data-theme] .v10-more-menu {height:auto;min-height:0;max-height:calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-bottom,0px) - 12px);overflow-y:auto;overscroll-behavior:contain}
   [data-vcd-review="true"][data-theme] .vcp-timeframe-popover {height:auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* Unified Intelligence inspector: one five-tab route, same existing content. */
+[data-vcd-review="true"][data-theme] [data-vcd-intelligence-context][hidden]{display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-context-target]{display:grid;gap:8px;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] .vdc-mtf{margin:0 0 10px;border:1px solid var(--v19-line);border-radius:6px;padding:10px;background:var(--v19-control);color:var(--v19-text);font-size:12px}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] .vdc-row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] .vdc-mtf ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] .vdc-mtf li{padding:5px 0;border-top:1px solid var(--v19-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] .vdc-mtf small{display:block;color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] [data-vcd-mtf-target] button{min-height:36px;background:var(--v19-panel);color:var(--v19-text);border:1px solid var(--v19-line);border-radius:5px;padding:5px 8px}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v10-panel-header{height:auto;min-height:48px;flex-wrap:wrap;padding:4px 6px;gap:4px}
+ [data-vcd-review="true"][data-theme] .vcd-intelligence-sizes{display:flex;flex:1 1 auto;gap:2px;justify-content:flex-end}
+ [data-vcd-review="true"][data-theme] .vcd-intelligence-sizes button{min-height:44px;padding:4px;font-size:10px;background:var(--v19-control);color:var(--v19-text);border:1px solid var(--v19-line);border-radius:5px}
+ [data-vcd-review="true"][data-theme] .vcd-intelligence-sizes button[aria-pressed=true]{background:#681A2B;color:#F5F5F6}
+ [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v12-sheet-handle{display:none}
+}

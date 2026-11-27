@@ -4,7 +4,7 @@
  */
 export type MobileChartDockTarget = "chart" | "ask" | "scenarios" | "memory" | "more";
 export type MobileChartSpace = "charts" | "radar" | "memory" | "research";
-export type MobileChartContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
+export type MobileChartContextTab = "overview" | "structure" | "context" | "scenarios" | "evidence" | "ask";
 export type MobileChartSheetStop = "peek" | "half";
 
 export type MobileChartNavigationState = {

@@ -149,20 +149,20 @@ try{
           if(!device.startsWith("desktop")){
             const dock=page.locator(".vcd-mobile-dock");
             await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
-            const intelligence=page.locator('[data-vcd-group="intelligence"]');
-            await intelligence.waitFor({state:"visible"});
-            for(const size of ["Peek","Full","Half"]){
-              await intelligence.getByRole("button",{name:size,exact:true}).click();
-              assert.equal(await page.locator("[data-vcd-review]").getAttribute("data-vcd-size"),size.toLowerCase());
-              await page.screenshot({path:output+device+"-"+size.toLowerCase()+".png"});
-            }
-            await intelligence.getByRole("button",{name:"Evidence",exact:true}).click();
             const inspector=page.locator('[data-vcd-inspector="true"]');
             await inspector.waitFor({state:"visible"});
-            assert.equal(await page.locator(".v10-panel-mask").count(),0);
             assert.equal(await inspector.getAttribute("aria-modal"),null);
-            await inspector.getByRole("button",{name:"Snapshot",exact:true}).click();
-            await intelligence.waitFor({state:"visible"});
+            for(const size of ["Peek","Full","Half"]){
+              await inspector.getByRole("button",{name:size,exact:true}).click();
+              assert.equal(await inspector.getAttribute("data-sheet-size"),size.toLowerCase());
+              await page.screenshot({path:output+device+"-"+size.toLowerCase()+".png"});
+            }
+            for(const name of ["Overview","Structure","Context","Evidence","Ask VETO"]){
+              await inspector.getByRole("tab",{name,exact:true}).click();
+              assert.equal(await inspector.getByRole("tab",{name,exact:true}).getAttribute("aria-selected"),"true");
+              assert.equal(await page.locator(".v10-panel.is-open").count(),1);
+              await page.screenshot({path:output+device+"-intelligence-"+name.replaceAll(" ","-")+".png"});
+            }
             for(const label of ["Decisions","LIVE","More","Chart"]){
               await dock.getByRole("button",{name:label,exact:true}).click();
               if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});

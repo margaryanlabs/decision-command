@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {createPortal} from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
@@ -24,8 +25,9 @@ const eventLabel = {
 };
 type Frame = { interval: AutoChartInterval; view: ReturnType<typeof cockpitTimeframe> };
 
-export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner, recoveryLayout=false }: {
+export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey, spot, ru, onScenario, onEvidence, onPlan, onPaper, now, historyOwner, recoveryLayout=false,mtfTarget=null }: {
   recoveryLayout?:boolean;
+  mtfTarget?:HTMLDivElement|null;
   historyOwner: string | null;
   context: ChartContext;
   marketReady: boolean;
@@ -96,6 +98,19 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
     setLoading(false);
   }
 
+  const mtf=available && !context.replaying && <div className="vdc-mtf">
+          <div className="vdc-row"><b>{pick(["Контекст таймфреймов", "Timeframe context"])}</b>
+            <button type="button" disabled={loading} onClick={() => void loadTimeframes()}>
+              {loading ? pick(["Загрузка…", "Loading…"]) : pick(["Проверить 5 интервалов", "Check 5 intervals"])}</button></div>
+          {timeframes && !tied && <p>{pick(["Срез от предыдущего закрытия. Обновите интервалы.", "Previous snapshot. Refresh intervals."])}</p>}
+          {timeframes && tied && <ul>{timeframes.frames.map(frame => <li key={frame.interval}>
+            <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
+              ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
+              : pick(["Нет свежих данных", "Fresh data unavailable"])}
+            {frame.view && <small>S {formatVetoPrice(frame.view.support)} · R {formatVetoPrice(frame.view.resistance)} · ATR {formatVetoPrice(frame.view.atr)}</small>}
+          </li>)}</ul>}
+          {tied && mtfConflict && <p role="status">{pick(["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."])}</p>}
+        </div>;
   return <section className="vdc" data-decision-cockpit data-market-state={status}
     data-decision-phase={readout.phase} data-direction={readout.side}
     data-trade-authorized="false" aria-label="VETO Decision Cockpit">
@@ -181,19 +196,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
             onPlan(plan.worst, plan.stop, plan.targets[0]!.price, currentTrack.scenario.direction === "ABOVE" ? "LONG" : "SHORT")}>
             {pick(["Открыть черновик позиции", "Open position draft"])}</button>}
         </div>}
-        {available && !context.replaying && <div className="vdc-mtf">
-          <div className="vdc-row"><b>{pick(["Контекст таймфреймов", "Timeframe context"])}</b>
-            <button type="button" disabled={loading} onClick={() => void loadTimeframes()}>
-              {loading ? pick(["Загрузка…", "Loading…"]) : pick(["Проверить 5 интервалов", "Check 5 intervals"])}</button></div>
-          {timeframes && !tied && <p>{pick(["Срез от предыдущего закрытия. Обновите интервалы.", "Previous snapshot. Refresh intervals."])}</p>}
-          {timeframes && tied && <ul>{timeframes.frames.map(frame => <li key={frame.interval}>
-            <b>{frame.interval.toUpperCase()}</b> · {frame.view?.direction
-              ? pick(directionLabel[frame.view.direction] as [string, string]) + " · " + utc(frame.view.close)
-              : pick(["Нет свежих данных", "Fresh data unavailable"])}
-            {frame.view && <small>S {formatVetoPrice(frame.view.support)} · R {formatVetoPrice(frame.view.resistance)} · ATR {formatVetoPrice(frame.view.atr)}</small>}
-          </li>)}</ul>}
-          {tied && mtfConflict && <p role="status">{pick(["Таймфреймы расходятся по направлению.", "Measured timeframes conflict."])}</p>}
-        </div>}
+        {recoveryLayout?(mtfTarget?createPortal(mtf,mtfTarget):null):mtf}
         {available && !context.replaying && last !== null && <VetoChartHistoricalProof
           symbol={context.symbol} interval={context.interval} closedAt={last} ru={ru} />}
         <p className="vdc-proof">{pick(["Калиброванной вероятности для этого сценария пока нет.", "Calibrated probability is unavailable for this setup."])}</p>
