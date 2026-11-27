@@ -862,3 +862,8 @@
 [data-vcd-research-shell="true"] .vcd-research-settings-dialog .vcd-research-settings>details>summary{cursor:pointer;min-height:32px;padding:5px;font-size:13px}
 [data-vcd-research-shell="true"] .vcd-research-settings-dialog :is(button,select,input,summary):focus-visible{outline:2px solid var(--vcd-text);outline-offset:2px}
 @media(max-width:599px){[data-vcd-research-shell="true"] .vcd-research-settings-dialog{margin:auto auto max(8px,env(safe-area-inset-bottom,0px));width:calc(100% - 16px)}}
+
+/* Master 09: clear separation of evidence challenge and hypothetical risk. */
+[data-vcd-review="true"][data-theme] .vcd-challenge-heading{margin:8px 0 4px;font-size:13px;font-weight:600;line-height:1.3;color:var(--vcd-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-challenge-status]{display:block;line-height:1.4;padding-top:4px;border-top:1px solid var(--vcd-line);font-size:11px;color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] .vdc-observation-scope{flex-basis:100%;font-size:11px;line-height:1.4;color:var(--v19-muted)}
