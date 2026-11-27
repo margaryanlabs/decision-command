@@ -300,6 +300,42 @@ try{
           // Current close may naturally advance while live. No assertion that freezes market time.
           assert.deepEqual(errors,[]);
           if(["desktop","fold-cover","fold-open"].includes(device)){
+            // Research intervals reuse the terminal settings controller; verify
+            // actual top-layer behavior rather than inferring from source.
+            const menu=page.locator(".vcp-timeframe-menu").first();
+            await menu.locator("summary").click();
+            await menu.locator('[data-vcp-research-timeframe="2h"]').click();
+            const research=page.locator('[data-vcp-extended-research="2h"]');
+            await research.waitFor({state:"visible"});
+            assert.equal(await research.getAttribute("data-research-trade-authorized"),"false");
+            await research.locator('[data-vcp-extended-state="ready"]').waitFor({timeout:25000});
+            const researchPlot=research.locator('svg[data-bars][data-end]').first();
+            await researchPlot.waitFor({state:"visible"});
+            const plotHeight=await researchPlot.evaluate(node=>node.getBoundingClientRect().height);
+            const barCount=await researchPlot.getAttribute("data-bars");
+            const trigger=research.locator('[data-vcp-research-settings]');
+            const bodyOverflow=await page.evaluate(()=>document.body.style.overflow);
+            await trigger.click();
+            const settings=research.locator('[data-vcp-research-settings-dialog]');
+            await settings.waitFor({state:"visible"});
+            assert.equal(await settings.evaluate(node=>node.matches(":modal")),true);
+            assert.equal(await page.locator('[data-vcd-research-controls]').getAttribute("data-vcd-overlay"),"settings");
+            assert.equal(await researchPlot.evaluate(node=>node.getBoundingClientRect().height),plotHeight);
+            assert.equal(await researchPlot.getAttribute("data-bars"),barCount);
+            await settings.locator('[data-vcp-research-grid] summary').click();
+            const grid=settings.locator('[data-vcp-research-grid] input').first();
+            const initialGrid=await grid.isChecked();
+            await grid.setChecked(!initialGrid);
+            await grid.setChecked(initialGrid);
+            await page.screenshot({path:output+device+"-research-2h-settings.png"});
+            await page.keyboard.press("Escape");
+            await settings.waitFor({state:"hidden"});
+            assert.equal(await page.evaluate(()=>document.body.style.overflow),bodyOverflow);
+            assert.equal(await page.locator('[data-vcd-research-controls]').getAttribute("data-vcd-overlay"),"none");
+            await page.screenshot({path:output+device+"-research-2h-chart.png"});
+            await research.getByRole("button",{name:"Return to terminal",exact:true}).click();
+            await page.locator('[data-vcd-review="true"]').waitFor({state:"visible"});
+
             for(const lang of ["en","ru"]){
               const localized=new URL(url);localized.searchParams.set("lang",lang);
               await page.goto(localized.href,{waitUntil:"domcontentloaded"});
