@@ -52,7 +52,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
    const receiptInput={result:context.result,context:{symbol:context.symbol,interval:context.interval,source:chartCandleSourceForSymbol(context.symbol),asOf:context.asOf},registry:context.objects,visibleClose:context.visibleWindow?.lastCloseTime??null,trusted:valid};
    const a=chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.evidenceObjectId});
    const b=chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.opposingEvidenceObjectId});
-   return a&&b&&a.object.price===s.trigger&&b.object.price===s.invalidation&&challengeConditionalHypothesis({trusted:true,replaying:context.replaying,direction:data.regime,hypothesis:s.direction,trigger:s.trigger,invalidation:s.invalidation,close:data.currentPrice}).state==="CONDITIONAL"?s:null;
+   return a?.state==="VERIFIED"&&b?.state==="VERIFIED"&&a.object.price===s.trigger&&b.object.price===s.invalidation&&challengeConditionalHypothesis({trusted:true,replaying:context.replaying,direction:data.regime,hypothesis:s.direction,trigger:s.trigger,invalidation:s.invalidation,close:data.currentPrice}).state==="CONDITIONAL"?s:null;
  };
  const renderCase=(s:ChartScenario|null,label:string)=>{
    const trigger=s?.trigger;
@@ -60,7 +60,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
    const triggerReceipt=s?chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.evidenceObjectId}):null;
    const opposingReceipt=s?chartTechnicalEvidenceReceipt({...receiptInput,selectedId:s.opposingEvidenceObjectId}):null;
    const direction=s?.direction;
-   const challenge=s&&direction?challengeConditionalHypothesis({trusted:!!triggerReceipt&&triggerReceipt.object.price===s.trigger,replaying:context.replaying,direction:data.regime,hypothesis:direction,trigger:s.trigger,invalidation:opposingReceipt?.object.price===s.invalidation?s.invalidation:null,close:data.currentPrice}):null;
+   const challenge=s&&direction?challengeConditionalHypothesis({trusted:triggerReceipt?.state==="VERIFIED"&&triggerReceipt.object.price===s.trigger,replaying:context.replaying,direction:data.regime,hypothesis:direction,trigger:s.trigger,invalidation:opposingReceipt?.state==="VERIFIED"&&opposingReceipt.object.price===s.invalidation?s.invalidation:null,close:data.currentPrice}):null;
    return <div className="v137-hud-case" key={label}>
      <small>{label}</small>
      <strong>{trigger!=null&&valid?
