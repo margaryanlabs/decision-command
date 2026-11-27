@@ -647,3 +647,17 @@ test("Binance LIVE uses exact instrument identity and independent event freshnes
  assert.match(stream,/active&&liveMarketStampCurrent\(tradesAt,now\)/);
  assert.match(experience,/data-cex-flow-unavailable/);
 });
+
+
+test("Replay validates the exact cursor and Memory does not expose future records",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const experience=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const panel=readFileSync("src/components/charts/veto-charts-context-panel.tsx","utf8");
+ assert.match(experience,/candidate\.cursor!==index\|\|candidate\.candles\.at\(-1\)\?\.closeTime!==rows\[index\]\?\.closeTime/);
+ assert.match(panel,/record\.symbol===context\.symbol&&record\.interval===context\.interval/);
+ assert.match(panel,/if\(context\.replaying\)return sameScope&&record\.capturedAt<=context\.asOf&&record\.lastClosedAt<context\.asOf/);
+ assert.match(panel,/localStorage\.getItem\(MEMORY_KEY\)!==memoryRaw\.current/);
+ assert.match(panel,/!context\.replaying&&<Suspense fallback=\{<p className="v10-note" role="status">/);
+ assert.match(panel,/scopedMemory\.map/);
+ assert.match(panel,/disabled=\{storage !== "ready"\|\|context\.replaying\}/);
+});
