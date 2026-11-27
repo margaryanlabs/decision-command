@@ -12,6 +12,7 @@ const engine=process.env.VETO_BROWSER_ENGINE??"chromium";
 assert.ok(["chromium","webkit"].includes(engine),"Unsupported browser engine");
 const browser=await (engine==="webkit"?webkit:chromium).launch(engine==="chromium"&&process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
 const receipts=[];
+const localeReceipts=[];
 async function checkDecisionScroll(page,device){
   const body=page.locator('[data-vcd-group="decisions"] .vcd-group-body');
   await body.waitFor({state:"visible"});
@@ -59,6 +60,9 @@ try{
         assert.equal(geometry.documentWidth,width,device+" "+variant+" overflow");
         if(variant==="after"){
           assert.equal(await page.locator("[data-vcd-review=true]").count(),1);
+          await page.emulateMedia({reducedMotion:"reduce"});
+          assert.equal(await page.locator(".vcd-rail-toggle").evaluate(node=>getComputedStyle(node).transitionDuration),"0s");
+          await page.emulateMedia({reducedMotion:"no-preference"});
           assert.equal(await page.locator("[data-vcp-primary-controls]").count(),0);
           assert.equal(await page.locator("[data-vcp-engine-comparison]").count(),0);
           assert.equal(await page.locator(".v18-chart-caption").count(),0);
@@ -348,7 +352,9 @@ try{
             await research.getByRole("button",{name:"Return to terminal",exact:true}).click();
             await page.locator('[data-vcd-review="true"]').waitFor({state:"visible"});
 
-            for(const lang of ["en","ru"]){
+          }
+          // Every viewport gets both languages and themes, not only research devices.
+          for(const lang of ["en","ru"]){
               const localized=new URL(url);localized.searchParams.set("lang",lang);
               await page.goto(localized.href,{waitUntil:"domcontentloaded"});
               await plot.waitFor({state:"visible",timeout:25000});
@@ -361,9 +367,9 @@ try{
                 assert.equal(await workspace.getAttribute("data-theme"),theme);
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
                 await page.screenshot({path:output+device+"-"+lang+"-"+theme+".png"});
+                localeReceipts.push({device,width,height,lang,theme,engine,documentWidth:await page.evaluate(()=>document.documentElement.scrollWidth)});
               }
             }
-          }
         }
         receipts.push({device,variant,geometry,errors});
       }finally{await context.close()}
@@ -371,5 +377,6 @@ try{
   }
 }finally{
   await writeFile(output+"receipts.json",JSON.stringify(receipts,null,2));
+  await writeFile(output+"locale-theme-receipts.json",JSON.stringify({engine,after,expected:60,completed:localeReceipts.length,receipts:localeReceipts},null,2));
   await browser.close();
 }
