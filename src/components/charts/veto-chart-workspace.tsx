@@ -4,7 +4,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, alignWorkspaceComparison, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -128,21 +128,19 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
   return enabled&&symbol&&snapshot.scope===scope?snapshot:loading;
 }
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, primary, reference, ru }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru }: {
   paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
   onCursor: (paneId:string,time: number | null) => void; onJump: (time: number) => void;
   sharedCursor: number | null; endTime: number | null;
-  primary?: CandleSnapshot; reference:{market:VetoMarket|null;interval:AutoChartInterval;rows:Candle[];ready:boolean;fetchedAt:number;endTime:number|null}; ru: boolean;
+  snapshot:CandleSnapshot; sourceKind:"PRIMARY"|"FETCH"|"SHARED"|"UNAVAILABLE"; reference:{market:VetoMarket|null;interval:AutoChartInterval;rows:Candle[];ready:boolean;fetchedAt:number;endTime:number|null}; ru: boolean;
 }) {
   const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
   const [showEvidence,setShowEvidence]=useState(false);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
-  const verifiedVenue = workspaceMarketVenue(market);
-  const fetched = useComparisonCandles(verifiedVenue ? market!.coin : null, pane.interval, primary === undefined && verifiedVenue !== null);
-  const { rows, status:rawStatus, fetchedAt } = verifiedVenue ? primary ?? fetched : { rows: [], status: "unavailable" as const, fetchedAt: undefined };
+  const { rows, status:rawStatus, fetchedAt } = snapshot;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
     [rows, pane, endTime]);
   const historical=pane.end!=null||endTime!=null;
@@ -195,7 +193,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     stale: ru ? "Данные устарели" : "Stale snapshot",
     unavailable: ru ? "Источник недоступен" : "Source unavailable",
   };
-  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane>
+  return <article className="vc-chart-comparison-pane" data-chart-comparison-pane data-comparison-source-kind={sourceKind}>
     <header>
       <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
       <select id={inputId} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
@@ -329,6 +327,12 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   cursor: number | null; onCursor: (paneId:string,time: number | null) => void; endTime: number | null;
   onJump: (time: number) => void; onLatest:()=>void; primaryBars:number; ru: boolean;
 }) {
+  const sources=useMemo(()=>planWorkspaceComparisonSources(workspace,primary,interval,markets),[workspace,primary,interval,markets]);
+  // Fixed hook slots keep fetch ownership deterministic without conditional hooks.
+  const source0=useComparisonCandles(sources[0]?.kind==="FETCH"?sources[0].market?.coin??null:null,sources[0]?.interval??"1h",sources[0]?.kind==="FETCH");
+  const source1=useComparisonCandles(sources[1]?.kind==="FETCH"?sources[1].market?.coin??null:null,sources[1]?.interval??"1h",sources[1]?.kind==="FETCH");
+  const source2=useComparisonCandles(sources[2]?.kind==="FETCH"?sources[2].market?.coin??null:null,sources[2]?.interval??"1h",sources[2]?.kind==="FETCH");
+  const snapshots=[source0,source1,source2];
   if (workspace.size === 1) return null;
   const size = workspace.size;
   const panes = workspace.layouts[size];
@@ -349,6 +353,9 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       </button>
     </header>
     <div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
+      <div className="vc-comparison-layout-switch" role="group" aria-label={ru?"Количество графиков":"Chart count"}>
+        {([2,4] as const).map(n=><button key={n} type="button" aria-pressed={size===n} data-comparison-layout={n} onClick={()=>onChange(previous=>({...previous,size:n}))}>{n} {ru?"графика":"charts"}</button>)}
+      </div>
       <button type="button" data-comparison-align-interval disabled={!commonInterval||panes.every(p=>p.interval===commonInterval)}
         onClick={()=>commonInterval&&onChange(previous=>alignWorkspaceComparison(previous,{kind:"INTERVAL",interval:commonInterval}))}>
         {ru?"Таймфрейм основного":"Match primary interval"} · {interval.toUpperCase()}
@@ -365,13 +372,17 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         {ru?"Связать время и курсор":"Link time and cursor"}</label>
     </div>
     {panes.map((pane, index) => {
-      const market = pane.market ? markets.find(item => item.coin === pane.market) ?? null : primary;
-      const sharesPrimary = market && market.coin === primary?.coin && pane.interval === interval;
+      const source=sources[index];
+      if(!source)return null;
+      const market=source.market;
+      const sharesPrimary=source.kind==="PRIMARY";
+      const snapshot:CandleSnapshot=sharesPrimary?{rows,fetchedAt:primaryFetchedAt,status:ready?"current":rows.length?"stale":"loading"}:
+        source.leader!==null?snapshots[source.leader]??loading:{rows:[],status:"unavailable"};
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         pane={pane} market={market} markets={markets}
         reference={{market:primary,interval,rows,ready,fetchedAt:primaryFetchedAt,endTime}}
-        {...(sharesPrimary ? { primary: { rows, fetchedAt:primaryFetchedAt,status: ready ? "current" : rows.length ? "stale" : "loading" } as CandleSnapshot } : {})}
+        snapshot={snapshot} sourceKind={source.kind}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
         onCursor={onCursor}
         onJump={workspace.linked ? onJump : () => {}}
