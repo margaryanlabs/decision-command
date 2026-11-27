@@ -114,7 +114,8 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    const before=await client.auth.getUser();
    if(before.error||!before.data.user)throw Error("AUTH_REQUIRED");
    const session=await client.auth.getSession();
-   if(session.error||!session.data.session?.access_token)
+   if(session.error||!session.data.session?.access_token||
+      session.data.session.user.id!==before.data.user.id)
     throw Error("AUTH_REQUIRED");
    if(abort.signal.aborted)return;
    const response=await fetch("/api/charts-memory",{
@@ -146,7 +147,7 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    if(!evidence||!validView(evidence))throw Error("SERVER_UNAVAILABLE");
    setState({status:"READY",evidence});
   }catch(error){
-   if(generation===request.current)
+   if(generation===request.current&&!abort.signal.aborted)
     setState({status:error instanceof Error&&error.message==="AUTH_REQUIRED"
       ?"AUTH_REQUIRED":"ERROR",evidence:null});
   }finally{
