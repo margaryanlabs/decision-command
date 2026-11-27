@@ -1207,3 +1207,40 @@ test("VETO LIVE independently expires stale trades and book while transport stay
    names.forEach((name,i)=>{if(descriptors[i])Object.defineProperty(globalThis,name,descriptors[i]);else delete globalThis[name];});
  }
 });
+
+
+test("VETO LIVE pairs only contemporaneous same-market executions before the book snapshot",async()=>{
+ const {derivePairedLivePulse}=await import("../src/domain/veto-live-pulse.ts");
+ const now=1800000000000,bookAt=now-1000;
+ const level=(price,size)=>({price,size,quoteNotional:price*size});
+ const book={symbol:"BTC",observedAt:bookAt,bids:[level(99,100)],asks:[level(101,10)]};
+ const trade=(id,time,side="B",symbol="BTC",size=1)=>({id,time,side,symbol,price:100,size,quoteNotional:100*size});
+ const rows=[trade("a",bookAt-3000),trade("b",bookAt-2000),trade("c",bookAt-1000)];
+ const input={symbol:"BTC",now,tradesCurrent:true,bookCurrent:true,book,prints:rows};
+ const evaluate=patch=>derivePairedLivePulse({...input,...patch});
+ const result=evaluate({});
+ assert.equal(result.state,"PAIRED");
+ assert.equal(result.pulse.kind,"BUY_ALIGNED");
+ assert.equal(result.tradeCount,3);
+ assert.equal(result.pairLagMs,1000);
+ assert.equal(result.tradeAuthorized,false);
+ assert.equal(result.windowMs,15000);
+ assert.equal(evaluate({prints:[...rows,trade("later",now,"A","BTC",1000)]}).pulse.kind,"BUY_ALIGNED");
+ assert.equal(evaluate({prints:[...rows,trade("other",bookAt,"A","ETH",1000)]}).tradeCount,3);
+ assert.equal(evaluate({prints:[...rows,trade("stale",now-15001,"A","BTC",1000)]}).tradeCount,3);
+ assert.equal(evaluate({prints:[...rows,rows[0]]}).tradeCount,3);
+ assert.equal(evaluate({prints:[...rows,{...rows[0],side:"A"}]}).state,"INSUFFICIENT_SAMPLE");
+ assert.equal(evaluate({prints:[...rows,{...trade("bad",bookAt),quoteNotional:999999}]}).tradeCount,3);
+ assert.equal(evaluate({prints:[trade("a",bookAt-8000),trade("b",bookAt-7000),trade("c",bookAt-5001)]}).state,"UNPAIRED");
+ assert.equal(evaluate({prints:[trade("a",bookAt-8000),trade("b",bookAt-7000),trade("c",bookAt-5000)]}).state,"PAIRED");
+ assert.equal(evaluate({prints:rows.slice(0,2)}).state,"INSUFFICIENT_SAMPLE");
+ assert.equal(evaluate({prints:[]}).pulse.kind,"UNAVAILABLE");
+ assert.equal(evaluate({prints:[trade("after",now)]}).state,"UNPAIRED");
+ assert.equal(evaluate({tradesCurrent:false}).state,"NO_CURRENT_TRADES");
+ assert.equal(evaluate({bookCurrent:false}).state,"NO_CURRENT_BOOK");
+ assert.equal(evaluate({book:{...book,symbol:"ETH"}}).state,"NO_CURRENT_BOOK");
+ assert.equal(evaluate({book:{...book,observedAt:now-15001}}).state,"NO_CURRENT_BOOK");
+ assert.equal(evaluate({prints:rows.map(t=>({...t,side:"A"}))}).pulse.kind,"DIVERGENT");
+ assert.equal(evaluate({prints:rows.map(t=>({...t,side:"A"})),book:{...book,bids:[level(99,10)],asks:[level(101,100)]}}).pulse.kind,"SELL_ALIGNED");
+ assert.equal(evaluate({book:{...book,bids:[level(99,10)],asks:[level(101,10)]}}).pulse.kind,"MIXED");
+});
