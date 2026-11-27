@@ -1413,3 +1413,30 @@ test("relative performance uses only exact consecutive closed timestamps and ret
  assert.equal(calc({secondary:[{...b[0],closeTime:b[0].closeTime-1},...b.slice(1)]}).reason,"INVALID_SERIES");
  assert.equal(calc({asOf:NaN}).reason,"INVALID_SERIES");
 });
+
+
+test("workspace one-shot alignment preserves independent markets, studies and inactive layouts",async()=>{
+ const {alignWorkspaceComparison}=await import("../src/domain/chart-workspace.ts");
+ const original={size:4,linked:false,layouts:{2:[{market:"BTC",interval:"1h"}],4:[
+ {market:"ETH",interval:"5m",bars:18,study:"ema20",end:299999},
+ {market:null,interval:"15m",bars:30,study:"sma50",end:899999},
+ {market:"SOL",interval:"1h",end:3599999}]}};
+ const aligned=alignWorkspaceComparison(original,{kind:"INTERVAL",interval:"15m"});
+ assert.deepEqual(aligned.layouts[4].map(p=>p.interval),["15m","15m","15m"]);
+ assert.deepEqual(aligned.layouts[4].map(p=>p.market),["ETH",null,"SOL"]);
+ assert.deepEqual(aligned.layouts[4].map(p=>p.study),["ema20","sma50",undefined]);
+ assert.deepEqual(aligned.layouts[4].map(p=>p.end),[undefined,899999,undefined]);
+ assert.equal(aligned.layouts[2],original.layouts[2]);
+ assert.equal(aligned.linked,false);
+ assert.equal(original.layouts[4][0].interval,"5m");
+ const range=alignWorkspaceComparison(aligned,{kind:"RANGE",bars:60});
+ assert.deepEqual(range.layouts[4].map(p=>p.bars),[60,60,60]);
+ assert.equal(range.layouts[4][1].end,899999);
+ const latest=alignWorkspaceComparison(range,{kind:"LATEST"});
+ assert.ok(latest.layouts[4].every(p=>p.end===undefined));
+ assert.equal(latest.layouts[2],original.layouts[2]);
+ assert.equal(alignWorkspaceComparison(original,{kind:"RANGE",bars:100}),original);
+ assert.equal(alignWorkspaceComparison(original,{kind:"INTERVAL",interval:"1s"}),original);
+ const single={...original,size:1};
+ assert.equal(alignWorkspaceComparison(single,{kind:"LATEST"}),single);
+});
