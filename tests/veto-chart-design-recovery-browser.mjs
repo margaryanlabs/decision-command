@@ -40,7 +40,7 @@ async function checkDecisionScroll(page,device){
   return geometry;
 }
 try{
-  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390],["narrow-360",360,800],["iphone-375",375,812],["iphone-393",393,852],["iphone-414",414,896],["mobile-430",430,932],["tablet-600",600,960],["tablet-700",700,1000],["desktop-1024",1024,768],["desktop-1280",1280,800]]){
+  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["desktop-ultrawide",2560,1440],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390],["narrow-360",360,800],["iphone-375",375,812],["iphone-393",393,852],["iphone-414",414,896],["mobile-430",430,932],["tablet-600",600,960],["tablet-700",700,1000],["desktop-1024",1024,768],["desktop-1280",1280,800]]){
     for(const [variant,url] of [["before",before],["after",after]]){
       const context=await browser.newContext({viewport:{width,height},hasTouch:!device.startsWith("desktop"),deviceScaleFactor:1});
       const page=await context.newPage();
@@ -377,6 +377,6 @@ try{
   }
 }finally{
   await writeFile(output+"receipts.json",JSON.stringify(receipts,null,2));
-  await writeFile(output+"locale-theme-receipts.json",JSON.stringify({engine,after,expected:60,completed:localeReceipts.length,receipts:localeReceipts},null,2));
+  await writeFile(output+"locale-theme-receipts.json",JSON.stringify({engine,after,expected:64,completed:localeReceipts.length,receipts:localeReceipts},null,2));
   await browser.close();
 }
