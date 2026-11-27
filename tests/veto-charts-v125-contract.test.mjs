@@ -226,7 +226,14 @@ test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  const extraIndex=chart.indexOf('className="v52-market-read"');
  assert.ok(chartIndex>0&&researchIndex>chartIndex&&dockIndex>chartIndex&&extraIndex>chartIndex,
    "The chart must come before the expanded research, paper dock and market brief");
- assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ // Clean suppresses the legacy on-chart HUD. The owner recovery workspace
+ // exposes the same guarded calculation only inside Decisions, in all modes.
+ assert.match(chart,/const designHud=\(\(designActive\|\|view\.mode!=="clean"\) && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ assert.match(chart,/\{!designActive&&designHud\}/);
+ assert.match(chart,/\{designActive&&<div className="vcd-decision-detail">\{designHud\}<\/div>\}/);
+ assert.match(hud,/open=\{embedded\?true:undefined\}/);
+ assert.match(hud,/if\(!embedded && dismissForOtherSurface/);
+ assert.match(hud,/defaultExpanded=\{embedded\}/);
  assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
  assert.match(hud,/data-v137-chart-hud/);
  assert.match(hud,/WAIT/);
@@ -267,4 +274,27 @@ test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",
  assert.match(login,/VetoChartsAccountPage initialMode="login"/);
  assert.match(register,/VetoChartsAccountPage initialMode="register"/);
  assert.match(smoke,/PASS V135 actual storefront SSR/);
+});
+
+test("Design recovery phase 2 composes existing real controls without altering market state",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const market=read("../src/components/charts/veto-terminal-v18.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.match(chart,/compact=\{designActive\} chartActions=\{designActive\?designActions:undefined\}/);
+ assert.match(market,/\{compact&&sourceReceipt\}/);
+ assert.match(market,/\{compact&&chartActions\}/);
+ assert.match(chart,/\{designActive&&designCatalog\}/);
+ assert.match(chart,/\{!designActive&&designCatalog\}/);
+ assert.match(chart,/Кратко.*Половина.*Полностью/);
+ assert.match(cockpit,/open=\{recoveryLayout\?true:undefined\}/);
+ assert.match(canvas,/window\.visualViewport\?\.height/);
+ assert.match(canvas,/setRecoveryPlotHeight\(Math\.max/);
+ assert.match(canvas,/className="vcd-ohlcv"/);
+ assert.match(canvas,/!recoveryLayout \|\| !g\.followsMarket/);
+ assert.match(css,/data-vcd-size="peek".*vdc-body/);
+ assert.match(css,/data-vcd-size="half".*vdc-mtf/);
+ assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
+ assert.doesNotMatch(css,/\.v17-price-canvas[^{]*\{[^}]*transform\s*:/);
 });
