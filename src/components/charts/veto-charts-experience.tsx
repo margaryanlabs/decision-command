@@ -1923,12 +1923,233 @@ export function VetoChartsExperience() {
         <div role="group" aria-label={ru?"Высота панели":"Panel height"}>
           {(["peek","half","full"] as const).map(size=><button type="button" key={size}
             aria-pressed={designSize===size} onClick={()=>setDesignSize(size)}>
-            {size==="peek"?"Peek":size==="half"?"Half":"Full"}
+            {ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}
           </button>)}
         </div>
         <button type="button" aria-label={ru?"Вернуться к графику":"Return to chart"} onClick={()=>designNavigate("chart")}><X size={18}/></button>
       </div>
     </header>;
+  const designActions=(<VetoTerminalChartActions ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
+              modeMenuOpen={chartModeOpen}
+              onModeMenuOpenChange={open=>{
+                setChartModeOpen(open);
+                if(open){setChartMoreOpen(false);setLensOpen(false);
+                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
+                  setTimelineOpen(false);}
+              }}
+              secondaryOpen={chartMoreOpen}
+              onSecondaryOpenChange={open=>{
+                setChartMoreOpen(open);
+                if(open){setChartModeOpen(false);setLensOpen(false);
+                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
+                  setTimelineOpen(false);}
+              }}
+              researchOnly={researchOnlySelected}
+              comparisonEnabled={workspace.size > 1}
+              comparisonAvailable={!replay && !focus}
+              onCompareToggle={() => setWorkspace(previous => ({
+                ...previous, size: previous.size > 1 ? 1 : 2,
+              }))}
+              sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
+              mode={v60VisualMode(view.mode)}
+              onMode={selectV60Mode}
+              onTools={() => {
+                setChartMoreOpen(false);
+                setChartModeOpen(false);
+                setToolsExpanded(!toolsExpanded);
+                if (toolsExpanded) {
+                  setHelixPanelOpen(false);
+                  setHelixMarker(null);
+                  setPositionPlanKey(null);
+                }
+              }}
+              onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
+              onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); }}
+              onFocus={() => void toggleFocus()}
+            />);
+  const designLens=(<div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
+                <button type="button" ref={lensTriggerRef} className="v17-lens-trigger"
+                  aria-expanded={lensOpen}
+                  aria-label={ru ? "Открыть объяснение VETO LENS" : "Open VETO LENS explanation"}
+                  onClick={() => {
+                    if (lensOpen) {
+                      setLensOpen(false);
+                    } else {
+                      if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
+                      setTimelineOpen(false);
+                      setChartMoreOpen(false);
+                      setChartModeOpen(false);
+                      setPanelOpen(false);
+                      setMoreOpen(false);
+                      setLensExpanded(false);
+                      setLensOpen(true);
+                    }
+                  }}
+                >
+                  <Activity size={15} aria-hidden="true" />
+                  <strong>VETO LENS</strong>
+                  <span>{ru ? "Почему?" : "Why?"}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                {lensOpen && (
+                  <div className="v17-lens-explanation" role="region"
+                    data-v65-lens-expanded={lensExpanded ? "true" : "false"}
+                    aria-label={ru ? "Объяснение выбранной структуры" : "Selected structure explanation"}>
+                    <div className="v17-lens-explanation-head">
+                      <span>{ru ? "ОБЪЯСНЕНИЕ РЫНКА" : "MARKET EXPLANATION"}</span>
+                      <button type="button" aria-label={ru ? "Закрыть объяснение" : "Close explanation"}
+                        onClick={() => setLensOpen(false)}><X size={15} /></button>
+                    </div>
+                    {selected && selectedExplanation ? (
+                      <>
+                        <div className="v17-lens-explanation-title">
+                          <strong>{chartObjectLabel(selected, ru)}</strong>
+                          <b>{fmt(selected.price)}</b>
+                        </div>
+                        <div className="v46-lens-summary">
+                          <span>{selected.kind === "structure_event"
+                            ? (ru ? "ПОЧЕМУ ЭТО СОБЫТИЕ?" : "WHY THIS EVENT?")
+                            : (ru ? "ПОЧЕМУ ЭТОТ УРОВЕНЬ" : "WHY THIS LEVEL")}</span>
+                          <p>{selectedExplanation.conclusion}</p>
+                          {selected.kind === "structure_event" && (
+                            <p className="v63-lens-safety" data-v63-structure-explanation>
+                              {ru
+                                ? "Это наблюдение по закрытым свечам. SHIFT? означает лишь кандидата изменения структуры — не подтверждённый разворот и не сигнал сделки. Проверь время подтверждения и исходные свечи во вкладке «Все доказательства»."
+                                : "This is an observed closed-bar event. SHIFT? denotes a candidate change, not a confirmed reversal or trade signal. Inspect confirmation time and original bars under Full evidence."}
+                            </p>
+                          )}
+                        </div>
+                        {lensPassport && <div className="v70-proof" data-v70-passport
+                          data-v70-proof-state={lensPassport.state}
+                          data-v70-proof-replay={lensPassport.replayReconstruction?"true":"false"}>
+                          <div className="v70-proof-head">
+                            <strong>{ru?"ПАСПОРТ ДОКАЗАТЕЛЬСТВА":"EVIDENCE PASSPORT"}</strong>
+                            <span>{lensPassport.state==="CONFIRMED"
+                              ? (ru?"ПОДТВЕРЖДЕНО":"VERIFIED")
+                              : lensPassport.state==="CANDIDATE"
+                              ? (ru?"ТОЛЬКО КАНДИДАТ":"CANDIDATE ONLY")
+                              : (ru?"НЕТ ПОДТВЕРЖДЕНИЯ":"WITHHELD")}</span>
+                          </div>
+                          {lensPassport.state==="WITHHELD" ? <p>
+                            {ru?lensPassport.finding.ru:lensPassport.finding.en}
+                          </p> : <>
+                            <p>{ru?lensPassport.finding.ru:lensPassport.finding.en}</p>
+                            <div className="v70-proof-facts">
+                              <span>{ru?"Опоры":"Anchors"}: <b>{lensPassport.anchorCount}</b></span>
+                              <span>{ru?"Подтверждено":"Confirmed"}: <b>
+                                {new Date(lensPassport.confirmedAt!).toISOString().slice(0,16).replace("T"," ")} UTC
+                              </b></span>
+                              <span>{ru?"Срез":"Snapshot"}: <b>
+                                {new Date(lensPassport.latestCloseTime!).toISOString().slice(0,16).replace("T"," ")} UTC
+                              </b></span>
+                            </div>
+                            <small>{lensPassport.source}
+                              {" · "}{lensPassport.replayReconstruction
+                                ? (ru?"Историческая реконструкция":"Historical reconstruction")
+                                : (ru?"Закрытые свечи":"Closed candle snapshot")}
+                            </small>
+                            <p className="v70-proof-limitation">
+                              {ru?lensPassport.limitation.ru:lensPassport.limitation.en}
+                            </p>
+                          </>}
+                        </div>}
+                        {professionalPreview&&<VetoChartTechnicalEvidence result={result} context={{symbol,interval,source:candleSource,asOf}} registry={objects} selectedId={selected.id} visibleClose={displayedWindow.rows.at(-1)?.closeTime??null} trusted={selectedIdentityReady&&!liveSourceUntrusted} ru={ru} replaying={!!replay}/>}
+                        <small className="v46-lens-invalidation">
+                          {ru ? "Условие отмены: " : "Invalidation: "}
+                          {selectedExplanation.invalidation}
+                        </small>
+                        <button type="button" className="v65-lens-expand"
+                          data-v65-lens-expand
+                          aria-expanded={lensExpanded}
+                          onClick={() => setLensExpanded(value => !value)}>
+                          {lensExpanded
+                            ? (ru ? "Свернуть объяснение" : "Collapse explanation")
+                            : (ru ? "Читать полностью" : "Read full explanation")}
+                          <ChevronDown size={14} aria-hidden="true"/>
+                        </button>
+                        <div className="v17-lens-explanation-actions">
+                          <span data-v70-evidence-verdict={lensPassport?.state??"WITHHELD"}>
+                            <i aria-hidden="true" />{lensPassport?.state==="WITHHELD"
+                              ? (ru?"Требуется проверка":"Verification required")
+                              : (ru?"Проверяемые свечные данные":"Verifiable candle evidence")}</span>
+                          <button type="button" onClick={() => openTab("evidence")}>
+                            {ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={13} />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p>{ru
+                        ? "Нажми на линию, зону или событие структуры. VETO покажет факты, известные на выбранном срезе."
+                        : "Tap a line, zone or structure event for evidence available at this observed snapshot."}</p>
+                    )}
+                  </div>
+                )}
+              </div>);
+  const designHud=(view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
+                {...(professionalPreview?{riskMarketKind:selectedVerifiedMarket?.assetClass==="crypto"&&["USD","USDC","USDT"].includes(selectedVerifiedMarket.quote)?selectedVerifiedMarket.kind:null}:{})}
+                nearest={marketRead.nearest?.scenario ?? null}
+                dismissForOtherSurface={decisionHudDismissed}
+                onExpandedChange={expanded=>{
+                  if(!expanded)return;
+                  setLensOpen(false);setLensExpanded(false);setPanelOpen(false);
+                  setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);
+                }}
+                onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
+                {...(professionalPreview?{verifiedPaperContext:marketCapabilities.paperBot&&!liveSourceUntrusted}:{})}
+                onReviewPaper={receipt=>{
+                  if(!memberExperienceEnabled||(professionalPreview&&(!marketCapabilities.paperBot||liveSourceUntrusted||replay||extendedResearch))||receipt.symbol!==symbol||
+                     receipt.chartSliceKey!==activeChartSliceKey)return;
+                  setPaperReview(receipt);
+                  setFocusedPaperRunId(null);
+                  setAutoTradeOpen(true);
+                  setMoreOpen(false);
+                  setPanelOpen(false);
+                  setTimelineOpen(false);
+                }}/>);
+  const designCatalog=(<details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
+          <summary>
+            <strong>{ru?"Источники рынка":"Market sources"}</strong>
+            <small>{ru?"Каталог инструментов":"Instrument catalog"}</small>
+            <span>{catalogStatus==="loading"?(ru?"Загрузка":"Loading"):
+              catalogStatus==="ready"?(ru?"КАТАЛОГ ПОЛНЫЙ":"CATALOG READY"):
+              (ru?"КАТАЛОГ НЕПОЛНЫЙ":"PARTIAL CATALOG")}</span>
+          </summary>
+          <div className="vc166-sources-grid">
+            {([
+              {id:"hlPerp",label:"Hyperliquid Perpetual",
+                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex).length},
+              {id:"hlSpot",label:"Hyperliquid Spot",
+                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="spot").length},
+              {id:"hip3",label:"HIP-3 Perpetual",
+                count:markets.filter(m=>!!m.dex).length},
+              {id:"binanceSpot",label:"Binance Spot",
+                count:markets.filter(m=>m.venue==="Binance"&&m.kind==="spot").length},
+              {id:"binanceUsdm",label:"Binance USD-M",
+                count:markets.filter(m=>m.venue==="Binance"&&m.kind==="perp").length},
+            ] as const).map(feed=>{
+              const status=catalogSources?.[feed.id]??(catalogStatus==="loading"?"loading":"unavailable");
+              return <div key={feed.id}
+              data-source-state={status==="ready"?"verified":status==="loading"?"loading":"missing"}>
+              <strong>{feed.label}</strong>
+              <span>{sourceStatusLabel(status,ru)}</span>
+              {(status==="ready"||status==="partial")&&
+                <span>{feed.count} {ru?"инструментов":"instruments"}</span>}
+            </div>})}
+          </div>
+          <div className="vc166-sources-foot">
+            <p>{ru?"Свечи выбранного рынка ":"Selected market candles "}
+              <strong>{symbol} · {interval.toUpperCase()} · {replaying?(ru?"История":"Replay"):
+                current.failed?(ru?"Ошибка источника":"Source error"):
+                current.pending?(ru?"Обновляются":"Updating"):
+                result.status==="READY"?(ru?"Закрытия проверены":"Closed bars verified"):
+                result.status==="STALE"?(ru?"Устарели":"Stale"):(ru?"Недостаточно данных":"Insufficient")}</strong>
+              {!binanceSelected && (ru?". Сделки и стакан проверяются отдельно в «Потоке».":". Trade and book freshness are shown separately in Flow.")}
+              {selectedVerifiedMarket?.dex && (ru?" · HIP-3 — контракты, не реальные акции.":" · HIP-3 contracts are not shares.")}</p>
+            <button type="button" onClick={()=>setCatalogReload(v=>v+1)}>
+              {ru?"Перепроверить источники":"Recheck sources"}
+            </button>
+          </div>
+        </details>);
   const renderNative=(primary:boolean)=>(<VetoTerminalNativePreview result={result} objects={visible}
                   context={{symbol,interval,source:candleSource,asOf}} sliceKey={activeChartSliceKey}
                   viewport={view.viewport} selectedId={selected?.id??null} studies={view.studies??[]} ru={ru}
@@ -2064,7 +2285,7 @@ export function VetoChartsExperience() {
       {researchActive?researchContent:<>
       <main className="v10-main">
         <VetoTerminalMarket
-          professionalPreview={professionalPreview} ru={ru} symbol={symbol} interval={interval} result={result}
+          professionalPreview={professionalPreview} compact={designActive} chartActions={designActive?designActions:undefined} ru={ru} symbol={symbol} interval={interval} result={result}
           liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
@@ -2119,44 +2340,7 @@ export function VetoChartsExperience() {
           style={professionalPreview ? {"--vcp-dock-width": Math.min(professionalDockWidth, professionalDockMaxWidth) + "px"} as CSSProperties : undefined}
           data-vcp-docked={professionalPreview && professionalDockSpace === "rail" && layout === "rail" && !inspectorCollapsed && !focus && !analysisFullscreen && !researchOnlySelected ? "true" : undefined}>
           <div className="v10-chart-column">
-            <VetoTerminalChartActions ru={ru} expanded={toolsExpanded} professionalPreview={professionalPreview}
-              modeMenuOpen={chartModeOpen}
-              onModeMenuOpenChange={open=>{
-                setChartModeOpen(open);
-                if(open){setChartMoreOpen(false);setLensOpen(false);
-                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
-                  setTimelineOpen(false);}
-              }}
-              secondaryOpen={chartMoreOpen}
-              onSecondaryOpenChange={open=>{
-                setChartMoreOpen(open);
-                if(open){setChartModeOpen(false);setLensOpen(false);
-                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
-                  setTimelineOpen(false);}
-              }}
-              researchOnly={researchOnlySelected}
-              comparisonEnabled={workspace.size > 1}
-              comparisonAvailable={!replay && !focus}
-              onCompareToggle={() => setWorkspace(previous => ({
-                ...previous, size: previous.size > 1 ? 1 : 2,
-              }))}
-              sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
-              mode={v60VisualMode(view.mode)}
-              onMode={selectV60Mode}
-              onTools={() => {
-                setChartMoreOpen(false);
-                setChartModeOpen(false);
-                setToolsExpanded(!toolsExpanded);
-                if (toolsExpanded) {
-                  setHelixPanelOpen(false);
-                  setHelixMarker(null);
-                  setPositionPlanKey(null);
-                }
-              }}
-              onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
-              onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); }}
-              onFocus={() => void toggleFocus()}
-            />
+            {!designActive&&designActions}
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <span className="vc92-terminal-release" aria-label="VETO Charts research terminal">VETO CHARTS · RESEARCH</span>
@@ -2657,145 +2841,8 @@ export function VetoChartsExperience() {
                 onClick={()=>setToolsExpanded(old=>!old)}><Layers3 size={17}/></button>
             </div>}
             <div className="v17-chart-command-row" data-veto-chart-command-row>
-              <div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
-                <button type="button" ref={lensTriggerRef} className="v17-lens-trigger"
-                  aria-expanded={lensOpen}
-                  aria-label={ru ? "Открыть объяснение VETO LENS" : "Open VETO LENS explanation"}
-                  onClick={() => {
-                    if (lensOpen) {
-                      setLensOpen(false);
-                    } else {
-                      if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
-                      setTimelineOpen(false);
-                      setChartMoreOpen(false);
-                      setChartModeOpen(false);
-                      setPanelOpen(false);
-                      setMoreOpen(false);
-                      setLensExpanded(false);
-                      setLensOpen(true);
-                    }
-                  }}
-                >
-                  <Activity size={15} aria-hidden="true" />
-                  <strong>VETO LENS</strong>
-                  <span>{ru ? "Почему?" : "Why?"}</span>
-                  <ChevronDown size={13} aria-hidden="true" />
-                </button>
-                {lensOpen && (
-                  <div className="v17-lens-explanation" role="region"
-                    data-v65-lens-expanded={lensExpanded ? "true" : "false"}
-                    aria-label={ru ? "Объяснение выбранной структуры" : "Selected structure explanation"}>
-                    <div className="v17-lens-explanation-head">
-                      <span>{ru ? "ОБЪЯСНЕНИЕ РЫНКА" : "MARKET EXPLANATION"}</span>
-                      <button type="button" aria-label={ru ? "Закрыть объяснение" : "Close explanation"}
-                        onClick={() => setLensOpen(false)}><X size={15} /></button>
-                    </div>
-                    {selected && selectedExplanation ? (
-                      <>
-                        <div className="v17-lens-explanation-title">
-                          <strong>{chartObjectLabel(selected, ru)}</strong>
-                          <b>{fmt(selected.price)}</b>
-                        </div>
-                        <div className="v46-lens-summary">
-                          <span>{selected.kind === "structure_event"
-                            ? (ru ? "ПОЧЕМУ ЭТО СОБЫТИЕ?" : "WHY THIS EVENT?")
-                            : (ru ? "ПОЧЕМУ ЭТОТ УРОВЕНЬ" : "WHY THIS LEVEL")}</span>
-                          <p>{selectedExplanation.conclusion}</p>
-                          {selected.kind === "structure_event" && (
-                            <p className="v63-lens-safety" data-v63-structure-explanation>
-                              {ru
-                                ? "Это наблюдение по закрытым свечам. SHIFT? означает лишь кандидата изменения структуры — не подтверждённый разворот и не сигнал сделки. Проверь время подтверждения и исходные свечи во вкладке «Все доказательства»."
-                                : "This is an observed closed-bar event. SHIFT? denotes a candidate change, not a confirmed reversal or trade signal. Inspect confirmation time and original bars under Full evidence."}
-                            </p>
-                          )}
-                        </div>
-                        {lensPassport && <div className="v70-proof" data-v70-passport
-                          data-v70-proof-state={lensPassport.state}
-                          data-v70-proof-replay={lensPassport.replayReconstruction?"true":"false"}>
-                          <div className="v70-proof-head">
-                            <strong>{ru?"ПАСПОРТ ДОКАЗАТЕЛЬСТВА":"EVIDENCE PASSPORT"}</strong>
-                            <span>{lensPassport.state==="CONFIRMED"
-                              ? (ru?"ПОДТВЕРЖДЕНО":"VERIFIED")
-                              : lensPassport.state==="CANDIDATE"
-                              ? (ru?"ТОЛЬКО КАНДИДАТ":"CANDIDATE ONLY")
-                              : (ru?"НЕТ ПОДТВЕРЖДЕНИЯ":"WITHHELD")}</span>
-                          </div>
-                          {lensPassport.state==="WITHHELD" ? <p>
-                            {ru?lensPassport.finding.ru:lensPassport.finding.en}
-                          </p> : <>
-                            <p>{ru?lensPassport.finding.ru:lensPassport.finding.en}</p>
-                            <div className="v70-proof-facts">
-                              <span>{ru?"Опоры":"Anchors"}: <b>{lensPassport.anchorCount}</b></span>
-                              <span>{ru?"Подтверждено":"Confirmed"}: <b>
-                                {new Date(lensPassport.confirmedAt!).toISOString().slice(0,16).replace("T"," ")} UTC
-                              </b></span>
-                              <span>{ru?"Срез":"Snapshot"}: <b>
-                                {new Date(lensPassport.latestCloseTime!).toISOString().slice(0,16).replace("T"," ")} UTC
-                              </b></span>
-                            </div>
-                            <small>{lensPassport.source}
-                              {" · "}{lensPassport.replayReconstruction
-                                ? (ru?"Историческая реконструкция":"Historical reconstruction")
-                                : (ru?"Закрытые свечи":"Closed candle snapshot")}
-                            </small>
-                            <p className="v70-proof-limitation">
-                              {ru?lensPassport.limitation.ru:lensPassport.limitation.en}
-                            </p>
-                          </>}
-                        </div>}
-                        {professionalPreview&&<VetoChartTechnicalEvidence result={result} context={{symbol,interval,source:candleSource,asOf}} registry={objects} selectedId={selected.id} visibleClose={displayedWindow.rows.at(-1)?.closeTime??null} trusted={selectedIdentityReady&&!liveSourceUntrusted} ru={ru} replaying={!!replay}/>}
-                        <small className="v46-lens-invalidation">
-                          {ru ? "Условие отмены: " : "Invalidation: "}
-                          {selectedExplanation.invalidation}
-                        </small>
-                        <button type="button" className="v65-lens-expand"
-                          data-v65-lens-expand
-                          aria-expanded={lensExpanded}
-                          onClick={() => setLensExpanded(value => !value)}>
-                          {lensExpanded
-                            ? (ru ? "Свернуть объяснение" : "Collapse explanation")
-                            : (ru ? "Читать полностью" : "Read full explanation")}
-                          <ChevronDown size={14} aria-hidden="true"/>
-                        </button>
-                        <div className="v17-lens-explanation-actions">
-                          <span data-v70-evidence-verdict={lensPassport?.state??"WITHHELD"}>
-                            <i aria-hidden="true" />{lensPassport?.state==="WITHHELD"
-                              ? (ru?"Требуется проверка":"Verification required")
-                              : (ru?"Проверяемые свечные данные":"Verifiable candle evidence")}</span>
-                          <button type="button" onClick={() => openTab("evidence")}>
-                            {ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={13} />
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <p>{ru
-                        ? "Нажми на линию, зону или событие структуры. VETO покажет факты, известные на выбранном срезе."
-                        : "Tap a line, zone or structure event for evidence available at this observed snapshot."}</p>
-                    )}
-                  </div>
-                )}
-              </div>
-              {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
-                {...(professionalPreview?{riskMarketKind:selectedVerifiedMarket?.assetClass==="crypto"&&["USD","USDC","USDT"].includes(selectedVerifiedMarket.quote)?selectedVerifiedMarket.kind:null}:{})}
-                nearest={marketRead.nearest?.scenario ?? null}
-                dismissForOtherSurface={decisionHudDismissed}
-                onExpandedChange={expanded=>{
-                  if(!expanded)return;
-                  setLensOpen(false);setLensExpanded(false);setPanelOpen(false);
-                  setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);
-                }}
-                onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
-                {...(professionalPreview?{verifiedPaperContext:marketCapabilities.paperBot&&!liveSourceUntrusted}:{})}
-                onReviewPaper={receipt=>{
-                  if(!memberExperienceEnabled||(professionalPreview&&(!marketCapabilities.paperBot||liveSourceUntrusted||replay||extendedResearch))||receipt.symbol!==symbol||
-                     receipt.chartSliceKey!==activeChartSliceKey)return;
-                  setPaperReview(receipt);
-                  setFocusedPaperRunId(null);
-                  setAutoTradeOpen(true);
-                  setMoreOpen(false);
-                  setPanelOpen(false);
-                  setTimelineOpen(false);
-                }}/>}
+              {!designActive&&designLens}
+              {!designActive&&designHud}
               {!focus&&!researchOnlySelected&&<button type="button" className="v17-decision-layout"
                 aria-pressed={decisionBeside}
                 aria-label={ru?"Решение рядом с графиком":"Decision beside chart"}
@@ -2904,7 +2951,8 @@ export function VetoChartsExperience() {
               {designGroupHeader("decisions")}
               <div className="vcd-group-body" id="vcd-body-decisions">
               {designActive&&<button type="button" className="vcd-section-action" onClick={()=>openTab("scenarios")}>{ru?"Сценарии, Watch и риск":"Scenarios, Watch & risk"} <ArrowUpRight size={15}/></button>}
-            {!focus && view.mode !== "clean" && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
+            {!focus && (designActive||view.mode !== "clean") && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
+              recoveryLayout={designActive}
               historyOwner={chartsWorkstationCloudReady ? memberOwnerId : null}
               context={context} candidates={quickScenarios} marketReady={marketCapabilities.conditionalScenarios}
               sliceKey={activeChartSliceKey} spot={selectedVerifiedMarket?.kind === "spot"} now={clock} ru={ru}
@@ -2924,6 +2972,7 @@ export function VetoChartsExperience() {
                 setPositionPlanKey(key);
                 requestAnimationFrame(() => document.querySelector(".veto-chart-position-plan")?.scrollIntoView({ block: "nearest" }));
               }} />}
+              {designActive&&<div className="vcd-decision-detail">{designHud}</div>}
               </div></section>
             {!replay && !focus && workspace.size > 1 && <ChartWorkspaceComparison workspace={workspace}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
@@ -2955,6 +3004,7 @@ export function VetoChartsExperience() {
             <section className="vcd-group" data-vcd-group="intelligence">
               {designGroupHeader("intelligence")}
               <div className="vcd-group-body" id="vcd-body-intelligence">
+              {designActive&&<div className="vcd-lens-in-panel">{designLens}</div>}
               {designActive&&<div className="vcd-section-actions">
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("overview")}>Lens <ArrowUpRight size={15}/></button>
                 <button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>Evidence <ArrowUpRight size={15}/></button>
@@ -3101,6 +3151,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" onClick={()=>void toggleFocus()}>{ru?"На весь экран":"Fullscreen"} <Maximize2 size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
                 </div>}
+            {designActive&&designCatalog}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
                 <button
@@ -3687,50 +3738,7 @@ export function VetoChartsExperience() {
                 result.lastCloseTime!=null &&
                 context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
           </Suspense>}
-        <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
-          <summary>
-            <strong>{ru?"Источники рынка":"Market sources"}</strong>
-            <small>{ru?"Каталог инструментов":"Instrument catalog"}</small>
-            <span>{catalogStatus==="loading"?(ru?"Загрузка":"Loading"):
-              catalogStatus==="ready"?(ru?"КАТАЛОГ ПОЛНЫЙ":"CATALOG READY"):
-              (ru?"КАТАЛОГ НЕПОЛНЫЙ":"PARTIAL CATALOG")}</span>
-          </summary>
-          <div className="vc166-sources-grid">
-            {([
-              {id:"hlPerp",label:"Hyperliquid Perpetual",
-                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex).length},
-              {id:"hlSpot",label:"Hyperliquid Spot",
-                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="spot").length},
-              {id:"hip3",label:"HIP-3 Perpetual",
-                count:markets.filter(m=>!!m.dex).length},
-              {id:"binanceSpot",label:"Binance Spot",
-                count:markets.filter(m=>m.venue==="Binance"&&m.kind==="spot").length},
-              {id:"binanceUsdm",label:"Binance USD-M",
-                count:markets.filter(m=>m.venue==="Binance"&&m.kind==="perp").length},
-            ] as const).map(feed=>{
-              const status=catalogSources?.[feed.id]??(catalogStatus==="loading"?"loading":"unavailable");
-              return <div key={feed.id}
-              data-source-state={status==="ready"?"verified":status==="loading"?"loading":"missing"}>
-              <strong>{feed.label}</strong>
-              <span>{sourceStatusLabel(status,ru)}</span>
-              {(status==="ready"||status==="partial")&&
-                <span>{feed.count} {ru?"инструментов":"instruments"}</span>}
-            </div>})}
-          </div>
-          <div className="vc166-sources-foot">
-            <p>{ru?"Свечи выбранного рынка ":"Selected market candles "}
-              <strong>{symbol} · {interval.toUpperCase()} · {replaying?(ru?"История":"Replay"):
-                current.failed?(ru?"Ошибка источника":"Source error"):
-                current.pending?(ru?"Обновляются":"Updating"):
-                result.status==="READY"?(ru?"Закрытия проверены":"Closed bars verified"):
-                result.status==="STALE"?(ru?"Устарели":"Stale"):(ru?"Недостаточно данных":"Insufficient")}</strong>
-              {!binanceSelected && (ru?". Сделки и стакан проверяются отдельно в «Потоке».":". Trade and book freshness are shown separately in Flow.")}
-              {selectedVerifiedMarket?.dex && (ru?" · HIP-3 — контракты, не реальные акции.":" · HIP-3 contracts are not shares.")}</p>
-            <button type="button" onClick={()=>setCatalogReload(v=>v+1)}>
-              {ru?"Перепроверить источники":"Recheck sources"}
-            </button>
-          </div>
-        </details>
+        {!designActive&&designCatalog}
         {researchOnlySelected && researchDock &&
           <VetoChartsVenueResearch context={context} capabilities={marketCapabilities}
             tab={researchDock} ru={ru} onClose={()=>setResearchDock(null)}
