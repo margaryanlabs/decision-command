@@ -1063,3 +1063,42 @@ test("professional Paper review rejects modified scenario and historical or untr
  assert.equal(buildProfessionalChartPaperReviewReceipt(context,{...scenario,opposingEvidenceObjectId:"unknown"},true),null);
  assert.equal(buildProfessionalChartPaperReviewReceipt(context,{...scenario,direction:scenario.direction==="ABOVE"?"BELOW":"ABOVE"},true),null);
 });
+
+
+test("professional Paper review preserves captured slice and separately discloses current chart context",async()=>{
+ const {chartPaperReviewContextState,chartPaperReviewContextLabel}=await import("../src/domain/veto-charts-v139-paper-review.ts");
+ const receipt=Object.freeze({kind:"VETO_CHARTS_LOCAL_PAPER_REVIEW",symbol:"BTC",interval:"1h",chartSliceKey:"revision-a",closedAt:3600000,capturedAt:3600001,scenarioId:"scenario-a",trigger:100,direction:"ABOVE",source:"VERIFIED_CLOSED_CANDLE_SLICE"});
+ const current={symbol:"BTC",interval:"1h",sliceKey:"revision-a",lastClose:3600000,visibleClose:3600000,trusted:true,replaying:false};
+ const cases=[
+   [{}, "CURRENT_SLICE"],
+   [{sliceKey:"revision-b"}, "SLICE_CHANGED"],
+   [{sliceKey:"revision-b",lastClose:7200000,visibleClose:7200000}, "SLICE_CHANGED"],
+   [{lastClose:7200000,visibleClose:7200000}, "SLICE_CHANGED"],
+   [{trusted:false}, "SOURCE_UNAVAILABLE"],
+   [{lastClose:null,visibleClose:null}, "SOURCE_UNAVAILABLE"],
+   [{lastClose:NaN}, "SOURCE_UNAVAILABLE"],
+   [{lastClose:0}, "SOURCE_UNAVAILABLE"],
+   [{visibleClose:0}, "HISTORICAL_VIEW"],
+   [{visibleClose:null}, "HISTORICAL_VIEW"],
+   [{visibleClose:7200000}, "HISTORICAL_VIEW"],
+   [{replaying:true}, "REPLAY"],
+   [{symbol:"ETH"}, "DIFFERENT_SCOPE"],
+   [{interval:"4h"}, "DIFFERENT_SCOPE"],
+ ];
+ for(const [patch,expected] of cases){
+   assert.equal(chartPaperReviewContextState(receipt,{...current,...patch}),expected);
+   assert.ok(chartPaperReviewContextLabel(expected,true).length>0);
+   assert.ok(chartPaperReviewContextLabel(expected,false).length>0);
+ }
+ assert.equal(chartPaperReviewContextState(receipt,current),"CURRENT_SLICE");
+ assert.equal(receipt.chartSliceKey,"revision-a");
+ assert.equal(receipt.closedAt,3600000);
+ const {readFileSync}=await import("node:fs");
+ const terminal=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const paper=readFileSync("src/components/charts/veto-auto-paper-live.tsx","utf8");
+ assert.match(terminal,/professionalPreview&&paperReview\?chartPaperReviewContextState/);
+ assert.match(terminal,/chartReview=\{paperReview\} chartReviewContext=\{paperReviewContext\}/);
+ assert.match(paper,/data-v139-chart-context=\{chartReviewContext\?\?undefined\}/);
+ assert.match(paper,/chartPaperReviewContextLabel\(chartReviewContext,ru\)/);
+ assert.match(paper,/compareChartPaperReview\(chartReview,run\?\?null\)/);
+});
