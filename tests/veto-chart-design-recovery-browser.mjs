@@ -64,6 +64,26 @@ try{
           });
           assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,device+" chart intersects viewport or dock: "+JSON.stringify(fit));
           const stable=await plot.evaluate(node=>{window.__designPlot=node;return {bars:node.getAttribute("data-bars"),end:node.getAttribute("data-end")};});
+          const assetTrigger=page.locator('.v43-market-picker>summary').first();
+          await assetTrigger.click();
+          const asset=page.locator('.v43-market-picker[open] .v43-market-popover');
+          await asset.waitFor({state:"visible"});
+          assert.equal(await page.locator('[data-vcd-review]').getAttribute("data-vcd-overlay"),"asset");
+          assert.equal(await page.locator('.v10-more-menu:visible').count(),0);
+          await page.screenshot({path:output+device+"-asset-search.png"});
+          await page.keyboard.press("Escape");
+          await asset.waitFor({state:"hidden"});
+          assert.ok(await assetTrigger.evaluate(node=>document.activeElement===node),"Asset Search did not return focus");
+          if(!device.startsWith("desktop")){
+            await page.locator('.vcd-mobile-dock').getByRole("button",{name:"More",exact:true}).click();
+            await page.locator('[data-vcd-group="more"]').getByRole("button",{name:"All sections",exact:true}).click();
+            await page.locator('.v10-more-menu').waitFor({state:"visible"});
+            await assetTrigger.click();
+            await asset.waitFor({state:"visible"});
+            assert.equal(await page.locator('.v10-more-menu:visible').count(),0,"Asset and More overlap");
+            await page.keyboard.press("Escape");await asset.waitFor({state:"hidden"});
+            await page.locator('.vcd-mobile-dock').getByRole("button",{name:"Chart",exact:true}).click();
+          }
           const settings=page.locator('[data-vcd-tools="true"]');
           const tools=page.locator(".vcd-drawing-rail").getByRole("button",{name:"All tools",exact:true});
           const initial=await plot.boundingBox();

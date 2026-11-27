@@ -562,6 +562,7 @@ export function VetoChartsExperience() {
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
+  useEffect(()=>{if(designRecovery&&assetOpen){setLensOpen(false);setLensExpanded(false);setAnalysisFullscreen(false);}},[designRecovery,assetOpen]);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
   const [watchFocusNonce, setWatchFocusNonce] = useState(0);
   const [watchFollowRequest, setWatchFollowRequest] = useState<{

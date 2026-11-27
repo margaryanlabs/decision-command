@@ -30,7 +30,7 @@ export function formatVetoPrice(value: number | null | undefined): string {
  * Missing metadata is a display fallback, never a claimed exchange tick. */
 export function formatDrawingEditorPrice(value:number,market?:{venue:string;kind:string;tickSize?:string;szDecimals?:number}|null):string{
   if(!Number.isFinite(value)||value<=0)return String(value);
-  if(market?.venue==="Binance"&&market.tickSize&&/^\\d+(?:\\.\\d{1,18})?$/.test(market.tickSize)){
+  if(market?.venue==="Binance"&&market.tickSize&&/^\d+(?:\.\d{1,18})?$/.test(market.tickSize)){
     const tick=Number(market.tickSize),digits=(market.tickSize.split(".")[1]??"").replace(/0+$/,"").length;
     if(tick>0&&Number.isFinite(value/tick)&&value/tick<=Number.MAX_SAFE_INTEGER){const rounded=Math.round(value/tick)*tick;if(rounded>0)return rounded.toFixed(digits);}
   }
