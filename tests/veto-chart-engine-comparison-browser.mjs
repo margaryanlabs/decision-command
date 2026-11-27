@@ -46,7 +46,12 @@ async function measureFrames(page, action) {
     const { frames, start, id } = window.vetoEngineFrameProbe;
     cancelAnimationFrame(id);
     delete window.vetoEngineFrameProbe;
-    return Math.round(frames.length * 10000 / (performance.now() - start)) / 10;
+    const elapsedMs=performance.now()-start;
+    const intervals=frames.slice(1).map((stamp,index)=>stamp-frames[index]).sort((a,b)=>a-b);
+    const percentile=p=>intervals.length?Math.round(intervals[Math.ceil(intervals.length*p)-1]*10)/10:null;
+    return {fps:elapsedMs>0?Math.round(frames.length*10000/elapsedMs)/10:null,
+      frameCount:frames.length,elapsedMs:Math.round(elapsedMs),frameP95Ms:percentile(.95),
+      longFrameRatioPct:intervals.length?Math.round(1000*intervals.filter(ms=>ms>33.34).length/intervals.length)/10:null};
   });
 }
 
@@ -169,8 +174,8 @@ try {
       await page.screenshot({ path: output + engine + "-" + width + ".png" });
 
       const beforeTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
-      let panFps = null;
-      let zoomFps = null;
+      let panFrames = null;
+      let zoomFrames = null;
       if (width === 1440) {
         const x = box.x + box.width * 0.4;
         const y = Math.min(box.y + box.height * 0.4, height - 30);
@@ -179,7 +184,7 @@ try {
           : plot.locator(".veto-engine-canvas").getAttribute("data-engine-range");
         const before = await range();
         await page.mouse.move(x, y);
-        panFps = await measureFrames(page, async () => {
+        panFrames = await measureFrames(page, async () => {
           await page.mouse.down();
           await page.mouse.move(x + 180, y, { steps: 30 });
           await page.mouse.up();
@@ -190,7 +195,7 @@ try {
         assert.ok(Number.isFinite(observedEnd) && observedEnd > 0);
         for (const object of await objects.all()) assert.ok(Number(await object.getAttribute("data-confirmed-at")) <= observedEnd, "Historical inspector must not list future confirmation");
         if (engine === "svg") await page.keyboard.down("Control");
-        zoomFps = await measureFrames(page, async () => {
+        zoomFrames = await measureFrames(page, async () => {
           for (let step = 0; step < 15; step++) {
             await page.mouse.wheel(0, -40);
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
@@ -211,7 +216,7 @@ try {
       }
       const afterTelemetry = Object.fromEntries((await telemetry.send("Performance.getMetrics")).metrics.map(metric => [metric.name, metric.value]));
       outcomes.push({
-        engine, width, readyMs, ...counts, panFps, zoomFps,
+        engine, width, height, readyMs, ...counts, panFps:panFrames?.fps??null, zoomFps:zoomFrames?.fps??null, panFrames, zoomFrames,
         browserTaskMs: Math.round(1000 * (afterTelemetry.TaskDuration - beforeTelemetry.TaskDuration)),
         jsHeapBytes: Math.round(afterTelemetry.JSHeapUsedSize),
       });
@@ -368,6 +373,8 @@ try {
 } finally {
   await browser.close();
 }
-const data = { barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(), outcomes };
+const data = { schema:"veto-engine-benchmark/2",barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(),
+  measurementScope:"single-run scripted Chromium rAF cadence; not paint/GPU FPS or physical-device performance",
+  memoryScope:"shared page JavaScript heap; not native memory",longFrameThresholdMs:33.34,outcomes };
 await writeFile(output + "benchmark-" + barLimit + ".json", JSON.stringify(data, null, 2) + "\n");
 console.log(JSON.stringify(data, null, 2));
