@@ -40,9 +40,16 @@ test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=
 test("V126 Radar is source derived, expires on a timer, and opens real Flow evidence",()=>{
  const strip=read("../src/components/charts/veto-live-market-strip.tsx");
  const pulse=read("../src/domain/veto-live-pulse.ts");
- assert.match(strip,/deriveVetoLivePulse/);
+ assert.match(strip,/const pairing=derivePairedLivePulse\(\{symbol,now,tradesCurrent,bookCurrent,/);
+ assert.match(strip,/prints:state\.flowPrints,book:currentBook\}/);
+ assert.match(strip,/const pulse=pairing\.pulse/);
  assert.match(strip,/setSourceClock\(Date\.now\(\)\)/);
- assert.match(strip,/now:sourceClock/);
+ assert.match(strip,/const now=Math\.max\(sourceClock,Date\.now\(\)\)/);
+ assert.match(strip,/liveMarketStampCurrent\(state\.tradesAt,now\)/);
+ assert.match(strip,/liveMarketStampCurrent\(state\.bookAt,now\)/);
+ assert.match(pulse,/const pulse=deriveVetoLivePulse\(/);
+ assert.match(pulse,/t\.time>bookAt/);
+ assert.match(pulse,/bookAt-lastTradeAt>LIVE_PULSE_PAIR_MS/);
  assert.match(strip,/setExpanded\(true\);setView\("flow"\)/);
  assert.match(strip,/data-v126-radar=\{pulse\.kind\}/);
  assert.match(pulse,/VETO_LIVE_FRESH_MS = 15_000/);
