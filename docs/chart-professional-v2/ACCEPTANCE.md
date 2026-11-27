@@ -90,3 +90,18 @@ Cloudflare reported 395 passing tests, three TypeScript checks and a successful 
 - This supersedes failed build 585d22fa (two obsolete Ask authorization source assertions). No weakening of runtime owner checks. Prior browser receipts on 8f8f0156 remain valid only for that revision.
 - New browser attempt rejected before execution: Cloudflare HTTP 429, code 2001, retry-after 70825 seconds. Respect cooldown; no quota increase or repeated requests. No browser verification of this revision, physical Fold, authenticated backend behavior, sustained feed performance, or release approval claimed.
 - Release disposition: BUILD PASS / BROWSER BLOCKED / AUTHENTICATED E2E UNVERIFIED / PRODUCTION HOLD. No production deployment or account/database mutation.
+
+
+## Final functional acceptance — 2026-11-27
+Tested source revision: `b6561cfa2c0bd4e0b4cd60ff1e8ab24a4dc5431e` (not a published build). Latest confirmed working owner preview remains [3aceb040](https://3aceb040.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en), commit `1effed564e2fa13c99775df8e689064e9561aa05`. Cloudflare deployment 97f8fb5b for tested source was queued; local Chromium network check failed DNS. No new browser screenshot or integrated build result.
+ 
+Local Node v22.16.0, dependency-free isolated source subset. Source files reconstructed from exact GitHub response and verified with git hash-object:
+- `src/domain/veto-charts-v176-memory-replay.ts`: `e4acca81eb5183c5176a012293db6ef0c5604707`.
+- `tests/veto-charts-v176-memory-replay.test.mjs`: `d473b460b076c222efeba5cf27de51dcde80b3e8`.
+- `src/domain/veto-price-format.ts`: `3a8aba75f9e4d39710a5e6179123ca2fe57f994d`.
+ 
+`node --experimental-strip-types --test tests/veto-charts-v176-memory-replay.test.mjs`: **4/4 passed**, no skips. Tests cover registration time, exact horizon, observed chronology, duplicate decisions and marks. This tests recorded decision chronology, not the complete chart Replay engine or actual server authorization.
+ 
+Six isolated drawing price checks against exact source: **6/6 passed**, no skips. Binance tick 0.05 formats 123.478123 as 123.50; unchanged text preserves 123.478123; editing to 124.05 returns 124.05; Hyperliquid perp szDecimals 3 formats 123.478123 as 123.48; missing metadata 12345.6789 formats 12345.68 without grouping; 1.5e-17 stays nonzero. This proves formatter behavior, not visual drawing editor or persistence.
+ 
+Existing successful baseline build (498 tests, three TypeScript checks) is historical evidence, not a receipt for the current SHA. No production changes. All integrated gates remain pending.

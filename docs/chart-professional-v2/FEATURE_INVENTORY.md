@@ -47,3 +47,7 @@ The [backup](https://github.com/margaryanlabs/decision-command/tree/backup/chart
 - `chart-display-geometry.ts` keeps linear/log/percent and Heikin Ashi work near the display boundary. Validate stable pre-window seed, gap resets and unaltered analysis receipts before reusing.
 - `chart-timeframe-preferences.ts` and `chart-tool-management.ts` offer local preference normalization and validated editing. Reuse depends on compatibility tests for existing drawings, template and workspace storage.
 - `VetoExtendedChart` opens an independent chart, feed and display controls. Keep the comparison work on the shared Plot boundary and leave the backup topology in the archive.
+
+
+## Final design-freeze review delta
+At `b6561cfa2c0bd4e0b4cd60ff1e8ab24a4dc5431e`, auxiliary surfaces were revised without replacing the chart renderer or analysis engine. [FINAL_UI_ACCEPTANCE.md](FINAL_UI_ACCEPTANCE.md) records current surface coverage and remaining evidence. [OWNER_STATUS.md](OWNER_STATUS.md) provides current 00–17 gate states, and [ACCEPTANCE.md](ACCEPTANCE.md) records isolated 10/10 checks against blob-verified source. Existing inventory rows describe the earlier baseline, not claims that current source is fully accepted. No new integrated browser evidence is available.

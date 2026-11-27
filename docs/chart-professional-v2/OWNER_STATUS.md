@@ -1,3 +1,35 @@
+# VETO Chart Professional V2 — final acceptance status
+Updated 2026-11-27. Tested source: `b6561cfa2c0bd4e0b4cd60ff1e8ab24a4dc5431e`. Production HOLD. Design freeze applies to approved plot and architecture.
+ 
+- Last successful owner preview: [3aceb040](https://3aceb040.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=en), `1effed564e2fa13c99775df8e689064e9561aa05`.
+- Latest source preview 97f8fb5b: QUEUED, not a working owner link. DNS from local environment fails. No new screenshots.
+- Prior baseline 498 scoped tests and three TypeScript checks; current isolated exact-source subset 10/10. See ACCEPTANCE.md. Earlier receipts retained; no full integration claim.
+ 
+| Gate | Current evidence | Remaining acceptance |
+|---|---|---|
+| 00 | Historical verified preview; latest queued | Build and exact SHA browser |
+| 01 | Existing inventory, final UI appendix | Feature-by-feature runtime regression |
+| 02 | Historical 3,000-bar renderer benchmark | Current performance, parity; SVG preserved |
+| 03 | Owner accepted Fold baseline | All final auxiliary surfaces and physical device |
+| 04 | Controlled Asset Search, source and catalog checks in code | Venue identity, logos, keyboard/Back and source availability |
+| 05 | Earlier verified Hyperliquid; provider adapters | All supported venue/interval freshness and gaps |
+| 06 | Existing gesture controls, exclusive review panel state | Native Android Back, focus, rotation, chart stability |
+| 07 | Six exact-source drawing formatter checks pass | All drawing/indicator actions, templates and state restore |
+| 08 | Existing Clean/Smart/Pro mode code | Current mode switch and layer visibility |
+| 09 | Prior closed-bar analysis tests | Current object evidence, recompute, no future leak |
+| 10 | Intelligence/Evidence visual and source routing changes | Exact object inspection, every panel and Ask |
+| 11 | Existing Cockpit, conditional scenario logic | Ordinary market Decisions and transitions |
+| 12 | Existing Risk/Watch, visual changes | Risk inputs and live watch lifecycle, local vs remote semantics |
+| 13 | LIVE theme changes, existing provider code | Venue-specific feed readiness and stale/Replay handling |
+| 14 | Four exact-source Memory chronology tests pass; Replay navigation changed | Full historical prefix invariance, Time Machine, return to live, Ask, Memory storage and server authorization |
+| 15 | Historical 4-chart browser receipt | Current comparison, independent venue, linked cursor |
+| 16 | Prior viewport matrix; new theme and mobile styling | Full current browser widths, themes, RU/EN, physical Fold, performance |
+| 17 | NO-GO | Successful build, evidence and explicit owner release |
+ 
+No claim of complete feature or release acceptance. No paid resources or production changes. Stop speculative visual work; resolve preview and run the full recorded gate commands. Prior owner status follows for provenance.
+ 
+---
+
 # VETO Chart Professional V2 — owner status / release gate
 Updated 2026-11-27. Sources: PRODUCT_SPEC.md, FEATURE_INVENTORY.md, PROGRESS.md, ACCEPTANCE.md, NATIVE_PRIMARY_GATE.md. Prior browser receipts apply to their recorded revisions only.
 
