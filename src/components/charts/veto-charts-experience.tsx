@@ -2534,6 +2534,7 @@ export function VetoChartsExperience() {
                 <span>Ask VETO</span>
               </button>
             </div>
+            {designActive&&toolsExpanded&&replay&&<div className="vcd-settings-page" data-vcd-settings-page="layout"><p role="status">{ru?"В Replay доступен только исторический график. Выйдите из Replay, чтобы изменить сетку графиков.":"Replay uses a single historical chart. Exit Replay to change the chart grid."}</p><button type="button" onClick={()=>{setToolsExpanded(false);returnToCurrent();}}>{ru?"Выйти из Replay":"Exit Replay"}</button></div>}
             {toolsExpanded && !replay && <div className="vc-chart-workspace-options" data-vcd-setting-group={designActive?"workspace":undefined} data-vcd-settings-page={designActive?"layout":undefined}>
               <label>{ru ? "Графики" : "Charts"} <select data-chart-workspace-layout
                 value={workspace.size} onChange={e => {const size=Number(e.currentTarget.value) as WorkspaceSize;setWorkspace(previous => ({ ...previous,size }));}}>
@@ -2549,6 +2550,7 @@ export function VetoChartsExperience() {
               <label><input type="checkbox" checked={workspace.linked} disabled={workspace.size===1||!!replay} onChange={e=>{const linked=e.currentTarget.checked;setWorkspace(previous=>({...previous,linked}));}}/>{ru?"Связать время и курсор":"Link time and cursor"}</label>
               <button type="button" onClick={()=>{setToolsExpanded(false);setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}>{ru?"К последним свечам основного графика":"Primary chart to latest"}</button>
             </div>}
+            {designActive&&toolsExpanded&&nativePrimaryActive&&<div className="vcd-settings-page" data-vcd-settings-page="export"><p role="status">{ru?"Экспорт доступен для SVG-графика.":"Export is available for the SVG chart."}</p><button type="button" onClick={()=>{setNativePrimaryRequested(false);}}>{ru?"Переключить на SVG":"Switch to SVG"}</button></div>}
             {toolsExpanded && !nativePrimaryActive && <div className="vc-chart-workspace-options" data-chart-export data-vcd-setting-group={designActive?"export":undefined} data-vcd-settings-page={designActive?"export":undefined}>
               <button type="button" disabled={!displayedWindow.rows.length} onClick={() => void exportPlot("png")}>
                 <Download size={14} aria-hidden="true" /> PNG
@@ -2963,8 +2965,8 @@ export function VetoChartsExperience() {
                 {designActive&&!replay&&!focus&&workspace.size>1&&<div className="vcd-workspace-pane-head"><strong>{symbol} · {interval.toUpperCase()}</strong><button type="button" aria-label={expandedWorkspacePane===0?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть основной график":"Expand primary chart")} onClick={()=>expandWorkspacePane(0)}>{expandedWorkspacePane===0?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
               <div className="v17-price-canvas" data-vcd-rail-expanded={designActive?railExpanded:undefined} data-vcd-rail-pinned={designActive?railPinned:undefined}>
               {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
-              <button type="button" className="vcd-rail-toggle" aria-label={railExpanded?(ru?"Свернуть инструменты рисования":"Collapse drawing tools"):(ru?"Развернуть инструменты рисования":"Expand drawing tools")} aria-expanded={railExpanded} onClick={()=>setRailExpanded(v=>!v)}>{railExpanded?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>
-              <div className="vcd-rail-tools" hidden={!railExpanded}>
+              <button type="button" className="vcd-rail-toggle" aria-label={railExpanded?(ru?"Свернуть инструменты рисования":"Collapse drawing tools"):(ru?"Развернуть инструменты рисования":"Expand drawing tools")} aria-controls="vcd-drawing-rail-tools" aria-expanded={railExpanded} onClick={()=>setRailExpanded(v=>!v)}>{railExpanded?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>
+              <div id="vcd-drawing-rail-tools" className="vcd-rail-tools" hidden={!railExpanded}>
               <button type="button" className="vcd-rail-pin" aria-pressed={railPinned} aria-label={ru?"Закрепить инструменты рисования":"Pin drawing tools"} onClick={()=>setRailPinned(v=>!v)}>{railPinned?"●":"○"}</button>
               {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Crosshair,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
                 <button key={tool} type="button" aria-label={label} title={label} aria-pressed={drawingTool===tool}
