@@ -27,8 +27,11 @@ export function startResearchWatch<I extends NativeChartInterval>(input:Input<I>
 export function evaluateResearchWatch<I extends NativeChartInterval>(watch:ResearchWatch<I>,input:Input<I>,venue:ChartCandleVenue){
  const h=watch.hypothesis;
  const base={tradeAuthorized:false as const,observed:0,confirmedAt:null as number|null,events:[] as ResearchWatchEvent[]};
- const unavailable=(reason:"SOURCE"|"GAP"|"REVISED"|"REPLAY")=>({...base,state:"UNAVAILABLE" as const,reason});
+ const unavailable=(reason:"SOURCE"|"GAP"|"REVISED"|"REPLAY"|"HISTORICAL_VIEW")=>({...base,state:"UNAVAILABLE" as const,reason});
  if(input.replaying)return unavailable("REPLAY");
+ // A panned historical window must never advance a foreground observation,
+ // even when the caller still has a newer trusted market snapshot.
+ if(input.visibleClose!==input.result.lastCloseTime)return unavailable("HISTORICAL_VIEW");
  if(!input.trusted||input.result.status!=="READY"||venue!==watch.venue||
    h.symbol!==input.context.symbol||h.interval!==input.context.interval||h.source!==input.context.source||
    input.result.lastCloseTime===null||input.context.asOf!==input.result.lastCloseTime+1||
