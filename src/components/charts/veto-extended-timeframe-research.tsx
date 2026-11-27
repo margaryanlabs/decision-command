@@ -27,6 +27,7 @@ const noop=()=>{};
 type Presentation={mode:ChartMode;layers:ChartLayer[];studies:ChartStudy[];viewport:ChartViewport;researchRenderer?:"svg"|"canvas"};
 type ResearchProps={
  professionalShell?:boolean;rendererLab?:boolean;
+ timeframeOpen?:boolean;onTimeframeOpenChange?:(open:boolean)=>void;showPriceGrid?:boolean;showTimeGrid?:boolean;
  presentation:Presentation;onPresentation:(patch:Partial<Presentation>)=>void;
  market:VetoMarket|null;interval:WorkspaceInterval;onInterval:(tf:WorkspaceInterval)=>void;onTerminalInterval:(tf:AutoChartInterval)=>void;onExit:()=>void;ru:boolean;theme:"dark"|"light";
 };
@@ -75,7 +76,7 @@ function useResearchDrawings(symbol:string,interval:WorkspaceInterval){
  };
  return {history,ready,failed,mutate};
 }
-function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
+function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const snapshot=useComparisonCandles(market.coin,interval,true,240);
  const [clock,setClock]=useState(()=>Date.now());
  const [viewport,setViewport]=useState<ChartViewport>(()=>researchViewportPreference(presentation.viewport));
@@ -147,7 +148,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   </header>
   <p role="note">{ru?"Расширенные интервалы: анализ и Replay. Рисунки сохраняются на этом устройстве. Торговые сценарии и ордера пока недоступны.":"Extended intervals: analysis and Replay. Drawings are saved on this device. Trading scenarios and orders are not available yet."}</p>
   <div className="vcp-extended-controls">
-   <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval}/>
+   <VetoProfessionalTimeframes ru={ru} interval={interval} onChange={onTerminalInterval} onResearch={onInterval} {...(timeframeOpen!==undefined&&onTimeframeOpenChange?{controlledOpen:timeframeOpen,onOpenChange:onTimeframeOpenChange}:{})}/>
    <div role="group" aria-label={ru?"Режим графика":"Chart mode"}>{([["clean","Clean"],["smart","Smart"],["pro","Pro"]] as const).map(([value,label])=><button type="button" key={value} aria-pressed={v60VisualMode(mode)===value} onClick={()=>{onPresentation(v60VisualPreset(value));setSelected(null)}}>{label}</button>)}</div>
    {!replay&&<button type="button" data-vcp-research-replay-start disabled={!evidence||evidence.result.rows.length<=MIN_AUTO_CHART_READY_BARS} onClick={()=>{const stamp=evidence?.result.rows.at(-2)?.closeTime;if(stamp!==undefined)startReplay(stamp)}}>Replay</button>}
    <span role="status" data-vcp-extended-state={evidence?(replay?"replay":"ready"):snapshot.status==="loading"?"loading":"withheld"}>{evidence?(replay?"Replay":ru?"Свечи подтверждены":"Closed bars verified"):snapshot.status==="loading"?(ru?"Загрузка":"Loading"):(ru?"Данные не подтверждены":"Data unverified")}</span>
@@ -201,7 +202,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
     selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
     replaying={!!replay} scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
-    onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme}/> }
+    onCandleReplay={startReplay} replayAvailable={!!evidence&&evidence.result.rows.length>=MIN_AUTO_CHART_READY_BARS} focused={false} theme={theme} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}/> }
   {replay&&<div className="vcp-extended-controls" data-vcp-extended-replay>
     <button type="button" disabled={replay.index<=MIN_AUTO_CHART_READY_BARS-1} onClick={()=>startReplay(replay.rows[replay.index-1]!.closeTime)}>−1</button>
     <input aria-label="Replay" type="range" min={MIN_AUTO_CHART_READY_BARS-1} max={replay.rows.length-1} value={replay.index} onChange={e=>startReplay(replay.rows[Number(e.target.value)]!.closeTime)}/>
