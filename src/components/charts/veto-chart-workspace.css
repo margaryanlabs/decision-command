@@ -144,3 +144,9 @@
 .vc-comparison-align button:disabled{opacity:.45;cursor:not-allowed}
 .vc-comparison-align label{display:flex;align-items:center;gap:6px;min-height:40px}
 @media(max-width:420px){.vc-comparison-align{display:grid;grid-template-columns:minmax(0,1fr)}.vc-comparison-align button{min-height:44px;white-space:normal;overflow-wrap:anywhere}}
+
+
+.vc-comparison-layout-switch{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.vc-comparison-layout-switch button[aria-pressed="true"]{background:#681a2b;color:#f5f5f6;border-color:#874151}
+.vc-comparison-align :is(button,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:420px){.vc-comparison-layout-switch>button{flex:1;min-width:0}}
