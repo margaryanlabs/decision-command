@@ -298,3 +298,27 @@ test("Design recovery phase 2 composes existing real controls without altering m
  assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
  assert.doesNotMatch(css,/\.v17-price-canvas[^{]*\{[^}]*transform\s*:/);
 });
+
+
+test("Phase 3 keeps a single compact drawing and quote surface and measures Fold plot share",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const market=read("../src/components/charts/veto-terminal-v18.tsx");
+ const quote=read("../src/components/charts/veto-live-mid-quote.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ const browser=read("./veto-chart-design-recovery-browser.mjs");
+ assert.match(chart,/data-vcd-primary-drawing="true"/);
+ assert.match(chart,/\.filter\(\(\)=>!designActive\)\.map/);
+ assert.match(canvas,/\{!recoveryLayout&&<div className="v85-mobile-tools"/);
+ assert.match(canvas,/className="vcd-ohlcv" hidden=\{pinnedVisible\}/);
+ assert.match(market,/\{!compact&&<span className="v18-chart-caption"/);
+ assert.match(market,/condition=\{condition\} compact=\{compact\}/);
+ assert.match(quote,/className="vcd-quote-popover">\{quoteDetails\}/);
+ assert.match(quote,/data-v195-price-kind="closed"/);
+ assert.match(canvas,/object\.price===label\.trigger&&priceLabelPositions\.has/);
+ assert.match(css,/@media\(min-width:600px\) and \(max-width:900px\)/);
+ assert.match(css,/\.vcd-group\[data-vcd-group="more"\] \{height:auto/);
+ assert.match(browser,/geometry\.plotShare>=\.55/);
+ assert.match(browser,/1920,1080/);
+ assert.match(browser,/chart remounted/);
+});
