@@ -53,3 +53,29 @@ export function validDecisionReplay(
   }
   return true;
 }
+
+
+/** Recompute every displayed market mark using the same six-decimal rule
+ * as the V175/V176 server projection. This checks consistency, not an
+ * independent exchange signature or trading performance. */
+export function validDecisionMarketMoves(
+ decisions:readonly (RecordedDecisionClock & {reference_close:number})[],
+ marks:readonly (RecordedMarketMark & {source_close:number;price_move_pct:number})[],
+ now:number,
+):boolean{
+ if(!epoch(now)||!validDecisionReplay(decisions,marks))return false;
+ const prices=new Map<string,number>();
+ for(const d of decisions){
+   if(!Number.isFinite(d.reference_close)||d.reference_close<=0||
+      d.issuer_at_ms>now||timestamp(d.recorded_at)>now)return false;
+   prices.set(d.anchor_id,d.reference_close);
+ }
+ for(const m of marks){
+   const reference=prices.get(m.anchor_id);
+   if(reference===undefined||!Number.isFinite(m.source_close)||m.source_close<=0||
+      !Number.isFinite(m.price_move_pct)||timestamp(m.observed_at)>now)return false;
+   const expected=Math.round((m.source_close/reference-1)*100*1_000_000)/1_000_000;
+   if(!Number.isFinite(expected)||m.price_move_pct!==expected)return false;
+ }
+ return true;
+}
