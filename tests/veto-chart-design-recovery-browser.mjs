@@ -173,6 +173,30 @@ try{
             await checkDecisionScroll(page,device);
             await decisions.getByRole("button",{name:"Decisions",exact:true}).click();
           }
+          // Enter through the visible More section, not a hidden timeline.
+          const moreSection=page.locator('[data-vcd-group="more"]');
+          const moreButton=device.startsWith("desktop")?moreSection.getByRole("button",{name:"More",exact:true}):page.locator(".vcd-mobile-dock").getByRole("button",{name:"More",exact:true});
+          await moreButton.click();
+          const timeline=moreSection.locator("[data-v16-history]");
+          await timeline.waitFor({state:"visible"});
+          await timeline.getByRole("button",{name:"Time Machine",exact:true}).click();
+          await page.screenshot({path:output+device+"-time-machine.png"});
+          const replayButton=timeline.getByRole("button",{name:"Replay",exact:true});
+          await replayButton.waitFor({state:"visible"});
+          assert.ok(await replayButton.isEnabled(),"Replay unavailable on verified current source");
+          await replayButton.click();
+          await page.locator("[data-replay-integrity]").waitFor({state:"attached"});
+          const capsule=timeline.locator("[data-v23-time-capsule]");
+          await capsule.waitFor({state:"visible"});
+          assert.ok(Number(await capsule.getAttribute("data-cursor-time"))>0);
+          assert.ok(Number(await capsule.getAttribute("data-cursor-bars"))>0);
+          await page.screenshot({path:output+device+"-replay.png"});
+          await timeline.getByRole("button",{name:"Return to current",exact:true}).click();
+          await page.locator("[data-replay-integrity]").waitFor({state:"detached"});
+          await timeline.getByRole("button",{name:"Replay",exact:true}).waitFor({state:"visible"});
+          await page.screenshot({path:output+device+"-return-current.png"});
+          if(device.startsWith("desktop"))await moreButton.click();
+          else await page.locator(".vcd-mobile-dock").getByRole("button",{name:"Chart",exact:true}).click();
           assert.ok(await plot.evaluate(node=>node===window.__designPlot),"chart remounted");
           assert.equal(await plot.getAttribute("data-bars"),stable.bars,"viewport count changed");
           // Current close may naturally advance while live. No assertion that freezes market time.

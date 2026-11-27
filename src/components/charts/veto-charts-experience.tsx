@@ -2019,7 +2019,10 @@ export function VetoChartsExperience() {
                 }
               }}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
-              onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); }}
+              onHistory={() => {
+                 if(designActive){const alreadyOpen=designSection==="more"&&timelineOpen;designNavigate("more");setTimelineOpen(!alreadyOpen);}
+                 else {setTimelineOpen(old=>!old);setPanelOpen(false);}
+               }}
               onFocus={() => void toggleFocus()}
             />);
   const designLens=(<div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
@@ -3219,7 +3222,7 @@ export function VetoChartsExperience() {
                   onClick={() => setTimelineOpen(!timelineOpen)}
                   aria-expanded={timelineOpen}
                 >
-                  <Clock3 size={15} /> TIME MACHINE <ChevronDown size={12} />
+                  <Clock3 size={15} /> {ru?"Машина времени":"Time Machine"} <ChevronDown size={12} />
                 </button>
                 <span>
                   {replay
@@ -3234,7 +3237,7 @@ export function VetoChartsExperience() {
                   disabled={!canReplay}
                   onClick={() => replay ? returnToCurrent() : startReplay()}
                 >
-                  {replay ? (ru ? "К текущему срезу" : "Return to current") : "Replay"}
+                  {replay ? (ru ? "К текущему срезу" : "Return to current") : (ru?"Повтор рынка":"Replay")}
                 </button>
               </header>
               {replay && <VetoChartReplayPosition key={key} rows={result.rows} interval={interval} ru={ru} />}
@@ -3863,6 +3866,7 @@ export function VetoChartsExperience() {
             <Search size={17}/>{ru?"Поиск инструментов":"Asset search"}
           </button>}
           <button type="button" onClick={() => {
+            if(designActive)designNavigate("more");
             setMoreOpen(false);
             setPanelOpen(false);
             setPlaying(false);
