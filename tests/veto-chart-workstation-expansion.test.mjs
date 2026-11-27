@@ -618,3 +618,15 @@ test("Decision Cockpit Watch setup reuses exact-slice admission without replacin
  assert.match(cockpit,/recoveryLayout&&onWatch&&!context.replaying&&<button type="button" data-cockpit-watch-setup/);
  assert.match(cockpit,/data-trade-authorized="false"/);
 });
+
+
+test("embedded Challenge exposes actual status and risk requires verified current evidence",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-charts-v137-chart-decision-hud.tsx","utf8");
+ assert.match(source,/candidate.id===nearest.id&&candidate.contextKey===nearest.contextKey/);
+ assert.match(source,/a\?\.state==="VERIFIED"&&b\?\.state==="VERIFIED"/);
+ assert.match(source,/trusted:triggerReceipt\?\.state==="VERIFIED"/);
+ assert.match(source,/invalidation:opposingReceipt\?\.state==="VERIFIED"/);
+ assert.match(source,/data-vcd-challenge-status=\{challenge\?\.state\?\?"WITHHELD"\}/);
+ assert.match(source,/className="vcd-challenge-heading"/);
+});
