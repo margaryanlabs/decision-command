@@ -1922,6 +1922,7 @@ export function VetoChartsExperience() {
     setLensOpen(false);setLensExpanded(false);setChartMoreOpen(false);setChartModeOpen(false);
     if(name!=="more")setTimelineOpen(false);
     setDesignSection(name);
+    setDesignDesktop(name==="chart"?null:name);
     if(name!=="chart")setDesignSize("half");
     if(name==="intelligence"){setSpace("charts");setTab("overview");}
     // No market, timeframe, view, drawings, selected scenario or replay mutation.
@@ -1929,7 +1930,7 @@ export function VetoChartsExperience() {
   const designGroupHeader=(name:"intelligence"|"decisions"|"live"|"more")=>designActive&&
     <header className="vcd-group-header">
       <button className="vcd-desktop-toggle" type="button" aria-expanded={designDesktop===name}
-        aria-controls={"vcd-body-"+name} onClick={()=>setDesignDesktop(old=>old===name?null:name)}>
+        aria-controls={"vcd-body-"+name} onClick={()=>{const next=designDesktop===name?null:name;setDesignDesktop(next);setDesignSection(next??"chart");setToolsExpanded(false);}}>
         {designLabel(name)} <ChevronDown size={15}/>
       </button>
       <div className="vcd-sheet-heading">
@@ -2401,14 +2402,12 @@ export function VetoChartsExperience() {
             </div>
             {toolsExpanded && !replay && <div className="vc-chart-workspace-options">
               <label>{ru ? "Графики" : "Charts"} <select data-chart-workspace-layout
-                value={workspace.size} onChange={e => setWorkspace(previous => ({
-                  ...previous, size: Number(e.target.value) as WorkspaceSize,
-                }))}>
+                value={workspace.size} onChange={e => {const size=Number(e.currentTarget.value) as WorkspaceSize;setWorkspace(previous => ({ ...previous,size }));}}>
                 {[1, 2, 4].map(size => <option key={size} value={size}>{size}</option>)}
               </select></label>
               {workspace.size > 1 && <label>
                 <input type="checkbox" checked={workspace.linked}
-                  onChange={e => setWorkspace(previous => ({ ...previous, linked: e.target.checked }))} />
+                  onChange={e => {const linked=e.currentTarget.checked;setWorkspace(previous => ({ ...previous, linked }));}} />
                 {ru ? "Связать курсор и время" : "Link cursor and time"}
               </label>}
             </div>}
