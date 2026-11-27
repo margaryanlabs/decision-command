@@ -363,7 +363,7 @@ export function VetoChartsCanvas({
         const dockHeight=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().height:0;
         const footer=node.querySelector<HTMLElement>(".v10-canvas-foot")?.getBoundingClientRect().height??0;
         const available=Math.floor(viewportHeight-top-dockHeight-footer-8);
-        setRecoveryPlotHeight(Math.max(180,Math.min(850,available)));
+        setRecoveryPlotHeight(Math.max(180,Math.min(950,available)));
       });
     };
     const observer=new ResizeObserver(measure);
@@ -1623,7 +1623,7 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
-      {recoveryLayout?<details className="vcd-ohlcv">
+      {recoveryLayout?<details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
           <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
         <div className="vcd-ohlcv-detail">
@@ -1718,6 +1718,7 @@ export function VetoChartsCanvas({
               ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
+          data-vcd-plot={recoveryLayout?"true":undefined}
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
           data-object-count={plottedObjects.length}
@@ -2631,7 +2632,7 @@ export function VetoChartsCanvas({
         className="v10-canvas-foot"
         title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
       >
-        <div className="v85-mobile-tools" role="group"
+        {!recoveryLayout&&<div className="v85-mobile-tools" role="group"
           aria-label={ru?"Быстрые инструменты графика":"Quick chart tools"}
           data-v85-one-hand-tools="true">
           {([
@@ -2658,7 +2659,7 @@ export function VetoChartsCanvas({
             aria-label={ru?"Выбрать сохранённые линии":"Open saved drawings"}
             onClick={onShowDrawings}
           ><List size={17}/><span>{ru?"Линии":"Lines"}</span></button>
-        </div>
+        </div>}
         <span>
           {drawingTool !== "cursor" && DRAWING_TOOLS[drawingTool].anchors === 2
             ? draft
@@ -2728,9 +2729,9 @@ export function VetoChartsCanvas({
             disabled={!result.rows.length}
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => {
-              const count = mobile ? 40 : 120;
+              const count = recoveryLayout ? (mobile ? 30 : 90) : (mobile ? 40 : 120);
               setPriceZoom(1);
-              onViewport({ count, endTime: null, futureBars: Math.round(count * 0.22) });
+              onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.05:0.22)) });
             }}
           >
             <RotateCcw size={14} />
