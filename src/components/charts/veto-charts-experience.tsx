@@ -3711,8 +3711,7 @@ export function VetoChartsExperience() {
             recoveryLayout={designActive}
             decisionTarget={designActive?designDecisionTarget:null}
             decisionVisible={designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions":designDesktop==="decisions")}
-            onContextTarget={designActive?setDesignContextTarget:undefined}
-            onMtfTarget={designActive?setDesignMtfTarget:undefined}
+            {...(designActive?{onContextTarget:setDesignContextTarget,onMtfTarget:setDesignMtfTarget}:{})}
             ru={ru}
             open={panelOpen}
             onClose={closePanel}

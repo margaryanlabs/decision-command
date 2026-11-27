@@ -33,3 +33,6 @@ Aligned existing workspace layout, export, indicators, drawing list, layers, inp
 
 ## Consolidated preview build correction
 Preview c156e357 for f18b722a failed at typecheck:charts, TS1005 in veto-professional-timeframes.tsx line 62. Closed missing JSX expression delimiter. Earlier test stages passed; this does not establish successful integration or browser acceptance. Retry a single corrected preview. Production hold.
+
+## Consolidated build correction 2
+Preview ebdf8f95 at c599edabd28664dc5d84550256c2343991e2fba6: 503/503 scoped tests passed (67+307+117+12), then chart TypeScript check failed with TS2375 because optional portal callback properties explicitly received undefined under exactOptionalPropertyTypes. Fix at caller: omit both props when review layout inactive; retain strict compiler settings. Retry isolated preview. No browser or release acceptance claim.
