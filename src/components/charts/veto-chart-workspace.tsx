@@ -197,6 +197,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   // Current-time admission above expires the receipt; calculation itself uses the stable receipt time.
   // Pointer movement must not recalculate technical evidence for unchanged candles.
   const summary=useMemo(()=>workspaceTechnicalSummary(history,market,pane.interval,status,historical,fetchedAt??0,fetchedAt??0),[history,market,pane.interval,status,historical,fetchedAt]);
+  const displayedEvidence=useMemo(()=>showEvidence&&summary?summary.objects:[],[showEvidence,summary]);
+  const activeEvidenceId=displayedEvidence.some(object=>object.id===selectedObject)?selectedObject:null;
+  useEffect(()=>{if(selectedObject!==activeEvidenceId)setSelectedObject(activeEvidenceId);},[selectedObject,activeEvidenceId]);
   const values = useMemo(() => pane.study
     ? calculateChartStudy(history, NATIVE_FIXED_CHART_INTERVALS[pane.interval], pane.study === "ema20"
       ? { id: "ema", period: 20 } : { id: "sma", period: 50 })[0] ?? [] : [], [history, pane.interval, pane.study]);
@@ -286,7 +289,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     </div>}
     {reviewLayout&&<div className="vcd-full-secondary" data-vcd-secondary-renderer="svg" data-trade-authorized="false">
       <VetoChartsCanvas result={fullResult} openCandle={null} liveMidPrice={null} interval={pane.interval}
-        objects={showEvidence&&summary?summary.objects:[]} selectedId={selectedObject} onSelect={setSelectedObject}
+        objects={displayedEvidence} selectedId={activeEvidenceId} onSelect={setSelectedObject}
         viewport={fullViewport} onViewport={updateFullViewport} ema={false} studies={fullStudies} drawings={[]}
         drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
         onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop}
@@ -392,7 +395,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         <div><dt>{ru?"Сопротивление":"Resistance"}</dt><dd>{formatVetoPrice(summary.resistance)}</dd></div>
         <div><dt>{ru?"Выборка":"Sample"}</dt><dd data-comparison-analysis-bars={summary.bars}>{summary.bars} · <time dateTime={new Date(summary.asOf).toISOString()}>{new Date(summary.asOf).toISOString().slice(5,16).replace("T"," ")} UTC</time></dd></div>
       </dl>:<p>{ru?"Недостаточно подтверждённой непрерывной истории или источник устарел.":"Insufficient confirmed contiguous history or stale source."}</p>}
-      {summary&&<button type="button" aria-pressed={showEvidence} data-comparison-evidence-toggle onClick={()=>setShowEvidence(v=>!v)}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")} · {summary.objects.length} {ru?"объектов анализа":"evidence objects"}</button>}
+      {summary&&<button type="button" aria-pressed={showEvidence} data-comparison-evidence-toggle onClick={()=>{setSelectedObject(null);setShowEvidence(v=>!v);}}>{showEvidence?(ru?"Скрыть уровни":"Hide levels"):(ru?"Показать уровни":"Show levels")} · {summary.objects.length} {ru?"объектов анализа":"evidence objects"}</button>}
     </details>}
 
   </article>;
