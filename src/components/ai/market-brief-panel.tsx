@@ -67,6 +67,60 @@ function Microstructure({input,symbol,ru,now}:{input:unknown;symbol:SymbolId;ru:
   </section>;
 }
 
+type MicroSource="depth"|"open_interest"|"funding";
+function MicrostructureRefresh({symbol,ru}:{symbol:SymbolId;ru:boolean}){
+  const [source,setSource]=useState<MicroSource>("depth");
+  const [snapshot,setSnapshot]=useState<unknown>(null);
+  const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+  const [now,setNow]=useState(()=>Date.now());
+  const pending=useRef<AbortController|null>(null);
+  function reset(){pending.current?.abort();setSnapshot(null);setBusy(false);setFailed(false);}
+  useEffect(()=>{
+    const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN")reset();
+    });
+    return()=>{pending.current?.abort();sub?.data.subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    if(!snapshot)return;
+    const timer=window.setInterval(()=>setNow(Date.now()),1000);
+    return()=>window.clearInterval(timer);
+  },[snapshot]);
+  async function refresh(){
+    if(busy)return;
+    reset();
+    const controller=new AbortController();pending.current=controller;
+    setBusy(true);
+    try{
+      const {data}=await vetoChartsSupabase()?.auth.getSession()??{data:null};
+      if(controller.signal.aborted||!data?.session?.access_token)throw Error("AUTH");
+      const response=await fetch("/api/veto-synapse",{method:"POST",signal:controller.signal,cache:"no-store",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},
+        body:JSON.stringify({action:"microstructure_refresh",payload:{source,symbol}})});
+      if(!response.ok)throw Error("UNAVAILABLE");
+      const result:unknown=await response.json(),c=obj(result),facts=obj(c?.["facts"]),row=obj(facts?.[source]);
+      if(!c||c["persisted"]!==false||c["version"]!=="microstructure-context-v1"||c["symbol"]!==symbol||
+        c["decision"]!=="WAIT"||c["grants_execution_authority"]!==false||c["used_for_hypothesis"]!==false||
+        !facts||Object.keys(facts).length!==1||row?.["persisted"]!==false)throw Error("INVALID");
+      if(!controller.signal.aborted){setNow(Date.now());setSnapshot(result);}
+    }catch{if(!controller.signal.aborted)setFailed(true);}
+    finally{if(!controller.signal.aborted)setBusy(false);}
+  }
+  return <section aria-label={ru?"Запрос текущего снимка":"Request current snapshot"}>
+    <h3>{ru?"Запрос текущего снимка":"Request current snapshot"}</h3>
+    <p className="synapse-scope">{ru?"Один запрос к выбранному источнику по нажатию. Только исследование; снимок не сохраняется.":"One request to the selected source per click. Research only; snapshot is not persisted."}</p>
+    <div className="synapse-brief-controls"><label>{ru?"Источник":"Source"}
+      <select value={source} disabled={busy} onChange={e=>{reset();setSource(e.target.value as MicroSource);}}>
+        <option value="depth">Binance.US Spot · {ru?"Стакан":"Order book"}</option>
+        <option value="open_interest">Binance USD-M · Open Interest</option>
+        <option value="funding">Binance USD-M · Funding</option>
+      </select></label>
+      <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?(ru?"Проверяем…":"Checking…"):(ru?"Запросить снимок":"Request snapshot")}</button></div>
+    {failed&&<p role="status">{ru?"Источник не разрешён, лимит достигнут или снимок недоступен.":"Source not approved, quota reached, or snapshot unavailable."}</p>}
+    {snapshot!==null&&<Microstructure input={snapshot} symbol={symbol} ru={ru} now={now}/>}
+  </section>;
+}
+
 function MarketRegime({brief,ru}:{brief:Brief;ru:boolean}){
   const r=obj(brief.market_regime);
   if(!r||r["version"]!=="closed-bar-regime-v1"||r["evidence_id"]!==brief.evidence.id||
@@ -206,6 +260,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
       }}>{["BTCUSDT","ETHUSDT","SOLUSDT"].map(item=><option key={item}>{item}</option>)}</select></label>
       <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?(ru?"Анализируем…":"Analyzing…"):(ru?"Получить обзор":"Get brief")}</button>
     </div>
+    <MicrostructureRefresh key={symbol} symbol={symbol} ru={ru}/>
     {failed&&<p role="status">{ru?"Подтверждённые рыночные данные сейчас недоступны.":"Verified market data is currently unavailable."}</p>}
     {brief&&<div aria-live="polite">
       {stale&&<p role="status">{ru?"Исторический срез: данные устарели. Обновите обзор.":"Historical snapshot: data is stale. Refresh the brief."}</p>}
@@ -215,7 +270,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Волатильность 1ч (24ч выборка)":"Hourly volatility (24h sample)",n(brief.facts.realized_hourly_log_volatility_24h_pct)+"%"],
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI и новостей.":"Directional continuation is unproven. Order book, funding, OI and news evidence are missing."}</p>
+      <p>{ru?"Гипотеза продолжения направления не доказана. Снимки стакана, funding и OI не входят в её расчёт; новости не проверены.":"Directional continuation is unproven. Order book, funding and OI snapshots are not used in its calculation; news is unverified."}</p>
       {!stale&&<Microstructure input={brief.microstructure_context} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}

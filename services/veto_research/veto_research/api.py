@@ -152,6 +152,28 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
 
 
+class MicrostructureRefreshRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]
+    source: Literal["depth","open_interest","funding"]
+
+
+@app.post("/v1/microstructure/refresh")
+def microstructure_refresh(request: MicrostructureRefreshRequest, actor: Actor):
+    from . import microstructure as m, microstructure_refresh as r
+    if not r.allowed(request.source,request.symbol):
+        raise HTTPException(503,"MICROSTRUCTURE_REFRESH_NOT_CONFIGURED")
+    with db.session(actor) as conn:
+        if not db.quota(conn,actor,"copilot",30):
+            raise HTTPException(429,"AI_QUOTA")
+    try:
+        with httpx.Client(timeout=8,follow_redirects=False,trust_env=False) as client:
+            return r.refresh(request.source,request.symbol,client,capture=m.capture,
+                             project=m.project,clock=market_brief.now_ms)
+    except (httpx.HTTPError,ValueError,TypeError,KeyError,ArithmeticError):
+        raise HTTPException(503,"MICROSTRUCTURE_UNAVAILABLE") from None
+
+
 class SentinelCreate(BaseModel):
     model_config=ConfigDict(extra="forbid")
     request_key: UUID

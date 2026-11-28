@@ -59,6 +59,7 @@ export function ContextualAgentPanel({ru,initialSymbol}:{ru:boolean;initialSymbo
     </form>
     {failed&&<p role="status">{ru?"Финансовый агент пока недоступен.":"Financial agent is currently unavailable."}</p>}
     {reply&&<div aria-live="polite"><p className="synapse-scope">{reply.mode==="LLM_ROUTED"?(ru?"Маршрутизация AI · расчётные факты":"AI routing · computed facts"):(ru?"Расчётный режим":"Rule-based")}</p>
+      {reply.evidence.some(item=>item.tool==="microstructure")&&<p className="synapse-scope">{ru?"Ответ о микроструктуре относится к моменту указанного снимка; не является текущими котировками.":"Microstructure answer refers to the stated snapshot time; not current quotes."}</p>}
       {reply.answer.split("\n\n").map((part,i)=><p key={i}>{part}</p>)}
       <details><summary>{ru?"Доказательства":"Evidence"}</summary>{reply.evidence.map(item=><div key={item.tool}><strong>{item.tool}</strong><pre>{JSON.stringify(item.payload,null,2)}</pre></div>)}</details>
     </div>}
