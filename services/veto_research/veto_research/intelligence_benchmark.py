@@ -5,11 +5,14 @@ from datetime import UTC, datetime
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 from time import perf_counter
+from unittest.mock import patch
 
 from . import derivatives, cross_market, hypothesis_book, financial_reasoning, reasoning_context
+from . import microstructure, liquidity, microstructure_context, microstructure_refresh
 
 STEP = 3600000
 END = 1800000000000 // STEP * STEP
@@ -127,7 +130,84 @@ def missing_context():
     check(r["decision"]=="WAIT" and r["grants_execution_authority"] is False)
 
 
+class Store:
+    def __init__(self):
+        self.data={}
+    def put(self, raw):
+        key=microstructure.digest(raw)
+        self.data[key]=raw
+        return key
+    def get(self, key, *, max_bytes):
+        raw=self.data[key]
+        if len(raw)>max_bytes:
+            raise ValueError("oversized")
+        return raw
+
+
+def raw_receipt(store, source, data, requested=END):
+    raw=microstructure.canonical(data)
+    store.put(raw)
+    receipt=microstructure.project(source,"BTCUSDT",raw,requested,requested+100)
+    return raw,receipt,store.put(microstructure.canonical(receipt))
+
+
+def raw_depth():
+    return {"lastUpdateId":1,"bids":[["99.99","2"],["99.5","1"],["98","1"]],
+            "asks":[["100.01","1"],["100.5","1"],["102","1"]]}
+
+
+def depth_replay():
+    store=Store()
+    raw,r,key=raw_receipt(store,"depth",raw_depth())
+    out=microstructure_context.read(store,key,"depth","BTCUSDT",NOW)
+    check(float(r["facts"]["spread_bps"])==2 and out["liquidity"]["evidence_id"]==r["evidence_id"])
+    rows=out["liquidity"]["rows"]
+    check(len(rows)==6 and all(not x["complete"] and x["average_price"] is None for x in rows if x["target_quote_usdt"]==10000))
+    check(all(x["complete"] and float(x["observed_quote_usdt"])==100 for x in rows if x["target_quote_usdt"]==100))
+    check(microstructure_context.read(store,key,"depth","BTCUSDT",END+15001) is None)
+    r["facts"]["spread_bps"]="0"
+    r["evidence_id"]=microstructure.digest(microstructure.canonical({k:v for k,v in r.items() if k!="evidence_id"}))
+    altered=store.put(microstructure.canonical(r))
+    rejects(lambda:microstructure_context.read(store,altered,"depth","BTCUSDT",NOW))
+    rejects(lambda:liquidity.analyze(raw,r))
+
+
+def invalid_book():
+    data=raw_depth();data["bids"]=[["100.01","1"]]
+    rejects(lambda:microstructure.project("depth","BTCUSDT",microstructure.canonical(data),END,END+100))
+
+
+def raw_oi_history():
+    store=Store()
+    _,prior,pin=raw_receipt(store,"open_interest",{"symbol":"BTCUSDT","time":END-120000,"openInterest":"80"},END-120000)
+    _,current,key=raw_receipt(store,"open_interest",{"symbol":"BTCUSDT","time":END,"openInterest":"100"})
+    flags={"VETO_USDM_CONTEXT_SOURCE_APPROVED":"true","VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_ARTIFACT_ID":key,
+           "VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_PREVIOUS_ARTIFACT_ID":pin}
+    with patch.dict(os.environ,flags,clear=True):
+        r=microstructure_context.configured("BTCUSDT",NOW,store)["facts"]["open_interest"]
+        check(float(r["derivatives_delta"]["metrics"]["change_pct"])==25)
+        check(r["derivatives_delta"]["previous_evidence_id"]==prior["evidence_id"] and r["evidence_id"]==current["evidence_id"])
+        with patch.dict(os.environ,{"VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_PREVIOUS_ARTIFACT_ID":key}):
+            check("derivatives_delta" not in microstructure_context.configured("BTCUSDT",NOW,store)["facts"]["open_interest"])
+
+
+def refresh_replay():
+    raw,r,_=raw_receipt(Store(),"depth",raw_depth())
+    def capture(client,source,symbol,clock):
+        return r,raw
+    flags={"VETO_MICROSTRUCTURE_ON_DEMAND_APPROVED":"true","VETO_SPOT_DEPTH_SOURCE_APPROVED":"true"}
+    with patch.dict(os.environ,flags,clear=True):
+        out=microstructure_refresh.refresh("depth","BTCUSDT",None,capture=capture,project=microstructure.project,clock=lambda:NOW,liquidity=liquidity.analyze)
+        check(out["facts"]["depth"]["liquidity"]["evidence_id"]==r["evidence_id"] and not out["persisted"])
+        times=iter([NOW,END+15001])
+        rejects(lambda:microstructure_refresh.refresh("depth","BTCUSDT",None,capture=capture,project=microstructure.project,clock=lambda:next(times),liquidity=liquidity.analyze))
+
+
 CASES=(
+    ("RAW_DEPTH_LIQUIDITY_REPLAY","EVIDENCE",depth_replay),
+    ("CROSSED_BOOK_REJECTION","DATA_QUALITY",invalid_book),
+    ("RAW_OI_HISTORICAL_REPLAY","EVIDENCE",raw_oi_history),
+    ("REFRESH_REPLAY_EXPIRY","POINT_IN_TIME",refresh_replay),
     ("OI_CHANGE_AND_ZERO_BASE","NUMERICS",oi),
     ("SIGNED_FUNDING_BPS","NUMERICS",funding),
     ("DERIVATIVES_SCOPE","EVIDENCE",derivative_scope),
@@ -157,7 +237,7 @@ def run(revision):
     counts=Counter(r["category"] for r in results)
     categories={k:{"cases":n,"passed":sum(r["passed"] for r in results if r["category"]==k)} for k,n in sorted(counts.items())}
     passed=sum(r["passed"] for r in results)
-    return {"version":"intelligence-regression-v1","source_commit_declared":revision,"created_at":datetime.now(UTC).isoformat(),
+    return {"version":"intelligence-regression-v2","source_commit_declared":revision,"created_at":datetime.now(UTC).isoformat(),
             "suite_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),"fixture_kind":"SYNTHETIC_VISIBLE_REGRESSION",
             "cases":len(results),"passed":passed,"failed":len(results)-passed,"status":"PASS" if passed==len(results) else "FAIL",
             "categories":categories,"results":results,"independent_holdout_verified":False,"quality_claim":"NOT_ESTABLISHED",

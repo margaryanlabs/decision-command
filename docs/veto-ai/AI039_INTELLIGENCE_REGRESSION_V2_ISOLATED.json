@@ -1,0 +1,156 @@
+{
+  "cases": 15,
+  "categories": {
+    "ABSTENTION": {
+      "cases": 1,
+      "passed": 1
+    },
+    "DATA_QUALITY": {
+      "cases": 1,
+      "passed": 1
+    },
+    "EVIDENCE": {
+      "cases": 4,
+      "passed": 4
+    },
+    "HYPOTHESIS": {
+      "cases": 2,
+      "passed": 2
+    },
+    "NUMERICS": {
+      "cases": 3,
+      "passed": 3
+    },
+    "POINT_IN_TIME": {
+      "cases": 3,
+      "passed": 3
+    },
+    "REASONING": {
+      "cases": 1,
+      "passed": 1
+    }
+  },
+  "created_at": "2026-11-28T12:54:07.140277+00:00",
+  "failed": 0,
+  "fixture_kind": "SYNTHETIC_VISIBLE_REGRESSION",
+  "grants_execution_authority": false,
+  "independent_holdout_verified": false,
+  "live_provider_calls": 0,
+  "paid_model_calls": 0,
+  "passed": 15,
+  "production_cost_usd": null,
+  "production_latency_ms": null,
+  "quality_claim": "NOT_ESTABLISHED",
+  "results": [
+    {
+      "case_id": "RAW_DEPTH_LIQUIDITY_REPLAY",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.774,
+      "passed": true
+    },
+    {
+      "case_id": "CROSSED_BOOK_REJECTION",
+      "category": "DATA_QUALITY",
+      "failure_type": null,
+      "local_elapsed_ms": 0.026,
+      "passed": true
+    },
+    {
+      "case_id": "RAW_OI_HISTORICAL_REPLAY",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.798,
+      "passed": true
+    },
+    {
+      "case_id": "REFRESH_REPLAY_EXPIRY",
+      "category": "POINT_IN_TIME",
+      "failure_type": null,
+      "local_elapsed_ms": 0.755,
+      "passed": true
+    },
+    {
+      "case_id": "OI_CHANGE_AND_ZERO_BASE",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.023,
+      "passed": true
+    },
+    {
+      "case_id": "SIGNED_FUNDING_BPS",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.014,
+      "passed": true
+    },
+    {
+      "case_id": "DERIVATIVES_SCOPE",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.007,
+      "passed": true
+    },
+    {
+      "case_id": "CORRELATION_AND_ZERO_VARIANCE",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.33,
+      "passed": true
+    },
+    {
+      "case_id": "CROSS_MARKET_GAP_AND_FUTURE",
+      "category": "POINT_IN_TIME",
+      "failure_type": null,
+      "local_elapsed_ms": 0.059,
+      "passed": true
+    },
+    {
+      "case_id": "FIRST_EXIT_ORDER",
+      "category": "HYPOTHESIS",
+      "failure_type": null,
+      "local_elapsed_ms": 1.145,
+      "passed": true
+    },
+    {
+      "case_id": "NO_EXIT_FULL_COVERAGE",
+      "category": "HYPOTHESIS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.235,
+      "passed": true
+    },
+    {
+      "case_id": "PUBLICATION_AND_GAPS",
+      "category": "POINT_IN_TIME",
+      "failure_type": null,
+      "local_elapsed_ms": 0.172,
+      "passed": true
+    },
+    {
+      "case_id": "BOOK_TAMPER",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.029,
+      "passed": true
+    },
+    {
+      "case_id": "CONFLICT_AND_NO_FAKE_PROBABILITY",
+      "category": "REASONING",
+      "failure_type": null,
+      "local_elapsed_ms": 0.034,
+      "passed": true
+    },
+    {
+      "case_id": "MISSING_CONTEXT_ABSTENTION",
+      "category": "ABSTENTION",
+      "failure_type": null,
+      "local_elapsed_ms": 0.015,
+      "passed": true
+    }
+  ],
+  "source_commit_declared": "db5b0f0f4aafdac9984709abb64deeb1bfd4265b",
+  "status": "PASS",
+  "suite_sha256": "ca702ae22a64b1f0b5e14fd39f092a4ec3feb51f427f383768e9a2b076ca80c1",
+  "training_runs": 0,
+  "version": "intelligence-regression-v2"
+}
