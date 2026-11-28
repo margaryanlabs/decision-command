@@ -307,10 +307,10 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
         return contextual_agent.project(name,observation,cutoff,objects)
     key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
-        return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool))
+        return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,as_of_ms=cutoff))
     with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,
-            planner=lambda question,public_scope: contextual_agent.external_plan(client,key,question,public_scope)))
+            planner=lambda question,public_scope: contextual_agent.external_plan(client,key,question,public_scope),as_of_ms=cutoff))
 
 
 @app.get("/v1/observatory")

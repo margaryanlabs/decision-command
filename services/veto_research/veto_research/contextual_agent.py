@@ -359,7 +359,9 @@ def checked_result(name,result,scope):
     return result
 
 
-def answer(question,scope,read_tool,*,planner=None):
+def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
+    from .agent_evidence import check_common,reconcile_common
+    cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
     sections=local_plan(question)
     mode="RULE_BASED"
     calls=0
@@ -375,9 +377,11 @@ def answer(question,scope,read_tool,*,planner=None):
     for name in sections:
         try:
             result=checked_result(name,read_tool(name),scope)
+            check_common(name,result,cutoff)
         except Exception:
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
+    reconcile_common(evidence)
     return {"version":VERSION,"mode":mode,"answer":render(sections,evidence,scope["locale"]=="ru"),
             "evidence":evidence,"llm_calls_attempted":calls,"decision":"WAIT",
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
