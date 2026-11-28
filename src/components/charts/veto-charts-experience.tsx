@@ -728,8 +728,8 @@ export function VetoChartsExperience() {
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
       if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
       if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
-      if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){event.preventDefault();closePanel();return;}
+      if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
       if (moreOpen){event.preventDefault();moreTriggerRef.current?.focus({ preventScroll: true });}
