@@ -1125,3 +1125,20 @@ test("Evidence visual score explanation matches existing weights and withholds h
  for(const value of [NaN,Infinity,-1,2])assert.equal(chartVisualScoreBreakdown({...factors,proximity:value},true),null);
  assert.equal(JSON.stringify(factors),snapshot);
 });
+
+
+test("Decision scenario presentation preserves both range alternatives and exact cancellation rules",async()=>{
+ const {displayChartScenarios,chartScenarioDisplayConditions}=await import("../src/domain/chart-scenarios.ts");
+ const base={id:"a",category:"ALTERNATIVE",direction:"ABOVE",trigger:110,confirmation:"TWO_FUTURE_CONSECUTIVE_CLOSES",invalidation:90,horizonBars:12,createdAt:10,source:"RECONSTRUCTED_CANDLE_SLICE",algorithmVersion:"veto-conditional-scenarios/10.1",state:"CONDITIONAL",evidenceObjectId:"r",opposingEvidenceObjectId:"s",contextKey:"slice",historicalOutcome:null};
+ const below={...base,id:"b",direction:"BELOW",trigger:90,invalidation:110,evidenceObjectId:"s",opposingEvidenceObjectId:"r"};
+ const result=displayChartScenarios([below,base,base,{...base,id:"old",contextKey:"old"},{...base,id:"wait",state:"ABSTAIN"}],"slice");
+ assert.deepEqual(result.map(s=>s.id),["a","b"]);
+ assert.equal(chartScenarioDisplayConditions(base).confirmationOperator,">");
+ assert.equal(chartScenarioDisplayConditions(base).invalidationOperator,"≤");
+ assert.equal(chartScenarioDisplayConditions(below).confirmationOperator,"<");
+ assert.equal(chartScenarioDisplayConditions(below).invalidationOperator,"≥");
+ assert.equal(chartScenarioDisplayConditions({...base,opposingEvidenceObjectId:null}).invalidation,null);
+ assert.equal(chartScenarioDisplayConditions({...base,invalidation:120}).invalidation,null);
+ assert.equal(chartScenarioDisplayConditions({...base,state:"ABSTAIN"}),null);
+ assert.equal(chartScenarioDisplayConditions(base).tradeAuthorized,false);
+});
