@@ -110,6 +110,21 @@ try{
           assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden");
           const assetInput=asset.getByRole("textbox").first();
           await assetInput.waitFor({state:"visible"});
+          const coverage=asset.locator("[data-catalog-verified-total]");
+          await coverage.waitFor({state:"visible"});
+          await coverage.locator("summary").click();
+          const sourceCounts=await coverage.locator("[data-source-count]").evaluateAll(nodes=>nodes.map(node=>Number(node.getAttribute("data-source-count"))));
+          assert.equal(sourceCounts.length,5);
+          assert.equal(sourceCounts.reduce((sum,n)=>sum+n,0),Number(await coverage.getAttribute("data-catalog-verified-total")));
+          await coverage.locator("summary").click();
+          const pagination=asset.locator(".vcd-catalog-pagination");
+          if(await pagination.isVisible()){
+            const first=await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin");
+            await pagination.getByRole("button",{name:"Next",exact:true}).click();
+            assert.notEqual(await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin"),first);
+            await pagination.getByRole("button",{name:"Previous",exact:true}).click();
+            assert.equal(await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin"),first);
+          }
           const lastAsset=asset.locator(".v43-market-row").last();
           await lastAsset.waitFor({state:"attached"});
           await lastAsset.scrollIntoViewIfNeeded();
@@ -262,6 +277,12 @@ try{
               assert.equal(await page.locator(".v10-panel.is-open").count(),1);
               await page.screenshot({path:output+device+"-intelligence-"+name.replaceAll(" ","-")+".png"});
             }
+            await inspector.getByRole("button",{name:"Return to chart",exact:true}).click();
+            await inspector.waitFor({state:"hidden"});
+            assert.equal(await page.locator("[data-vcd-review]").getAttribute("data-vcd-section"),"chart");
+            await dock.getByRole("button",{name:"Intelligence",exact:true}).click();
+            await inspector.getByRole("tab",{name:"Context",exact:true}).click();
+            await inspector.locator("[data-vcd-context-target] [data-veto-lens]").waitFor({state:"visible"});
             for(const label of ["Decisions","LIVE","More","Chart"]){
               await dock.getByRole("button",{name:label,exact:true}).click();
               if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});
