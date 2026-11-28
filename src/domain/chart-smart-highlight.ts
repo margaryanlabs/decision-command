@@ -71,3 +71,31 @@ export function highlightGeometricOverlap(items:readonly HighlightGeometry[],atr
  }
  return result;
 }
+
+
+/** Compare each observed close against its own confirmed boundary.
+ * A newly confirmed object cannot inherit proximity from pre-confirmation bars.
+ * This is a visual state, not a touch/retest detector. */
+export type ObservedHighlightBoundary={kind:string;state:string;price:number;confirmedAt:number;endTime:number;endPrice:number;anchors:readonly {time:number;price:number;confirmedAt:number}[]};
+export function highlightNearObservedBoundary(object:ObservedHighlightBoundary,atr:number|null,rows:readonly {closeTime:number;close:number}[],span:number,asOf:number):boolean{
+ if((object.state!=="ACTIVE"&&object.state!=="CONFIRMED")||atr==null||!Number.isFinite(atr)||atr<=0||!Number.isSafeInteger(span)||span<=0||!Number.isSafeInteger(asOf)||!Number.isSafeInteger(object.confirmedAt)||object.confirmedAt>asOf||!object.anchors.length||object.anchors.some(a=>!Number.isSafeInteger(a.time)||!Number.isSafeInteger(a.confirmedAt)||a.time>a.confirmedAt||a.confirmedAt>object.confirmedAt||!Number.isFinite(a.price)||a.price<=0))return false;
+ if(rows.at(-1)?.closeTime!==asOf)return false;
+ const line=object.kind==="trendline";
+ if(!line&&object.kind!=="support_zone"&&object.kind!=="resistance_zone")return false;
+ const first=object.anchors[0]!;
+ if(line&&(object.endTime!==asOf||first.time>=object.endTime||!Number.isFinite(object.endPrice)||object.endPrice<=0))return false;
+ let near=false,inside=0,previous:number|null=null;
+ for(const row of rows.slice(-12)){
+  if(row.closeTime<object.confirmedAt)continue;
+  if(!Number.isSafeInteger(row.closeTime)||row.closeTime>asOf||!Number.isFinite(row.close)||row.close<=0){near=false;inside=0;previous=null;continue;}
+  if(previous!==null&&row.closeTime-previous!==span){near=false;inside=0;}
+  previous=row.closeTime;
+  const boundary=line?first.price+(object.endPrice-first.price)*(row.closeTime-first.time)/(object.endTime-first.time):object.price;
+  if(!Number.isFinite(boundary)||boundary<=0){near=false;inside=0;continue;}
+  const distance=Math.abs(row.close-boundary)/atr;
+  inside=distance<=.75?inside+1:0;
+  if(near&&distance>1.25)near=false;
+  if(!near&&inside>=2)near=true;
+ }
+ return near;
+}
