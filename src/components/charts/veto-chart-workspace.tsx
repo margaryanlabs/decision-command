@@ -341,7 +341,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
           {new Date(inspected.closeTime).toISOString().slice(5, 16).replace("T", " ")} UTC
         </time> · {formatVetoPrice(inspected.close)}</>}</span>
         <button type="button" onClick={() => {
-          const index = WORKSPACE_PANE_RANGES.indexOf(count);
+          const index = WORKSPACE_PANE_RANGES.findIndex(range => range === count);
           onChange({ ...pane, bars: WORKSPACE_PANE_RANGES[(index + 1) % WORKSPACE_PANE_RANGES.length] ?? 42,viewCount:undefined,futureBars:undefined });
         }} aria-label={ru ? "Масштаб сравнения" : "Comparison zoom"}>{count} {ru ? "свечей" : "bars"}</button>
         <button type="button" disabled={!previous} onClick={() => previous && onChange({ ...pane, end: previous.closeTime })}>
