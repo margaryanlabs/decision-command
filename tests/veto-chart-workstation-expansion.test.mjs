@@ -1018,3 +1018,28 @@ test("premium axis labels distinguish close prices without changing source and i
  assert.equal(premiumTimeTickLabel(newYear,yearEnd,newYear,true,false),"27-01-01");
  assert.equal(premiumTimeTickLabel(NaN,first,last,false,false),"—");
 });
+
+
+test("Smart Highlight respects evidence state, selected drawings, mode and viewport budget",async()=>{
+ const {chartHighlightTiers,chartHighlightStyle}=await import("../src/domain/chart-smart-highlight.ts");
+ const candidates=[
+  {id:"manual:a",kind:"manual",state:"ACTIVE",score:1000,confirmedAt:0,selected:true},
+  {id:"confirmed",kind:"structure_event",state:"CONFIRMED",score:99,confirmedAt:4},
+  {id:"candidate",kind:"structure_event",state:"CANDIDATE",score:999,confirmedAt:5},
+  {id:"broken",kind:"trendline",state:"BROKEN",score:998,confirmedAt:5},
+  ...Array.from({length:7},(_,i)=>({id:"zone"+i,kind:"support_zone",state:"ACTIVE",score:50-i,confirmedAt:i})),
+ ];
+ const snapshot=JSON.stringify(candidates);
+ const off=chartHighlightTiers(candidates,"off",800);
+ assert.ok([...off.values()].every(tier=>tier==="STANDARD"));
+ for(const mode of ["subtle","smart","pro"])for(const width of [180,450,1000]){
+  const tiers=chartHighlightTiers(candidates,mode,width);
+  assert.equal(tiers.get("manual:a"),"CRITICAL");assert.equal(tiers.get("candidate"),"STANDARD");assert.equal(tiers.get("broken"),"STANDARD");
+  assert.ok([...tiers.values()].filter(tier=>tier==="CRITICAL").length<=(mode==="pro"&&width>=380?2:1));
+  assert.ok([...tiers.values()].filter(tier=>tier==="IMPORTANT").length<=(mode==="subtle"?1:width<230?2:mode==="pro"&&width>=380?4:3));
+  assert.deepEqual(tiers,chartHighlightTiers([...candidates].reverse(),mode,width));
+ }
+ assert.equal(chartHighlightStyle("CRITICAL","off").strokeBoost,0);
+ assert.ok(chartHighlightStyle("CRITICAL","pro").strokeBoost>chartHighlightStyle("IMPORTANT","pro").strokeBoost);
+ assert.equal(JSON.stringify(candidates),snapshot);
+});
