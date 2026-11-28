@@ -12,25 +12,25 @@ type Brief={
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
 const finite=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x);
 export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
-  const b=obj(input),c=obj(b?.context),f=obj(b?.facts),e=obj(b?.evidence),h=obj(b?.hypothesis);
-  if(!b||!c||!f||!e||!h||b.kind!=="VETO_MARKET_BRIEF"||b.version!=="market-brief-v1"||
-    b.mode!=="RULE_BASED"||b.decision!=="WAIT"||c.instrument!==symbol||c.venue!=="binance_us"||
-    c.market_type!=="spot"||c.timeframe!=="1h"||c.quote!=="USDT"||
-    !["ALIGNED","CONFLICT"].includes(String(b.timeframe_alignment))||
-    !["UP","DOWN","FLAT"].includes(String(h.direction))||h.status!=="UNPROVEN"||
-    e.instrument!==symbol||e.venue!=="binance_us"||e.market_type!=="spot"||e.timeframe!=="1h"||
-    e.source!=="binance_us_spot_klines"||e.quality!=="VALIDATED_CLOSED_CONTIGUOUS"||
-    typeof e.id!=="string"||!/^[a-f0-9]{64}$/.test(e.id)||
-    !finite(e.observation_time_ms)||!finite(e.ingestion_time_ms)||!finite(e.freshness_ms)||
-    e.observation_time_ms<1e12||e.ingestion_time_ms> Date.now()+60000||
-    e.freshness_ms!==e.ingestion_time_ms-e.observation_time_ms||e.freshness_ms<0||e.freshness_ms>=7200000||
-    Date.now()-e.observation_time_ms>=7200000||
-    !finite(e.bar_count)||!Number.isInteger(e.bar_count)||e.bar_count<64||e.bar_count>100||
+  const b=obj(input),c=obj(b?.["context"]),f=obj(b?.["facts"]),e=obj(b?.["evidence"]),h=obj(b?.["hypothesis"]);
+  if(!b||!c||!f||!e||!h||b["kind"]!=="VETO_MARKET_BRIEF"||b["version"]!=="market-brief-v1"||
+    b["mode"]!=="RULE_BASED"||b["decision"]!=="WAIT"||c["instrument"]!==symbol||c["venue"]!=="binance_us"||
+    c["market_type"]!=="spot"||c["timeframe"]!=="1h"||c["quote"]!=="USDT"||
+    !["ALIGNED","CONFLICT"].includes(String(b["timeframe_alignment"]))||
+    !["UP","DOWN","FLAT"].includes(String(h["direction"]))||h["status"]!=="UNPROVEN"||
+    e["instrument"]!==symbol||e["venue"]!=="binance_us"||e["market_type"]!=="spot"||e["timeframe"]!=="1h"||
+    e["source"]!=="binance_us_spot_klines"||e["quality"]!=="VALIDATED_CLOSED_CONTIGUOUS"||
+    typeof e["id"]!=="string"||!/^[a-f0-9]{64}$/.test(e["id"])||
+    !finite(e["observation_time_ms"])||!finite(e["ingestion_time_ms"])||!finite(e["freshness_ms"])||
+    e["observation_time_ms"]<1e12||e["ingestion_time_ms"]> Date.now()+60000||
+    e["freshness_ms"]!==e["ingestion_time_ms"]-e["observation_time_ms"]||e["freshness_ms"]<0||e["freshness_ms"]>=7200000||
+    Date.now()-e["observation_time_ms"]>=7200000||
+    !finite(e["bar_count"])||!Number.isInteger(e["bar_count"])||e["bar_count"]<64||e["bar_count"]>100||
     !["close","return_1h_pct","return_24h_pct","last_complete_4h_return_pct",
       "realized_hourly_log_volatility_24h_pct","range_low_24h","range_high_24h"].every(k=>finite(f[k]))||
-    (f.close as number)<=0||(f.range_low_24h as number)<=0||
-    (f.range_low_24h as number)>(f.close as number)||(f.range_high_24h as number)<(f.close as number)||
-    (f.realized_hourly_log_volatility_24h_pct as number)<0)return null;
+    (f["close"] as number)<=0||(f["range_low_24h"] as number)<=0||
+    (f["range_low_24h"] as number)>(f["close"] as number)||(f["range_high_24h"] as number)<(f["close"] as number)||
+    (f["realized_hourly_log_volatility_24h_pct"] as number)<0)return null;
   return input as Brief;
 }
 

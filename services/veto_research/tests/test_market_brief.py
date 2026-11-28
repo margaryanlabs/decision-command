@@ -81,6 +81,38 @@ class MarketBriefTests(unittest.TestCase):
         self.assertEqual(b["observability"]["llm_calls"],0)
         self.assertIn("artifact_id",b)
 
+    def test_private_api_requires_auth_approval_and_quota(self):
+        import os
+        from contextlib import contextmanager
+        from unittest.mock import patch
+        from uuid import uuid4
+        from fastapi.testclient import TestClient
+        from veto_research import api
+        token = "x"*48
+        actor = uuid4()
+        headers = {"Authorization": "Bearer "+token, "X-Veto-Actor": str(actor)}
+        url = "/v1/market-brief?symbol=SOLUSDT"
+        @contextmanager
+        def session(requested_actor):
+            self.assertEqual(requested_actor,actor)
+            yield object()
+        with patch.dict(os.environ, {"VETO_RESEARCH_GATEWAY_TOKEN":token,
+                        "VETO_MARKET_BRIEF_SOURCE_APPROVED":"false"}), \
+             patch.object(api.db,"session",session), \
+             patch.object(api.db,"quota",return_value=False) as quota, \
+             patch.object(api.market_brief,"run",return_value={"mode":"RULE_BASED"}) as call, \
+             TestClient(api.app) as client:
+            self.assertEqual(client.get(url).status_code,404)
+            self.assertEqual(client.get(url,headers=headers).status_code,503)
+            quota.assert_not_called()
+            os.environ["VETO_MARKET_BRIEF_SOURCE_APPROVED"]="true"
+            self.assertEqual(client.get(url,headers=headers).status_code,429)
+            call.assert_not_called()
+            quota.return_value=True
+            self.assertEqual(client.get("/v1/market-brief?symbol=DOGEUSDT",headers=headers).status_code,422)
+            self.assertEqual(client.get(url,headers=headers).json(),{"mode":"RULE_BASED"})
+            self.assertEqual(call.call_count,1)
+
 
 if __name__ == "__main__":
     unittest.main()
