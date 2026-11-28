@@ -1,0 +1,52 @@
+{
+  "classification": "NATIVE_PROSPECTIVE_SCHEDULE_AND_RECOVERY_UNIT_ACCEPTANCE",
+  "protocolCommit": "8901827f180a146ba70cae90c03c447131e3e05d",
+  "recoveryCommit": "07d7acf2080e43aea88786af52df8e8f241e9d9e",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --experimental-strip-types --test tests/veto-helix-paper-recovery-q014f.test.mjs research/helix/q012f/ledger.test.mjs research/helix/q012f/ledger-schedule-q014f.test.mjs",
+  "nativeTests": {
+    "total": 35,
+    "passed": 35,
+    "failed": 0,
+    "skipped": 0,
+    "breakdown": {
+      "recovery": 8,
+      "legacyLedger": 15,
+      "newSchedule": 12
+    }
+  },
+  "localBlobHashes": [
+    {
+      "path": "research/helix/q012f/ledger.mjs",
+      "sha": "46cbcc4d068ff4c7c0f0ce679ba3e519557a0c7c"
+    },
+    {
+      "path": "research/helix/q012f/ledger-schedule-q014f.test.mjs",
+      "sha": "4f30aec9195e14a1820597231447dde9a04513a9"
+    },
+    {
+      "path": "research/helix/q012f/ledger.test.mjs",
+      "sha": "461047ae5f27ee36d8c212486567ad3a27bade3f"
+    },
+    {
+      "path": "src/domain/veto-helix-paper-recovery.ts",
+      "sha": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde"
+    },
+    {
+      "path": "tests/veto-helix-paper-recovery-q014f.test.mjs",
+      "sha": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9"
+    }
+  ],
+  "tapSHA256": "cbe28c24272cac6b682f1a6c6b74be01ef6ce1e02d0d5f717fedb7bc0f3538e6",
+  "fixtureRealSHA256": true,
+  "realExperimentActivated": false,
+  "realCaptureSessions": 0,
+  "eligibleCandidates": 0,
+  "holdoutConsumed": false,
+  "fullRuntimeAcceptance": false,
+  "fullQAPackageRun": false,
+  "fullRepositoryCI": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
