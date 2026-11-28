@@ -1074,3 +1074,11 @@
 [data-vcd-review="true"][data-theme] .vcd-live-receipt>[data-current=true]{color:var(--v19-text)}
 [data-vcd-review="true"][data-theme] .vcd-live-receipt>[data-current=false]{text-decoration:underline dotted}
 [data-vcd-review="true"][data-theme] .vcd-radar-comparison{font-variant-numeric:tabular-nums;font-weight:600;color:var(--v19-text)}
+
+/* Premium 07: one compact directory, existing terminal actions. */
+[data-vcd-review="true"][data-theme] .vcd-more-directory{display:grid;gap:10px;min-width:0}
+[data-vcd-review="true"][data-theme] .vcd-more-directory>section{min-width:0}
+[data-vcd-review="true"][data-theme] .vcd-more-directory>section>h3{margin:0 0 5px;color:var(--v19-muted);font:600 11px/1.4 system-ui,sans-serif}
+[data-vcd-review="true"][data-theme] .vcd-more-directory .vcd-section-actions{margin:0}
+[data-vcd-review="true"][data-theme] .vcd-more-directory .vcd-section-action>svg{flex-shrink:0}
+[data-vcd-review="true"][data-theme] .vcd-settings-page input:disabled{opacity:.5;cursor:not-allowed}
