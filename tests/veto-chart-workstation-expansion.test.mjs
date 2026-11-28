@@ -1225,3 +1225,43 @@ test("Dynamic highlight uses only contiguous post-confirmation closes at the obs
  assert.equal(near(base,4,rows([100,100,100,100,100]),10,60),false);
  assert.equal(near(base,null,rows([100,100,100,100,100]),10,50),false);
 });
+
+
+test("shared comparison drawings use one scoped undo ledger for all nine tools",async()=>{
+ const {DRAWING_TOOLS,applySharedDrawingAction,flattenDrawingHistories,restoreDrawingHistories,drawingHistoryKey}=await import("../src/domain/chart-drawings.ts");
+ const observed=new Set([10,20,30,40]),symbol="BTC",interval="1h",key=drawingHistoryKey(symbol,interval);
+ const other={id:"other",origin:"USER",symbol:"ETH",interval,kind:"horizontal",points:[{time:10,price:200}]};
+ let histories=restoreDrawingHistories([other]);
+ for(const [kind,tool] of Object.entries(DRAWING_TOOLS)){
+  const drawing={id:kind,origin:"USER",symbol,interval,kind,points:[{time:10,price:100},{time:20,price:105}].slice(0,tool.anchors)};
+  histories=applySharedDrawingAction(histories,symbol,interval,observed,{kind:"create",drawing});
+ }
+ assert.equal(histories[key].present.length,9);
+ assert.deepEqual(histories["ETH:1h"].present,[other]);
+ const horizontal=histories[key].present.find(d=>d.id==="horizontal");
+ const moved=applySharedDrawingAction(histories,symbol,interval,observed,{kind:"translate",original:horizontal,timeDelta:10,priceDelta:5});
+ assert.equal(moved[key].present.find(d=>d.id==="horizontal").points[0].price,105);
+ assert.equal(applySharedDrawingAction(moved,symbol,interval,observed,{kind:"translate",original:horizontal,timeDelta:10,priceDelta:5}),moved);
+ const hidden=applySharedDrawingAction(moved,symbol,interval,observed,{kind:"flag",id:"horizontal",flag:"hidden"});
+ assert.equal(applySharedDrawingAction(hidden,symbol,interval,observed,{kind:"anchor",id:"horizontal",index:0,point:{time:20,price:111}}),hidden);
+ const undo=applySharedDrawingAction(hidden,symbol,interval,observed,{kind:"undo"});
+ assert.deepEqual(undo[key].present,moved[key].present);
+ const redo=applySharedDrawingAction(undo,symbol,interval,observed,{kind:"redo"});
+ assert.deepEqual(redo[key].present,hidden[key].present);
+ assert.equal(applySharedDrawingAction(redo,symbol,"30m",observed,{kind:"delete",id:"horizontal"}),redo);
+ assert.equal(applySharedDrawingAction(redo,"ETH",interval,observed,{kind:"create",drawing:horizontal}),redo);
+ assert.equal(applySharedDrawingAction(redo,symbol,interval,observed,{kind:"create",drawing:{...horizontal,id:"future",points:[{time:50,price:100}]}}),redo);
+ const deleted=applySharedDrawingAction(redo,symbol,interval,observed,{kind:"delete",id:"horizontal"});
+ assert.equal(deleted[key].present.length,8);
+ assert.deepEqual(flattenDrawingHistories(restoreDrawingHistories(flattenDrawingHistories(deleted))),flattenDrawingHistories(deleted));
+});
+
+test("shared drawing transaction rejects global or per-market overflow atomically",async()=>{
+ const {applySharedDrawingAction,restoreDrawingHistories,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL}=await import("../src/domain/chart-drawings.ts");
+ const make=(symbol,id)=>({id,origin:"USER",symbol,interval:"1h",kind:"horizontal",points:[{time:10,price:100}]});
+ const observed=new Set([10]);
+ const market=restoreDrawingHistories(Array.from({length:MAX_DRAWINGS_PER_MARKET},(_,i)=>make("BTC",String(i))));
+ assert.equal(applySharedDrawingAction(market,"BTC","1h",observed,{kind:"create",drawing:make("BTC","overflow")}),market);
+ const full=restoreDrawingHistories(Array.from({length:MAX_DRAWINGS_TOTAL},(_,i)=>make("M"+Math.floor(i/MAX_DRAWINGS_PER_MARKET),String(i))));
+ assert.equal(applySharedDrawingAction(full,"BTC","1h",observed,{kind:"create",drawing:make("BTC","overflow")}),full);
+});
