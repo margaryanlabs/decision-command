@@ -36,8 +36,9 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch,cont
   // Keep the active extended interval visible in the same compact toolbar.
   const quick=quickWorkspaceTimeframes(favorites,interval,3);
   const names={minutes:ru?"Минуты":"Minutes",hours:ru?"Часы":"Hours",days:ru?"Дни":"Days"};
+  const intervalHint=(tf:WorkspaceInterval)=>`${parseInt(tf,10)} ${tf.endsWith("m")?(ru?"мин.":"min"):tf.endsWith("h")?(ru?"ч.":"hours"):(ru?"дн.":"days")}${!isTerminalTimeframe(tf)?(ru?" · исследование без исполнения":" · research only, no execution"):""}`;
   return <div className="vcp-timeframe-bar" data-vcp-timeframes role="group" aria-label={ru?"Таймфрейм":"Timeframe"}>
-    {quick.map(tf=><button type="button" key={tf} data-vcp-timeframe={tf} aria-pressed={interval===tf} onClick={()=>choose(tf)}>{tf.toUpperCase()}</button>)}
+    {quick.map(tf=><button type="button" key={tf} data-vcp-timeframe={tf} title={intervalHint(tf)} aria-pressed={interval===tf} onClick={()=>choose(tf)}>{tf.toUpperCase()}</button>)}
     <details ref={root} className="vcp-timeframe-menu" {...(controlledOpen===undefined?{}:{open:controlledOpen})} onToggle={event=>{if(!event.currentTarget.open)setEditingFavorites(false);}}>
       <summary ref={trigger} aria-expanded={controlledOpen} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru?"Все доступные таймфреймы":"All supported timeframes"}><ChevronDown size={16}/></summary>
       <div className="vcp-timeframe-popover">
@@ -59,8 +60,8 @@ export function VetoProfessionalTimeframes({ru,interval,onChange,onResearch,cont
             <small>{names[group.id]}</small>
             <div className="vcp-timeframe-grid">
               {WORKSPACE_INTERVALS.filter(tf=>tf.endsWith(group.id==="minutes"?"m":group.id==="hours"?"h":"d")&&(isTerminalTimeframe(tf)||!!onResearch)).map(tf=>
-                isTerminalTimeframe(tf)?<button key={tf} type="button" data-vcp-timeframe-option={tf} aria-pressed={tf===interval} onClick={()=>choose(tf)}>{timeframeLabel(tf)}</button>:
-                <button key={tf} type="button" data-vcp-research-timeframe={tf} aria-pressed={tf===interval} aria-label={tf.toUpperCase()+(ru?" · исследование без исполнения":" · research only, no execution")} onClick={()=>choose(tf)}>{tf.toUpperCase()}<small>{ru?"Иссл.":"Res."}</small></button>)}
+                isTerminalTimeframe(tf)?<button key={tf} type="button" data-vcp-timeframe-option={tf} title={intervalHint(tf)} aria-pressed={tf===interval} onClick={()=>choose(tf)}>{timeframeLabel(tf)}</button>:
+                <button key={tf} type="button" data-vcp-research-timeframe={tf} title={intervalHint(tf)} aria-pressed={tf===interval} aria-label={tf.toUpperCase()+(ru?" · исследование без исполнения":" · research only, no execution")} onClick={()=>choose(tf)}>{tf.toUpperCase()}<small>{ru?"Иссл.":"Res."}</small></button>)}
             </div>
           </section>)}
           <small>{ru?"Иссл. — исследовательские интервалы, без исполнения. Доступность данных и анализа зависит от инструмента.":"Res. — research intervals, no execution. Source and analysis availability depend on the instrument."}</small>
