@@ -155,7 +155,7 @@ def compare(current, previous):
             "hypothesis_observation": status, "limitations": ["current close only; path not evaluated"]}
 
 
-def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms):
+def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_memory=False):
     started = monotonic()
     raw, requested, captured = acquire(client, symbol, clock)
     brief = analyze(symbol, raw, requested, captured)
@@ -163,6 +163,11 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms):
         raise ValueError("previous comparison requires artifact store")
     previous = json.loads(objects.get(previous_id)) if previous_id else None
     brief["evolution"] = compare(brief, previous)
+    if track_memory:
+        if objects is None:
+            raise ValueError("financial memory requires immutable storage")
+        from .financial_memory import advance
+        brief["financial_memory"] = advance(brief, previous)
     brief["observability"] = {"provider_requests": 1, "llm_calls": 0, "training_runs": 0,
                               "acquisition_analysis_ms": round((monotonic()-started)*1000, 2),
                               "llm_cost_usd": 0, "infrastructure_cost_usd": None}

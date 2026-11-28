@@ -88,7 +88,7 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
     started = timer()
     try:
         result = mb.run(symbol, client=client, objects=objects,
-                        previous_id=prior_id, clock=clock)
+                        previous_id=prior_id, clock=clock, track_memory=True)
         elapsed = round(max(0, timer()-started)*1000, 2)
         with session() as conn:
             complete(conn, symbol, observed_ms, result, elapsed)
@@ -112,6 +112,10 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
              symbol, observed_ms, result["artifact_id"], result["evidence"]["id"],
              result["evidence"]["bar_count"], result["evidence"]["freshness_ms"],
              result["evolution"]["status"], elapsed)
+    memory = result["financial_memory"]
+    log.info("financial_memory_receipt symbol=%s observed_ms=%s active=%s resolved=%s gaps=%s",
+             symbol, observed_ms, len(memory["active"]), len(memory["resolved_now"]),
+             memory["missing_hourly_observations"])
     return "COMPLETE"
 
 
