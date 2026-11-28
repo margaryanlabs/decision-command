@@ -1,0 +1,195 @@
+"""Source-bound, rule-based market brief pilot. No LLM or execution authority."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+from statistics import mean, stdev
+from time import time, monotonic
+
+import httpx
+
+from .market import canonical, digest, normalize_klines
+from .objects import configured_objects
+
+SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
+URL = "https://api.binance.us/api/v3/klines"
+SOURCE = "binance_us_spot_klines"
+VERSION = "market-brief-v1"
+STEP = 3_600_000
+LIMIT = 100
+MAX_BYTES = 128 * 1024
+
+
+def now_ms():
+    return int(time() * 1000)
+
+
+def scope(symbol):
+    if symbol not in SYMBOLS:
+        raise ValueError("unsupported pilot instrument")
+    return {"instrument": symbol, "venue": "binance_us", "market_type": "spot",
+            "timeframe": "1h", "quote": "USDT"}
+
+
+def acquire(client, symbol, clock=now_ms):
+    scope(symbol)
+    start = clock()
+    params = {"symbol": symbol, "interval": "1h", "limit": LIMIT}
+    payload = bytearray()
+    with client.stream("GET", URL, params=params) as response:
+        response.raise_for_status()
+        for chunk in response.iter_bytes():
+            if len(payload) + len(chunk) > MAX_BYTES:
+                raise ValueError("oversized source response")
+            payload.extend(chunk)
+    captured = clock()
+    if captured < start:
+        raise ValueError("clock moved backwards")
+    return bytes(payload), start, captured
+
+
+def analyze(symbol, raw, requested_ms, captured_ms):
+    context = scope(symbol)
+    if not isinstance(requested_ms, int) or not isinstance(captured_ms, int) or requested_ms > captured_ms:
+        raise ValueError("invalid ingestion timestamp")
+    if len(raw) > MAX_BYTES:
+        raise ValueError("oversized source response")
+    rows = json.loads(raw)
+    if not isinstance(rows, list) or not 65 <= len(rows) <= LIMIT:
+        raise ValueError("unexpected kline count")
+    closed = []
+    starts = set()
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 12 or not isinstance(row[0], int) or not isinstance(row[6], int):
+            raise ValueError("malformed Binance.US row")
+        start, end = row[0], row[6]
+        if start in starts or start % STEP or end != start + STEP - 1 or start > captured_ms:
+            raise ValueError("invalid or duplicate candle timestamp")
+        starts.add(start)
+        # Exclude unfinished candles using request time to avoid crossing-boundary leakage.
+        if end < requested_ms:
+            closed.append(row)
+    bars = normalize_klines(closed, "1h")
+    if len(bars) < 64:
+        raise ValueError("insufficient closed history")
+    observed = bars[-1][1]
+    if observed != requested_ms // STEP * STEP or captured_ms - observed >= 2 * STEP:
+        raise ValueError("stale or incomplete closed candles")
+    closes = [b[5] for b in bars]
+    returns = [math.log(b/a) for a, b in zip(closes, closes[1:])]
+    def change(n):
+        return 100 * (closes[-1] / closes[-n-1] - 1)
+    def direction(value):
+        return "UP" if value > 0 else "DOWN" if value < 0 else "FLAT"
+    # 4h context uses complete, UTC-aligned groups of four hourly bars.
+    groups = [bars[i:i+4] for i in range(len(bars)-3)
+              if bars[i][0] % (4*STEP) == 0]
+    if len(groups) < 2:
+        raise ValueError("insufficient 4h context")
+    move4 = 100 * (groups[-1][-1][5] / groups[-2][-1][5] - 1)
+    move24 = change(24)
+    recent = bars[-24:]
+    low, high = min(b[4] for b in recent), max(b[3] for b in recent)
+    state = {"close": closes[-1], "return_1h_pct": change(1), "return_24h_pct": move24,
+             "last_complete_4h_return_pct": move4, "last_complete_4h_end_ms": groups[-1][-1][1],
+             "realized_hourly_log_volatility_24h_pct": 100 * stdev(returns[-24:]),
+             "range_low_24h": low, "range_high_24h": high,
+             "base_volume_24h": sum(b[6] for b in recent),
+             "mean_close_24h": mean(closes[-24:])}
+    alignment = "ALIGNED" if direction(move4) == direction(move24) else "CONFLICT"
+    hypothesis = {"kind": "DIRECTIONAL_CONTINUATION", "direction": direction(move24),
+                  "support": ["24h close-to-close direction"],
+                  "challenge": ["4h direction conflicts"] if alignment == "CONFLICT" else
+                               ["price alignment alone cannot establish continuation"],
+                  "confirmation": {"metric": "closed_price", "operator": ">" if move24 > 0 else "<",
+                                   "threshold": high if move24 > 0 else low} if move24 else None,
+                  "invalidation": {"metric": "closed_price", "operator": "<" if move24 > 0 else ">",
+                                   "threshold": low if move24 > 0 else high} if move24 else None,
+                  "expires_ms": observed + 24*STEP,
+                  "status": "UNPROVEN"}
+    evidence = {"source": SOURCE, "source_url": URL, "request": {"symbol": symbol, "interval": "1h", "limit": LIMIT},
+                **context, "observation_time_ms": observed, "request_time_ms": requested_ms,
+                "ingestion_time_ms": captured_ms, "freshness_ms": captured_ms-observed,
+                "quality": "VALIDATED_CLOSED_CONTIGUOUS", "raw_sha256": digest(raw),
+                "bar_count": len(bars), "calculation_reference": VERSION}
+    evidence_id = digest(canonical(evidence))
+    return {"kind": "VETO_MARKET_BRIEF", "version": VERSION, "mode": "RULE_BASED",
+            "context": context, "facts": state, "timeframe_alignment": alignment,
+            "hypothesis": hypothesis, "decision": "WAIT",
+            "evidence": {**evidence, "id": evidence_id},
+            "limitations": ["single spot venue; USDT quote", "no current tick or order book",
+                            "no funding, open interest, macro or news evidence",
+                            "no causal attribution or calibrated probability", "not a trading signal"]}
+
+
+def compare(current, previous):
+    if previous is None:
+        return {"status": "NO_PREVIOUS_OBSERVATION"}
+    if (previous.get("kind") != "VETO_MARKET_BRIEF" or previous.get("version") != VERSION
+            or previous.get("context") != current["context"]):
+        raise ValueError("incompatible previous analysis")
+    old, new = previous["evidence"]["observation_time_ms"], current["evidence"]["observation_time_ms"]
+    if old >= new:
+        raise ValueError("comparison needs strictly later observation")
+    hypothesis = previous["hypothesis"]
+    price = current["facts"]["close"]
+    def hit(rule):
+        if rule is None:
+            return False
+        if rule["operator"] == ">":
+            return price > rule["threshold"]
+        if rule["operator"] == "<":
+            return price < rule["threshold"]
+        raise ValueError("invalid comparison rule")
+    # Only the current close is inspected; no claims about intervening breaches.
+    status = ("EXPIRED" if new > hypothesis["expires_ms"] else
+              "INVALIDATED_AT_OBSERVATION" if hit(hypothesis["invalidation"]) else
+              "CONFIRMED_CONDITION_AT_OBSERVATION" if hit(hypothesis["confirmation"]) else "UNRESOLVED")
+    return {"status": "COMPARED", "previous_evidence_id": previous["evidence"]["id"],
+            "elapsed_ms": new-old, "close_change_pct": 100*(price/previous["facts"]["close"]-1),
+            "alignment_changed": current["timeframe_alignment"] != previous["timeframe_alignment"],
+            "hypothesis_observation": status, "limitations": ["current close only; path not evaluated"]}
+
+
+def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms):
+    started = monotonic()
+    raw, requested, captured = acquire(client, symbol, clock)
+    brief = analyze(symbol, raw, requested, captured)
+    if previous_id and objects is None:
+        raise ValueError("previous comparison requires artifact store")
+    previous = json.loads(objects.get(previous_id)) if previous_id else None
+    brief["evolution"] = compare(brief, previous)
+    brief["observability"] = {"provider_requests": 1, "llm_calls": 0, "training_runs": 0,
+                              "elapsed_ms": round((monotonic()-started)*1000, 2),
+                              "llm_cost_usd": 0, "infrastructure_cost_usd": None}
+    if objects is not None:
+        if objects.put(raw) != brief["evidence"]["raw_sha256"]:
+            raise ValueError("raw receipt checksum mismatch")
+        data = canonical(brief)
+        artifact = objects.put(data)
+        if artifact != digest(data):
+            raise ValueError("brief checksum mismatch")
+        return {**brief, "artifact_id": artifact}
+    return brief
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--symbol", required=True, choices=SYMBOLS)
+    parser.add_argument("--previous-id")
+    parser.add_argument("--persist", action="store_true")
+    args = parser.parse_args()
+    if os.getenv("VETO_MARKET_BRIEF_SOURCE_APPROVED") != "true":
+        parser.error("source approval required")
+    if args.previous_id and not args.persist:
+        parser.error("previous comparison requires --persist")
+    with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
+        result = run(args.symbol, client=client, objects=configured_objects() if args.persist else None,
+                     previous_id=args.previous_id)
+    print(canonical(result).decode())
+
+
+if __name__ == "__main__":
+    main()

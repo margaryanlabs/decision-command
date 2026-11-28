@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import copilot, db
+from . import copilot, db, market_brief
 from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
@@ -132,3 +132,18 @@ def ask(question: Question, actor: Actor):
             return copilot.answer_copilot(client,key,question.question,context,read_tool)
     except (httpx.HTTPError,ValueError,KeyError):
         raise HTTPException(503,"AI_OR_EVIDENCE_UNAVAILABLE") from None
+
+
+@app.get("/v1/market-brief")
+def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUSDT"]):
+    # Existing private operator boundary. No public proxy, persistence or LLM.
+    if os.getenv("VETO_MARKET_BRIEF_SOURCE_APPROVED") != "true":
+        raise HTTPException(503, "MARKET_BRIEF_NOT_CONFIGURED")
+    with db.session(actor) as conn:
+        if not db.quota(conn, actor, "copilot", 30):
+            raise HTTPException(429, "AI_QUOTA")
+    try:
+        with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
+            return market_brief.run(symbol, client=client)
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, ArithmeticError):
+        raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
