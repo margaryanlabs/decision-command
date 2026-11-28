@@ -1146,3 +1146,9 @@
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head>button{margin-left:auto;min-height:44px}
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{min-height:44px}
 }
+
+/* Keep zoom controls compact without reducing touch targets on narrow devices. */
+[data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]{gap:0;padding:0 2px;background:transparent;border-color:var(--vcd-line);border-radius:4px}
+[data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button+button{border-inline-start:1px solid var(--vcd-line);border-radius:0}
+[data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button:disabled{opacity:.38;cursor:default}
+@media(max-width:599px){[data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button{min-width:44px;min-height:44px}}

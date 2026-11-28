@@ -839,3 +839,18 @@ test("review comparison uses one compact shared synchronization disclosure",asyn
  assert.ok(source.includes('</details>:alignmentControls}'));
  assert.ok(css.includes('.vcd-workspace-sync:not([open])>.vc-comparison-align{display:none}'));
 });
+
+
+test("owner chart polish deduplicates zone salience and preserves observed geometry and uncertainty",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
+ const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
+ assert.ok(canvas.includes('const distinct=ranked.filter(object=>!object.kind.endsWith("zone")||zones.get(object.price)===object.id)'));
+ assert.ok(canvas.includes('const primary=new Set(distinct.slice(0,budget)'));
+ assert.ok(canvas.includes('return plottedObjects.map((object)'));
+ assert.ok(canvas.includes('y1={g.y(object.price)}'));
+ assert.ok(canvas.includes('data-structure-kind={structure.candidate ? "SHIFT_CANDIDATE" : "BOS"}'));
+ assert.ok(canvas.includes('Возможная смена структуры, не подтверждена.'));
+ assert.ok(canvas.includes('ru?"СМЕНА?":"SHIFT?"'));
+ assert.ok(css.includes('min-width:44px;min-height:44px'));
+});

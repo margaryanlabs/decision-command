@@ -754,7 +754,10 @@ export function VetoChartsCanvas({
     const zones=new Map<number,string>();
     for(const object of ranked)if(object.kind.endsWith("zone")&&!zones.has(object.price))zones.set(object.price,object.id);
     const budget=evidenceDensity==="dense"?3:evidenceDensity==="detail"?9:5;
-    const primary=new Set(ranked.slice(0,budget).map(object=>object.id));
+    // Duplicate-price zones must not consume several salience slots. Keep
+    // every selectable geometry, but spend labels on distinct evidence.
+    const distinct=ranked.filter(object=>!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
+    const primary=new Set(distinct.slice(0,budget).map(object=>object.id));
     return {primary,zones};
   },[visibleObjects,selectedId,evidenceDensity]);
   const priceLabelPositions = useMemo(() => new Map(
@@ -809,7 +812,7 @@ export function VetoChartsCanvas({
             .flatMap((object) => {
               const event = structureVisuals.get(object.id);
               if (!event) return [];
-              const badgeWidth = recoveryLayout?(event.candidate?58:48):(event.candidate?78:65);
+              const badgeWidth = recoveryLayout?(event.candidate?(ru?74:72):48):(event.candidate?78:65);
               const markerX = g.x(event.eventIndex);
               const markerY = g.y(event.closePrice);
               return [{
@@ -844,7 +847,7 @@ export function VetoChartsCanvas({
         ).map((item) => [item.id, item] as const)
       : [],
   ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
-      priceLabelPositions, mobile,recoveryLayout]);
+      priceLabelPositions, mobile,recoveryLayout,ru]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
@@ -1353,7 +1356,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.58:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.35:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -1363,7 +1366,7 @@ export function VetoChartsCanvas({
                           y={g.y(object.band[1])}
                           height={Math.max(2, g.y(object.band[0]) - g.y(object.band[1]))}
                           fill={color}
-                          opacity=".08"
+                          opacity={recoveryLayout?(active ? .10 : recoveryEvidencePriority.primary.has(object.id) ? .035 : .012):.08}
                         />
                       )}
                       <line
@@ -1380,7 +1383,7 @@ export function VetoChartsCanvas({
                         y1={g.y(object.price)}
                         y2={g.y(object.price)}
                         stroke={color}
-                        opacity={active ? 1 : 0.65}
+                        opacity={active ? 1 : recoveryLayout ? .48 : .65}
                         strokeWidth={active ? 2 : 1}
                         strokeDasharray="5 4"
                       />
@@ -1524,7 +1527,7 @@ export function VetoChartsCanvas({
                             data-structure-badge-y={structureBadge.y}
                             x={structureBadge.x}
                             y={structureBadge.y}
-                            width={recoveryLayout?(structure.candidate?58:48):(structure.candidate?78:65)}
+                            width={recoveryLayout?(structure.candidate?(ru?74:72):48):(structure.candidate?78:65)}
                             height={recoveryLayout?18:22}
                             rx="4"
                             fill={CHART_INK.structureBg}
@@ -1537,8 +1540,8 @@ export function VetoChartsCanvas({
                             fontSize={recoveryLayout?"9":"10"}
                             fontWeight="650"
                           >
-                            {recoveryLayout?(structure.candidate?"SHIFT?":"BOS"):structure.label}
-                            <title>{structure.label} · {structure.candidate?(ru?"Кандидат смены структуры":"Candidate structure shift"):(ru?"Подтверждённый пробой структуры":"Confirmed structure break")}</title>
+                            {recoveryLayout?(structure.candidate?(ru?"СМЕНА?":"SHIFT?"):(ru?"ПРОБОЙ":"BOS")):structure.label}
+                            <title>{structure.label} · {structure.candidate?(ru?"Возможная смена структуры, не подтверждена. Нажмите для объяснения.":"Possible structure shift, not confirmed. Select for explanation."):(ru?"Подтверждённый пробой структуры. Нажмите для объяснения.":"Confirmed structure break. Select for explanation.")}</title>
                           </text>
                         </>
                       )}
@@ -2751,7 +2754,7 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
-        <div data-v85-zoom-controls="true">
+        <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           <button
             type="button"
             disabled={!g}
