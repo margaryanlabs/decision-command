@@ -1156,3 +1156,10 @@ test("Analysis Reveal is bounded, optional and only uses available evidence",asy
  assert.equal(analysisRevealStage("unknown",true),null);
  assert.ok(ANALYSIS_REVEAL_DURATION_MS>=195+155&&ANALYSIS_REVEAL_DURATION_MS<=500);
 });
+
+
+test("Premium price axis collision fallback preserves exact grid values",async()=>{
+ const {premiumPriceTickLabels}=await import("../src/domain/chart-premium-axis.ts");
+ const ticks=[100.00123,100.00234];
+ assert.deepEqual(premiumPriceTickLabels(ticks,value=>value.toFixed(2)).map(Number),ticks);
+});
