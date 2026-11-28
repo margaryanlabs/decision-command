@@ -1274,3 +1274,17 @@
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head .vcd-workspace-tabs>button,
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{min-height:44px}
 }
+
+
+/* Exact drawing coordinates: local, compact, no additional modal. */
+[data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor{display:grid;gap:6px;min-width:0;padding:6px 0}
+[data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor>fieldset{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px;min-width:0;border:1px solid var(--vcd-line);border-radius:4px;padding:6px}
+[data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor label{display:grid;gap:4px;min-width:0}
+[data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor input{box-sizing:border-box;width:100%;min-width:0;min-height:36px;border:1px solid var(--vcd-line);border-radius:4px;background:var(--v19-control);color:var(--v19-text);padding:5px;font:inherit;font-variant-numeric:tabular-nums}
+[data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor :is(input,button):focus-visible{outline:2px solid currentColor;outline-offset:1px}
+[data-vcd-review="true"][data-theme] [data-vcd-pane-drawings] .vc-chart-workspace-options>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:599px),(pointer:coarse){
+ [data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor>fieldset{grid-template-columns:minmax(0,1fr)}
+ [data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor :is(input,button){min-height:44px}
+ [data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor input{font-size:16px}
+}
