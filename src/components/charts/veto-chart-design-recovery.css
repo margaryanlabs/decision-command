@@ -1063,3 +1063,14 @@
  [data-vcd-review="true"][data-theme] .vcd-decision-chapters>button{min-height:44px}
  [data-vcd-review="true"][data-theme][data-vcd-size="peek"] .vcd-decision-chapters{display:none}
 }
+
+/* Premium LIVE: observation first, independent source receipts second. */
+[data-vcd-review="true"][data-theme] .vcd-live-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--v19-line);border-radius:6px;background:var(--v19-line);margin:6px 0}
+[data-vcd-review="true"][data-theme] .vcd-live-overview>div{display:grid;align-content:start;gap:3px;min-width:0;padding:8px;background:var(--v19-panel);color:var(--v19-text);border-radius:4px}
+[data-vcd-review="true"][data-theme] .vcd-live-overview small,[data-vcd-review="true"][data-theme] .vcd-live-overview span{font-size:11px;line-height:1.35;color:var(--v19-muted);overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] .vcd-live-overview strong{font-size:16px;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] .vcd-live-overview [data-current=false]>strong{color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] .vcd-live-receipt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:11px;padding:4px 0;color:var(--v19-muted)}
+[data-vcd-review="true"][data-theme] .vcd-live-receipt>[data-current=true]{color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] .vcd-live-receipt>[data-current=false]{text-decoration:underline dotted}
+[data-vcd-review="true"][data-theme] .vcd-radar-comparison{font-variant-numeric:tabular-nums;font-weight:600;color:var(--v19-text)}
