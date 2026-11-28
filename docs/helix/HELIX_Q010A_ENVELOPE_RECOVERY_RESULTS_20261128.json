@@ -1,0 +1,456 @@
+{
+  "sourceRef": "38e5eb513410abc84e0d2b41c89aceefc2b3b079",
+  "classification": "SNAPSHOT_RESEARCH_ONLY",
+  "previousInvalidSnapshotsRetained": true,
+  "sourceEnvelopeIssue": "book structuredContent direct; trades nested result",
+  "syntheticEnvelopeChecksExecuted": 8,
+  "nativeNodeSuiteRun": false,
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q010a/recovery/BTCUSDT.json",
+      "sha256": {
+        "book": "5a24e4fa8ba8f0b4e93f4a0b7b1b20e678c37950bfbd1f06ec0cee33ab411eb2",
+        "trades": "718cc9d061870e16bc30df968e5b75d33ac9592d838ec6d7dd21f37c4a432307"
+      },
+      "levels": [
+        100,
+        100
+      ],
+      "metrics": {
+        "book": {
+          "mid": 59550.850000000006,
+          "bid": 59550.8,
+          "ask": 59550.9,
+          "spreadBps": 0.016792371561202703,
+          "microprice": 59550.883667584225,
+          "bands": [
+            {
+              "bps": 5,
+              "bidQuote": 1448851.8064999995,
+              "askQuote": 1387823.4870999998,
+              "imbalance": 0.021514030716765324,
+              "bidCoverage": false,
+              "askCoverage": false
+            },
+            {
+              "bps": 10,
+              "bidQuote": 1448851.8064999995,
+              "askQuote": 1387823.4870999998,
+              "imbalance": 0.021514030716765324,
+              "bidCoverage": false,
+              "askCoverage": false
+            },
+            {
+              "bps": 25,
+              "bidQuote": 1448851.8064999995,
+              "askQuote": 1387823.4870999998,
+              "imbalance": 0.021514030716765324,
+              "bidCoverage": false,
+              "askCoverage": false
+            }
+          ],
+          "sweeps": [
+            {
+              "side": "BUY",
+              "target": 1000,
+              "quantity": 0.016792371561447063,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.9,
+              "adverseBps": 0.00839618577996859,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008402063110014,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 1000,
+              "quantity": 0.016792371561447063,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.8,
+              "adverseBps": 0.008396185781078813,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008390308451032,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 10000,
+              "quantity": 0.16792371561447064,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.9,
+              "adverseBps": 0.00839618577996859,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008402063110015,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 10000,
+              "quantity": 0.16792371561447064,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.8,
+              "adverseBps": 0.008396185781078813,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008390308451032,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 50000,
+              "quantity": 0.8396185780723532,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.90000000001,
+              "adverseBps": 0.008396185782189036,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008402063112235,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 50000,
+              "quantity": 0.8396185780723532,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 59550.8,
+              "adverseBps": 0.008396185781078813,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.008390308451032,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            }
+          ],
+          "exchangeTime": 1795856258978,
+          "lastUpdateId": 12265536670852,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "flow": {
+          "count": 200,
+          "buyCount": 149,
+          "sellCount": 51,
+          "buyQuote": 771243.8599000002,
+          "sellQuote": 110512.81299999994,
+          "signedQuote": 660731.0469000002,
+          "imbalance": 0.7493348983988166,
+          "firstTime": 1795856228742,
+          "lastTime": 1795856260236,
+          "durationMs": 31494,
+          "idGaps": 0,
+          "classification": "DESCRIPTIVE_FLOW_NOT_TOXICITY",
+          "liveAuthorized": false
+        },
+        "timing": "RECENT_UNSYNCHRONIZED",
+        "bookAgeMs": 248,
+        "tradeAgeMs": 1133,
+        "skewMs": 1258,
+        "classification": "SNAPSHOT_RESEARCH_ONLY",
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "readbackHashesVerifiedAtAcquisition": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "path": "research/helix/q010a/recovery/ETHUSDT.json",
+      "sha256": {
+        "book": "2166f373000883d2276ce4d567f7be2ef3d64514439bff697fd2032e2ad95e25",
+        "trades": "dd6fc2983fe3c65d2ed32ba87402616094018853c9e54952f391ef6858599daa"
+      },
+      "levels": [
+        100,
+        100
+      ],
+      "metrics": {
+        "book": {
+          "mid": 1651.7649999999999,
+          "bid": 1651.76,
+          "ask": 1651.77,
+          "spreadBps": 0.060541299761109515,
+          "microprice": 1651.7616716904643,
+          "bands": [
+            {
+              "bps": 5,
+              "bidQuote": 3238551.670350001,
+              "askQuote": 3400262.16854,
+              "imbalance": -0.02435834203434096,
+              "bidCoverage": true,
+              "askCoverage": true
+            },
+            {
+              "bps": 10,
+              "bidQuote": 3841506.520670001,
+              "askQuote": 4393617.401380001,
+              "imbalance": -0.06704342107490237,
+              "bidCoverage": false,
+              "askCoverage": false
+            },
+            {
+              "bps": 25,
+              "bidQuote": 3841506.520670001,
+              "askQuote": 4393617.401380001,
+              "imbalance": -0.06704342107490237,
+              "bidCoverage": false,
+              "askCoverage": false
+            }
+          ],
+          "sweeps": [
+            {
+              "side": "BUY",
+              "target": 1000,
+              "quantity": 0.6054129976116458,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.77,
+              "adverseBps": 0.030270649882258027,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.030291839337176,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 1000,
+              "quantity": 0.6054129976116458,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.76,
+              "adverseBps": 0.03027064988003758,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.0302494604251216,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 10000,
+              "quantity": 6.0541299761164575,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.77,
+              "adverseBps": 0.030270649882258027,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.030291839337175,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 10000,
+              "quantity": 6.0541299761164575,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.76,
+              "adverseBps": 0.03027064988003758,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.030249460425121,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 50000,
+              "quantity": 30.270649880582287,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.77,
+              "adverseBps": 0.030270649882258027,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.030291839337175,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 50000,
+              "quantity": 30.270649880582287,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 1651.7427736770596,
+              "adverseBps": 0.13456104797082702,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.134466855237246,
+              "levelsUsed": 9,
+              "liveAuthorized": false
+            }
+          ],
+          "exchangeTime": 1795856264508,
+          "lastUpdateId": 12265537205460,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "flow": {
+          "count": 200,
+          "buyCount": 94,
+          "sellCount": 106,
+          "buyQuote": 140134.67301999993,
+          "sellQuote": 177379.30391999995,
+          "signedQuote": -37244.63090000002,
+          "imbalance": -0.11730076029704381,
+          "firstTime": 1795856228727,
+          "lastTime": 1795856265338,
+          "durationMs": 36611,
+          "idGaps": 0,
+          "classification": "DESCRIPTIVE_FLOW_NOT_TOXICITY",
+          "liveAuthorized": false
+        },
+        "timing": "RECENT_UNSYNCHRONIZED",
+        "bookAgeMs": 393,
+        "tradeAgeMs": 1273,
+        "skewMs": 830,
+        "classification": "SNAPSHOT_RESEARCH_ONLY",
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "readbackHashesVerifiedAtAcquisition": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "path": "research/helix/q010a/recovery/SOLUSDT.json",
+      "sha256": {
+        "book": "3f0f0a8a5e314fc23847e1e7344fb4e39af44a224e6d852a41e5f03348515e90",
+        "trades": "c8e6cf2a038a711ee04d8e8f84af651e5dfcbce9b8a52e74ca8c92a1bcbaaacf"
+      },
+      "levels": [
+        100,
+        100
+      ],
+      "metrics": {
+        "book": {
+          "mid": 70.975,
+          "bid": 70.97,
+          "ask": 70.98,
+          "spreadBps": 1.408946812258558,
+          "microprice": 70.9770022456366,
+          "bands": [
+            {
+              "bps": 5,
+              "bidQuote": 916307.0062,
+              "askQuote": 1009565.2399,
+              "imbalance": -0.0484238941024532,
+              "bidCoverage": true,
+              "askCoverage": true
+            },
+            {
+              "bps": 10,
+              "bidQuote": 1960572.9696999998,
+              "askQuote": 1922056.9012,
+              "imbalance": 0.009920097918340007,
+              "bidCoverage": true,
+              "askCoverage": true
+            },
+            {
+              "bps": 25,
+              "bidQuote": 6613122.204000001,
+              "askQuote": 7101957.821999999,
+              "imbalance": -0.03564219946754235,
+              "bidCoverage": true,
+              "askCoverage": true
+            }
+          ],
+          "sweeps": [
+            {
+              "side": "BUY",
+              "target": 1000,
+              "quantity": 14.089468122578374,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.98,
+              "adverseBps": 0.7044734061301128,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.704966537514404,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 1000,
+              "quantity": 14.089468122578374,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.97,
+              "adverseBps": 0.7044734061278923,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.7039802747436035,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 10000,
+              "quantity": 140.89468122578373,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.98,
+              "adverseBps": 0.7044734061301128,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.7049665375144025,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 10000,
+              "quantity": 140.89468122578373,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.97,
+              "adverseBps": 0.7044734061278923,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.703980274743603,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            },
+            {
+              "side": "BUY",
+              "target": 50000,
+              "quantity": 704.4734061289187,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.98126439700002,
+              "adverseBps": 0.8826202183898069,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.88323805254268,
+              "levelsUsed": 2,
+              "liveAuthorized": false
+            },
+            {
+              "side": "SELL",
+              "target": 50000,
+              "quantity": 704.4734061289187,
+              "status": "DISPLAYED_DEPTH_PROXY",
+              "vwap": 70.97,
+              "adverseBps": 0.7044734061278923,
+              "feeBpsAssumed": 7,
+              "totalOneSideBps": 7.703980274743602,
+              "levelsUsed": 1,
+              "liveAuthorized": false
+            }
+          ],
+          "exchangeTime": 1795856270453,
+          "lastUpdateId": 12265537652904,
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "flow": {
+          "count": 200,
+          "buyCount": 93,
+          "sellCount": 107,
+          "buyQuote": 295069.2559000001,
+          "sellQuote": 549637.8294000002,
+          "signedQuote": -254568.57350000006,
+          "imbalance": -0.301369051982782,
+          "firstTime": 1795856117668,
+          "lastTime": 1795856271536,
+          "durationMs": 153868,
+          "idGaps": 0,
+          "classification": "DESCRIPTIVE_FLOW_NOT_TOXICITY",
+          "liveAuthorized": false
+        },
+        "timing": "RECENT_UNSYNCHRONIZED",
+        "bookAgeMs": 223,
+        "tradeAgeMs": 960,
+        "skewMs": 1083,
+        "classification": "SNAPSHOT_RESEARCH_ONLY",
+        "liveAuthorized": false,
+        "paperAuthorized": false
+      },
+      "readbackHashesVerifiedAtAcquisition": true
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}
