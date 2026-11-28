@@ -726,7 +726,10 @@ test("premium visual density preserves evidence geometry and limits comparison r
  const {readFileSync}=await import("node:fs");
  const read=name=>readFileSync("src/components/charts/"+name,"utf8");
  const canvas=read("veto-charts-canvas.tsx"),workspace=read("veto-chart-workspace.tsx"),css=read("veto-chart-design-recovery.css");
- assert.match(canvas,/const budget=evidenceDensity==="dense"\?3:evidenceDensity==="detail"\?9:5/);
+ const priority=readFileSync("src/domain/chart-visual-priority.ts","utf8");
+ assert.match(priority,/const budget=density==="dense"\?3:density==="detail"\?9:5/);
+ assert.match(canvas,/return chartVisualPriority\(plottedObjects.map/);
+ assert.match(canvas,/evidenceGeometryInView\(shape,view\)/);
  assert.match(canvas,/data-vcd-evidence-density=\{recoveryLayout\?evidenceDensity:undefined\}/);
  assert.match(canvas,/return plottedObjects\.map\(\(object\)/);
  assert.match(canvas,/y1=\{g\.y\(object\.price\)\}/);
