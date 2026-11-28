@@ -623,7 +623,7 @@ export function VetoChartsContextPanel({
         context: "Контекст",
         scenarios: "Сценарии",
         evidence: "Доказательства",
-        ask: "Ask VETO",
+        ask: "Спросить VETO",
       }
     : {
         overview: "Overview",
@@ -635,7 +635,7 @@ export function VetoChartsContextPanel({
       };
   const chapterGuides: Record<ContextTab, string> = ru
     ? {
-        overview: "Сначала проверь источник и закрытую свечу. Статус READY означает наличие наблюдаемых данных, а не торговую рекомендацию.",
+        overview: "Сначала проверь источник и закрытую свечу. Подтверждённый источник означает наличие наблюдаемых данных, а не торговую рекомендацию.",
         structure: "Изучай подтверждённые уровни, объекты и их время появления. Движение после выбранной свечи не учитывается как известное заранее.",
         context: "Сравните подтверждённые интервалы и дополнительные исследования. Исторический срез не использует текущие данные.",
         scenarios: "Сценарии — условные исследования, не прогноз доходности. Проверь условия, отмену гипотезы и качество источника.",
@@ -950,7 +950,7 @@ export function VetoChartsContextPanel({
             </p>}>
               <VetoChartsProspectiveMemory context={context} ru={ru} />
             </Suspense>}
-            {context.replaying&&<p role="status" className="v10-note">{ru?"Серверный архив скрыт в Replay: более поздние записи могут содержать будущие сведения.":"Server archive hidden in Replay: later records may contain future information."}</p>}
+            {context.replaying&&<p role="status" className="v10-note">{ru?"Серверный архив скрыт в историческом режиме: более поздние записи могут содержать будущие сведения.":"Server archive hidden in Replay: later records may contain future information."}</p>}
             {!context.replaying&&<label className="v10-note">{ru?"Область локального архива":"Local archive scope"} <select value={memoryScope} onChange={e=>setMemoryScope(e.currentTarget.value==="all"?"all":"current")}><option value="current">{context.symbol} · {context.interval.toUpperCase()}</option><option value="all">{ru?"Все рынки и интервалы":"All markets and intervals"}</option></select></label>}
             <p className="v10-note">
               {ru

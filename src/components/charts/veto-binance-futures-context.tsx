@@ -110,15 +110,15 @@ export function VetoBinanceFuturesContext({
     setRevision(n => n + 1);
   };
   return <section className="v153-futures-context" data-v153-binance-context
-    data-v153-context-state={status} aria-label="Binance USD-M futures context">
+    data-v153-context-state={status} aria-label={ru?"Рыночный контекст фьючерсов Binance USD-M":"Binance USD-M futures context"}>
     <button type="button" className="v153-context-header" aria-expanded={open}
       onClick={() => setOpen(x => !x)}>
       <span className="v153-context-brand"><Activity size={16} aria-hidden="true"/>
-        <strong>BINANCE FUTURES</strong><small>MARKET CONTEXT</small></span>
-      <span className="v153-context-status">{status === "DISABLED" ? "OFF"
+        <strong>BINANCE FUTURES</strong><small>{ru?"РЫНОЧНЫЙ КОНТЕКСТ":"MARKET CONTEXT"}</small></span>
+      <span className="v153-context-status">{status === "DISABLED" ? (ru?"ВЫКЛ.":"OFF")
         : status === "LOADING" ? (ru ? "ЗАГРУЗКА" : "LOADING")
           : status === "PARTIAL_SNAPSHOT" ? (ru ? "3 ИСТОЧНИКА" : "3 SOURCES")
-            : available ? `${available}/3` : "NO DATA"}</span>
+            : available ? `${available}/3` : (ru?"НЕТ ДАННЫХ":"NO DATA")}</span>
       <ChevronDown size={16} className={open ? "is-open" : ""} aria-hidden="true"/>
     </button>
     {open && <div className="v153-context-body">
@@ -128,19 +128,19 @@ export function VetoBinanceFuturesContext({
       </p>
       <div className="v153-context-grid">
         <div className="v153-context-metric" data-source={premium ? "verified" : "unavailable"}>
-          <small>MARK PRICE</small>
+          <small>{ru?"РАСЧЁТНАЯ ЦЕНА":"MARK PRICE"}</small>
           <strong>{premium ? number(premium.markPrice, 6) : "—"}</strong>
           <span>{ru ? "Индекс" : "Index"}: {premium ? number(premium.indexPrice, 6) : "—"}</span>
         </div>
         <div className="v153-context-metric" data-source={premium ? "verified" : "unavailable"}>
-          <small>DISPLAYED FUNDING</small>
+          <small>{ru?"СТАВКА ФИНАНСИРОВАНИЯ":"DISPLAYED FUNDING"}</small>
           <strong>{premium ? number(premium.displayedFundingRate * 100, 5) + "%" : "—"}</strong>
           <span>{ru ? "След. расчёт" : "Next funding"}: {
             premium ? new Date(premium.nextFundingTime).toISOString().slice(11, 16) + " UTC" : "—"
           }</span>
         </div>
         <div className="v153-context-metric" data-source={oi ? "verified" : "unavailable"}>
-          <small>OPEN INTEREST</small>
+          <small>{ru?"ОТКРЫТЫЙ ИНТЕРЕС":"OPEN INTEREST"}</small>
           <strong>{oi ? compact(oi.openInterestUnits, 3) : "—"}</strong>
           <span>{ru ? "Единицы OI по бирже; не USD" : "Exchange-reported OI units, not USD"}</span>
         </div>

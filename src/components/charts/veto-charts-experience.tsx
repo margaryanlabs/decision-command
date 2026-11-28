@@ -1908,12 +1908,12 @@ export function VetoChartsExperience() {
       labelEn:"Evidence Inspector",keywords:"evidence details evidence доказательства",
       featured:true,active:panelOpen && tab==="evidence" && space==="charts",
       execute:()=>openTab("evidence")},
-    {id:"research-history",group:"research",labelRu:"Time Machine",
+    {id:"research-history",group:"research",labelRu:"Машина времени",
       labelEn:"Time Machine",keywords:"replay история время capsule",
       featured:true,active:timelineOpen,execute:()=> {
         setTimelineOpen(true);setPanelOpen(false);setMoreOpen(false);
       }},
-    {id:"research-radar",group:"research",labelRu:"Market Radar",labelEn:"Market Radar",
+    {id:"research-radar",group:"research",labelRu:"Рыночный радар",labelEn:"Market Radar",
       keywords:"радар market opportunities",active:panelOpen && space==="radar",
       execute:()=>chooseSpace("radar")},
     {id:"research-memory",group:"research",labelRu:"Рыночная память",labelEn:"Market Memory",
@@ -2503,7 +2503,7 @@ export function VetoChartsExperience() {
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="navigation">
               <button type="button" onClick={()=>{setToolsExpanded(false);void toggleFocus();}}>{ru?"Фокус на графике":"Chart focus"}</button>
-              <button type="button" onClick={()=>{setToolsExpanded(false);designNavigate("more");setTimelineOpen(true);}}>Time Machine</button>
+              <button type="button" onClick={()=>{setToolsExpanded(false);designNavigate("more");setTimelineOpen(true);}}>{ru?"Машина времени":"Time Machine"}</button>
               <button type="button" onClick={()=>{setToolsExpanded(false);setReload(n=>n+1);}}>{ru?"Обновить источник":"Refresh source"}</button>
             </div>}
             <div className="v10-chart-toolbar" data-v15-chart-controls>
@@ -2548,7 +2548,7 @@ export function VetoChartsExperience() {
                 <span>Ask VETO</span>
               </button>
             </div>
-            {designActive&&toolsExpanded&&replay&&<div className="vcd-settings-page" data-vcd-settings-page="layout"><p role="status">{ru?"В Replay доступен только исторический график. Выйдите из Replay, чтобы изменить сетку графиков.":"Replay uses a single historical chart. Exit Replay to change the chart grid."}</p><button type="button" onClick={()=>{setToolsExpanded(false);returnToCurrent();}}>{ru?"Выйти из Replay":"Exit Replay"}</button></div>}
+            {designActive&&toolsExpanded&&replay&&<div className="vcd-settings-page" data-vcd-settings-page="layout"><p role="status">{ru?"В историческом режиме доступен один график. Вернитесь к текущему рынку, чтобы изменить сетку графиков.":"Replay uses a single historical chart. Exit Replay to change the chart grid."}</p><button type="button" onClick={()=>{setToolsExpanded(false);returnToCurrent();}}>{ru?"Выйти из Replay":"Exit Replay"}</button></div>}
             {toolsExpanded && !replay && <div className="vc-chart-workspace-options" data-vcd-setting-group={designActive?"workspace":undefined} data-vcd-settings-page={designActive?"layout":undefined}>
               <label>{ru ? "Графики" : "Charts"} <select data-chart-workspace-layout
                 value={workspace.size} onChange={e => {const size=Number(e.currentTarget.value) as WorkspaceSize;setWorkspace(previous => ({ ...previous,size }));}}>
@@ -3286,7 +3286,7 @@ export function VetoChartsExperience() {
             {!focus && !replay && binanceSelected && selectedVerifiedMarket &&
               (["BTC","ETH","SOL"].includes(selectedVerifiedMarket.base)?
               <VetoChartsCexFlow key={"cex-flow:" + symbol} market={selectedVerifiedMarket} ru={ru}/>:designActive?<p role="status" data-cex-flow-unavailable>{ru?"Поток сделок и стакан для этого инструмента пока недоступны.":"Live trades and depth are not yet available for this instrument."}</p>:null)}
-            {designActive&&binanceSelected&&(replay||!selectedVerifiedMarket)&&<p role="status" data-cex-flow-unavailable>{ru?"LIVE отключён: Replay или неподтверждённый рынок.":"LIVE disabled: Replay or unverified market."}</p>}
+            {designActive&&binanceSelected&&(replay||!selectedVerifiedMarket)&&<p role="status" data-cex-flow-unavailable>{ru?"LIVE отключён: исторический режим или неподтверждённый рынок.":"LIVE disabled: Replay or unverified market."}</p>}
             {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&
               <VetoBinanceFuturesContext key={"binance-futures-context:" + symbol} symbol={symbol}
                 quote={selectedVerifiedMarket.quote} ru={ru}
@@ -3308,7 +3308,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
                   </div></section>
                 </div>}
-            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>Paper Workspace</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
+            {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>{ru?"Виртуальная торговля":"Paper Workspace"}</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>

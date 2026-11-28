@@ -1180,3 +1180,10 @@
 [data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes>section{min-width:0;padding:6px;overflow-x:auto}
 [data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes h3{font-size:13px;color:var(--v19-text)}
 [data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v126-contradiction-radar>small{font-size:12px;line-height:1.45}
+
+/* Final review readability: translated labels may wrap, never force page overflow. */
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-metric{min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-metric :is(small,strong,span){overflow-wrap:anywhere;white-space:normal}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-brand{min-width:0;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-footer{flex-wrap:wrap;gap:6px}
+[data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v10-tabs>button:focus-visible{outline:2px solid var(--v19-text);outline-offset:-2px}

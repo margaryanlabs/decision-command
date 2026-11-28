@@ -886,3 +886,18 @@ test("owner LIVE polish expires silent Binance streams and keeps freshness and a
  assert.ok(live.includes('freshness(bookCurrent,state.bookAt)'));
  assert.ok(derivatives.includes('data-v67-evidence-state={!eligible ? "NOT_APPLICABLE"'));
 });
+
+
+test("owner localization keeps Russian chart destinations and independent futures metrics readable",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name+".tsx","utf8");
+ const shell=read("veto-charts-experience"),panel=read("veto-charts-context-panel"),futures=read("veto-binance-futures-context");
+ assert.ok(shell.includes('labelRu:"Машина времени"'));
+ assert.ok(shell.includes('labelRu:"Рыночный радар"'));
+ assert.ok(shell.includes('ru?"Виртуальная торговля":"Paper Workspace"'));
+ assert.ok(panel.includes('ask: "Спросить VETO"'));
+ assert.ok(panel.includes('ask: "Ask VETO"'));
+ assert.ok(futures.includes('ru?"СТАВКА ФИНАНСИРОВАНИЯ":"DISPLAYED FUNDING"'));
+ assert.ok(futures.includes('enabled && data?.instrumentId === symbol'));
+ assert.ok(futures.includes('Три отдельных источника; не синхронный поток'));
+});
