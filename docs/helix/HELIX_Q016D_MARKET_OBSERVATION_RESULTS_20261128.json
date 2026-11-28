@@ -1,0 +1,34 @@
+{
+  "classification": "PUBLIC_TRANSPORT_RECHECK_AND_LOCAL_ARTIFACT_BOUNDARY_HARDENING",
+  "pinnedSource": "22e76c18c28d8dc5b6ea0de98eceb3648a253a0a",
+  "nodeVersion": "v22.16.0",
+  "network": {
+    "rest": "curl exit 28: Resolving timed out after 5001 milliseconds",
+    "probeBlob": "f8ac7a3af2708dbb5f14c2efc331c7c88a654733",
+    "bothSocketsOpened": false,
+    "depth": "ERROR",
+    "trade": "TIMEOUT",
+    "exitCode": 2,
+    "probeOutputSHA256": "07436613a1fc4f839e895aee9e6e06c614e83dc2704dad501628ae1eb600bca6"
+  },
+  "nativeTests": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "scope": "bounded local file reader only",
+    "tapSHA256": "9312812766177e203ef640b248d7dce738234b54f8aab8edcb8d8b98e2099a1b"
+  },
+  "localBlobs": {
+    "research/helix/q012e/bounded-file.mjs": "ab9b80ca25a4bbc66b99e9c5359b4aab0a7a8523",
+    "research/helix/q012e/bounded-file.test.mjs": "b2473e0550324abe220427659ac88f22c1219c96"
+  },
+  "rawLimitBytes": 67108864,
+  "manifestLimitBytes": 8388608,
+  "fullAdmissionIntegrationExecuted": false,
+  "realCaptureSessions": 0,
+  "forwardDatasetCollected": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
