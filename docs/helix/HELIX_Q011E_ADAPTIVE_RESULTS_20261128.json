@@ -1,0 +1,619 @@
+{
+  "classification": "RETROSPECTIVE_CAUSAL_SELECTION_DIAGNOSTIC",
+  "protocolCommit": "f2b82ba859430635d65ee9c71bd13db0f97a7151",
+  "source": {
+    "path": "docs/helix/HELIX_Q011B_REPLAY_RESULTS_20261128.json",
+    "blobSha": "03e7ca31c4b0ed3780721cfe900b9c078a71949d",
+    "rawSHA256Verified": false
+  },
+  "checks": [
+    [
+      "rank best",
+      true
+    ],
+    [
+      "always WAIT",
+      true
+    ],
+    [
+      "future invariance",
+      true
+    ],
+    [
+      "economic rejection",
+      true
+    ],
+    [
+      "insufficient sample",
+      true
+    ],
+    [
+      "invalid metrics",
+      true
+    ],
+    [
+      "stale risk",
+      true
+    ],
+    [
+      "halt",
+      true
+    ],
+    [
+      "gross cap",
+      true
+    ],
+    [
+      "exposure conflict",
+      true
+    ],
+    [
+      "unstable regime",
+      true
+    ],
+    [
+      "stale diagnostics",
+      true
+    ],
+    [
+      "duplicate observation",
+      true
+    ],
+    [
+      "fallback after veto",
+      true
+    ],
+    [
+      "no completed history",
+      true
+    ],
+    [
+      "invalid risk inputs",
+      true
+    ]
+  ],
+  "results": [
+    {
+      "asOf": 1751328000000,
+      "completedWindows": 1,
+      "eligibleCount": 0,
+      "rows": [
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -58.674355,
+          "models": [
+            {
+              "bps": 10,
+              "n": 41,
+              "wins": 17,
+              "internalPredictiveFrequency": 0.4186046511627907
+            },
+            {
+              "bps": 25,
+              "n": 41,
+              "wins": 14,
+              "internalPredictiveFrequency": 0.3488372093023256
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -41.261621,
+          "models": [
+            {
+              "bps": 10,
+              "n": 41,
+              "wins": 15,
+              "internalPredictiveFrequency": 0.37209302325581395
+            },
+            {
+              "bps": 25,
+              "n": 41,
+              "wins": 12,
+              "internalPredictiveFrequency": 0.3023255813953488
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -52.506045,
+          "models": [
+            {
+              "bps": 10,
+              "n": 33,
+              "wins": 15,
+              "internalPredictiveFrequency": 0.45714285714285713
+            },
+            {
+              "bps": 25,
+              "n": 33,
+              "wins": 12,
+              "internalPredictiveFrequency": 0.37142857142857144
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -48.01915,
+          "models": [
+            {
+              "bps": 10,
+              "n": 33,
+              "wins": 13,
+              "internalPredictiveFrequency": 0.4
+            },
+            {
+              "bps": 25,
+              "n": 33,
+              "wins": 10,
+              "internalPredictiveFrequency": 0.3142857142857143
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -70.118058,
+          "models": [
+            {
+              "bps": 10,
+              "n": 36,
+              "wins": 15,
+              "internalPredictiveFrequency": 0.42105263157894735
+            },
+            {
+              "bps": 25,
+              "n": 36,
+              "wins": 11,
+              "internalPredictiveFrequency": 0.3157894736842105
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -30.30222,
+          "models": [
+            {
+              "bps": 10,
+              "n": 36,
+              "wins": 16,
+              "internalPredictiveFrequency": 0.4473684210526316
+            },
+            {
+              "bps": 25,
+              "n": 36,
+              "wins": 13,
+              "internalPredictiveFrequency": 0.3684210526315789
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        }
+      ],
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ECONOMICALLY_ELIGIBLE_CANDIDATE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false,
+        "completedWindows": 1
+      }
+    },
+    {
+      "asOf": 1759276800000,
+      "completedWindows": 2,
+      "eligibleCount": 0,
+      "rows": [
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -79.360898,
+          "models": [
+            {
+              "bps": 10,
+              "n": 55,
+              "wins": 22,
+              "internalPredictiveFrequency": 0.40350877192982454
+            },
+            {
+              "bps": 25,
+              "n": 55,
+              "wins": 17,
+              "internalPredictiveFrequency": 0.3157894736842105
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -41.261621,
+          "models": [
+            {
+              "bps": 10,
+              "n": 55,
+              "wins": 23,
+              "internalPredictiveFrequency": 0.42105263157894735
+            },
+            {
+              "bps": 25,
+              "n": 55,
+              "wins": 18,
+              "internalPredictiveFrequency": 0.3333333333333333
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -84.473866,
+          "models": [
+            {
+              "bps": 10,
+              "n": 50,
+              "wins": 20,
+              "internalPredictiveFrequency": 0.40384615384615385
+            },
+            {
+              "bps": 25,
+              "n": 50,
+              "wins": 15,
+              "internalPredictiveFrequency": 0.3076923076923077
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -48.01915,
+          "models": [
+            {
+              "bps": 10,
+              "n": 50,
+              "wins": 24,
+              "internalPredictiveFrequency": 0.4807692307692308
+            },
+            {
+              "bps": 25,
+              "n": 50,
+              "wins": 20,
+              "internalPredictiveFrequency": 0.40384615384615385
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -70.118058,
+          "models": [
+            {
+              "bps": 10,
+              "n": 56,
+              "wins": 25,
+              "internalPredictiveFrequency": 0.4482758620689655
+            },
+            {
+              "bps": 25,
+              "n": 56,
+              "wins": 20,
+              "internalPredictiveFrequency": 0.3620689655172414
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -78.037999,
+          "models": [
+            {
+              "bps": 10,
+              "n": 56,
+              "wins": 24,
+              "internalPredictiveFrequency": 0.43103448275862066
+            },
+            {
+              "bps": 25,
+              "n": 56,
+              "wins": 19,
+              "internalPredictiveFrequency": 0.3448275862068966
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        }
+      ],
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ECONOMICALLY_ELIGIBLE_CANDIDATE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false,
+        "completedWindows": 2
+      }
+    },
+    {
+      "asOf": 1767225600000,
+      "completedWindows": 3,
+      "eligibleCount": 0,
+      "rows": [
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -79.360898,
+          "models": [
+            {
+              "bps": 10,
+              "n": 70,
+              "wins": 28,
+              "internalPredictiveFrequency": 0.4027777777777778
+            },
+            {
+              "bps": 25,
+              "n": 70,
+              "wins": 20,
+              "internalPredictiveFrequency": 0.2916666666666667
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "2:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/ETHUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -59.991603,
+          "models": [
+            {
+              "bps": 10,
+              "n": 70,
+              "wins": 28,
+              "internalPredictiveFrequency": 0.4027777777777778
+            },
+            {
+              "bps": 25,
+              "n": 70,
+              "wins": 20,
+              "internalPredictiveFrequency": 0.2916666666666667
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "2:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -84.473866,
+          "models": [
+            {
+              "bps": 10,
+              "n": 63,
+              "wins": 29,
+              "internalPredictiveFrequency": 0.46153846153846156
+            },
+            {
+              "bps": 25,
+              "n": 63,
+              "wins": 21,
+              "internalPredictiveFrequency": 0.3384615384615385
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "BTCUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -71.713804,
+          "models": [
+            {
+              "bps": 10,
+              "n": 63,
+              "wins": 27,
+              "internalPredictiveFrequency": 0.4307692307692308
+            },
+            {
+              "bps": 25,
+              "n": 63,
+              "wins": 23,
+              "internalPredictiveFrequency": 0.36923076923076925
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:INSUFFICIENT_SAMPLE",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "2:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:INSUFFICIENT_SAMPLE",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "reversion",
+          "eligible": false,
+          "scoreBps": -70.118058,
+          "models": [
+            {
+              "bps": 10,
+              "n": 70,
+              "wins": 31,
+              "internalPredictiveFrequency": 0.4444444444444444
+            },
+            {
+              "bps": 25,
+              "n": 70,
+              "wins": 22,
+              "internalPredictiveFrequency": 0.3194444444444444
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "2:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        },
+        {
+          "pair": "ETHUSDT/SOLUSDT",
+          "direction": "continuation",
+          "eligible": false,
+          "scoreBps": -78.037999,
+          "models": [
+            {
+              "bps": 10,
+              "n": 70,
+              "wins": 28,
+              "internalPredictiveFrequency": 0.4027777777777778
+            },
+            {
+              "bps": 25,
+              "n": 70,
+              "wins": 23,
+              "internalPredictiveFrequency": 0.3333333333333333
+            }
+          ],
+          "reasons": [
+            "0:10:NONPOSITIVE_EXPECTANCY",
+            "1:10:NONPOSITIVE_EXPECTANCY",
+            "2:10:INSUFFICIENT_SAMPLE",
+            "2:10:NONPOSITIVE_EXPECTANCY",
+            "0:25:NONPOSITIVE_EXPECTANCY",
+            "1:25:NONPOSITIVE_EXPECTANCY",
+            "2:25:INSUFFICIENT_SAMPLE",
+            "2:25:NONPOSITIVE_EXPECTANCY"
+          ]
+        }
+      ],
+      "decision": {
+        "status": "WAIT",
+        "reason": "NO_ECONOMICALLY_ELIGIBLE_CANDIDATE",
+        "researchCandidate": null,
+        "selectedStrategy": null,
+        "probability": null,
+        "liveAuthorized": false,
+        "paperAuthorized": false,
+        "completedWindows": 3
+      }
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}
