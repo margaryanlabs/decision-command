@@ -130,6 +130,7 @@ def macro_time_gate():
     check(receipt["values"]["yoy_pct"]=="5.0000")
     with TemporaryDirectory() as directory:
         store=FilesystemObjects(directory)
+        store.put(raw)
         id=store.put(canonical({"version":gc.VERSION,"created_ms":stamp,"facts":{"bls_cpi":receipt},
                               "failures":{},"sec_requested":False}))
         rejects(lambda:gc.join(store,id,as_of_ms=stamp-1))

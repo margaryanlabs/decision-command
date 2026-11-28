@@ -88,11 +88,14 @@ def _scenario(brief):
 
 
 def _outcome(scenario, status, identity, observed, close):
+    change=100*(close/scenario["origin_close"]-1)
+    if not math.isfinite(change):
+        raise ValueError("non-finite outcome return")
     return {"hypothesis_id":scenario["id"],"origin_evidence_id":scenario["origin_evidence_id"],
             "origin_ms":scenario["origin_ms"],"expires_ms":scenario["expires_ms"],
             "direction":scenario["direction"],"status":status,
             "evaluation_evidence_id":identity,"evaluated_ms":observed,
-            "observed_close":close,"return_pct":100*(close/scenario["origin_close"]-1)}
+            "observed_close":close,"return_pct":change}
 
 
 def advance(current, previous, *, previous_available_ms=None):

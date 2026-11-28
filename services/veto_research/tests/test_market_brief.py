@@ -103,6 +103,23 @@ class MarketBriefTests(unittest.TestCase):
                 self.assertEqual(digest(store.get(result["evidence"]["raw_sha256"])),result["evidence"]["raw_sha256"])
             self.assertEqual(second["observability"]["training_runs"],0)
 
+    def test_rehashed_prior_facts_cannot_change_memory(self):
+        import httpx
+        from tempfile import TemporaryDirectory
+        from veto_research.objects import FilesystemObjects
+        from veto_research.market import canonical
+        with TemporaryDirectory() as directory:
+            store=FilesystemObjects(directory)
+            raw=json.dumps(fixture()).encode()
+            store.put(raw)
+            prior=brief()
+            prior["facts"]["close"]=999
+            artifact=store.put(canonical(prior))
+            transport=httpx.MockTransport(lambda request:httpx.Response(200,content=json.dumps(fixture(offset=1)).encode()))
+            with httpx.Client(transport=transport) as client:
+                with self.assertRaisesRegex(ValueError,"recomputation"):
+                    run("BTCUSDT",client=client,objects=store,previous_id=artifact,clock=lambda:BASE+81*STEP)
+
     def test_private_api_requires_auth_approval_and_quota(self):
         import os
         from contextlib import contextmanager

@@ -71,7 +71,7 @@ def read_observation(conn,symbol,as_of_ms,objects):
         order by observed_ms desc limit 1""",(symbol,as_of_ms)).fetchone()
     if row is None:
         return None
-    raw=objects.get(row["artifact_id"])
+    raw=objects.get(row["artifact_id"],max_bytes=MAX_ARTIFACT)
     if len(raw)>MAX_ARTIFACT or digest(raw)!=row["artifact_id"]:
         raise ValueError("invalid observation artifact")
     brief=json.loads(raw)
@@ -80,7 +80,7 @@ def read_observation(conn,symbol,as_of_ms,objects):
             or e["raw_sha256"]!=row["raw_sha256"] or e["observation_time_ms"]!=row["observed_ms"]
             or not e["observation_time_ms"]<=e["ingestion_time_ms"]<=row["available_ms"]<=as_of_ms):
         raise ValueError("observation index mismatch")
-    source=objects.get(row["raw_sha256"])
+    source=objects.get(row["raw_sha256"],max_bytes=mb.MAX_BYTES)
     if len(source)>mb.MAX_BYTES or digest(source)!=row["raw_sha256"]:
         raise ValueError("source checksum mismatch")
     rebuilt=mb.analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"])

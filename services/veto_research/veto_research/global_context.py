@@ -179,7 +179,7 @@ def join(objects, artifact_id, *, as_of_ms):
     today=_timestamp(as_of_ms).date()
     if not isinstance(artifact_id,str) or not re.fullmatch(r"[a-f0-9]{64}",artifact_id):
         raise ValueError("invalid context artifact identity")
-    raw=objects.get(artifact_id)
+    raw=objects.get(artifact_id,max_bytes=128*1024)
     if digest(raw)!=artifact_id or len(raw)>128*1024:
         raise ValueError("invalid context artifact")
     snap=json.loads(raw)
@@ -208,6 +208,19 @@ def join(objects, artifact_id, *, as_of_ms):
         elif age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]:
             missing[source]="STALE"
         else:
+            # Rebuild accepted metrics from their exact immutable raw snapshot.
+            # A manifest with a newly computed hash is not itself source proof.
+            limit=sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES
+            source_bytes=objects.get(r["raw_sha256"],max_bytes=limit)
+            if digest(source_bytes)!=r["raw_sha256"]:
+                raise ValueError("official raw checksum mismatch")
+            kwargs={}
+            if source=="treasury_yields":
+                kwargs["year"]=int(r["observation_period"][:4])
+            elif source=="sec_edgar":
+                kwargs={"cik":r["values"]["cik"],"tag":r["values"]["concept"]}
+            if project(source,source_bytes,r["captured_ms"],**kwargs)!=r:
+                raise ValueError("official metric recomputation mismatch")
             accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
     status="READY" if not missing and accepted else "PARTIAL" if accepted else "UNAVAILABLE"
     return {"version":VERSION,"status":status,"as_of_ms":as_of_ms,"artifact_id":artifact_id,

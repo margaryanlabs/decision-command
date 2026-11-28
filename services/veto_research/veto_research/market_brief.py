@@ -166,7 +166,20 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
                                  "no funding, open interest or news evidence; macro context is partial" for x in brief["limitations"]]
     if previous_id and objects is None:
         raise ValueError("previous comparison requires artifact store")
-    previous = json.loads(objects.get(previous_id)) if previous_id else None
+    previous = None
+    if previous_id:
+        prior_bytes=objects.get(previous_id,max_bytes=256*1024)
+        if digest(prior_bytes)!=previous_id:
+            raise ValueError("prior artifact checksum mismatch")
+        previous=json.loads(prior_bytes)
+        e=previous["evidence"]
+        source=objects.get(e["raw_sha256"],max_bytes=MAX_BYTES)
+        if digest(source)!=e["raw_sha256"]:
+            raise ValueError("prior source checksum mismatch")
+        rebuilt=analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"])
+        for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
+            if rebuilt[field]!=previous[field]:
+                raise ValueError("prior observation computation mismatch")
     brief["evolution"] = compare(brief, previous)
     if track_memory:
         if objects is None:

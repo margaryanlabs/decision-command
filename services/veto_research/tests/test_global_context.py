@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from veto_research import global_context as gc
-from veto_research.market import canonical
+from veto_research.market import canonical,digest
 from veto_research.objects import FilesystemObjects
 
 STAMP=int(datetime(2026,11,28,7,tzinfo=UTC).timestamp()*1000)
@@ -50,6 +50,7 @@ class GlobalContextTests(unittest.TestCase):
 
     def test_future_snapshot_and_partial_coverage(self):
         r=gc.project("bls_cpi",cpi(),STAMP)
+        self.store.put(cpi())
         id=self.snapshot({"bls_cpi":r})
         with self.assertRaises(ValueError):
             gc.join(self.store,id,as_of_ms=STAMP-1)
@@ -69,6 +70,16 @@ class GlobalContextTests(unittest.TestCase):
         r=gc.project("bls_cpi",cpi(),STAMP)
         r["values"]["yoy_pct"]="99"
         with self.assertRaises(ValueError):
+            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+
+    def test_rehashed_forgery_and_missing_raw_rejected(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        with self.assertRaises(FileNotFoundError):
+            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        self.store.put(cpi())
+        r["values"]["yoy_pct"]="999"
+        r["evidence_id"]=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))
+        with self.assertRaisesRegex(ValueError,"recomputation"):
             gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
 
     def test_default_off_no_object_access(self):
