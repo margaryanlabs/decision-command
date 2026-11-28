@@ -852,8 +852,11 @@ test("owner chart polish deduplicates zone salience and preserves observed geome
  const {readFileSync}=await import("node:fs");
  const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
- assert.ok(canvas.includes('const distinct=ranked.filter(object=>!object.kind.endsWith("zone")||zones.get(object.price)===object.id)'));
- assert.ok(canvas.includes('const primary=new Set(distinct.slice(0,budget)'));
+ const priority=readFileSync("src/domain/chart-visual-priority.ts","utf8");
+ assert.ok(priority.includes('const distinct=available.filter(x=>!x.kind.endsWith("zone")||zones.get(x.price)===x.id)'));
+ assert.ok(priority.includes('if(primary.size<budget)'));
+ assert.ok(canvas.includes('return chartVisualPriority(plottedObjects.map'));
+ assert.ok(canvas.includes('evidenceGeometryInView(shape,view)'));
  assert.ok(canvas.includes('return plottedObjects.map((object)'));
  assert.ok(canvas.includes('y1={g.y(object.price)}'));
  assert.ok(canvas.includes('data-structure-kind={structure.candidate ? "SHIFT_CANDIDATE" : "BOS"}'));
