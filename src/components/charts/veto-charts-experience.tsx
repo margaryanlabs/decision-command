@@ -138,6 +138,7 @@ import {
   renderableManualDrawings,
   moveManualDrawingAnchor,
   translateManualDrawing,
+  changeDrawingFlag,
   type ManualChartDrawing,
   updateMarketDrawingHistory,
   drawingsForChartSlice,
@@ -915,7 +916,9 @@ export function VetoChartsExperience() {
   useEffect(() => {
     if (!storageReady || storageError) return;
     try {
-      localStorage.setItem(DRAWING_KEY, JSON.stringify(flattenDrawingHistories(histories)));
+      const serialized=JSON.stringify(flattenDrawingHistories(histories));
+      localStorage.setItem(DRAWING_KEY,serialized);
+      if(localStorage.getItem(DRAWING_KEY)!==serialized)throw new Error("DRAWING_STORE_READBACK_FAILED");
     } catch {
       setStorageError(true);
     }
@@ -1274,6 +1277,8 @@ export function VetoChartsExperience() {
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   const drawingPriceText=(price:number)=>formatDrawingEditorPrice(price,selectedVerifiedMarket);
+  // Undo/delete/hide must not leave an editor attached to an invisible object.
+  useEffect(()=>{if(selectedDrawingId&&(!selectedDrawing||selectedDrawing.hidden))setSelectedDrawingId(null);},[selectedDrawingId,selectedDrawing]);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
   // anchors while its numeric form is still mounted. Synchronize only when
   // saved points actually change, never on each keystroke of an unsaved edit.
@@ -1430,6 +1435,11 @@ export function VetoChartsExperience() {
       setEditPrices([]);
     }
     setDrawingTool(tool);
+  };
+  const toggleDrawingFlag=(id:string,flag:"locked"|"hidden")=>{
+    if(replay||storageError||!storageReady)return;
+    changeDrawingHistory(old=>changeDrawingFlag(old,id,flag));
+    if(flag==="hidden"&&selectedDrawingId===id)setSelectedDrawingId(null);
   };
   const openMobileDrawingList=()=>{
     chooseSettingsCategory("drawings");
@@ -2667,6 +2677,7 @@ export function VetoChartsExperience() {
                   <ChevronDown size={12} />
                 </summary>
                 <div className="v10-user-drawings-list">
+                  {designActive&&<p className="vcd-drawing-storage" role="status" data-vcd-drawing-storage={storageError?"unavailable":storageReady?"local":"loading"}>{storageError?(ru?"Сохранение недоступно. Изменения заблокированы.":"Storage unavailable. Edits disabled."):storageReady?(ru?"Хранятся в этом браузере · актив и таймфрейм":"Stored in this browser · asset and timeframe"):(ru?"Загрузка рисунков…":"Loading drawings…")}</p>}
                   {drawings.length === 0 ? (
                     <p>{drawingsText.empty}</p>
                   ) : (
@@ -2676,12 +2687,14 @@ export function VetoChartsExperience() {
                         <div
                           key={drawing.id}
                           data-drawing-row={drawing.id}
-                          data-missing-anchor={!available ? "true" : "false"}
+                          data-missing-anchor={!available&&!drawing.hidden ? "true" : "false"}
+                          data-vcd-drawing-hidden={drawing.hidden?"true":"false"}
+                          data-vcd-drawing-locked={drawing.locked?"true":"false"}
                         >
                           <button
                             type="button"
                             aria-label={drawingsText.edit + " " + drawing.id}
-                            disabled={!!replay || storageError || !storageReady}
+                            disabled={!!replay || storageError || !storageReady || !!drawing.hidden}
                             onClick={() => {
                               setSelectedDrawingId(drawing.id);
                               setEditPrices(drawing.points.map((point) => drawingPriceText(point.price)));
@@ -2707,15 +2720,13 @@ export function VetoChartsExperience() {
                               if(designActive){if(drawingsMenuRef.current)drawingsMenuRef.current.open=false;setToolsExpanded(false);}
                             }}>{drawingsText.duplicate}</button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.hidden} aria-label={drawingsText.hide + " " + drawing.id}
-                            onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
-                              old.present.map(item => item.id === drawing.id ? { ...item, hidden: !item.hidden } : item)))}>
+                            aria-pressed={!!drawing.hidden} aria-label={(drawing.hidden?drawingsText.show:drawingsText.hide) + " " + drawing.id}
+                            onClick={()=>toggleDrawingFlag(drawing.id,"hidden")}>
                             {drawing.hidden ? drawingsText.show : drawingsText.hide}
                           </button>
                           <button type="button" disabled={!!replay || storageError || !storageReady}
-                            aria-pressed={!!drawing.locked} aria-label={drawingsText.lock + " " + drawing.id}
-                            onClick={() => changeDrawingHistory(old => commitDrawingHistory(old,
-                              old.present.map(item => item.id === drawing.id ? { ...item, locked: !item.locked } : item)))}>
+                            aria-pressed={!!drawing.locked} aria-label={(drawing.locked?drawingsText.unlock:drawingsText.lock) + " " + drawing.id}
+                            onClick={()=>toggleDrawingFlag(drawing.id,"locked")}>
                             {drawing.locked ? drawingsText.unlock : drawingsText.lock}
                           </button>
                           <button
@@ -2776,14 +2787,14 @@ export function VetoChartsExperience() {
               </span>
             </div>
             </div>
-            {selectedDrawing && !replay && (
+            {selectedDrawing && !selectedDrawing.hidden && !replay && (
               <form
                 className="v10-drawing-editor"
                 data-vcd-drawing-editor={designActive?(drawingEditorExpanded?"expanded":"compact"):undefined}
                 key={selectedDrawing.id}
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (storageError || !storageReady || selectedDrawing.locked) return;
+                  if (storageError || !storageReady || selectedDrawing.locked || selectedDrawing.hidden) return;
                   const prices = selectedDrawing.points.map((point,i)=>resolveDrawingEditorPrice(editPrices[i],point.price,selectedVerifiedMarket));
                   if (
                     prices.length !== selectedDrawing.points.length ||
@@ -2794,7 +2805,7 @@ export function VetoChartsExperience() {
                     commitDrawingHistory(
                       old,
                       old.present.map((d) =>
-                        d.id === selectedDrawing.id && !d.locked
+                        d.id === selectedDrawing.id && !d.locked && !d.hidden
                           ? { ...d, points: d.points.map((p, i) => ({ ...p, price: prices[i]! })) }
                           : d,
                       ),
@@ -2838,6 +2849,8 @@ export function VetoChartsExperience() {
                     }}><ChevronRight size={15}/></button>
                 </div>
                 {designActive&&<button type="button" data-vcd-drawing-details aria-expanded={drawingEditorExpanded} onClick={()=>setDrawingEditorExpanded(v=>!v)}>{ru?"Координаты":"Coordinates"} <ChevronDown size={13}/></button>}
+                {designActive&&<button type="button" data-vcd-drawing-lock aria-pressed={!!selectedDrawing.locked} disabled={storageError||!storageReady} onClick={()=>toggleDrawingFlag(selectedDrawing.id,"locked")}>{selectedDrawing.locked?drawingsText.unlock:drawingsText.lock}</button>}
+                {designActive&&<button type="button" data-vcd-drawing-hide disabled={storageError||!storageReady} onClick={()=>toggleDrawingFlag(selectedDrawing.id,"hidden")}>{drawingsText.hide}</button>}
                 <div className="vcd-drawing-fields" hidden={designActive&&!drawingEditorExpanded}>
                 <small className="v10-manual-edit-hint">
                   {selectedDrawing.points.length===2

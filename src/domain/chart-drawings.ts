@@ -107,6 +107,12 @@ export function commitDrawingHistory(
   if (JSON.stringify(next) === JSON.stringify(history.present)) return history;
   return { past: [...history.past.slice(-39), history.present], present: next, future: [] };
 }
+/** Manager actions share a single undoable transaction per object. */
+export function changeDrawingFlag(history:DrawingHistory,id:string,flag:"locked"|"hidden"):DrawingHistory{
+ if(!history.present.some(item=>item.id===id))return history;
+ return commitDrawingHistory(history,history.present.map(item=>item.id===id?{...item,[flag]:!item[flag]}:item));
+}
+
 export function undoDrawingHistory(history: DrawingHistory): DrawingHistory {
   const previous = history.past.at(-1);
   return previous

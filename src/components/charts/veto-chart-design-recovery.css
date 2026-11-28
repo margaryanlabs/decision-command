@@ -1218,3 +1218,8 @@
 [data-vcd-review="true"][data-theme] .vcd-drawing-fields>.v10-manual-edit-field{flex:1 1 112px;min-width:0}
 [data-vcd-review="true"][data-theme] .vcd-drawing-fields>.v10-manual-edit-field>input{width:100%}
 @media(max-width:900px){[data-vcd-review="true"][data-theme] .v10-drawing-editor[data-vcd-drawing-editor]{width:auto;left:auto;right:6px;max-width:calc(100vw - 12px)}[data-vcd-review="true"][data-theme] .v10-drawing-editor[data-vcd-drawing-editor] button{min-width:44px;min-height:44px}}
+
+/* Drawing manager: quiet state distinction, no fabricated cloud-save status. */
+[data-vcd-review="true"][data-theme] .vcd-drawing-storage{font-size:12px;line-height:1.4;color:var(--v19-muted);margin:4px 0 8px}
+[data-vcd-review="true"][data-theme] .v10-user-drawings-list>[data-vcd-drawing-hidden="true"]>button:first-child{opacity:.55}
+[data-vcd-review="true"][data-theme] :is([data-vcd-drawing-lock],.v10-user-drawings-list button)[aria-pressed="true"]{border-color:var(--v19-line-strong);background:var(--v19-control-active);color:var(--v19-text)}

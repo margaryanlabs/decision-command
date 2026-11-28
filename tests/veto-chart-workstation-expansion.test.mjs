@@ -960,3 +960,19 @@ test("premium touch drawing picks nearest overlapping handle in CSS pixels and r
  assert.equal(drawingPointerMoved({x:10,y:10},{x:14,y:13}),true);
  assert.equal(drawingPointerMoved({x:10,y:10},{x:NaN,y:13}),true);
 });
+
+
+test("drawing manager flags are independent undoable actions and survive store roundtrip",async()=>{
+ const {DRAWING_TOOLS,changeDrawingFlag,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,emptyDrawingHistory,isSupportedManualDrawingStore,restoreDrawingHistories,flattenDrawingHistories}=await import("../src/domain/chart-drawings.ts");
+ const drawings=Object.entries(DRAWING_TOOLS).map(([kind,tool])=>({id:kind,origin:"USER",symbol:"BTC",interval:"1h",kind,points:[{time:200,price:10},{time:300,price:15}].slice(0,tool.anchors)}));
+ const base=commitDrawingHistory(emptyDrawingHistory(),drawings);
+ for(const drawing of drawings){
+  const locked=changeDrawingFlag(base,drawing.id,"locked");const hidden=changeDrawingFlag(locked,drawing.id,"hidden");
+  assert.equal(hidden.present.find(item=>item.id===drawing.id).hidden,true);assert.equal(hidden.present.find(item=>item.id===drawing.id).locked,true);
+  assert.deepEqual(undoDrawingHistory(hidden).present,locked.present);assert.deepEqual(redoDrawingHistory(undoDrawingHistory(hidden)).present,hidden.present);
+  const stored=JSON.parse(JSON.stringify(hidden.present));assert.equal(isSupportedManualDrawingStore(stored),true);assert.deepEqual(flattenDrawingHistories(restoreDrawingHistories(stored)),stored);
+  const shown=changeDrawingFlag(hidden,drawing.id,"hidden");assert.equal(shown.present.find(item=>item.id===drawing.id).hidden,false);
+  assert.equal(changeDrawingFlag(shown,drawing.id,"locked").present.find(item=>item.id===drawing.id).locked,false);
+ }
+ assert.equal(changeDrawingFlag(base,"missing","locked"),base);
+});
