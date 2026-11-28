@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {unwrapBook,unwrapTrades} from "../research/helix/q010a/envelopes.mjs";
+import {observe} from "../research/helix/q010a/microstructure.mjs";
+const b={"lastUpdateId":1,"E":10000,"T":9999,"bids":[["99","100"],["98","100"]],"asks":[["101","100"],["102","100"]]},f=[{"a":1,"T":10000,"p":"100","q":"2","m":false},{"a":2,"T":10001,"p":"100","q":"1","m":true}],ac={"bookStart":10000,"bookEnd":10002,"tradeStart":10003,"tradeEnd":10004};
+const throws=fn=>{try{fn();return false}catch{return true}};
+test("direct book",()=>assert.ok((()=>unwrapBook({structuredContent:b})===b)()));
+test("nested book",()=>assert.ok((()=>unwrapBook({structuredContent:{result:b}})===b)()));
+test("missing transaction time",()=>assert.ok((()=>throws(()=>unwrapBook({structuredContent:{...b,T:undefined}})))()));
+test("future transaction",()=>assert.ok((()=>throws(()=>unwrapBook({structuredContent:{...b,T:10001}})))()));
+test("nested trades",()=>assert.ok((()=>unwrapTrades({structuredContent:{result:f}})===f)()));
+test("direct trades",()=>assert.ok((()=>unwrapTrades({structuredContent:f})===f)()));
+test("invalid trades",()=>assert.ok((()=>throws(()=>unwrapTrades({structuredContent:{}})))()));
+test("integration",()=>assert.ok((()=>observe(unwrapBook({structuredContent:b}),unwrapTrades({structuredContent:{result:f}}),ac).timing==="RECENT_UNSYNCHRONIZED")()));
