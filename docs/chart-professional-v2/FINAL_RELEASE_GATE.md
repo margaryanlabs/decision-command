@@ -4,6 +4,17 @@ Audit baseline: `d3e2cebbaecf453a52e9e1b9a75b67f36552ca1f`, branch `work/veto-ch
 
 ## Decision: NO-GO
 
+## Current evidence update — 2026-11-28, build 83829494
+
+This section supersedes the historical queue status below, not the outstanding acceptance requirements.
+
+- Immutable tested source SHA: `83829494d21d4cffe3dc6193722a3f5096c4d5ef`. Cloudflare Pages preview `1c5e4b35-a2a8-4888-97ee-011bfa40bc09`, deploy success 07:27:28 UTC. 69 + 308 + 143 + 12 = 532 scoped passing tests; zero failures; all three TypeScript checks and Vite build completed. 236/236 assets published. Production unchanged.
+- Preview: https://1c5e4b35.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=ru
+- HTTP/HTML shell evidence: Cloudflare scrape returned title VETO Intelligence | VETO Charts, root element and entry script /assets/index-DjgRD38R.js. A second scrape with JavaScript enabled, load event and 5-second wait returned empty body/root and no review marker, SVG or dock. This is an unresolved browser startup observation, not proof that the owner's physical browser fails. Independent public web retrieval did not resolve the page/asset. No interactive pass, screenshots, latency measurements or owner acceptance claimed.
+- Confirmed source limitation: useComparisonCandles can request up to 3000 Hyperliquid / 500 Binance bars, but secondary fullResult uses analyzeNativeFixedChart, whose closedChartCandlesBySpan retains the last 240 contiguous bars. Linked cutoff is applied before analysis; independent navigation remains bounded by the 240-bar plot input. Do not widen the analysis window globally or introduce future leakage. A separate validated display history and scoped analytical window require regression tests and runtime confirmation. No source fix or new build in this evidence-only step.
+- Release remains NO-GO. Deliverable 17 advances from missing current build to PARTIAL (published, HTML accessible, runtime unverified); deliverables 03/06/08/09 remain blocked. All other outstanding acceptance items remain. This evidence-only commit is not the tested source SHA. No new deployment triggered manually.
+
+
 Cloudflare Pages latest 25 queried preview entries all queued/idle, newest d3e2cebb, deployment 2e5b0a10-4b60-4dce-82af-0ef781af47ae. Last independently verified successful historical deploy ca211b11529ffdca29e40409e4c0904764c319c0, ID a7a9c16a-d080-4ad2-bfb1-729673bc1ee2 at 04:38:35 UTC; 521 scoped tests and three TypeScript commands. Queue cause unknown. No manual deployment, quota purchase, cancellation, or production change.
 
 Local git ls-remote failed because GitHub DNS could not resolve; no checkout, dependency installation or full local build. Three exact fetched browser harnesses parsed after import declarations removed and import.meta.url substituted for isolated syntax checking. 3/3 syntax only, not browser execution. Prior 21/21 source checks and geometry checks remain scoped. No server writes or trading.
