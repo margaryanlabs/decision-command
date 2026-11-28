@@ -458,12 +458,12 @@ export function VetoTerminalIntelligence({
     : result.direction === "UP" ? (ru ? "Восходящий" : "Bullish")
     : result.direction === "DOWN" ? (ru ? "Нисходящий" : "Bearish")
     : (ru ? "Диапазон" : "Range");
-  const structure = !ready ? result.status
+  const structure = !ready ? (result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data"))
     : result.direction === "UP" ? (ru ? "Структура роста" : "Rising structure")
     : result.direction === "DOWN" ? (ru ? "Структура снижения" : "Falling structure")
     : (ru ? "Консолидация" : "Consolidation");
   return <section className="v18-insight" data-v18-insight aria-label="VETO Intelligence">
-    <header className="v18-insight-header">
+    <header className="v18-insight-header" hidden={embedded}>
       {!embedded&&<div className="v18-insight-title">
         <img src="/veto-mark.svg" width={25} height={25} alt=""/>
         <div><strong>VETO Intelligence</strong><small>{ru ? "Исследовательский контекст рынка" : "Evidence-based market context"}</small></div>
@@ -478,7 +478,7 @@ export function VetoTerminalIntelligence({
       aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
       <div className="v30-now-head">
         <strong><Activity size={14} aria-hidden="true"/> {embedded?(ru?"Рыночный срез":"Market snapshot"):"VETO NOW"}</strong>
-        <span>{now.state === "LIVE" ? (ru ? "ПО ЗАКРЫТЫМ СВЕЧАМ" : "CLOSED-BAR SNAPSHOT")
+        <span>{now.state === "LIVE" ? (ru ? "ПО ПРОВЕРЕННЫМ ЗАКРЫТИЯМ" : "VERIFIED CLOSED BARS")
           : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
           : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
       </div>
@@ -566,7 +566,7 @@ export function VetoTerminalIntelligence({
       role="region" aria-label={ru ? "Дополнительные показатели рынка" : "Additional market indicators"}
       hidden={!contextVisible}>
     <div className="v19-research-brief" data-v19-research-brief>
-      <div className="v19-brief-primary">
+      <div className="v19-brief-primary" hidden={embedded}>
         <span className="v19-eyebrow"><Activity size={14}/>
           {ru ? "АНАЛИТИЧЕСКИЙ ОБЗОР" : "MARKET STRUCTURE BRIEF"}</span>
         <div className="v19-brief-title" data-bias={ready ? result.direction : "UNKNOWN"}>
@@ -587,7 +587,7 @@ export function VetoTerminalIntelligence({
                 "The observed market remains range-bound. No directional confirmation.")}</p>
       </div>
       <div className="v19-research-metrics">
-        <div><small>{ru ? "УКЛОН" : "BIAS"}</small>
+        <div hidden={embedded}><small>{ru ? "УКЛОН" : "BIAS"}</small>
           <strong data-bias={ready ? result.direction : "UNKNOWN"}>{bias}</strong>
         </div>
         <div><small>RSI · 14</small>
@@ -614,7 +614,7 @@ export function VetoTerminalIntelligence({
       </div>
     </div>
     </div>
-    {ready && (upper || lower) ? <div className="v18-conditional-rail"
+    {(!embedded||contextVisible)&&(ready && (upper || lower) ? <div className="v18-conditional-rail"
       data-v13-market-thesis data-v18-conditional-rail>
       <div className="v18-rail-label">{ru ? "УСЛОВИЯ, НЕ ПРОГНОЗ" : "CONDITIONS, NOT FORECAST"}</div>
       <div className="v18-condition-pair">
@@ -630,13 +630,13 @@ export function VetoTerminalIntelligence({
       <small>{ru ? "Подтверждение только по закрытым свечам" : "Confirmed by closed candles only"}</small>
     </div> : <div className="v18-conditional-empty">
       {ru ? "Подтверждённые условия пока недоступны" : "No verified conditions available"}
-    </div>}
+    </div>)}
     <div className="v18-insight-actions">
       {(!embedded||selectedObjectLabel)&&<button className="v18-insight-primary" type="button" onClick={onEvidence}>
         <Sparkles size={17}/>{embedded?(ru?"Доказательства объекта":"Selected object evidence"):(ru ? "Доказательства" : "View evidence")}<ArrowUpRight size={17}/>
       </button>}
       {!embedded&&<button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>}
-      <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
+      <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{embedded?(ru?"К решениям":"Open decisions"):(ru ? "Сценарии" : "Scenarios")}</button>
       <button type="button" onClick={onWatch} disabled={!ready || (!upper && !lower)}
         data-v29-watch-entry><BellRing size={16}/>{ru ? "Следить" : "Watch"}</button>
       {!embedded&&<button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>}
