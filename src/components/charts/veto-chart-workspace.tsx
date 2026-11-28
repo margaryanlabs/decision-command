@@ -37,6 +37,35 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
 type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number; scope?:string };
 const loading: CandleSnapshot = { rows: [], status: "loading" };
 
+function ComparisonPaneControls({pane,markets,onChange,ru,shared=false}:{pane:WorkspacePane;markets:readonly VetoMarket[];onChange:(pane:WorkspacePane)=>void;ru:boolean;shared?:boolean}){
+  const inputId=useId();
+  return <header className={shared?"vcd-active-pane-controls":undefined} data-vcd-active-pane-controls={shared?"true":undefined}>
+      <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
+      <select id={inputId} aria-label={ru?"Рынок сравнения":"Comparison market"} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
+        <option value="">{ru ? "Основной рынок" : "Primary market"}</option>
+        {pane.market && !markets.some(item => item.coin === pane.market) &&
+          <option disabled value={pane.market}>{pane.market}</option>}
+        {markets.map(item => <option key={item.coin} value={item.coin}>
+          {item.base}/{item.quote} · {item.venue} {item.kind === "spot" ? "Spot" : "Perp"}
+        </option>)}
+      </select>
+      <select aria-label={ru ? "Интервал сравнения" : "Comparison interval"} value={pane.interval}
+        onChange={event => {
+          const interval = WORKSPACE_INTERVALS.find(item => item === event.target.value);
+          if (interval) onChange({ ...pane, interval, end: undefined });
+        }}>
+        {WORKSPACE_INTERVALS.map(interval => <option key={interval} value={interval}>{interval.toUpperCase()}</option>)}
+      </select>
+      <select aria-label={ru ? "Индикатор панели" : "Pane study"} value={pane.study ?? ""}
+        onChange={event => onChange({ ...pane, study: WORKSPACE_PANE_STUDIES.find(study => study === event.target.value) })}>
+        <option value="">{ru ? "Без индикатора" : "No study"}</option>
+        <option value="ema20">EMA 20</option>
+        <option value="sma50">SMA 50</option>
+      </select>
+    </header> ;
+}
+
+
 export function useComparisonCandles(symbol: string | null, interval: WorkspaceInterval, enabled: boolean, limit=120): CandleSnapshot {
   const scope=JSON.stringify([symbol,interval,limit]);
   const [snapshot, setSnapshot] = useState<CandleSnapshot>(loading);
@@ -134,34 +163,6 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
 }
 
 const noop=()=>{};
-function ComparisonPaneControls({pane,markets,onChange,ru,shared=false}:{pane:WorkspacePane;markets:readonly VetoMarket[];onChange:(pane:WorkspacePane)=>void;ru:boolean;shared?:boolean}){
-  const inputId=useId();
-  return <header className={shared?"vcd-active-pane-controls":undefined} data-vcd-active-pane-controls={shared?"true":undefined}>
-      <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
-      <select id={inputId} aria-label={ru?"Рынок сравнения":"Comparison market"} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
-        <option value="">{ru ? "Основной рынок" : "Primary market"}</option>
-        {pane.market && !markets.some(item => item.coin === pane.market) &&
-          <option disabled value={pane.market}>{pane.market}</option>}
-        {markets.map(item => <option key={item.coin} value={item.coin}>
-          {item.base}/{item.quote} · {item.venue} {item.kind === "spot" ? "Spot" : "Perp"}
-        </option>)}
-      </select>
-      <select aria-label={ru ? "Интервал сравнения" : "Comparison interval"} value={pane.interval}
-        onChange={event => {
-          const interval = WORKSPACE_INTERVALS.find(item => item === event.target.value);
-          if (interval) onChange({ ...pane, interval, end: undefined });
-        }}>
-        {WORKSPACE_INTERVALS.map(interval => <option key={interval} value={interval}>{interval.toUpperCase()}</option>)}
-      </select>
-      <select aria-label={ru ? "Индикатор панели" : "Pane study"} value={pane.study ?? ""}
-        onChange={event => onChange({ ...pane, study: WORKSPACE_PANE_STUDIES.find(study => study === event.target.value) })}>
-        <option value="">{ru ? "Без индикатора" : "No study"}</option>
-        <option value="ema20">EMA 20</option>
-        <option value="sma50">SMA 50</option>
-      </select>
-    </header> ;
-}
-
 
 function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
