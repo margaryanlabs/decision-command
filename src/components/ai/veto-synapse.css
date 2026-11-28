@@ -53,3 +53,13 @@
 .synapse-brief-metrics div {min-width:0;border:1px solid #ffffff24;padding:.65rem;border-radius:8px}
 .synapse-brief-metrics dd {margin:.35rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
 .synapse-market-brief code {overflow-wrap:anywhere}
+
+/* Standalone Sentinel only; no Chart drawer layout changes. */
+.synapse-sentinel-fields {display:grid;gap:.65rem;min-width:0;border:1px solid #ffffff24;border-radius:8px;padding:.8rem;margin:1rem 0}
+.synapse-sentinel-fields legend {padding:0 .3rem;font-weight:600}
+.synapse-sentinel-fields input {width:100%;min-width:0;box-sizing:border-box;background:#19191d;color:inherit;border:1px solid #ffffff40;border-radius:.4rem;padding:.52rem;font:inherit}
+.synapse-sentinel-fields:disabled {opacity:.65}
+.synapse-sentinel-list {list-style:none;display:grid;gap:.7rem;padding:0;margin:0}
+.synapse-sentinel-list li {border:1px solid #ffffff24;border-radius:8px;padding:.8rem;min-width:0}
+.synapse-sentinel-list p {overflow-wrap:anywhere}
+.synapse-sentinel button:focus-visible,.synapse-sentinel input:focus-visible,.synapse-sentinel select:focus-visible {outline:2px solid currentColor;outline-offset:2px}
