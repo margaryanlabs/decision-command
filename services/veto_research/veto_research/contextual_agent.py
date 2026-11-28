@@ -102,6 +102,12 @@ def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
             raise ValueError("observation computation mismatch")
     # Derived regime is always recomputed; never expose a stored unchecked label.
     brief["market_regime"]=rebuilt["market_regime"]
+    # Recompute scenario book only for artifacts that actually contained one.
+    # Legacy observations must not become retrospectively published hypotheses.
+    if "hypothesis_book" in brief:
+        from .hypothesis_book import build as build_hypotheses
+        if build_hypotheses(rebuilt)!=brief["hypothesis_book"]:
+            raise ValueError("hypothesis book computation mismatch")
     from .financial_memory import validate_checkpoint
     validate_checkpoint(brief)
     result={"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],

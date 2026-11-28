@@ -218,6 +218,8 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
     brief = analyze(symbol, raw, requested, captured, include_regime=True)
     from .challenge import evaluate
     brief["challenge_assessment"] = evaluate(brief)
+    from .hypothesis_book import build as build_hypotheses
+    brief["hypothesis_book"] = build_hypotheses(brief)
     from .global_context import configured_context
     brief["global_context"] = configured_context(captured, objects)
     if brief["global_context"]["facts"]:
