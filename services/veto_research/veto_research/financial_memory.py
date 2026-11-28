@@ -124,8 +124,8 @@ def advance(current, previous, *, previous_available_ms=None):
             raise ValueError("memory context or chronology mismatch")
         if previous_available_ms is not None:
             _stamp(previous_available_ms)
-            if previous_available_ms < old_ingested:
-                raise ValueError("prior completion precedes ingestion")
+            if not old_ingested <= previous_available_ms <= ingested:
+                raise ValueError("prior completion outside observation chronology")
         prior_memory = previous.get("financial_memory")
         gap_hours = (observed-old)//STEP-1
         if prior_memory is not None:

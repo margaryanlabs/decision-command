@@ -40,7 +40,7 @@ def validate(memory,*,fresh,flat_outcome,context,terminal,step,max_active):
     prior=memory.get("previous_memory_evidence_id")
     completion=memory.get("previous_completion_ms")
     _require(type(gaps) is int and gaps>=0 and (prior is None or _hash(prior))
-             and (completion is None or type(completion) is int and completion>=10**12))
+             and (completion is None or type(completion) is int and 10**12<=completion<=fresh["known_at_ms"]))
     if prior is None:
         _require(coverage==observed)
     else:
