@@ -479,11 +479,11 @@ try{
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
                 await page.screenshot({path:output+device+"-"+lang+"-"+theme+".png"});
                 const sections=[];
-                for(const [key,en,ru] of [["decisions","Decisions","Решения"],["live","LIVE","LIVE"],["more","More","Ещё"]]){
+                for(const [key,en,ru] of [["intelligence","Intelligence","Аналитика"],["decisions","Decisions","Решения"],["live","LIVE","LIVE"],["more","More","Ещё"]]){
                   const group=page.locator('[data-vcd-group="'+key+'"]');
                   const trigger=(width>900?group:page.locator(".vcd-mobile-dock")).getByRole("button",{name:lang==="ru"?ru:en,exact:true});
                   await trigger.click();
-                  const body=group.locator(".vcd-group-body");
+                  const body=key==="intelligence"?page.locator('[data-vcd-inspector="true"].is-open'):group.locator(".vcd-group-body");
                   await body.waitFor({state:"visible"});
                   const fit=await body.evaluate(node=>{const r=node.getBoundingClientRect();const dock=document.querySelector(".vcd-mobile-dock");const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;return {width:r.width,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,top:r.top,bottom:r.bottom,dockTop};});
                   assert.ok(fit.scrollWidth<=fit.clientWidth+1,`${device}/${lang}/${theme}/${key} horizontal overflow`);
