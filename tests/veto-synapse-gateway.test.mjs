@@ -63,6 +63,8 @@ test("VETO AI ETH search normalization survives repeated router validation",asyn
       SynapsePanel:()=>null,synapseContext:()=>({}),synapseUiEnabled:true,
     },
     "@/lib/i18n":{useI18n:()=>({locale:"en"})},
+    "react":{useState:()=>["dark",()=>{}]},
+    "@/domain/veto-ai-workspace":{pilotSymbol:()=> "BTCUSDT"},
     "react/jsx-runtime":{jsx:()=>null,jsxs:()=>null},
   },{},()=>{});
   const initial=Route.validateSearch({symbol:"ETHUSDT",interval:"1h",mode:"paper"});
@@ -71,6 +73,9 @@ test("VETO AI ETH search normalization survives repeated router validation",asyn
   assert.equal(revalidated.symbol,"ETH");
   assert.equal(revalidated.mode,"paper");
   assert.equal(Route.validateSearch({symbol:"BTCUSDT"}).symbol,undefined);
+  const sol=Route.validateSearch({symbol:"SOLUSDT",interval:"1h"});
+  assert.equal(sol.symbol,"SOL");
+  assert.deepEqual(Route.validateSearch(sol),sol);
 });
 
 test("Model Lab uses the existing operator gate and read-only private route",async()=>{
