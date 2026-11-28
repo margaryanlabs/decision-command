@@ -6,7 +6,9 @@ import { chromium } from "playwright";
 const origin = "http://127.0.0.1:4310";
 const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
 const output = new URL("../dist/chart-engine-comparison-evidence/", import.meta.url).pathname;
-const barLimit = process.env.VETO_DEEP_CHART_QA === "1" ? 3000 : 240;
+const barLimit = Number(process.env.VETO_CHART_QA_BARS ?? (process.env.VETO_DEEP_CHART_QA === "1" ? 3000 : 240));
+assert.ok([240,1000,3000].includes(barLimit),"Real-provider QA permits only 240, 1000 or 3000 bars");
+const historyQuery=barLimit===3000?"&history=deep":barLimit===1000?"&history=medium":"";
 const source = "https://api.hyperliquid.xyz/info";
 const endTime = Date.now();
 const requestBody = JSON.stringify({
@@ -92,7 +94,7 @@ try {
     await telemetry.send("Performance.enable");
     page.on("pageerror", error => errors.push(error.message));
     const start = performance.now();
-    await page.goto(origin + "/veto-chart-engine-comparison?lang=ru" + (barLimit > 240 ? "&history=deep" : ""));
+    await page.goto(origin + "/veto-chart-engine-comparison?lang=ru" + historyQuery);
     const receipt = page.getByTestId("engine-receipt");
     await receipt.waitFor();
     const receiptText = await receipt.innerText();
@@ -218,6 +220,8 @@ try {
       outcomes.push({
         engine, width, height, readyMs, ...counts, panFps:panFrames?.fps??null, zoomFps:zoomFrames?.fps??null, panFrames, zoomFrames,
         browserTaskMs: Math.round(1000 * (afterTelemetry.TaskDuration - beforeTelemetry.TaskDuration)),
+        layoutTaskMs: Math.round(1000 * (afterTelemetry.LayoutDuration - beforeTelemetry.LayoutDuration)),
+        scriptTaskMs: Math.round(1000 * (afterTelemetry.ScriptDuration - beforeTelemetry.ScriptDuration)),
         jsHeapBytes: Math.round(afterTelemetry.JSHeapUsedSize),
       });
     }
@@ -373,7 +377,7 @@ try {
 } finally {
   await browser.close();
 }
-const data = { schema:"veto-engine-benchmark/2",barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(),
+const data = { schema:"veto-engine-benchmark/3",barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(),
   measurementScope:"single-run scripted Chromium rAF cadence; not paint/GPU FPS or physical-device performance",
   memoryScope:"shared page JavaScript heap; not native memory",longFrameThresholdMs:33.34,outcomes };
 await writeFile(output + "benchmark-" + barLimit + ".json", JSON.stringify(data, null, 2) + "\n");
