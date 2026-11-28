@@ -1,0 +1,316 @@
+{
+  "protocol": "e31f39e74ff1436fff52286d68e3e316d5999c22",
+  "sourceRef": "439cabd51bec734b4500d031168fbc4323baccb0",
+  "classification": "DISCONTINUOUS_SNAPSHOT_OBSERVATION_ONLY",
+  "syntheticChecksExecuted": 13,
+  "nativeNodeSuiteRun": false,
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "path": "research/helix/q010b/observations/BTCUSDT.json",
+      "readbackHashesVerifiedAtCapture": true,
+      "repeatedBook": true,
+      "identicalBookHash": false,
+      "identicalTradeHash": false,
+      "bookTimes": [
+        1795856430556,
+        1795856430556
+      ],
+      "analysis": {
+        "newFlow": {
+          "uniqueCount": 200,
+          "duplicates": 200,
+          "gaps": [],
+          "missingIds": 0,
+          "segments": [
+            {
+              "firstId": 3555467559,
+              "lastId": 3555467758,
+              "firstTime": 1795856400315,
+              "lastTime": 1795856431164,
+              "count": 200,
+              "cvdBase": -1.4799999999999953,
+              "cvdQuote": -88143.58240000003
+            }
+          ],
+          "classification": "CONTIGUOUS_OBSERVED_IDS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "allFlow": {
+          "uniqueCount": 400,
+          "duplicates": 200,
+          "gaps": [
+            {
+              "afterId": 3555466408,
+              "beforeId": 3555467559,
+              "missingIds": 1150
+            }
+          ],
+          "missingIds": 1150,
+          "segments": [
+            {
+              "firstId": 3555466209,
+              "lastId": 3555466408,
+              "firstTime": 1795856228742,
+              "lastTime": 1795856260236,
+              "count": 200,
+              "cvdBase": 11.095999999999997,
+              "cvdQuote": 660731.0469
+            },
+            {
+              "firstId": 3555467559,
+              "lastId": 3555467758,
+              "firstTime": 1795856400315,
+              "lastTime": 1795856431164,
+              "count": 200,
+              "cvdBase": -1.4799999999999953,
+              "cvdQuote": -88143.58240000003
+            }
+          ],
+          "classification": "GAPPED_SEGMENTS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "newBooks": {
+          "error": "Error: NONMONOTONIC_BOOK"
+        },
+        "earlierBook": {
+          "symbol": "BTCUSDT",
+          "elapsedMs": 171578,
+          "midChangeBps": -1.309804981793894,
+          "bids": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 59538.5,
+            "high": 59543,
+            "count": 42,
+            "addedQuote": 84074.17030000001,
+            "removedQuote": 541996.5009999999,
+            "netQuote": -457922.33069999993
+          },
+          "asks": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 59550.9,
+            "high": 59554.7,
+            "count": 39,
+            "addedQuote": 1068303.4921000001,
+            "removedQuote": 131192.01470000003,
+            "netQuote": 937111.4774000001
+          },
+          "bestLevelOfiProxy": -21.217,
+          "timing": "LONG_GAP_SNAPSHOT_ONLY",
+          "classification": "NET_DISPLAYED_CHANGES_NOT_CAUSAL_EVENTS",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "path": "research/helix/q010b/observations/ETHUSDT.json",
+      "readbackHashesVerifiedAtCapture": true,
+      "repeatedBook": true,
+      "identicalBookHash": false,
+      "identicalTradeHash": false,
+      "bookTimes": [
+        1795856440307,
+        1795856440307
+      ],
+      "analysis": {
+        "newFlow": {
+          "uniqueCount": 200,
+          "duplicates": 200,
+          "gaps": [],
+          "missingIds": 0,
+          "segments": [
+            {
+              "firstId": 3179122336,
+              "lastId": 3179122535,
+              "firstTime": 1795856400460,
+              "lastTime": 1795856441440,
+              "count": 200,
+              "cvdBase": 146.33100000000005,
+              "cvdQuote": 241725.41168999983
+            }
+          ],
+          "classification": "CONTIGUOUS_OBSERVED_IDS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "allFlow": {
+          "uniqueCount": 400,
+          "duplicates": 200,
+          "gaps": [
+            {
+              "afterId": 3179121606,
+              "beforeId": 3179122336,
+              "missingIds": 729
+            }
+          ],
+          "missingIds": 729,
+          "segments": [
+            {
+              "firstId": 3179121407,
+              "lastId": 3179121606,
+              "firstTime": 1795856228727,
+              "lastTime": 1795856265338,
+              "count": 200,
+              "cvdBase": -22.54599999999999,
+              "cvdQuote": -37244.63090000001
+            },
+            {
+              "firstId": 3179122336,
+              "lastId": 3179122535,
+              "firstTime": 1795856400460,
+              "lastTime": 1795856441440,
+              "count": 200,
+              "cvdBase": 146.33100000000005,
+              "cvdQuote": 241725.41168999983
+            }
+          ],
+          "classification": "GAPPED_SEGMENTS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "newBooks": {
+          "error": "Error: NONMONOTONIC_BOOK"
+        },
+        "earlierBook": {
+          "symbol": "ETHUSDT",
+          "elapsedMs": 175799,
+          "midChangeBps": 2.4216519904474154,
+          "bids": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 1651.17,
+            "high": 1651.76,
+            "count": 60,
+            "addedQuote": 1666073.9686800002,
+            "removedQuote": 1066745.1057099998,
+            "netQuote": 599328.8629700004
+          },
+          "asks": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 1652.17,
+            "high": 1652.76,
+            "count": 60,
+            "addedQuote": 1453404.95174,
+            "removedQuote": 2321347.54743,
+            "netQuote": -867942.5956899999
+          },
+          "bestLevelOfiProxy": 158.81799999999998,
+          "timing": "LONG_GAP_SNAPSHOT_ONLY",
+          "classification": "NET_DISPLAYED_CHANGES_NOT_CAUSAL_EVENTS",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "path": "research/helix/q010b/observations/SOLUSDT.json",
+      "readbackHashesVerifiedAtCapture": true,
+      "repeatedBook": true,
+      "identicalBookHash": false,
+      "identicalTradeHash": false,
+      "bookTimes": [
+        1795856460510,
+        1795856460510
+      ],
+      "analysis": {
+        "newFlow": {
+          "uniqueCount": 200,
+          "duplicates": 200,
+          "gaps": [],
+          "missingIds": 0,
+          "segments": [
+            {
+              "firstId": 1117313031,
+              "lastId": 1117313230,
+              "firstTime": 1795856356143,
+              "lastTime": 1795856462074,
+              "count": 200,
+              "cvdBase": 103.3800000000004,
+              "cvdQuote": 7355.019100000007
+            }
+          ],
+          "classification": "CONTIGUOUS_OBSERVED_IDS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "allFlow": {
+          "uniqueCount": 400,
+          "duplicates": 200,
+          "gaps": [
+            {
+              "afterId": 1117312925,
+              "beforeId": 1117313031,
+              "missingIds": 105
+            }
+          ],
+          "missingIds": 105,
+          "segments": [
+            {
+              "firstId": 1117312726,
+              "lastId": 1117312925,
+              "firstTime": 1795856117668,
+              "lastTime": 1795856271536,
+              "count": 200,
+              "cvdBase": -3586.420000000002,
+              "cvdQuote": -254568.57349999982
+            },
+            {
+              "firstId": 1117313031,
+              "lastId": 1117313230,
+              "firstTime": 1795856356143,
+              "lastTime": 1795856462074,
+              "count": 200,
+              "cvdBase": 103.3800000000004,
+              "cvdQuote": 7355.019100000007
+            }
+          ],
+          "classification": "GAPPED_SEGMENTS_ONLY",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        },
+        "newBooks": {
+          "error": "Error: NONMONOTONIC_BOOK"
+        },
+        "earlierBook": {
+          "symbol": "SOLUSDT",
+          "elapsedMs": 190057,
+          "midChangeBps": 4.226840436774015,
+          "bids": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 70.01,
+            "high": 70.97,
+            "count": 97,
+            "addedQuote": 2902878.4680000003,
+            "removedQuote": 4078863.6104,
+            "netQuote": -1175985.1423999998
+          },
+          "asks": {
+            "status": "SHARED_RANGE_ONLY",
+            "low": 71.01,
+            "high": 71.97,
+            "count": 97,
+            "addedQuote": 3366973.0615000003,
+            "removedQuote": 4160769.8660000004,
+            "netQuote": -793796.8045000001
+          },
+          "bestLevelOfiProxy": 1892.38,
+          "timing": "LONG_GAP_SNAPSHOT_ONLY",
+          "classification": "NET_DISPLAYED_CHANGES_NOT_CAUSAL_EVENTS",
+          "liveAuthorized": false,
+          "paperAuthorized": false
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Identical consecutive book and trade payloads; not independent observations",
+    "No continuous data across aggregate ID gaps",
+    "Earlier comparison spans over 60s",
+    "No causal attribution to cancels, fills, absorption or toxicity",
+    "No paper or live authority"
+  ]
+}
