@@ -1,0 +1,40 @@
+{
+  "classification": "NATIVE_QA_PACKAGE_RECHECK_NO_DEPLOYMENT",
+  "pinnedSource": "b66fa065fc97b9f3720ce3954ce0ccb76db883aa",
+  "nodeVersion": "v22.16.0",
+  "typescriptVersion": "5.8.3",
+  "packagerBlob": "35f9bb4686254f0fd8f7316de273db89dddf3bf5",
+  "testBlob": "955ed991c42ae185308075bf552a385ea0309235",
+  "nativeTests": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "tapSHA256": "ea9a698db597fe724b4e0e56a18c6afc1d961cdce542ff040bcf83f56a64b4e5"
+  },
+  "freshBuilds": 2,
+  "byteIdentical": true,
+  "generatedFileHashesVerified": 10,
+  "manifestSHA256": "f3e4dfe57bbda7c682ee0baaacfa0985488a5a723c81fbb7e91184317dd0140c",
+  "strictDomainTypecheck": {
+    "modules": 9,
+    "exitCode": 0,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "workerIncluded": false
+  },
+  "npmWrapper": {
+    "command": "node -e \"require('node:fs').mkdirSync('dist',{recursive:true})\" && node scripts/package-veto-helix-qa-edge.mjs ./dist/helix-paper-qa",
+    "fixture": "minimal package.json containing exact proposed command, actual source asset files and packager",
+    "firstExit": 0,
+    "repeatExit": 1,
+    "manifestUnchanged": true
+  },
+  "denoAvailable": false,
+  "postgresAvailable": false,
+  "workerRuntimeAccepted": false,
+  "databaseAccepted": false,
+  "fullRepositoryCI": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
