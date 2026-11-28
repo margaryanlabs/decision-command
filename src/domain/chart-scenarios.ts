@@ -134,3 +134,29 @@ export function resolveChartScenarioSelection(
     ) ?? null
   );
 }
+
+
+/** Presentation-only: preserve both directional alternatives in RANGE.
+ * A conditional case is never equivalent to execution authorization. */
+export function displayChartScenarios(candidates:readonly ChartScenario[],sliceKey:string):ChartScenario[]{
+ const seen=new Set<string>();
+ return candidates.filter(s=>s.contextKey===sliceKey&&s.state==="CONDITIONAL"&&
+  (s.category==="PRIMARY"||s.category==="ALTERNATIVE")&&
+  s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&
+  (s.direction==="ABOVE"||s.direction==="BELOW")&&s.trigger!==null&&Number.isFinite(s.trigger)&&s.trigger>0&&
+  !!s.evidenceObjectId&&!!s.id)
+ .sort((a,b)=>Number(b.category==="PRIMARY")-Number(a.category==="PRIMARY")||a.id.localeCompare(b.id))
+ .filter(s=>{if(seen.has(s.id))return false;seen.add(s.id);return true;});
+}
+/** Mirrors the tracked-setup boundary semantics, including equality on cancellation.
+ * No missing opposing boundary is manufactured. */
+export function chartScenarioDisplayConditions(s:ChartScenario){
+ const valid=s.state==="CONDITIONAL"&&(s.direction==="ABOVE"||s.direction==="BELOW")&&s.trigger!==null&&Number.isFinite(s.trigger)&&s.trigger>0&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES";
+ if(!valid)return null;
+ const above=s.direction==="ABOVE";
+ const cancellation=s.invalidation!==null&&Number.isFinite(s.invalidation)&&s.invalidation>0&&!!s.opposingEvidenceObjectId&&
+  (above?s.invalidation<s.trigger!:s.invalidation>s.trigger!)?s.invalidation:null;
+ return {trigger:s.trigger!,confirmationOperator:above?">" as const:"<" as const,
+  invalidation:cancellation,invalidationOperator:above?"≤" as const:"≥" as const,
+  requiredCloses:2 as const,horizonBars:s.horizonBars,tradeAuthorized:false as const};
+}
