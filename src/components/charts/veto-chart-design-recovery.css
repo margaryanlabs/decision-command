@@ -1029,3 +1029,15 @@
 @media(max-width:900px){
  :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] :is(.vcd-catalog-pagination button,.vcd-catalog-coverage>summary){min-height:44px}
 }
+
+/* Premium Intelligence: compact readout, optional supporting diagnostics. */
+[data-vcd-review="true"][data-theme] [data-vcd-market-brief]{padding:10px;border:1px solid var(--v19-line);border-radius:6px;background:var(--v19-panel);color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-market-brief]>h3{font-size:17px;line-height:1.3;margin:6px 0}
+[data-vcd-review="true"][data-theme] :is(.vcd-market-brief-guide,.vcd-structure-readout,.vcd-evidence-export){padding:6px 8px;border:1px solid var(--v19-line);border-radius:6px;background:var(--v19-panel);color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] :is(.vcd-market-brief-guide,.vcd-evidence-export)>summary{cursor:pointer;min-height:36px;align-content:center;font-size:12px;font-weight:600}
+[data-vcd-review="true"][data-theme] .vcd-structure-readout p{font-size:12px;line-height:1.5;color:var(--v19-muted);margin:4px 0}
+[data-vcd-review="true"][data-theme] .vcd-evidence-export:not([open])>button{display:none}
+[data-vcd-review="true"][data-theme] .vcd-evidence-export[open]>button{margin:4px}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] :is(.vcd-market-brief-guide,.vcd-evidence-export)>summary{min-height:44px}
+}
