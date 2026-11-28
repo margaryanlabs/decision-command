@@ -135,7 +135,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
               {recoveryLayout&&onWatch&&!context.replaying&&<small className="vdc-observation-scope">{pick(["Track — наблюдение в этой вкладке. Watch — отдельная настройка условия.", "Track observes in this tab. Watch opens a separate condition setup."])}</small>}
             </div>
           </article>)}
-          {recoveryLayout&&(["PRIMARY","ALTERNATIVE"] as const).filter(category=>!available||!orderedCases.some(item=>item.category===category)).map(category=><article key={category} data-scenario-category={category}><b>{category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])}</b><p>{pick(["Подтверждённого условия пока нет.","No verified condition available."])}</p></article>)}
+          {recoveryLayout&&(!available||orderedCases.length===0)&&<p className="vdc-empty-conditions" role="status">{pick(["Подтверждённых условий пока нет.","No verified conditions available."])}</p>}
           {available&&context.result.direction === "RANGE" && <article>
             <b>{pick(["Диапазон", "Range"])}</b>
             <p>{pick(["Структура не даёт преимущества одной стороне.", "The measured structure favors neither side."])}</p>
@@ -148,7 +148,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
       <summary onClick={recoveryLayout?event=>event.preventDefault():undefined}>
         <span className="vdc-heading"><b>{pick(["Панель решений","Decision Cockpit"])}</b>
           <small>{context.symbol} · {context.interval.toUpperCase()}{context.replaying ? " · Replay" : ""}</small></span>
-        <span className="vdc-direction-rail" aria-label={pick(["Режим анализа, не торговая команда", "Research readout, not a trading command"])}>
+        {!recoveryLayout&&<span className="vdc-direction-rail" aria-label={pick(["Режим анализа, не торговая команда", "Research readout, not a trading command"])}>
           <span data-readout-pill="wait" data-active={readout.phase === "wait"}
             data-available={available && !context.replaying}>WAIT</span>
           <span data-readout-pill="long" data-active={readout.side === "up"}
@@ -157,7 +157,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           <span data-readout-pill="short" data-active={readout.side === "down"}
             data-available={available && !context.replaying}>
             {spot ? "SELL" : "SHORT"}</span>
-        </span>
+        </span>}
         <strong className="vdc-state" data-side={readout.side}
           data-phase={readout.phase} role="status" aria-live="polite"
           title={authorityExplanation ?? undefined}>
@@ -167,18 +167,18 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
         </strong>
       </summary>
       <div className="vdc-body">
-        {recoveryLayout&&scenarioCards}
         {authorityExplanation && <div className="vdc-authority-note" data-cockpit-authority-note role="note">
           <strong>{pick(["VETO · НАБЛЮДЕНИЕ, НЕ СДЕЛКА", "VETO · OBSERVATION, NOT AN ORDER"])}</strong>
           <span>{authorityExplanation}</span>
         </div>}
         <div className="vdc-summary">
           <p aria-live="polite">{explanation}</p>
+          {recoveryLayout&&currentTrack&&<small data-cockpit-selected-direction>{pick(["Выбранное наблюдение", "Selected observation"])} · {currentTrack.scenario.direction==="ABOVE"?pick(["Выше уровня", "Above level"]):pick(["Ниже уровня", "Below level"])}</small>}
           <small><Clock3 size={13} aria-hidden/>{last == null ? "—" : utc(last + 1)}</small>
           <small><Shield size={13} aria-hidden/>{pick(["Исследовательский сценарий · торговый допуск не запрошен", "Research setup · trade authorization not requested"])}</small>
           {spot && <small>{pick(["Продажа на споте относится к имеющемуся активу.", "Spot SELL refers to an asset already held."])}</small>}
         </div>
-        {!recoveryLayout&&scenarioCards}
+        {scenarioCards}
         {historyOwner && !context.replaying && <VetoCockpitObservations owner={historyOwner}
           market={context.symbol} timeframe={context.interval} track={currentTrack} ru={ru} onRestore={setTracked} />}
         {evaluation && currentTrack && <div className="vdc-track">
