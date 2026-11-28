@@ -134,6 +134,35 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
 }
 
 const noop=()=>{};
+function ComparisonPaneControls({pane,markets,onChange,ru,shared=false}:{pane:WorkspacePane;markets:readonly VetoMarket[];onChange:(pane:WorkspacePane)=>void;ru:boolean;shared?:boolean}){
+  const inputId=useId();
+  return <header className={shared?"vcd-active-pane-controls":undefined} data-vcd-active-pane-controls={shared?"true":undefined}>
+      <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
+      <select id={inputId} aria-label={ru?"Рынок сравнения":"Comparison market"} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
+        <option value="">{ru ? "Основной рынок" : "Primary market"}</option>
+        {pane.market && !markets.some(item => item.coin === pane.market) &&
+          <option disabled value={pane.market}>{pane.market}</option>}
+        {markets.map(item => <option key={item.coin} value={item.coin}>
+          {item.base}/{item.quote} · {item.venue} {item.kind === "spot" ? "Spot" : "Perp"}
+        </option>)}
+      </select>
+      <select aria-label={ru ? "Интервал сравнения" : "Comparison interval"} value={pane.interval}
+        onChange={event => {
+          const interval = WORKSPACE_INTERVALS.find(item => item === event.target.value);
+          if (interval) onChange({ ...pane, interval, end: undefined });
+        }}>
+        {WORKSPACE_INTERVALS.map(interval => <option key={interval} value={interval}>{interval.toUpperCase()}</option>)}
+      </select>
+      <select aria-label={ru ? "Индикатор панели" : "Pane study"} value={pane.study ?? ""}
+        onChange={event => onChange({ ...pane, study: WORKSPACE_PANE_STUDIES.find(study => study === event.target.value) })}>
+        <option value="">{ru ? "Без индикатора" : "No study"}</option>
+        <option value="ema20">EMA 20</option>
+        <option value="sma50">SMA 50</option>
+      </select>
+    </header> ;
+}
+
+
 function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
@@ -145,7 +174,6 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   sharedCursor: number | null; endTime: number | null;
   snapshot:CandleSnapshot; sourceKind:"PRIMARY"|"FETCH"|"SHARED"|"UNAVAILABLE"; reference:{market:VetoMarket|null;interval:AutoChartInterval;rows:Candle[];ready:boolean;fetchedAt:number;endTime:number|null}; ru: boolean;
 }) {
-  const inputId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
   const [showEvidence,setShowEvidence]=useState(false);
   const [selectedObject,setSelectedObject]=useState<string|null>(null);
@@ -232,30 +260,8 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
     onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
     {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?.base??(ru?"Рынок":"Market")} · {pane.interval.toUpperCase()}</strong><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
-    <header>
-      <label htmlFor={inputId}>{ru ? "Рынок" : "Market"}</label>
-      <select id={inputId} value={pane.market ?? ""} onChange={event => onChange({ ...pane, market: event.target.value || null, end: undefined })}>
-        <option value="">{ru ? "Основной рынок" : "Primary market"}</option>
-        {pane.market && !markets.some(item => item.coin === pane.market) &&
-          <option disabled value={pane.market}>{pane.market}</option>}
-        {markets.map(item => <option key={item.coin} value={item.coin}>
-          {item.base}/{item.quote} · {item.venue} {item.kind === "spot" ? "Spot" : "Perp"}
-        </option>)}
-      </select>
-      <select aria-label={ru ? "Интервал сравнения" : "Comparison interval"} value={pane.interval}
-        onChange={event => {
-          const interval = WORKSPACE_INTERVALS.find(item => item === event.target.value);
-          if (interval) onChange({ ...pane, interval, end: undefined });
-        }}>
-        {WORKSPACE_INTERVALS.map(interval => <option key={interval} value={interval}>{interval.toUpperCase()}</option>)}
-      </select>
-      <select aria-label={ru ? "Индикатор панели" : "Pane study"} value={pane.study ?? ""}
-        onChange={event => onChange({ ...pane, study: WORKSPACE_PANE_STUDIES.find(study => study === event.target.value) })}>
-        <option value="">{ru ? "Без индикатора" : "No study"}</option>
-        <option value="ema20">EMA 20</option>
-        <option value="sma50">SMA 50</option>
-      </select>
-    </header>
+    {!reviewLayout&&<ComparisonPaneControls pane={pane} markets={markets} onChange={onChange} ru={ru}/>}
+
     <div className="vc-chart-comparison-context" data-comparison-interval={pane.interval}>
       <span className="vc-chart-comparison-source" data-source-state={status}>
         {market ? [market.coin, statusText[status]].join(" · ") : statusText.unavailable}
@@ -406,6 +412,9 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   if (workspace.size === 1) return null;
   const size = workspace.size;
   const panes = workspace.layouts[size];
+  const activeSecondaryIndex=reviewLayout&&activePane>0&&activePane<size?activePane-1:-1;
+  const activeSecondary=panes[activeSecondaryIndex];
+  const updatePane=(index:number,next:WorkspacePane)=>onChange(previous=>previous.size!==size?previous:({...previous,layouts:{...previous.layouts,[size]:previous.layouts[size].map((item,i)=>i===index?next:item)}}));
   const commonInterval=WORKSPACE_INTERVALS.find(tf=>tf===interval);
   const nearestRange=WORKSPACE_PANE_RANGES.reduce((best,n)=>Math.abs(n-primaryBars)<Math.abs(best-primaryBars)?n:best);
   const historical=endTime!==null||panes.some(p=>p.end!==undefined);
@@ -423,10 +432,15 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       </button>
     </header>
     {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
+    {reviewLayout&&activeSecondary&&<div className="vcd-active-pane-settings" data-vcd-active-pane-settings={activePane}>
+      <strong>{ru?"Инструменты графика":"Chart controls"} {activePane+1}</strong>
+      <ComparisonPaneControls shared pane={activeSecondary} markets={markets} onChange={next=>updatePane(activeSecondaryIndex,next)} ru={ru}/>
+    </div>}
+    {reviewLayout&&activePane===0&&<small className="vcd-primary-controls-note">{ru?"График 1 · инструменты в основной панели":"Chart 1 · controls in the main toolbar"}</small>}
     <div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
-      <div className="vc-comparison-layout-switch" role="group" aria-label={ru?"Количество графиков":"Chart count"}>
+      {!reviewLayout&&<div className="vc-comparison-layout-switch" role="group" aria-label={ru?"Количество графиков":"Chart count"}>
         {([2,4] as const).map(n=><button key={n} type="button" aria-pressed={size===n} data-comparison-layout={n} onClick={()=>onChange(previous=>({...previous,size:n}))}>{n} {ru?"графика":"charts"}</button>)}
-      </div>
+      </div>}
       <button type="button" data-comparison-align-interval disabled={!commonInterval||panes.every(p=>p.interval===commonInterval)}
         onClick={()=>commonInterval&&onChange(previous=>alignWorkspaceComparison(previous,{kind:"INTERVAL",interval:commonInterval}))}>
         {ru?"Таймфрейм основного":"Match primary interval"} · {interval.toUpperCase()}
@@ -458,10 +472,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
         onCursor={onCursor}
         onJump={workspace.linked ? onJump : () => {}}
-        onChange={next => onChange(previous => ({
-          ...previous,
-          layouts: { ...previous.layouts, [size]: previous.layouts[size].map((item, i) => i === index ? next : item) },
-        }))}
+        onChange={next=>updatePane(index,next)}
       />;
     })}
   </section>;
