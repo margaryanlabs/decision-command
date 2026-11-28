@@ -40,6 +40,12 @@ class ContextTests(unittest.TestCase):
             r=c.read(store,key,source,"BTCUSDT",NOW+100)
             self.assertEqual(r["evidence_id"],receipt["evidence_id"])
             self.assertEqual(len(store.reads),2)
+            if source == "depth":
+                self.assertEqual(r["liquidity"]["evidence_id"], receipt["evidence_id"])
+                self.assertEqual(len(r["liquidity"]["rows"]), 6)
+                self.assertFalse(r["liquidity"]["grants_execution_authority"])
+            else:
+                self.assertNotIn("liquidity", r)
             self.assertIsNone(c.read(store,key,source,"BTCUSDT",r["valid_until_ms"]+1))
             self.assertEqual(len(store.reads),3)
 

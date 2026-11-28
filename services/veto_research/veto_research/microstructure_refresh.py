@@ -14,7 +14,7 @@ def allowed(source, symbol):
             and os.getenv(SOURCES[source][3]) == "true")
 
 
-def refresh(source, symbol, client, *, capture, project, clock):
+def refresh(source, symbol, client, *, capture, project, clock, liquidity=None):
     if not allowed(source, symbol):
         raise ValueError("source not approved")
     receipt, raw = capture(client, source, symbol, clock=clock)
@@ -29,6 +29,11 @@ def refresh(source, symbol, client, *, capture, project, clock):
     if type(origin) is not int or type(now) is not int or not origin <= captured <= now <= origin+ttl:
         raise ValueError("snapshot expired")
     row = {**receipt,"valid_until_ms":origin+ttl,"persisted":False}
+    if source == "depth" and liquidity is not None:
+        row["liquidity"] = liquidity(raw, receipt)
+        now = clock()
+        if type(now) is not int or not captured <= now <= origin+ttl:
+            raise ValueError("snapshot expired during liquidity analysis")
     return {"version":VERSION,"symbol":symbol,"as_of_ms":now,"status":"PARTIAL",
             "facts":{source:row},"missing":{s:"NOT_REQUESTED" for s in SOURCES if s!=source},
             "decision":"WAIT","grants_execution_authority":False,"used_for_hypothesis":False,

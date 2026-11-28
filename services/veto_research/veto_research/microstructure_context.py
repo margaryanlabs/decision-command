@@ -35,7 +35,11 @@ def read(objects, artifact_id, source, symbol, as_of_ms):
     payload = objects.get(payload_id, max_bytes=m.MAX_BYTES)
     if m.digest(payload) != payload_id or m.project(source, symbol, payload, requested, captured) != r:
         raise ValueError("snapshot recomputation mismatch")
-    return {**r, "artifact_id": artifact_id, "valid_until_ms": origin+MAX_AGE[source]}
+    result = {**r, "artifact_id": artifact_id, "valid_until_ms": origin+MAX_AGE[source]}
+    if source == "depth":
+        from .liquidity import analyze
+        result["liquidity"] = analyze(payload, r)
+    return result
 
 
 def configured(symbol, as_of_ms, objects=None, store_factory=None):
