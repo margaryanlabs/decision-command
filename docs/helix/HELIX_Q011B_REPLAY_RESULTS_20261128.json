@@ -1,0 +1,654 @@
+{
+  "classification": "RETROSPECTIVE_DIAGNOSTIC_NOT_VALIDATED",
+  "protocolCommit": "453cffafbecdb0fad6efac34d3439e107a1038e6",
+  "sourceReceipts": [
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "ceceb788819dd94e3f96f4c15338c24c0c6db774",
+      "klineSha": "b1923ce69692b6361243304f84817af54040a7131be8c347bb90b3b2f0c6c3ea",
+      "fundingSha": "8219c73edc4b11d16ba93a9a67c796970951b29363d05b55ac856bb5e91ca3b2"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "a9e7e581c717f25f9ddfbfa2dc13f11bae80e42e",
+      "klineSha": "062796a9e09ffa7d5b929b44527e583429e0b96ecf83ae48c9f6fa543d13eebd",
+      "fundingSha": "f5a2780455a2a9edabde825a737ddc020cc30175ea5bb024c57fb28237429f04"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "258a49af42037ff5c971c8d089fd4d0a6d7d6fa3",
+      "klineSha": "3700d47cf3be0f184ec53fe49db105f84735696cc9343e3c4961323ed4eb2bfc",
+      "fundingSha": "eb8545c6d6ffeeb07a36e5c28a9633df51348d724c32fdb4a2e3eac38c2b206f"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "85c2518e56771a819eb5523197c7c0907eb456d1",
+      "klineSha": "eab1ec7e139ba25660784189460d1818b74e815fc2b1d3f5ddf80e7979db133a",
+      "fundingSha": "fcba8fa076d8df44314e52cd2f4564db3c8d8bd4c2f177177df862b8d9df1863"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "434d660f0e40c949ae31fb5d9af68a4893473584",
+      "klineSha": "eb4c600aa2fc8ee68382f0b6c12a9d808e75eefedd0c1d62d37776bc7c460c55",
+      "fundingSha": "ea96e675e0d9d1152cfbcd72fee83de0e6b57c9f9a48b0fbf174418321be76b2"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "71a94c30a4fe51e00495da1b53ab4cdf79bc71da",
+      "klineSha": "4db020f3054bd563ccf65132f46e6056c49ca836db86fe40ab8d259cff5c1996",
+      "fundingSha": "4e324384e3eef9209bdfdf9c13ffecb7f2d046084aa13d6baa5ad81969f759b4"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "fc8c95f9bad0f4f850b8044aee05e9da41ce30ec",
+      "klineSha": "9ca3923fa4a876c7b4754ecdf000aacc7e80236854d7b10664aa0fd841080e87",
+      "fundingSha": "9fc6c0f549af1762ab535c1d199ad032388e9b1859b2b33441c4b8d12c42c4b2"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "de2b6d22510e8ce36018154e151d47c5f3a9a6b5",
+      "klineSha": "1c0bbd800e9bdf5dbf864ec80bd130cc2e707324f61f7dc0d499cc8b99a1fc43",
+      "fundingSha": "0b57c4f4ab30912ea6200589472fde38fe597d83e3a3f5244767f3e041584064"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "862f53d5ddf47ff44e0b22e96fb1f966e91714ab",
+      "klineSha": "858e0014c244850e21885ababe5c27b915e9881b02e31511c3fd77f72e072968",
+      "fundingSha": "72a2e9f7ec661be3f5b3a94ce3507396d00ae055690d9e2cadc8602f600e5b72"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "58cf2deea34d7cdbb4cf676dc8632c6c43cffd9f",
+      "klineSha": "b094512df917857fe214d55fb78b875ad6229aede4b0e27820a0a993ecdade94",
+      "fundingSha": "b0cce0d2eb7e3693d084711b53d4847978c139d1e01aa64fc5b8bb9951d648b4"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "6dec1c3fc5bd768d28892919166b3c529c8d7a04",
+      "klineSha": "4957a14a5ae3170ba3b23915a696db2d04037a27f78b0d09209b6dab8c38974c",
+      "fundingSha": "d2d8bf7d2bba9667c084dd592a1c462f6d11fae440665f2f0361db39f17eab11"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "5f9de3c6131adb5e95b5e44da619ef3c4d46a808",
+      "klineSha": "4e1c9694c259b55f05d68fd3bac13e633dffb20328990bc6f5801af34125765a",
+      "fundingSha": "db3b0da45ccca63d4ecf7dbc55e2a6b5daf047b7b0afa59187ce0de7ed540138"
+    }
+  ],
+  "sourceSHA256VerifiedInThisRun": false,
+  "sourceValidation": "Metadata, OHLC, chronology, observed funding cadence checked; Node SHA256 replay pending",
+  "checks": [
+    [
+      "closed signal and next open",
+      true
+    ],
+    [
+      "six bars exit",
+      true
+    ],
+    [
+      "no overlap",
+      true
+    ],
+    [
+      "hedge gross",
+      true
+    ],
+    [
+      "opposite comparator",
+      true
+    ],
+    [
+      "stress cost decreases net",
+      true
+    ],
+    [
+      "missing bars rejected",
+      true
+    ],
+    [
+      "no authority",
+      true
+    ],
+    [
+      "funding boundary and sign",
+      true
+    ],
+    [
+      "cash comparator",
+      true
+    ]
+  ],
+  "results": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 41,
+                "grossMeanBps": -8.896441,
+                "netMeanBps": -28.693562,
+                "netCumulativeBps": -1176.436048,
+                "feesBps": 819.475006,
+                "fundingBps": 7.793021,
+                "winRatePct": 41.463415
+              },
+              "continuation": {
+                "count": 41,
+                "grossMeanBps": 8.896441,
+                "netMeanBps": -11.280828,
+                "netCumulativeBps": -462.513965,
+                "feesBps": 819.475006,
+                "fundingBps": -7.793021,
+                "winRatePct": 36.585366
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 41,
+                "grossMeanBps": -8.896441,
+                "netMeanBps": -58.674355,
+                "netCumulativeBps": -2405.648557,
+                "feesBps": 2048.687516,
+                "fundingBps": 7.793021,
+                "winRatePct": 34.146341
+              },
+              "continuation": {
+                "count": 41,
+                "grossMeanBps": 8.896441,
+                "netMeanBps": -41.261621,
+                "netCumulativeBps": -1691.726475,
+                "feesBps": 2048.687516,
+                "fundingBps": -7.793021,
+                "winRatePct": 29.268293
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 41
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 14,
+                "grossMeanBps": -29.438958,
+                "netMeanBps": -49.322969,
+                "netCumulativeBps": -690.521567,
+                "feesBps": 280.354001,
+                "fundingBps": 1.977848,
+                "winRatePct": 35.714286
+              },
+              "continuation": {
+                "count": 14,
+                "grossMeanBps": 29.438958,
+                "netMeanBps": 9.272398,
+                "netCumulativeBps": 129.813565,
+                "feesBps": 280.354001,
+                "fundingBps": -1.977848,
+                "winRatePct": 57.142857
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 14,
+                "grossMeanBps": -29.438958,
+                "netMeanBps": -79.360898,
+                "netCumulativeBps": -1111.052568,
+                "feesBps": 700.885002,
+                "fundingBps": 1.977848,
+                "winRatePct": 21.428571
+              },
+              "continuation": {
+                "count": 14,
+                "grossMeanBps": 29.438958,
+                "netMeanBps": -20.765531,
+                "netCumulativeBps": -290.717436,
+                "feesBps": 700.885002,
+                "fundingBps": -1.977848,
+                "winRatePct": 42.857143
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 14
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 15,
+                "grossMeanBps": 9.99835,
+                "netMeanBps": -10.097176,
+                "netCumulativeBps": -151.457641,
+                "feesBps": 300.38048,
+                "fundingBps": -1.052407,
+                "winRatePct": 40
+              },
+              "continuation": {
+                "count": 15,
+                "grossMeanBps": -9.99835,
+                "netMeanBps": -29.953555,
+                "netCumulativeBps": -449.30332,
+                "feesBps": 300.38048,
+                "fundingBps": 1.052407,
+                "winRatePct": 33.333333
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 15,
+                "grossMeanBps": 9.99835,
+                "netMeanBps": -40.135224,
+                "netCumulativeBps": -602.028361,
+                "feesBps": 750.951201,
+                "fundingBps": -1.052407,
+                "winRatePct": 20
+              },
+              "continuation": {
+                "count": 15,
+                "grossMeanBps": -9.99835,
+                "netMeanBps": -59.991603,
+                "netCumulativeBps": -899.87404,
+                "feesBps": 750.951201,
+                "fundingBps": 1.052407,
+                "winRatePct": 13.333333
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 15
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 33,
+                "grossMeanBps": -2.690775,
+                "netMeanBps": -22.348487,
+                "netCumulativeBps": -737.50006,
+                "feesBps": 663.466288,
+                "fundingBps": 14.761815,
+                "winRatePct": 45.454545
+              },
+              "continuation": {
+                "count": 33,
+                "grossMeanBps": 2.690775,
+                "netMeanBps": -17.861591,
+                "netCumulativeBps": -589.432515,
+                "feesBps": 663.466288,
+                "fundingBps": -14.761815,
+                "winRatePct": 39.393939
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 33,
+                "grossMeanBps": -2.690775,
+                "netMeanBps": -52.506045,
+                "netCumulativeBps": -1732.699491,
+                "feesBps": 1658.665719,
+                "fundingBps": 14.761815,
+                "winRatePct": 36.363636
+              },
+              "continuation": {
+                "count": 33,
+                "grossMeanBps": 2.690775,
+                "netMeanBps": -48.01915,
+                "netCumulativeBps": -1584.631947,
+                "feesBps": 1658.665719,
+                "fundingBps": -14.761815,
+                "winRatePct": 30.30303
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 33
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 17,
+                "grossMeanBps": -34.301833,
+                "netMeanBps": -54.423056,
+                "netCumulativeBps": -925.191953,
+                "feesBps": 340.575842,
+                "fundingBps": -1.484941,
+                "winRatePct": 29.411765
+              },
+              "continuation": {
+                "count": 17,
+                "grossMeanBps": 34.301833,
+                "netMeanBps": 14.35531,
+                "netCumulativeBps": 244.040268,
+                "feesBps": 340.575842,
+                "fundingBps": 1.484941,
+                "winRatePct": 64.705882
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 17,
+                "grossMeanBps": -34.301833,
+                "netMeanBps": -84.473866,
+                "netCumulativeBps": -1436.055716,
+                "feesBps": 851.439606,
+                "fundingBps": -1.484941,
+                "winRatePct": 17.647059
+              },
+              "continuation": {
+                "count": 17,
+                "grossMeanBps": 34.301833,
+                "netMeanBps": -15.6955,
+                "netCumulativeBps": -266.823495,
+                "feesBps": 851.439606,
+                "fundingBps": 1.484941,
+                "winRatePct": 58.823529
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 17
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 13,
+                "grossMeanBps": 21.391179,
+                "netMeanBps": 1.978794,
+                "netCumulativeBps": 25.724322,
+                "feesBps": 259.015751,
+                "fundingBps": 6.654751,
+                "winRatePct": 69.230769
+              },
+              "continuation": {
+                "count": 13,
+                "grossMeanBps": -21.391179,
+                "netMeanBps": -41.827371,
+                "netCumulativeBps": -543.755824,
+                "feesBps": 259.015751,
+                "fundingBps": -6.654751,
+                "winRatePct": 23.076923
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 13,
+                "grossMeanBps": 21.391179,
+                "netMeanBps": -27.907639,
+                "netCumulativeBps": -362.799305,
+                "feesBps": 647.539378,
+                "fundingBps": 6.654751,
+                "winRatePct": 46.153846
+              },
+              "continuation": {
+                "count": 13,
+                "grossMeanBps": -21.391179,
+                "netMeanBps": -71.713804,
+                "netCumulativeBps": -932.27945,
+                "feesBps": 647.539378,
+                "fundingBps": -6.654751,
+                "winRatePct": 23.076923
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 13
+        }
+      ]
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 36,
+                "grossMeanBps": -20.109787,
+                "netMeanBps": -39.991974,
+                "netCumulativeBps": -1439.711078,
+                "feesBps": 723.026001,
+                "fundingBps": 7.267272,
+                "winRatePct": 41.666667
+              },
+              "continuation": {
+                "count": 36,
+                "grossMeanBps": 20.109787,
+                "netMeanBps": -0.176137,
+                "netCumulativeBps": -6.340925,
+                "feesBps": 723.026001,
+                "fundingBps": -7.267272,
+                "winRatePct": 44.444444
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 36,
+                "grossMeanBps": -20.109787,
+                "netMeanBps": -70.118058,
+                "netCumulativeBps": -2524.250079,
+                "feesBps": 1807.565003,
+                "fundingBps": 7.267272,
+                "winRatePct": 30.555556
+              },
+              "continuation": {
+                "count": 36,
+                "grossMeanBps": 20.109787,
+                "netMeanBps": -30.30222,
+                "netCumulativeBps": -1090.879926,
+                "feesBps": 1807.565003,
+                "fundingBps": -7.267272,
+                "winRatePct": 36.111111
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 36
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 20,
+                "grossMeanBps": 27.666224,
+                "netMeanBps": 7.972881,
+                "netCumulativeBps": 159.457611,
+                "feesBps": 400.372106,
+                "fundingBps": 6.505231,
+                "winRatePct": 50
+              },
+              "continuation": {
+                "count": 20,
+                "grossMeanBps": -27.666224,
+                "netMeanBps": -48.010091,
+                "netCumulativeBps": -960.201823,
+                "feesBps": 400.372106,
+                "fundingBps": -6.505231,
+                "winRatePct": 40
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 20,
+                "grossMeanBps": 27.666224,
+                "netMeanBps": -22.055027,
+                "netCumulativeBps": -441.100548,
+                "feesBps": 1000.930265,
+                "fundingBps": 6.505231,
+                "winRatePct": 45
+              },
+              "continuation": {
+                "count": 20,
+                "grossMeanBps": -27.666224,
+                "netMeanBps": -78.037999,
+                "netCumulativeBps": -1560.759982,
+                "feesBps": 1000.930265,
+                "fundingBps": -6.505231,
+                "winRatePct": 30
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 20
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "costs": [
+            {
+              "bps": 10,
+              "reversion": {
+                "count": 14,
+                "grossMeanBps": 11.465531,
+                "netMeanBps": -8.085084,
+                "netCumulativeBps": -113.191182,
+                "feesBps": 278.179627,
+                "fundingBps": 4.471008,
+                "winRatePct": 42.857143
+              },
+              "continuation": {
+                "count": 14,
+                "grossMeanBps": -11.465531,
+                "netMeanBps": -31.654862,
+                "netCumulativeBps": -443.168071,
+                "feesBps": 278.179627,
+                "fundingBps": -4.471008,
+                "winRatePct": 28.571429
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            },
+            {
+              "bps": 25,
+              "reversion": {
+                "count": 14,
+                "grossMeanBps": 11.465531,
+                "netMeanBps": -37.890044,
+                "netCumulativeBps": -530.460622,
+                "feesBps": 695.449066,
+                "fundingBps": 4.471008,
+                "winRatePct": 14.285714
+              },
+              "continuation": {
+                "count": 14,
+                "grossMeanBps": -11.465531,
+                "netMeanBps": -61.459822,
+                "netCumulativeBps": -860.437511,
+                "feesBps": 695.449066,
+                "fundingBps": -4.471008,
+                "winRatePct": 28.571429
+              },
+              "cash": {
+                "netCumulativeBps": 0
+              }
+            }
+          ],
+          "liveAuthorized": false,
+          "paperAuthorized": false,
+          "eventCount": 14
+        }
+      ]
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}
