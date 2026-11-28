@@ -35,9 +35,16 @@ const outcomes = [];
 
 async function measureFrames(page, action) {
   await page.evaluate(() => {
-    const probe = { frames: [], start: performance.now(), id: 0 };
+    const probe = { frames: [], inputSamples: [], pendingInput: null, start: performance.now(), id: 0, onInput: null };
+    probe.onInput = () => { if (probe.pendingInput === null) probe.pendingInput = performance.now(); };
+    window.addEventListener("pointermove", probe.onInput, {capture:true,passive:true});
+    window.addEventListener("wheel", probe.onInput, {capture:true,passive:true});
     const tick = (now) => {
       probe.frames.push(now);
+      if (probe.pendingInput !== null) {
+        probe.inputSamples.push(Math.max(0,performance.now()-probe.pendingInput));
+        probe.pendingInput=null;
+      }
       probe.id = requestAnimationFrame(tick);
     };
     window.vetoEngineFrameProbe = probe;
@@ -45,14 +52,18 @@ async function measureFrames(page, action) {
   });
   await action();
   return page.evaluate(() => {
-    const { frames, start, id } = window.vetoEngineFrameProbe;
+    const { frames, inputSamples, start, id, onInput } = window.vetoEngineFrameProbe;
     cancelAnimationFrame(id);
+    window.removeEventListener("pointermove",onInput,true);
+    window.removeEventListener("wheel",onInput,true);
     delete window.vetoEngineFrameProbe;
     const elapsedMs=performance.now()-start;
     const intervals=frames.slice(1).map((stamp,index)=>stamp-frames[index]).sort((a,b)=>a-b);
-    const percentile=p=>intervals.length?Math.round(intervals[Math.ceil(intervals.length*p)-1]*10)/10:null;
+    const percentile=(values,p)=>values.length?Math.round(values[Math.ceil(values.length*p)-1]*10)/10:null;
+    inputSamples.sort((a,b)=>a-b);
     return {fps:elapsedMs>0?Math.round(frames.length*10000/elapsedMs)/10:null,
-      frameCount:frames.length,elapsedMs:Math.round(elapsedMs),frameP95Ms:percentile(.95),
+      frameCount:frames.length,elapsedMs:Math.round(elapsedMs),frameP95Ms:percentile(intervals,.95),
+      inputToNextRafP95Ms:percentile(inputSamples,.95),inputSampleCount:inputSamples.length,
       longFrameRatioPct:intervals.length?Math.round(1000*intervals.filter(ms=>ms>33.34).length/intervals.length)/10:null};
   });
 }
@@ -378,7 +389,7 @@ try {
   await browser.close();
 }
 const data = { schema:"veto-engine-benchmark/3",barLimit, source, sourceRows: raw.length, sourceDigest, capturedAt: new Date(endTime).toISOString(),
-  measurementScope:"single-run scripted Chromium rAF cadence; not paint/GPU FPS or physical-device performance",
+  measurementScope:"single-run scripted Chromium rAF cadence; input-to-next-rAF is a coalesced main-thread proxy, not presentation latency, GPU FPS or physical-device performance",
   memoryScope:"shared page JavaScript heap; not native memory",longFrameThresholdMs:33.34,outcomes };
 await writeFile(output + "benchmark-" + barLimit + ".json", JSON.stringify(data, null, 2) + "\n");
 console.log(JSON.stringify(data, null, 2));
