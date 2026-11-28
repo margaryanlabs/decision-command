@@ -28,7 +28,8 @@ export function clampChartViewport(view: ChartViewport, rows: readonly Candle[])
   const safeFuture = chartFutureBars({ ...view, count, endTime }, rows);
   return withFuture(count, endTime, safeFuture);
 }
-export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
+/** Resolve geometry without allocating a candle slice during pointer gestures. */
+export function chartWindowBounds(rows: readonly Candle[], view: ChartViewport) {
   const safeView = clampChartViewport(view, rows);
   const count = safeView.count;
   let requested = rows.length - 1;
@@ -46,6 +47,10 @@ export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
   // than falsely implying that later bars belong to the selected time.
   const end = requested < 0 ? -1 : Math.min(rows.length - 1, requested);
   const start = Math.max(0, end - count + 1);
+  return { start, end };
+}
+export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
+  const {start,end}=chartWindowBounds(rows,view);
   return { start, end, rows: end < 0 ? [] : rows.slice(start, end + 1) };
 }
 export function panChartViewport(
@@ -54,8 +59,8 @@ export function panChartViewport(
   bars: number,
 ): ChartViewport {
   if (!rows.length) return view;
-  const window = chartWindow(rows, view);
   if (!Number.isFinite(bars)) return view;
+  const window = chartWindowBounds(rows, view);
   // Empty windows can occur when a restored end timestamp precedes the
   // provider's oldest available candle. Allow navigation back into range.
   const latest = rows.length - 1;
@@ -97,14 +102,15 @@ export function zoomChartViewportAt(
     !rows.length || !Number.isFinite(factor) || factor <= 0 ||
     !Number.isFinite(sourceFraction) || !Number.isFinite(targetFraction)
   ) return view;
-  const before = chartWindow(rows, view);
-  if (!before.rows.length) return view;
+  const before = chartWindowBounds(rows, view);
+  if (before.end < 0) return view;
+  const visibleCount=before.end-before.start+1;
   const normalizedSource = Math.max(0, Math.min(1, sourceFraction));
   const normalizedTarget = Math.max(0, Math.min(1, targetFraction));
   const sourceFuture = chartFutureBars(view, rows);
   const focus = Math.min(
     before.end,
-    before.start + Math.floor(normalizedSource * (before.rows.length + sourceFuture)),
+    before.start + Math.floor(normalizedSource * (visibleCount + sourceFuture)),
   );
   const next = zoomChartViewport(rows, view, factor);
   // Screen position = (focus - start + 0.5) / (count + future).
