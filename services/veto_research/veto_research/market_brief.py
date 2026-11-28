@@ -159,6 +159,11 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
     started = monotonic()
     raw, requested, captured = acquire(client, symbol, clock)
     brief = analyze(symbol, raw, requested, captured)
+    from .global_context import configured_context
+    brief["global_context"] = configured_context(captured, objects)
+    if brief["global_context"]["facts"]:
+        brief["limitations"] = [x if x != "no funding, open interest, macro or news evidence" else
+                                 "no funding, open interest or news evidence; macro context is partial" for x in brief["limitations"]]
     if previous_id and objects is None:
         raise ValueError("previous comparison requires artifact store")
     previous = json.loads(objects.get(previous_id)) if previous_id else None

@@ -7,6 +7,7 @@ type Brief={
     realized_hourly_log_volatility_24h_pct:number;range_low_24h:number;range_high_24h:number};
   timeframe_alignment:"ALIGNED"|"CONFLICT";
   hypothesis:{direction:"UP"|"DOWN"|"FLAT"};
+  global_context?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -32,6 +33,39 @@ export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
     (f["range_low_24h"] as number)>(f["close"] as number)||(f["range_high_24h"] as number)<(f["close"] as number)||
     (f["realized_hourly_log_volatility_24h_pct"] as number)<0)return null;
   return input as Brief;
+}
+
+function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number}){
+  const g=obj(input),facts=obj(g?.["facts"]);
+  const rows:{label:string;value:string;period:string;id:string}[]=[];
+  const sources=[
+    ["bls_cpi","CPI_U_NSA_YOY","yoy_pct",ru?"CPI США, г/г":"US CPI YoY","%"],
+    ["ecb_fx","EUR_USD_REFERENCE","usd_per_eur","EUR/USD", ""],
+    ["treasury_yields","US_TREASURY_10Y_2Y","spread_bps",ru?"Кривая США 10Y–2Y":"US 10Y–2Y curve"," bps"],
+    ["sec_edgar","SEC_ANNUAL_GROWTH","annual_change_pct",ru?"SEC · годовое изменение":"SEC · annual change","%"],
+  ] as const;
+  if(g?.["version"]==="global-context-v1"&&g["as_of_ms"]===cutoff&&
+    ["READY","PARTIAL"].includes(String(g["status"]))&&g["causal_attribution"]===false&&facts){
+    for(const [source,metric,key,label,unit] of sources){
+      const r=obj(facts[source]),v=obj(r?.["values"]),value=v?.[key];
+      const stamp=r?.["available_at_ms"],period=r?.["observation_period"],id=r?.["evidence_id"];
+      if(!r||r["source"]!==source||r["metric"]!==metric||r["quality"]!=="VALIDATED_SOURCE_SCHEMA"||
+        !finite(stamp)||stamp!==r["captured_ms"]||stamp>cutoff||
+        typeof period!=="string"||!/^\d{4}-\d{2}(-\d{2})?$/.test(period)||
+        typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id)||
+        typeof value!=="string"||value.length>40||!Number.isFinite(Number(value)))continue;
+      const entity=source==="sec_edgar"&&typeof v?.["cik"]==="number"&&typeof v?.["concept"]==="string"?
+        label+" · CIK "+v["cik"]+" · "+v["concept"]:label;
+      rows.push({label:entity,value:value+unit,period,id});
+    }
+  }
+  return <section aria-label={ru?"Глобальный контекст":"Global context"}>
+    <h3>{ru?"Глобальный контекст":"Global Context"}</h3>
+    {rows.length===0?<p className="synapse-scope">{ru?"Подтверждённые глобальные данные недоступны.":"Verified global data is unavailable."}</p>:
+      <dl className="synapse-brief-metrics">{rows.map(r=><div key={r.id}><dt>{r.label}</dt><dd>{r.value}</dd>
+        <p className="synapse-scope">{r.period}</p><details><summary>{ru?"Доказательство":"Evidence"}</summary><code>{r.id}</code></details></div>)}</dl>}
+    <p className="synapse-scope">{ru?"Контекст не доказывает причину движения криптовалют. Покрытие ограничено.":"Context does not establish causation for crypto moves. Coverage is limited."}</p>
+  </section>;
 }
 
 export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:SymbolId}){
@@ -87,7 +121,8 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Волатильность 1ч (24ч выборка)":"Hourly volatility (24h sample)",n(brief.facts.realized_hourly_log_volatility_24h_pct)+"%"],
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI, макроэкономики и новостей.":"Directional continuation is unproven. Order book, funding, OI, macro and news evidence are missing."}</p>
+      <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI и новостей.":"Directional continuation is unproven. Order book, funding, OI and news evidence are missing."}</p>
+      <GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>
         <p>Binance.US · {symbol} · 1h · {brief.evidence.bar_count} {ru?"свечей":"candles"}</p>
         <p>{new Date(brief.evidence.observation_time_ms).toISOString()} UTC</p>
