@@ -75,6 +75,13 @@ class FinanceBenchmark(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_finance_benchmark(cases,outputs,train_dataset_hashes={})
 
+    def test_bounded_model_comparison(self):
+        cases,outputs=fixtures()
+        many=[{**outputs[0],"model_id":f"MODEL_{i}"} for i in range(33)]
+        with self.assertRaisesRegex(ValueError,"too many benchmark models"):
+            evaluate_finance_benchmark(cases,many)
+        self.assertEqual(len(evaluate_finance_benchmark(cases,many[:32])["models"]),32)
+
     def test_wrong_citation_cannot_score(self):
         cases, outputs = fixtures()
         outputs[0]["claims"][0]["source_hash"] = "b"*64

@@ -38,7 +38,10 @@ def _dict(value: Any) -> Mapping[str, Any]:
 def _number(value: Any, *, minimum: float = 0, maximum: float = math.inf) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = float(value)
+    try:
+        number = float(value)
+    except (ValueError,OverflowError):
+        return None
     return number if math.isfinite(number) and minimum <= number <= maximum else None
 
 

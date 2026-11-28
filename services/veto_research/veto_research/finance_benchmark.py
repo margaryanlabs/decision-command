@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 VERSION = "veto-finance-benchmark-v2"
+MAX_MODELS = 32
 DOMAINS = frozenset({"MACRO", "RATES", "FX", "EQUITIES", "COMMODITIES",
                      "CRYPTO", "PORTFOLIO", "RISK", "EVENT_RESEARCH"})
 RESEARCH_ACTIONS = frozenset({"NONE", "RESEARCH", "WAIT", "LONG_SCENARIO",
@@ -167,6 +168,8 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
                 valid.add(pair)
             else:
                 unsupported += 1
+        if key[0] not in models and len(models)>=MAX_MODELS:
+            raise ValueError("too many benchmark models")
         models[key[0]].append({
             "case_id": key[1], "domain": index[key[1]]["domain"],
             "gold_count": len(expected), "correct": len(valid),
@@ -179,7 +182,7 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
 
     summaries = []
     for name in sorted(models):
-        rows = models[name]
+        rows = list(models[name])
         submitted_ids={r["case_id"] for r in rows}
         # Missing responses are not silently removed from recall or action coverage.
         for case_id,case in index.items():

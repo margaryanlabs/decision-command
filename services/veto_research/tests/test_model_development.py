@@ -115,7 +115,7 @@ class ModelDevelopment(unittest.TestCase):
         self.assertEqual(result["next_research_step"], "QUARANTINE_AND_REVERIFY")
 
     def test_nonfinite_bool_and_invalid_scores_rejected(self):
-        for score in (float("nan"), float("inf"), True, -1.0, 1.01):
+        for score in (float("nan"), float("inf"), True, -1.0, 1.01, 10**400):
             row = candidate_with_metrics(brier=score)
             self.assertIn("LOSS_METRICS_INVALID", assess_candidate(row)["reason_codes"])
 
