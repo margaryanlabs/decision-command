@@ -1,3 +1,9 @@
+# Current premium acceptance — 2026-11-28
+
+Audited code `db2d2a6a8c77788471649f5f13ccf6d586d7ed6f`. [Current 18-gate matrix](FUNCTIONAL_ACCEPTANCE_CURRENT.md). Latest successful build `ca211b11`, 521 scoped tests, [historical published preview](https://a7a9c16a.veto-chart-professional-review.pages.dev/veto-charts?professional=1&lang=ru). Last 24 queried preview jobs queued; current browser/server/physical-device acceptance NOT VERIFIED. 21/21 source checks on current code are not integration tests. **PRODUCTION HOLD / NO-GO.** Historical owner status follows.
+
+---
+
 # VETO Chart Professional V2 — final acceptance status
 Updated 2026-11-27. Tested source: `b6561cfa2c0bd4e0b4cd60ff1e8ab24a4dc5431e`. Production HOLD. Design freeze applies to approved plot and architecture.
  

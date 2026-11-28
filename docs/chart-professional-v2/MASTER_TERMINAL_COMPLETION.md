@@ -210,3 +210,7 @@ Full per-button icon, focus, disabled state and duplicate inventory remains open
 
 ## Premium Terminal Quality — package 11, NEXT inventory
 - `NEXT_ROADMAP.md` maps all 13 named capabilities to concrete existing source, boundary/gap, proposed priority and acceptance criteria at baseline `72e3b839`. 3 EXISTS, 10 PARTIAL, 0 MISSING, 0 VERIFIED. Existing research code is not integrated commercial proof. No current competitor claim or external benchmark; priority ordering is an explicit proposal. No feature expansion, migration, infrastructure action, production deploy or spending. Original V2 integrated acceptance stays the release condition.
+
+
+## Premium Terminal Quality — package 12, original Gate 00–17 functional acceptance audit
+- See `FUNCTIONAL_ACCEPTANCE_CURRENT.md`: all 18 original gates mapped to exact evidence and remaining acceptance at `db2d2a6a`. Cloudflare confirmed latest 24 queried previews queued; last successful build `ca211b11` (521 scoped tests, three TypeScript commands, deploy success) is 24 commits behind audited HEAD. 21/21 exact read-back checks passed on current source; no full build/browser/server or physical owner acceptance. NO-GO. No manual deployment or capacity purchase.
