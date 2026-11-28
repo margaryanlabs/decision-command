@@ -110,7 +110,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const bookCurrent=connected&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&
     state.book?.symbol===symbol&&state.book.observedAt===state.bookAt;
   const live=tradesCurrent&&bookCurrent;
-  const feedState=!enabled?"DISABLED":live?"LIVE":state.status==="LIVE"?"STALE":state.status;
+  const feedState=!enabled?"DISABLED":!current?"PAUSED":live?"LIVE":state.status==="LIVE"?"STALE":state.status;
   const lastTrade=tradesCurrent?state.trades[0]:null;
   const currentTrade=lastTrade?.symbol===symbol&&liveMarketStampCurrent(lastTrade.time,now)?lastTrade:null;
   const seenEvent=state.latestEvent&&state.latestEvent.symbol===symbol&&
@@ -183,7 +183,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         </small>
       </div>
       <span className={"v54-indicator"+(live?" is-live":"")} title={ru?"Статус подтверждения потока":"Live feed verification status"}>
-        <Radio size={12} aria-hidden="true"/>{live?"LIVE":enabled&&state.status==="LIVE"?"STALE":enabled?state.status:"OFF"}
+        <Radio size={12} aria-hidden="true"/>{ru?({LIVE:"LIVE",STALE:"ЗАДЕРЖКА",CONNECTING:"ПОДКЛЮЧЕНИЕ",DEGRADED:"ЧАСТИЧНО",PAUSED:"ПАУЗА",DISABLED:"ВЫКЛ."} as const)[feedState]:feedState==="DISABLED"?"OFF":feedState}
       </span>
       <button type="button" className="v54-expand" aria-expanded={expanded}
         onClick={()=>setExpanded(v=>!v)}
@@ -196,13 +196,13 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       aria-label={ru?"Открыть проверку потока сделок и L2":"Inspect observed trades versus L2"}
       onClick={()=>{setExpanded(true);setView("flow");}}>
       <span className="v126-radar-title"><ArrowLeftRight size={15}/>
-        VETO / CONTRADICTION RADAR</span>
+        {ru?"Баланс сделок и стакана":"Trade flow vs depth"} <small>· Contradiction Radar</small></span>
       <strong>{pulse.kind==="UNAVAILABLE"?(ru?"НЕДОСТАТОЧНО ДАННЫХ":"DATA WITHHELD"):
-        pulse.kind==="DIVERGENT"?(ru?"ПОТОК И L2 РАСХОДЯТСЯ":"FLOW AND L2 DISAGREE"):
-        pulse.kind==="MIXED"?(ru?"НЕТ СОВПАДЕНИЯ":"MIXED OBSERVATIONS"):
-        (ru?"ИСТОЧНИКИ СОГЛАСОВАНЫ":"SOURCES ALIGNED")}</strong>
+        pulse.kind==="DIVERGENT"?(ru?"Агрессивные сделки и глубина стакана расходятся":"Aggressive trades and displayed depth diverge"):
+        pulse.kind==="MIXED"?(ru?"Однозначного совпадения нет":"No clear alignment"):
+        (ru?"Наблюдаемый баланс совпадает":"Observed imbalance aligns")}</strong>
       <small>{pairingLabel(pairing.state,ru)}
-        {" · "}{ru?"Не торговый сигнал":"Not a trading signal"}</small>
+        {" · "}{ru?"Стакан показывает заявки, не будущие исполнения. Не торговый сигнал.":"Displayed orders are not future executions. Not a trading signal."}</small>
       <ChevronDown size={15} aria-hidden="true"/>
     </button>
     {expanded && <div className="v54-details">
