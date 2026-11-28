@@ -1065,3 +1065,30 @@ test("Smart Highlight prioritizes a conditional scenario without overriding expl
  for(const mode of ["off","subtle","smart","pro"])assert.equal(parseHighlightMode(mode),mode);
  assert.ok(chartHighlightStyle("IMPORTANT","smart").opacity>0.35);
 });
+
+
+test("Dynamic Highlight uses closed-bar ATR hysteresis and rejects missing volatility",async()=>{
+ const {highlightNearLevel}=await import("../src/domain/chart-smart-highlight.ts");
+ assert.equal(highlightNearLevel(100,4,[110,102]),false);
+ assert.equal(highlightNearLevel(100,4,[102,103]),true);
+ assert.equal(highlightNearLevel(100,4,[102,103,104.9]),true);
+ assert.equal(highlightNearLevel(100,4,[102,103,105.1]),false);
+ assert.equal(highlightNearLevel(100,4,[102,103,105.1,102]),false);
+ assert.equal(highlightNearLevel(100,4,[102,103,105.1,102,103]),true);
+ for(const atr of [null,0,-1,NaN,Infinity])assert.equal(highlightNearLevel(100,atr,[100,100]),false);
+ assert.equal(highlightNearLevel(100,4,[100,100,NaN]),false);
+});
+test("Visual confluence requires distinct anchors, matching source and direction, observed geometry",async()=>{
+ const {highlightGeometricOverlap,chartHighlightTiers}=await import("../src/domain/chart-smart-highlight.ts");
+ const base={state:"ACTIVE",side:"support",source:"Hyperliquid/candleSnapshot",symbol:"BTC",interval:"1h",confirmedAt:10};
+ const zone={...base,id:"zone",kind:"support_zone",price:100,anchors:[{time:1,confirmedAt:3}]};
+ const trend={...base,id:"line",kind:"trendline",price:100.5,anchors:[{time:5,confirmedAt:7},{time:6,confirmedAt:8}]};
+ assert.deepEqual(highlightGeometricOverlap([zone,trend],4,10),new Set(["zone","line"]));
+ for(const patch of [{source:"Binance/klines"},{symbol:"ETH"},{interval:"4h"},{side:"resistance"},{price:102},{state:"BROKEN"},{confirmedAt:11},{anchors:[{time:1,confirmedAt:3}]},{anchors:[{time:6,confirmedAt:11}]}]){
+  assert.equal(highlightGeometricOverlap([zone,{...trend,...patch}],4,10).size,0);
+ }
+ assert.equal(highlightGeometricOverlap([zone,trend],null,10).size,0);
+ const items=[{id:"near",kind:"support_zone",state:"ACTIVE",score:1,confirmedAt:1,near:true,confluence:true},...Array.from({length:5},(_,i)=>({id:"z"+i,kind:"support_zone",state:"ACTIVE",score:100+i,confirmedAt:1}))];
+ assert.equal(chartHighlightTiers(items,"smart",180).get("near"),"IMPORTANT");
+ assert.equal(chartHighlightTiers(items,"off",180).get("near"),"STANDARD");
+});
