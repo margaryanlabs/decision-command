@@ -578,7 +578,8 @@ export function VetoChartsExperience() {
   const [railHidden,setRailHidden]=useState(false);
   const [showPriceGrid,setShowPriceGrid]=useState(true);
   const [showTimeGrid,setShowTimeGrid]=useState(true);
-  const chooseSettingsCategory=(category:SettingsCategory)=>{setSettingsCategory(category);setSettingsDetail(true);};
+  const chooseSettingsCategory=(category:SettingsCategory)=>{setSettingsCategory(category);setSettingsDetail(true);if(window.matchMedia("(max-width:900px)").matches)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>("#v16-advanced-controls .vcd-settings-back")?.focus({preventScroll:true}));};
+  const returnToSettingsCategories=()=>{setSettingsDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-settings-tab="'+settingsCategory+'"]')?.focus({preventScroll:true}));};
   useEffect(()=>{
     if(!designRecovery)return;
     const media=window.matchMedia("(min-width:600px)");
@@ -728,12 +729,12 @@ export function VetoChartsExperience() {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
       if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
-      if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
+      if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){returnToSettingsCategories();return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){event.preventDefault();closePanel();return;}
+      if(moreOpen){event.preventDefault();setMoreOpen(false);requestAnimationFrame(()=>{const trigger=document.querySelector<HTMLButtonElement>('[data-vcd-more-directory]');if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});else moreTriggerRef.current?.focus({preventScroll:true});});return;}
       if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
-      if (moreOpen){event.preventDefault();moreTriggerRef.current?.focus({ preventScroll: true });}
       setMoreOpen(false);
     };
     const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
@@ -743,7 +744,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,railHidden,extendedResearch,closePanel]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,settingsCategory,railExpanded,railHidden,extendedResearch,closePanel]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1355,7 +1356,7 @@ export function VetoChartsExperience() {
     if(!designRecovery||designSection==="chart")return;
     const handler=(event:KeyboardEvent)=>{
       if(event.key==="Escape"&&!event.defaultPrevented&&!panelOpen&&!moreOpen&&!assetOpen&&!quickOpen&&!toolsExpanded&&!chartMoreOpen&&!chartModeOpen&&!timeframeOpen){
-        setDesignSection("chart");setTimelineOpen(false);
+        event.preventDefault();setDesignSection("chart");setDesignDesktop(null);setTimelineOpen(false);
       }
     };
     document.addEventListener("keydown",handler);
@@ -2488,16 +2489,17 @@ export function VetoChartsExperience() {
           <div className="v10-chart-column">
             {!designActive&&designActions}
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")} data-vcd-tools={designActive?"true":undefined} data-vcd-settings-category={designActive?settingsCategory:undefined} data-vcd-settings-detail={designActive?settingsDetail:undefined}>
-            {designActive&&toolsExpanded&&<header className="vcd-tools-heading">{settingsDetail&&<button className="vcd-settings-back" type="button" aria-label={ru?"Назад к категориям":"Back to categories"} onClick={()=>{setSettingsDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-settings-tab="'+settingsCategory+'"]')?.focus({preventScroll:true}));}}><ChevronLeft size={18}/></button>}<strong><span className="vcd-settings-title">{ru?"Настройки графика":"Chart settings"}</span><span className="vcd-settings-detail-title">{settingsNames[settingsCategory][ru?0:1]}</span></strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>{setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));}}><X size={18}/></button></header>}
+            {designActive&&toolsExpanded&&<header className="vcd-tools-heading">{settingsDetail&&<button className="vcd-settings-back" type="button" aria-label={ru?"Назад к категориям":"Back to categories"} onClick={returnToSettingsCategories}><ChevronLeft size={18}/></button>}<strong><span className="vcd-settings-title">{ru?"Настройки графика":"Chart settings"}</span><span className="vcd-settings-detail-title">{settingsNames[settingsCategory][ru?0:1]}</span></strong><button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>{setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));}}><X size={18}/></button></header>}
             {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>chooseSettingsCategory(category)}><span>{settingsNames[category][ru?0:1]}</span><ChevronRight size={14}/></button>)}</nav>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="appearance">
               <strong>{ru?"Тема":"Theme"}</strong><div role="group" aria-label={ru?"Тема":"Theme"}>{(["dark","light"] as const).map(theme=><button key={theme} type="button" aria-pressed={terminalTheme===theme} onClick={()=>chooseTerminalTheme(theme)}>{theme==="dark"?(ru?"Тёмная":"Dark"):(ru?"Светлая":"Light")}</button>)}</div>
               <strong>{ru?"Режим анализа":"Analysis mode"}</strong><div role="group" aria-label={ru?"Режим анализа":"Analysis mode"}>{(["clean","smart","pro"] as const).map(mode=><button key={mode} type="button" aria-pressed={v60VisualMode(view.mode)===mode} onClick={()=>selectV60Mode(mode)}>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</button>)}</div>
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="scales">
-              <label><input type="checkbox" checked={showPriceGrid} onChange={e=>setShowPriceGrid(e.currentTarget.checked)}/>{ru?"Горизонтальная сетка цен":"Horizontal price grid"}</label>
-              <label><input type="checkbox" checked={showTimeGrid} onChange={e=>setShowTimeGrid(e.currentTarget.checked)}/>{ru?"Вертикальная сетка времени":"Vertical time grid"}</label>
+              <label><input type="checkbox" checked={showPriceGrid} disabled={nativePrimaryActive} onChange={e=>setShowPriceGrid(e.currentTarget.checked)}/>{ru?"Горизонтальная сетка цен":"Horizontal price grid"}</label>
+              <label><input type="checkbox" checked={showTimeGrid} disabled={nativePrimaryActive} onChange={e=>setShowTimeGrid(e.currentTarget.checked)}/>{ru?"Вертикальная сетка времени":"Vertical time grid"}</label>
               <small>{ru?"Шкалы цен и времени остаются видимыми. Настройки относятся к текущему сеансу SVG.":"Price and time labels remain visible. These preferences apply to the current SVG session."}</small>
+              {nativePrimaryActive&&<button type="button" onClick={()=>setNativePrimaryRequested(false)}>{ru?"Переключить на SVG для настройки сетки":"Switch to SVG to configure grid"}</button>}
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="navigation">
               <button type="button" onClick={()=>{setToolsExpanded(false);void toggleFocus();}}>{ru?"Фокус на графике":"Chart focus"}</button>
@@ -3298,7 +3300,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("research")}>{ru?"Исследования":"Research"} <ArrowUpRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
                   <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
-                  <button type="button" className="vcd-section-action" onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
+                  <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
                 </div>}
             {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>Paper Workspace</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
@@ -3942,7 +3944,8 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Закрыть меню «Ещё»" : "Close More menu"}
           onClick={() => {
             setMoreOpen(false);
-            moreTriggerRef.current?.focus({ preventScroll: true });
+            const trigger=document.querySelector<HTMLButtonElement>("[data-vcd-more-directory]");
+            if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});else moreTriggerRef.current?.focus({ preventScroll: true });
           }}/>
       )}
       {moreOpen && (
