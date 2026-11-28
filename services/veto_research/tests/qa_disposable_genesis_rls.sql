@@ -50,7 +50,15 @@ begin
    'BTCUSDT','UP',110,90,2,repeat('e',64),1800000000000,1800000000100,
    1800007200000,1800000000000,repeat('e',64),100);
    raise exception 'API accepted mismatched anchor evidence';
- exception when foreign_key_violation then null; end;
+ exception when foreign_key_violation or insufficient_privilege then null; end;
+ begin
+   insert into genesis.ai_sentinel_watches(actor,request_key,symbol,direction,confirmation,invalidation,hours,
+   anchor_evidence_id,anchor_ms,created_ms,expires_ms,last_observed_ms,last_evidence_id,last_close)
+   values ('11111111-1111-4111-8111-111111111111','cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+   'BTCUSDT','UP',110,90,2,repeat('c',64),1800000000000,1800000000100,
+   1800007200000,1800000000000,repeat('c',64),101);
+   raise exception 'API accepted mismatched anchor price';
+ exception when insufficient_privilege then null; end;
 end $$;
 
 select set_config('genesis.actor','22222222-2222-4222-8222-222222222222',true);

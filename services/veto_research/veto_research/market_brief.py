@@ -126,7 +126,7 @@ def analyze(symbol, raw, requested_ms, captured_ms):
                             "no causal attribution or calibrated probability", "not a trading signal"]}
 
 
-def compare(current, previous):
+def compare(current, previous, *, previous_available_ms=None):
     if previous is None:
         return {"status": "NO_PREVIOUS_OBSERVATION"}
     if (previous.get("kind") != "VETO_MARKET_BRIEF" or previous.get("version") != VERSION
@@ -145,12 +145,21 @@ def compare(current, previous):
         if rule["operator"] == "<":
             return price < rule["threshold"]
         raise ValueError("invalid comparison rule")
-    # Only the current close is inspected; no claims about intervening breaches.
-    status = ("EXPIRED" if new > hypothesis["expires_ms"] else
+    known=previous["evidence"]["ingestion_time_ms"]
+    if previous_available_ms is not None:
+        if type(previous_available_ms) is not int or previous_available_ms<known:
+            raise ValueError("invalid previous publication time")
+        known=previous_available_ms
+    # No prospective confirmation across a gap or before publication.
+    status = ("INCONCLUSIVE_GAP" if new-old!=STEP or new<=known else
+              "EXPIRED" if new > hypothesis["expires_ms"] else
               "INVALIDATED_AT_OBSERVATION" if hit(hypothesis["invalidation"]) else
               "CONFIRMED_CONDITION_AT_OBSERVATION" if hit(hypothesis["confirmation"]) else "UNRESOLVED")
+    change=100*(price/previous["facts"]["close"]-1)
+    if not math.isfinite(change):
+        raise ValueError("non-finite observation change")
     return {"status": "COMPARED", "previous_evidence_id": previous["evidence"]["id"],
-            "elapsed_ms": new-old, "close_change_pct": 100*(price/previous["facts"]["close"]-1),
+            "elapsed_ms": new-old, "close_change_pct": change,
             "alignment_changed": current["timeframe_alignment"] != previous["timeframe_alignment"],
             "hypothesis_observation": status, "limitations": ["current close only; path not evaluated"]}
 
@@ -180,7 +189,7 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
         for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
             if rebuilt[field]!=previous[field]:
                 raise ValueError("prior observation computation mismatch")
-    brief["evolution"] = compare(brief, previous)
+    brief["evolution"] = compare(brief, previous, previous_available_ms=previous_available_ms)
     if track_memory:
         if objects is None:
             raise ValueError("financial memory requires immutable storage")

@@ -243,3 +243,13 @@ test("Chart intelligence uses explicit read-only research action and authenticat
   assert.equal((await route.POST({request:request("operator",{action:"chart_intelligence",payload})})).status,200);
   assert.equal(calls,1);
 });
+
+
+test("gateway rejects ambiguous queries, read-only view writes, and non-string actions",async()=>{
+  const route=gateway(()=>assert.fail("ambiguous request reached upstream"));
+  for(const suffix of ["?view=unknown","?view=model_lab&view=observatory","?symbol=BTCUSDT",
+    "?access=1&view=sentinel","?access=1&access=1","?view=model_lab&symbol=BTCUSDT"])
+    assert.equal((await route.GET({request:request("operator",null,"/api/veto-synapse"+suffix)})).status,400);
+  assert.equal((await route.POST({request:request("operator",{action:"queue",payload:{}},"/api/veto-synapse?view=model_lab")})).status,400);
+  assert.equal((await route.POST({request:request("operator",{action:["ask"],payload:{}})})).status,400);
+});

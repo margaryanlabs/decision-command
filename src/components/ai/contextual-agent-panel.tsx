@@ -51,9 +51,9 @@ export function ContextualAgentPanel({ru,initialSymbol}:{ru:boolean;initialSymbo
     <form onSubmit={event=>void ask(event)}>
       <label>{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>{reset();setSymbol(e.target.value as SymbolId);}}>
         {["BTCUSDT","ETHUSDT","SOLUSDT"].map(s=><option key={s}>{s}</option>)}</select></label>
-      <label>{ru?"Вопрос":"Question"}<textarea value={question} maxLength={1600} onChange={e=>setQuestion(e.target.value)}
+      <label>{ru?"Вопрос":"Question"}<textarea value={question} maxLength={1600} disabled={busy} onChange={e=>{reset();setQuestion(e.target.value);}}
         placeholder={ru?"Что изменилось на рынке?":"What changed in the market?"}/></label>
-      <label><input type="checkbox" checked={external} onChange={e=>setExternal(e.target.checked)}/>
+      <label><input type="checkbox" checked={external} disabled={busy} onChange={e=>{reset();setExternal(e.target.checked);}}/>
         {ru?"Разрешить отправку текста вопроса внешней модели только для выбора разделов. Не вводите личные данные.":"Allow sending question text to an external model for section selection only. Do not enter personal data."}</label>
       <button type="submit" disabled={busy||question.trim().length<3}>{busy?(ru?"Проверяем…":"Checking…"):(ru?"Спросить VETO":"Ask VETO")}</button>
     </form>

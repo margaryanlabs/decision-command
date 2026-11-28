@@ -65,6 +65,19 @@ class MarketBriefTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(brief(fixture(offset=1),symbol="SOLUSDT",cutoff=BASE+81*STEP),first)
 
+    def test_comparison_cannot_confirm_across_gap_or_before_publication(self):
+        first=brief()
+        # A deliberately synthetic price breach, not a provider receipt.
+        gap=brief(fixture(offset=2),cutoff=BASE+82*STEP)
+        gap["facts"]["close"]=999
+        self.assertEqual(compare(gap,first)["hypothesis_observation"],"INCONCLUSIVE_GAP")
+        next_brief=brief(fixture(offset=1),cutoff=BASE+81*STEP)
+        next_brief["facts"]["close"]=999
+        self.assertEqual(compare(next_brief,first,previous_available_ms=BASE+81*STEP)["hypothesis_observation"],"INCONCLUSIVE_GAP")
+        self.assertEqual(compare(next_brief,first)["hypothesis_observation"],"CONFIRMED_CONDITION_AT_OBSERVATION")
+        with self.assertRaises(ValueError):
+            compare(next_brief,first,previous_available_ms=BASE+80*STEP-1)
+
     def test_storage_and_transport(self):
         import httpx
         raw = json.dumps(fixture()).encode()

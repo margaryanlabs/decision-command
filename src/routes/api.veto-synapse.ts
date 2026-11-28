@@ -37,8 +37,19 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!user) return reply("AUTH_REQUIRED", 401);
     const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
     if (!operators.includes(user.id.toLowerCase())) return reply("OPERATOR_REQUIRED", 403);
-    if (readOnly && new URL(request.url).searchParams.get("access") === "1")
-      return reply("AUTHORIZED", 200);
+    const params = new URL(request.url).searchParams;
+    // Reject ambiguous routes instead of silently falling through to workspace or a write action.
+    if (!readOnly && [...params.keys()].length) return reply("INVALID_REQUEST",400);
+    if (readOnly && params.has("access")) {
+      if (params.getAll("access").length!==1 || params.get("access")!=="1" ||
+          [...params.keys()].some(k=>k!=="access")) return reply("INVALID_REQUEST",400);
+      return reply("AUTHORIZED",200);
+    }
+    const view=params.get("view");
+    if (readOnly && (params.getAll("view").length>1 ||
+        (view!==null && !["model_lab","observatory","market_brief","sentinel"].includes(view)) ||
+        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel")))))
+      return reply("INVALID_REQUEST",400);
     const origin = new URL(endpoint);
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
     const privateHost = origin.hostname.endsWith(".internal") ||
@@ -48,11 +59,9 @@ async function gateway(request: Request, readOnly: boolean) {
         !["http:","https:"].includes(origin.protocol) || !(local || privateHost))
       return reply("INVALID_RESEARCH_ORIGIN", 503);
     // Model Lab is read-only and uses exactly the existing operator/auth gate.
-    const view = new URL(request.url).searchParams.get("view");
     let path = readOnly && view === "model_lab" ? "/v1/model-lab" : readOnly && view === "observatory" ? "/v1/observatory" : "/v1/workspace";
     if (view === "market_brief" || view === "sentinel") {
       if (!readOnly) return reply("INVALID_REQUEST",400);
-      const params = new URL(request.url).searchParams;
       const symbol = params.get("symbol");
       if (params.getAll("symbol").length !== 1 || !symbol || !["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
         return reply("INVALID_REQUEST",400);
@@ -62,7 +71,7 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
-      if (!input || !Object.hasOwn(actions, String(input["action"]))) return reply("INVALID_REQUEST", 400);
+      if (!input || typeof input["action"]!=="string" || !Object.hasOwn(actions, input["action"])) return reply("INVALID_REQUEST", 400);
       path = actions[input["action"] as keyof typeof actions];
       const payload = input["payload"];
       if (!payload || typeof payload!=="object" || Array.isArray(payload)) return reply("INVALID_REQUEST",400);

@@ -23,6 +23,9 @@ export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
     e["source"]!=="binance_us_spot_klines"||e["quality"]!=="VALIDATED_CLOSED_CONTIGUOUS"||
     typeof e["id"]!=="string"||!/^[a-f0-9]{64}$/.test(e["id"])||
     !finite(e["observation_time_ms"])||!finite(e["ingestion_time_ms"])||!finite(e["freshness_ms"])||
+    !Number.isSafeInteger(e["observation_time_ms"])||e["observation_time_ms"]%3600000!==0||
+    !Number.isSafeInteger(e["ingestion_time_ms"])||!Number.isSafeInteger(e["freshness_ms"])||
+    e["quote"]!=="USDT"||
     e["observation_time_ms"]<1e12||e["ingestion_time_ms"]> Date.now()+60000||
     e["freshness_ms"]!==e["ingestion_time_ms"]-e["observation_time_ms"]||e["freshness_ms"]<0||e["freshness_ms"]>=7200000||
     Date.now()-e["observation_time_ms"]>=7200000||
@@ -73,6 +76,14 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
   const [brief,setBrief]=useState<Brief|null>(null);
   const [busy,setBusy]=useState(false);
   const [failed,setFailed]=useState(false);
+  const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{
+    if(!brief)return;
+    setNow(Date.now());
+    const timer=window.setInterval(()=>setNow(Date.now()),15000);
+    return()=>window.clearInterval(timer);
+  },[brief]);
+  const stale=brief!==null&&now-brief.evidence.observation_time_ms>=7200000;
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>{
     pending.current?.abort();
@@ -98,7 +109,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
       if(!result.ok)throw Error("UNAVAILABLE");
       const parsed=parseBrief(await result.json(),symbol);
       if(!parsed)throw Error("INVALID");
-      if(!controller.signal.aborted)setBrief(parsed);
+      if(!controller.signal.aborted){setNow(Date.now());setBrief(parsed);}
     }catch{if(!controller.signal.aborted)setFailed(true);}
     finally{if(!controller.signal.aborted)setBusy(false);}
   }
@@ -115,6 +126,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
     </div>
     {failed&&<p role="status">{ru?"Подтверждённые рыночные данные сейчас недоступны.":"Verified market data is currently unavailable."}</p>}
     {brief&&<div aria-live="polite">
+      {stale&&<p role="status">{ru?"Исторический срез: данные устарели. Обновите обзор.":"Historical snapshot: data is stale. Refresh the brief."}</p>}
       <p><strong>WAIT</strong> · {brief.timeframe_alignment==="ALIGNED"?(ru?"Направления 4ч и 24ч согласованы.":"4h and 24h directions align."):(ru?"Направления 4ч и 24ч конфликтуют.":"4h and 24h directions conflict.")}</p>
       <dl className="synapse-brief-metrics">
         {[[ru?"Закрытие 1ч":"1h close",n(brief.facts.close)+" USDT"],["1h",pct(brief.facts.return_1h_pct)],["4h",pct(brief.facts.last_complete_4h_return_pct)],["24h",pct(brief.facts.return_24h_pct)],
@@ -122,7 +134,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI и новостей.":"Directional continuation is unproven. Order book, funding, OI and news evidence are missing."}</p>
-      <GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>
+      {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>
         <p>Binance.US · {symbol} · 1h · {brief.evidence.bar_count} {ru?"свечей":"candles"}</p>
         <p>{new Date(brief.evidence.observation_time_ms).toISOString()} UTC</p>
