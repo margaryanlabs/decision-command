@@ -604,7 +604,7 @@ export function VetoChartsCanvas({
       ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:101}]:[]),
       ...(!hover||g.followsMarket?[{id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100}]:[]),
       ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
-    ],g.top,g.bottom,26).map(item=>[item.id,item.y] as const):[]
+    ],g.top,g.bottom,30).map(item=>[item.id,item.y] as const):[]
   ),[recoveryLayout,g,hover]);
   const priceGridMarks = useMemo(
     () => g
@@ -613,7 +613,7 @@ export function VetoChartsCanvas({
           <g key={price}>
             {showPriceGrid&&<line data-vcd-grid-line="price" x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />}
-            {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>24))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+            {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>29))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
               {f(price)}
             </text>}
           </g>
@@ -1941,8 +1941,9 @@ export function VetoChartsCanvas({
                 <line x1={g.left} x2={g.right} y1={y} y2={y}
                   stroke={kind === "mid" ? CHART_INK.textBright : CHART_INK.futureMuted}
                   strokeDasharray={kind === "mid" ? "5 3" : "2 4"} opacity=".8"/>
+                {recoveryLayout&&recoveryAxisLabels.has(kind)&&Math.abs(recoveryAxisLabels.get(kind)!-y)>2&&<path data-vcd-axis-connector={kind} d={`M ${g.right} ${y} L ${g.right+3} ${recoveryAxisLabels.get(kind)!}`} fill="none" stroke={CHART_INK.futureMuted} strokeWidth="1"/>}
                 {(!recoveryLayout||recoveryAxisLabels.has(kind))&&<text x={g.right+4} y={(recoveryLayout?recoveryAxisLabels.get(kind)!:labelY)-1} fontSize="9" fill={CHART_INK.textBright}
-                  stroke="var(--v19-plot-bg, #0a0a0c)" strokeWidth="3" paintOrder="stroke">
+                  stroke={CHART_INK.plotBackground} strokeWidth="3" paintOrder="stroke">
                   <title>{title + " " + f(price)}</title>
                   {recoveryLayout?(kind==="mid"?"MID":ru?"Закр.":"Close"):title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
                 </text>}
@@ -2367,7 +2368,7 @@ export function VetoChartsCanvas({
               </g>
             )}
           </g>
-          {!hover && g.rows.at(-1) && (!recoveryLayout || !g.followsMarket) && (
+          {!hover && g.rows.at(-1) && (!recoveryLayout || (!g.followsMarket&&recoveryAxisLabels.has("closed"))) && (
             <g
               pointerEvents="none"
               aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
