@@ -200,7 +200,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
-  drawingAccess?:SharedDrawingAccess;
+  drawingAccess?:SharedDrawingAccess|undefined;
   paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
@@ -479,7 +479,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   theme?:"dark"|"light";showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
-  drawingAccess?:SharedDrawingAccess;
+  drawingAccess?:SharedDrawingAccess|undefined;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
