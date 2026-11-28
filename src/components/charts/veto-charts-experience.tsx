@@ -806,7 +806,10 @@ export function VetoChartsExperience() {
   }, [key]);
   const changeDrawingHistory = useCallback(
     (update: (current: DrawingHistory) => DrawingHistory) =>
-      setHistories((current) => updateMarketDrawingHistory(current, key, update)),
+      setHistories((current) => {
+        const next=updateMarketDrawingHistory(current,key,update);
+        return next===current||isSupportedManualDrawingStore(flattenDrawingHistories(next))?next:current;
+      }),
     [key],
   );
   const setView = useCallback(
