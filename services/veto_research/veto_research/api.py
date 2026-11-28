@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import copilot, db, market_brief, scenario_sentinel
+from . import copilot, db, market_brief, scenario_sentinel, contextual_agent
 from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
@@ -216,3 +216,41 @@ def sentinel_cancel(request: SentinelCancel,actor: Actor):
     if row is None:
         raise HTTPException(404,"NOT_FOUND")
     return row
+
+
+class ContextualQuestion(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]
+    locale: Literal["ru","en"]
+    question: Annotated[str,Field(min_length=3,max_length=1600)]
+    external_planner: bool=False
+
+
+@app.post("/v1/contextual-agent")
+def contextual_ask(request:ContextualQuestion,actor:Actor):
+    if not contextual_agent.enabled():
+        raise HTTPException(503,"CONTEXTUAL_AGENT_NOT_CONFIGURED")
+    if contextual_agent.SENSITIVE.search(request.question):
+        raise HTTPException(400,"SENSITIVE_INPUT")
+    with db.session(actor) as conn:
+        if not db.quota(conn,actor,"copilot",30):
+            raise HTTPException(429,"AI_QUOTA")
+    cutoff=market_brief.now_ms()
+    scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
+    cached={}
+    def read_tool(name):
+        if name=="sentinel":
+            with db.session(actor) as conn:
+                return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
+        if "observation" not in cached:
+            from .objects import configured_objects
+            cached["store"]=configured_objects()
+            with db.session(actor) as conn:
+                cached["observation"]=contextual_agent.read_observation(conn,request.symbol,cutoff,cached["store"])
+        return contextual_agent.project(name,cached["observation"],cutoff,cached["store"])
+    key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
+    if not key:
+        return contextual_agent.answer(request.question,scope,read_tool)
+    with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:
+        return contextual_agent.answer(request.question,scope,read_tool,
+            planner=lambda question,public_scope: contextual_agent.external_plan(client,key,question,public_scope))

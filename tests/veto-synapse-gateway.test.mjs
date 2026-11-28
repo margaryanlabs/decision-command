@@ -213,3 +213,18 @@ test("Sentinel routes are operator-only, actor is server asserted, and reads are
   assert.equal((await route.POST({request:request("operator",{action:"sentinel_create",payload:{symbol:"SOLUSDT"}})})).status,200);
   assert.equal(calls,2);
 });
+
+
+test("Contextual agent is operator-scoped and separate from order actions",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/contextual-agent");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(JSON.parse(init.body).symbol,"SOLUSDT");
+    calls++;return Response.json({decision:"WAIT",grants_execution_authority:false});
+  });
+  const payload={symbol:"SOLUSDT",locale:"en",question:"market",external_planner:false};
+  assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"contextual_ask",payload})})).status,200);
+  assert.equal(calls,1);
+});
