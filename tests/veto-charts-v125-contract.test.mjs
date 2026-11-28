@@ -415,8 +415,11 @@ test("Review decisions expose ordered scenarios and separate localized risk diag
  const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
  const risk=read("../src/components/charts/veto-charts-v138-risk-budget.tsx");
  assert.ok(cockpit.includes('[primary,alternative]'));
- assert.ok(cockpit.includes('recoveryLayout&&scenarioCards'));
- assert.ok(cockpit.includes('No verified condition available.'));
+ assert.match(cockpit,/\(recoveryLayout\?\(available\?orderedCases:\[\]\):candidates\)\.map/);
+ assert.match(cockpit,/recoveryLayout&&\(!available\|\|orderedCases\.length===0\)&&<p className="vdc-empty-conditions" role="status">/);
+ assert.ok(cockpit.includes('No verified conditions available.'));
+ assert.match(cockpit,/<\/div>\s*\{scenarioCards\}\s*\{historyOwner/);
+ assert.match(cockpit,/data-trade-authorized="false"/);
  assert.ok(risk.includes('data-vcd-risk-explanations'));
  assert.ok(risk.includes('vcd-risk-diagnostics'));
  assert.ok(risk.includes('Server Risk Firewall not requested. No trade admission.'));
