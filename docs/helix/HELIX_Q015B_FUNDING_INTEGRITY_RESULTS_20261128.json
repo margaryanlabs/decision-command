@@ -1,0 +1,58 @@
+{
+  "classification": "FUNDING_STAGING_SOURCE_HARDENING_NATIVE_HELPER_TESTS",
+  "pinnedSource": "c7e70db7f90f2a53e62e602b56af8646a4c791ce",
+  "sourceReceipts": [
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "blobSha": "f85fd02e97cdf32096ff2a182772dbf7f229a2b7"
+    },
+    {
+      "path": "src/domain/veto-helix-funding-staging.ts",
+      "blobSha": "654f8e8ba744b8d39fefcb9dbaf91972f6dbcbb1"
+    },
+    {
+      "path": "tests/veto-helix-funding-staging-v7.test.mjs",
+      "blobSha": "fff28fef9e013d5043a506435fcbd7aecbbd40e8"
+    },
+    {
+      "path": "src/domain/veto-helix-funding-feed.ts",
+      "blobSha": "48f8d40d7cb523c28c97f25683d2babee0afc7ea"
+    },
+    {
+      "path": "review/helix/qa-funding-idempotence-v6.sql",
+      "blobSha": "b6cb81bfa662f6a90415d7490024668b91a5ae2a"
+    }
+  ],
+  "fixed": [
+    "BALANCE_AND_ACCRUED_FUNDING_DUAL_RECONCILIATION",
+    "SAFE_BATCH_SEQUENCE_INCREMENT"
+  ],
+  "nativeTests": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "nodeVersion": "v22.16.0",
+    "command": "node --experimental-strip-types --test tests/veto-helix-funding-integrity-q015b.test.mjs",
+    "scope": "pure input helper only"
+  },
+  "localBlobHashes": [
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "sha": "212870287006ed69429cb549ea014971c855a735"
+    },
+    {
+      "path": "tests/veto-helix-funding-integrity-q015b.test.mjs",
+      "sha": "5097058d6ee18027138e1dff089b948f129ff2c2"
+    }
+  ],
+  "tapSHA256": "cf56dd7c5583ae512a631d2bc73769f83496468bb3876ea4624917f61639bb4b",
+  "integrationTestsAdded": 2,
+  "integrationTestsExecuted": 0,
+  "fullWorkerRuntime": false,
+  "databaseAcceptance": false,
+  "settlementScheduleVerified": false,
+  "fundingTimelineCompletelyVerified": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}

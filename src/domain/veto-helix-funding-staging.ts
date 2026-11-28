@@ -10,6 +10,7 @@
  */
 import type {HelixPaperRun} from "./veto-helix-paper-simulator.ts";
 import {applyHelixPaperFunding} from "./veto-helix-paper-simulator.ts";
+import {reconcilePaperFunding,safeFundingSequence} from "./veto-helix-paper-input.ts";
 import type {HelixFundingHistoryResult,HelixSettledFundingObservation}
   from "./veto-helix-funding-feed.ts";
 
@@ -70,7 +71,7 @@ export function stageHelixPaperFunding(
     history.actualAccountCashflow!==false||
     !Number.isSafeInteger(history.observedAt)||history.observedAt<=0||
     !Array.isArray(history.settled)||history.settled.length>99||
-    !Number.isSafeInteger(run.sequence)||run.sequence<0||
+    !safeFundingSequence(run.sequence,history.settled.length)||
     !Number.isSafeInteger(run.lastFundingAt)||run.lastFundingAt<0)
     return invalid("UNTRUSTED_FUNDING_SOURCE_OR_RUN",runId);
   if(!run.open){
@@ -97,7 +98,8 @@ export function stageHelixPaperFunding(
     const cashflow=outcome.next.balanceUsd-staged.balanceUsd;
     const expected=-(staged.open!.side==="LONG"?1:-1)*
       entry.markPrice*staged.open!.quantity*entry.fundingRate;
-    if(!Number.isFinite(cashflow)||Math.abs(cashflow-expected)>1e-7)
+    if(!reconcilePaperFunding(staged.balanceUsd,outcome.next.balanceUsd,
+      staged.open!.fundingUsd,outcome.next.open.fundingUsd,expected))
       return invalid("FUNDING_CASHFLOW_RECONCILIATION_FAILED",runId);
     const next:HelixPaperRun={...outcome.next,sequence:staged.sequence+1};
     proposals.push({

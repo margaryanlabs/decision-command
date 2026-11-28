@@ -90,3 +90,20 @@ test("HELIX empty funding source has no implied exchange account settlement",()=
   assert.equal(out.databaseCommitted,false);
   assert.equal(out.reason,"NO_FINALIZED_FUNDING_IN_SOURCE_PAGE");
 });
+
+test("HELIX staging refuses sequence overflow before any modeled proposal",()=>{
+  const result=stageHelixPaperFunding(run("LONG",{sequence:Number.MAX_SAFE_INTEGER}),page([event()]));
+  assert.equal(result.accepted,false);
+  assert.equal(result.reason,"UNTRUSTED_FUNDING_SOURCE_OR_RUN");
+  assert.equal(result.next,null);
+  assert.equal(result.proposals.length,0);
+});
+test("HELIX staging refuses lost accumulated funding even when cash delta reconciles",()=>{
+  const original=run("SHORT");
+  const corrupted={...original,open:{...original.open,fundingUsd:1e20}};
+  const result=stageHelixPaperFunding(corrupted,page([event()]));
+  assert.equal(result.accepted,false);
+  assert.equal(result.reason,"FUNDING_CASHFLOW_RECONCILIATION_FAILED");
+  assert.equal(result.next,null);
+  assert.equal(result.proposals.length,0);
+});

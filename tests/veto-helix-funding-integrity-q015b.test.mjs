@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reconcilePaperFunding as reconcile,safeFundingSequence as seq} from '../src/domain/veto-helix-paper-input.ts';
+test('long debit reconciles both accounts',()=>assert.equal(reconcile(100,99.98,0,-.02,-.02),true));
+test('short credit reconciles both accounts',()=>assert.equal(reconcile(100,100.02,.01,.03,.02),true));
+test('unchanged accrued funding rejects a valid cash delta',()=>assert.equal(reconcile(100,100.02,0,0,.02),false));
+test('unchanged balance rejects a valid accrued delta',()=>assert.equal(reconcile(100,100,0,.02,.02),false));
+test('opposite direction rejected',()=>assert.equal(reconcile(100,99.98,0,.02,-.02),false));
+test('large values losing an accrued increment rejected',()=>assert.equal(reconcile(100,101,1e20,1e20,1),false));
+test('nonfinite or negative balance rejected',()=>{assert.equal(reconcile(100,Infinity,0,1,1),false);assert.equal(reconcile(1,-1,0,-2,-2),false);});
+test('overflow in accrued delta rejected',()=>assert.equal(reconcile(100,101,-Number.MAX_VALUE,Number.MAX_VALUE,1),false));
+test('individually tolerated deltas cannot disagree beyond tolerance',()=>assert.equal(reconcile(100,100+1.00000009,0,.99999991,1),false));
+test('zero cashflow reconciles',()=>assert.equal(reconcile(100,100,5,5,0),true));
+test('safe final sequence accepted and overflow rejected',()=>{assert.equal(seq(Number.MAX_SAFE_INTEGER-99,99),true);assert.equal(seq(Number.MAX_SAFE_INTEGER-98,99),false);assert.equal(seq(Number.MAX_SAFE_INTEGER,1),false);});
+test('invalid counts and sequences rejected',()=>{for(const [s,c] of [[-1,1],[1.5,1],[1,-1],[1,100],[1,1.5],[Infinity,0]])assert.equal(seq(s,c),false);});
