@@ -773,7 +773,9 @@ export function VetoChartsCanvas({
   const visibleEvidenceClose=g?.rows.at(-1)?.closeTime??null;
   const visibleStart=g?.start??-1,visibleEnd=g?.end??-1;
   const visibleObjects = useMemo(
-    () => chartEvidenceVisibleAt(objects, visibleEvidenceClose),
+    // A broken trendline carries its observed invalidation at endTime.
+    // Do not paint that later state on a view ending before the break.
+    () => chartEvidenceVisibleAt(objects, visibleEvidenceClose).filter(o=>o.kind!=="trendline"||o.state!=="BROKEN"||(visibleEvidenceClose!==null&&Number.isFinite(o.endTime)&&o.endTime<=visibleEvidenceClose)),
     [objects, visibleEvidenceClose],
   );
   // An observed BOS or SHIFT? belongs at its actual confirmation candle.
