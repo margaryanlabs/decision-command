@@ -5,7 +5,6 @@ No private user data, no LLM, no training, no order path.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 import logging
 import os
 from time import monotonic
@@ -17,6 +16,8 @@ from . import db, market_brief as mb
 log = logging.getLogger("genesis.market_observation")
 POLL_SECONDS = 30
 SETTLE_MS = 90_000
+END_GUARD_MS = 120_000
+MAX_PRE_IO_ATTEMPTS = 2
 PILOT_MODE = "RULE_BASED"
 
 
@@ -28,7 +29,7 @@ def enabled():
 def target_hour(now):
     # Do not start while the source may still be finalizing the closed candle.
     hour = now // mb.STEP * mb.STEP
-    return hour if now-hour >= SETTLE_MS else None
+    return hour if SETTLE_MS <= now-hour < mb.STEP-END_GUARD_MS else None
 
 
 def reserve(conn, symbol, observed_ms, revision):
@@ -82,16 +83,27 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
     mb.scope(symbol)
     if target_hour(clock()) != observed_ms:
         return "HOUR_CHANGED"
-    with session() as conn:
-        if not reserve(conn, symbol, observed_ms, revision):
-            return "ALREADY_RESERVED"
-        prior_id, prior_available = previous(conn, symbol, observed_ms)
-    started = timer()
+    # Only this phase can be retried: no provider I/O has happened yet.
+    # If the reservation commit was ambiguous, another reservation still deduplicates.
     try:
+        with session() as conn:
+            if not reserve(conn, symbol, observed_ms, revision):
+                return "ALREADY_RESERVED"
+            prior_id, prior_available = previous(conn, symbol, observed_ms)
+    except Exception as exc:
+        log.warning("market_observation_reservation_unavailable symbol=%s error_type=%s",symbol,type(exc).__name__)
+        return "RESERVATION_UNAVAILABLE"
+    started = timer()
+    watch_count = None
+    try:
+        if target_hour(clock()) != observed_ms:
+            raise ValueError("observation window changed before acquisition")
         result = mb.run(symbol, client=client, objects=objects,
                         previous_id=prior_id, clock=clock, track_memory=True,
                         previous_available_ms=prior_available)
         elapsed = round(max(0, timer()-started)*1000, 2)
+        if clock()//mb.STEP*mb.STEP != observed_ms:
+            raise ValueError("observation crossed hourly boundary")
         with session() as conn:
             complete(conn, symbol, observed_ms, result, elapsed)
             # Optional Sentinel uses the same completed-observation transaction.
@@ -101,8 +113,8 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
                 try:
                     with conn.transaction():
                         watch_count = scenario_sentinel.publish(conn,result)
-                    log.info("sentinel_observation_processed symbol=%s observed_ms=%s watches=%s",symbol,observed_ms,watch_count)
                 except Exception as exc:
+                    watch_count = None
                     log.warning("sentinel_observation_unavailable symbol=%s error_type=%s",symbol,type(exc).__name__)
     except Exception as exc:
         elapsed = round(max(0, timer()-started)*1000, 2)
@@ -119,6 +131,8 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         log.warning("market_observation_failed symbol=%s observed_ms=%s code=%s elapsed_ms=%s",
                     symbol, observed_ms, code, elapsed)
         return "FAILED"
+    if watch_count is not None:
+        log.info("sentinel_observation_processed symbol=%s observed_ms=%s watches=%s",symbol,observed_ms,watch_count)
     log.info("market_observation_complete symbol=%s observed_ms=%s artifact_id=%s evidence_id=%s "
              "bars=%s freshness_ms=%s evolution=%s elapsed_ms=%s provider_requests=1 llm_calls=0 training_runs=0",
              symbol, observed_ms, result["artifact_id"], result["evidence"]["id"],
@@ -140,6 +154,13 @@ class ObservationLoop:
         self.next_poll = 0.0
         self.hour = None
         self.index = 0
+        self.pre_io_attempts = 0
+
+    def has_pending_hour(self):
+        if not enabled():
+            return False
+        hour = target_hour(self.clock())
+        return hour is not None and (hour != self.hour or self.index < len(mb.SYMBOLS))
 
     def tick(self):
         if not enabled():
@@ -153,16 +174,39 @@ class ObservationLoop:
             return "SETTLING"
         if hour != self.hour:
             self.hour, self.index = hour, 0
+            self.pre_io_attempts = 0
         if self.index >= len(mb.SYMBOLS):
             return "HOUR_DONE"
         symbol = mb.SYMBOLS[self.index]
-        self.index += 1
         try:
             with self.client_factory(timeout=8, follow_redirects=False, trust_env=False) as client:
-                return observe_one(symbol, hour, self.revision, self.objects, client,
-                                   session=self.session, clock=self.clock, timer=self.timer)
+                status = observe_one(symbol, hour, self.revision, self.objects, client,
+                                     session=self.session, clock=self.clock, timer=self.timer)
         except Exception as exc:
-            # Missing optional schema/DB grants must never crash research worker.
+            # Unknown phase: never retry possible provider I/O.
             log.warning("market_observation_unavailable symbol=%s error_type=%s",
                         symbol, type(exc).__name__)
-            return "UNAVAILABLE"
+            status = "UNAVAILABLE"
+        if status == "RESERVATION_UNAVAILABLE":
+            self.pre_io_attempts += 1
+            if self.pre_io_attempts < MAX_PRE_IO_ATTEMPTS:
+                return status
+        self.index += 1
+        self.pre_io_attempts = 0
+        return status
+
+
+def schedule_iteration(observer, work, stopped):
+    """Reserve bounded observation turns before claiming another research job.
+
+    No additional thread, service, or simultaneous provider calls. A running
+    research job cannot be preempted, and missing hours are not backfilled.
+    """
+    if stopped.is_set():
+        return 0.0
+    observer.tick()
+    if stopped.is_set():
+        return 0.0
+    if observer.has_pending_hour():
+        return 3.0
+    return 0.2 if work() else 3.0

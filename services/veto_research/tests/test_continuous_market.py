@@ -130,8 +130,70 @@ class ContinuousTests(unittest.TestCase):
             yield
         loop=cm.ObservationLoop(self.objects,"a"*40,clock=lambda:self.now,
             session=broken,client_factory=lambda **kwargs:self.client())
-        self.assertEqual(loop.tick(),"UNAVAILABLE")
+        self.assertEqual(loop.tick(),"RESERVATION_UNAVAILABLE")
         self.assertEqual(self.calls,0)
+
+    def test_pending_observations_precede_busy_research_queue(self):
+        from threading import Event
+        from unittest.mock import Mock
+        tick=[0.]
+        loop=cm.ObservationLoop(self.objects,"a"*40,clock=lambda:self.now,
+            timer=lambda:tick[0],session=self.db.session,
+            client_factory=lambda **kwargs:self.client())
+        work=Mock(return_value=True)
+        stopped=Event()
+        for stamp in (0.,3.,30.,33.):
+            tick[0]=stamp
+            self.assertEqual(cm.schedule_iteration(loop,work,stopped),3.)
+        work.assert_not_called()
+        tick[0]=60.
+        self.assertEqual(cm.schedule_iteration(loop,work,stopped),.2)
+        work.assert_called_once_with()
+        self.assertEqual(self.calls,3)
+        stopped.set()
+        self.assertEqual(cm.schedule_iteration(loop,work,stopped),0.)
+        work.assert_called_once_with()
+
+    def test_only_pre_io_reservation_failure_retried(self):
+        tick=[0.]
+        sessions=[0]
+        @contextmanager
+        def temporary():
+            sessions[0]+=1
+            if sessions[0]==1:
+                raise RuntimeError("temporary db failure")
+            yield self.db
+        loop=cm.ObservationLoop(self.objects,"a"*40,clock=lambda:self.now,
+            timer=lambda:tick[0],session=temporary,client_factory=lambda **kwargs:self.client())
+        self.assertEqual(loop.tick(),"RESERVATION_UNAVAILABLE")
+        self.assertEqual(self.calls,0)
+        self.assertEqual(loop.index,0)
+        tick[0]=30.
+        self.assertEqual(loop.tick(),"COMPLETE")
+        self.assertEqual(loop.index,1)
+        self.assertEqual(self.calls,1)
+
+    def test_permanent_pre_io_failure_bounded_per_asset(self):
+        tick=[0.]
+        @contextmanager
+        def broken():
+            raise RuntimeError("temporary db failure")
+            yield
+        loop=cm.ObservationLoop(self.objects,"a"*40,clock=lambda:self.now,
+            timer=lambda:tick[0],session=broken,client_factory=lambda **kwargs:self.client())
+        for i in range(6):
+            tick[0]=30.*i
+            self.assertEqual(loop.tick(),"RESERVATION_UNAVAILABLE")
+        self.assertFalse(loop.has_pending_hour())
+        self.assertEqual(self.calls,0)
+        tick[0]=180.
+        self.assertEqual(loop.tick(),"HOUR_DONE")
+
+    def test_hour_boundary_guard_no_provider_request(self):
+        self.now=self.hour+mb.STEP-cm.END_GUARD_MS
+        self.assertEqual(self.observe(),"HOUR_CHANGED")
+        self.assertEqual(self.calls,0)
+        self.assertEqual(self.db.rows,{})
 
 
 if __name__=="__main__":

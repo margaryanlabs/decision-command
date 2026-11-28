@@ -79,21 +79,20 @@ def main():
     stopped = Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopped.set())
-    # Optional observation loop; existing research jobs retain priority.
+    # Bounded observation turns take priority before the next research claim.
     from . import continuous_market, observatory
     observer = continuous_market.ObservationLoop(objects, revision)
     next_heartbeat = 0
     while not stopped.is_set():
         now = datetime.now(UTC).timestamp()
         try:
-            busy = work_once(objects, revision)
             if now >= next_heartbeat:
                 log.info("research_worker_heartbeat")
                 observatory.capture_heartbeat(revision)
                 next_heartbeat = now + 60
-            if not busy and not stopped.is_set():
-                observer.tick()
-            stopped.wait(0.2 if busy else 3)
+            delay = continuous_market.schedule_iteration(
+                observer, lambda: work_once(objects, revision), stopped)
+            stopped.wait(delay)
         except DatabaseError:
             log.warning("research_database_unavailable")
             stopped.wait(10)
