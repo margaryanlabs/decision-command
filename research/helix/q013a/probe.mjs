@@ -1,0 +1,3 @@
+// Bounded public connectivity diagnostic; no orders, credentials, capture or retry.
+const endpoints=[['depth','wss://fstream.binance.com/public/ws/btcusdt@depth@100ms'],['trade','wss://fstream.binance.com/market/ws/btcusdt@aggTrade']];
+await Promise.all(endpoints.map(([kind,url])=>new Promise(resolve=>{let done=false;const ws=new WebSocket(url);const timer=setTimeout(()=>finish('TIMEOUT'),5000);function finish(status,detail){if(done)return;done=true;clearTimeout(timer);console.log(JSON.stringify({kind,url,status,detail:detail??null}));try{ws.close()}catch{}resolve();}ws.addEventListener('open',()=>finish('OPEN'));ws.addEventListener('error',e=>finish('ERROR',e.message??null));ws.addEventListener('close',e=>finish('CLOSED',e.code));})));process.exit(0);
