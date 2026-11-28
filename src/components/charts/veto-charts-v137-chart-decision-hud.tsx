@@ -83,18 +83,18 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
    data-v196-decision-readout="conditional-only"
    onKeyDown={e=>{if(!embedded&&e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} data-v137-reason={data.reason} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>
-   <summary onClick={embedded?event=>event.preventDefault():undefined}><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
+   <summary onClick={embedded?event=>event.preventDefault():undefined}><Compass size={14}/><b>{embedded?(ru?"Проверка решения":"Decision checks"):"VETO"}</b>{!embedded&&<strong>WAIT</strong>}
      <span>{primary ? (ru?"Ждём два закрытия":"Awaiting two closes") : valid ?
        (ru?"Нет условия":"No boundary") : data.reason==="HISTORICAL_PAN" ?
        (ru?"Исторический участок":"Historical viewport") : data.reason==="REPLAY" ?
        (ru?"Исторический Replay":"Historical replay") : (ru?"Срез недоступен":"Snapshot unavailable")}</span>
-     <ChevronDown size={13}/></summary>
+     {!embedded&&<ChevronDown size={13}/>}</summary>
    <div className="v137-chart-hud-panel">
-     <div className="v196-hud-panel-head">
+     {!embedded&&<div className="v196-hud-panel-head">
        <span>{ru?"РЕШЕНИЕ · ДОКАЗАТЕЛЬСТВА":"DECISION · EVIDENCE"}</span>
        <button type="button" className="v196-hud-close" aria-label={ru?"Закрыть объяснение":"Close explanation"}
          onClick={closeHud}><X size={15} aria-hidden="true"/></button>
-     </div>
+     </div>}
      <div className="v137-hud-title"><ShieldAlert size={14}/>
        <strong>{ru?"ПОЧЕМУ БЕЗ СДЕЛКИ":"WHY NO TRADE"}</strong></div>
      <p>{readout.explanation}</p>
@@ -115,8 +115,9 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
      </div>
      {embedded&&<h3 className="vcd-challenge-heading">{ru?"Проверка гипотез · Challenge":"Hypothesis challenge"}</h3>}
      <div className="v137-hud-cases">
-       {renderCase(primary,ru?"Ближайшее условие":"Nearest condition")}
-       {renderCase(secondary,ru?"Альтернатива":"Alternative")}
+       {(!embedded||primary)&&renderCase(primary,ru?"Ближайшее условие":"Nearest condition")}
+       {(!embedded||secondary)&&renderCase(secondary,ru?"Альтернатива":"Alternative")}
+       {embedded&&!primary&&!secondary&&<small role="status">{ru?"Нет условий для проверки":"No conditions to challenge"}</small>}
      </div>
      <small>{ru?"Условные уровни из проверенных свечей. Требуются два следующих закрытия. Это не вход, стоп или рекомендация.":
        "Conditional levels from verified closed bars. Two future closes required. Not an entry, stop or recommendation."}</small>
@@ -141,7 +142,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
      {riskMarketKind!==null&&<VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
        ru={ru} defaultExpanded={embedded} sourceReady={valid} above={riskMarketKind===undefined?data.above:riskBoundary(data.above)} below={riskMarketKind===undefined?data.below:riskBoundary(data.below)} {...(riskMarketKind?{marketKind:riskMarketKind}:{})}/>}
      {riskMarketKind===null&&<small>{ru?"Расчёт линейного риска для этого рынка не проверен.":"Linear risk math is not verified for this market."}</small>}
-     <div className="v137-hud-veto">{readout.headline}
+     <div className="v137-hud-veto">{embedded?(ru?"Без сделки":"No trade"):readout.headline}
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
    </div>
  </details>;
