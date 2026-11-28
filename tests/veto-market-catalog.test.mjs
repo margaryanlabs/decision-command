@@ -118,7 +118,10 @@ test("picker ranks all exchange rows before limiting the first 100 results", () 
 
 test("market picker shows a truthful visible/total count for clipped catalogs", () => {
   const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
-  assert.match(picker, /selectMarketPickerResults\(source, query, kind, favorites, recent, 100\)/);
+  assert.match(picker, /selectMarketPickerResults\(source, query, kind, favorites, recent, controlledOpen===undefined\?100:source\.length\)/);
+  assert.match(picker, /const pageSize=100/);
+  assert.match(picker, /matched\.slice\(pageIndex\*pageSize,\(pageIndex\+1\)\*pageSize\)/);
+  assert.match(picker, /data-catalog-verified-total=\{catalogCounts\.total\} data-catalog-matches=\{total\}/);
   assert.match(picker, /results\.length\}\s*\/\s*\{total/);
   assert.match(picker, /total > results\.length/);
   assert.match(picker, /Уточните поиск/);
