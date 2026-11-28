@@ -1,5 +1,7 @@
 """VETO AI development: reproducible independent research-only governance checks."""
 import sys
+import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 import unittest
@@ -27,6 +29,14 @@ def candidate(**changes):
     if "evaluation" in changes:
         row["evidence"] = {**row["evidence"], "summary": {
             "model_state": "CANDIDATE", "evaluation": changes["evaluation"]}}
+    # Build the same canonical passport identity as worker.execute.
+    try:
+        raw=json.dumps({k:v for k,v in row["evidence"].items() if k!="passport_hash"},
+                       sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+        row["evidence"]["passport_hash"]=hashlib.sha256(raw).hexdigest()
+        row["id"]=row["evidence"]["passport_hash"]
+    except ValueError:
+        pass  # non-finite fixture must fail provenance and metrics
     return row
 
 
@@ -64,6 +74,14 @@ class ModelDevelopment(unittest.TestCase):
         row["evidence"]["artifact_hash"] = "9"*64
         self.assertEqual(assess_candidate(row)["status"], "HOLD")
         self.assertIn("PROVENANCE_INCOMPLETE", assess_candidate(row)["reason_codes"])
+
+    def test_passport_hash_and_candidate_identity_are_bound(self):
+        row=candidate()
+        row["id"]="9"*64
+        self.assertIn("PROVENANCE_INCOMPLETE",assess_candidate(row)["reason_codes"])
+        row=candidate()
+        row["evidence"]["scope"]["symbol"]="ETHUSDT"
+        self.assertEqual(assess_candidate(row)["status"],"HOLD")
 
     def test_review_without_proof_fails_closed(self):
         result = assess_candidate(candidate(review_state="shadow_approved"))

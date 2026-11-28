@@ -27,6 +27,54 @@ class FinanceBenchmark(unittest.TestCase):
         self.assertEqual(report["models"][0]["coverage"], "EXPLORATORY")
         self.assertFalse(report["models"][0]["trading_approval"])
 
+    def test_missing_responses_count_against_full_suite(self):
+        cases,outputs=fixtures()
+        other=copy.deepcopy(cases[0])
+        other.update(case_id="RISK_2",domain="RISK",expected_action="WAIT")
+        report=evaluate_finance_benchmark(cases+[other],outputs)
+        m=report["models"][0]["metrics"]
+        self.assertEqual(m["cases"],2)
+        self.assertEqual(m["responded_cases"],1)
+        self.assertEqual(m["missing_responses"],1)
+        self.assertEqual(m["response_coverage"],.5)
+        self.assertEqual(m["gold_fact_recall"],.5)
+        self.assertEqual(m["research_action_accuracy"],0)
+        self.assertEqual(report["models"][0]["domains"]["RISK"]["gold_fact_recall"],0)
+
+    def test_numeric_gold_requires_value_and_unit(self):
+        cases,outputs=fixtures()
+        cases[0]["gold_facts"][0]["numeric"]={"value":"5.00","abs_tolerance":"0.01","unit":"PCT"}
+        for value in (None,{"value":"5.02","unit":"PCT"},{"value":"5.00","unit":"BPS"},
+                      {"value":5.0,"unit":"PCT"},{"value":"NaN","unit":"PCT"}):
+            outputs[0]["claims"][0]["numeric"]=value
+            m=evaluate_finance_benchmark(cases,outputs)["models"][0]["metrics"]
+            self.assertEqual(m["numeric_fact_recall"],0)
+            self.assertEqual(m["gold_fact_recall"],0)
+        outputs[0]["claims"][0]["numeric"]={"value":"5.01","unit":"PCT"}
+        self.assertEqual(evaluate_finance_benchmark(cases,outputs)["models"][0]["metrics"]["numeric_fact_recall"],1)
+
+    def test_action_label_does_not_invent_accuracy_for_unlabelled(self):
+        cases,outputs=fixtures()
+        self.assertIsNone(evaluate_finance_benchmark(cases,outputs)["models"][0]["metrics"]["research_action_accuracy"])
+        cases[0]["expected_action"]="WAIT"
+        self.assertEqual(evaluate_finance_benchmark(cases,outputs)["models"][0]["metrics"]["research_action_accuracy"],0)
+        outputs[0]["action"]="WAIT"
+        self.assertEqual(evaluate_finance_benchmark(cases,outputs)["models"][0]["metrics"]["research_action_accuracy"],1)
+
+    def test_malformed_envelopes_rejected_cleanly(self):
+        for key,value in (("domain",[]),("expected_action",{})):
+            cases,outputs=fixtures()
+            cases[0][key]=value
+            with self.assertRaises(ValueError):
+                evaluate_finance_benchmark(cases,outputs)
+        cases,outputs=fixtures()
+        outputs[0]["case_id"]=[]
+        with self.assertRaises(ValueError):
+            evaluate_finance_benchmark(cases,outputs)
+        cases,outputs=fixtures()
+        with self.assertRaises(ValueError):
+            evaluate_finance_benchmark(cases,outputs,train_dataset_hashes={})
+
     def test_wrong_citation_cannot_score(self):
         cases, outputs = fixtures()
         outputs[0]["claims"][0]["source_hash"] = "b"*64
