@@ -3065,6 +3065,7 @@ export function VetoChartsExperience() {
                   workspacePane={designActive&&!replay&&!focus&&workspace.size>1}
                   workspaceCompact={designActive&&!replay&&!focus&&workspace.size===4&&expandedWorkspacePane===null}
                   rendererMode={perfProbe?rendererMode:"batch"}
+                  performanceScope={perfProbe&&selectedIdentityReady&&!liveSourceUntrusted&&!replay?JSON.stringify([symbol,interval,candleSource,workspace.size,!!focus,expandedWorkspacePane,view.mode,view.layers,view.studies,magnet]):undefined}
                 key={key}
                 {...(!replay && workspace.size > 1 && workspace.linked
                   ? { onTimeCursor: svgWorkspaceCursor, linkedTimeCursor: workspaceCursorState?.owner==="svg"?null:workspaceCursor } : {})}
