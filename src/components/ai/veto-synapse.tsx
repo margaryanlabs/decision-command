@@ -5,6 +5,7 @@ import {MarketBriefPanel} from "./market-brief-panel";
 import {ContextualAgentPanel} from "./contextual-agent-panel";
 import {ObservatoryPanel} from "./observatory-panel";
 import {SentinelPanel} from "./sentinel-panel";
+import {AI_SECTIONS,AI_SECTION_LABELS,type AiSection,type PilotSymbol} from "@/domain/veto-ai-workspace";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -130,8 +131,10 @@ function useOperatorAccess() {
   return allowed;
 }
 
-export function SynapsePanel({context,workspace=false,paperRunId}:{context:MarketContext;workspace?:boolean;paperRunId?:string}) {
+export function SynapsePanel({context,workspace=false,paperRunId,pilotAsset}:{context:MarketContext;workspace?:boolean;paperRunId?:string;pilotAsset?:PilotSymbol}) {
   const ru = context.locale === "ru";
+  const [section,setSection]=useState<AiSection>("ask");
+  const asset=pilotAsset??context.symbol;
   const [question,setQuestion] = useState("");
   const [answer,setAnswer] = useState<Reply|null>(null);
   const [list,setList] = useState<Workspace|null>(null);
@@ -150,6 +153,9 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
       if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
         pending.current?.abort();
         setAnswer(null);
+        setQuestion("");
+        jobKey.current=null;
+        setMessage("");
         setList(null);
         setModelLab(null);
         setModelLabUnavailable(false);
@@ -233,12 +239,25 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
 
-  if (workspace && !operatorAllowed) return <p>{ru?"Требуется сессия оператора.":"An operator session is required."}</p>;
+  if (workspace && !operatorAllowed) return <p role="status">{ru?"Для доступа нужна авторизованная сессия оператора.":"An authorized operator session is required."}</p>;
   return <section className="synapse-panel">
-    {workspace && <><MarketBriefPanel ru={ru} initialSymbol={context.symbol}/><ContextualAgentPanel ru={ru} initialSymbol={context.symbol}/><SentinelPanel ru={ru} initialSymbol={context.symbol}/><ObservatoryPanel ru={ru}/></>}
+    {workspace && <>
+      <nav className="synapse-ai-nav" aria-label={ru?"Разделы VETO AI":"VETO AI sections"}>
+        {AI_SECTIONS.map(id=><button key={id} type="button" aria-pressed={section===id}
+          onClick={()=>setSection(id)}>{AI_SECTION_LABELS[id][ru?"ru":"en"]}</button>)}
+      </nav>
+      <p className="synapse-ai-description">{AI_SECTION_LABELS[section][ru?"descriptionRu":"descriptionEn"]}</p>
+      <div className="synapse-ai-section" hidden={section!=="ask"}><ContextualAgentPanel ru={ru} initialSymbol={asset}/></div>
+      <div className="synapse-ai-section" hidden={section!=="market"}><MarketBriefPanel ru={ru} initialSymbol={asset}/></div>
+      <div className="synapse-ai-section" hidden={section!=="sentinel"}><SentinelPanel ru={ru} initialSymbol={asset}/></div>
+      <div className="synapse-ai-section" hidden={section!=="observatory"}><ObservatoryPanel ru={ru}/></div>
+    </>}
+    <div className={workspace?"synapse-ai-section synapse-ai-research":undefined} hidden={workspace&&section!=="research"}>
+    {workspace&&<><h2>{ru?"Архивный исследовательский контур":"Archive research workspace"}</h2>
+      <p className="synapse-scope">{ru?"Отдельный контекст BTC/ETH и архивные данные. Не текущий рынок и не торговые сигналы.":"Separate BTC/ETH archive context. Not current market data or trading signals."}</p></>}
     <p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
     <form onSubmit={event=>void ask(event)}>
-      <label htmlFor={questionId}>{ru?"Вопрос по данным VETO":"Ask about VETO evidence"}</label>
+      <label htmlFor={questionId}>{workspace?(ru?"Вопрос по архивным доказательствам":"Ask about archive evidence"):(ru?"Вопрос по данным VETO":"Ask about VETO evidence")}</label>
       <textarea id={questionId} value={question} onChange={event=>setQuestion(event.target.value)} maxLength={1600} rows={3}
         placeholder={ru?(context.mode==="research"?"Сравни правило WAIT с контрольной стратегией":"Почему HELIX выбрал WAIT?"):
           (context.mode==="research"?"Compare the WAIT rule with the baseline":"Why did HELIX wait?")}/>
@@ -255,10 +274,12 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
     </div>}
     {workspace ? <>
       <h2>{ru?"Исследовательские задачи":"Research jobs"}</h2>
-      <button type="button" onClick={()=>{
+      <button type="button" disabled={busy} onClick={()=>{
         pending.current?.abort();
-        pending.current=new AbortController();
-        void refresh(pending.current.signal);
+        const controller=new AbortController();
+        pending.current=controller;
+        setBusy(true);
+        void refresh(controller.signal).finally(()=>{if(!controller.signal.aborted)setBusy(false);});
       }}>{ru?"Загрузить задачи и датасеты":"Load jobs and datasets"}</button>
       {modelLab && <section className="synapse-model-lab" aria-label="VETO AI Model Development">
         <h2>VETO AI / Model Development</h2>
@@ -306,6 +327,7 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
         </li>)}</ul>
       </>}
     </> : <a href={`/veto-ai?symbol=${context.symbol}&interval=${context.interval}&mode=${context.mode}`}>{ru?"Открыть Research Workspace":"Open Research Workspace"}</a>}
+    </div>
   </section>;
 }
 
