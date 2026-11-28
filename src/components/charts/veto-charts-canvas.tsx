@@ -1,7 +1,7 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
-import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
+import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
@@ -816,10 +816,9 @@ export function VetoChartsCanvas({
     if(!enabled||result.lastCloseTime==null)return {near:new Set<string>(),overlap:new Set<string>()};
     const eligible=plottedObjects.filter(o=>o.confirmedAt<=result.lastCloseTime!&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&(o.kind.endsWith("zone")||o.kind==="trendline"));
     const overlap=highlightGeometricOverlap(eligible,result.atr14,result.lastCloseTime);
-    const closes=result.rows.slice(-12).map(row=>row.close);
-    const near=new Set(eligible.filter(o=>highlightNearLevel(o.price,result.atr14,closes)).map(o=>o.id));
+    const near=new Set(eligible.filter(o=>highlightNearObservedBoundary(o,result.atr14,result.rows,NATIVE_FIXED_CHART_INTERVALS[interval],result.lastCloseTime!)).map(o=>o.id));
     return {near,overlap};
-  },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects]);
+  },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects,interval]);
   const priorityLow=g?.low??Infinity,priorityHigh=g?.high??-Infinity;
   const recoveryEvidencePriority=useMemo(()=>{
     const view={start:visibleStart,end:visibleEnd,low:priorityLow,high:priorityHigh};
