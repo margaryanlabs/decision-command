@@ -89,6 +89,26 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(out["missing"]["open_interest"],"UNAVAILABLE")
         self.assertEqual(set(out["facts"]),{"funding"})
 
+    def test_derivatives_delta_requires_two_verified_distinct_receipts(self):
+        from decimal import Decimal
+        store,key,r=fixture("open_interest")
+        t=NOW-120000
+        raw=json.dumps({"symbol":"BTCUSDT","time":t,"openInterest":"100"}).encode()
+        store.put(raw)
+        prior=m.project("open_interest","BTCUSDT",raw,t,t+100)
+        prior_key=store.put(m.canonical(prior))
+        env={"VETO_USDM_CONTEXT_SOURCE_APPROVED":"true","VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_ARTIFACT_ID":key,
+             "VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_PREVIOUS_ARTIFACT_ID":prior_key}
+        with patch.dict(os.environ,env,clear=True):
+            row=c.configured("BTCUSDT",NOW+100,store)["facts"]["open_interest"]
+            self.assertEqual(Decimal(row["derivatives_delta"]["metrics"]["change_pct"]),23)
+            self.assertEqual(row["derivatives_delta"]["previous_evidence_id"],prior["evidence_id"])
+            for invalid in (key,"f"*64):
+                with patch.dict(os.environ,{"VETO_MICROSTRUCTURE_BTCUSDT_OPEN_INTEREST_PREVIOUS_ARTIFACT_ID":invalid}):
+                    row=c.configured("BTCUSDT",NOW+100,store)["facts"]["open_interest"]
+                    self.assertNotIn("derivatives_delta",row)
+
+
 
 if __name__=="__main__":
     unittest.main()

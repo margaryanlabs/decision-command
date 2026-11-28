@@ -4,6 +4,7 @@ import os
 import re
 
 from . import microstructure as m
+from . import derivatives
 
 VERSION = "microstructure-context-v1"
 MAX_RECEIPT = 32 * 1024
@@ -11,7 +12,7 @@ MAX_RECEIPT = 32 * 1024
 MAX_AGE = {"depth": 15000, "open_interest": 60000, "funding": 86400000}
 
 
-def read(objects, artifact_id, source, symbol, as_of_ms):
+def read(objects, artifact_id, source, symbol, as_of_ms, *, historical=False):
     if source not in m.SOURCES or symbol not in m.SYMBOLS or not m.stamp(as_of_ms):
         raise ValueError("invalid context scope")
     if not isinstance(artifact_id, str) or not re.fullmatch(r"[a-f0-9]{64}", artifact_id):
@@ -27,7 +28,10 @@ def read(objects, artifact_id, source, symbol, as_of_ms):
     origin = requested if source == "depth" else r["provider_time_ms"]
     if not m.stamp(origin) or origin > captured:
         raise ValueError("invalid source timestamp")
-    if as_of_ms-origin > MAX_AGE[source] or as_of_ms-captured > MAX_AGE[source]:
+    if historical and source not in derivatives.MAX_GAP_MS:
+        raise ValueError("historical source not supported")
+    age_limit = MAX_AGE[source] + (derivatives.MAX_GAP_MS[source] if historical else 0)
+    if as_of_ms-origin > age_limit or as_of_ms-captured > age_limit:
         return None
     payload_id = r["raw_sha256"]
     if not isinstance(payload_id, str) or not re.fullmatch(r"[a-f0-9]{64}", payload_id):
@@ -63,6 +67,16 @@ def configured(symbol, as_of_ms, objects=None, store_factory=None):
                 missing[source] = "STALE"
             else:
                 facts[source] = r
+                if source in derivatives.MAX_GAP_MS:
+                    prior_id = os.getenv(f"VETO_MICROSTRUCTURE_{symbol}_{source.upper()}_PREVIOUS_ARTIFACT_ID", "")
+                    if prior_id:
+                        try:
+                            previous = read(objects, prior_id, source, symbol, r["captured_ms"], historical=True)
+                            if previous is not None:
+                                r["derivatives_delta"] = derivatives.compare(previous, r)
+                        except Exception:
+                            # A missing or invalid historical pin must not hide current evidence.
+                            pass
         except Exception:
             missing[source] = "UNAVAILABLE"
     return {"version": VERSION, "symbol": symbol, "as_of_ms": as_of_ms,
