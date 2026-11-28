@@ -158,7 +158,16 @@ try{
           assert.equal(await page.evaluate(()=>document.body.style.overflow),originalOverflow,"Asset scroll lock leaked");
           if(!device.startsWith("desktop")){
             await page.locator('.vcd-mobile-dock').getByRole("button",{name:"More",exact:true}).click();
-            await page.locator('[data-vcd-group="more"]').getByRole("button",{name:"All sections",exact:true}).click();
+            const directory=page.locator('[data-vcd-group="more"] [data-vcd-more-directory]');
+            assert.equal(await page.locator(".vcd-more-directory>section").count(),2);
+            await directory.click();
+            await page.locator('.v10-more-menu').waitFor({state:"visible"});
+            assert.equal(await directory.getAttribute("aria-expanded"),"true");
+            await page.keyboard.press("Escape");
+            await page.locator(".v10-more-menu").waitFor({state:"hidden"});
+            await page.waitForFunction(()=>document.activeElement?.hasAttribute("data-vcd-more-directory"));
+            assert.equal(await directory.getAttribute("aria-expanded"),"false");
+            await directory.click();
             await page.locator('.v10-more-menu').waitFor({state:"visible"});
             await page.screenshot({path:output+device+"-more.png"});
             await page.locator('.v10-more-menu').getByRole("button",{name:"Asset search",exact:true}).click();
@@ -210,6 +219,13 @@ try{
             await page.screenshot({path:output+device+"-settings-"+category+".png"});
           }
           await chooseCategory("scales");
+          if(width<=900){
+            await page.waitForFunction(()=>document.activeElement?.classList.contains("vcd-settings-back"));
+            await page.keyboard.press("Escape");
+            await page.waitForFunction(()=>document.activeElement?.getAttribute("data-vcd-settings-tab")==="scales");
+            assert.equal(await settings.getAttribute("data-vcd-settings-detail"),"false");
+            await chooseCategory("scales");
+          }
           const priceGrid=settings.getByRole("checkbox",{name:"Horizontal price grid"});
           await priceGrid.uncheck();assert.equal(await plot.locator('[data-vcd-grid-line="price"]').count(),0);
           await priceGrid.check();assert.ok(await plot.locator('[data-vcd-grid-line="price"]').count()>0);
