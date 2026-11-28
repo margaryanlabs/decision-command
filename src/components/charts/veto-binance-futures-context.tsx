@@ -97,7 +97,7 @@ export function VetoBinanceFuturesContext({
   }, [open]);
 
   if (!symbol.startsWith("BINANCE:USDM:")) return null;
-  const snapshot = data?.instrumentId === symbol ? data : null;
+  const snapshot = enabled && data?.instrumentId === symbol ? data : null;
   const premium = fresh(snapshot?.premium, clock);
   const oi = fresh(snapshot?.openInterest, clock);
   const depth = fresh(snapshot?.depth, clock);
