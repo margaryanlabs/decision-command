@@ -3,7 +3,7 @@ import {chartObjectLabel,type ChartIntelligenceObject} from "@/domain/chart-inte
 import type {NativeChartInterval} from "@/domain/chart-native-intervals";
 import type {AutoChartResult} from "@/domain/auto-chart-analysis";
 import {formatVetoPrice} from "@/domain/veto-price-format";
-import {chartVisualScoreBreakdown} from "@/domain/chart-visual-priority";
+import {chartVisualScoreBreakdown,evidenceLifecycleLabel} from "@/domain/chart-visual-priority";
 
 type Props<I extends NativeChartInterval>={
  result:AutoChartResult;context:RendererEvidenceContext<I>;registry:readonly ChartIntelligenceObject<I>[];
@@ -24,8 +24,10 @@ export function VetoChartTechnicalEvidence<I extends NativeChartInterval>(props:
    {!receipt?<p role="status">{ru?"Доказательство недоступно на выбранном срезе.":"Evidence unavailable at this observation."}</p>:<>
      <strong>{chartObjectLabel(receipt.object,ru)} · {formatVetoPrice(receipt.object.price)}</strong>
      <p>{receipt.state==="CANDIDATE"?(ru?"Кандидат изменения структуры, не подтверждённый разворот.":"Structure candidate, not a confirmed reversal."):(ru?"Проверяемые опорные свечи. Не прогноз и не торговый сигнал.":"Verifiable anchor candles. Not a forecast or trade signal.")}</p>
-     <small>{receipt.object.source} · {receipt.object.interval.toUpperCase()} · {replaying?"Replay":ru?"Закрытый срез":"Closed snapshot"}</small>
+     <small>{receipt.object.symbol} · {receipt.object.source} · {receipt.object.interval.toUpperCase()} · {replaying?"Replay":ru?"Закрытый срез":"Closed snapshot"}</small>
      <small>{ru?"Подтверждение":"Confirmed at"}: {utc(receipt.object.confirmedAt)}</small>
+     {props.visibleClose!==null&&<small>{ru?"Видимый срез":"Visible snapshot"}: {utc(props.visibleClose)}</small>}
+     {receipt.object.band&&<small>{ru?"Диапазон опор":"Anchor range"}: {formatVetoPrice(receipt.object.band[0])} – {formatVetoPrice(receipt.object.band[1])}</small>}
      <section data-vcd-evidence-focus="selected" aria-label={ru?"Визуальный приоритет":"Visual priority"}>
        <strong>{ru?"Почему выделен":"Why highlighted"}</strong>
        <p>{ru?"Объект выбран пользователем. Это приоритет отображения, а не подтверждение сделки.":"You selected this object. This is display priority, not trade confirmation."}</p>
@@ -34,7 +36,8 @@ export function VetoChartTechnicalEvidence<I extends NativeChartInterval>(props:
          <small>{ru?"Не вероятность движения цены. Не включает адаптивный бюджет экрана и подсветку.":"Not a probability of price movement. Excludes adaptive screen budget and highlight styling."}</small></>}
        {!priority&&<small>{ru?"Балл текущего среза не переносится на исторический вид.":"Current-snapshot score is not projected onto a historical view."}</small>}
        <small>{ru?"Метод":"Method"}: {receipt.object.algorithm}</small>
-       <small>{ru?"Состояние":"State"}: {receipt.object.state}</small>
+       <small>{ru?"Состояние":"State"}: {evidenceLifecycleLabel(receipt.object.kind,receipt.object.state,ru)??(receipt.object.state==="ACTIVE"?(ru?"Активен":"Active"):receipt.object.state==="CONFIRMED"?(ru?"Подтверждён":"Confirmed"):receipt.object.state==="CANDIDATE"?(ru?"Кандидат":"Candidate"):receipt.object.state)}</small>
+       <small>{ru?"Подсветка не подтверждает тест или ретест.":"Highlighting does not establish a test or retest."}</small>
      </section>
      <div className="vcp-evidence-bars" role="region" aria-label={ru?"Исходные OHLCV":"Source OHLCV"} tabIndex={0}>
        <table><thead><tr><th>UTC</th><th>O</th><th>H</th><th>L</th><th>C</th><th>V</th></tr></thead><tbody>
