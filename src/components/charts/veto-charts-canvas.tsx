@@ -215,7 +215,7 @@ export function VetoChartsCanvas({
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
-  performanceScope?:string;
+  performanceScope?:string|undefined;
   /** Owner review layout only; never changes source candles or viewport. */
   recoveryLayout?:boolean;
   workspaceCompact?:boolean;
