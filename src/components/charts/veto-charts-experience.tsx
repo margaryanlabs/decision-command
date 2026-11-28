@@ -719,8 +719,9 @@ export function VetoChartsExperience() {
     setAnalysisFullscreen(false);
     setPanelOpen(false);
     setInspectorCollapsed(true);
+    if(designRecovery){setDesignSection("chart");setDesignDesktop(null);setLensOpen(false);setLensExpanded(false);}
     if (window.matchMedia("(min-width:901px)").matches) inspectorToggleRef.current?.focus({preventScroll: true});
-  }, []);
+  }, [designRecovery]);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -728,7 +729,7 @@ export function VetoChartsExperience() {
       if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
       if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
       if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
-      if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
+      if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){event.preventDefault();closePanel();return;}
       setAnalysisFullscreen(false);
       setFocus(false);
       if (moreOpen){event.preventDefault();moreTriggerRef.current?.focus({ preventScroll: true });}
@@ -741,7 +742,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,railHidden,extendedResearch]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,railHidden,extendedResearch,closePanel]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -1496,7 +1497,11 @@ export function VetoChartsExperience() {
       setChartModeOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
-      if(designRecovery&&window.matchMedia("(max-width:900px)").matches){setDesignSection("intelligence");setDesignSize("half");setPanelOpen(false);setToolsExpanded(false);}
+      if(designRecovery&&!researchOnlySelected&&window.matchMedia("(max-width:900px)").matches){
+        // The professional Lens lives inside the Context portal. Opening the
+        // outer group alone leaves its body empty; activate its real host.
+        openTab("context");setLensOpen(true);setLensExpanded(false);return;
+      }
     }
     if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
@@ -2116,7 +2121,7 @@ export function VetoChartsExperience() {
                       setTimelineOpen(false);
                       setChartMoreOpen(false);
                       setChartModeOpen(false);
-                      setPanelOpen(false);
+                      if(!designActive)setPanelOpen(false);
                       setMoreOpen(false);
                       setLensExpanded(false);
                       setLensOpen(true);
