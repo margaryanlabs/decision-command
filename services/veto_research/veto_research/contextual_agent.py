@@ -20,6 +20,8 @@ PUBLIC_TOOLS=tuple(name for name in TOOLS if name not in ("sentinel","microstruc
 MAX_ARTIFACT=256*1024
 MAX_TOOL_BYTES=64*1024
 SENSITIVE=re.compile(r"(?i)(?:\bsk-[\w-]{15,}|\bapi[_ -]?key\s*[:=]|[\w.+-]+@[\w.-]+\.[a-z]{2,})")
+# Additional conservative external-routing exclusions; not a full PII detector.
+PRIVATE_PLANNER_TEXT=re.compile(r"(?i)(?:\b(?:password|passphrase|seed phrase|private key|access token|bearer|secret key)\b|\bmy\s+(?:account|balance|positions?|portfolio|wallet)\b|парол|приватн.{0,8}ключ|сид.фраз|мой\s+(?:баланс|кошел[её]к|сч[её]т|портфель)|мои\s+позици)")
 PATTERNS={
     "market":r"market|price|trend|volatil|рын|цен|тренд|волат|обзор|анализ",
     "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|рассужден|противореч|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
@@ -48,10 +50,22 @@ def checked_plan(sections, allowed):
     return [x for x in allowed if x in sections]
 
 
+def planner_allowed(question,scope):
+    """Only explicitly public market context is eligible for external routing."""
+    return (isinstance(question,str) and 3<=len(question.strip())<=1600
+            and len(question)<=1600 and isinstance(scope,dict)
+            and set(scope)=={"symbol","locale","interval","mode"}
+            and scope["symbol"] in ("BTCUSDT","ETHUSDT","SOLUSDT")
+            and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
+            and scope["mode"]=="research" and not SENSITIVE.search(question)
+            and not PRIVATE_PLANNER_TEXT.search(question)
+            and not {"sentinel","microstructure"}.intersection(local_plan(question)))
+
+
 def external_plan(client,key,question,scope):
     """One bounded planner call; question+public scope only, no tool payloads."""
-    if SENSITIVE.search(question):
-        raise ValueError("sensitive input")
+    if not planner_allowed(question,scope):
+        raise ValueError("external planner input not eligible")
     response=client.post(copilot.PROVIDER,headers={"Authorization":"Bearer "+key},json={
         "model":copilot.configured_model(),"store":False,"max_output_tokens":200,
         "reasoning":{"effort":"none"},
@@ -365,8 +379,8 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     sections=local_plan(question)
     mode="RULE_BASED"
     calls=0
-    # Never send identifiable or private-watch questions to external planner.
-    if planner is not None and not {"sentinel","microstructure"}.intersection(sections) and not SENSITIVE.search(question):
+    # External routing is optional; known private inputs stay local.
+    if planner is not None and planner_allowed(question,scope):
         calls=1
         try:
             sections=checked_plan(planner(question,scope),PUBLIC_TOOLS)
