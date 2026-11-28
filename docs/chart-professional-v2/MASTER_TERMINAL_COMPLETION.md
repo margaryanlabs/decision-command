@@ -175,3 +175,11 @@ Baseline exact SHA `483341fa6aa16a25a41bcae3005eb743babf7b5f`: Cloudflare deploy
 | Replay / Повтор | existing timeline / startReplay | closed candle prefix, real execution withheld |
 | More / Ещё | existing More menu and dock | navigation to existing tools; complete duplicate audit pending |
 Full per-button icon, focus, disabled state and duplicate inventory remains open. No authenticated server or physical-device receipts. Production HOLD.
+
+
+## Premium Terminal Quality — package 07, control ownership (partial)
+- LIVE follow-up `b0260a32`: derivatives null responses settle loading; paused/offline requests invalidate ownership before abort, preventing late commits; resume obtains a new snapshot; explicit paused state. No pricing or execution changes. Eight static checks previously confirmed; browser reconnect still pending.
+- Settings/More `1b9ee042`: category selection focuses the mobile Back control, Back and Escape restore the actual category button; More closes before the drawing rail and restores the actual directory trigger; Escape synchronizes desktop and mobile section state. Grid controls are disabled when the experimental Canvas renderer cannot honor SVG preferences, with explicit SVG switch. Existing routes, preferences and plot state retained.
+- More `a6958f96`, `863ba477`: existing Memory/Radar/Research actions grouped under Research & history, refresh/focus/directory under Workspace. No feature deletion or new route. Neutral token styling, existing touch sizes.
+- Regression contracts `9bea5ae1`; 12 targeted source assertions passed. Browser harness `e5a8611d` adds More dismissal/focus and Settings category focus restoration; not executed. No fresh TypeScript, full Node suite, integrated browser or owner acceptance claim. GitHub-connected changes may trigger existing automatic preview builds; no manually initiated deployment or paid quota change.
+- Control inventory remains partial: per-button icon/availability/focus audit and duplicate cross-entry behavior require runtime review. Phase 11 performance, Phase 12 devices, Phase 13 commercial acceptance and Phase 14 NEXT inventory remain open. Production HOLD.
