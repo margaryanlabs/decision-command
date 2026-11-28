@@ -485,7 +485,7 @@ export function VetoChartsCanvas({
       bottom = height - 112;
     // One pass to calculate plot extents rather than allocating three
     // temporary arrays and spreading values on each pan / pinch.
-    let lo=Infinity,hi=-Infinity,maxVolume=1;
+    let lo=Infinity,hi=-Infinity,maxVolume=recoveryLayout?0:1;
     for(const candle of window.rows){
       if(candle.low<lo)lo=candle.low;
       if(candle.high>hi)hi=candle.high;
@@ -545,7 +545,7 @@ export function VetoChartsCanvas({
       index,
       atTime,
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * (recoveryLayout?0.72:0.62))),
-      maxVolume,
+      maxVolume:maxVolume>0?maxVolume:1,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
   const observedPlotBounds=g?{
@@ -628,7 +628,7 @@ export function VetoChartsCanvas({
       ...(hover?[{id:"hover",idealY:g.y(hover.price),selected:true,priority:101}]:[]),
       ...(!hover||g.followsMarket?[{id:"closed",idealY:g.y(g.rows.at(-1)!.close),selected:true,priority:100}]:[]),
       ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
-    ],g.top,g.bottom,30).map(item=>[item.id,item.y] as const):[]
+    ].filter(item=>item.idealY>=g.top&&item.idealY<=g.bottom),g.top,g.bottom,30).map(item=>[item.id,item.y] as const):[]
   ),[recoveryLayout,g,hover]);
   const priceGridMarks = useMemo(
     () => g
@@ -1959,6 +1959,9 @@ export function VetoChartsCanvas({
             <clipPath id={clip}>
               <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
             </clipPath>
+            {recoveryLayout&&<clipPath id={`${clip}-volume`}>
+              <rect x={g.left} y={height-70} width={g.right-g.left} height={40}/>
+            </clipPath>}
           </defs>
           {priceGridMarks}
           {timeGridMarks}
@@ -2038,7 +2041,7 @@ export function VetoChartsCanvas({
                 fill={ink} fillOpacity={recoveryLayout?".86":".55"} stroke={ink} strokeDasharray="2 1"/>
               </g>
               <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
-                fill={ink} fillOpacity=".45"/>
+                fill={ink} fillOpacity=".45" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}/>
             </g>;
           })()}
           {g.followsMarket && (() => {
@@ -2532,11 +2535,11 @@ export function VetoChartsCanvas({
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
           {rendererMode==="batch"?<g data-volume-geometry="observed-base-volume" data-v79-batched="true"
-            pointerEvents="none" opacity=".35">
+            pointerEvents="none" opacity=".35" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>
             <path d={batchedMarks?.bullVolumes??""} fill={CHART_INK.bull}/>
             <path d={batchedMarks?.bearVolumes??""} fill={CHART_INK.bear}/>
           </g>:<g data-volume-geometry="observed-base-volume" data-v81-legacy="true"
-            pointerEvents="none">{legacyVolumeMarks}</g>}
+            pointerEvents="none" clipPath={recoveryLayout?`url(#${clip}-volume)`:undefined}>{legacyVolumeMarks}</g>}
         </svg>
       )}
       {pinnedVisible && candle && pinned && (
