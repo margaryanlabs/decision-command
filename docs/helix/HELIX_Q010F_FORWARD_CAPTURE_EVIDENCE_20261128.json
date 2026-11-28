@@ -1,0 +1,25 @@
+{
+  "protocol": "cd3adc9e70986ed5e2db672abb7c5c72aa4b82bb",
+  "controller": "a056044080addde84576910d5566907a855a700b",
+  "collector": "c18d2b53f0822c562554defaf1d19f4f29466b66",
+  "classification": "SYNTHETIC_SESSION_CONTROLLER_ONLY",
+  "syntheticChecksExecuted": 11,
+  "collectorSyntaxParsed": true,
+  "nativeNodeSuiteRun": false,
+  "liveSocketRun": false,
+  "forwardDatasetCollected": false,
+  "liveAuthorized": false,
+  "paperAuthorized": false,
+  "limits": {
+    "seconds": 300,
+    "records": 20000,
+    "bytes": 67108864
+  },
+  "notes": [
+    "Separate public depth and market aggTrade routes from official USD-M stream reference",
+    "Replay acceptance requires uninterrupted session; no reconnect stitching",
+    "Depth and trade validation occurs at final replay except envelope and record checks",
+    "Requires st=1 for market identity; older payloads without st fail closed",
+    "No durable collection or real latency measurement yet"
+  ]
+}
