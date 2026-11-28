@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {specs,releaseInventory} from './gate.mjs';
+const sha='a'.repeat(40),current=Object.fromEntries(Object.values(specs).flatMap(s=>s.paths.map(p=>[p,sha])));
+const fixture=()=>Object.fromEntries(Object.entries(specs).map(([id,s])=>{const t={total:s.count,passed:s.count,failed:0,skipped:0},h=Object.fromEntries(s.paths.map(p=>[p,sha]));return [id,{classification:s.classification,[id==='D'?'tests':'nativeTests']:t,paperAuthorized:false,liveAuthorized:false,...(id==='A'?{verifiedOriginalBlobs:Object.fromEntries(s.paths.slice(0,-1).map(p=>[p,sha])),newLifecycleLocalBlob:sha}:{localBlobHashes:h})}];}));
+test('matching historical receipts never authorize',()=>{const r=releaseInventory(fixture(),current);assert.equal(r.recordedTests,76);assert.equal(r.matchingReceiptTests,76);assert.equal(r.blockers.length,6);assert.equal(r.paperReady,false);assert.equal(r.paperAuthorized,false);assert.equal(r.liveAuthorized,false);assert.equal(r.status,'WAIT');});
+test('shared changed source invalidates both affected receipts',()=>{const r=releaseInventory(fixture(),{...current,[specs.A.paths[0]]:'b'.repeat(40)});assert.equal(r.matchingReceiptTests,39);assert.equal(r.rows[0].status,'SOURCE_DRIFT');assert.equal(r.rows[1].status,'SOURCE_DRIFT');});
+test('missing file fails closed',()=>{const c={...current};delete c[specs.E.paths[0]];assert.equal(releaseInventory(fixture(),c).rows[4].status,'SOURCE_DRIFT');});
+test('missing receipt rejected',()=>{const f=fixture();delete f.C;assert.equal(releaseInventory(f,current).rows[2].status,'RECEIPT_INVALID');});
+test('failed and skipped tests rejected',()=>{for(const key of ['failed','skipped']){const f=fixture();f.A.nativeTests[key]=1;assert.equal(releaseInventory(f,current).rows[0].status,'RECEIPT_INVALID');}});
+test('wrong classification or claimed authority rejected',()=>{const f=fixture();f.B.classification='PASS';f.C.paperAuthorized=true;assert.equal(releaseInventory(f,current).rows[1].status,'RECEIPT_INVALID');assert.equal(releaseInventory(f,current).rows[2].status,'RECEIPT_INVALID');});
+test('missing expected blob rejected',()=>{const f=fixture();delete f.D.localBlobHashes[specs.D.paths[0]];assert.equal(releaseInventory(f,current).rows[3].status,'RECEIPT_INVALID');});
+test('invalid hash rejected',()=>{const f=fixture();f.E.localBlobHashes[specs.E.paths[0]]='not-hash';assert.equal(releaseInventory(f,current).rows[4].status,'RECEIPT_INVALID');});
+test('caller claims cannot remove independent blockers',()=>{const f=fixture();for(const r of Object.values(f))Object.assign(r,{independentValidation:true,fullWorkerRuntime:true,databaseAcceptance:true,ownerApproved:true});const r=releaseInventory(f,current);assert.equal(r.blockers.length,6);assert.equal(r.independentValidation,false);assert.equal(r.receiptOriginVerified,false);});
