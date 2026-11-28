@@ -17,3 +17,7 @@ Release requirements (all mandatory, no production mutation):
 - G7 actual billing, source costs, full benchmark, risk firewall and release approval. No deployment or paid changes without owner authorization.
 
 Current recommendation HOLD / not commercial release ready. Existing Render worker heartbeat proves process liveness only. No production branch, Chart branch, service configuration, database, order or billing changed.
+
+## Executed isolated storage QA
+
+Exact Git blob hashes verified locally with git hash-object before running: objects.py 3beb0537627dbc83738ae8c6b6c6a300280a1cda; test_objects_bounds.py 4fc091ea2c2f1a8c764a6c056a5c31543fd6218d. Python unittest discover: 3/3 PASS in 0.006s (filesystem size/checksum, S3 ContentLength early rejection and close, S3 missing/false metadata bounded read and close). Only market.digest was extracted unchanged into a minimal shim to bypass unavailable duckdb. S3 transport mocked, local filesystem real. Not native full checkout, not actual S3/provider/DB, not full regression or activation benchmark. Baseline commit under test ec12959dd4e2baa986f176207db423b6cd57c7c3; subsequent doc-only commit does not change tested blobs.
