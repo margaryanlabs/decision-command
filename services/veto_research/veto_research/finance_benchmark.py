@@ -12,10 +12,12 @@ import json
 import math
 import re
 from collections import defaultdict
+from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
-VERSION = "veto-finance-benchmark-v1"
+VERSION = "veto-finance-benchmark-v2"
+MAX_MODELS = 32
 DOMAINS = frozenset({"MACRO", "RATES", "FX", "EQUITIES", "COMMODITIES",
                      "CRYPTO", "PORTFOLIO", "RISK", "EVENT_RESEARCH"})
 RESEARCH_ACTIONS = frozenset({"NONE", "RESEARCH", "WAIT", "LONG_SCENARIO",
@@ -41,10 +43,40 @@ def _time(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
+def _decimal(value: Any) -> Decimal:
+    # Decimal text, not float coercion; fixed bounds for deterministic arithmetic.
+    if not isinstance(value,str) or not re.fullmatch(r"-?[0-9]{1,24}(?:\.[0-9]{1,18})?",value):
+        raise ValueError("invalid numeric evidence")
+    return Decimal(value)
+
+
+def _numeric_gold(value: Any) -> tuple[Decimal, Decimal, str]:
+    if not isinstance(value,dict) or set(value)!={"value","abs_tolerance","unit"}:
+        raise ValueError("invalid numeric gold")
+    expected,tolerance=_decimal(value["value"]),_decimal(value["abs_tolerance"])
+    unit=value["unit"]
+    if tolerance<0 or not _identifier(unit):
+        raise ValueError("invalid numeric gold")
+    return expected,tolerance,unit
+
+
+def _numeric_match(claim: dict, gold: tuple[Decimal,Decimal,str]) -> bool:
+    value=claim.get("numeric")
+    if not isinstance(value,dict) or set(value)!={"value","unit"} or value["unit"]!=gold[2]:
+        return False
+    try:
+        actual=_decimal(value["value"])
+        with localcontext() as ctx:
+            ctx.prec=64
+            return abs(actual-gold[0])<=gold[1]
+    except ValueError:
+        return False
+
+
 def validate_case(case: Any) -> dict[str, Any]:
     if not isinstance(case, dict) or not _identifier(case.get("case_id")):
         raise ValueError("case requires a stable case_id")
-    if case.get("domain") not in DOMAINS or not _time(case.get("as_of_ms")):
+    if not isinstance(case.get("domain"),str) or case["domain"] not in DOMAINS or not _time(case.get("as_of_ms")):
         raise ValueError("case requires a supported domain and observation time")
     sources = case.get("sources")
     gold = case.get("gold_facts")
@@ -63,15 +95,21 @@ def validate_case(case: Any) -> dict[str, Any]:
             raise ValueError("future source leakage in benchmark")
         seen_sources.add(key)
     expected = set()
+    numeric = {}
     for fact in gold:
         if not isinstance(fact, dict) or not _identifier(fact.get("fact_id")):
             raise ValueError("invalid gold fact")
         pair = (fact["fact_id"], fact.get("source_hash"))
-        if pair[1] not in seen_sources or pair in expected:
+        if not isinstance(pair[1],str) or pair[1] not in seen_sources or pair in expected:
             raise ValueError("gold fact must bind to one unique approved source")
         expected.add(pair)
+        if "numeric" in fact:
+            numeric[pair]=_numeric_gold(fact["numeric"])
+    expected_action=case.get("expected_action")
+    if "expected_action" in case and (not isinstance(expected_action,str) or expected_action not in RESEARCH_ACTIONS):
+        raise ValueError("invalid expected research action")
     return {"case_id": case["case_id"], "domain": case["domain"], "expected": expected,
-            "source_hashes": seen_sources}
+            "source_hashes": seen_sources,"numeric":numeric,"expected_action":expected_action}
 
 
 def evaluate_finance_benchmark(cases: list[dict[str, Any]],
@@ -89,7 +127,7 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
             raise ValueError("duplicate benchmark case")
         index[checked["case_id"]] = checked
     suite_hash = digest(cases)
-    train_hashes = train_dataset_hashes or []
+    train_hashes = [] if train_dataset_hashes is None else train_dataset_hashes
     if not isinstance(train_hashes, list) or any(not isinstance(x, str) or not HEX.fullmatch(x) for x in train_hashes):
         raise ValueError("training dataset hashes must be SHA-256 identifiers")
     if suite_hash in train_hashes:
@@ -108,35 +146,51 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         if not isinstance(output, dict) or not _identifier(output.get("model_id")):
             raise ValueError("response requires a model_id")
         key = (output.get("model_id"), output.get("case_id"))
-        if key in seen or key[1] not in index:
+        if not _identifier(key[1]) or key in seen or key[1] not in index:
             raise ValueError("duplicate or unknown model/case result")
         seen.add(key)
-        if output.get("action") not in RESEARCH_ACTIONS:
+        if not isinstance(output.get("action"),str) or output["action"] not in RESEARCH_ACTIONS:
             raise ValueError("unsupported or execution-capable model action")
         claims = output.get("claims")
         if not isinstance(claims, list) or len(claims) > 120:
             raise ValueError("model response must contain bounded claims")
-        expected = index[key[1]]["expected"]
+        case = index[key[1]]
+        expected = case["expected"]
+        numeric = case["numeric"]
         valid = set()
         unsupported = 0
         for claim in claims:
             if not isinstance(claim, dict) or not _identifier(claim.get("fact_id")):
                 raise ValueError("malformed model claim")
             pair = (claim["fact_id"], claim.get("source_hash"))
-            if pair in expected and pair not in valid:
+            if (isinstance(pair[1],str) and pair in expected and pair not in valid
+                    and (pair not in numeric or _numeric_match(claim,numeric[pair]))):
                 valid.add(pair)
             else:
                 unsupported += 1
+        if key[0] not in models and len(models)>=MAX_MODELS:
+            raise ValueError("too many benchmark models")
         models[key[0]].append({
             "case_id": key[1], "domain": index[key[1]]["domain"],
             "gold_count": len(expected), "correct": len(valid),
             "submitted": len(claims), "unsupported": unsupported,
-            "missed": len(expected - valid),
+            "missed": len(expected - valid), "responded": True,
+            "numeric_gold": len(numeric), "numeric_correct": len(valid.intersection(numeric)),
+            "action_labelled": case["expected_action"] is not None,
+            "action_correct": case["expected_action"]==output["action"],
         })
 
     summaries = []
     for name in sorted(models):
-        rows = models[name]
+        rows = list(models[name])
+        submitted_ids={r["case_id"] for r in rows}
+        # Missing responses are not silently removed from recall or action coverage.
+        for case_id,case in index.items():
+            if case_id not in submitted_ids:
+                rows.append({"case_id":case_id,"domain":case["domain"],"gold_count":len(case["expected"]),
+                    "correct":0,"submitted":0,"unsupported":0,"missed":len(case["expected"]),
+                    "responded":False,"numeric_gold":len(case["numeric"]),"numeric_correct":0,
+                    "action_labelled":case["expected_action"] is not None,"action_correct":False})
         by_domain = defaultdict(list)
         for row in rows:
             by_domain[row["domain"]].append(row)
@@ -145,7 +199,16 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
             correct = sum(x["correct"] for x in group)
             submitted = sum(x["submitted"] for x in group)
             gold_count = sum(x["gold_count"] for x in group)
-            return {"cases": len(group), "gold_facts": gold_count,
+            responded=sum(x["responded"] for x in group)
+            numeric_gold=sum(x["numeric_gold"] for x in group)
+            action_gold=sum(x["action_labelled"] for x in group)
+            return {"cases": len(group), "responded_cases":responded,"missing_responses":len(group)-responded,
+                    "response_coverage":round(responded/len(group),6),
+                    "numeric_gold_facts":numeric_gold,
+                    "numeric_fact_recall":round(sum(x["numeric_correct"] for x in group)/numeric_gold,6) if numeric_gold else None,
+                    "labelled_actions":action_gold,
+                    "research_action_accuracy":round(sum(x["action_correct"] for x in group)/action_gold,6) if action_gold else None,
+                    "gold_facts": gold_count,
                     "grounded_claim_precision": round(correct / submitted, 6) if submitted else 0.0,
                     "gold_fact_recall": round(correct / gold_count, 6),
                     "unsupported_claims": sum(x["unsupported"] for x in group),
@@ -155,8 +218,8 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         # automatic inference that the system is "best in finance".
         summaries.append({
             "model_id": name, "metrics": summarize(rows), "domains": domains,
-            "coverage": "EXPLORATORY" if len(rows) < 40 or len(domains) < 4 or
-                len(rows) != len(cases) else "RESEARCH_BENCHMARK_COMPLETE",
+            "coverage": "EXPLORATORY" if len(submitted_ids) < 40 or len(domains) < 4 or
+                len(submitted_ids) != len(cases) else "RESEARCH_BENCHMARK_COMPLETE",
             "production_approval": False, "trading_approval": False,
         })
     return {
@@ -170,6 +233,7 @@ def evaluate_finance_benchmark(cases: list[dict[str, Any]],
         "models": summaries,
         "limitations": [
             "Gold facts and source availability must be independently audited.",
+            "Numeric values and actions are graded only where explicitly labelled; unlabelled prose is not evaluated.",
             "Structured exact-fact matching does not fully measure economic reasoning or prose quality.",
             "A declared disjoint hash does not itself prove absence of model pretraining contamination.",
             "No statistical superiority claim without matched tests, multiple-testing adjustment and external benchmarks.",

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import re
+import hashlib
+import json
 from collections import Counter
 from datetime import datetime
 from typing import Any, Mapping
@@ -36,7 +38,10 @@ def _dict(value: Any) -> Mapping[str, Any]:
 def _number(value: Any, *, minimum: float = 0, maximum: float = math.inf) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = float(value)
+    try:
+        number = float(value)
+    except (ValueError,OverflowError):
+        return None
     return number if math.isfinite(number) and minimum <= number <= maximum else None
 
 
@@ -48,6 +53,18 @@ def _integer(value: Any) -> int | None:
 
 def _hash(value: Any, pattern: re.Pattern[str] = SHA256) -> bool:
     return isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _passport_matches(passport: Mapping[str, Any], candidate_id: Any) -> bool:
+    claimed=passport.get("passport_hash")
+    if not _hash(claimed) or claimed!=candidate_id:
+        return False
+    try:
+        data=json.dumps({k:v for k,v in passport.items() if k!="passport_hash"},
+                        sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+        return hashlib.sha256(data).hexdigest()==claimed
+    except (ValueError,TypeError,OverflowError):
+        return False
 
 
 def assess_candidate(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -71,7 +88,7 @@ def assess_candidate(row: Mapping[str, Any]) -> dict[str, Any]:
     problems = []
     identity_ok = (
         _hash(row.get("id")) and _hash(row.get("artifact"))
-        and _hash(passport.get("passport_hash"))
+        and _passport_matches(passport,row.get("id"))
         and passport.get("artifact_hash") == row.get("artifact")
         and _hash(passport.get("source_commit"), SHA1)
         and _hash(passport.get("dataset_id"))
@@ -208,6 +225,7 @@ def model_lab_snapshot(conn: Any) -> dict[str, Any]:
         "coverage": "LATEST_30_OPERATOR_VISIBLE_CANDIDATES",
         "quality_claim": "NOT_ESTABLISHED",
         "limitations": [
+            "Passport digest is checked against the registry candidate identity; external artifact bytes and review proof still require independent audit.",
             "An offline holdout is not an independently audited live track record.",
             "An existing shadow review is a research approval, not trading/deployment permission.",
             "No general financial-domain benchmark, multi-asset superiority or automated retraining is demonstrated.",

@@ -1,5 +1,7 @@
 """VETO AI development: reproducible independent research-only governance checks."""
 import sys
+import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 import unittest
@@ -27,6 +29,14 @@ def candidate(**changes):
     if "evaluation" in changes:
         row["evidence"] = {**row["evidence"], "summary": {
             "model_state": "CANDIDATE", "evaluation": changes["evaluation"]}}
+    # Build the same canonical passport identity as worker.execute.
+    try:
+        raw=json.dumps({k:v for k,v in row["evidence"].items() if k!="passport_hash"},
+                       sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+        row["evidence"]["passport_hash"]=hashlib.sha256(raw).hexdigest()
+        row["id"]=row["evidence"]["passport_hash"]
+    except ValueError:
+        pass  # non-finite fixture must fail provenance and metrics
     return row
 
 
@@ -65,6 +75,14 @@ class ModelDevelopment(unittest.TestCase):
         self.assertEqual(assess_candidate(row)["status"], "HOLD")
         self.assertIn("PROVENANCE_INCOMPLETE", assess_candidate(row)["reason_codes"])
 
+    def test_passport_hash_and_candidate_identity_are_bound(self):
+        row=candidate()
+        row["id"]="9"*64
+        self.assertIn("PROVENANCE_INCOMPLETE",assess_candidate(row)["reason_codes"])
+        row=candidate()
+        row["evidence"]["scope"]["symbol"]="ETHUSDT"
+        self.assertEqual(assess_candidate(row)["status"],"HOLD")
+
     def test_review_without_proof_fails_closed(self):
         result = assess_candidate(candidate(review_state="shadow_approved"))
         self.assertEqual(result["status"], "HOLD")
@@ -97,7 +115,7 @@ class ModelDevelopment(unittest.TestCase):
         self.assertEqual(result["next_research_step"], "QUARANTINE_AND_REVERIFY")
 
     def test_nonfinite_bool_and_invalid_scores_rejected(self):
-        for score in (float("nan"), float("inf"), True, -1.0, 1.01):
+        for score in (float("nan"), float("inf"), True, -1.0, 1.01, 10**400):
             row = candidate_with_metrics(brier=score)
             self.assertIn("LOSS_METRICS_INVALID", assess_candidate(row)["reason_codes"])
 

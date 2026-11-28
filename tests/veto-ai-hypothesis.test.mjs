@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseBook,parseArchive} from '../src/domain/veto-ai-hypothesis.ts';
+const step=3600000,origin=Math.floor(1800000000000/step)*step,end=origin+24*step,now=end+1000;
+const scope={instrument:'BTCUSDT',venue:'binance_us',market_type:'spot',quote:'USDT',timeframe:'1h'};
+const book=()=>({version:'hypothesis-book-v1',scope,evidence_id:'a'.repeat(64),book_id:'b'.repeat(64),origin_ms:origin,known_at_ms:origin+100,expires_ms:end,low:90,high:110,primary_direction:'UP',probability:null,expected_value:null,evidence_sufficiency:'DESCRIPTIVE_ONLY',decision:'WAIT',grants_execution_authority:false,scenarios:[{kind:'UP_FIRST',status:'UNPROVEN',preferred_by_direction_rule:true,confirmation:'FIRST_CLOSE_ABOVE_HIGH',invalidation:'FIRST_CLOSE_BELOW_LOW_OR_HORIZON_WITHOUT_EXIT'},{kind:'DOWN_FIRST',status:'UNPROVEN',preferred_by_direction_rule:false,confirmation:'FIRST_CLOSE_BELOW_LOW',invalidation:'FIRST_CLOSE_ABOVE_HIGH_OR_HORIZON_WITHOUT_EXIT'},{kind:'NO_EXIT',status:'UNPROVEN',preferred_by_direction_rule:false,confirmation:'ALL_24_CLOSES_INSIDE_INCLUSIVE_RANGE',invalidation:'FIRST_CLOSE_OUTSIDE_RANGE'}]});
+const archive=()=>({version:'hypothesis-archive-v1',scope,status:'OBSERVED',as_of_ms:now,decision:'WAIT',grants_execution_authority:false,book:book(),published_ms:origin+200,outcome:{book_id:'b'.repeat(64),state:'RESOLVED',winner:'UP_FIRST',evaluated_evidence_id:'c'.repeat(64),as_of_ms:now,decision:'WAIT',grants_execution_authority:false},evaluated_ms:origin+step,evaluated_close:111});
+const read=x=>parseArchive(x,'BTCUSDT',now);
+test('valid book and outcome',()=>{assert.equal(parseBook(book(),'BTCUSDT').low,90);assert.equal(read(archive()).winner,'UP_FIRST');});
+test('invalid book thresholds, horizon, authority',()=>{for(const c of [{low:111},{expires_ms:end+step},{probability:.7},{grants_execution_authority:true}])assert.equal(parseBook({...book(),...c},'BTCUSDT'),null);});
+test('wrong scenario rule rejected',()=>{const b=book();b.scenarios[0].confirmation='BUY';assert.equal(parseBook(b,'BTCUSDT'),null);});
+test('false resolution rejected',()=>{for(const c of [{evaluated_close:110},{published_ms:origin+step},{evaluated_ms:origin},{as_of_ms:now+1}])assert.equal(read({...archive(),...c}),null);});
+test('no exit requires final close',()=>{const a=archive();a.outcome.winner='NO_EXIT';a.evaluated_close=100;assert.equal(read(a),null);a.evaluated_ms=end;assert.equal(read(a).winner,'NO_EXIT');});
+test('gap cannot have outcome evidence',()=>{const a=archive();a.outcome.state='INCONCLUSIVE_GAP';assert.equal(read(a),null);a.outcome.winner=null;a.outcome.evaluated_evidence_id=null;a.evaluated_ms=null;a.evaluated_close=null;assert.equal(read(a).state,'INCONCLUSIVE_GAP');});

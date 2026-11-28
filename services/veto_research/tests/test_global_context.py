@@ -1,0 +1,127 @@
+import json
+import os
+from datetime import UTC,datetime
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from veto_research import global_context as gc
+from veto_research.market import canonical,digest
+from veto_research.objects import FilesystemObjects
+
+STAMP=int(datetime(2026,11,28,7,tzinfo=UTC).timestamp()*1000)
+def cpi(period="2026",value="315"):
+    return json.dumps({"status":"REQUEST_SUCCEEDED","Results":{"series":[
+        {"seriesID":"CUUR0000SA0","data":[
+            {"year":"2025","period":"M10","value":"300"},
+            {"year":period,"period":"M10","value":value}]}]}}).encode()
+
+def fx():
+    return ("FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n"
+            "D,USD,EUR,SP00,A,2026-11-26,1.1\n"
+            "D,USD,EUR,SP00,A,2026-11-27,1.11\n").encode()
+
+def yields():
+    return b"<feed><entry><properties><NEW_DATE>2026-11-27</NEW_DATE><BC_10YEAR>4.1</BC_10YEAR><BC_2YEAR>3.9</BC_2YEAR></properties></entry></feed>"
+
+def secdata():
+    def fact(year,value):
+        return {"start":f"{year}-01-01","end":f"{year}-12-31","filed":f"{year+1}-02-15",
+                "form":"10-K","fp":"FY","accn":f"0000000001-{str(year+1)[-2:]}-000001","val":value}
+    return json.dumps({"cik":1,"taxonomy":"us-gaap","tag":"Revenues","units":{"USD":[fact(2024,100),fact(2025,120)]}}).encode()
+
+class GlobalContextTests(unittest.TestCase):
+    def setUp(self):
+        tmp=TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store=FilesystemObjects(tmp.name)
+
+    def snapshot(self, facts, created=STAMP, sec=False):
+        return self.store.put(canonical({"version":gc.VERSION,"created_ms":created,
+            "facts":facts,"failures":{},"sec_requested":sec}))
+
+    def test_official_metric_projections(self):
+        self.assertEqual(gc.project("bls_cpi",cpi(),STAMP)["values"]["yoy_pct"],"5.0000")
+        self.assertEqual(gc.project("ecb_fx",fx(),STAMP)["values"]["usd_per_eur"],"1.11")
+        self.assertEqual(gc.project("treasury_yields",yields(),STAMP,year=2026)["values"]["spread_bps"],"20.0")
+        self.assertEqual(gc.project("sec_edgar",secdata(),STAMP,cik=1,tag="Revenues")["values"]["annual_change_pct"],"20.0000")
+
+    def test_future_snapshot_and_partial_coverage(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        self.store.put(cpi())
+        id=self.snapshot({"bls_cpi":r})
+        with self.assertRaises(ValueError):
+            gc.join(self.store,id,as_of_ms=STAMP-1)
+        out=gc.join(self.store,id,as_of_ms=STAMP)
+        self.assertEqual(out["status"],"PARTIAL")
+        self.assertFalse(out["causal_attribution"])
+        self.assertEqual(out["missing"]["ecb_fx"],"UNAVAILABLE")
+        self.assertNotIn("gold_numeric",out["facts"]["bls_cpi"])
+
+    def test_two_cutoffs_read_each_source_once(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        self.store.put(cpi())
+        artifact=self.snapshot({"bls_cpi":r})
+        with patch.object(self.store,"get",wraps=self.store.get) as read,patch.object(gc,"project",wraps=gc.project) as project:
+            out=gc.join(self.store,artifact,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP)
+            self.assertEqual(out["facts"]["bls_cpi"]["evidence_id"],r["evidence_id"])
+            self.assertEqual(read.call_count,2)
+            self.assertEqual(project.call_count,1)
+            with self.assertRaises(ValueError):
+                gc.join(self.store,artifact,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP-1)
+            with self.assertRaises(ValueError):
+                gc.join(self.store,artifact,as_of_ms=STAMP,original_cutoff_ms=STAMP+1)
+        with patch.object(self.store,"get",wraps=self.store.get) as read:
+            out=gc.join(self.store,artifact,as_of_ms=STAMP+8*gc.DAY,original_cutoff_ms=STAMP)
+            self.assertEqual(out["facts"],{})
+            self.assertEqual(read.call_count,1)
+
+    def test_stale_snapshot_excluded(self):
+        r=gc.project("ecb_fx",fx(),STAMP)
+        out=gc.join(self.store,self.snapshot({"ecb_fx":r}),as_of_ms=STAMP+3*gc.DAY)
+        self.assertEqual(out["facts"],{})
+        self.assertEqual(out["missing"]["ecb_fx"],"STALE")
+
+    def test_modified_receipt_rejected(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        r["values"]["yoy_pct"]="99"
+        with self.assertRaises(ValueError):
+            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+
+    def test_rehashed_forgery_and_missing_raw_rejected(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        with self.assertRaises(FileNotFoundError):
+            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+        self.store.put(cpi())
+        r["values"]["yoy_pct"]="999"
+        r["evidence_id"]=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))
+        with self.assertRaisesRegex(ValueError,"recomputation"):
+            gc.join(self.store,self.snapshot({"bls_cpi":r}),as_of_ms=STAMP)
+
+    def test_default_off_no_object_access(self):
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(gc,"configured_objects") as store:
+            self.assertEqual(gc.configured_context(STAMP)["status"],"NOT_CONFIGURED")
+            store.assert_not_called()
+            with self.assertRaises(ValueError):
+                gc.capture(self.store)
+
+    def test_capture_bounded_and_partial(self):
+        def fetch(source,**kwargs):
+            if source=="ecb_fx":
+                raise ValueError("fixture unavailable")
+            return (cpi() if source=="bls_cpi" else yields()),STAMP
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true"}),patch.object(gc.macro,"fetch_official",side_effect=fetch) as f,patch.object(gc.sec,"fetch_concept") as s:
+            # Freeze Treasury year in fixture via a projection wrapper to keep offline test date independent.
+            real=gc.project
+            with patch.object(gc,"project",side_effect=lambda source,raw,stamp,**kw: real(source,raw,stamp,year=2026)):
+                out=gc.capture(self.store)
+            self.assertEqual(f.call_count,3)
+            s.assert_not_called()
+            self.assertEqual(out["failed_sources"],["ecb_fx"])
+            snap=json.loads(self.store.get(out["artifact_id"]))
+            self.assertEqual(self.store.get(snap["facts"]["bls_cpi"]["raw_sha256"]),cpi())
+
+if __name__=="__main__":
+    unittest.main()

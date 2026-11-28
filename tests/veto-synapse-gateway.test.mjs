@@ -63,6 +63,8 @@ test("VETO AI ETH search normalization survives repeated router validation",asyn
       SynapsePanel:()=>null,synapseContext:()=>({}),synapseUiEnabled:true,
     },
     "@/lib/i18n":{useI18n:()=>({locale:"en"})},
+    "react":{useState:()=>["dark",()=>{}]},
+    "@/domain/veto-ai-workspace":{pilotSymbol:()=> "BTCUSDT"},
     "react/jsx-runtime":{jsx:()=>null,jsxs:()=>null},
   },{},()=>{});
   const initial=Route.validateSearch({symbol:"ETHUSDT",interval:"1h",mode:"paper"});
@@ -71,6 +73,9 @@ test("VETO AI ETH search normalization survives repeated router validation",asyn
   assert.equal(revalidated.symbol,"ETH");
   assert.equal(revalidated.mode,"paper");
   assert.equal(Route.validateSearch({symbol:"BTCUSDT"}).symbol,undefined);
+  const sol=Route.validateSearch({symbol:"SOLUSDT",interval:"1h"});
+  assert.equal(sol.symbol,"SOL");
+  assert.deepEqual(Route.validateSearch(sol),sol);
 });
 
 test("Model Lab uses the existing operator gate and read-only private route",async()=>{
@@ -172,4 +177,84 @@ test("HELIX recovery can read terminal status with new trading disabled",async()
   const allowed=await post({request:request(token,body,path)});
   assert.equal((await allowed.json()).terminal,true);
   assert.equal(reads,1);
+});
+
+test("Market Brief strictly routes the three pilot instruments behind existing operator gate",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/market-brief?symbol=SOLUSDT");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(init.method,"GET");calls++;
+    return Response.json({mode:"RULE_BASED"});
+  });
+  const path="/api/veto-synapse?view=market_brief";
+  assert.equal((await route.GET({request:request(null,null,path+"&symbol=SOLUSDT")})).status,401);
+  assert.equal((await route.GET({request:request("visitor",null,path+"&symbol=SOLUSDT")})).status,403);
+  for(const suffix of ["","&symbol=DOGEUSDT","&symbol=BTCUSDT&symbol=ETHUSDT"])
+    assert.equal((await route.GET({request:request("operator",null,path+suffix)})).status,400);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT")})).status,200);
+  assert.equal(calls,1);
+});
+
+
+test("Sentinel routes are operator-only, actor is server asserted, and reads are scoped",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(init.headers.Authorization,"Bearer "+secret);
+    calls++;
+    if(init.method==="GET")assert.equal(url.href,host+"/v1/sentinel?symbol=SOLUSDT");
+    else {
+      assert.equal(url.href,host+"/v1/sentinel/create");
+      assert.equal(JSON.parse(init.body).symbol,"SOLUSDT");
+    }
+    return Response.json({version:"sentinel-watch-v1"});
+  });
+  const path="/api/veto-synapse?view=sentinel";
+  assert.equal((await route.GET({request:request("visitor",null,path+"&symbol=SOLUSDT")})).status,403);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT&symbol=BTCUSDT")})).status,400);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT")})).status,200);
+  assert.equal((await route.POST({request:request("visitor",{action:"sentinel_create",payload:{symbol:"SOLUSDT"}})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"sentinel_create",payload:{symbol:"SOLUSDT"}})})).status,200);
+  assert.equal(calls,2);
+});
+
+
+test("Contextual agent is operator-scoped and separate from order actions",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/contextual-agent");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(JSON.parse(init.body).symbol,"SOLUSDT");
+    calls++;return Response.json({decision:"WAIT",grants_execution_authority:false});
+  });
+  const payload={symbol:"SOLUSDT",locale:"en",question:"market",external_planner:false};
+  assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"contextual_ask",payload})})).status,200);
+  assert.equal(calls,1);
+});
+
+
+test("Chart intelligence uses explicit read-only research action and authenticated operator",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/chart-intelligence");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(JSON.parse(init.body).intent,"REFERENCE");
+    calls++;return Response.json({status:"REFERENCE_ONLY",can_overlay:false});
+  });
+  const payload={version:"chart-intelligence-v1",intent:"REFERENCE",venue:"hyperliquid"};
+  assert.equal((await route.POST({request:request("visitor",{action:"chart_intelligence",payload})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"chart_intelligence",payload})})).status,200);
+  assert.equal(calls,1);
+});
+
+
+test("gateway rejects ambiguous queries, read-only view writes, and non-string actions",async()=>{
+  const route=gateway(()=>assert.fail("ambiguous request reached upstream"));
+  for(const suffix of ["?view=unknown","?view=model_lab&view=observatory","?symbol=BTCUSDT",
+    "?access=1&view=sentinel","?access=1&access=1","?view=model_lab&symbol=BTCUSDT"])
+    assert.equal((await route.GET({request:request("operator",null,"/api/veto-synapse"+suffix)})).status,400);
+  assert.equal((await route.POST({request:request("operator",{action:"queue",payload:{}},"/api/veto-synapse?view=model_lab")})).status,400);
+  assert.equal((await route.POST({request:request("operator",{action:["ask"],payload:{}})})).status,400);
 });
