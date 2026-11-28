@@ -1,3 +1,4 @@
+import {microstructureRows} from "@/domain/veto-ai-microstructure";
 import {useEffect,useRef,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 
@@ -42,27 +43,22 @@ export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
 }
 
 function Microstructure({input,symbol,ru,now}:{input:unknown;symbol:SymbolId;ru:boolean;now:number}){
-  const c=obj(input),facts=obj(c?.["facts"]);
-  const rows:{name:string;value:string;stamp:number;id:string}[]=[];
-  if(c&&facts&&c["version"]==="microstructure-context-v1"&&c["symbol"]===symbol&&
-     c["decision"]==="WAIT"&&c["grants_execution_authority"]===false&&c["used_for_hypothesis"]===false&&c["snapshot_only"]===true){
-    const fields=[["depth","binance_us","spot","spread_bps",ru?"Спот · Спред":"Spot · Spread"," bps",15000],
-      ["open_interest","binance","usdm_perpetual","reported_open_interest",ru?"Фьючерсы · OI (ед. источника)":"Futures · OI (provider units)","",60000],
-      ["funding","binance","usdm_perpetual","settled_funding_pct",ru?"Фьючерсы · Состоявшийся funding":"Futures · Settled funding","%",86400000]] as const;
-    for(const [source,venue,market,key,name,unit,maxAge] of fields){
-      const r=obj(facts[source]),s=obj(r?.["scope"]),f=obj(r?.["facts"]);
-      if(!r||!s||!f||r["source"]!==source||s["instrument"]!==symbol||s["venue"]!==venue||s["market"]!==market||s["quote"]!=="USDT")continue;
-      const captured=r["captured_ms"],origin=source==="depth"?r["requested_ms"]:r["provider_time_ms"],expiry=r["valid_until_ms"],id=r["evidence_id"],v=f[key];
-      if(!finite(captured)||!finite(origin)||!finite(expiry)||origin>captured||captured>now||expiry!==origin+maxAge||now>expiry||
-        typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id)||typeof v!=="string"||v.length>96||!Number.isFinite(Number(v)))continue;
-      rows.push({name,value:new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(Number(v))+unit,stamp:captured,id});
-    }
-  }
+  const rows=microstructureRows(input,symbol,now);
+  const n=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(v);
+  const label=(s:string)=>s==="depth"?(ru?"Спот · Спред":"Spot · Spread"):s==="open_interest"?(ru?"Фьючерсы · OI (ед. источника)":"Futures · OI (provider units)"):(ru?"Фьючерсы · Состоявшийся funding":"Futures · Settled funding");
   return <section aria-label={ru?"Микроструктура":"Microstructure"}>
     <h3>{ru?"Микроструктура":"Microstructure"}</h3>
     {rows.length===0?<p className="synapse-scope">{ru?"Актуальные проверенные снимки недоступны.":"Current verified snapshots unavailable."}</p>:
-      <dl className="synapse-brief-metrics">{rows.map(r=><div key={r.id}><dt>{r.name}</dt><dd>{r.value}</dd>
-        <p className="synapse-scope">{new Date(r.stamp).toISOString()}</p><details><summary>{ru?"Доказательство":"Evidence"}</summary><code>{r.id}</code></details></div>)}</dl>}
+      <dl className="synapse-brief-metrics">{rows.map(r=><div key={r.id}><dt>{label(r.source)}</dt><dd>{n(r.value)}{r.source==="depth"?" bps":r.source==="funding"?"%":""}</dd>
+        <p className="synapse-scope">{ru?"Источник / запрос:":"Source / request:"} {new Date(r.origin).toISOString()}</p>
+        <p className="synapse-scope">{ru?"Получено:":"Captured:"} {new Date(r.captured).toISOString()}</p>
+        {r.bands.length>0&&<details><summary>{ru?"Наблюдаемая глубина стакана":"Observed book depth"}</summary>
+          {r.bands.map(b=><div key={b.bps}><p>±{b.bps} bps · {b.covered?(ru?"Границы достигнуты":"Boundaries reached"):(ru?"Неполное покрытие":"Partial coverage")}</p>
+            <p>Bid: {n(Number(b.bid))} USDT · Ask: {n(Number(b.ask))} USDT</p>
+            <p>{ru?"Дисбаланс":"Imbalance"}: {b.imbalance===null?"—":n(b.imbalance*100)+"%"}</p></div>)}
+          <p className="synapse-scope">{ru?"Только наблюдаемые уровни, не полная ликвидность рынка.":"Observed levels only, not total market liquidity."}</p>
+        </details>}
+        <details><summary>{ru?"Идентификатор снимка":"Snapshot identifier"}</summary><code>{r.id}</code></details></div>)}</dl>}
     <p className="synapse-scope">{ru?"Раздельные снимки, не поток. Не использованы в гипотезе или Risk Firewall.":"Separate snapshots, not streaming. Not used in the hypothesis or Risk Firewall."}</p>
   </section>;
 }

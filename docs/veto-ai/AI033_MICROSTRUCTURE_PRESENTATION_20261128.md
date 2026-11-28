@@ -1,0 +1,5 @@
+# AI-033 — Microstructure evidence presentation
+
+Baseline aef2eb9b25650af4b90f72c195ee8877340b2846, AI-032. Add independent strict client-side snapshot projection. Reject malformed decimals (including whitespace and hex), invalid timestamp ranges/order, expiry, scope and execution-authority mismatches. Separate origin and capture timestamps. Display observed bid/ask notional for 10/50/100 bps bands, explicit coverage, and imbalance only for covered bands with consistent arithmetic. No claims of full liquidity or persistent evidence from ephemeral snapshots. Existing source flags, gateway, API and polling policy unchanged.
+
+Local isolated candidate: 6/6 node:test passed on Node 22.16.0; strict TypeScript 5.8.3 check for domain module passed. Expected domain blob f5292fd25663b27457df1e30e98b63b4c8effc27 and test blob c5d5fd83dceda5f35a1bd22fc558379aab12233c. UI integration not browser-verified; full project build/CI, authenticated runtime, actual providers, database migrations and release remain pending. No changes to GitHub Actions, billing, Chart, HELIX, source flags or production. HOLD.
