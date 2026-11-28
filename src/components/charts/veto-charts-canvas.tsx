@@ -1,5 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
-import {chartVisualPriority,chartVisualOpacity} from "@/domain/chart-visual-priority";
+import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
@@ -821,11 +821,27 @@ export function VetoChartsCanvas({
     return {near,overlap};
   },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects]);
   const priorityLow=g?.low??Infinity,priorityHigh=g?.high??-Infinity;
-  const recoveryEvidencePriority=useMemo(()=>chartVisualPriority(plottedObjects.map(object=>({
-    id:object.id,kind:object.kind,state:object.state,price:object.price,score:object.priority.score,
-    inView:priorityHigh>=priorityLow&&(!object.kind.endsWith("zone")||(Math.max(object.price,...(object.band??[]))>=priorityLow&&Math.min(object.price,...(object.band??[]))<=priorityHigh)),
-    near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id),
-  })),selectedId,evidenceDensity),[plottedObjects,priorityLow,priorityHigh,selectedId,evidenceDensity,dynamicHighlight]);
+  const recoveryEvidencePriority=useMemo(()=>{
+    const view={start:visibleStart,end:visibleEnd,low:priorityLow,high:priorityHigh};
+    const geometry=(object:ChartIntelligenceObject<NativeChartInterval>):EvidenceGeometry|null=>{
+      const first=object.anchors[0],last=object.anchors.at(-1);
+      const index=(time:number)=>candleIndex.get(time)??-1;
+      if(object.kind.endsWith("zone"))return {kind:"zone",price:object.price,band:object.band??[]};
+      if(object.kind==="trendline"&&first)return {kind:"segment",from:index(first.time),to:index(object.endTime),startPrice:first.price,endPrice:object.endPrice};
+      if(object.kind==="swing"&&last)return {kind:"swing",at:index(last.time),price:last.price};
+      if(object.kind==="structure_event"){
+        const event=structureVisuals.get(object.id);
+        return event?{kind:"structure",at:event.eventIndex,boundary:event.boundaryPrice,close:event.closePrice}:null;
+      }
+      if(object.kind==="fibonacci"&&first)return {kind:"fibonacci",from:index(first.time),levels:result.fibonacci.map(fib=>fib.price)};
+      return null;
+    };
+    return chartVisualPriority(plottedObjects.map(object=>{
+      const shape=geometry(object);
+      return {id:object.id,kind:object.kind,state:object.state,price:object.price,score:object.priority.score,
+        inView:!!shape&&evidenceGeometryInView(shape,view),near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id)};
+    }),selectedId,evidenceDensity);
+  },[plottedObjects,visibleStart,visibleEnd,priorityLow,priorityHigh,selectedId,evidenceDensity,dynamicHighlight,candleIndex,structureVisuals,result.fibonacci]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
@@ -1486,6 +1502,7 @@ export function VetoChartsCanvas({
               const tier=highlightTiers.get(object.id)??"STANDARD";
               const highlight=chartHighlightStyle(tier,highlightMode);
               const visualRole=recoveryEvidencePriority.roles.get(object.id)??"context";
+              const lifecycle=evidenceLifecycleLabel(object.kind,object.state,ru);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
               const x1 = g.x(g.atTime(a.time)),
@@ -1494,12 +1511,13 @@ export function VetoChartsCanvas({
                 pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
                 role: "button",
                 tabIndex: 0,
-                "aria-label": chartObjectLabel(object, ru) +
+                "aria-label": chartObjectLabel(object, ru) + (lifecycle ? " · " + lifecycle : "") +
                    (object.kind.endsWith("zone") ? " · " + f(object.price) +
                      (ru ? " · нажать для объяснения" : " · tap to explain") : ""),
                 "aria-pressed": active,
                 "data-object-id": object.id,
                 "data-kind": object.kind,
+                "data-vcd-evidence-state": recoveryLayout ? object.state : undefined,
                 "data-confirmed-at": object.confirmedAt,
                 // Allow pointerdown capture to reach the parent SVG: any
                 // plotted evidence line can be the starting point for pan.
@@ -1612,7 +1630,8 @@ export function VetoChartsCanvas({
                         fill={color}
                         fontSize="10"
                       >
-                        TL
+                        {object.state==="BROKEN"?(ru?"НАРУШЕНА":"BROKEN"):"TL"}
+                        {lifecycle&&<title>{lifecycle}</title>}
                       </text>}
                     </>
                   ) : object.kind === "structure_event" && structure ? (
