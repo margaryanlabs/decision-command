@@ -336,7 +336,9 @@ test("research viewport preferences restore zoom but never a historical cursor",
  assert.deepEqual(researchViewportPreference({count:NaN,endTime:1,futureBars:NaN}),{count:84,endTime:null,futureBars:0});
  const {readFileSync}=await import("node:fs");
  const research=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
- assert.match(research,/const renderer=presentation.researchRenderer\?\?"svg"/);
+ // Ordinary professional research must use SVG; the explicit renderer lab retains the preference.
+ assert.match(research,/const renderer=professionalShell&&!rendererLab\?"svg":presentation\.researchRenderer\?\?"svg"/);
+ assert.match(research,/\{(\(!professionalShell\|\|rendererLab\))&&<div[^>]*role="group"[^>]*aria-label=\{ru\?"Движок графика":"Chart renderer"\}/);
  assert.match(research,/if\(replay\)return;\s*const preference=researchViewportPreference/);
  assert.match(research,/onPresentation\(\{viewport:preference\}\)/);
  const terminal=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
