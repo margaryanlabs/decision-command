@@ -1,0 +1,674 @@
+{
+  "classification": "RETROSPECTIVE_BASELINE_NOT_CALIBRATED",
+  "protocolCommit": "a6b7faa0bab124182420d6d49c373584d3b90c0b",
+  "source": {
+    "path": "docs/helix/HELIX_Q011B_REPLAY_RESULTS_20261128.json",
+    "blobSha": "03e7ca31c4b0ed3780721cfe900b9c078a71949d",
+    "rawSHA256Verified": false
+  },
+  "checks": [
+    [
+      "reconstruct integer wins",
+      true
+    ],
+    [
+      "smoothing",
+      true
+    ],
+    [
+      "interval bounds",
+      true
+    ],
+    [
+      "Brier score",
+      true
+    ],
+    [
+      "log loss",
+      true
+    ],
+    [
+      "zero wins remains finite",
+      true
+    ],
+    [
+      "all wins remains finite",
+      true
+    ],
+    [
+      "reject inconsistent wins",
+      true
+    ],
+    [
+      "reject inconsistent net",
+      true
+    ],
+    [
+      "empty train abstains",
+      true
+    ],
+    [
+      "empty evaluation abstains",
+      true
+    ],
+    [
+      "no evaluation update",
+      true
+    ],
+    [
+      "reject wrong dates",
+      true
+    ]
+  ],
+  "metrics": {
+    "models": 12,
+    "evaluations": 24,
+    "improvedBrier": 16,
+    "positiveTraining": 0,
+    "passed": 0
+  },
+  "results": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "reversion",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 41,
+            "wins": 17,
+            "internalPredictiveFrequency": 0.4186046511627907,
+            "historicalMeanNetBps": -28.693562,
+            "wilsonIID": [
+              0.27756549454252133,
+              0.5663289686596986
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 14,
+              "wins": 5,
+              "observedFrequency": 0.35714285714285715,
+              "meanNetBps": -49.322969,
+              "brier": 0.2333693888588426,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6596471718868031,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 15,
+              "wins": 6,
+              "observedFrequency": 0.4,
+              "meanNetBps": -10.097176,
+              "brier": 0.2403461330448891,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6737259176141761,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 41,
+            "wins": 14,
+            "internalPredictiveFrequency": 0.3488372093023256,
+            "historicalMeanNetBps": -58.674355,
+            "wilsonIID": [
+              0.21558808257384846,
+              0.49450163480170306
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 14,
+              "wins": 3,
+              "observedFrequency": 0.21428571428571427,
+              "meanNetBps": -79.360898,
+              "brier": 0.1864714517499807,
+              "baselineBrier": 0.25,
+              "logLoss": 0.5627429574625715,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 15,
+              "wins": 3,
+              "observedFrequency": 0.2,
+              "meanNetBps": -40.135224,
+              "brier": 0.1821525148729043,
+              "baselineBrier": 0.25,
+              "logLoss": 0.5538264673329574,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    },
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "continuation",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 41,
+            "wins": 15,
+            "internalPredictiveFrequency": 0.37209302325581395,
+            "historicalMeanNetBps": -11.280828,
+            "wilsonIID": [
+              0.23589831019689447,
+              0.5187929891208799
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 14,
+              "wins": 8,
+              "observedFrequency": 0.5714285714285714,
+              "meanNetBps": 9.272398,
+              "brier": 0.2846326199490072,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7643621889832608,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 15,
+              "wins": 5,
+              "observedFrequency": 0.3333333333333333,
+              "meanNetBps": -29.953555,
+              "brier": 0.22372453578510904,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6397792976107493,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 41,
+            "wins": 12,
+            "internalPredictiveFrequency": 0.3023255813953488,
+            "historicalMeanNetBps": -41.261621,
+            "wilsonIID": [
+              0.17609187626113423,
+              0.44479467722997157
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 14,
+              "wins": 6,
+              "observedFrequency": 0.42857142857142855,
+              "meanNetBps": -20.765531,
+              "brier": 0.26083597311287954,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7183947444031007,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 15,
+              "wins": 2,
+              "observedFrequency": 0.13333333333333333,
+              "meanNetBps": -59.991603,
+              "brier": 0.14411393546060935,
+              "baselineBrier": 0.25,
+              "logLoss": 0.47150247059148953,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "reversion",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 33,
+            "wins": 15,
+            "internalPredictiveFrequency": 0.45714285714285713,
+            "historicalMeanNetBps": -22.348487,
+            "wilsonIID": [
+              0.29842938513876116,
+              0.6201406146378254
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 17,
+              "wins": 5,
+              "observedFrequency": 0.29411764705882354,
+              "meanNetBps": -54.423056,
+              "brier": 0.23418967587034817,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6614532755366965,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 13,
+              "wins": 9,
+              "observedFrequency": 0.6923076923076923,
+              "meanNetBps": 1.978794,
+              "brier": 0.2683202511773941,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7298823371183527,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NO_BRIER_IMPROVEMENT"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 33,
+            "wins": 12,
+            "internalPredictiveFrequency": 0.37142857142857144,
+            "historicalMeanNetBps": -52.506045,
+            "wilsonIID": [
+              0.2218717823524236,
+              0.5338382169773361
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 17,
+              "wins": 3,
+              "observedFrequency": 0.17647058823529413,
+              "meanNetBps": -84.473866,
+              "brier": 0.18333733493397358,
+              "baselineBrier": 0.25,
+              "logLoss": 0.5571455662305295,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 13,
+              "wins": 6,
+              "observedFrequency": 0.46153846153846156,
+              "meanNetBps": -27.907639,
+              "brier": 0.2566405023547881,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7071178062373036,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET",
+            "Q4:NO_BRIER_IMPROVEMENT"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "continuation",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 33,
+            "wins": 13,
+            "internalPredictiveFrequency": 0.4,
+            "historicalMeanNetBps": -17.861591,
+            "wilsonIID": [
+              0.2468310743447709,
+              0.5631655918005977
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 17,
+              "wins": 11,
+              "observedFrequency": 0.6470588235294118,
+              "meanNetBps": 14.35531,
+              "brier": 0.28941176470588237,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7731853996006853,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 13,
+              "wins": 3,
+              "observedFrequency": 0.23076923076923078,
+              "meanNetBps": -41.827371,
+              "brier": 0.20615384615384616,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6043944948678748,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 33,
+            "wins": 10,
+            "internalPredictiveFrequency": 0.3142857142857143,
+            "historicalMeanNetBps": -48.01915,
+            "wilsonIID": [
+              0.17375531424053606,
+              0.47338135145800575
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 17,
+              "wins": 10,
+              "observedFrequency": 0.5882352941176471,
+              "meanNetBps": -15.6955,
+              "brier": 0.31726290516206485,
+              "baselineBrier": 0.25,
+              "logLoss": 0.8362110297000416,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 13,
+              "wins": 3,
+              "observedFrequency": 0.23076923076923078,
+              "meanNetBps": -71.713804,
+              "brier": 0.18448979591836734,
+              "baselineBrier": 0.25,
+              "logLoss": 0.5573308213452162,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:INSUFFICIENT_SAMPLE",
+            "Q3:NONPOSITIVE_NET",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "reversion",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 36,
+            "wins": 15,
+            "internalPredictiveFrequency": 0.42105263157894735,
+            "historicalMeanNetBps": -39.991974,
+            "wilsonIID": [
+              0.2714056205144606,
+              0.5779974842512834
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 20,
+              "wins": 10,
+              "observedFrequency": 0.5,
+              "meanNetBps": 7.972881,
+              "brier": 0.2562326869806094,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7057705719273373,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 14,
+              "wins": 6,
+              "observedFrequency": 0.42857142857142855,
+              "meanNetBps": -8.085084,
+              "brier": 0.24495449149188758,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6830238768474418,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 36,
+            "wins": 11,
+            "internalPredictiveFrequency": 0.3157894736842105,
+            "historicalMeanNetBps": -70.118058,
+            "wilsonIID": [
+              0.1800445159482992,
+              0.4685627285051034
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 20,
+              "wins": 9,
+              "observedFrequency": 0.45,
+              "meanNetBps": -22.055027,
+              "brier": 0.2655124653739612,
+              "baselineBrier": 0.25,
+              "logLoss": 0.7274250714099706,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 14,
+              "wins": 2,
+              "observedFrequency": 0.14285714285714285,
+              "meanNetBps": -37.890044,
+              "brier": 0.1523545706371191,
+              "baselineBrier": 0.25,
+              "logLoss": 0.48994532002397256,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:NONPOSITIVE_NET",
+            "Q3:NO_BRIER_IMPROVEMENT",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "continuation",
+      "models": [
+        {
+          "bps": 10,
+          "fit": {
+            "n": 36,
+            "wins": 16,
+            "internalPredictiveFrequency": 0.4473684210526316,
+            "historicalMeanNetBps": -0.176137,
+            "wilsonIID": [
+              0.2954126874008022,
+              0.6041893824430271
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 20,
+              "wins": 8,
+              "observedFrequency": 0.4,
+              "meanNetBps": -48.010091,
+              "brier": 0.2422437673130194,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6775873594698456,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 14,
+              "wins": 4,
+              "observedFrequency": 0.2857142857142857,
+              "meanNetBps": -31.654862,
+              "brier": 0.23021369212504944,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6534377487650218,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        },
+        {
+          "bps": 25,
+          "fit": {
+            "n": 36,
+            "wins": 13,
+            "internalPredictiveFrequency": 0.3684210526315789,
+            "historicalMeanNetBps": -30.30222,
+            "wilsonIID": [
+              0.22475592946515371,
+              0.5242492451444196
+            ],
+            "classification": "UNCALIBRATED_HISTORICAL_BASELINE"
+          },
+          "evaluation": [
+            {
+              "n": 20,
+              "wins": 6,
+              "observedFrequency": 0.3,
+              "meanNetBps": -78.037999,
+              "brier": 0.21468144044321327,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6212312795982462,
+              "baselineLogLoss": 0.6931471805599453
+            },
+            {
+              "n": 14,
+              "wins": 4,
+              "observedFrequency": 0.2857142857142857,
+              "meanNetBps": -61.459822,
+              "brier": 0.21092204194697267,
+              "baselineBrier": 0.25,
+              "logLoss": 0.6135313295877793,
+              "baselineLogLoss": 0.6931471805599453
+            }
+          ],
+          "diagnosticGatePassed": false,
+          "reasons": [
+            "NONPOSITIVE_TRAIN_EXPECTANCY",
+            "Q3:NONPOSITIVE_NET",
+            "Q4:INSUFFICIENT_SAMPLE",
+            "Q4:NONPOSITIVE_NET"
+          ]
+        }
+      ],
+      "diagnosticGatePassed": false,
+      "status": "WAIT",
+      "probability": null,
+      "selectedStrategy": null,
+      "liveAuthorized": false,
+      "paperAuthorized": false
+    }
+  ],
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}
