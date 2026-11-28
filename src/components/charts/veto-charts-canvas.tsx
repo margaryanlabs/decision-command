@@ -1105,6 +1105,7 @@ export function VetoChartsCanvas({
     }
     if (
       commit && moved && canEditDrawings && !replaying &&
+      selectedDrawingId===active.drawingId&&drawings.some(item=>item.id===active.drawingId&&!item.locked&&!item.hidden&&item.points[active.anchorIndex]?.time===active.original.time&&item.points[active.anchorIndex]?.price===active.original.price)&&
       (active.current.time !== active.original.time ||
         active.current.price !== active.original.price)
     )
@@ -1148,7 +1149,13 @@ export function VetoChartsCanvas({
   function down(event: PointerEvent<SVGSVGElement>) {
     if (!g || event.button > 0 || planDrag.current !== null ||
         (event.target as Element).closest("[data-chart-plan-level],[data-helix-event-time]")) return;
-    if (activeAnchor.current) return;
+    if (activeAnchor.current) {
+      if(activeAnchor.current.pointerId!==event.pointerId){
+        abortPointerGesture();
+        event.stopPropagation();event.preventDefault();
+      }
+      return;
+    }
     // Ignore a third simultaneous pointer. Replacing the captured two-finger
     // baseline mid-pinch freezes zoom on Android until all fingers leave.
     if (touches.current.size >= 2) {
@@ -1354,12 +1361,12 @@ export function VetoChartsCanvas({
   }
   function previewBodyTranslation(drag:NonNullable<typeof gesture.current>,event:{clientX:number;clientY:number}){
     const body=drag.body;
-    if(!body||!g||!observedPlotBounds||!v83IsObservedCandlePointer(position(event),observedPlotBounds)||!Number.isFinite(body.barPixels)||body.barPixels<=0)return;
+    if(!body||!g||!observedPlotBounds||!v83IsObservedCandlePointer(position(event),observedPlotBounds)||!Number.isFinite(body.barPixels)||body.barPixels<=0)return false;
     const timeDelta=Math.round((event.clientX-drag.x)/body.barPixels)*NATIVE_FIXED_CHART_INTERVALS[interval];
     const priceDelta=-(event.clientY-drag.y)*body.pricePerPixel;
     const next=translateManualDrawing(body.original,timeDelta,priceDelta,loadedCloseTimes);
-    if(!next)return;
-    body.timeDelta=timeDelta;body.priceDelta=priceDelta;setBodyPreview(next);
+    if(!next)return false;
+    body.timeDelta=timeDelta;body.priceDelta=priceDelta;setBodyPreview(next);return true;
   }
   function up(event: PointerEvent<SVGSVGElement>) {
     const scenarioTap = Boolean(
@@ -1379,8 +1386,9 @@ export function VetoChartsCanvas({
     } else if (drag) drag.moved = true;
     if(drag?.body){
       if(drag.moved&&!drag.multiTouch&&!touches.current.size&&canEditDrawings&&!replaying){
-        previewBodyTranslation(drag,event);
-        if(drag.body.timeDelta!==0||drag.body.priceDelta!==0)onTranslateDrawing?.(drag.body.original,drag.body.timeDelta,drag.body.priceDelta);
+        const current=drawings.find(item=>item.id===drag.body!.original.id);
+        const unchanged=!!current&&!current.locked&&!current.hidden&&selectedDrawingId===current.id&&current.points.length===drag.body.original.points.length&&current.points.every((point,i)=>point.time===drag.body!.original.points[i]?.time&&point.price===drag.body!.original.points[i]?.price);
+        if(unchanged&&previewBodyTranslation(drag,event)&&(drag.body.timeDelta!==0||drag.body.priceDelta!==0))onTranslateDrawing?.(drag.body.original,drag.body.timeDelta,drag.body.priceDelta);
         suppressClick.current=true;
       }
       setBodyPreview(null);return;
