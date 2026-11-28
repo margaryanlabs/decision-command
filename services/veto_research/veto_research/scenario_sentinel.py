@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 from uuid import UUID
 
 from . import market_brief as mb
@@ -36,22 +37,38 @@ def valid_levels(direction, confirmation, invalidation, close):
         raise ValueError("levels must surround current close in the requested direction")
 
 
+def validate_observation(brief, symbol):
+    """Validate the worker's receipt envelope before any anchor or watch mutation.
+
+    Raw source replay remains the upstream Market Brief worker's responsibility.
+    """
+    scope=mb.scope(symbol)
+    e=brief["evidence"]
+    if (brief["kind"]!="VETO_MARKET_BRIEF" or brief["version"]!=mb.VERSION
+            or brief["mode"]!="RULE_BASED" or brief["decision"]!="WAIT"
+            or brief["context"]!=scope or any(e.get(k)!=v for k,v in scope.items())
+            or e["quality"]!="VALIDATED_CLOSED_CONTIGUOUS"
+            or not isinstance(e["id"],str) or not re.fullmatch(r"[a-f0-9]{64}",e["id"])):
+        raise ValueError("watch evidence scope mismatch")
+    observed,requested,captured=(e[k] for k in ("observation_time_ms","request_time_ms","ingestion_time_ms"))
+    if (any(type(t) is not int for t in (observed,requested,captured))
+            or not 10**12<=observed<=requested<=captured<=mb.MAX_TIMESTAMP_MS
+            or observed!=requested//mb.STEP*mb.STEP or captured-observed>=2*mb.STEP):
+        raise ValueError("invalid watch observation chronology")
+    price=brief["facts"]["close"]
+    if type(price) not in (int,float) or not math.isfinite(price) or price<=0:
+        raise ValueError("invalid close")
+    return e,observed,price
+
+
 def evaluate(watch, brief):
     """Only a new, contiguous, post-creation close can change a watch."""
     if watch["state"]!="WATCHING":
         return None
-    e=brief["evidence"]
-    if (brief["kind"]!="VETO_MARKET_BRIEF" or brief["version"]!=mb.VERSION
-            or brief["context"]!=mb.scope(watch["symbol"])
-            or e["quality"]!="VALIDATED_CLOSED_CONTIGUOUS"):
-        raise ValueError("watch evidence scope mismatch")
-    observed=e["observation_time_ms"]
+    e,observed,price=validate_observation(brief,watch["symbol"])
     prior=watch["last_observed_ms"]
     if observed<=prior:
         return None
-    price=brief["facts"]["close"]
-    if not math.isfinite(price) or price<=0:
-        raise ValueError("invalid close")
     if (observed!=prior+mb.STEP or observed<=watch["created_ms"]
             or observed>watch["expires_ms"]):
         state="DATA_GAP"
@@ -154,9 +171,7 @@ def publish(conn, brief):
     if not enabled():
         return 0
     symbol=brief["context"]["instrument"]
-    e=brief["evidence"]
-    observed=e["observation_time_ms"]
-    price=brief["facts"]["close"]
+    e,observed,price=validate_observation(brief,symbol)
     conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 8109))",(symbol,))
     conn.execute("""insert into genesis.ai_sentinel_anchors
         (symbol,observed_ms,evidence_id,close_price) values (%s,%s,%s,%s)
