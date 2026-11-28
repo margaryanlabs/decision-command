@@ -27,3 +27,15 @@ export function chartVisualPriority(items:readonly EvidenceVisualCandidate[],sel
 export function chartVisualOpacity(role:EvidenceVisualRole):number{
  return role==="primary"?1:role==="secondary"?.55:role==="context"?.27:0;
 }
+
+/** Explain the existing display score, not a probability of a market outcome.
+ * Historical pans cannot disclose score components from a later snapshot. */
+export type VisualScoreFactors={recency:number;confirmations:number;structural:number;proximity:number;quality:number};
+export function chartVisualScoreBreakdown(factors:VisualScoreFactors,currentSnapshot:boolean){
+ if(!currentSnapshot)return null;
+ const weights={recency:20,confirmations:15,structural:25,proximity:25,quality:15} as const;
+ const keys=Object.keys(weights) as (keyof VisualScoreFactors)[];
+ if(keys.some(key=>!Number.isFinite(factors[key])||factors[key]<0||factors[key]>1))return null;
+ const components=keys.map(key=>({key,points:factors[key]*weights[key],maximum:weights[key]}));
+ return {score:components.reduce((sum,item)=>sum+item.points,0),components};
+}
