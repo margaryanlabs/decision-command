@@ -1,0 +1,143 @@
+{
+  "sourceRef": "d29dca035f552024cfd471541fd219b28e82cd2e",
+  "method": "Recursively sort object keys, preserve array order, compare serialized values. Raw JSON hash is sensitive to key ordering.",
+  "rows": [
+    {
+      "symbol": "BTCUSDT",
+      "sameBook": true,
+      "sameTrades": true,
+      "rawBookSerializationEqual": false,
+      "rawTradeSerializationEqual": false,
+      "bookKeyOrders": [
+        [
+          "lastUpdateId",
+          "E",
+          "T",
+          "bids",
+          "asks"
+        ],
+        [
+          "E",
+          "T",
+          "asks",
+          "bids",
+          "lastUpdateId"
+        ]
+      ],
+      "tradeKeyOrders": [
+        [
+          "a",
+          "p",
+          "q",
+          "nq",
+          "f",
+          "l",
+          "T",
+          "m"
+        ],
+        [
+          "T",
+          "a",
+          "f",
+          "l",
+          "m",
+          "nq",
+          "p",
+          "q"
+        ]
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "sameBook": true,
+      "sameTrades": true,
+      "rawBookSerializationEqual": false,
+      "rawTradeSerializationEqual": false,
+      "bookKeyOrders": [
+        [
+          "lastUpdateId",
+          "E",
+          "T",
+          "bids",
+          "asks"
+        ],
+        [
+          "E",
+          "T",
+          "asks",
+          "bids",
+          "lastUpdateId"
+        ]
+      ],
+      "tradeKeyOrders": [
+        [
+          "a",
+          "p",
+          "q",
+          "nq",
+          "f",
+          "l",
+          "T",
+          "m"
+        ],
+        [
+          "T",
+          "a",
+          "f",
+          "l",
+          "m",
+          "nq",
+          "p",
+          "q"
+        ]
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "sameBook": true,
+      "sameTrades": true,
+      "rawBookSerializationEqual": false,
+      "rawTradeSerializationEqual": false,
+      "bookKeyOrders": [
+        [
+          "lastUpdateId",
+          "E",
+          "T",
+          "bids",
+          "asks"
+        ],
+        [
+          "E",
+          "T",
+          "asks",
+          "bids",
+          "lastUpdateId"
+        ]
+      ],
+      "tradeKeyOrders": [
+        [
+          "a",
+          "p",
+          "q",
+          "nq",
+          "f",
+          "l",
+          "T",
+          "m"
+        ],
+        [
+          "T",
+          "a",
+          "f",
+          "l",
+          "m",
+          "nq",
+          "p",
+          "q"
+        ]
+      ]
+    }
+  ],
+  "conclusion": "SEMANTIC_DUPLICATES_CONFIRMED",
+  "liveAuthorized": false
+}
