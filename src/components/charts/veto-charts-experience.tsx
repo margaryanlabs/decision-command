@@ -3294,13 +3294,17 @@ export function VetoChartsExperience() {
             <section className="vcd-group" data-vcd-group="more">
               {designGroupHeader("more")}
               <div className="vcd-group-body" id="vcd-body-more">
-                {designActive&&<div className="vcd-section-actions">
+                {designActive&&<div className="vcd-more-directory">
+                  <section aria-labelledby="vcd-more-research-title"><h3 id="vcd-more-research-title">{ru?"Исследования и история":"Research & history"}</h3><div className="vcd-section-actions">
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("memory")}>{ru?"Память":"Memory"} <ArrowUpRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("radar")}>{ru?"Радар":"Radar"} <ArrowUpRight size={15}/></button>
-                  <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("research")}>{ru?"Исследования":"Research"} <ArrowUpRight size={15}/></button>
+                  <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("research")}>{ru?"Исследовательская лаборатория":"Research Lab"} <ArrowUpRight size={15}/></button>
+                  </div></section>
+                  <section aria-labelledby="vcd-more-workspace-title"><h3 id="vcd-more-workspace-title">{ru?"Рабочая область":"Workspace"}</h3><div className="vcd-section-actions">
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
                   <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>
+                  </div></section>
                 </div>}
             {designActive&&<details className="vcd-paper-workspace" onToggle={event=>{if(!event.currentTarget.open){setHelixPanelOpen(false);setHelixMarker(null);}}}><summary>Paper Workspace</summary>{memberExperienceEnabled&&<button type="button" className="vcd-section-action" onClick={()=>{setPaperReview(null);setFocusedPaperRunId(null);setAutoTradeOpen(true);}}>Paper Bot <ArrowUpRight size={15}/></button>}{helixJournal}</details>}
             {designActive&&designCatalog}
