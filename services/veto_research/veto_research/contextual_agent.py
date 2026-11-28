@@ -80,7 +80,7 @@ def observation_index(conn,symbol,as_of_ms):
         order by observed_ms desc limit 1""",(symbol,as_of_ms)).fetchone()
 
 
-def verify_observation(row,symbol,as_of_ms,objects):
+def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
     """Rebuild facts from immutable source bytes after releasing the DB session."""
     if row is None:
         return None
@@ -104,8 +104,14 @@ def verify_observation(row,symbol,as_of_ms,objects):
     brief["market_regime"]=rebuilt["market_regime"]
     from .financial_memory import validate_checkpoint
     validate_checkpoint(brief)
-    return {"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
+    result={"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
             "fresh":0<=as_of_ms-row["observed_ms"]<2*mb.STEP}
+    if include_closes:
+        # Only after full raw receipt replay: identical request-time close rule.
+        from .market import normalize_klines
+        bars=normalize_klines([r for r in json.loads(source) if r[6]<e["request_time_ms"]],"1h")
+        result["closes"]={b[1]:b[5] for b in bars}
+    return result
 
 
 def read_observation(conn,symbol,as_of_ms,objects):

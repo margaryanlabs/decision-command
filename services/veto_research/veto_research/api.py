@@ -147,6 +147,13 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
             result=market_brief.run(symbol, client=client)
         from .microstructure_context import configured
         result["microstructure_context"]=configured(symbol,market_brief.now_ms())
+        from .cross_market_context import configured as cross_market
+        try:
+            result["cross_market_context"]=cross_market(db.session,actor,symbol,
+                result["evidence"]["observation_time_ms"],market_brief.now_ms())
+        except Exception:
+            # Optional archived analytics must not suppress the current brief.
+            result["cross_market_context"]=None
         return result
     except (httpx.HTTPError, ValueError, TypeError, KeyError, ArithmeticError):
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
