@@ -1,7 +1,7 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
-import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode} from "@/domain/chart-smart-highlight";
+import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
@@ -768,22 +768,24 @@ export function VetoChartsCanvas({
           : (ru ? "Смешанная геометрия" : "Mixed geometry");
   // The current snapshot can contain objects that did not yet exist at the
   // candle visible after pan. Do not draw those objects back in time.
+  const visibleEvidenceClose=g?.rows.at(-1)?.closeTime??null;
+  const visibleStart=g?.start??-1,visibleEnd=g?.end??-1;
   const visibleObjects = useMemo(
-    () => chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null),
-    [objects, g],
+    () => chartEvidenceVisibleAt(objects, visibleEvidenceClose),
+    [objects, visibleEvidenceClose],
   );
   // An observed BOS or SHIFT? belongs at its actual confirmation candle.
   // Do not show a "floating" marker for an event outside the current window.
   const structureVisuals = useMemo(
     () => new Map(
-      g
+      visibleStart>=0&&visibleEnd>=visibleStart
         ? visibleObjects
             .filter((o) => o.kind === "structure_event")
-            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, visibleStart, visibleEnd)] as const)
             .filter((pair) => pair[1] != null)
         : [],
     ),
-    [g, visibleObjects, result.rows],
+    [visibleStart,visibleEnd,visibleObjects,result.rows],
   );
   const plottedObjects = useMemo(
     () => visibleObjects.filter(
@@ -816,11 +818,12 @@ export function VetoChartsCanvas({
     const near=new Set(eligible.filter(o=>highlightNearLevel(o.price,result.atr14,closes)).map(o=>o.id));
     return {near,overlap};
   },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects]);
+  const priorityLow=g?.low??Infinity,priorityHigh=g?.high??-Infinity;
   const recoveryEvidencePriority=useMemo(()=>chartVisualPriority(plottedObjects.map(object=>({
     id:object.id,kind:object.kind,state:object.state,price:object.price,score:object.priority.score,
-    inView:!!g&&(!object.kind.endsWith("zone")||(Math.max(object.price,...(object.band??[]))>=g.low&&Math.min(object.price,...(object.band??[]))<=g.high)),
+    inView:priorityHigh>=priorityLow&&(!object.kind.endsWith("zone")||(Math.max(object.price,...(object.band??[]))>=priorityLow&&Math.min(object.price,...(object.band??[]))<=priorityHigh)),
     near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id),
-  })),selectedId,evidenceDensity),[plottedObjects,g,selectedId,evidenceDensity,dynamicHighlight]);
+  })),selectedId,evidenceDensity),[plottedObjects,priorityLow,priorityHigh,selectedId,evidenceDensity,dynamicHighlight]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
@@ -970,7 +973,7 @@ export function VetoChartsCanvas({
     [drawings, replaying, loadedCloseTimes],
   );
   const outsideHistory = replaying ? 0 : drawings.filter(drawing => !drawing.hidden).length - renderableDrawings.length;
-  const highlightTiers=useMemo(()=>chartHighlightTiers([
+  const highlightTiers=useMemo(()=>!recoveryLayout||highlightMode==="off"?new Map<string,HighlightTier>():chartHighlightTiers([
     ...plottedObjects.filter(o=>g&&recoveryEvidencePriority.roles.get(o.id)!=="hidden"&&o.price>=g.low&&o.price<=g.high).map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId,near:dynamicHighlight.near.has(o.id),confluence:dynamicHighlight.overlap.has(o.id)})),
     ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
     ...(!replaying&&!waiting&&!sourceFailed&&g?scenarios.filter(s=>s.state==="CONDITIONAL"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.evidenceObjectId&&s.trigger!=null&&Number.isFinite(s.trigger)&&s.trigger>=g.low&&s.trigger<=g.high&&(s.id===visibleScenario?.id||scenarioRail.some(marker=>marker.id===s.id))).map(s=>({id:"scenario:"+s.id,kind:"scenario",state:"ACTIVE",score:0,confirmedAt:s.createdAt,scenarioFocus:s.id===visibleScenario?.id})):[]),
@@ -1917,6 +1920,7 @@ export function VetoChartsCanvas({
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
           data-vcd-plot={recoveryLayout?"true":undefined}
+          data-vcd-perf-highlight={recoveryLayout?highlightMode:"off"}
           data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
