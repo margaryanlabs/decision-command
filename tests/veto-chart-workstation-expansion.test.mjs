@@ -988,3 +988,16 @@ test("manual price viewport is independent from new candles and preserves zoom a
  assert.deepEqual(resolvePriceViewport({low:10,high:1000},null),{low:10,high:1000});
  assert.equal(panPriceViewport(origin,10,0),origin);assert.equal(zoomPriceViewport(origin,NaN),origin);
 });
+
+
+test("premium axes use bounded readable ticks without duplicate time indices or source mutation",async()=>{
+ const {premiumPriceTicks,premiumTimeTickIndices}=await import("../src/domain/chart-premium-axis.ts");
+ for(const center of [.000001,.003,100,100000])for(const height of [90,200,400,900]){
+  const low=center*.93,high=center*1.07,ticks=premiumPriceTicks(low,high,height);
+  assert.ok(ticks.length>0&&ticks.length<=10);assert.ok(ticks.every((p,i)=>p>=low&&p<=high&&(i===0||p>ticks[i-1])));
+ }
+ for(const width of [80,250,500,1200])for(const end of [10,11,12,100]){
+  const ticks=premiumTimeTickIndices(10,end,width);assert.equal(new Set(ticks).size,ticks.length);assert.equal(ticks.at(-1),end);assert.ok(ticks.every(i=>i>=10&&i<=end));
+ }
+ assert.deepEqual(premiumPriceTicks(1,1,100),[]);assert.deepEqual(premiumTimeTickIndices(4,2,100),[]);
+});

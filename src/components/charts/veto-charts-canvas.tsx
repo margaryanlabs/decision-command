@@ -1,4 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
+import {premiumPriceTicks,premiumTimeTickIndices} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -565,12 +566,12 @@ export function VetoChartsCanvas({
       const x=g.x(g.start+i);
       const ink=c.close>=c.open?CHART_INK.bull:CHART_INK.bear;
       return <g key={c.openTime}>
-        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={ink}/>
+        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={ink} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
         <rect x={x-g.bar/2} y={g.y(Math.max(c.open,c.close))}
           width={g.bar} height={Math.max(1,Math.abs(g.y(c.open)-g.y(c.close)))}
           rx=".45" fill={ink}/>
       </g>;
-    }):[],[g,rendererMode]);
+    }):[],[g,rendererMode,recoveryLayout]);
   const legacyVolumeMarks=useMemo(()=>rendererMode==="legacy"&&g?
     g.rows.map((c,i)=><rect key={c.openTime}
       x={g.x(g.start+i)-g.bar/2} width={g.bar}
@@ -631,8 +632,8 @@ export function VetoChartsCanvas({
   ),[recoveryLayout,g,hover]);
   const priceGridMarks = useMemo(
     () => g
-      ? Array.from({ length: 6 }, (_, i) =>
-          g.high - ((g.high - g.low) * i) / 5).map((price) => (
+      ? (recoveryLayout?premiumPriceTicks(g.low,g.high,g.bottom-g.top):Array.from({ length: 6 }, (_, i) =>
+          g.high - ((g.high - g.low) * i) / 5)).map((price) => (
           <g key={price}>
             {showPriceGrid&&<line data-vcd-grid-line="price" x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />}
@@ -646,22 +647,22 @@ export function VetoChartsCanvas({
   );
   const timeGridMarks = useMemo(
     () => g
-      ? Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
+      ? (recoveryLayout?premiumTimeTickIndices(g.start,g.end,g.right-g.left):Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
           g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
-        ).map((index) => (
+        )).map((index) => (
           <g key={index}>
             {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
               y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
               textAnchor="middle" className="v10-axis">
-              {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+              {recoveryLayout&&interval!=="1d"&&g.rows.at(-1)!.openTime-g.rows[0]!.openTime<3*86400000?new Date(result.rows[index]!.openTime).toLocaleTimeString(ru?"ru-RU":"en-GB",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}):new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
                 month: "short", day: "numeric", timeZone: "UTC",
               })}
             </text>
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru, theme,showTimeGrid],
+    [g, mobile, height, result.rows, ru, theme,showTimeGrid,recoveryLayout,interval],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -2030,10 +2031,12 @@ export function VetoChartsCanvas({
             return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
               data-open={bar.open} data-high={bar.high} data-low={bar.low}
               data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
-              <line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink}/>
+              <g clipPath={`url(#${clip})`}>
+              <line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
               <rect x={x-g.bar/2} y={g.y(Math.max(bar.open,bar.close))}
                 width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
-                fill={ink} fillOpacity=".55" stroke={ink} strokeDasharray="2 1"/>
+                fill={ink} fillOpacity={recoveryLayout?".86":".55"} stroke={ink} strokeDasharray="2 1"/>
+              </g>
               <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
                 fill={ink} fillOpacity=".45"/>
             </g>;
@@ -2046,7 +2049,7 @@ export function VetoChartsCanvas({
               : midY > g.bottom-28 ? midY-(recoveryLayout?26:16) : midY+(recoveryLayout?26:16);
             const label = (y: number, labelY: number, price: number, title: string, kind: string) =>
               <g data-price-line={kind} data-price={price} pointerEvents="none">
-                <line x1={g.left} x2={g.right} y1={y} y2={y}
+                <line clipPath={`url(#${clip})`} x1={g.left} x2={g.right} y1={y} y2={y}
                   stroke={kind === "mid" ? CHART_INK.textBright : CHART_INK.futureMuted}
                   strokeDasharray={kind === "mid" ? "5 3" : "2 4"} opacity=".8"/>
                 {recoveryLayout&&recoveryAxisLabels.has(kind)&&Math.abs(recoveryAxisLabels.get(kind)!-y)>2&&<path data-vcd-axis-connector={kind} d={`M ${g.right} ${y} L ${g.right+3} ${recoveryAxisLabels.get(kind)!}`} fill="none" stroke={CHART_INK.futureMuted} strokeWidth="1"/>}
@@ -2168,8 +2171,8 @@ export function VetoChartsCanvas({
             {rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
               data-v79-rendered-bars={batchedMarks?.renderedBars}
               pointerEvents="none">
-              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
-              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none"/>
+              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none" vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
+              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none" vectorEffect={recoveryLayout?"non-scaling-stroke":undefined}/>
               <path d={batchedMarks?.bullBodies??""} fill={CHART_INK.bull}/>
               <path d={batchedMarks?.bearBodies??""} fill={CHART_INK.bear}/>
             </g>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
@@ -2462,7 +2465,7 @@ export function VetoChartsCanvas({
               <line data-chart-linked-cursor x1={g.x(linkedIndex)} x2={g.x(linkedIndex)}
                 y1={g.top} y2={g.bottom} stroke={CHART_INK.hoverText} strokeOpacity=".65" strokeDasharray="3 4" />}
             {hover && (
-              <g pointerEvents="none" opacity=".6">
+              <g pointerEvents="none" opacity={recoveryLayout?".78":".6"}>
                 <line
                   x1={g.x(hover.index)}
                   x2={g.x(hover.index)}
@@ -2489,6 +2492,7 @@ export function VetoChartsCanvas({
             >
               <line
                 data-v58-visible-candle-close="true"
+                clipPath={`url(#${clip})`}
                 x1={g.left}
                 x2={g.right}
                 y1={g.y(g.rows.at(-1)!.close)}
