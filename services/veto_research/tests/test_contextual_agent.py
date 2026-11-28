@@ -88,6 +88,64 @@ class AgentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.read_observation(conn,"SOLUSDT",NOW,store)
 
+    def test_request_loader_once_including_failure(self):
+        loader=Mock(return_value=(None,None))
+        cache=a.RequestObservation(loader)
+        self.assertEqual(cache.get(),(None,None))
+        self.assertEqual(cache.get(),(None,None))
+        loader.assert_called_once_with()
+        broken=Mock(side_effect=OSError)
+        cache=a.RequestObservation(broken)
+        for _ in range(3):
+            with self.assertRaises(ValueError):
+                cache.get()
+        broken.assert_called_once_with()
+
+    def test_common_storage_read_after_session_exit_and_empty_no_storage(self):
+        from contextlib import contextmanager
+        from unittest.mock import patch
+        conn=Mock()
+        active=[]
+        @contextmanager
+        def session(actor):
+            self.assertEqual(actor,"actor")
+            active.append(True)
+            try:
+                yield conn
+            finally:
+                active.pop()
+        def factory():
+            self.assertFalse(active)
+            return "store"
+        conn.execute.return_value.fetchone.return_value=None
+        store=Mock(side_effect=factory)
+        self.assertEqual(a.load_common_observation(session,"actor","SOLUSDT",NOW,store),(None,None))
+        store.assert_not_called()
+        conn.execute.return_value.fetchone.return_value={"artifact_id":"a"*64}
+        def verify(row,symbol,cutoff,objects):
+            self.assertFalse(active)
+            self.assertEqual((symbol,cutoff,objects),("SOLUSDT",NOW,"store"))
+            return "verified"
+        with patch.object(a,"verify_observation",side_effect=verify) as check:
+            self.assertEqual(a.load_common_observation(session,"actor","SOLUSDT",NOW,store),("verified","store"))
+        check.assert_called_once()
+        store.assert_called_once()
+
+    def test_macro_approval_required_and_single_join(self):
+        import os
+        from unittest.mock import patch
+        observation={"brief":{"context":mb.scope("SOLUSDT"),"evidence":{"id":"a"*64,
+            "observation_time_ms":NOW-1000,"ingestion_time_ms":NOW-500},
+            "global_context":{"artifact_id":"b"*64}},"fresh":True,"artifact_id":"c"*64,"available_ms":NOW}
+        store=Mock()
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"false"}),patch.object(a.gc,"join") as join:
+            self.assertEqual(a.project("macro",observation,NOW,store)["state"],"NOT_CONFIGURED")
+            join.assert_not_called()
+        result={"facts":{"bls_cpi":{"values":{"yoy_pct":"5"},"observation_period":"2026-10","evidence_id":"d"*64}}}
+        with patch.dict(os.environ,{"VETO_GLOBAL_CONTEXT_SOURCE_APPROVED":"true"}),patch.object(a.gc,"join",return_value=result) as join:
+            self.assertEqual(a.project("macro",observation,NOW,store)["state"],"OBSERVED")
+            join.assert_called_once_with(store,"b"*64,as_of_ms=NOW,original_cutoff_ms=NOW-500)
+
     def test_stale_label(self):
         data={"state":"HISTORICAL_STALE","context":{"instrument":"SOLUSDT"},
             "facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0},"observed_ms":NOW,"evidence_id":"a"*64}

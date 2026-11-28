@@ -60,6 +60,24 @@ class GlobalContextTests(unittest.TestCase):
         self.assertEqual(out["missing"]["ecb_fx"],"UNAVAILABLE")
         self.assertNotIn("gold_numeric",out["facts"]["bls_cpi"])
 
+    def test_two_cutoffs_read_each_source_once(self):
+        r=gc.project("bls_cpi",cpi(),STAMP)
+        self.store.put(cpi())
+        artifact=self.snapshot({"bls_cpi":r})
+        with patch.object(self.store,"get",wraps=self.store.get) as read,patch.object(gc,"project",wraps=gc.project) as project:
+            out=gc.join(self.store,artifact,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP)
+            self.assertEqual(out["facts"]["bls_cpi"]["evidence_id"],r["evidence_id"])
+            self.assertEqual(read.call_count,2)
+            self.assertEqual(project.call_count,1)
+            with self.assertRaises(ValueError):
+                gc.join(self.store,artifact,as_of_ms=STAMP+1000,original_cutoff_ms=STAMP-1)
+            with self.assertRaises(ValueError):
+                gc.join(self.store,artifact,as_of_ms=STAMP,original_cutoff_ms=STAMP+1)
+        with patch.object(self.store,"get",wraps=self.store.get) as read:
+            out=gc.join(self.store,artifact,as_of_ms=STAMP+8*gc.DAY,original_cutoff_ms=STAMP)
+            self.assertEqual(out["facts"],{})
+            self.assertEqual(read.call_count,1)
+
     def test_stale_snapshot_excluded(self):
         r=gc.project("ecb_fx",fx(),STAMP)
         out=gc.join(self.store,self.snapshot({"ecb_fx":r}),as_of_ms=STAMP+3*gc.DAY)

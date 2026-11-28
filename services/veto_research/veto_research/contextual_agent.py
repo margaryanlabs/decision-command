@@ -69,14 +69,18 @@ def external_plan(client,key,question,scope):
     return checked_plan(payload["sections"],PUBLIC_TOOLS)
 
 
-def read_observation(conn,symbol,as_of_ms,objects):
-    """Only completed DB-indexed artifacts, never IDs supplied by the user."""
+def observation_index(conn,symbol,as_of_ms):
+    """Select only completed DB-indexed artifacts; no external I/O here."""
     mb.scope(symbol)
-    row=conn.execute("""select observed_ms,artifact_id,evidence_id,raw_sha256,
+    return conn.execute("""select observed_ms,artifact_id,evidence_id,raw_sha256,
         ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
         from genesis.market_observations where symbol=%s and state='complete'
         and finished_at<=to_timestamp(%s/1000.0)
         order by observed_ms desc limit 1""",(symbol,as_of_ms)).fetchone()
+
+
+def verify_observation(row,symbol,as_of_ms,objects):
+    """Rebuild facts from immutable source bytes after releasing the DB session."""
     if row is None:
         return None
     raw=objects.get(row["artifact_id"],max_bytes=MAX_ARTIFACT)
@@ -97,6 +101,40 @@ def read_observation(conn,symbol,as_of_ms,objects):
             raise ValueError("observation computation mismatch")
     return {"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
             "fresh":0<=as_of_ms-row["observed_ms"]<2*mb.STEP}
+
+
+def read_observation(conn,symbol,as_of_ms,objects):
+    """Compatibility helper for callers with a supplied connection."""
+    return verify_observation(observation_index(conn,symbol,as_of_ms),symbol,as_of_ms,objects)
+
+
+def load_common_observation(session,actor,symbol,as_of_ms,store_factory=None):
+    with session(actor) as conn:
+        row=observation_index(conn,symbol,as_of_ms)
+    if row is None:
+        return None,None
+    objects=(configured_objects if store_factory is None else store_factory)()
+    return verify_observation(row,symbol,as_of_ms,objects),objects
+
+
+class RequestObservation:
+    """One lazy common-evidence read per request, including a failed read."""
+    def __init__(self,loader):
+        self.loader=loader
+        self.attempted=False
+        self.failed=False
+        self.value=None
+
+    def get(self):
+        if not self.attempted:
+            self.attempted=True
+            try:
+                self.value=self.loader()
+            except Exception:
+                self.failed=True
+        if self.failed:
+            raise ValueError("common evidence unavailable")
+        return self.value
 
 
 def project(section,observation,now_ms,objects):
@@ -123,12 +161,14 @@ def project(section,observation,now_ms,objects):
         artifact=context.get("artifact_id")
         if not artifact:
             return {"state":"NO_MACRO_CONTEXT"}
-        # Recheck freshness now, but only use the artifact that was attached at the original cutoff.
-        original=gc.join(objects,artifact,as_of_ms=e["ingestion_time_ms"])
-        current=gc.join(objects,artifact,as_of_ms=now_ms)
+        # The same immutable source must qualify at both times. Read/rebuild once.
+        if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
+            return {"state":"NOT_CONFIGURED"}
+        current=gc.join(objects,artifact,as_of_ms=now_ms,original_cutoff_ms=e["ingestion_time_ms"])
         facts={k:{"values":v["values"],"observation_period":v["observation_period"],
                  "evidence_id":v["evidence_id"],"source":k}
-               for k,v in current["facts"].items() if k in original["facts"]}
+               for k,v in current["facts"].items()
+               if k!="sec_edgar" or os.getenv("VETO_SEC_SOURCE_APPROVED")=="true"}
         return {"state":"OBSERVED" if facts else "NO_CURRENT_MACRO_CONTEXT",
                 "facts":facts,"artifact_id":artifact,"causal_attribution":False}
     raise ValueError("unknown tool")

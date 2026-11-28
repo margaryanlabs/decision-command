@@ -238,17 +238,14 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             raise HTTPException(429,"AI_QUOTA")
     cutoff=market_brief.now_ms()
     scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
-    cached={}
+    cached=contextual_agent.RequestObservation(
+        lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
         if name=="sentinel":
             with db.session(actor) as conn:
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
-        if "observation" not in cached:
-            from .objects import configured_objects
-            cached["store"]=configured_objects()
-            with db.session(actor) as conn:
-                cached["observation"]=contextual_agent.read_observation(conn,request.symbol,cutoff,cached["store"])
-        return contextual_agent.project(name,cached["observation"],cutoff,cached["store"])
+        observation,objects=cached.get()
+        return contextual_agent.project(name,observation,cutoff,objects)
     key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
         return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool))
@@ -287,8 +284,6 @@ def chart_intelligence(request:ChartIntelligenceRequest,actor:Actor):
         if not db.quota(conn,actor,"copilot",30):
             raise HTTPException(429,"AI_QUOTA")
     def read(symbol,now):
-        from .objects import configured_objects
-        objects=configured_objects()
-        with db.session(actor) as conn:
-            return contextual_agent.read_observation(conn,symbol,now,objects)
+        observation,_=contextual_agent.load_common_observation(db.session,actor,symbol,now)
+        return observation
     return chart_integration.build(request.model_dump(),market_brief.now_ms(),read)

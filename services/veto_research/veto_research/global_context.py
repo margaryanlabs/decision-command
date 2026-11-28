@@ -174,9 +174,13 @@ def capture(objects, *, include_sec=False, cik=None, tag=None):
     return {"artifact_id":artifact,"sources":list(facts),"failed_sources":list(failures)}
 
 
-def join(objects, artifact_id, *, as_of_ms):
-    """Only trusted operator-pinned artifacts, available by the analysis cutoff."""
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
+    """Verify each eligible source once, at both cutoffs when supplied."""
     today=_timestamp(as_of_ms).date()
+    original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
+    original_day=_timestamp(original).date()
+    if original>as_of_ms:
+        raise ValueError("original cutoff after current cutoff")
     if not isinstance(artifact_id,str) or not re.fullmatch(r"[a-f0-9]{64}",artifact_id):
         raise ValueError("invalid context artifact identity")
     raw=objects.get(artifact_id,max_bytes=128*1024)
@@ -184,7 +188,7 @@ def join(objects, artifact_id, *, as_of_ms):
         raise ValueError("invalid context artifact")
     snap=json.loads(raw)
     _timestamp(snap["created_ms"])
-    if snap["version"]!=VERSION or snap["created_ms"]>as_of_ms:
+    if snap["version"]!=VERSION or snap["created_ms"]>original:
         raise ValueError("context snapshot not yet available")
     facts=snap["facts"]
     if not isinstance(facts,dict) or not set(facts)<=set(METRICS):
@@ -203,9 +207,12 @@ def join(objects, artifact_id, *, as_of_ms):
         _timestamp(r["captured_ms"])
         age=as_of_ms-r["captured_ms"]
         period_age=(today-_period_day(r["observation_period"])).days
-        if age<0 or period_age<0 or r["captured_ms"]>snap["created_ms"]:
+        original_age=original-r["captured_ms"]
+        original_period_age=(original_day-_period_day(r["observation_period"])).days
+        if original_age<0 or original_period_age<0 or r["captured_ms"]>snap["created_ms"]:
             missing[source]="NOT_AVAILABLE_AT_CUTOFF"
-        elif age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]:
+        elif (original_age>MAX_AGE[source][0]*DAY or original_period_age>MAX_AGE[source][1]
+                or age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]):
             missing[source]="STALE"
         else:
             # Rebuild accepted metrics from their exact immutable raw snapshot.
