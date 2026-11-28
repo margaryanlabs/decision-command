@@ -945,3 +945,18 @@ test("premium drawing translation is atomic, preserves geometry, rejects missing
   const saved=commitDrawingHistory(emptyDrawingHistory(),[drawing]);const changed=commitDrawingHistory(saved,[next]);assert.deepEqual(undoDrawingHistory(changed).present,[drawing]);assert.deepEqual(redoDrawingHistory(undoDrawingHistory(changed)).present,[next]);
  }
 });
+
+
+test("premium touch drawing picks nearest overlapping handle in CSS pixels and rejects release-only swipes",async()=>{
+ const {nearestDrawingAnchor,drawingPointerMoved}=await import("../src/domain/veto-charts-v83-touch-target.ts");
+ const anchors=[{x:10,y:10},{x:20,y:10}];
+ assert.equal(nearestDrawingAnchor({x:11,y:10},anchors,1,1),0);
+ assert.equal(nearestDrawingAnchor({x:19,y:10},anchors,1,1),1);
+ assert.equal(nearestDrawingAnchor({x:15,y:10},anchors,1,1),0);
+ assert.equal(nearestDrawingAnchor({x:50,y:10},anchors,1,1),-1);
+ assert.equal(nearestDrawingAnchor({x:21,y:10},anchors,2,1,3),1);
+ assert.equal(nearestDrawingAnchor({x:NaN,y:10},anchors,1,1),-1);
+ assert.equal(drawingPointerMoved({x:10,y:10},{x:13,y:13}),false);
+ assert.equal(drawingPointerMoved({x:10,y:10},{x:14,y:13}),true);
+ assert.equal(drawingPointerMoved({x:10,y:10},{x:NaN,y:13}),true);
+});

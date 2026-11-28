@@ -34,7 +34,7 @@ import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames"
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
-import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
+import {v83IsObservedCandlePointer,v83ObservedDrawingPoint,nearestDrawingAnchor,drawingPointerMoved} from "@/domain/veto-charts-v83-touch-target";
 import {v84PrecisionPinchTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
@@ -272,6 +272,7 @@ export function VetoChartsCanvas({
     anchorIndex: number;
     original: DrawingPoint;
     current: DrawingPoint;
+    startX:number;startY:number;offsetX:number;offsetY:number;moved:boolean;
   } | null>(null);
   const planDrag = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
@@ -292,6 +293,7 @@ export function VetoChartsCanvas({
     multiTouch: boolean;
     pointerId: number;
     inspecting: boolean;
+    drawingHeld?:boolean;
     axis: "price" | "time" | null;
     priceZoom: number;
     body?:{original:ManualChartDrawing;barPixels:number;pricePerPixel:number;timeDelta:number;priceDelta:number};
@@ -316,14 +318,16 @@ export function VetoChartsCanvas({
     clearLongPress();
     touches.current.clear();
     gesture.current=null;
+    activeAnchor.current=null;
+    setAnchorPreview(null);
     setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
   },[gestureFrames,resetHover,clearLongPress]);
   useEffect(()=>{
-    const onWindowBlur=()=>{if(touches.current.size)abortPointerGesture();};
+    const onWindowBlur=()=>{if(touches.current.size||activeAnchor.current)abortPointerGesture();};
     const onVisibility=()=>{
-      if(document.visibilityState!=="visible"&&touches.current.size)
+      if(document.visibilityState!=="visible"&&(touches.current.size||activeAnchor.current))
         abortPointerGesture();
     };
     window.addEventListener("blur",onWindowBlur);
@@ -948,10 +952,18 @@ export function VetoChartsCanvas({
       !canEditDrawings ||
       replaying ||
       drawingTool !== "cursor" ||
-      selectedDrawingId !== drawing.id ||
+      selectedDrawingId !== drawing.id || drawing.locked || drawing.hidden || activeAnchor.current || touches.current.size>0 ||
       event.button > 0
     )
       return;
+    const pointer=position(event);
+    const rect=svg.current?.getBoundingClientRect();
+    if(!pointer||!rect)return;
+    if(recoveryLayout){
+      const nearest=nearestDrawingAnchor(pointer,drawing.points.map(point=>loadedCloseTimes.has(point.time)?{x:g.x(g.atTime(point.time)),y:g.y(point.price)}:{x:NaN,y:NaN}),rect.width/width,rect.height/height,26);
+      if(nearest<0)return;
+      anchorIndex=nearest;
+    }
     const original = drawing.points[anchorIndex];
     if (!original || !loadedCloseTimes.has(original.time)) return;
     event.stopPropagation();
@@ -964,6 +976,7 @@ export function VetoChartsCanvas({
       anchorIndex,
       original: { ...original },
       current: { ...original },
+      startX:event.clientX,startY:event.clientY,offsetX:g.x(g.atTime(original.time))-pointer.x,offsetY:g.y(original.price)-pointer.y,moved:false,
     };
     setAnchorPreview({ drawingId: drawing.id, anchorIndex, point: { ...original } });
     try {
@@ -980,7 +993,9 @@ export function VetoChartsCanvas({
     event.preventDefault();
     const point = position(event);
     if (!point||!observedPlotBounds)return;
-    const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+    if(!active.moved&&!drawingPointerMoved({x:active.startX,y:active.startY},{x:event.clientX,y:event.clientY},4))return;
+    active.moved=true;
+    const bounded={x:point.x+active.offsetX,y:Math.max(g.top,Math.min(g.bottom,point.y+active.offsetY))};
     const bar=result.rows[g.index(bounded.x)];
     const candidate=v83ObservedDrawingPoint(bounded,observedPlotBounds,
       bar?.closeTime,magnet&&bar?nearestDrawingPrice(bar,g.price(bounded.y)):g.price(bounded.y));
@@ -1002,10 +1017,11 @@ export function VetoChartsCanvas({
     // Pointerup may carry a more recent position than the last pointermove
     // (especially on 60/120 Hz Android devices). Use that final observed
     // candle only if it passes exactly the same bounds and drawing rules.
-    if(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
+    const moved=active.moved||drawingPointerMoved({x:active.startX,y:active.startY},{x:event.clientX,y:event.clientY},4);
+    if(commit&&moved&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
       const point=position(event);
       if(point){
-        const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+        const bounded={x:point.x+active.offsetX,y:Math.max(g.top,Math.min(g.bottom,point.y+active.offsetY))};
         const next=v83ObservedDrawingPoint(bounded,observedPlotBounds,
           result.rows[g.index(bounded.x)]?.closeTime,magnet&&result.rows[g.index(bounded.x)]?nearestDrawingPrice(result.rows[g.index(bounded.x)]!,g.price(bounded.y)):g.price(bounded.y));
         const original=drawings.find(item=>item.id===active.drawingId);
@@ -1024,7 +1040,7 @@ export function VetoChartsCanvas({
       /* Pointer may already have been cancelled by the browser. */
     }
     if (
-      commit &&
+      commit && moved && canEditDrawings && !replaying &&
       (active.current.time !== active.original.time ||
         active.current.price !== active.original.price)
     )
@@ -1164,6 +1180,15 @@ export function VetoChartsCanvas({
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
           : 0,
     };
+    if(recoveryLayout&&draft&&drawingTool!=="cursor"&&canEditDrawings&&canAddDrawing&&!multiTouch&&event.pointerType==="touch"&&observedPlotBounds&&v83IsObservedCandlePointer(start,observedPlotBounds)){
+      const session=gesture.current;
+      longPressTimer.current=window.setTimeout(()=>{
+        longPressTimer.current=null;
+        if(gesture.current!==session||session.moved||touches.current.size!==1)return;
+        session.drawingHeld=true;suppressClick.current=true;
+        queueHover({index:g.index(start.x),price:g.price(start.y)});
+      },300);
+    }
     if (!gesture.current.body && !multiTouch && !axis && event.pointerType === "touch" && drawingTool === "cursor" &&
         observedPlotBounds && v83IsObservedCandlePointer(start, observedPlotBounds)) {
       const session = gesture.current;
@@ -1182,8 +1207,10 @@ export function VetoChartsCanvas({
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
-    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
-      queueHover({ index: g.index(p.x), price: g.price(p.y) });
+    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom){
+      if(drawingTool==="cursor"||observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds))queueHover({ index: g.index(p.x), price: g.price(p.y) });
+      else resetHover();
+    }
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -1199,6 +1226,11 @@ export function VetoChartsCanvas({
       } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
     if (drag.moved) clearLongPress();
+    if(drag.drawingHeld&&!drag.multiTouch&&points.length===1){
+      if(p&&observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds))queueHover({index:g.index(p.x),price:g.price(p.y)});
+      else resetHover();
+      return;
+    }
     if(drag.body&&!drag.multiTouch&&points.length===1){
       if(drag.moved&&event.pointerId===drag.pointerId)previewBodyTranslation(drag,event);
       return;
@@ -1290,6 +1322,16 @@ export function VetoChartsCanvas({
       if (inspected) setPinnedCloseTime(result.rows[g.index(inspected.x)]?.closeTime ?? null);
       return;
     }
+    if(drag.drawingHeld&&!drag.multiTouch&&!touches.current.size){
+      const p=position(event);
+      if(draft&&drawingTool!=="cursor"&&canEditDrawings&&canAddDrawing&&!replaying&&observedPlotBounds&&v83IsObservedCandlePointer(p,observedPlotBounds)){
+        const bar=result.rows[g.index(p.x)];
+        const point=bar?v83ObservedDrawingPoint(p,observedPlotBounds,bar.closeTime,magnet?nearestDrawingPrice(bar,g.price(p.y)):g.price(p.y)):null;
+        if(point&&draft.time!==point.time){onCreateDrawing(drawingTool,[draft,point]);setDraft(null);}
+      }
+      suppressClick.current=true;return;
+    }
+    if(recoveryLayout&&drawingPointerMoved({x:drag.x,y:drag.y},{x:event.clientX,y:event.clientY}))return;
     if (drag.moved || drag.axis) return;
     const p = position(event);
     if(!v83IsObservedCandlePointer(p,observedPlotBounds!))return;
@@ -2766,8 +2808,8 @@ export function VetoChartsCanvas({
           {drawingTool !== "cursor" && DRAWING_TOOLS[drawingTool].anchors === 2
             ? draft
               ? ru
-                ? "Выберите вторую опору"
-                : "Choose second anchor"
+                ? (recoveryLayout?"Вторая опора: касание или удержание и перетаскивание":"Выберите вторую опору")
+                : (recoveryLayout?"Second anchor: tap or hold and drag":"Choose second anchor")
               : ru
                 ? "Выберите первую опору"
                 : "Choose first anchor"
