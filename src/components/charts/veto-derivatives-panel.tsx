@@ -24,7 +24,7 @@ export function VetoDerivativesPanel({
   useEffect(() => {
     const tick = () => setClock(Date.now());
     const interval = window.setInterval(tick, 10_000);
-    const offline = () => { tick(); setState({result:null,loading:false}); };
+    const offline = () => tick();
     window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", tick);
     return () => {
@@ -36,16 +36,24 @@ export function VetoDerivativesPanel({
   const eligible = enabled && !!market && market.coin === symbol && market.kind === "perp" &&
     (symbol === "BTC" || symbol === "ETH" || symbol === "SOL");
   useEffect(() => {
-    setState({result:null,loading:eligible});
+    const canObserve = () => document.visibilityState === "visible" && navigator.onLine;
+    setState({result:null,loading:eligible && canObserve()});
     if (!eligible) return;
     let closed = false;
-    let busy = false;
     let controller: AbortController | null = null;
+    const pause = () => {
+      const previous = controller;
+      controller = null;
+      previous?.abort();
+      setClock(Date.now());
+      setState({result:null,loading:false});
+    };
     const load = async () => {
-      if (closed || busy || document.visibilityState === "hidden" || !navigator.onLine) return;
-      busy = true;
+      if (closed || controller || !canObserve()) return;
       const pending = new AbortController();
       controller = pending;
+      const isCurrent = () => !closed && controller === pending && canObserve();
+      setState(previous => previous.result ? previous : {result:null,loading:true});
       try {
         let parsed: DerivativesEnvelope | null = null;
         try {
@@ -62,29 +70,36 @@ export function VetoDerivativesPanel({
             }
           } finally { window.clearTimeout(timeout); }
         } catch { /* Static Vite preview has no server route. */ }
-        if (!parsed && !closed) {
+        if (!parsed && isCurrent()) {
           // Public Hyperliquid direct observation; no Binance/Bybit browser
           // requests and no fabricated "all venues connected" when server is off.
           parsed = await collectVetoDerivatives(symbol, Date.now(), fetch, ["Hyperliquid"]);
         }
-        if (!closed && parsed)
-          setState({result:parseDerivativesEnvelope(parsed, symbol, Date.now()),loading:false});
+        if (isCurrent()) {
+          const now = Date.now();
+          setClock(now);
+          setState({result:parsed ? parseDerivativesEnvelope(parsed, symbol, now) : null,loading:false});
+        }
       } catch {
-        if (!closed) setState({result:null,loading:false});
+        if (isCurrent()) {
+          setClock(Date.now());
+          setState({result:null,loading:false});
+        }
       } finally {
-        busy = false;
         if (controller === pending) controller = null;
       }
     };
     void load();
     const poll = window.setInterval(() => void load(), 30_000);
-    const resume = () => { if (document.visibilityState === "visible") void load(); };
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("online", resume);
+    const reconcile = () => { if (canObserve()) void load(); else pause(); };
+    document.addEventListener("visibilitychange", reconcile);
+    window.addEventListener("online", reconcile);
+    window.addEventListener("offline", reconcile);
     return () => {
-      closed = true; controller?.abort(); window.clearInterval(poll);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("online", resume);
+      closed = true; controller?.abort(); controller = null; window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", reconcile);
+      window.removeEventListener("online", reconcile);
+      window.removeEventListener("offline", reconcile);
     };
   }, [symbol, eligible, refreshKey]);
   // A tab left open during network loss must not keep advertising old OI as LIVE.
@@ -99,9 +114,10 @@ export function VetoDerivativesPanel({
     <div className="v67-derivatives-head">
       <strong>VETO / DERIVATIVES</strong>
       <span>{!eligible ? (ru ? "НЕДОСТУПНО" : "NOT APPLICABLE")
+        : !active ? (ru?"ПАУЗА":"PAUSED")
         : state.loading ? (ru ? "ЗАГРУЗКА" : "LOADING")
         : result?.rows.length ? (ru ? "ПОДТВЕРЖДЁННЫЙ СРЕЗ" : "VERIFIED SNAPSHOT")
-        : !active ? (ru?"ПАУЗА":"PAUSED") : (ru ? "НЕТ АКТУАЛЬНЫХ ДАННЫХ" : "CURRENT DATA UNAVAILABLE")}</span>
+        : (ru ? "НЕТ АКТУАЛЬНЫХ ДАННЫХ" : "CURRENT DATA UNAVAILABLE")}</span>
     </div>
     <p>{ru
       ? "Открытый интерес, funding и цена маркировки по подключённым биржам. Данные обновляются автоматически."
@@ -110,10 +126,11 @@ export function VetoDerivativesPanel({
       ? "Выберите BTC, ETH или SOL perpetual, чтобы изучить позиции и финансирование."
       : "Select BTC, ETH or SOL perpetual to review positioning and funding."}</p>
       : !result?.rows.length ? <div className="v67-derivatives-recovery" role="status">
-          <p className="v67-derivatives-muted">{ru
-            ? "Восстанавливаем поток деривативов. Повторная проверка идёт автоматически."
-            : "Reconnecting derivatives feeds. Automatic retry is active."}</p>
-          <button type="button" disabled={state.loading}
+          <p className="v67-derivatives-muted">{!active
+            ? (ru ? "Обновления приостановлены до возвращения в активную вкладку с сетью." : "Updates are paused until this tab is visible and online.")
+            : state.loading ? (ru ? "Проверяем источники деривативов." : "Checking derivatives sources.")
+            : (ru ? "Нет подтверждённого среза. Повторная проверка идёт автоматически." : "No verified snapshot. Automatic retry is active.")}</p>
+          <button type="button" disabled={!active || state.loading}
             onClick={() => setRefreshKey(value => value + 1)}>
             {ru ? "Обновить сейчас" : "Retry now"}
           </button>
