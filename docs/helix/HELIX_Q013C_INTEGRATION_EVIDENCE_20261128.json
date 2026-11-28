@@ -1,0 +1,70 @@
+{
+  "classification": "NATIVE_SYNTHETIC_END_TO_END_ACCEPTANCE",
+  "pinnedSource": "76566c4b5ed1e73e412407fe31365878b182490e",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --test research/helix/q013c/integration.test.mjs",
+  "testLocalBlobSha": "b242c4d96693a3ff482c82be983e223f5ce986ae",
+  "nativeTests": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sourceFiles": [
+    {
+      "path": "research/helix/q010c/depth-sync.mjs",
+      "githubBlobSha": "636cd7b49db1c83afeca5496da4db3d7b516c850",
+      "localGitHashObject": "636cd7b49db1c83afeca5496da4db3d7b516c850"
+    },
+    {
+      "path": "research/helix/q010d/fusion.mjs",
+      "githubBlobSha": "d5dfcedac7a56190b61617d272034c8e4ca4a76b",
+      "localGitHashObject": "d5dfcedac7a56190b61617d272034c8e4ca4a76b"
+    },
+    {
+      "path": "research/helix/q010e/replay.mjs",
+      "githubBlobSha": "b2f965b1a40c8ae346feec217b95b88faccc6fd5",
+      "localGitHashObject": "b2f965b1a40c8ae346feec217b95b88faccc6fd5"
+    },
+    {
+      "path": "research/helix/q010f/observation.mjs",
+      "githubBlobSha": "42d53d9c387cb7c63a3856cb3ad78983b9e0b647",
+      "localGitHashObject": "42d53d9c387cb7c63a3856cb3ad78983b9e0b647"
+    },
+    {
+      "path": "research/helix/q012d/alpha.mjs",
+      "githubBlobSha": "effe8d6ece53446ecdb9c169f2f7fd73c1464124",
+      "localGitHashObject": "effe8d6ece53446ecdb9c169f2f7fd73c1464124"
+    },
+    {
+      "path": "research/helix/q012e/selector.mjs",
+      "githubBlobSha": "34c9425532680e866ce48c12d7464c46a5a189b7",
+      "localGitHashObject": "34c9425532680e866ce48c12d7464c46a5a189b7"
+    },
+    {
+      "path": "research/helix/q012e/admit-file.mjs",
+      "githubBlobSha": "1ec115825de8fdde301386f50a78abf6c6edcf93",
+      "localGitHashObject": "1ec115825de8fdde301386f50a78abf6c6edcf93"
+    }
+  ],
+  "tapSHA256": "4096fc5ac6924fd51373218b0603de1decea67e52c73c529cfaa82eecf360dff",
+  "syntheticSession": true,
+  "actualNativeSHA256": true,
+  "mockedDependencies": false,
+  "tests": [
+    "raw to alpha and WAIT",
+    "byte tamper",
+    "rehash sequence gap",
+    "rehash wrong market",
+    "quarantine",
+    "duplicate"
+  ],
+  "gitCheckout": "Could not resolve host: github.com",
+  "realSynchronizedSessions": 0,
+  "liveSocketCapture": false,
+  "independentValidation": false,
+  "fullHistoricalReplay": false,
+  "fullRepositoryCI": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
