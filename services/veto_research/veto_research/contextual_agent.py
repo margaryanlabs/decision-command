@@ -175,14 +175,13 @@ def project(section,observation,now_ms,objects):
 
 
 def private_watches(conn,actor,symbol,now_ms):
-    if not sentinel.enabled():
-        return {"state":"NOT_CONFIGURED"}
+    monitoring=sentinel.monitoring_configured()
     rows=conn.execute("""select state,direction,confirmation,invalidation,expires_ms,last_observed_ms,
         last_evidence_id,last_close from genesis.ai_sentinel_watches
         where actor=%s and symbol=%s order by (state='WATCHING') desc,created_ms desc,id desc limit 10""",
         (actor,symbol)).fetchall()
     return {"state":"OBSERVED" if rows else "NO_WATCHES",
-            "watches":[sentinel.presentation(row,now_ms) for row in rows],"scope":mb.scope(symbol)}
+            "watches":[sentinel.presentation(row,now_ms,monitoring_enabled=monitoring) for row in rows],"scope":mb.scope(symbol)}
 
 
 def _date(ms):

@@ -20,6 +20,12 @@ def enabled():
     return os.getenv("VETO_AI_SENTINEL_ENABLED")=="true"
 
 
+def monitoring_configured():
+    """API-side admission flags, not a worker liveness assertion."""
+    return (enabled() and os.getenv("VETO_CONTINUOUS_MARKET_ENABLED")=="true"
+            and os.getenv("VETO_MARKET_BRIEF_SOURCE_APPROVED")=="true")
+
+
 def valid_levels(direction, confirmation, invalidation, close):
     values=(confirmation,invalidation,close)
     if any(isinstance(x,bool) or not isinstance(x,(int,float)) or

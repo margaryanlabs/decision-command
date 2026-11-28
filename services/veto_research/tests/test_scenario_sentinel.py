@@ -88,6 +88,15 @@ class SentinelTests(unittest.TestCase):
                 s.publish(conn,observation())
         self.assertEqual(conn.execute.call_count,3)
 
+    def test_monitoring_admission_requires_all_flags(self):
+        flags={"VETO_AI_SENTINEL_ENABLED":"true","VETO_CONTINUOUS_MARKET_ENABLED":"true",
+               "VETO_MARKET_BRIEF_SOURCE_APPROVED":"true"}
+        with patch.dict(os.environ,flags):
+            self.assertTrue(s.monitoring_configured())
+            for name in flags:
+                with patch.dict(os.environ,{name:"false"}):
+                    self.assertFalse(s.monitoring_configured())
+
     def test_flag_default_off(self):
         from unittest.mock import Mock
         with patch.dict(os.environ,{"VETO_AI_SENTINEL_ENABLED":"false"}):

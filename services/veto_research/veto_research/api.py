@@ -166,14 +166,14 @@ class SentinelCancel(BaseModel):
 
 
 def sentinel_gate():
-    if not scenario_sentinel.enabled():
+    if not scenario_sentinel.monitoring_configured():
         raise HTTPException(503,"SENTINEL_NOT_CONFIGURED")
 
 
 @app.get("/v1/sentinel")
 def sentinel_list(actor: Actor, symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]="BTCUSDT"):
     # Reading and cancelling existing watches remain possible when new monitoring is disabled.
-    monitoring=scenario_sentinel.enabled()
+    monitoring=scenario_sentinel.monitoring_configured()
     try:
         with db.session(actor) as conn:
             rows=scenario_sentinel.list_watches(conn,actor,symbol)
