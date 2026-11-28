@@ -1,0 +1,461 @@
+{
+  "study": "HELIX-Q-004A",
+  "preregistration": "80489c589fc817840d8b966e8d7554b785858bf2",
+  "captureManifest": "afcaf74f263a6e677b4b1e2a9a922e6cdc94bbd4",
+  "classifierCommit": "aa47f166542da200a59d8954bb51ce72246ad29c",
+  "syntheticChecksExecutedInJS": 13,
+  "nodeSuiteExecuted": false,
+  "hashesComputedAtCapture": true,
+  "readBackNativeHashCheckExecuted": false,
+  "notes": "Fetched committed captures and revalidated schema/chronology. Native Node hash verification is provided but not executed here. No model fitted, no strategy PnL, no alpha validation; UNKNOWN liquidity and confidence null.",
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "rows": 1461,
+      "classification": "DESCRIPTIVE_RESEARCH_ONLY",
+      "years": {
+        "2022": {
+          "rows": 365,
+          "direction": {
+            "UNKNOWN": 60,
+            "RANGE": 155,
+            "TRANSITION": 60,
+            "UP": 16,
+            "DOWN": 74
+          },
+          "stable": {
+            "UNKNOWN": 62,
+            "RANGE": 152,
+            "UP": 11,
+            "TRANSITION": 54,
+            "DOWN": 86
+          },
+          "volatility": {
+            "UNKNOWN": 60,
+            "NORMAL": 184,
+            "HIGH": 55,
+            "LOW": 66
+          },
+          "volatilityChange": {
+            "UNKNOWN": 60,
+            "STABLE": 212,
+            "COMPRESSION": 77,
+            "EXPANSION": 16
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "UNKNOWN": 60,
+            "UP": 66,
+            "DOWN": 239
+          },
+          "rawTransitions": 57,
+          "stableTransitions": 23,
+          "baselineTransitions": 11
+        },
+        "2023": {
+          "rows": 365,
+          "direction": {
+            "RANGE": 168,
+            "DOWN": 30,
+            "TRANSITION": 52,
+            "UP": 115
+          },
+          "stable": {
+            "RANGE": 183,
+            "UP": 123,
+            "TRANSITION": 28,
+            "DOWN": 31
+          },
+          "volatility": {
+            "LOW": 164,
+            "NORMAL": 201
+          },
+          "volatilityChange": {
+            "COMPRESSION": 41,
+            "STABLE": 324
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "DOWN": 109,
+            "UP": 256
+          },
+          "rawTransitions": 69,
+          "stableTransitions": 23,
+          "baselineTransitions": 9
+        },
+        "2024": {
+          "rows": 366,
+          "direction": {
+            "RANGE": 183,
+            "UP": 94,
+            "TRANSITION": 65,
+            "DOWN": 24
+          },
+          "stable": {
+            "RANGE": 208,
+            "TRANSITION": 47,
+            "UP": 92,
+            "DOWN": 19
+          },
+          "volatility": {
+            "LOW": 89,
+            "NORMAL": 277
+          },
+          "volatilityChange": {
+            "STABLE": 343,
+            "COMPRESSION": 23
+          },
+          "liquidity": {
+            "UNKNOWN": 366
+          },
+          "baseline": {
+            "UP": 248,
+            "DOWN": 118
+          },
+          "rawTransitions": 88,
+          "stableTransitions": 21,
+          "baselineTransitions": 24
+        },
+        "2025": {
+          "rows": 365,
+          "direction": {
+            "RANGE": 209,
+            "UP": 60,
+            "TRANSITION": 52,
+            "DOWN": 44
+          },
+          "stable": {
+            "RANGE": 228,
+            "TRANSITION": 35,
+            "DOWN": 45,
+            "UP": 57
+          },
+          "volatility": {
+            "NORMAL": 165,
+            "LOW": 200
+          },
+          "volatilityChange": {
+            "STABLE": 343,
+            "COMPRESSION": 22
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "UP": 172,
+            "DOWN": 193
+          },
+          "rawTransitions": 77,
+          "stableTransitions": 22,
+          "baselineTransitions": 19
+        }
+      },
+      "liveAuthorized": false,
+      "storedCaptureSha256": "ffaf9cd7604bdc61e71a7b3b279df378b3780088483d3723d74683c1b3960e0e",
+      "gitBlobSha": "48b104310d15a17f6e5a4c568e28bb682bea0c1e"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "rows": 1461,
+      "classification": "DESCRIPTIVE_RESEARCH_ONLY",
+      "years": {
+        "2022": {
+          "rows": 365,
+          "direction": {
+            "UNKNOWN": 60,
+            "RANGE": 143,
+            "DOWN": 65,
+            "TRANSITION": 64,
+            "UP": 33
+          },
+          "stable": {
+            "UNKNOWN": 62,
+            "RANGE": 143,
+            "TRANSITION": 56,
+            "UP": 40,
+            "DOWN": 64
+          },
+          "volatility": {
+            "UNKNOWN": 60,
+            "HIGH": 122,
+            "NORMAL": 170,
+            "LOW": 13
+          },
+          "volatilityChange": {
+            "UNKNOWN": 60,
+            "STABLE": 237,
+            "COMPRESSION": 55,
+            "EXPANSION": 13
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "UNKNOWN": 60,
+            "DOWN": 203,
+            "UP": 102
+          },
+          "rawTransitions": 64,
+          "stableTransitions": 23,
+          "baselineTransitions": 16
+        },
+        "2023": {
+          "rows": 365,
+          "direction": {
+            "TRANSITION": 59,
+            "RANGE": 210,
+            "UP": 70,
+            "DOWN": 26
+          },
+          "stable": {
+            "RANGE": 226,
+            "TRANSITION": 45,
+            "UP": 70,
+            "DOWN": 24
+          },
+          "volatility": {
+            "NORMAL": 223,
+            "LOW": 142
+          },
+          "volatilityChange": {
+            "COMPRESSION": 38,
+            "STABLE": 327
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "DOWN": 126,
+            "UP": 239
+          },
+          "rawTransitions": 76,
+          "stableTransitions": 25,
+          "baselineTransitions": 23
+        },
+        "2024": {
+          "rows": 366,
+          "direction": {
+            "RANGE": 166,
+            "UP": 83,
+            "TRANSITION": 80,
+            "DOWN": 37
+          },
+          "stable": {
+            "RANGE": 182,
+            "TRANSITION": 55,
+            "UP": 88,
+            "DOWN": 41
+          },
+          "volatility": {
+            "NORMAL": 298,
+            "LOW": 43,
+            "HIGH": 25
+          },
+          "volatilityChange": {
+            "STABLE": 324,
+            "COMPRESSION": 42
+          },
+          "liquidity": {
+            "UNKNOWN": 366
+          },
+          "baseline": {
+            "UP": 205,
+            "DOWN": 161
+          },
+          "rawTransitions": 79,
+          "stableTransitions": 23,
+          "baselineTransitions": 25
+        },
+        "2025": {
+          "rows": 365,
+          "direction": {
+            "TRANSITION": 56,
+            "RANGE": 184,
+            "DOWN": 72,
+            "UP": 53
+          },
+          "stable": {
+            "TRANSITION": 36,
+            "RANGE": 209,
+            "DOWN": 64,
+            "UP": 56
+          },
+          "volatility": {
+            "NORMAL": 285,
+            "HIGH": 75,
+            "LOW": 5
+          },
+          "volatilityChange": {
+            "STABLE": 333,
+            "COMPRESSION": 32
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "DOWN": 212,
+            "UP": 153
+          },
+          "rawTransitions": 98,
+          "stableTransitions": 18,
+          "baselineTransitions": 12
+        }
+      },
+      "liveAuthorized": false,
+      "storedCaptureSha256": "616552613b42c1100a9abfc1d1b6f8d047c9b496f313dae17e47dde36ef58b67",
+      "gitBlobSha": "de81d4b2e0a8e4c2257cedd2a146d71e582e2e1d"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "rows": 1461,
+      "classification": "DESCRIPTIVE_RESEARCH_ONLY",
+      "years": {
+        "2022": {
+          "rows": 365,
+          "direction": {
+            "UNKNOWN": 60,
+            "RANGE": 157,
+            "DOWN": 87,
+            "TRANSITION": 53,
+            "UP": 8
+          },
+          "stable": {
+            "UNKNOWN": 62,
+            "RANGE": 177,
+            "TRANSITION": 29,
+            "UP": 10,
+            "DOWN": 87
+          },
+          "volatility": {
+            "UNKNOWN": 60,
+            "HIGH": 180,
+            "NORMAL": 125
+          },
+          "volatilityChange": {
+            "UNKNOWN": 60,
+            "STABLE": 239,
+            "COMPRESSION": 46,
+            "EXPANSION": 20
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "UNKNOWN": 60,
+            "DOWN": 233,
+            "UP": 72
+          },
+          "rawTransitions": 70,
+          "stableTransitions": 18,
+          "baselineTransitions": 14
+        },
+        "2023": {
+          "rows": 365,
+          "direction": {
+            "DOWN": 42,
+            "RANGE": 144,
+            "TRANSITION": 78,
+            "UP": 101
+          },
+          "stable": {
+            "DOWN": 49,
+            "RANGE": 150,
+            "TRANSITION": 60,
+            "UP": 106
+          },
+          "volatility": {
+            "NORMAL": 216,
+            "HIGH": 149
+          },
+          "volatilityChange": {
+            "COMPRESSION": 19,
+            "STABLE": 346
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "DOWN": 144,
+            "UP": 221
+          },
+          "rawTransitions": 85,
+          "stableTransitions": 27,
+          "baselineTransitions": 17
+        },
+        "2024": {
+          "rows": 366,
+          "direction": {
+            "UP": 86,
+            "TRANSITION": 95,
+            "RANGE": 160,
+            "DOWN": 25
+          },
+          "stable": {
+            "UP": 95,
+            "RANGE": 155,
+            "TRANSITION": 75,
+            "DOWN": 41
+          },
+          "volatility": {
+            "HIGH": 112,
+            "NORMAL": 254
+          },
+          "volatilityChange": {
+            "STABLE": 348,
+            "COMPRESSION": 18
+          },
+          "liquidity": {
+            "UNKNOWN": 366
+          },
+          "baseline": {
+            "UP": 232,
+            "DOWN": 134
+          },
+          "rawTransitions": 87,
+          "stableTransitions": 34,
+          "baselineTransitions": 25
+        },
+        "2025": {
+          "rows": 365,
+          "direction": {
+            "DOWN": 61,
+            "RANGE": 173,
+            "TRANSITION": 74,
+            "UP": 57
+          },
+          "stable": {
+            "DOWN": 66,
+            "RANGE": 190,
+            "TRANSITION": 53,
+            "UP": 56
+          },
+          "volatility": {
+            "NORMAL": 258,
+            "HIGH": 107
+          },
+          "volatilityChange": {
+            "STABLE": 343,
+            "COMPRESSION": 22
+          },
+          "liquidity": {
+            "UNKNOWN": 365
+          },
+          "baseline": {
+            "DOWN": 208,
+            "UP": 157
+          },
+          "rawTransitions": 87,
+          "stableTransitions": 25,
+          "baselineTransitions": 16
+        }
+      },
+      "liveAuthorized": false,
+      "storedCaptureSha256": "65f39fdc0cea59a3fdaffc572e50be1af7efaeb8f15fbffdc324429bcf658f9e",
+      "gitBlobSha": "6270d7a297f72ec7b6ea429ab352045719d9d2e6"
+    }
+  ]
+}
