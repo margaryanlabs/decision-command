@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {breakoutQuality} from "../research/helix/q009c/quality.mjs";
+const t=Date.UTC(2025,0,1),H4=14400000,base=Array.from({length:80},(_,i)=>({t:t+i*H4,open:100+i*.1,close:100+i*.1,high:100+i*.1+.1,low:100+i*.1-.1,volume:100}));base[72]={...base[72],open:107.2,close:108,high:108.05,low:107.1,volume:200};
+test("known pass",()=>assert.ok((()=>breakoutQuality(base,73,1).pass)()));
+test("prefix invariant",()=>assert.ok((()=>JSON.stringify(breakoutQuality(base,73,1))===JSON.stringify(breakoutQuality(base.slice(0,73),73,1)))()));
+test("insufficient",()=>assert.ok((()=>breakoutQuality(base,72,1).status==="UNKNOWN")()));
+test("zero range",()=>assert.ok((()=>breakoutQuality(base.map((b,i)=>i===72?{...b,open:b.close,high:b.close,low:b.close}:b),73,1).status==="UNKNOWN")()));
+test("gap invalid",()=>assert.ok((()=>breakoutQuality(base.map((b,i)=>i===70?{...b,t:b.t+1}:b),73,1).status==="UNKNOWN")()));
+test("weak volume rejected",()=>assert.ok((()=>breakoutQuality(base.map((b,i)=>i===72?{...b,volume:100}:b),73,1).reasons.includes("LOW_RELATIVE_VOLUME"))()));
+test("direction disagreement",()=>assert.ok((()=>breakoutQuality(base,73,-1).reasons.includes("TREND_DISAGREEMENT"))()));
+test("no authority",()=>assert.ok((()=>breakoutQuality(base,73,1).paperAuthorized===false)()));
