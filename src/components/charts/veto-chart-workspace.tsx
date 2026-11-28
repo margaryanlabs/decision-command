@@ -16,7 +16,10 @@ import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction} from "@/domain/chart-drawings";
 import "./veto-chart-workspace.css";
+
+type SharedDrawingAccess={histories:DrawingHistories;setHistories:Dispatch<SetStateAction<DrawingHistories>>;ready:boolean;magnet:boolean};
 
 export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<ChartWorkspace>>, "pending"|"saved"|"unavailable"] {
   const [ready, setReady] = useState(false);
@@ -170,10 +173,11 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
 
 const noop=()=>{};
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, drawingAccess, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
+  drawingAccess?:SharedDrawingAccess;
   paneId:string; linked:boolean;
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
@@ -185,6 +189,8 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   const [showEvidence,setShowEvidence]=useState(false);
   const [selectedObject,setSelectedObject]=useState<string|null>(null);
   const [miniResearch,setMiniResearch]=useState(false);
+  const [paneDrawingTool,setPaneDrawingTool]=useState<DrawingTool>("cursor");
+  const [paneDrawingId,setPaneDrawingId]=useState<string|null>(null);
   useEffect(()=>{setCursor(null);return()=>onCursor(paneId,null);},[paneId,linked,onCursor]);
   const { rows, status:rawStatus, fetchedAt } = snapshot;
   const { history, visible, start, count } = useMemo(() => workspacePaneWindow(rows, pane, endTime),
@@ -248,6 +254,19 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     const result=analyzeNativeFixedChart(venue?fullRows:[],venue??"hyperliquid",pane.interval,stamp===undefined?0:stamp+1);
     return status==="current"?result:{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
   },[fullRows,market,pane.interval,status]);
+  const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);
+  const drawingHistory=sharedDrawingSupported&&market?drawingAccess?.histories[drawingHistoryKey(market.coin,pane.interval)]:undefined;
+  const paneDrawings=drawingHistory?.present??[];
+  const activeDrawing=paneDrawings.find(d=>d.id===paneDrawingId&&!d.hidden);
+  const paneDrawingEditable=reviewLayout&&activePane===paneIndex&&!!drawingAccess?.ready&&sharedDrawingSupported&&status==="current"&&fullResult.status==="READY"&&!historical;
+  const canCreatePaneDrawing=paneDrawingEditable&&paneDrawings.length<MAX_DRAWINGS_PER_MARKET&&Object.values(drawingAccess?.histories??{}).reduce((sum,h)=>sum+h.present.length,0)<MAX_DRAWINGS_TOTAL;
+  const drawingObserved=useMemo(()=>new Set(fullResult.rows.map(row=>row.closeTime)),[fullResult.rows]);
+  useEffect(()=>{if(!paneDrawingEditable)setPaneDrawingTool("cursor");},[paneDrawingEditable]);
+  useEffect(()=>{if(!activeDrawing&&paneDrawingId)setPaneDrawingId(null);},[activeDrawing,paneDrawingId]);
+  const mutatePaneDrawing=(action:SharedDrawingAction)=>{
+    if(!paneDrawingEditable||!market||!drawingAccess)return;
+    drawingAccess.setHistories(old=>applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action));
+  };
   const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
   const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
   // A pane uses its own local hover, never its own published cursor as an echo.
@@ -290,13 +309,37 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
       <span>{endTime!==null?(ru?"Связанная дата вне доступной истории. Верните все графики к последним свечам.":"Linked date is outside available history. Return all charts to latest."):(ru?"Сохранённая свеча вне доступной истории.":"Saved candle is outside available history.")}</span>
       {endTime===null&&<button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>}
     </div>}
+    {reviewLayout&&activePane===paneIndex&&<details className="vc-chart-comparison-analysis" data-vcd-pane-drawings="true">
+      <summary>{ru?"Рисунки":"Drawings"} · {paneDrawings.length}</summary>
+      {!sharedDrawingSupported?<p>{ru?"Для этого интервала используется отдельное исследовательское хранилище.":"This interval uses a separate research drawing store."}</p>:<>
+        {!paneDrawingEditable&&<p>{ru?"Редактирование доступно при актуальных данных и открытом локальном хранилище.":"Editing requires current data and available local storage."}</p>}
+        <div className="vc-chart-workspace-options">
+          <select aria-label={ru?"Инструмент рисования":"Drawing tool"} value={paneDrawingTool} disabled={!canCreatePaneDrawing} onChange={e=>{const v=e.currentTarget.value;if(v==="cursor"||isDrawingKind(v))setPaneDrawingTool(v);}}>
+            <option value="cursor">{ru?"Курсор":"Cursor"}</option>
+            {Object.entries(DRAWING_TOOLS).map(([kind,label])=><option key={kind} value={kind}>{ru?label.ru:label.en}</option>)}
+          </select>
+          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.past.length} onClick={()=>mutatePaneDrawing({kind:"undo"})}>{ru?"Отмена":"Undo"}</button>
+          <button type="button" disabled={!paneDrawingEditable||!drawingHistory?.future.length} onClick={()=>mutatePaneDrawing({kind:"redo"})}>{ru?"Повтор":"Redo"}</button>
+        </div>
+        {paneDrawings.map(d=><div key={d.id} className="vc-chart-workspace-options" data-vcd-pane-drawing={d.id}>
+          <button type="button" aria-pressed={activeDrawing?.id===d.id} disabled={!!d.hidden} onClick={()=>{setPaneDrawingId(d.id);setSelectedObject(null);setPaneDrawingTool("cursor");}}>{ru?DRAWING_TOOLS[d.kind].ru:DRAWING_TOOLS[d.kind].en} · {formatVetoPrice(d.points[0]?.price)}</button>
+          <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"flag",id:d.id,flag:"locked"})}>{d.locked?(ru?"Разблокировать":"Unlock"):(ru?"Блокировать":"Lock")}</button>
+          <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"flag",id:d.id,flag:"hidden"})}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
+          <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"delete",id:d.id})}>{ru?"Удалить":"Delete"}</button>
+        </div>)}
+        <small>{ru?"Общий локальный журнал по рынку и интервалу.":"Shared local history by market and interval."}</small>
+      </>}
+    </details>}
     {reviewLayout&&<div className="vcd-full-secondary" data-vcd-secondary-renderer="svg" data-trade-authorized="false">
       <VetoChartsCanvas result={fullResult} openCandle={null} liveMidPrice={null} interval={pane.interval}
-        objects={displayedEvidence} selectedId={activeEvidenceId} onSelect={setSelectedObject}
-        viewport={fullViewport} onViewport={updateFullViewport} ema={false} studies={fullStudies} drawings={[]}
-        drawingTool="cursor" canAddDrawing={false} canEditDrawings={false}
-        onDrawingTool={noop} onUndoDrawing={noop} canUndoDrawing={false} onShowDrawings={noop}
-        onCreateDrawing={noop} onMoveDrawingAnchor={noop} selectedDrawingId={null} onSelectDrawing={noop}
+        objects={displayedEvidence} selectedId={activeEvidenceId} onSelect={id=>{setSelectedObject(id);if(id)setPaneDrawingId(null);}}
+        viewport={fullViewport} onViewport={updateFullViewport} ema={false} studies={fullStudies} drawings={paneDrawings}
+        drawingTool={canCreatePaneDrawing?paneDrawingTool:"cursor"} magnet={drawingAccess?.magnet??false} canAddDrawing={canCreatePaneDrawing} canEditDrawings={paneDrawingEditable}
+        onDrawingTool={setPaneDrawingTool} onUndoDrawing={()=>mutatePaneDrawing({kind:"undo"})} canUndoDrawing={paneDrawingEditable&&!!drawingHistory?.past.length} onShowDrawings={noop}
+        onCreateDrawing={(kind,points)=>{if(!canCreatePaneDrawing||!market)return;const id=crypto.randomUUID();mutatePaneDrawing({kind:"create",drawing:{id,origin:"USER",symbol:market.coin,interval:pane.interval,kind,points}});setPaneDrawingId(id);setSelectedObject(null);setPaneDrawingTool("cursor");}}
+        onMoveDrawingAnchor={(id,index,point)=>mutatePaneDrawing({kind:"anchor",id,index,point})}
+        onTranslateDrawing={(original,timeDelta,priceDelta)=>mutatePaneDrawing({kind:"translate",original,timeDelta,priceDelta})}
+        selectedDrawingId={activeDrawing?.id??null} onClearDrawing={()=>setPaneDrawingId(null)} onSelectDrawing={id=>{setPaneDrawingId(id);setSelectedObject(null);}}
         ru={ru} waiting={status==="loading"} sourceFailed={status==="unavailable"} replaying={false}
         scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
         onCandleReplay={noop} replayAvailable={false} focused={false} theme={theme} recoveryLayout
@@ -405,10 +448,11 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, cursorOwner, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
+  cursor, cursorOwner, onCursor, endTime, onJump, onLatest, drawingAccess, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
+  drawingAccess?:SharedDrawingAccess;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
@@ -482,7 +526,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       const paneId=size + ":" + index + ":" + market?.coin + ":" + pane.interval + ":" + (sharesPrimary?"shared":"independent") + ":" + (workspaceMarketVenue(market)??"unverified");
       return <ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}
         {...(reviewLayout?{reviewLayout:true,paneIndex:index+1,activePane,expandedPane,theme,quad:size===4,showPriceGrid,showTimeGrid,...(onActivate?{onActivate}:{}),...(onExpand?{onExpand}:{})}:{})}
-        pane={pane} market={market} markets={markets}
+        pane={pane} market={market} markets={markets} drawingAccess={drawingAccess}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}
         ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null} cursorOwner={cursorOwner}
