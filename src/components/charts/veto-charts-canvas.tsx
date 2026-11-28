@@ -1921,6 +1921,8 @@ export function VetoChartsCanvas({
           }
           data-vcd-plot={recoveryLayout?"true":undefined}
           data-vcd-perf-highlight={recoveryLayout?highlightMode:"off"}
+          data-vcd-perf-snapshot={result.lastCloseTime??undefined}
+          data-vcd-perf-renderer={rendererMode}
           data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
