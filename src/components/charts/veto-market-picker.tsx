@@ -358,7 +358,7 @@ export function VetoMarketPicker({
                 <span className="v43-row-copy">
                   <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
                   {controlledOpen!==undefined&&<span className="vcd-market-fullname">{marketDisplayName(market)}</span>}
-                  <small>{controlledOpen!==undefined&&<img className="vcd-exchange-mark" alt="" src={market.venue==="Binance"?"/assets/exchanges/binance.svg":"/assets/exchanges/hyperliquid.svg"}/>}
+                  <small>{controlledOpen!==undefined&&<svg className="vcd-exchange-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{market.venue==="Binance"?<path fill="#F0B90B" d="m7.068 12-2.03 2.03L3.003 12l2.03-2.03zm4.935-4.935 3.482 3.483 2.03-2.03L12.003 3 6.485 8.518l2.03 2.03zm6.964 2.905L16.937 12l2.03 2.03 2.03-2.03zm-6.964 6.965L8.52 13.452l-2.03 2.03L12.003 21l5.512-5.518-2.03-2.03zm0-2.905 2.03-2.03-2.03-2.03L9.967 12z"/>:<path fill="#50D2C1" d="M21 11.937a9.4 9.4 0 0 1-.901 4.112c-.867 1.863-2.947 3.387-4.846 1.765-1.55-1.322-1.837-4.005-4.157-4.398-3.07-.361-3.145 3.092-5.15 3.482-2.236.44-2.978-3.206-2.945-4.862s.487-3.984 2.43-3.984c2.236 0 2.386 3.283 5.224 3.105 2.81-.186 2.86-3.602 4.696-5.064 1.585-1.264 3.448-.337 4.381 1.184.865 1.406 1.245 3.057 1.265 4.66z"/>}</svg>}
                     {market.dex
                     ? `${className(market, ru)} · HIP-3 ${market.dex.toUpperCase()} · ${ru?"БЕССРОЧНЫЙ":"PERPETUAL"}`
                     : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
@@ -393,11 +393,11 @@ export function VetoMarketPicker({
           {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`
               : `Showing first ${results.length} of ${total}. Refine search to find more.`}
         </p>}
-        {available.some(m => m.dex) && <p className="v151-hip3-disclaimer">
-          {ru
-            ? "* HIP-3 — бессрочные контракты, не акции/ETF в собственности. Наличие графика не означает доступность анализа VETO или Paper Bot."
-            : "* HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}
-        </p>}
+        {available.some(m => m.dex) && <details className="v151-hip3-disclaimer"><summary>{ru?"HIP-3 · контракты, не акции":"HIP-3 · contracts, not shares"}</summary>
+          <p>{ru
+            ? "HIP-3 — бессрочные контракты, не акции/ETF в собственности. Наличие графика не означает доступность анализа VETO или Paper Bot."
+            : "HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}</p>
+        </details>}
         <div className="v43-market-footer">
           <span>{ru ? "Источники: Hyperliquid" : "Sources: Hyperliquid"}
             {showBinance ? " · Binance" : ""}
