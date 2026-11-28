@@ -13,6 +13,7 @@ import {
   comparisonBarCount,
   comparisonDeepHistoryLimit,
   comparisonHistoryLimit,
+  comparisonMediumHistoryLimit,
   comparisonInterval,
   comparisonSymbol,
   type EngineComparison,
@@ -141,9 +142,10 @@ export function EngineComparisonPage() {
   const [engine, setEngine] = useState<Engine>(initialEngine);
   const [studyIds,setStudyIds]=useState<string[]>([]);
   const studies=useMemo(()=>comparisonStudies.filter(s=>studyIds.includes(s.id)),[studyIds]);
-  const [limit, setLimit] = useState<number>(() =>
-    new URLSearchParams(window.location.search).get("history") === "deep"
-      ? comparisonDeepHistoryLimit : comparisonHistoryLimit);
+  const [limit, setLimit] = useState<number>(() => {
+    const history=new URLSearchParams(window.location.search).get("history");
+    return history==="deep"?comparisonDeepHistoryLimit:history==="medium"?comparisonMediumHistoryLimit:comparisonHistoryLimit;
+  });
   const [snapshot, setSnapshot] = useState<{ rows: Candle[]; capturedAt: number } | null>(null);
   const [sourceError, setSourceError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -322,6 +324,9 @@ export function EngineComparisonPage() {
       <nav className="veto-engine-controls" aria-label={ru ? "История и воспроизведение" : "History and replay"}>
         <button type="button" aria-pressed={limit === comparisonHistoryLimit} onClick={() => setHistory(comparisonHistoryLimit)}>
           240 {ru ? "свечей" : "candles"}
+        </button>
+        <button type="button" aria-pressed={limit === comparisonMediumHistoryLimit} onClick={() => setHistory(comparisonMediumHistoryLimit)}>
+          {ru ? "До 1 000 свечей" : "Up to 1,000 candles"}
         </button>
         <button type="button" aria-pressed={limit === comparisonDeepHistoryLimit} onClick={() => setHistory(comparisonDeepHistoryLimit)}>
           {ru ? "До 3 000 свечей" : "Up to 3,000 candles"}
