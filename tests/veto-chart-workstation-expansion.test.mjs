@@ -1043,3 +1043,25 @@ test("Smart Highlight respects evidence state, selected drawings, mode and viewp
  assert.ok(chartHighlightStyle("CRITICAL","pro").strokeBoost>chartHighlightStyle("IMPORTANT","pro").strokeBoost);
  assert.equal(JSON.stringify(candidates),snapshot);
 });
+
+
+test("Smart Highlight prioritizes a conditional scenario without overriding explicit selection or promoting abstention",async()=>{
+ const {chartHighlightTiers,parseHighlightMode,chartHighlightStyle}=await import("../src/domain/chart-smart-highlight.ts");
+ const items=[
+  {id:"manual:a",kind:"manual",state:"ACTIVE",score:1000,confirmedAt:0,selected:true},
+  {id:"scenario:a",kind:"scenario",state:"ACTIVE",score:0,confirmedAt:5,scenarioFocus:true},
+  {id:"scenario:wait",kind:"scenario",state:"ABSTAIN",score:900,confirmedAt:5,scenarioFocus:true},
+  {id:"event",kind:"structure_event",state:"CONFIRMED",score:100,confirmedAt:5},
+ ];
+ const narrow=chartHighlightTiers(items,"smart",180);
+ assert.equal(narrow.get("manual:a"),"CRITICAL");
+ assert.equal(narrow.get("scenario:a"),"IMPORTANT");
+ assert.equal(narrow.get("scenario:wait"),"STANDARD");
+ const wide=chartHighlightTiers(items,"pro",800);
+ assert.equal(wide.get("scenario:a"),"CRITICAL");
+ assert.equal(wide.get("scenario:wait"),"STANDARD");
+ assert.equal(chartHighlightTiers(items.slice(1),"smart",180).get("scenario:a"),"CRITICAL");
+ for(const value of [null,undefined,"PRO","unknown",{},0])assert.equal(parseHighlightMode(value),"off");
+ for(const mode of ["off","subtle","smart","pro"])assert.equal(parseHighlightMode(mode),mode);
+ assert.ok(chartHighlightStyle("IMPORTANT","smart").opacity>0.35);
+});
