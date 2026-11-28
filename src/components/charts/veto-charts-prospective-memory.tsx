@@ -188,10 +188,10 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
     }
   }
   return (
-    <section className="v11-prospective-memory" aria-label="Prospective Market Memory">
+    <section className="v11-prospective-memory" aria-label={ru?"Рыночная память VETO":"Prospective Market Memory"}>
       <header className="v11-prospective-memory-head">
         <div>
-          <span className="v11-prospective-eyebrow">PROSPECTIVE MEMORY</span>
+          <span className="v11-prospective-eyebrow">{ru?"ЖУРНАЛ ГИПОТЕЗ":"PROSPECTIVE MEMORY"}</span>
           <h3>{ru ? "Рыночная память VETO" : "VETO Market Memory"}</h3>
         </div>
         <span className="v11-prospective-state" data-state={state}>

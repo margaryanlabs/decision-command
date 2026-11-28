@@ -854,3 +854,18 @@ test("owner chart polish deduplicates zone salience and preserves observed geome
  assert.ok(canvas.includes('ru?"СМЕНА?":"SHIFT?"'));
  assert.ok(css.includes('min-width:44px;min-height:44px'));
 });
+
+
+test("owner intelligence readout localizes observation and distinguishes data from trade authority",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const panel=read("veto-charts-context-panel.tsx"),shell=read("veto-charts-experience.tsx"),cockpit=read("veto-decision-cockpit.tsx"),memory=read("veto-charts-prospective-memory.tsx"),watch=read("veto-charts-scenario-watch.tsx");
+ assert.ok(panel.includes('className="vcd-brief-source"'));
+ assert.ok(panel.includes('context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru)'));
+ assert.ok(panel.includes('context.replaying?(ru?"ИСТОРИЧЕСКИЙ ОБЗОР":"HISTORICAL BRIEF")'));
+ assert.ok(shell.includes('watch:ru?"Наблюдение":"Watch"'));
+ assert.ok(cockpit.includes('data-trade-authorized="false"'));
+ assert.ok(cockpit.includes('риск и допуск к исполнению проверяются отдельно'));
+ assert.ok(memory.includes('ru?"ЖУРНАЛ ГИПОТЕЗ":"PROSPECTIVE MEMORY"'));
+ assert.ok(watch.includes('ru?"VETO · Наблюдение за сценарием":"VETO Scenario Watch"'));
+});

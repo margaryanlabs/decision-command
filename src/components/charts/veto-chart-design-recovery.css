@@ -1152,3 +1152,17 @@
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button+button{border-inline-start:1px solid var(--vcd-line);border-radius:0}
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button:disabled{opacity:.38;cursor:default}
 @media(max-width:599px){[data-vcd-review="true"][data-theme] [data-v85-zoom-controls="true"]>button{min-width:44px;min-height:44px}}
+
+/* Readable conclusions first; source and trade-authority limits stay visible. */
+[data-vcd-review="true"][data-theme] [data-vcd-market-brief]>span{font-size:11px;letter-spacing:.04em;color:var(--v19-subtle)}
+[data-vcd-review="true"][data-theme] [data-vcd-market-brief]>p{font-size:13px;line-height:1.55;margin:6px 0 10px;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] .vcd-brief-source{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding-top:8px;border-top:1px solid var(--vcd-line);font-size:12px;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] .vcd-brief-source>small{font-size:11px;color:var(--v19-subtle);overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] .vcd-brief-next{padding:8px;border:1px solid var(--vcd-line);border-radius:5px;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] .vcd-brief-next>strong{font-size:12px;font-weight:650}
+[data-vcd-review="true"][data-theme] .vcd-brief-next>p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--v19-subtle)}
+[data-vcd-review="true"][data-theme] .vdc-authority-note>span{font-size:13px;line-height:1.5}
+[data-vcd-review="true"][data-theme] .vdc-summary>p{font-size:13px;line-height:1.5}
+[data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] :is(.vcd-case-condition,.vcd-case-invalidation){display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;font-size:12px;line-height:1.4;margin:6px 0}
+[data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] .vcd-case-condition>span{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] .vcd-case-invalidation>span{font-weight:600;font-variant-numeric:tabular-nums;color:var(--v19-text)}

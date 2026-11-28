@@ -654,10 +654,10 @@ export function VetoChartsContextPanel({
     space === "charts"
       ? titles[tab]
       : space === "radar"
-        ? "Market Radar"
+        ? (ru?"Рыночный радар":"Market Radar")
         : space === "memory"
-          ? "Market Memory"
-          : "Research Lab";
+          ? (ru?"Рыночная память":"Market Memory")
+          : (ru?"Лаборатория исследований":"Research Lab");
   const row = (object: ChartIntelligenceObject) => (
     <button
       type="button"
@@ -946,7 +946,7 @@ export function VetoChartsContextPanel({
         {space === "memory" && (
           <div className="v10-memory">
             {!context.replaying&&<Suspense fallback={<p className="v10-note" role="status">
-              {ru ? "Открываем Market Memory…" : "Loading Market Memory…"}
+              {ru ? "Открываем рыночную память…" : "Loading Market Memory…"}
             </p>}>
               <VetoChartsProspectiveMemory context={context} ru={ru} />
             </Suspense>}
@@ -1043,7 +1043,7 @@ export function VetoChartsContextPanel({
             {!recoveryLayout&&<VetoChartsTradeGuide ru={ru} now={tradeNow}
               onScenarios={() => setTab("scenarios")}/>}
             <div className="v10-thesis" data-vcd-market-brief={recoveryLayout?"true":undefined}>
-              <span>{ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT"}</span>
+              <span>{recoveryLayout?(context.replaying?(ru?"ИСТОРИЧЕСКИЙ ОБЗОР":"HISTORICAL BRIEF"):(ru?"РЫНОЧНЫЙ ОБЗОР":"MARKET BRIEF")):(ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT")}</span>
               <h3>
                 {!ready
                   ? ru
@@ -1074,8 +1074,9 @@ export function VetoChartsContextPanel({
                       ? "Направление EMA20 / EMA50 согласуется с движением за 20 закрытых свечей. Это описание наблюдений."
                       : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
               </p>
+              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
             </div>
-            {recoveryLayout&&<p className="v10-note">{ru?"Что может изменить вывод: новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"What may change the conclusion: a newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p>}
+            {recoveryLayout&&<div className="vcd-brief-next"><strong>{ru?"Что изменит вывод":"What changes the conclusion"}</strong><p>{ru?"Новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"A newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p></div>}
             {recoveryLayout&&<details className="vcd-market-brief-guide"><summary>{ru?"Условия и торговые ограничения":"Conditions and trading limitations"}</summary>            <VetoChartsTradeGuide ru={ru} now={tradeNow}
               onScenarios={() => setTab("scenarios")}/></details>}
             <dl className="v10-context-metrics">
@@ -1147,7 +1148,7 @@ export function VetoChartsContextPanel({
                 ? "Нажмите на построение: график и Inspector используют один объект и одни опоры."
                 : "Select a construction: the canvas and Inspector share the same object and anchors."}
             </p>
-            {recoveryLayout&&<div className="vcd-structure-readout"><strong>{!ready?sourceLabel:context.result.direction==="UP"?(ru?"Восходящая структура":"Upward structure"):context.result.direction==="DOWN"?(ru?"Нисходящая структура":"Downward structure"):(ru?"Диапазон":"Range")}</strong><p>{ru?"BOS — подтверждённый пробой структуры; SHIFT? — кандидат её изменения. HH/HL — более высокие максимумы/минимумы; LH/LL — более низкие.":"BOS is a confirmed structure break; SHIFT? is a candidate shift. HH/HL are higher highs/lows; LH/LL are lower highs/lows."}</p></div>}
+            {recoveryLayout&&<div className="vcd-structure-readout"><strong>{!ready?sourceLabel:context.result.direction==="UP"?(ru?"Восходящая структура":"Upward structure"):context.result.direction==="DOWN"?(ru?"Нисходящая структура":"Downward structure"):(ru?"Диапазон":"Range")}</strong><p>{ru?"ПРОБОЙ (BOS) — подтверждённый пробой структуры; СМЕНА? (SHIFT?) — возможная, ещё не подтверждённая смена. HH/HL — более высокие максимумы/минимумы; LH/LL — более низкие.":"BOS is a confirmed structure break; SHIFT? is a candidate shift. HH/HL are higher highs/lows; LH/LL are lower highs/lows."}</p></div>}
             <div className="v10-section-label">{ru ? "ТРЕНДОВЫЕ" : "TRENDLINES"}</div>
             {context.objects.filter((o) => o.kind === "trendline").map(row)}
             <div className="v10-section-label">BOS / SHIFT?</div>

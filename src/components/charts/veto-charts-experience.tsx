@@ -1916,10 +1916,10 @@ export function VetoChartsExperience() {
     {id:"research-radar",group:"research",labelRu:"Market Radar",labelEn:"Market Radar",
       keywords:"радар market opportunities",active:panelOpen && space==="radar",
       execute:()=>chooseSpace("radar")},
-    {id:"research-memory",group:"research",labelRu:"Market Memory",labelEn:"Market Memory",
+    {id:"research-memory",group:"research",labelRu:"Рыночная память",labelEn:"Market Memory",
       keywords:"память наблюдения memory",active:panelOpen && space==="memory",
       execute:()=>chooseSpace("memory")},
-    {id:"research-lab",group:"research",labelRu:"Research Lab",labelEn:"Research Lab",
+    {id:"research-lab",group:"research",labelRu:"Лаборатория исследований",labelEn:"Research Lab",
       keywords:"лаборатория исследование lab what changed что изменилось сравнение decision delta",active:panelOpen && space==="research",
       execute:()=>chooseSpace("research")},
     {id:"appearance-black",group:"appearance",labelRu:"Чёрная тема",
@@ -3125,7 +3125,7 @@ export function VetoChartsExperience() {
             <section className="vcd-group" data-vcd-group="decisions">
               {designGroupHeader("decisions")}
               <div className="vcd-group-body" id="vcd-body-decisions" data-vcd-decision-chapter={designActive?decisionChapter:undefined}>
-              {designActive&&<nav className="vcd-decision-chapters" role="group" aria-label={ru?"Разделы решений":"Decision chapters"}>{(["scenarios","challenge","risk","watch","evidence"] as const).map(chapter=><button key={chapter} type="button" aria-pressed={decisionChapter===chapter} onClick={()=>setDecisionChapter(chapter)}>{({scenarios:ru?"Сценарии":"Scenarios",challenge:ru?"Проверка":"Challenge",risk:ru?"Риск":"Risk",watch:"Watch",evidence:ru?"Основания":"Evidence"})[chapter]}</button>)}</nav>}
+              {designActive&&<nav className="vcd-decision-chapters" role="group" aria-label={ru?"Разделы решений":"Decision chapters"}>{(["scenarios","challenge","risk","watch","evidence"] as const).map(chapter=><button key={chapter} type="button" aria-pressed={decisionChapter===chapter} onClick={()=>setDecisionChapter(chapter)}>{({scenarios:ru?"Сценарии":"Scenarios",challenge:ru?"Проверка":"Challenge",risk:ru?"Риск":"Risk",watch:ru?"Наблюдение":"Watch",evidence:ru?"Основания":"Evidence"})[chapter]}</button>)}</nav>}
 
             {!focus && (designActive||view.mode !== "clean") && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               recoveryLayout={designActive} mtfTarget={designActive?designMtfTarget:null}

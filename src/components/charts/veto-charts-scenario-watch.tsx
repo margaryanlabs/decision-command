@@ -357,7 +357,7 @@ export function VetoChartsScenarioWatch({
 
   return <section className="v6-watch" aria-label={ru ? "Наблюдение за сценарием" : "Scenario Watch"}>
     <header className="v6-watch-head">
-      <div className="v6-watch-title"><BellRing size={16}/><strong>VETO Scenario Watch</strong></div>
+      <div className="v6-watch-title"><BellRing size={16}/><strong>{ru?"VETO · Наблюдение за сценарием":"VETO Scenario Watch"}</strong></div>
       <span>OPEN PAGE / CLOSED BARS</span>
     </header>
     <p>{ru
