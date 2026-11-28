@@ -1,0 +1,816 @@
+{
+  "classification": "HISTORICAL_REST_DEPTH_SENSITIVITY_ONLY",
+  "protocolCommit": "27d148a183e6f2f85b98a5b893b72ecbe7979777",
+  "source": {
+    "path": "docs/helix/HELIX_Q012C_REST_OBSERVATION_RESULTS_20261128.json",
+    "blobSha": "972e3703f7c981cc17ea8c72885db60779f24036"
+  },
+  "checks": [
+    [
+      "six fixed sweeps",
+      true
+    ],
+    [
+      "mid reference",
+      true
+    ],
+    [
+      "small full at touch",
+      true
+    ],
+    [
+      "stress increases depth cost",
+      true
+    ],
+    [
+      "decomposition",
+      true
+    ],
+    [
+      "partial has no full target cost",
+      true
+    ],
+    [
+      "no extrapolation beyond price bound",
+      true
+    ],
+    [
+      "stress capacity monotonic",
+      true
+    ],
+    [
+      "wrong symbol rejected",
+      true
+    ],
+    [
+      "unsorted book rejected",
+      true
+    ],
+    [
+      "crossed book rejected",
+      true
+    ],
+    [
+      "nonpositive size rejected",
+      true
+    ],
+    [
+      "no authority",
+      true
+    ]
+  ],
+  "metrics": {
+    "books": 3,
+    "sweeps": 18,
+    "scenarios": 36,
+    "fullBase": 18,
+    "fullStress": 18,
+    "maxStressAdverseBps": 0.7057661091103284
+  },
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "classification": "DISPLAYED_DEPTH_SENSITIVITY_ONLY",
+      "status": "WAIT",
+      "reason": "SNAPSHOT_ONLY_NOT_EXECUTION_EVIDENCE",
+      "sourceVerified": false,
+      "fillVerified": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "exchangeTime": 1795866308386,
+      "lastUpdateId": 12266486089641,
+      "mid": 59151.95,
+      "bid": 59151.9,
+      "ask": 59152,
+      "spreadBps": 0.0169056134241635,
+      "sweeps": [
+        {
+          "targetMidNotional": 1000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.016905613424409507,
+              "filledQty": 0.016905613424409507,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59152,
+              "quoteNotional": 1000.0008452806712,
+              "touchBps": 0.00845280671235571,
+              "depthBps": 0,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.0008452806713421523
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.016905613424409507,
+              "filledQty": 0.016905613424409507,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59152,
+              "quoteNotional": 1000.0008452806712,
+              "touchBps": 0.00845280671235571,
+              "depthBps": 0,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.0008452806713421523
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 1000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.016905613424409507,
+              "filledQty": 0.016905613424409507,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.9,
+              "quoteNotional": 999.9991547193288,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 0,
+              "adverseBps": 0.008452806711245486,
+              "fullTargetCostUsd": 0.0008452806711147787
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.016905613424409507,
+              "filledQty": 0.016905613424409507,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.9,
+              "quoteNotional": 999.9991547193288,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 0,
+              "adverseBps": 0.008452806711245486,
+              "fullTargetCostUsd": 0.0008452806711147787
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.1690561342440951,
+              "filledQty": 0.1690561342440951,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.99999999999,
+              "quoteNotional": 10000.008452806713,
+              "touchBps": 0.00845280671235571,
+              "depthBps": -1.2300452671777392e-12,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.008452806712739402
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.1690561342440951,
+              "filledQty": 0.1690561342440951,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.99999999999,
+              "quoteNotional": 10000.008452806713,
+              "touchBps": 0.00845280671235571,
+              "depthBps": -1.2300452671777392e-12,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.008452806712739402
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.1690561342440951,
+              "filledQty": 0.1690561342440951,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.9,
+              "quoteNotional": 9999.991547193289,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 0,
+              "adverseBps": 0.008452806711245486,
+              "fullTargetCostUsd": 0.008452806710920413
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.1690561342440951,
+              "filledQty": 0.1690561342440951,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.9,
+              "quoteNotional": 9999.991547193289,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 0,
+              "adverseBps": 0.008452806711245486,
+              "fullTargetCostUsd": 0.008452806710920413
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.8452806712204755,
+              "filledQty": 0.8452806712204755,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59152.00000000001,
+              "quoteNotional": 50000.04226403357,
+              "touchBps": 0.00845280671235571,
+              "depthBps": 1.2300452671777392e-12,
+              "adverseBps": 0.008452806714576155,
+              "fullTargetCostUsd": 0.04226403356733499
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.8452806712204755,
+              "filledQty": 0.8452806712204755,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59152.00000000001,
+              "quoteNotional": 50000.04226403357,
+              "touchBps": 0.00845280671235571,
+              "depthBps": 1.2300452671777392e-12,
+              "adverseBps": 0.008452806714576155,
+              "fullTargetCostUsd": 0.04226403356733499
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.8452806712204755,
+              "filledQty": 0.8452806712204755,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.899999999994,
+              "quoteNotional": 49999.95773596644,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 1.2300452671777392e-12,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.04226403356005903
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.8452806712204755,
+              "filledQty": 0.8452806712204755,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 59151.899999999994,
+              "quoteNotional": 49999.95773596644,
+              "touchBps": 0.008452806711245486,
+              "depthBps": 1.2300452671777392e-12,
+              "adverseBps": 0.00845280671235571,
+              "fullTargetCostUsd": 0.04226403356005903
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "classification": "DISPLAYED_DEPTH_SENSITIVITY_ONLY",
+      "status": "WAIT",
+      "reason": "SNAPSHOT_ONLY_NOT_EXECUTION_EVIDENCE",
+      "sourceVerified": false,
+      "fillVerified": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "exchangeTime": 1795866310624,
+      "lastUpdateId": 12266486335163,
+      "mid": 1645.835,
+      "bid": 1645.83,
+      "ask": 1645.84,
+      "spreadBps": 0.06075943214229194,
+      "sweeps": [
+        {
+          "targetMidNotional": 1000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.6075943214234719,
+              "filledQty": 0.6075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.84,
+              "quoteNotional": 1000.003037971607,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0,
+              "adverseBps": 0.03037971606945078,
+              "fullTargetCostUsd": 0.003037971607113832
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.6075943214234719,
+              "filledQty": 0.6075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.84,
+              "quoteNotional": 1000.003037971607,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0,
+              "adverseBps": 0.03037971606945078,
+              "fullTargetCostUsd": 0.003037971607113832
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 1000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.6075943214234719,
+              "filledQty": 0.6075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 999.9969620283928,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.003037971607113832
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 0.6075943214234719,
+              "filledQty": 0.6075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 999.9969620283928,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.003037971607113832
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 6.075943214234719,
+              "filledQty": 6.075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 6,
+              "vwap": 1645.8420650556247,
+              "quoteNotional": 10000.04292687678,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0.012547160710676453,
+              "adverseBps": 0.04292687678209006,
+              "fullTargetCostUsd": 0.04292687678025686
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 6.075943214234719,
+              "filledQty": 6.075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 10,
+              "vwap": 1645.877144831892,
+              "quoteNotional": 10000.25606960535,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0.2256898892792539,
+              "adverseBps": 0.25606960534885204,
+              "fullTargetCostUsd": 0.25606960534969403
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 6.075943214234719,
+              "filledQty": 6.075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 9999.969620283928,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.030379716072275187
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 6.075943214234719,
+              "filledQty": 6.075943214234719,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 9999.969620283928,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.030379716072275187
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 30.379716071173597,
+              "filledQty": 30.379716071173597,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 12,
+              "vwap": 1645.91520046476,
+              "quoteNotional": 50002.436467348176,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0.45691375356565705,
+              "adverseBps": 0.4872934696353859,
+              "fullTargetCostUsd": 2.4364673481759382
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 30.379716071173597,
+              "filledQty": 30.379716071173597,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 15,
+              "vwap": 1645.938894612541,
+              "quoteNotional": 50003.156288830316,
+              "touchBps": 0.03037971606945078,
+              "depthBps": 0.6008780499929617,
+              "adverseBps": 0.6312577660638752,
+              "fullTargetCostUsd": 3.1562888303160435
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 30.379716071173597,
+              "filledQty": 30.379716071173597,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 49999.84810141964,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.15189858036319492
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 30.379716071173597,
+              "filledQty": 30.379716071173597,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 1645.83,
+              "quoteNotional": 49999.84810141964,
+              "touchBps": 0.030379716071671226,
+              "depthBps": 0,
+              "adverseBps": 0.030379716071671226,
+              "fullTargetCostUsd": 0.15189858036319492
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "SOLUSDT",
+      "classification": "DISPLAYED_DEPTH_SENSITIVITY_ONLY",
+      "status": "WAIT",
+      "reason": "SNAPSHOT_ONLY_NOT_EXECUTION_EVIDENCE",
+      "sourceVerified": false,
+      "fillVerified": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false,
+      "exchangeTime": 1795866312867,
+      "lastUpdateId": 12266486508114,
+      "mid": 70.845,
+      "bid": 70.84,
+      "ask": 70.85,
+      "spreadBps": 1.4115322182215972,
+      "sweeps": [
+        {
+          "targetMidNotional": 1000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 14.115322182228809,
+              "filledQty": 14.115322182228809,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 1000.0705766109111,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.07057661091107548
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 14.115322182228809,
+              "filledQty": 14.115322182228809,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 1000.0705766109111,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.07057661091107548
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 1000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 14.115322182228809,
+              "filledQty": 14.115322182228809,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 999.9294233890888,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.07057661091118916
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 14.115322182228809,
+              "filledQty": 14.115322182228809,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 999.9294233890888,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.07057661091118916
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 141.1532218222881,
+              "filledQty": 141.1532218222881,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 10000.70576610911,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.7057661091093905
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 141.1532218222881,
+              "filledQty": 141.1532218222881,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 10000.70576610911,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.7057661091093905
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 10000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 141.1532218222881,
+              "filledQty": 141.1532218222881,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 9999.294233890889,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.7057661091112095
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 141.1532218222881,
+              "filledQty": 141.1532218222881,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 9999.294233890889,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 0.7057661091112095
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "BUY",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 705.7661091114405,
+              "filledQty": 705.7661091114405,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 50003.528830545554,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 3.5288305455542286
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 705.7661091114405,
+              "filledQty": 705.7661091114405,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.85,
+              "quoteNotional": 50003.528830545554,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 3.5288305455542286
+            }
+          ]
+        },
+        {
+          "targetMidNotional": 50000,
+          "side": "SELL",
+          "scenarios": [
+            {
+              "fraction": 1,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 705.7661091114405,
+              "filledQty": 705.7661091114405,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 49996.47116945445,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 3.5288305455469526
+            },
+            {
+              "fraction": 0.5,
+              "maxAdverseBps": 25,
+              "status": "FULL_DISPLAYED_PROXY",
+              "requestedQty": 705.7661091114405,
+              "filledQty": 705.7661091114405,
+              "unfilledQty": 0,
+              "coverage": 1,
+              "levelsUsed": 1,
+              "vwap": 70.84,
+              "quoteNotional": 49996.47116945445,
+              "touchBps": 0.7057661091103284,
+              "depthBps": 0,
+              "adverseBps": 0.7057661091103284,
+              "fullTargetCostUsd": 3.5288305455469526
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeNodeSuiteRun": false,
+  "localReceiveClockVerified": false,
+  "independentValidation": false,
+  "realFills": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
