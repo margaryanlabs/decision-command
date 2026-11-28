@@ -39,3 +39,43 @@ export function chartVisualScoreBreakdown(factors:VisualScoreFactors,currentSnap
  const components=keys.map(key=>({key,points:factors[key]*weights[key],maximum:weights[key]}));
  return {score:components.reduce((sum,item)=>sum+item.points,0),components};
 }
+
+
+/** Visibility of existing SVG geometry; never reclassifies evidence.
+ * Coordinates are observed candle indices, not future projections. */
+export type EvidenceViewport={start:number;end:number;low:number;high:number};
+export type EvidenceGeometry=
+ | {kind:"zone";price:number;band:readonly number[]}
+ | {kind:"segment";from:number;to:number;startPrice:number;endPrice:number}
+ | {kind:"swing";at:number;price:number}
+ | {kind:"structure";at:number;boundary:number;close:number}
+ | {kind:"fibonacci";from:number;levels:readonly number[]};
+export function evidenceGeometryInView(geometry:EvidenceGeometry,view:EvidenceViewport):boolean{
+ const {start,end,low,high}=view;
+ if(![start,end,low,high].every(Number.isFinite)||start<0||end<start||high<=low)return false;
+ const between=(price:number)=>Number.isFinite(price)&&price>=low&&price<=high;
+ const intersects=(prices:readonly number[])=>prices.length>0&&prices.every(Number.isFinite)&&Math.max(...prices)>=low&&Math.min(...prices)<=high;
+ const at=(index:number)=>Number.isSafeInteger(index)&&index>=start&&index<=end;
+ switch(geometry.kind){
+  case "zone":return intersects([geometry.price,...geometry.band]);
+  case "swing":return at(geometry.at)&&between(geometry.price);
+  case "structure":return at(geometry.at)&&intersects([geometry.boundary,geometry.close]);
+  case "fibonacci":return Number.isSafeInteger(geometry.from)&&geometry.from>=0&&geometry.from<=end&&geometry.levels.some(between);
+  case "segment":{
+   const {from,to,startPrice,endPrice}=geometry;
+   if(![from,to].every(Number.isSafeInteger)||from<0||to<=from||to<start||from>end||![startPrice,endPrice].every(Number.isFinite))return false;
+   const priceAt=(index:number)=>startPrice+(endPrice-startPrice)*((index-from)/(to-from));
+   return intersects([priceAt(Math.max(start,from)),priceAt(Math.min(end,to))]);
+  }
+ }
+}
+
+/** Only canonical analyzer states. Never infer a retest or a new break from
+ * visual proximity. An invalidated line is not an actionable setup. */
+export function evidenceLifecycleLabel(kind:string,state:string,ru:boolean):string|null{
+ if(kind==="trendline"&&state==="BROKEN")return ru?"Линия нарушена":"Broken trendline";
+ if(kind==="structure_event"&&state==="CONFIRMED")return ru?"Пробой подтверждён":"Confirmed break";
+ if(kind==="structure_event"&&state==="CANDIDATE")return ru?"Смена структуры?":"Structure shift?";
+ if(kind==="swing"&&state==="CONFIRMED")return ru?"Опорная точка подтверждена":"Confirmed pivot";
+ return null;
+}
