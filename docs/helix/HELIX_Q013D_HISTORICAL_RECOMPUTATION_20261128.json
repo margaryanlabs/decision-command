@@ -1,0 +1,79 @@
+{
+  "classification": "CONNECTOR_ISOLATE_RETROSPECTIVE_RECOMPUTATION",
+  "pinnedSource": "1f81f7a2a84d562f0558a1752b492f309f2fc4db",
+  "method": "Manually transcribed Q011A/B/C arithmetic in JS isolate; not native import or Q005 full normalization",
+  "sourceHashesChecked": 24,
+  "sourceReceipts": [
+    {
+      "path": "research/helix/q004b/data/manifest.json",
+      "blobSha": "1fc41e128f3f2ffb4f0e656062023ecb0e123810"
+    },
+    {
+      "path": "docs/helix/HELIX_Q011B_REPLAY_RESULTS_20261128.json",
+      "blobSha": "03e7ca31c4b0ed3780721cfe900b9c078a71949d"
+    },
+    {
+      "path": "docs/helix/HELIX_Q011C_STABILITY_RESULTS_20261128.json",
+      "blobSha": "1cadcd5c79914112c0b0588421cfb969e6e58b63"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "ceceb788819dd94e3f96f4c15338c24c0c6db774"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "a9e7e581c717f25f9ddfbfa2dc13f11bae80e42e"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "258a49af42037ff5c971c8d089fd4d0a6d7d6fa3"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "85c2518e56771a819eb5523197c7c0907eb456d1"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "434d660f0e40c949ae31fb5d9af68a4893473584"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "71a94c30a4fe51e00495da1b53ab4cdf79bc71da"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "fc8c95f9bad0f4f850b8044aee05e9da41ce30ec"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "de2b6d22510e8ce36018154e151d47c5f3a9a6b5"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "862f53d5ddf47ff44e0b22e96fb1f966e91714ab"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "58cf2deea34d7cdbb4cf676dc8632c6c43cffd9f"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "6dec1c3fc5bd768d28892919166b3c529c8d7a04"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "5f9de3c6131adb5e95b5e44da619ef3c4d46a808"
+    }
+  ],
+  "windowsCompared": 18,
+  "exactReplayMatch": true,
+  "exactStabilityMatch": true,
+  "differences": [],
+  "events": 203,
+  "stableEvents": 159,
+  "stressNegative": 18,
+  "fullNativeReplay": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
