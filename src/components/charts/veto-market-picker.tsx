@@ -87,6 +87,7 @@ export function VetoMarketPicker({
 }) {
   const root = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const catalogRef = useRef<HTMLDivElement>(null);
   const triggerRef=useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
@@ -161,6 +162,8 @@ export function VetoMarketPicker({
   const pageCount=Math.max(1,Math.ceil(matched.length/pageSize));
   const pageIndex=paging.scope===pageScope?Math.min(paging.index,pageCount-1):0;
   const results=matched.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
+  // Reset only for a new filter/page, not live catalog refreshes or favorites.
+  useEffect(()=>{if(controlledOpen)catalogRef.current?.scrollTo({top:0,behavior:"auto"});},[controlledOpen,pageScope,pageIndex]);
 
   const closePicker=(restore=false)=>{
     if(controlledOpen!==undefined)onOpenChange?.(false);
@@ -241,7 +244,7 @@ export function VetoMarketPicker({
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
-      <div className="v43-market-popover" role={controlledOpen===undefined?"group":"dialog"}
+      <div ref={catalogRef} className="v43-market-popover" data-vcd-catalog-flow={controlledOpen!==undefined?"true":undefined} role={controlledOpen===undefined?"group":"dialog"}
         aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}
         onKeyDown={event=>{
           if(controlledOpen!==true||event.key!=="Tab")return;
@@ -410,9 +413,9 @@ export function VetoMarketPicker({
           </p>}
         </div>
         {controlledOpen!==undefined&&pageCount>1&&<nav className="vcd-catalog-pagination" aria-label={ru?"Страницы каталога":"Catalog pages"}>
-          <button type="button" disabled={pageIndex===0} onClick={()=>{setPaging({scope:pageScope,index:pageIndex-1});searchRef.current?.focus();}}>{ru?"Назад":"Previous"}</button>
+          <button type="button" disabled={pageIndex===0} onClick={()=>{setPaging({scope:pageScope,index:pageIndex-1});searchRef.current?.focus({preventScroll:true});}}>{ru?"Назад":"Previous"}</button>
           <span>{pageIndex+1} / {pageCount} · {pageIndex*pageSize+1}–{Math.min((pageIndex+1)*pageSize,total)}</span>
-          <button type="button" disabled={pageIndex+1>=pageCount} onClick={()=>{setPaging({scope:pageScope,index:pageIndex+1});searchRef.current?.focus();}}>{ru?"Далее":"Next"}</button>
+          <button type="button" disabled={pageIndex+1>=pageCount} onClick={()=>{setPaging({scope:pageScope,index:pageIndex+1});searchRef.current?.focus({preventScroll:true});}}>{ru?"Далее":"Next"}</button>
         </nav>}
         {controlledOpen===undefined&&total > results.length && <p className="v43-market-limit" role="status">
           {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`

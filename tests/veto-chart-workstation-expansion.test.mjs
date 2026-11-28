@@ -901,3 +901,15 @@ test("owner localization keeps Russian chart destinations and independent future
  assert.ok(futures.includes('enabled && data?.instrumentId === symbol'));
  assert.ok(futures.includes('Три отдельных источника; не синхронный поток'));
 });
+
+
+test("owner Fold asset picker has one scroll owner and natural list and footer flow",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const picker=readFileSync("src/components/charts/veto-market-picker.tsx","utf8");
+ const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
+ assert.ok(picker.includes('data-vcd-catalog-flow={controlledOpen!==undefined?"true":undefined}'));
+ assert.ok(picker.includes('catalogRef.current?.scrollTo({top:0,behavior:"auto"})'));
+ assert.ok(css.includes('.v43-market-popover[data-vcd-catalog-flow="true"]{display:block;overflow-x:hidden;overflow-y:auto'));
+ assert.ok(css.includes('grid-auto-rows:max-content;align-content:start;position:static;height:auto;min-height:0;max-height:none;overflow:visible'));
+ assert.ok(css.includes(':is(.vcd-catalog-pagination,.v151-hip3-disclaimer,.v43-market-footer){position:static;inset:auto;height:auto;max-height:none'));
+});

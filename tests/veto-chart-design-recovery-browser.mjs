@@ -131,11 +131,25 @@ try{
           assert.equal(sourceCounts.length,5);
           assert.equal(sourceCounts.reduce((sum,n)=>sum+n,0),Number(await coverage.getAttribute("data-catalog-verified-total")));
           await coverage.locator("summary").click();
+          const assertCatalogFlow=async()=>{
+            const layout=await asset.evaluate(node=>{
+              const list=node.querySelector(".v43-market-results");
+              const rows=[...list.querySelectorAll(".v43-market-row")].map(row=>row.getBoundingClientRect());
+              const tail=[...node.querySelectorAll(".vcd-catalog-pagination,.v151-hip3-disclaimer,.v43-market-footer")].map(el=>el.getBoundingClientRect());
+              const rect=list.getBoundingClientRect();
+              return {rows:rows.length,ordered:rows.every((r,i)=>i===0||r.top>=rows[i-1].bottom-1),listContainsRows:rows.every(r=>r.top>=rect.top-1&&r.bottom<=rect.bottom+1),tailAfterRows:tail.every((r,i)=>r.top>=(i===0?rect.bottom:tail[i-1].bottom)-1),scrollOwner:getComputedStyle(node).overflowY,listOverflow:getComputedStyle(list).overflowY};
+            });
+            assert.ok(layout.ordered&&layout.listContainsRows&&layout.tailAfterRows,device+" overlapping catalog rows/footer: "+JSON.stringify(layout));
+            assert.equal(layout.scrollOwner,"auto");
+            assert.equal(layout.listOverflow,"visible");
+          };
+          await assertCatalogFlow();
           const pagination=asset.locator(".vcd-catalog-pagination");
           if(await pagination.isVisible()){
             const first=await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin");
             await pagination.getByRole("button",{name:"Next",exact:true}).click();
             assert.notEqual(await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin"),first);
+            await assertCatalogFlow();
             await pagination.getByRole("button",{name:"Previous",exact:true}).click();
             assert.equal(await asset.locator("[data-market-coin]").first().getAttribute("data-market-coin"),first);
           }

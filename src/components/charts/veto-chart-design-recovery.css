@@ -1187,3 +1187,15 @@
 [data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-brand{min-width:0;overflow-wrap:anywhere}
 [data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v153-context-footer{flex-wrap:wrap;gap:6px}
 [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"] .v10-tabs>button:focus-visible{outline:2px solid var(--v19-text);outline-offset:-2px}
+
+/* P0 physical Fold 5 / 1000069959: eliminate the legacy constrained list box.
+ * Exactly one scroll owner; all content participates in normal document flow.
+ * The list's actual content height, not a legacy viewport height, determines
+ * the position of pagination, HIP-3 disclosure and source footer. */
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v43-market-popover[data-vcd-catalog-flow="true"]{display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;scroll-padding-top:96px}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v43-market-picker:not([open])>.v43-market-popover[data-vcd-catalog-flow="true"]{display:none}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] [data-vcd-catalog-flow="true"]>.vcd-asset-search-head{position:sticky;top:0;z-index:3;background:var(--vcd-bg);padding-bottom:8px}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] [data-vcd-catalog-flow="true"]>.vcd-catalog-scroll{display:block;position:static;height:auto;min-height:0;max-height:none;overflow:visible;padding-bottom:12px}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] [data-vcd-catalog-flow="true"] .v43-market-results{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;position:static;height:auto;min-height:0;max-height:none;overflow:visible;flex:none;margin:0;padding:0;gap:0}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] [data-vcd-catalog-flow="true"] .v43-market-results>.v43-market-row{position:relative;inset:auto;height:auto;min-height:50px;max-height:none;flex:none;min-width:0}
+:is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] [data-vcd-catalog-flow="true"] :is(.vcd-catalog-pagination,.v151-hip3-disclaimer,.v43-market-footer){position:static;inset:auto;height:auto;max-height:none;flex:none;clear:both;background:var(--vcd-bg)}
