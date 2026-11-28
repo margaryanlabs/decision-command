@@ -260,7 +260,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     data-vcd-pane-inactive={reviewLayout?activePane!==paneIndex:undefined} data-vcd-pane-expanded={reviewLayout?expandedPane===paneIndex:undefined}
     data-vcd-pane-excluded={reviewLayout?expandedPane!==null&&expandedPane!==paneIndex:undefined}
     onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>
-    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?.base??(ru?"Рынок":"Market")} · {pane.interval.toUpperCase()}</strong><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
+    {reviewLayout&&<div className="vcd-workspace-pane-head"><strong>{market?market.base+"/"+market.quote:(ru?"Рынок":"Market")} · {market?.venue??"—"} · {pane.interval.toUpperCase()}</strong><button type="button" aria-label={expandedPane===paneIndex?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть график":"Expand chart")+" "+(paneIndex+1)} onClick={()=>onExpand?.(paneIndex)}>{expandedPane===paneIndex?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
     {!reviewLayout&&<ComparisonPaneControls pane={pane} markets={markets} onChange={onChange} ru={ru}/>}
 
     <div className="vc-chart-comparison-context" data-comparison-interval={pane.interval}>
@@ -291,8 +291,8 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         workspacePane workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
         onTimeCursor={publishCursor} linkedTimeCursor={linked?sharedCursor:null}/>
     </div>}
-    {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
-    {visible.length > 0 && (!reviewLayout||miniResearch) && <>
+    {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research="true" hidden={activePane!==paneIndex} onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
+    {visible.length > 0 && (!reviewLayout||(miniResearch&&activePane===paneIndex)) && <>
       <svg viewBox="0 0 344 122" role="group" tabIndex={0}
         aria-label={ru?"Свечи сравнения. Стрелки — выбор свечи, Home/End — края, Enter — переход, Escape — сброс.":"Comparison candles. Arrow keys select a candle, Home/End select edges, Enter jumps, Escape clears."}
         onKeyDown={event=>{
@@ -362,7 +362,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         </button>
       </footer>
     </>}
-    <details className="vc-chart-comparison-analysis" data-comparison-relative={relativeReady?"observed":"withheld"}>
+    <details className="vc-chart-comparison-analysis" data-vcd-pane-research={reviewLayout?"true":undefined} hidden={reviewLayout&&activePane!==paneIndex} data-comparison-relative={relativeReady?"observed":"withheld"}>
       <summary>{ru?"Сравнительная доходность":"Relative performance"}</summary>
       {relative?.state==="OBSERVED"?<>
         <small>{ru?"К основному графику":"Against primary"} · {reference.market?.coin} · {pane.interval.toUpperCase()}</small>
@@ -376,7 +376,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         <p>{ru?"Доходность в валюте котировки, без FX-конвертации, комиссий и плеча. Корреляция не прогноз.":"Quote-currency returns, without FX conversion, fees or leverage. Correlation is not predictive."}</p>
       </>:<p>{reference.interval!==pane.interval?(ru?"Выберите одинаковый интервал для обеих панелей.":"Use the same interval on both charts."):(ru?"Нужны актуальные источники и минимум 11 совпадающих последовательных закрытий.":"Requires current sources and at least 11 consecutive matching closes.")}</p>}
     </details>
-    {visible.length>0&&<details className="vc-chart-comparison-analysis" data-comparison-analysis={summary?"ready":"withheld"}>
+    {visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research={reviewLayout?"true":undefined} hidden={reviewLayout&&activePane!==paneIndex} data-comparison-analysis={summary?"ready":"withheld"}>
       <summary>{ru?"Технический контекст":"Technical context"} · {historical?(ru?"История":"Historical"):(ru?"Закрытые свечи":"Closed bars")}</summary>
       {summary?<dl>
         <div><dt>{ru?"Режим":"Regime"}</dt><dd>{summary.direction==="UP"?(ru?"Восходящий":"Up"):summary.direction==="DOWN"?(ru?"Нисходящий":"Down"):(ru?"Диапазон":"Range")}</dd></div>
