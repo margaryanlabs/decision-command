@@ -9,8 +9,8 @@ function parse(input:unknown):Reply|null{
   if(r["version"]!=="contextual-agent-v1"||r["decision"]!=="WAIT"||r["grants_execution_authority"]!==false||
     !["RULE_BASED","LLM_ROUTED","RULE_BASED_FALLBACK"].includes(String(r["mode"]))||
     typeof r["answer"]!=="string"||r["answer"].length>16000||!Array.isArray(r["evidence"])||
-    r["evidence"].length>5||r["evidence"].some(x=>!x||typeof x!=="object"||
-      !["market","challenge","macro","memory","sentinel"].includes(x.tool)))return null;
+    r["evidence"].length>6||r["evidence"].some(x=>!x||typeof x!=="object"||
+      !["market","challenge","macro","memory","sentinel","microstructure"].includes(x.tool)))return null;
   return input as Reply;
 }
 export function ContextualAgentPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:SymbolId}){
@@ -47,7 +47,7 @@ export function ContextualAgentPanel({ru,initialSymbol}:{ru:boolean;initialSymbo
   }
   return <section className="synapse-market-brief" aria-label={ru?"Финансовый агент":"Financial agent"}>
     <header><h2>{ru?"Финансовый агент":"Financial Agent"}</h2><span>1h · Research</span></header>
-    <p className="synapse-scope">{ru?"Рынок, гипотезы, макроэкономика, память и Sentinel. Только сохранённые доказательства.":"Market, hypotheses, macro, memory and Sentinel. Stored evidence only."}</p>
+    <p className="synapse-scope">{ru?"Рынок, гипотезы, макроэкономика, микроструктура, память и Sentinel. Только проверенные снимки.":"Market, hypotheses, macro, microstructure, memory and Sentinel. Verified snapshots only."}</p>
     <form onSubmit={event=>void ask(event)}>
       <label>{ru?"Актив":"Asset"}<select value={symbol} onChange={e=>{reset();setSymbol(e.target.value as SymbolId);}}>
         {["BTCUSDT","ETHUSDT","SOLUSDT"].map(s=><option key={s}>{s}</option>)}</select></label>

@@ -144,7 +144,10 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
             raise HTTPException(429, "AI_QUOTA")
     try:
         with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
-            return market_brief.run(symbol, client=client)
+            result=market_brief.run(symbol, client=client)
+        from .microstructure_context import configured
+        result["microstructure_context"]=configured(symbol,market_brief.now_ms())
+        return result
     except (httpx.HTTPError, ValueError, TypeError, KeyError, ArithmeticError):
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
 
@@ -241,6 +244,10 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
+        if name=="microstructure":
+            from .microstructure_context import configured
+            context=configured(request.symbol,market_brief.now_ms())
+            return {"state":"OBSERVED","context":context} if context["facts"] else {"state":"NO_MICROSTRUCTURE"}
         if name=="sentinel":
             with db.session(actor) as conn:
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)

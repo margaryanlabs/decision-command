@@ -15,8 +15,8 @@ from .market import canonical,digest
 from .objects import configured_objects
 
 VERSION="contextual-agent-v1"
-TOOLS=("market","challenge","macro","memory","sentinel")
-PUBLIC_TOOLS=tuple(name for name in TOOLS if name!="sentinel")
+TOOLS=("market","challenge","macro","memory","sentinel","microstructure")
+PUBLIC_TOOLS=tuple(name for name in TOOLS if name not in ("sentinel","microstructure"))
 MAX_ARTIFACT=256*1024
 MAX_TOOL_BYTES=64*1024
 SENSITIVE=re.compile(r"(?i)(?:\bsk-[\w-]{15,}|\bapi[_ -]?key\s*[:=]|[\w.+-]+@[\w.-]+\.[a-z]{2,})")
@@ -26,6 +26,7 @@ PATTERNS={
     "macro":r"macro|inflation|cpi|treasury|yield|sec\b|eur|global|макро|инфляц|доходност|глобальн|ставк",
     "memory":r"memory|history|outcome|previous|памят|истори|результат|прошл|предыдущ",
     "sentinel":r"sentinel|watch|alert|наблюден|слеж|уведомл|отслеж",
+    "microstructure":r"order.?book|spread|depth|liquidit|funding|open interest|\boi\b|стакан|спред|глубин|ликвид|фандинг|открыт.{0,12}интерес",
 }
 
 
@@ -256,6 +257,18 @@ def render(sections,evidence,ru):
                 unit={"bls_cpi":"%","ecb_fx":" USD/EUR","treasury_yields":" bps","sec_edgar":"%"}[source]
                 out.append(f"{source} · {r['observation_period']}: {values[key]}{unit} [{r['evidence_id']}]")
             out.append("Причинная связь не установлена." if ru else "No causal attribution established.")
+        elif tool=="microstructure":
+            c=data["context"]
+            for source,row in c["facts"].items():
+                f=row["facts"]
+                label={"depth":"Binance.US Spot","open_interest":"Binance USD-M","funding":"Binance USD-M"}[source]
+                value=({"depth":("Спред" if ru else "Spread", "spread_bps"," bps"),
+                        "open_interest":("Открытый интерес" if ru else "Open interest","reported_open_interest",""),
+                        "funding":("Состоявшийся funding" if ru else "Settled funding","settled_funding_pct","%")})[source]
+                out.append(label+" · "+c["symbol"]+" · "+value[0]+": "+f[value[1]]+value[2]+
+                           " · "+_date(row["captured_ms"])+" ["+row["evidence_id"]+"]")
+            out.append("Отдельные снимки, не поток котировок. OI в единицах источника. Не использованы для гипотезы или Risk Firewall." if ru else
+                       "Separate snapshots, not streaming quotes. OI in provider units. Not used for hypothesis or Risk Firewall.")
         elif tool=="sentinel":
             for w in data["watches"]:
                 out.append(f"Sentinel {w['direction']} · {w['monitoring_status']} · {_date(w['last_observed_ms'])} [{w['last_evidence_id']}]")
@@ -270,7 +283,7 @@ def checked_result(name,result,scope):
         raise ValueError("invalid tool result")
     state=result.get("state")
     unavailable={"UNAVAILABLE","NO_VERIFIED_OBSERVATION","NO_MEMORY","NO_MACRO_CONTEXT",
-                 "NO_CURRENT_MACRO_CONTEXT","NOT_CONFIGURED","NO_WATCHES"}
+                 "NO_CURRENT_MACRO_CONTEXT","NOT_CONFIGURED","NO_WATCHES","NO_MICROSTRUCTURE"}
     if state in unavailable:
         return {"state":state}
     if state not in ("OBSERVED","HISTORICAL_STALE"):
@@ -287,6 +300,22 @@ def checked_result(name,result,scope):
             raise ValueError("invalid macro facts")
         for row in result["facts"].values():
             receipt(row["evidence_id"])
+    elif name=="microstructure":
+        from . import microstructure as ms
+        c=result["context"]
+        if (c["version"]!="microstructure-context-v1" or c["symbol"]!=scope["symbol"] or
+            c["decision"]!="WAIT" or c["grants_execution_authority"] is not False or
+            c["used_for_hypothesis"] is not False or c["snapshot_only"] is not True or
+            c["risk_firewall_status"]!="NOT_EVALUATED" or not ms.stamp(c["as_of_ms"]) or
+            not isinstance(c["facts"],dict) or not c["facts"] or not set(c["facts"])<=set(ms.SOURCES)):
+            raise ValueError("invalid microstructure context")
+        for source,row in c["facts"].items():
+            _,venue,market=ms.SOURCES[source]
+            receipt(row["evidence_id"])
+            if (row["source"]!=source or row["scope"]!={"instrument":scope["symbol"],"venue":venue,"market":market,"quote":"USDT"} or
+                not ms.stamp(row["captured_ms"]) or not ms.stamp(row["valid_until_ms"]) or
+                not row["captured_ms"]<=c["as_of_ms"]<=row["valid_until_ms"]):
+                raise ValueError("invalid microstructure scope or time")
     elif name=="sentinel":
         if result["scope"]!=mb.scope(scope["symbol"]) or not isinstance(result["watches"],list) or not 1<=len(result["watches"])<=10:
             raise ValueError("invalid watch result")
@@ -305,7 +334,7 @@ def answer(question,scope,read_tool,*,planner=None):
     mode="RULE_BASED"
     calls=0
     # Never send identifiable or private-watch questions to external planner.
-    if planner is not None and "sentinel" not in sections and not SENSITIVE.search(question):
+    if planner is not None and not {"sentinel","microstructure"}.intersection(sections) and not SENSITIVE.search(question):
         calls=1
         try:
             sections=checked_plan(planner(question,scope),PUBLIC_TOOLS)
