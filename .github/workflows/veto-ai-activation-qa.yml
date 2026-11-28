@@ -21,6 +21,7 @@ jobs:
           python -m unittest discover -s services/veto_research/tests -p 'test_continuous_market.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_financial_memory.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_global_context.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_scenario_sentinel.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_official_macro_evidence.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v
       - uses: actions/setup-node@v4

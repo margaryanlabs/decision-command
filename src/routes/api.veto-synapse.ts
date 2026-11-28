@@ -4,7 +4,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs"} as const;
+const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",sentinel_create:"/v1/sentinel/create",sentinel_cancel:"/v1/sentinel/cancel"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
@@ -50,13 +50,13 @@ async function gateway(request: Request, readOnly: boolean) {
     // Model Lab is read-only and uses exactly the existing operator/auth gate.
     const view = new URL(request.url).searchParams.get("view");
     let path = readOnly && view === "model_lab" ? "/v1/model-lab" : "/v1/workspace";
-    if (view === "market_brief") {
+    if (view === "market_brief" || view === "sentinel") {
       if (!readOnly) return reply("INVALID_REQUEST",400);
       const params = new URL(request.url).searchParams;
       const symbol = params.get("symbol");
       if (params.getAll("symbol").length !== 1 || !symbol || !["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
         return reply("INVALID_REQUEST",400);
-      path = "/v1/market-brief?" + new URLSearchParams({symbol}).toString();
+      path = (view === "sentinel" ? "/v1/sentinel?" : "/v1/market-brief?") + new URLSearchParams({symbol}).toString();
     }
     let body: string | undefined;
     if (!readOnly) {

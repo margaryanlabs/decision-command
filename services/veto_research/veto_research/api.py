@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import copilot, db, market_brief
+from . import copilot, db, market_brief, scenario_sentinel
 from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
@@ -147,3 +147,68 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
             return market_brief.run(symbol, client=client)
     except (httpx.HTTPError, ValueError, TypeError, KeyError, ArithmeticError):
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
+
+
+class SentinelCreate(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    request_key: UUID
+    symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]
+    direction: Literal["UP","DOWN"]
+    confirmation: Annotated[float,Field(strict=True,gt=0,le=1e12,allow_inf_nan=False)]
+    invalidation: Annotated[float,Field(strict=True,gt=0,le=1e12,allow_inf_nan=False)]
+    hours: Annotated[int,Field(strict=True,ge=1,le=24)]
+    anchor_evidence_id: Annotated[str,Field(pattern="^[a-f0-9]{64}$")]
+
+
+class SentinelCancel(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    watch_id: UUID
+
+
+def sentinel_gate():
+    if not scenario_sentinel.enabled():
+        raise HTTPException(503,"SENTINEL_NOT_CONFIGURED")
+
+
+@app.get("/v1/sentinel")
+def sentinel_list(actor: Actor, symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]="BTCUSDT"):
+    sentinel_gate()
+    try:
+        with db.session(actor) as conn:
+            rows=scenario_sentinel.list_watches(conn,actor)
+            anchor=conn.execute("""select symbol,observed_ms,evidence_id,close_price
+                from genesis.ai_sentinel_anchors where symbol=%s
+                order by observed_ms desc limit 1""",(symbol,)).fetchone()
+        return {"version":scenario_sentinel.VERSION,"watches":rows,"anchor":anchor,
+                "now_ms":market_brief.now_ms(),"delivery":"IN_APP_READ_ONLY"}
+    except Exception:
+        raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
+
+
+@app.post("/v1/sentinel/create",status_code=201)
+def sentinel_create(request: SentinelCreate,actor: Actor):
+    sentinel_gate()
+    try:
+        with db.session(actor) as conn:
+            return scenario_sentinel.create(conn,actor,request.request_key,request.symbol,
+                request.direction,request.confirmation,request.invalidation,
+                request.hours,request.anchor_evidence_id)
+    except OverflowError:
+        raise HTTPException(429,"WATCH_LIMIT") from None
+    except ValueError:
+        raise HTTPException(409,"WATCH_ANCHOR_OR_RULE_CONFLICT") from None
+    except Exception:
+        raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
+
+
+@app.post("/v1/sentinel/cancel")
+def sentinel_cancel(request: SentinelCancel,actor: Actor):
+    sentinel_gate()
+    try:
+        with db.session(actor) as conn:
+            row=scenario_sentinel.cancel(conn,actor,request.watch_id)
+    except Exception:
+        raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
+    if row is None:
+        raise HTTPException(404,"NOT_FOUND")
+    return row

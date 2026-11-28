@@ -94,6 +94,16 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         elapsed = round(max(0, timer()-started)*1000, 2)
         with session() as conn:
             complete(conn, symbol, observed_ms, result, elapsed)
+            # Optional Sentinel uses the same completed-observation transaction.
+            # Savepoint isolates optional missing schema or policy errors.
+            from . import scenario_sentinel
+            if scenario_sentinel.enabled():
+                try:
+                    with conn.transaction():
+                        watch_count = scenario_sentinel.publish(conn,result)
+                    log.info("sentinel_observation_processed symbol=%s observed_ms=%s watches=%s",symbol,observed_ms,watch_count)
+                except Exception as exc:
+                    log.warning("sentinel_observation_unavailable symbol=%s error_type=%s",symbol,type(exc).__name__)
     except Exception as exc:
         elapsed = round(max(0, timer()-started)*1000, 2)
         code = ("SOURCE_HTTP" if isinstance(exc, httpx.HTTPError) else

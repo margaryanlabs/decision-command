@@ -1,0 +1,64 @@
+import os
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from veto_research import scenario_sentinel as s
+from test_market_brief import brief, fixture, BASE, STEP
+
+HOUR=BASE+80*STEP
+
+def watch(**kw):
+    return {"symbol":"BTCUSDT","direction":"UP","confirmation":185.0,"invalidation":175.0,
+        "created_ms":HOUR+100,"last_observed_ms":HOUR,"expires_ms":HOUR+3*STEP,
+        "state":"WATCHING",**kw}
+
+def observation(hour=1,price=180):
+    b=brief(fixture(offset=hour),cutoff=HOUR+hour*STEP)
+    b["facts"]["close"]=price
+    return b
+
+class SentinelTests(unittest.TestCase):
+    def test_rules_and_strict_boundaries(self):
+        s.valid_levels("UP",185.,175.,180.)
+        s.valid_levels("DOWN",175.,185.,180.)
+        for x in (float("nan"),float("inf"),True,180.,-1):
+            with self.assertRaises(ValueError):
+                s.valid_levels("UP",x,175.,180.)
+        self.assertEqual(s.evaluate(watch(),observation(price=185))["state"],"WATCHING")
+        self.assertEqual(s.evaluate(watch(),observation(price=186))["state"],"CONFIRMED")
+        self.assertEqual(s.evaluate(watch(),observation(price=174))["state"],"INVALIDATED")
+
+    def test_down(self):
+        w=watch(direction="DOWN",confirmation=175.,invalidation=185.)
+        self.assertEqual(s.evaluate(w,observation(price=174))["state"],"CONFIRMED")
+        self.assertEqual(s.evaluate(w,observation(price=186))["state"],"INVALIDATED")
+
+    def test_no_replay_or_terminal_rewrite(self):
+        self.assertIsNone(s.evaluate(watch(),observation(0)))
+        self.assertIsNone(s.evaluate(watch(state="CANCELLED"),observation(price=200)))
+        self.assertIsNone(s.evaluate(watch(state="CONFIRMED"),observation(price=170)))
+
+    def test_missing_and_pre_creation_observations(self):
+        self.assertEqual(s.evaluate(watch(),observation(2,190))["state"],"DATA_GAP")
+        self.assertEqual(s.evaluate(watch(created_ms=HOUR+STEP),observation(price=190))["state"],"DATA_GAP")
+
+    def test_expiry_and_evidence_scope(self):
+        self.assertEqual(s.evaluate(watch(last_observed_ms=HOUR+2*STEP),observation(3))["state"],"EXPIRED")
+        with self.assertRaises(ValueError):
+            s.evaluate(watch(symbol="ETHUSDT"),observation())
+        b=observation()
+        b["evidence"]["quality"]="STALE"
+        with self.assertRaises(ValueError):
+            s.evaluate(watch(),b)
+
+    def test_flag_default_off(self):
+        from unittest.mock import Mock
+        with patch.dict(os.environ,{"VETO_AI_SENTINEL_ENABLED":"false"}):
+            conn=Mock()
+            self.assertEqual(s.publish(conn,observation()),0)
+            conn.execute.assert_not_called()
+
+if __name__=="__main__":
+    unittest.main()
