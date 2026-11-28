@@ -3,6 +3,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
 import {MarketBriefPanel} from "./market-brief-panel";
 import {ContextualAgentPanel} from "./contextual-agent-panel";
+import {ObservatoryPanel} from "./observatory-panel";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -233,7 +234,7 @@ export function SynapsePanel({context,workspace=false,paperRunId}:{context:Marke
 
   if (workspace && !operatorAllowed) return <p>{ru?"Требуется сессия оператора.":"An operator session is required."}</p>;
   return <section className="synapse-panel">
-    {workspace && <><MarketBriefPanel ru={ru} initialSymbol={context.symbol}/><ContextualAgentPanel ru={ru} initialSymbol={context.symbol}/></>}
+    {workspace && <><MarketBriefPanel ru={ru} initialSymbol={context.symbol}/><ContextualAgentPanel ru={ru} initialSymbol={context.symbol}/><ObservatoryPanel ru={ru}/></>}
     <p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
     <form onSubmit={event=>void ask(event)}>
       <label htmlFor={questionId}>{ru?"Вопрос по данным VETO":"Ask about VETO evidence"}</label>

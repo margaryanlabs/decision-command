@@ -49,7 +49,7 @@ async function gateway(request: Request, readOnly: boolean) {
       return reply("INVALID_RESEARCH_ORIGIN", 503);
     // Model Lab is read-only and uses exactly the existing operator/auth gate.
     const view = new URL(request.url).searchParams.get("view");
-    let path = readOnly && view === "model_lab" ? "/v1/model-lab" : "/v1/workspace";
+    let path = readOnly && view === "model_lab" ? "/v1/model-lab" : readOnly && view === "observatory" ? "/v1/observatory" : "/v1/workspace";
     if (view === "market_brief" || view === "sentinel") {
       if (!readOnly) return reply("INVALID_REQUEST",400);
       const params = new URL(request.url).searchParams;

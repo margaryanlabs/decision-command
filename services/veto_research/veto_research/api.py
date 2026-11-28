@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import copilot, db, market_brief, scenario_sentinel, contextual_agent
+from . import copilot, db, market_brief, scenario_sentinel, contextual_agent, observatory
 from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
@@ -250,7 +250,14 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
         return contextual_agent.project(name,cached["observation"],cutoff,cached["store"])
     key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:
-        return contextual_agent.answer(request.question,scope,read_tool)
+        return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool))
     with httpx.Client(timeout=12,follow_redirects=False,trust_env=False) as client:
-        return contextual_agent.answer(request.question,scope,read_tool,
-            planner=lambda question,public_scope: contextual_agent.external_plan(client,key,question,public_scope))
+        return observatory.capture_agent(actor,contextual_agent.answer(request.question,scope,read_tool,
+            planner=lambda question,public_scope: contextual_agent.external_plan(client,key,question,public_scope)))
+
+
+@app.get("/v1/observatory")
+def observatory_view(actor:Actor):
+    if not observatory.enabled():
+        raise HTTPException(503,"OBSERVATORY_NOT_CONFIGURED")
+    return observatory.snapshot(actor)

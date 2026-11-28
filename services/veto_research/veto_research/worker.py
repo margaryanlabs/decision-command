@@ -80,7 +80,7 @@ def main():
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stopped.set())
     # Optional observation loop; existing research jobs retain priority.
-    from . import continuous_market
+    from . import continuous_market, observatory
     observer = continuous_market.ObservationLoop(objects, revision)
     next_heartbeat = 0
     while not stopped.is_set():
@@ -89,6 +89,7 @@ def main():
             busy = work_once(objects, revision)
             if now >= next_heartbeat:
                 log.info("research_worker_heartbeat")
+                observatory.capture_heartbeat(revision)
                 next_heartbeat = now + 60
             if not busy and not stopped.is_set():
                 observer.tick()
