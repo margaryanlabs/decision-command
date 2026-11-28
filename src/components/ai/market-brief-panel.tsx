@@ -1,0 +1,98 @@
+import {useEffect,useRef,useState} from "react";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+
+type SymbolId="BTCUSDT"|"ETHUSDT"|"SOLUSDT";
+type Brief={
+  facts:{close:number;return_1h_pct:number;return_24h_pct:number;last_complete_4h_return_pct:number;
+    realized_hourly_log_volatility_24h_pct:number;range_low_24h:number;range_high_24h:number};
+  timeframe_alignment:"ALIGNED"|"CONFLICT";
+  hypothesis:{direction:"UP"|"DOWN"|"FLAT"};
+  evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
+};
+const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
+const finite=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x);
+export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
+  const b=obj(input),c=obj(b?.context),f=obj(b?.facts),e=obj(b?.evidence),h=obj(b?.hypothesis);
+  if(!b||!c||!f||!e||!h||b.kind!=="VETO_MARKET_BRIEF"||b.version!=="market-brief-v1"||
+    b.mode!=="RULE_BASED"||b.decision!=="WAIT"||c.instrument!==symbol||c.venue!=="binance_us"||
+    c.market_type!=="spot"||c.timeframe!=="1h"||c.quote!=="USDT"||
+    !["ALIGNED","CONFLICT"].includes(String(b.timeframe_alignment))||
+    !["UP","DOWN","FLAT"].includes(String(h.direction))||h.status!=="UNPROVEN"||
+    e.instrument!==symbol||e.venue!=="binance_us"||e.market_type!=="spot"||e.timeframe!=="1h"||
+    e.source!=="binance_us_spot_klines"||e.quality!=="VALIDATED_CLOSED_CONTIGUOUS"||
+    typeof e.id!=="string"||!/^[a-f0-9]{64}$/.test(e.id)||
+    !finite(e.observation_time_ms)||!finite(e.ingestion_time_ms)||!finite(e.freshness_ms)||
+    e.observation_time_ms<1e12||e.ingestion_time_ms> Date.now()+60000||
+    e.freshness_ms!==e.ingestion_time_ms-e.observation_time_ms||e.freshness_ms<0||e.freshness_ms>=7200000||
+    Date.now()-e.observation_time_ms>=7200000||
+    !finite(e.bar_count)||!Number.isInteger(e.bar_count)||e.bar_count<64||e.bar_count>100||
+    !["close","return_1h_pct","return_24h_pct","last_complete_4h_return_pct",
+      "realized_hourly_log_volatility_24h_pct","range_low_24h","range_high_24h"].every(k=>finite(f[k]))||
+    (f.close as number)<=0||(f.range_low_24h as number)<=0||
+    (f.range_low_24h as number)>(f.close as number)||(f.range_high_24h as number)<(f.close as number)||
+    (f.realized_hourly_log_volatility_24h_pct as number)<0)return null;
+  return input as Brief;
+}
+
+export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:SymbolId}){
+  const [symbol,setSymbol]=useState<SymbolId>(initialSymbol);
+  const [brief,setBrief]=useState<Brief|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>{
+    pending.current?.abort();
+    setSymbol(initialSymbol);setBrief(null);setBusy(false);setFailed(false);
+  },[initialSymbol]);
+  useEffect(()=>{
+    const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){
+        pending.current?.abort();setBrief(null);setBusy(false);setFailed(false);
+      }
+    });
+    return()=>{pending.current?.abort();sub?.data.subscription.unsubscribe();};
+  },[]);
+  async function refresh(){
+    pending.current?.abort();
+    const controller=new AbortController();pending.current=controller;
+    setBusy(true);setFailed(false);setBrief(null);
+    try{
+      const {data}=await vetoChartsSupabase()?.auth.getSession()??{data:null};
+      if(!data?.session?.access_token)throw Error("AUTH");
+      const result=await fetch("/api/veto-synapse?"+new URLSearchParams({view:"market_brief",symbol}),{
+        headers:{Authorization:"Bearer "+data.session.access_token},signal:controller.signal});
+      if(!result.ok)throw Error("UNAVAILABLE");
+      const parsed=parseBrief(await result.json(),symbol);
+      if(!parsed)throw Error("INVALID");
+      if(!controller.signal.aborted)setBrief(parsed);
+    }catch{if(!controller.signal.aborted)setFailed(true);}
+    finally{if(!controller.signal.aborted)setBusy(false);}
+  }
+  const n=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:4}).format(value);
+  const pct=(value:number)=> (value>0?"+":"")+n(value)+"%";
+  return <section className="synapse-market-brief" aria-label={ru?"Рыночный обзор":"Market brief"}>
+    <header><h2>{ru?"Рыночный обзор":"Market Brief"}</h2><span>{ru?"Расчётный режим":"Rule-based"}</span></header>
+    <p className="synapse-scope">{ru?"Закрытые свечи · Binance.US Spot · не торговый сигнал":"Closed candles · Binance.US Spot · not a trading signal"}</p>
+    <div className="synapse-brief-controls">
+      <label>{ru?"Актив":"Asset"}<select value={symbol} onChange={event=>{
+        pending.current?.abort();setSymbol(event.target.value as SymbolId);setBrief(null);setBusy(false);setFailed(false);
+      }}>{["BTCUSDT","ETHUSDT","SOLUSDT"].map(item=><option key={item}>{item}</option>)}</select></label>
+      <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?(ru?"Анализируем…":"Analyzing…"):(ru?"Получить обзор":"Get brief")}</button>
+    </div>
+    {failed&&<p role="status">{ru?"Подтверждённые рыночные данные сейчас недоступны.":"Verified market data is currently unavailable."}</p>}
+    {brief&&<div aria-live="polite">
+      <p><strong>WAIT</strong> · {brief.timeframe_alignment==="ALIGNED"?(ru?"Направления 4ч и 24ч согласованы.":"4h and 24h directions align."):(ru?"Направления 4ч и 24ч конфликтуют.":"4h and 24h directions conflict.")}</p>
+      <dl className="synapse-brief-metrics">
+        {[[ru?"Закрытие 1ч":"1h close",n(brief.facts.close)+" USDT"],["1h",pct(brief.facts.return_1h_pct)],["4h",pct(brief.facts.last_complete_4h_return_pct)],["24h",pct(brief.facts.return_24h_pct)],
+          [ru?"Волатильность 1ч (24ч выборка)":"Hourly volatility (24h sample)",n(brief.facts.realized_hourly_log_volatility_24h_pct)+"%"],
+          [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI, макроэкономики и новостей.":"Directional continuation is unproven. Order book, funding, OI, macro and news evidence are missing."}</p>
+      <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>
+        <p>Binance.US · {symbol} · 1h · {brief.evidence.bar_count} {ru?"свечей":"candles"}</p>
+        <p>{new Date(brief.evidence.observation_time_ms).toISOString()} UTC</p>
+        <p>Evidence ID: <code>{brief.evidence.id}</code></p>
+      </details>
+    </div>}
+  </section>;
+}

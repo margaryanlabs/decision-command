@@ -173,3 +173,20 @@ test("HELIX recovery can read terminal status with new trading disabled",async()
   assert.equal((await allowed.json()).terminal,true);
   assert.equal(reads,1);
 });
+
+test("Market Brief strictly routes the three pilot instruments behind existing operator gate",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/market-brief?symbol=SOLUSDT");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(init.method,"GET");calls++;
+    return Response.json({mode:"RULE_BASED"});
+  });
+  const path="/api/veto-synapse?view=market_brief";
+  assert.equal((await route.GET({request:request(null,null,path+"&symbol=SOLUSDT")})).status,401);
+  assert.equal((await route.GET({request:request("visitor",null,path+"&symbol=SOLUSDT")})).status,403);
+  for(const suffix of ["","&symbol=DOGEUSDT","&symbol=BTCUSDT&symbol=ETHUSDT"])
+    assert.equal((await route.GET({request:request("operator",null,path+suffix)})).status,400);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT")})).status,200);
+  assert.equal(calls,1);
+});
