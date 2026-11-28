@@ -1229,3 +1229,22 @@
 [data-vcd-review="true"][data-theme] .v10-chart[data-vcd-plot="true"],[data-vcd-review="true"][data-theme] .v10-workspace[data-theme] .v10-chart[data-vcd-plot="true"]{touch-action:none!important}
 [data-vcd-review="true"][data-theme] [data-v85-zoom-controls]>button[data-vcd-autoscale]{min-width:44px;padding-inline:5px;font-size:11px;font-weight:650}
 [data-vcd-review="true"][data-theme] [data-vcd-autoscale][aria-pressed="true"]{background:var(--v19-control-active);border-color:var(--v19-line-strong)}
+
+
+/* Analysis reveal is optional emphasis, not an analysis/loading state.
+   No opacity-zero, layout, geometry, hitbox or candle animation. */
+@keyframes vcd-analysis-reveal-stroke {
+  0% {stroke-opacity:.7}
+  100% {stroke-opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-vcd-review="true"] [data-vcd-analysis-reveal="active"] [data-vcd-reveal-stage] {
+    animation:vcd-analysis-reveal-stroke 155ms ease-out;
+  }
+  [data-vcd-review="true"] [data-vcd-analysis-reveal="active"] [data-vcd-reveal-stage="levels"] {animation-delay:65ms}
+  [data-vcd-review="true"] [data-vcd-analysis-reveal="active"] [data-vcd-reveal-stage="confluence"] {animation-delay:130ms}
+  [data-vcd-review="true"] [data-vcd-analysis-reveal="active"] [data-vcd-reveal-stage="scenarios"] {animation-delay:195ms}
+}
+[data-vcd-review="true"][data-theme] .v10-canvas-foot>[data-vcd-reveal-action] {
+  flex:0 0 auto;min-width:0;padding:3px 6px;white-space:nowrap;font-size:10px;
+}
