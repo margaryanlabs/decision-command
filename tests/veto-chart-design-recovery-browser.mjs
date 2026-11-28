@@ -215,7 +215,21 @@ try{
             assert.equal(await grid.locator('[data-vcd-secondary-renderer="svg"][data-trade-authorized="false"]').count(),n-1);
             assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
             await page.screenshot({path:output+device+"-multichart-"+n+".png"});
+            assert.equal(await grid.locator("[data-vcd-active-pane-controls]").count(),0);
             await grid.locator(".vcd-workspace-tabs button").last().click();
+            const controls=grid.locator("[data-vcd-active-pane-controls]");
+            await controls.waitFor({state:"visible"});
+            assert.equal(await controls.count(),1);
+            assert.equal(await grid.locator(".vc-chart-comparison-pane>header").count(),0);
+            const study=controls.getByRole("combobox",{name:"Pane study"});
+            const originalStudy=await study.inputValue();
+            await study.selectOption(originalStudy==="ema20"?"sma50":"ema20");
+            const chosenStudy=await study.inputValue();
+            await grid.locator(".vcd-workspace-tabs button").first().click();
+            await controls.waitFor({state:"hidden"});
+            await grid.locator(".vcd-workspace-tabs button").last().click();
+            assert.equal(await study.inputValue(),chosenStudy);
+            await study.selectOption(originalStudy);
             const active=grid.locator('[data-vcd-pane-active="true"]');
             assert.equal(await active.count(),1);
             await active.locator(".vcd-workspace-pane-head button").click();
@@ -227,6 +241,9 @@ try{
           await tools.click();await chooseCategory("layout");
           await settings.locator('[data-chart-workspace-layout]').selectOption("1");
           await settings.getByRole("button",{name:"Close settings",exact:true}).click();
+          await page.locator("[data-vcd-workspace-grid]").waitFor({state:"hidden"});
+          assert.equal(await plot.getAttribute("data-bars"),stable.bars);
+          assert.equal(await plot.getAttribute("data-end"),stable.end);
           await page.screenshot({path:output+device+"-multichart-1.png"});
           if(!device.startsWith("desktop")){
             const dock=page.locator(".vcd-mobile-dock");
