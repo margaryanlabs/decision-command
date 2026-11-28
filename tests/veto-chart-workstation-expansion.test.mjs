@@ -1092,3 +1092,22 @@ test("Visual confluence requires distinct anchors, matching source and direction
  assert.equal(chartHighlightTiers(items,"smart",180).get("near"),"IMPORTANT");
  assert.equal(chartHighlightTiers(items,"off",180).get("near"),"STANDARD");
 });
+
+
+test("AutoCharts visual priority preserves selected evidence, distinct families and immutable registry",async()=>{
+ const {chartVisualPriority,chartVisualOpacity}=await import("../src/domain/chart-visual-priority.ts");
+ const make=(id,kind,price,score,state="ACTIVE",inView=true)=>({id,kind,price,score,state,inView});
+ const items=[make("s1","support_zone",100,90),make("s2","support_zone",100,80),make("s3","support_zone",99,70),make("r","resistance_zone",110,60),make("trend","trendline",102,50),make("candidate","structure_event",105,999,"CANDIDATE"),make("outside","support_zone",50,1000,"ACTIVE",false)];
+ const before=JSON.stringify(items);
+ const {primary,roles,zones}=chartVisualPriority(items,null,"dense");
+ assert.deepEqual(primary,new Set(["s1","r","trend"]));assert.equal(zones.get(100),"s1");
+ assert.equal(roles.get("s2"),"context");assert.equal(roles.get("s3"),"secondary");
+ assert.equal(roles.get("candidate"),"context");assert.equal(roles.get("outside"),"hidden");
+ assert.equal(chartVisualPriority(items,"outside","dense").roles.get("outside"),"primary");
+ assert.equal(chartVisualPriority(items,"s2","dense").zones.get(100),"s2");
+ assert.deepEqual(chartVisualPriority([...items].reverse(),null,"dense").primary,primary);
+ assert.equal(JSON.stringify(items),before);
+ assert.ok(chartVisualOpacity("primary")>chartVisualOpacity("secondary"));
+ assert.ok(chartVisualOpacity("secondary")>chartVisualOpacity("context"));
+ assert.equal(chartVisualOpacity("hidden"),0);
+});
