@@ -124,3 +124,13 @@ Release decision: HOLD. First reconcile current compile and scoped suites; then 
 
 ### Gate 16 follow-up
 Restored the original 2560 × 1440 profile in `78d0feb0`. Matrix now prepares 16 viewport profiles × 2 languages × 2 themes = 64 receipts per engine, 128 across both engines. Two targeted source checks passed. No browser run or new build; the missing profile is addressed at harness level only. Release HOLD remains.
+
+## Premium Terminal Quality — package 01, owner baseline a12014ee
+Baseline exact SHA `483341fa6aa16a25a41bcae3005eb743babf7b5f`: Cloudflare deploy success, 518/518 tests (67+308+131+12). This is BUILD VERIFIED, not BROWSER VERIFIED or OWNER ACCEPTED. Owner explicitly rejects Light mode and reports residual rail chrome, crowded multi-chart, catalog count discrepancy and empty Intelligence panel. Physical 1m56s recording not available in this work session; owner written observations are the evidence used. Original PRODUCT_SPEC Gate 00–17 re-read; previous package 16 matrix remains open except exact baseline build/preview receipt.
+- `03d2d0ec`: neutral professional light/dark semantic tokens, readable Layers controls, editor/study backgrounds. Not global product styling.
+- `b1d025bd`: quote text halo uses actual plot ink instead of undefined --v19-plot-bg fallback; greater separation, connector for shifted quote labels, historical close badge respects allocator.
+- `e7920372`, `79a7baf6`: Compact retains one recognizable button; Hidden remains explicit from Expanded. No viewport mutation or drawing deletion.
+- `07e4857f`: prepared browser assertions for one compact button, theme tokens, viewport invariance. Browser assertions not executed.
+- Catalog source inspection: picker counts filtered matches (default crypto for professional browsing, all classes for text search unless explicitly filtered); renders at most 100 results per query. No evidence identifies cause of reported 1095 vs 2470; need actual source breakdown and same-filter comparison, not synthetic replacement.
+- Remaining: full palette/surface runtime audit, price-label density and object focus, catalog source diagnostics, active-pane inspector/drawing parity, Intelligence empty panel reproduction, Decisions workspace, LIVE receipt and reconnect, control inventory, 1k/3k/10k+ performance, both browser engines/physical Fold, commercial flow, NEXT inventory, PR and final exact preview.
+- Production HOLD; no renderer replacement, algorithms, billing, Scalp, live execution or paid resources. Consolidate preview retries after cohesive packages, not after each commit.
