@@ -732,3 +732,19 @@ test("premium visual density preserves evidence geometry and limits comparison r
  assert.match(workspace,/hidden=\{reviewLayout&&activePane!==paneIndex\} data-comparison-analysis/);
  assert.match(css,/\[data-vcd-pane-research\]\[hidden\]\{display:none!important\}/);
 });
+
+
+test("premium catalog separates verified coverage from filtered pages and mobile Lens owns its visible host",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const picker=read("veto-market-picker.tsx"),shell=read("veto-charts-experience.tsx"),timeframes=read("veto-professional-timeframes.tsx"),css=read("veto-chart-design-recovery.css");
+ assert.match(picker,/resolveVerifiedSelectedMarket\(market\.coin,\[market\],perpOk,spotOk,binanceSpotOk,binanceUsdmOk\)/);
+ assert.match(picker,/data-catalog-verified-total=\{catalogCounts\.total\} data-catalog-matches=\{total\}/);
+ assert.match(picker,/selectMarketPickerResults\(source, query, kind, favorites, recent, controlledOpen===undefined\?100:source\.length\)/);
+ assert.match(picker,/matched\.slice\(pageIndex\*pageSize,\(pageIndex\+1\)\*pageSize\)/);
+ assert.match(shell,/openTab\("context"\);setLensOpen\(true\);setLensExpanded\(false\);return;/);
+ assert.match(shell,/if\(designRecovery\)\{setDesignSection\("chart"\);setDesignDesktop\(null\);setLensOpen\(false\);setLensExpanded\(false\);\}/);
+ assert.match(shell,/if\(!designActive\)setPanelOpen\(false\)/);
+ assert.match(timeframes,/title=\{intervalHint\(tf\)\}/);
+ assert.match(css,/\.v43-market-search:focus-within\{border-color:transparent;outline:2px solid var\(--v19-accent\)/);
+});
