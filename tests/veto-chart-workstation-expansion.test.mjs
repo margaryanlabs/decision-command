@@ -697,3 +697,22 @@ test("professional Settings retains explicit actions when layout or export is un
  assert.match(source,/aria-controls="vcd-drawing-rail-tools" aria-expanded=\{railExpanded\}/);
  assert.match(source,/id="vcd-drawing-rail-tools" className="vcd-rail-tools" hidden=\{!railExpanded\}/);
 });
+
+
+test("final interaction keeps decision authority, embedded market readout and live freshness explicit",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name+".tsx","utf8");
+ const hud=read("veto-charts-v137-chart-decision-hud"), intelligence=read("veto-terminal-v18");
+ const flow=read("veto-charts-cex-flow"), live=read("veto-live-market-strip"), futures=read("veto-binance-futures-context");
+ assert.match(hud,/!embedded&&<strong>WAIT<\/strong>/);
+ assert.match(hud,/embedded&&!primary&&!secondary/);
+ assert.match(hud,/Допуск к торговле не установлен/);
+ assert.match(intelligence,/className="v19-brief-primary" hidden=\{embedded\}/);
+ assert.match(intelligence,/!embedded\|\|contextVisible/);
+ assert.match(flow,/state\.book\.observedAt===state\.bookAt/);
+ assert.match(flow,/state\.trades\.filter\(t=>t\.symbol===feed\.symbol&&liveMarketStampCurrent\(t\.time,now\)\)/);
+ assert.match(flow,/cvdStatus==="OBSERVED"&&cvdDelta!==null/);
+ assert.match(live,/!current\?"PAUSED":live\?"LIVE"/);
+ assert.match(live,/Displayed orders are not future executions\. Not a trading signal\./);
+ assert.match(futures,/enabled && data\?\.instrumentId === symbol/);
+});
