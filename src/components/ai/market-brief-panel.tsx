@@ -8,6 +8,7 @@ type Brief={
   timeframe_alignment:"ALIGNED"|"CONFLICT";
   hypothesis:{direction:"UP"|"DOWN"|"FLAT"};
   global_context?:unknown;
+  challenge_assessment?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -36,6 +37,30 @@ export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
     (f["range_low_24h"] as number)>(f["close"] as number)||(f["range_high_24h"] as number)<(f["close"] as number)||
     (f["realized_hourly_log_volatility_24h_pct"] as number)<0)return null;
   return input as Brief;
+}
+
+function ChallengeAssessment({brief,ru}:{brief:Brief;ru:boolean}){
+  const a=obj(brief.challenge_assessment);
+  if(!a||a["version"]!=="research-challenge-v1"||a["evidence_id"]!==brief.evidence.id||
+    a["primary_direction"]!==brief.hypothesis.direction||a["alignment"]!==brief.timeframe_alignment||
+    a["decision"]!=="WAIT"||a["risk_firewall_status"]!=="NOT_EVALUATED"||
+    a["grants_execution_authority"]!==false||a["probability"]!==null||a["expected_value"]!==null||
+    !Array.isArray(a["alternatives"]))return null;
+  const directions=(["UP","DOWN"] as const).filter(d=>d!==brief.hypothesis.direction);
+  if(a["alternatives"].length!==directions.length)return null;
+  for(let i=0;i<directions.length;i++){
+    const alt=obj(a["alternatives"][i]),rule=obj(alt?.["condition"]),up=directions[i]==="UP";
+    if(!alt||!rule||alt["direction"]!==directions[i]||alt["status"]!=="UNPROVEN"||
+      rule["metric"]!=="closed_price"||rule["operator"]!==(up?">":"<")||
+      rule["threshold"]!==(up?brief.facts.range_high_24h:brief.facts.range_low_24h))return null;
+  }
+  const n=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:12}).format(v);
+  return <section aria-label={ru?"Проверка гипотезы":"Challenge assessment"}>
+    <h3>{ru?"Альтернативные сценарии":"Alternative scenarios"}</h3>
+    {directions.map(d=><p key={d}>{d==="UP"?(ru?"Пробой вверх":"Upside breakout"):(ru?"Пробой вниз":"Downside breakout")} ·
+      {ru?" закрытие ":" close "}{d==="UP"?">":"<"} {n(d==="UP"?brief.facts.range_high_24h:brief.facts.range_low_24h)} USDT</p>)}
+    <p className="synapse-scope">{ru?"Условия исследования, не прогнозы. Risk Firewall не оценён; вероятность, издержки и математическое ожидание не установлены.":"Research conditions, not forecasts. Risk Firewall not evaluated; probability, costs and expected value are not established."}</p>
+  </section>;
 }
 
 function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number}){
@@ -134,6 +159,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI и новостей.":"Directional continuation is unproven. Order book, funding, OI and news evidence are missing."}</p>
+      {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}
       {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>
         <p>Binance.US · {symbol} · 1h · {brief.evidence.bar_count} {ru?"свечей":"candles"}</p>

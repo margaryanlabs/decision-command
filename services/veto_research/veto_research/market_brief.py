@@ -212,6 +212,8 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
     # Reject inconsistent prior evidence before requesting a new market snapshot.
     raw, requested, captured = acquire(client, symbol, clock)
     brief = analyze(symbol, raw, requested, captured)
+    from .challenge import evaluate
+    brief["challenge_assessment"] = evaluate(brief)
     from .global_context import configured_context
     brief["global_context"] = configured_context(captured, objects)
     if brief["global_context"]["facts"]:

@@ -150,7 +150,8 @@ def project(section,observation,now_ms,objects):
     if section=="market":
         return {**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"decision":"WAIT"}
     if section=="challenge":
-        return {**base,"hypothesis":b["hypothesis"],"decision":"WAIT","risk_authority":False}
+        from .challenge import evaluate
+        return {**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
     if section=="memory":
         m=b.get("financial_memory")
         if not m or m.get("current_evidence_id")!=e["id"]:
@@ -215,6 +216,21 @@ def render(sections,evidence,ru):
                     rules.append(({"confirmation":"подтверждение","invalidation":"отмена"}[k] if ru else k)+f" {r['operator']} {r['threshold']:.8g}")
             out.append(prefix+("Гипотеза не доказана: " if ru else "Unproven hypothesis: ")+h["direction"]+
                 (("; "+", ".join(rules)) if rules else "")+". "+("Согласование таймфреймов не гарантирует продолжение." if ru else "Timeframe alignment does not guarantee continuation.")+cite)
+            assessment=data.get("assessment")
+            if assessment is not None:
+                if (assessment["version"]!="research-challenge-v1" or assessment["evidence_id"]!=data["evidence_id"]
+                    or assessment["decision"]!="WAIT" or assessment["risk_firewall_status"]!="NOT_EVALUATED"
+                    or assessment["grants_execution_authority"] is not False):
+                    raise ValueError("invalid challenge assessment")
+                alternatives=assessment["alternatives"]
+                if not isinstance(alternatives,list) or not 1<=len(alternatives)<=2:
+                    raise ValueError("invalid alternatives")
+                for alternative in alternatives:
+                    rule=alternative["condition"]
+                    out.append(prefix+("Альтернативный сценарий (не доказан): " if ru else "Alternative scenario (unproven): ")
+                               +f"{alternative['direction']} · {'закрытие' if ru else 'close'} {rule['operator']} {rule['threshold']:.8g} USDT"+cite)
+                out.append("Независимый Risk Firewall не оценён; вероятность и ожидаемая доходность не установлены." if ru else
+                           "Independent Risk Firewall not evaluated; probability and expected return are not established.")
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
