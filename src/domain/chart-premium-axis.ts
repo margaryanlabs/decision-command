@@ -24,3 +24,29 @@ export function premiumTimeTickIndices(start:number,end:number,plotWidth:number)
  if(count===1)return [end];
  return Array.from({length:count},(_,i)=>start+Math.round(i*(end-start)/(count-1)));
 }
+
+/** Preserve normal quote formatting unless it aliases distinct visible grid prices. */
+export function premiumPriceTickLabels(ticks:readonly number[],format:(price:number)=>string):string[]{
+ const ordinary=ticks.map(format);
+ if(new Set(ordinary).size===ticks.length)return ordinary;
+ for(let precision=4;precision<=17;precision++){
+   const labels=ticks.map(price=>String(Number(price.toPrecision(precision))));
+   if(new Set(labels).size===ticks.length)return labels;
+ }
+ return ticks.map(String);
+}
+/** Explicit UTC date at midnight crossings; include the year when the window crosses years. */
+export function premiumTimeTickLabel(stamp:number,first:number,last:number,daily:boolean,ru:boolean):string{
+ const date=new Date(stamp),start=new Date(first),end=new Date(last);
+ if(![date,start,end].every(value=>Number.isFinite(value.getTime()))||last<first)return "—";
+ const iso=date.toISOString();
+ const differentYear=start.getUTCFullYear()!==end.getUTCFullYear();
+ const differentDay=start.toISOString().slice(0,10)!==end.toISOString().slice(0,10);
+ if(!daily&&last-first<3*86400000){
+   const clock=iso.slice(11,16);
+   if(!differentDay)return clock;
+   return (differentYear?iso.slice(2,10):iso.slice(5,10))+" "+clock;
+ }
+ if(differentYear)return iso.slice(2,10);
+ return date.toLocaleDateString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+}
