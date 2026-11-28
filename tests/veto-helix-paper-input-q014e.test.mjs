@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validPaperSide,positivePaperClock,checkedFundingAmounts} from '../src/domain/veto-helix-paper-input.ts';
+test('only explicit sides allowed',()=>{for(const side of ['LONG','SHORT'])assert.equal(validPaperSide(side),true);for(const side of ['BUY','SELL','UNKNOWN','',true,null,undefined,{}])assert.equal(validPaperSide(side),false);});
+test('positive safe integer clock only',()=>{assert.equal(positivePaperClock(1),true);for(const x of [0,-1,1.5,Infinity,NaN,'1',null,Number.MAX_SAFE_INTEGER+1])assert.equal(positivePaperClock(x),false);});
+test('funding debit and credit conserve amounts',()=>{assert.deepEqual(checkedFundingAmounts(100,3,-4),{balanceUsd:96,fundingUsd:-1});assert.deepEqual(checkedFundingAmounts(100,3,4),{balanceUsd:104,fundingUsd:7});});
+test('negative ending balance fails closed',()=>assert.equal(checkedFundingAmounts(1,0,-2),null));
+test('balance overflow fails closed',()=>assert.equal(checkedFundingAmounts(Number.MAX_VALUE,0,1e306),null));
+test('funding accumulator overflow fails closed',()=>assert.equal(checkedFundingAmounts(100,Number.MAX_VALUE,1e306),null));
+test('nonfinite inputs fail closed',()=>{for(const a of [[NaN,0,1],[100,Infinity,1],[100,0,Infinity],[-1,0,1]])assert.equal(checkedFundingAmounts(...a),null);});
