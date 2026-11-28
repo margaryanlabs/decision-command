@@ -88,7 +88,8 @@ export function VetoDerivativesPanel({
     };
   }, [symbol, eligible, refreshKey]);
   // A tab left open during network loss must not keep advertising old OI as LIVE.
-  const result = state.result && parseDerivativesEnvelope(state.result, symbol, clock)
+  const active=eligible&&(typeof document==="undefined"||document.visibilityState==="visible")&&(typeof navigator==="undefined"||navigator.onLine);
+  const result = active && state.result && parseDerivativesEnvelope(state.result, symbol, clock)
     ? state.result : null;
   const funding = summarizeVetoFunding(result, clock);
   return <section className="v67-derivatives" data-v67-derivatives
@@ -99,8 +100,8 @@ export function VetoDerivativesPanel({
       <strong>VETO / DERIVATIVES</strong>
       <span>{!eligible ? (ru ? "НЕДОСТУПНО" : "NOT APPLICABLE")
         : state.loading ? (ru ? "ЗАГРУЗКА" : "LOADING")
-        : result?.rows.length ? (ru ? "РЫНОК ОТСЛЕЖИВАЕТСЯ" : "MARKET TRACKED")
-        : (ru ? "ПОДКЛЮЧЕНИЕ" : "CONNECTING")}</span>
+        : result?.rows.length ? (ru ? "ПОДТВЕРЖДЁННЫЙ СРЕЗ" : "VERIFIED SNAPSHOT")
+        : !active ? (ru?"ПАУЗА":"PAUSED") : (ru ? "НЕТ АКТУАЛЬНЫХ ДАННЫХ" : "CURRENT DATA UNAVAILABLE")}</span>
     </div>
     <p>{ru
       ? "Открытый интерес, funding и цена маркировки по подключённым биржам. Данные обновляются автоматически."
@@ -135,7 +136,7 @@ export function VetoDerivativesPanel({
               <small className="v67-derivatives-provenance">
                 {row.timeProvenance === "EXCHANGE" ? (ru ? "Биржевое время" : "Exchange time") :
                   (ru ? "Время получения, не время биржи" : "Received time, not exchange time")}
-                {" · "}{new Date(row.observedAt).toISOString().slice(11,19)} UTC
+                {" · "}{new Date(row.observedAt).toISOString().slice(11,19)} UTC · {Math.max(0,Math.floor((clock-row.observedAt)/1000))}{ru?" с":"s"}
                 </small>
               <details className="v67-derivatives-source-detail">
                 <summary>{ru ? "Источник наблюдения" : "Observation source"}</summary>
