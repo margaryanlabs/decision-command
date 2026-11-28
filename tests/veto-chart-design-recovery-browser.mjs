@@ -150,12 +150,12 @@ try{
           const railToggle=page.locator(".vcd-rail-toggle");
           const railWasExpanded=await railToggle.getAttribute("aria-expanded")==="true";
           if(railWasExpanded)await railToggle.click();
+          assert.equal(await page.locator(".vcd-drawing-rail button:visible").count(),1);
           await page.screenshot({path:output+device+"-rail-collapsed.png"});
           await railToggle.click();
           await page.screenshot({path:output+device+"-rail-expanded.png"});
           assert.equal(await plot.getAttribute("data-bars"),stable.bars);
           assert.equal(await plot.getAttribute("data-end"),stable.end);
-          if(!railWasExpanded)await railToggle.click();
           const beforeHidden=await plot.boundingBox();
           await page.locator(".vcd-rail-hide").click();
           await page.locator(".vcd-drawing-rail").waitFor({state:"hidden"});
@@ -398,8 +398,15 @@ try{
               const sectionButton=device.startsWith("desktop")?page.locator('[data-vcd-group="decisions"]').getByRole("button",{name:lang==="ru"?"Решения":"Decisions",exact:true}):page.locator(".vcd-mobile-dock").getByRole("button",{name:lang==="ru"?"Решения":"Decisions",exact:true});
               await sectionButton.waitFor({state:"visible"});
               for(const theme of ["dark","light"]){
+                const viewBeforeTheme={bars:await plot.getAttribute("data-bars"),end:await plot.getAttribute("data-end")};
                 if(await workspace.getAttribute("data-theme")!==theme)await page.locator("[data-v43-theme-toggle]").click();
                 assert.equal(await workspace.getAttribute("data-theme"),theme);
+                assert.equal(await plot.getAttribute("data-bars"),viewBeforeTheme.bars);
+                assert.equal(await plot.getAttribute("data-end"),viewBeforeTheme.end);
+                const ink=await workspace.evaluate(node=>{const style=getComputedStyle(node);return {plot:style.getPropertyValue("--v19-ink-plot-background").trim().toUpperCase(),text:style.getPropertyValue("--v19-ink-dark-text").trim().toUpperCase(),badge:style.getPropertyValue("--v19-ink-last-close-badge").trim().toUpperCase()};});
+                assert.equal(ink.plot,theme==="light"?"#FFFFFF":"#0A0A0C");
+                assert.equal(ink.text,theme==="light"?"#18181B":"#F5F5F6");
+                assert.equal(ink.badge,theme==="light"?"#E4E4E7":"#27272A");
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
                 await page.screenshot({path:output+device+"-"+lang+"-"+theme+".png"});
                 localeReceipts.push({device,width,height,lang,theme,engine,documentWidth:await page.evaluate(()=>document.documentElement.scrollWidth)});
