@@ -191,6 +191,17 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         {expanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
       </button>
     </div>
+    <div className="vcd-live-overview" data-vcd-live-overview data-trade-authorized="false">
+      <div data-current={!!currentTrade}><small>{ru?"Последняя сделка":"Last trade"}</small><strong>{currentTrade?formatVetoPrice(currentTrade.price):"—"}</strong><span>{currentTrade?quote+" · "+new Date(currentTrade.time).toISOString().slice(11,19)+" UTC":(ru?"Нет свежих сделок":"No fresh executions")}</span></div>
+      <div data-current={tradesCurrent&&total>0}><small>{ru?"Покупки · до 60 с":"Buy share · up to 60s"}</small><strong>{total>0?number(buyShare*100,0)+"%":"—"}</strong><span>{total>0?amount(total,quote):(ru?"Нет выборки":"Sample unavailable")}</span></div>
+      <div data-current={ratio!==null}><small>{ru?"Глубина Bid · 5 уровней":"Bid depth · 5 levels"}</small><strong>{ratio!==null?number(ratio*100,0)+"%":"—"}</strong><span>{ru?"Наблюдаемые заявки":"Displayed orders"}</span></div>
+      <div data-current={sessionCvd.status==="OBSERVED"}><small>{ru?"CVD сессии":"Session CVD"}</small><strong>{sessionCvd.status==="OBSERVED"&&sessionCvd.deltaQuote!==null?(sessionCvd.deltaQuote>0?"+":"")+amount(sessionCvd.deltaQuote,quote):"—"}</strong><span>{ru?"Только это подключение":"This connection only"}</span></div>
+    </div>
+    <div className="vcd-live-receipt" aria-label={ru?"Свежесть источников":"Feed freshness"}>
+      <span data-current={tradesCurrent}>{ru?"Сделки":"Trades"} · {tradesCurrent&&state.tradesAt!==null?Math.max(0,Math.floor((now-state.tradesAt)/1000))+"s":"—"}</span>
+      <span data-current={bookCurrent}>L2 · {bookCurrent&&state.bookAt!==null?Math.max(0,Math.floor((now-state.bookAt)/1000))+"s":"—"}</span>
+      <span>Hyperliquid · {ru?"Публичный поток":"Public feed"}</span>
+    </div>
     <button type="button" className="v126-contradiction-radar"
       data-v126-radar={pulse.kind} data-v126-pairing={pairing.state}
       aria-label={ru?"Открыть проверку потока сделок и L2":"Inspect observed trades versus L2"}
@@ -201,6 +212,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         pulse.kind==="DIVERGENT"?(ru?"Агрессивные сделки и глубина стакана расходятся":"Aggressive trades and displayed depth diverge"):
         pulse.kind==="MIXED"?(ru?"Однозначного совпадения нет":"No clear alignment"):
         (ru?"Наблюдаемый баланс совпадает":"Observed imbalance aligns")}</strong>
+      {pulse.kind!=="UNAVAILABLE"&&<span className="vcd-radar-comparison">{ru?"Покупки":"Buys"} {number(pulse.tradeShare*100,0)}% · Bid {number(pulse.bookShare*100,0)}%</span>}
       <small>{pairingLabel(pairing.state,ru)}
         {" · "}{ru?"Стакан показывает заявки, не будущие исполнения. Не торговый сигнал.":"Displayed orders are not future executions. Not a trading signal."}</small>
       <ChevronDown size={15} aria-hidden="true"/>
@@ -212,9 +224,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
             ["flow",ru?"Поток":"Flow"],["trades",ru?"Сделки":"Trades"],
             ["book",ru?"Стакан":"Book"],
             ["volume",ru?"Объём по цене":"Volume at price"],
-            ["decision",ru?"Контекст":"Context"],
+            ["decision",ru?"Контекст решения":"Decision context"],
             ["derivatives",ru?"Деривативы":"Derivatives"],
-            ["research",ru?"Проверка":"Research"],
+            ["research",ru?"История":"Historical research"],
           ] as const).map(([id,label])=>
             <button type="button" key={id} aria-pressed={view===id}
               onClick={()=>setView(id)}>{label}</button>)}
@@ -328,7 +340,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
             <small>{ru?"Доля агрессивных покупок":"Aggressive buy share"} {number(pulse.tradeShare*100,0)}% ·
               {" "}{ru?"Доля заявок на покупку в L2 (5 уровней)":"L2 bid depth share (5 levels)"} {number(pulse.bookShare*100,0)}% ·
               {" "}{pairing.tradeCount}{ru?" сделок в выборке":" sampled trades"} · {ru?"разница времени":"time gap"} {number((pairing.pairLagMs??0)/1000,2)} s</small>}
-          <small>{ru?"Выборка наблюдаемых исполнений, не полный поток биржи.":"Observed execution sample, not the complete exchange feed."}</small>
+          <small>{ru?"Для повторной проверки нужны новые свежие сделки и снимок L2, согласованные по времени. Выборка не равна полному потоку биржи.":"Recheck with new fresh trades and a time-paired L2 snapshot. This sample is not the complete exchange feed."}</small>
         </div>
         <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
@@ -342,9 +354,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
           enabled={enabled} ru={ru} onAsk={onAsk}/>
       </div>}
-      {view==="research" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаю исследование…":"Loading research…"}</p>}>
+      {view==="research" && <><p className="v54-empty">{ru?"Историческая проверка по закрытым свечам; не текущий поток сделок.":"Historical closed-bar research, not current trade flow."}</p><Suspense fallback={<p className="v54-empty">{ru?"Загружаю исследование…":"Loading research…"}</p>}>
         <VetoLevelBenchmarkPanel candles={candles} interval={interval} enabled={enabled} ru={ru}/>
-      </Suspense>}
+      </Suspense></>}
       {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
         <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>
       </Suspense>}
