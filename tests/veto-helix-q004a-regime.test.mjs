@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {regimeAt,regimeTransition} from "../research/helix/q004a/regime-diagnostic.mjs";
+const day=86400000,start=Date.UTC(2022,0,1),mk=f=>Array.from({length:61},(_,i)=>({t:start+i*day,c:f(i)})),asOf=start+61*day;
+test("flat and liquidity unknown",()=>assert.ok((()=>{let q=regimeAt(mk(()=>100),asOf);return q.direction==="RANGE"&&q.volatility==="LOW"&&q.liquidity==="UNKNOWN"&&q.confidence===null})()));
+test("up trend",()=>assert.ok((()=>regimeAt(mk(i=>100+i),asOf).direction==="UP")()));
+test("down trend",()=>assert.ok((()=>regimeAt(mk(i=>200-i),asOf).direction==="DOWN")()));
+test("insufficient",()=>assert.ok((()=>regimeAt(mk(i=>100+i).slice(1),asOf).direction==="UNKNOWN")()));
+test("missing day",()=>assert.ok((()=>{let a=mk(i=>100+i);a[4].t+=day;return regimeAt(a,asOf).direction==="UNKNOWN"})()));
+test("future bar",()=>assert.ok((()=>regimeAt(mk(i=>100+i),asOf-day).direction==="UNKNOWN")()));
+test("stale bar",()=>assert.ok((()=>regimeAt(mk(i=>100+i),asOf+day).direction==="UNKNOWN")()));
+test("bad close",()=>assert.ok((()=>{let a=mk(i=>100+i);a[4].c=NaN;return regimeAt(a,asOf).direction==="UNKNOWN"})()));
+test("high volatility independent",()=>assert.ok((()=>{let q=regimeAt(mk(i=>i%2?200:100),asOf);return q.volatility==="HIGH"&&q.direction==="RANGE"&&q.liquidity==="UNKNOWN"})()));
+test("prefix invariant",()=>assert.ok((()=>{let a=mk(i=>100+i),later=[...a,{t:asOf,c:100000}];return JSON.stringify(regimeAt(a,asOf))===JSON.stringify(regimeAt(later.slice(0,61),asOf))})()));
+test("hysteresis three",()=>assert.ok((()=>{let s=regimeTransition(null,"UP");s=regimeTransition(s,"UP");if(s.stable!=="UNKNOWN")return false;s=regimeTransition(s,"UP");return s.stable==="UP"&&regimeTransition(s,"DOWN").stable==="UP"})()));
+test("unknown resets",()=>assert.ok((()=>regimeTransition({stable:"UP",pending:"DOWN",count:2},"UNKNOWN").stable==="UNKNOWN")()));
+test("no execution authority",()=>assert.ok((()=>{let q=regimeAt(mk(i=>100+i),asOf);return q.action==="NO_TRADE"&&q.liveAuthorized===false})()));
