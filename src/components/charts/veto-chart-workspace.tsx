@@ -16,7 +16,8 @@ import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction} from "@/domain/chart-drawings";
+import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,supportsResearchDrawingHistory,applyDrawingHistoryAction,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction} from "@/domain/chart-drawings";
+import {useResearchDrawings} from "./veto-chart-research-drawings";
 import "./veto-chart-workspace.css";
 
 type SharedDrawingAccess={histories:DrawingHistories;setHistories:Dispatch<SetStateAction<DrawingHistories>>;ready:boolean;magnet:boolean};
@@ -255,17 +256,20 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     return status==="current"?result:{...result,status:result.rows.length?"STALE" as const:"INSUFFICIENT" as const};
   },[fullRows,market,pane.interval,status]);
   const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);
-  const drawingHistory=sharedDrawingSupported&&market?drawingAccess?.histories[drawingHistoryKey(market.coin,pane.interval)]:undefined;
+  const researchDrawingSupported=!!market&&supportsResearchDrawingHistory(pane.interval);
+  const researchStore=useResearchDrawings(market?.coin??"",pane.interval,reviewLayout&&researchDrawingSupported);
+  const drawingHistory=sharedDrawingSupported&&market?drawingAccess?.histories[drawingHistoryKey(market.coin,pane.interval)]:researchDrawingSupported?researchStore.history:undefined;
   const paneDrawings=drawingHistory?.present??[];
   const activeDrawing=paneDrawings.find(d=>d.id===paneDrawingId&&!d.hidden);
-  const paneDrawingEditable=reviewLayout&&activePane===paneIndex&&!!drawingAccess?.ready&&sharedDrawingSupported&&status==="current"&&fullResult.status==="READY"&&!historical;
-  const canCreatePaneDrawing=paneDrawingEditable&&paneDrawings.length<MAX_DRAWINGS_PER_MARKET&&Object.values(drawingAccess?.histories??{}).reduce((sum,h)=>sum+h.present.length,0)<MAX_DRAWINGS_TOTAL;
+  const paneDrawingEditable=reviewLayout&&activePane===paneIndex&&(sharedDrawingSupported?!!drawingAccess?.ready:researchDrawingSupported&&researchStore.ready&&!researchStore.failed)&&status==="current"&&fullResult.status==="READY"&&!historical;
+  const canCreatePaneDrawing=paneDrawingEditable&&paneDrawings.length<MAX_DRAWINGS_PER_MARKET&&(!sharedDrawingSupported||Object.values(drawingAccess?.histories??{}).reduce((sum,h)=>sum+h.present.length,0)<MAX_DRAWINGS_TOTAL);
   const drawingObserved=useMemo(()=>new Set(fullResult.rows.map(row=>row.closeTime)),[fullResult.rows]);
   useEffect(()=>{if(!paneDrawingEditable)setPaneDrawingTool("cursor");},[paneDrawingEditable]);
   useEffect(()=>{if(!activeDrawing&&paneDrawingId)setPaneDrawingId(null);},[activeDrawing,paneDrawingId]);
   const mutatePaneDrawing=(action:SharedDrawingAction)=>{
-    if(!paneDrawingEditable||!market||!drawingAccess)return;
-    drawingAccess.setHistories(old=>applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action));
+    if(!paneDrawingEditable||!market)return;
+    if(researchDrawingSupported)researchStore.mutate(old=>applyDrawingHistoryAction(old,market.coin,pane.interval,drawingObserved,action,true));
+    else drawingAccess?.setHistories(old=>applySharedDrawingAction(old,market.coin,pane.interval,drawingObserved,action));
   };
   const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
   const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
@@ -311,7 +315,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
     </div>}
     {reviewLayout&&activePane===paneIndex&&<details className="vc-chart-comparison-analysis" data-vcd-pane-drawings="true">
       <summary>{ru?"Рисунки":"Drawings"} · {paneDrawings.length}</summary>
-      {!sharedDrawingSupported?<p>{ru?"Для этого интервала используется отдельное исследовательское хранилище.":"This interval uses a separate research drawing store."}</p>:<>
+      {!sharedDrawingSupported&&!researchDrawingSupported?<p>{ru?"Хранилище недоступно.":"Drawing store unavailable."}</p>:<>
         {!paneDrawingEditable&&<p>{ru?"Редактирование доступно при актуальных данных и открытом локальном хранилище.":"Editing requires current data and available local storage."}</p>}
         <div className="vc-chart-workspace-options">
           <select aria-label={ru?"Инструмент рисования":"Drawing tool"} value={paneDrawingTool} disabled={!canCreatePaneDrawing} onChange={e=>{const v=e.currentTarget.value;if(v==="cursor"||isDrawingKind(v))setPaneDrawingTool(v);}}>
@@ -325,9 +329,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
           <button type="button" aria-pressed={activeDrawing?.id===d.id} disabled={!!d.hidden} onClick={()=>{setPaneDrawingId(d.id);setSelectedObject(null);setPaneDrawingTool("cursor");}}>{ru?DRAWING_TOOLS[d.kind].ru:DRAWING_TOOLS[d.kind].en} · {formatVetoPrice(d.points[0]?.price)}</button>
           <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"flag",id:d.id,flag:"locked"})}>{d.locked?(ru?"Разблокировать":"Unlock"):(ru?"Блокировать":"Lock")}</button>
           <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"flag",id:d.id,flag:"hidden"})}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
-          <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"delete",id:d.id})}>{ru?"Удалить":"Delete"}</button>
+          <button type="button" disabled={!paneDrawingEditable||!!d.locked} onClick={()=>mutatePaneDrawing({kind:"delete",id:d.id})}>{ru?"Удалить":"Delete"}</button>
         </div>)}
-        <small>{ru?"Общий локальный журнал по рынку и интервалу.":"Shared local history by market and interval."}</small>
+        <small>{researchDrawingSupported?(ru?"Локальный журнал исследования · рынок и интервал.":"Local research history · market and interval."):(ru?"Общий локальный журнал по рынку и интервалу.":"Shared local history by market and interval.")}</small>
       </>}
     </details>}
     {reviewLayout&&<div className="vcd-full-secondary" data-vcd-secondary-renderer="svg" data-trade-authorized="false">
