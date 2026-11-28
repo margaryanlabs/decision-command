@@ -272,7 +272,8 @@ test("primary REST polling stays idle in extended research",()=>{
 // or network dependency; fake timers deliberately ignore transport abort.
 const comparisonSource=fs.readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
 const comparisonStart=comparisonSource.indexOf("export function useComparisonCandles(");
-const comparisonEnd=comparisonSource.indexOf("\nfunction ComparisonPane(",comparisonStart);
+// End at the hook boundary, before the next UI helper (which may contain JSX).
+const comparisonEnd=comparisonSource.indexOf("\nconst noop=()=>{};",comparisonStart);
 assert.ok(comparisonStart>=0&&comparisonEnd>comparisonStart);
 const comparisonHook=stripTypeScriptTypes(comparisonSource.slice(comparisonStart,comparisonEnd).replace("export function","function"));
 function mountComparison(fetchImpl){
