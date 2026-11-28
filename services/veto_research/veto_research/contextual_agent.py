@@ -22,7 +22,7 @@ MAX_TOOL_BYTES=64*1024
 SENSITIVE=re.compile(r"(?i)(?:\bsk-[\w-]{15,}|\bapi[_ -]?key\s*[:=]|[\w.+-]+@[\w.-]+\.[a-z]{2,})")
 PATTERNS={
     "market":r"market|price|trend|volatil|рын|цен|тренд|волат|обзор|анализ",
-    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
+    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|рассужден|противореч|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
     "macro":r"macro|inflation|cpi|treasury|yield|sec\b|eur|global|макро|инфляц|доходност|глобальн|ставк",
     "memory":r"memory|history|outcome|previous|памят|истори|результат|прошл|предыдущ",
     "sentinel":r"sentinel|watch|alert|наблюден|слеж|уведомл|отслеж",
@@ -166,7 +166,16 @@ def project(section,observation,now_ms,objects):
         return {**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
     if section=="challenge":
         from .challenge import evaluate
-        return {**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
+        result={**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
+        if observation["fresh"]:
+            from .financial_reasoning import synthesize
+            # Only the replay-verified base and recomputed regime; stored optional contexts are not current.
+            core={k:b[k] for k in ("version","mode","decision","context","evidence","facts","timeframe_alignment","hypothesis","market_regime") if k in b}
+            try:
+                result["reasoning"]=synthesize(core,now_ms)
+            except (ValueError,KeyError,TypeError,ArithmeticError):
+                pass
+        return result
     if section=="memory":
         m=b.get("financial_memory")
         if not m or m.get("current_evidence_id")!=e["id"]:
@@ -259,6 +268,18 @@ def render(sections,evidence,ru):
                                +f"{alternative['direction']} · {'закрытие' if ru else 'close'} {rule['operator']} {rule['threshold']:.8g} USDT"+cite)
                 out.append("Независимый Risk Firewall не оценён; вероятность и ожидаемая доходность не установлены." if ru else
                            "Independent Risk Firewall not evaluated; probability and expected return are not established.")
+            reasoning=data.get("reasoning")
+            if reasoning is not None:
+                if (reasoning["version"]!="financial-reasoning-v1" or reasoning["evidence_id"]!=data["evidence_id"]
+                    or reasoning["scope"]!=data["context"] or reasoning["observed_ms"]!=data["observed_ms"]
+                    or reasoning["decision"]!="WAIT" or reasoning["grants_execution_authority"] is not False
+                    or reasoning["independent_directional_sources"]!=1 or reasoning["evidence_sufficiency"]!="DESCRIPTIVE_ONLY"
+                    or reasoning["probability"] is not None or reasoning["expected_value"] is not None):
+                    raise ValueError("invalid reasoning")
+                conclusion={"DIRECTION_CONFLICT":("Направления противоречат друг другу.","Observed directions disagree."),
+                            "NO_DIRECTION":("Нет наблюдаемого направления.","No observed direction."),
+                            "DIRECTIONAL_OBSERVATION_ONLY":("Наблюдаемое направление не является прогнозом.","Observed direction is not a forecast.")}[reasoning["conclusion"]]
+                out.append(conclusion[0 if ru else 1]+(" Один направленный источник; несколько таймфреймов не независимы." if ru else " One directional source; multiple timeframes are not independent.")+cite)
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)

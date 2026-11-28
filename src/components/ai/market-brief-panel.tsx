@@ -1,3 +1,4 @@
+import {parseReasoning} from "@/domain/veto-ai-reasoning";
 import {parseBook,parseArchive,type Archive,type Kind} from "@/domain/veto-ai-hypothesis";
 import {parseCrossMarket} from "@/domain/veto-ai-cross-market";
 import {microstructureRows} from "@/domain/veto-ai-microstructure";
@@ -16,6 +17,7 @@ type Brief={
   microstructure_context?:unknown;
   cross_market_context?:unknown;
   hypothesis_book?:unknown;
+  financial_reasoning?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -280,6 +282,28 @@ function HypothesisPanel({brief,symbol,ru}:{brief:Brief;symbol:SymbolId;ru:boole
   </section>;
 }
 
+function ReasoningPanel({brief,symbol,ru,now}:{brief:Brief;symbol:SymbolId;ru:boolean;now:number}){
+  const r=parseReasoning(brief.financial_reasoning,symbol,brief.evidence.id,brief.evidence.observation_time_ms,brief.evidence.ingestion_time_ms,[brief.facts.return_1h_pct,brief.facts.last_complete_4h_return_pct,brief.facts.return_24h_pct],now);
+  const conclusions:Record<string,[string,string]>={"DIRECTION_CONFLICT":["Направления противоречат друг другу","Observed directions disagree"],"NO_DIRECTION":["Нет наблюдаемого направления","No observed direction"],"DIRECTIONAL_OBSERVATION_ONLY":["Наблюдаемое направление, не прогноз","Observed direction, not a forecast"]};
+  const conflicts:Record<string,[string,string]>={"FOUR_HOUR_VS_DAILY":["4ч и 24ч расходятся","4h and 24h disagree"],"HOURLY_VS_DAILY":["1ч и 24ч расходятся","1h and 24h disagree"],"REGIME_VS_DAILY":["Режим и 24ч расходятся","Regime and 24h disagree"]};
+  const direction:Record<string,[string,string]>={"UP":["Рост","Up"],"DOWN":["Снижение","Down"],"FLAT":["Без изменения","Flat"]};
+  const i=ru?0:1;
+  return <section aria-label={ru?"Финансовое заключение":"Financial reasoning"}>
+    <h3>{ru?"Финансовое заключение":"Financial Reasoning"}</h3>
+    {!r?<p role="status">{ru?"Проверенное заключение недоступно.":"Verified conclusion unavailable."}</p>:<>
+      <p><strong>WAIT</strong> · {conclusions[r.conclusion]?.[i]}</p>
+      <dl className="synapse-brief-metrics">{r.directions.map((d,j)=><div key={j}><dt>{["1h","4h","24h"][j]}</dt><dd>{direction[d]?.[i]}</dd></div>)}</dl>
+      {r.contradictions.length>0&&<ul>{r.contradictions.map(c=><li key={c}>{conflicts[c]?.[i]}</li>)}</ul>}
+      <p className="synapse-scope">{ru?"Один источник направленного наблюдения; таймфреймы не независимы.":"One directional observation source; timeframes are not independent."}</p>
+      <details><summary>{ru?"Дополнительный контекст на момент расчёта":"Supplemental context at calculation time"}</summary>
+        {r.context.length===0?<p>{ru?"Нет проверенного дополнительного контекста.":"No verified supplemental context."}</p>:r.context.map(c=><div key={c.source}><p>{c.kind==="MACRO"?(ru?"Макро":"Macro"):(ru?"Межактивный":"Cross-market")} · {c.source}</p><code>{c.id}</code></div>)}
+        <p>{ru?"Не использован как независимое подтверждение направления.":"Not used as independent directional confirmation."}</p>
+      </details>
+      <p>{ru?"Не установлены преимущество, вероятность, издержки, риск-мандат и причинная связь.":"Edge, probability, costs, risk mandate and causality are not established."}</p>
+    </>}
+  </section>;
+}
+
 function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number}){
   const g=obj(input),facts=obj(g?.["facts"]);
   const rows:{label:string;value:string;period:string;id:string}[]=[];
@@ -377,6 +401,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <p>{ru?"Гипотеза продолжения направления не доказана. Снимки стакана, funding и OI не входят в её расчёт; новости не проверены.":"Directional continuation is unproven. Order book, funding and OI snapshots are not used in its calculation; news is unverified."}</p>
+      {!stale&&<ReasoningPanel brief={brief} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<Microstructure input={brief.microstructure_context} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}

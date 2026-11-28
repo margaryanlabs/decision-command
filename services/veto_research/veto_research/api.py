@@ -156,7 +156,10 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
             result["cross_market_context"]=None
         from .financial_reasoning import synthesize
         try:
-            result["financial_reasoning"]=synthesize(result,market_brief.now_ms())
+            from .reasoning_context import inventory
+            reasoning=synthesize(result,market_brief.now_ms())
+            reasoning["supplemental_context"]=inventory(result,reasoning)
+            result["financial_reasoning"]=reasoning
         except (ValueError,TypeError,KeyError,ArithmeticError):
             result["financial_reasoning"]=None
         return result
