@@ -1,0 +1,73 @@
+{
+  "classification": "INFRASTRUCTURE_READ_ONLY_DIAGNOSIS_PROBE_FIXED_NETWORK_BLOCKED",
+  "pinnedSource": "ec8c65f5052ccb6e88c386f30e32bb499d2d1570",
+  "nodeVersion": "v22.16.0",
+  "render": {
+    "account": "LABS",
+    "servicesReturned": 54,
+    "types": {
+      "static_site": 35,
+      "web_service": 15,
+      "background_worker": 3,
+      "private_service": 1
+    },
+    "matchingResearchBranch": 0,
+    "existingHelixQAAndWorkersNotRepurposed": true,
+    "mutations": 0
+  },
+  "nativeTests": {
+    "passed": 6,
+    "total": 6,
+    "failed": 0,
+    "scope": "mock transport; actual Node test runner"
+  },
+  "sourceBlobHashes": [
+    {
+      "path": "research/helix/q013a/probe.mjs",
+      "sha": "f8ac7a3af2708dbb5f14c2efc331c7c88a654733"
+    },
+    {
+      "path": "research/helix/q013a/probe.test.mjs",
+      "sha": "9de1f40d95e86a5462c0ddb488f8480e75e6ca4e"
+    }
+  ],
+  "tapSHA256": "7c1bceb9c5740c08eb9d43d40f6dd6d373616b70ff6cc225fbd2982f49086a11",
+  "actualNetwork": {
+    "git": {
+      "exit": 128,
+      "error": "Could not resolve host: github.com"
+    },
+    "rest": {
+      "exit": 28,
+      "httpStatus": 0,
+      "error": "Resolving timed out after 5000 milliseconds"
+    },
+    "probe": {
+      "classification": "PUBLIC_SOCKET_HANDSHAKE_ONLY",
+      "bothSocketsOpened": false,
+      "results": [
+        {
+          "kind": "depth",
+          "url": "wss://fstream.binance.com/public/ws/btcusdt@depth@100ms",
+          "status": "ERROR",
+          "detail": "Received network error or non-101 status code."
+        },
+        {
+          "kind": "trade",
+          "url": "wss://fstream.binance.com/market/ws/btcusdt@aggTrade",
+          "status": "TIMEOUT",
+          "detail": null
+        }
+      ],
+      "exitCode": 2,
+      "forwardDatasetCollected": false,
+      "paperAuthorized": false,
+      "liveAuthorized": false
+    }
+  },
+  "networkRecovered": false,
+  "fullNativeReplay": false,
+  "forwardDatasetCollected": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
