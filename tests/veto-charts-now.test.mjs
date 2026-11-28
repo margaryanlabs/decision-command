@@ -118,7 +118,10 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   assert.match(terminal, /followingAlternative/);
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
   assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
-  assert.match(shell, /candidate.contextKey !== chartSliceKey\(context\)/);
+  // All Watch entry points use the same guarded callback; formatting is not authority.
+  assert.match(shell, /const followDecisionScenario\s*=\s*\(candidate:\s*ChartScenario\)\s*=>\s*\{\s*if\s*\(\s*replaying\s*\|\|\s*!ready\s*\|\|\s*candidate\.state\s*!==\s*"CONDITIONAL"\s*\|\|\s*candidate\.contextKey\s*!==\s*chartSliceKey\(context\)\s*\)\s*return\s*;/);
+  assert.match(shell, /onFollowScenario=\{followDecisionScenario\}/);
+  assert.match(shell, /onWatch=\{followDecisionScenario\}/);
   // Shared resolver owns candle-revision and exact-pivot checks for both
   // entry points; inline duplicated context guard is intentionally retired.
   assert.match(panel, /resolveChartScenarioWatchPrefill\(/);
