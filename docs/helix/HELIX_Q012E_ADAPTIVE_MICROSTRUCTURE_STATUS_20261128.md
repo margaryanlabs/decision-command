@@ -1,0 +1,2 @@
+# Q012E status
+18/18 synthetic JS checks passed. Native Node integration not executed. Local raw-file adapter uses native SHA256 and controller/study replay. Synthetic adapter test mocks hash and controller; actual capture verification pending. No synchronized sessions, no alpha, no independent validation. Rank only same-symbol completed prior sessions; no runtime integration. Always WAIT. Research thresholds defined in protocol, not calibrated.
