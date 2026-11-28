@@ -12,7 +12,7 @@ MAX_ACTIVE=10
 MAX_BATCH=200
 MAX_HISTORY=40
 MAX_RETAINED=200
-MAX_DAILY_WRITES=30
+MAX_DAILY_CREATES=30
 STALE_GRACE_MS=180_000
 
 
@@ -80,7 +80,7 @@ def create(conn, actor, key, symbol, direction, confirmation, invalidation, hour
     if count["active"]>=MAX_ACTIVE or count["retained"]>=MAX_RETAINED:
         raise OverflowError("watch limit")
     if not write_quota(conn,actor):
-        raise OverflowError("daily watch mutation limit")
+        raise OverflowError("daily watch creation limit")
     # Shared per-symbol transaction lock with worker publication. API can read
     # only the common (non-user) validated observation projection.
     conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 8109))",(symbol,))
@@ -107,20 +107,25 @@ def write_quota(conn,actor):
         values (%s,(now() at time zone 'UTC')::date,1)
         on conflict(actor,day) do update set used=genesis.ai_sentinel_limits.used+1
         where genesis.ai_sentinel_limits.used<%s returning used""",
-        (actor,MAX_DAILY_WRITES)).fetchone() is not None
+        (actor,MAX_DAILY_CREATES)).fetchone() is not None
 
 
-def presentation(row,now_ms):
-    # Never claim the server is watching currently if its last expected observation is overdue.
-    return {**row,"monitoring_status":(
-        "DATA_OVERDUE" if row["state"]=="WATCHING" and
-        now_ms>row["last_observed_ms"]+mb.STEP+STALE_GRACE_MS else row["state"])}
+def presentation(row,now_ms,*,monitoring_enabled=True):
+    # Disabled monitoring is not a terminal outcome.
+    state=row["state"]
+    if state=="WATCHING":
+        if not monitoring_enabled:
+            state="MONITORING_DISABLED"
+        elif now_ms>row["last_observed_ms"]+mb.STEP+STALE_GRACE_MS:
+            state="DATA_OVERDUE"
+    return {**row,"monitoring_status":state}
 
 
-def list_watches(conn, actor):
+def list_watches(conn, actor, symbol):
+    mb.scope(symbol)
     return conn.execute("""select * from genesis.ai_sentinel_watches
-        where actor=%s order by (state='WATCHING') desc,created_ms desc,id desc limit %s""",
-        (actor,MAX_HISTORY)).fetchall()
+        where actor=%s and symbol=%s order by (state='WATCHING') desc,created_ms desc,id desc limit %s""",
+        (actor,symbol,MAX_HISTORY)).fetchall()
 
 
 def cancel(conn, actor, watch_id):
@@ -129,8 +134,7 @@ def cancel(conn, actor, watch_id):
         where actor=%s and id=%s for update""",(actor,watch_id)).fetchone()
     if existing is None or existing["state"]!="WATCHING":
         return existing
-    if not write_quota(conn,actor):
-        raise OverflowError("daily watch mutation limit")
+    # Cancellation is a safety action. Never consume or require creation quota.
     row=conn.execute("""update genesis.ai_sentinel_watches set state='CANCELLED'
         where actor=%s and id=%s and state='WATCHING' returning *""",(actor,watch_id)).fetchone()
     if row:
@@ -151,6 +155,10 @@ def publish(conn, brief):
     conn.execute("""insert into genesis.ai_sentinel_anchors
         (symbol,observed_ms,evidence_id,close_price) values (%s,%s,%s,%s)
         on conflict(symbol,observed_ms) do nothing""",(symbol,observed,e["id"],price))
+    anchor=conn.execute("""select evidence_id,close_price from genesis.ai_sentinel_anchors
+        where symbol=%s and observed_ms=%s""",(symbol,observed)).fetchone()
+    if anchor is None or anchor["evidence_id"]!=e["id"] or anchor["close_price"]!=price:
+        raise ValueError("conflicting published anchor")
     rows=conn.execute("""select * from genesis.ai_sentinel_watches
         where symbol=%s and state='WATCHING' and last_observed_ms<%s
         order by last_observed_ms,created_ms,id limit %s for update""",

@@ -14,6 +14,7 @@ create table genesis.market_observations (
     elapsed_ms double precision check (elapsed_ms >= 0 and elapsed_ms < 'Infinity'::float8),
     failure_code text check (failure_code in ('SOURCE_HTTP','EVIDENCE_REJECTED','STORAGE_OR_RUNTIME')),
     primary key (symbol, observed_ms),
+    unique (symbol, observed_ms, evidence_id),
     check (
         (state = 'reserved' and finished_at is null and artifact_id is null and evidence_id is null
            and raw_sha256 is null and elapsed_ms is null and failure_code is null)

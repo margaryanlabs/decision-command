@@ -61,6 +61,33 @@ class SentinelTests(unittest.TestCase):
         self.assertEqual(out["state"],"WATCHING")
         self.assertEqual(s.presentation(watch(state="CONFIRMED"),HOUR+10*STEP)["monitoring_status"],"CONFIRMED")
 
+    def test_disabled_monitoring_and_cancellation_without_quota(self):
+        from unittest.mock import Mock
+        w=watch()
+        self.assertEqual(s.presentation(w,HOUR+STEP,monitoring_enabled=False)["monitoring_status"],"MONITORING_DISABLED")
+        self.assertEqual(s.presentation(w,HOUR+STEP,monitoring_enabled=False)["state"],"WATCHING")
+        conn=Mock()
+        conn.execute.return_value.fetchone.side_effect=[w,{**w,"state":"CANCELLED"}]
+        with patch.object(s,"write_quota",side_effect=AssertionError("cancellation must not require quota")):
+            self.assertEqual(s.cancel(conn,"actor","watch")["state"],"CANCELLED")
+        self.assertEqual(conn.execute.call_count,3)
+
+    def test_list_scoped_by_asset(self):
+        from unittest.mock import Mock
+        conn=Mock()
+        s.list_watches(conn,"actor","SOLUSDT")
+        self.assertIn("actor=%s and symbol=%s",conn.execute.call_args.args[0])
+        self.assertEqual(conn.execute.call_args.args[1],("actor","SOLUSDT",s.MAX_HISTORY))
+
+    def test_conflicting_anchor_aborts_publication(self):
+        from unittest.mock import Mock
+        conn=Mock()
+        conn.execute.return_value.fetchone.return_value={"evidence_id":"b"*64,"close_price":180}
+        with patch.dict(os.environ,{"VETO_AI_SENTINEL_ENABLED":"true"}):
+            with self.assertRaisesRegex(ValueError,"conflicting published anchor"):
+                s.publish(conn,observation())
+        self.assertEqual(conn.execute.call_count,3)
+
     def test_flag_default_off(self):
         from unittest.mock import Mock
         with patch.dict(os.environ,{"VETO_AI_SENTINEL_ENABLED":"false"}):

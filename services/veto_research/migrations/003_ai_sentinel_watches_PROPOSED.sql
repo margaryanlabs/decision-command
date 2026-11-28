@@ -8,7 +8,7 @@ create table genesis.ai_sentinel_anchors (
  close_price double precision not null check(close_price>0 and close_price<=1e12),
  primary key(symbol,observed_ms),
  unique(symbol,observed_ms,evidence_id),
- foreign key(symbol,observed_ms) references genesis.market_observations(symbol,observed_ms)
+ foreign key(symbol,observed_ms,evidence_id) references genesis.market_observations(symbol,observed_ms,evidence_id)
 );
 create table genesis.ai_sentinel_watches (
  id uuid primary key default gen_random_uuid(),
@@ -49,7 +49,12 @@ create policy ai_sentinel_anchor_worker on genesis.ai_sentinel_anchors to veto_r
 create policy ai_sentinel_owner_read on genesis.ai_sentinel_watches for select to veto_research_api
  using(actor::text=current_setting('genesis.actor',true));
 create policy ai_sentinel_owner_insert on genesis.ai_sentinel_watches for insert to veto_research_api
- with check(actor::text=current_setting('genesis.actor',true) and state='WATCHING' and last_observed_ms=anchor_ms and last_evidence_id=anchor_evidence_id);
+ with check(actor::text=current_setting('genesis.actor',true) and state='WATCHING' and last_observed_ms=anchor_ms and last_evidence_id=anchor_evidence_id
+   and exists(select 1 from genesis.ai_sentinel_anchors a
+      where a.symbol=ai_sentinel_watches.symbol and a.observed_ms=anchor_ms
+        and a.evidence_id=anchor_evidence_id and a.close_price=last_close
+        and ((direction='UP' and invalidation<a.close_price and a.close_price<confirmation)
+          or (direction='DOWN' and confirmation<a.close_price and a.close_price<invalidation))));
 create policy ai_sentinel_owner_cancel on genesis.ai_sentinel_watches for update to veto_research_api
  using(actor::text=current_setting('genesis.actor',true) and state='WATCHING')
  with check(actor::text=current_setting('genesis.actor',true) and state='CANCELLED');

@@ -172,16 +172,18 @@ def sentinel_gate():
 
 @app.get("/v1/sentinel")
 def sentinel_list(actor: Actor, symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]="BTCUSDT"):
-    sentinel_gate()
+    # Reading and cancelling existing watches remain possible when new monitoring is disabled.
+    monitoring=scenario_sentinel.enabled()
     try:
         with db.session(actor) as conn:
-            rows=scenario_sentinel.list_watches(conn,actor)
+            rows=scenario_sentinel.list_watches(conn,actor,symbol)
             anchor=conn.execute("""select symbol,observed_ms,evidence_id,close_price
                 from genesis.ai_sentinel_anchors where symbol=%s
                 order by observed_ms desc limit 1""",(symbol,)).fetchone()
         now=market_brief.now_ms()
         return {"version":scenario_sentinel.VERSION,
-                "watches":[scenario_sentinel.presentation(row,now) for row in rows],"anchor":anchor,
+                "watches":[scenario_sentinel.presentation(row,now,monitoring_enabled=monitoring) for row in rows],
+                "anchor":anchor if monitoring else None,"monitoring_enabled":monitoring,
                 "now_ms":now,"delivery":"IN_APP_READ_ONLY"}
     except Exception:
         raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
@@ -205,7 +207,6 @@ def sentinel_create(request: SentinelCreate,actor: Actor):
 
 @app.post("/v1/sentinel/cancel")
 def sentinel_cancel(request: SentinelCancel,actor: Actor):
-    sentinel_gate()
     try:
         with db.session(actor) as conn:
             row=scenario_sentinel.cancel(conn,actor,request.watch_id)
@@ -223,7 +224,7 @@ class ContextualQuestion(BaseModel):
     symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]
     locale: Literal["ru","en"]
     question: Annotated[str,Field(min_length=3,max_length=1600)]
-    external_planner: bool=False
+    external_planner: Annotated[bool,Field(strict=True)]=False
 
 
 @app.post("/v1/contextual-agent")
