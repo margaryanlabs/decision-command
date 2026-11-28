@@ -83,6 +83,17 @@ export function moveManualDrawingAnchor(
   return { ...drawing, points };
 }
 
+/** Atomic translation of an annotation; every destination must be observed. */
+export function translateManualDrawing(drawing:ManualChartDrawing,timeDelta:number,priceDelta:number,loadedCloseTimes:ReadonlySet<number>):ManualChartDrawing|null{
+ if(drawing.locked||drawing.hidden||!Number.isSafeInteger(timeDelta)||!Number.isFinite(priceDelta)||drawing.points.length!==DRAWING_TOOLS[drawing.kind].anchors)return null;
+ const dt=drawing.kind==="horizontal"?0:timeDelta;
+ const dp=drawing.kind==="vertical"?0:priceDelta;
+ const points=drawing.points.map(point=>({time:point.time+dt,price:point.price+dp}));
+ if(points.some((point,index)=>!loadedCloseTimes.has(drawing.points[index]!.time)||!Number.isSafeInteger(point.time)||!loadedCloseTimes.has(point.time)||!Number.isFinite(point.price)||point.price<=0))return null;
+ if(new Set(points.map(point=>point.time)).size!==points.length)return null;
+ return {...drawing,points};
+}
+
 export type DrawingHistory = {
   past: ManualChartDrawing[][];
   present: ManualChartDrawing[];

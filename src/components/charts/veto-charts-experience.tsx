@@ -137,6 +137,8 @@ import {
   restoreDrawingHistories,
   renderableManualDrawings,
   moveManualDrawingAnchor,
+  translateManualDrawing,
+  type ManualChartDrawing,
   updateMarketDrawingHistory,
   drawingsForChartSlice,
   redoDrawingHistory,
@@ -1734,6 +1736,15 @@ export function VetoChartsExperience() {
     // the pointer release rather than creating a history entry each frame.
     if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => drawingPriceText(p.price)));
   }
+  function translateDrawing(original:ManualChartDrawing,timeDelta:number,priceDelta:number){
+    if(replay||storageError||!storageReady||original.symbol!==symbol||original.interval!==interval)return;
+    changeDrawingHistory(old=>{
+      const current=old.present.find(item=>item.id===original.id);
+      if(!current||JSON.stringify(current)!==JSON.stringify(original))return old;
+      const next=translateManualDrawing(current,timeDelta,priceDelta,loadedDrawingCloseTimes);
+      return next?commitDrawingHistory(old,old.present.map(item=>item.id===current.id?next:item)):old;
+    });
+  }
   const focusScenarioLevel = (id: string) => {
     // A focus request must belong to the exact selected scenario and the
     // currently verified candle revision. Reuse existing selection/viewport
@@ -3070,6 +3081,7 @@ export function VetoChartsExperience() {
                 onShowDrawings={openMobileDrawingList}
                 onCreateDrawing={createDrawing}
                 onMoveDrawingAnchor={updateDrawingAnchor}
+                onTranslateDrawing={translateDrawing}
                 canEditDrawings={!replay && !storageError && storageReady}
                 selectedDrawingId={selectedDrawingId}
                 onClearDrawing={()=>setSelectedDrawingId(null)}

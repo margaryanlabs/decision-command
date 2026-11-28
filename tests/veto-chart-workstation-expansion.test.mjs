@@ -928,3 +928,20 @@ test("premium P0 drawing separates visible geometry from touch target and collap
  assert.ok(css.includes('[data-drawing-id]:focus-visible{outline:none!important;filter:none}'));
  assert.ok(css.includes('[data-manual-visible-line]{stroke-dasharray:5 2;stroke-width:1.8}'));
 });
+
+
+test("premium drawing translation is atomic, preserves geometry, rejects missing candles and locks",async()=>{
+ const {DRAWING_TOOLS,translateManualDrawing,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,emptyDrawingHistory}=await import("../src/domain/chart-drawings.ts");
+ const times=new Set([100,200,300,400,500]);
+ for(const [kind,tool] of Object.entries(DRAWING_TOOLS)){
+  const drawing={id:kind,origin:"USER",symbol:"BTC",interval:"1h",kind,points:[{time:200,price:10},{time:300,price:15}].slice(0,tool.anchors)};
+  const next=translateManualDrawing(drawing,100,2,times);
+  assert.ok(next);assert.equal(next.points[0].time,kind==="horizontal"?200:300);assert.equal(next.points[0].price,kind==="vertical"?10:12);
+  if(tool.anchors===2){assert.equal(next.points[1].time-next.points[0].time,100);assert.equal(next.points[1].price-next.points[0].price,5);}
+  assert.equal(translateManualDrawing({...drawing,locked:true},100,2,times),null);
+  assert.equal(translateManualDrawing({...drawing,hidden:true},100,2,times),null);
+  if(kind!=="horizontal")assert.equal(translateManualDrawing(drawing,1000,2,times),null);
+  if(kind!=="vertical")assert.equal(translateManualDrawing(drawing,0,-100,times),null);
+  const saved=commitDrawingHistory(emptyDrawingHistory(),[drawing]);const changed=commitDrawingHistory(saved,[next]);assert.deepEqual(undoDrawingHistory(changed).present,[drawing]);assert.deepEqual(redoDrawingHistory(undoDrawingHistory(changed)).present,[next]);
+ }
+});

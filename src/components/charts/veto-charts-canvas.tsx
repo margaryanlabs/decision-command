@@ -20,6 +20,7 @@ import {
   DRAWING_TOOLS,
   drawingSegments,
   moveManualDrawingAnchor,
+  translateManualDrawing,
   type DrawingKind,
   type DrawingTool,
   renderableManualDrawings,
@@ -130,6 +131,7 @@ export function VetoChartsCanvas({
   onShowDrawings,
   onCreateDrawing,
   onMoveDrawingAnchor,
+  onTranslateDrawing,
   canEditDrawings,
   selectedDrawingId,
   onSelectDrawing,
@@ -183,6 +185,7 @@ export function VetoChartsCanvas({
   onShowDrawings:()=>void;
   onCreateDrawing: (kind: DrawingKind, points: DrawingPoint[]) => void;
   onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
+  onTranslateDrawing?: (original:ManualChartDrawing,timeDelta:number,priceDelta:number)=>void;
   canEditDrawings: boolean;
   selectedDrawingId: string | null;
   onSelectDrawing: (id: string) => void;
@@ -262,6 +265,7 @@ export function VetoChartsCanvas({
     anchorIndex: number;
     point: DrawingPoint;
   } | null>(null);
+  const [bodyPreview,setBodyPreview]=useState<ManualChartDrawing|null>(null);
   const activeAnchor = useRef<{
     pointerId: number;
     drawingId: string;
@@ -290,6 +294,7 @@ export function VetoChartsCanvas({
     inspecting: boolean;
     axis: "price" | "time" | null;
     priceZoom: number;
+    body?:{original:ManualChartDrawing;barPixels:number;pricePerPixel:number;timeDelta:number;priceDelta:number};
   } | null>(null);
   // Stable current callback, with a deterministic frame scheduler that also
   // has unit tests for fast swipes, cancellation and pointer-up flushing.
@@ -311,6 +316,7 @@ export function VetoChartsCanvas({
     clearLongPress();
     touches.current.clear();
     gesture.current=null;
+    setBodyPreview(null);
     suppressClick.current=true;
     resetHover();
   },[gestureFrames,resetHover,clearLongPress]);
@@ -431,7 +437,9 @@ export function VetoChartsCanvas({
   useEffect(() => {
     activeAnchor.current = null;
     setAnchorPreview(null);
-  }, [selectedDrawingId, result.lastCloseTime]);
+    if(gesture.current?.body)abortPointerGesture();
+    setBodyPreview(null);
+  }, [selectedDrawingId, result.lastCloseTime, drawingTool, replaying, canEditDrawings, abortPointerGesture]);
   useEffect(() => {
     setDraft((previous) =>
       previous && !result.rows.some((row) => row.closeTime === previous.time) ? null : previous,
@@ -929,6 +937,7 @@ export function VetoChartsCanvas({
     },
     [width, height],
   );
+  function nearestDrawingPrice(bar:{open:number;high:number;low:number;close:number},price:number){return [bar.open,bar.high,bar.low,bar.close].reduce((closest,value)=>Math.abs(value-price)<Math.abs(closest-price)?value:closest,bar.close);}
   function beginAnchorDrag(
     event: PointerEvent<SVGCircleElement>,
     drawing: ManualChartDrawing,
@@ -972,8 +981,9 @@ export function VetoChartsCanvas({
     const point = position(event);
     if (!point||!observedPlotBounds)return;
     const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+    const bar=result.rows[g.index(bounded.x)];
     const candidate=v83ObservedDrawingPoint(bounded,observedPlotBounds,
-      result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+      bar?.closeTime,magnet&&bar?nearestDrawingPrice(bar,g.price(bounded.y)):g.price(bounded.y));
     if (!candidate||!moveManualDrawingAnchor(drawing,active.anchorIndex,candidate,loadedCloseTimes))
       return;
     if (candidate.time === active.current.time && candidate.price === active.current.price) return;
@@ -997,7 +1007,7 @@ export function VetoChartsCanvas({
       if(point){
         const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
         const next=v83ObservedDrawingPoint(bounded,observedPlotBounds,
-          result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+          result.rows[g.index(bounded.x)]?.closeTime,magnet&&result.rows[g.index(bounded.x)]?nearestDrawingPrice(result.rows[g.index(bounded.x)]!,g.price(bounded.y)):g.price(bounded.y));
         const original=drawings.find(item=>item.id===active.drawingId);
         if(next&&original&&
            moveManualDrawingAnchor(original,active.anchorIndex,next,loadedCloseTimes))
@@ -1101,6 +1111,7 @@ export function VetoChartsCanvas({
     // rather than zooming from a stale rendered viewport.
     const gestureOrigin = multiTouch ? gestureFrames.latest(viewport) : viewport;
     if (multiTouch) {
+      setBodyPreview(null);
       clearLongPress();
       resetHover();
       gestureFrames.flush();
@@ -1130,7 +1141,11 @@ export function VetoChartsCanvas({
       ? start.x >= g.right && start.y >= g.top && start.y <= g.bottom ? "price"
         : start.y >= height - 29 && start.x >= g.left && start.x <= g.right ? "time" : null
       : null;
+    const bodyId=(event.target as Element).closest("[data-drawing-id]")?.getAttribute("data-drawing-id");
+    const bodyDrawing=recoveryLayout&&!multiTouch&&!axis&&drawingTool==="cursor"&&canEditDrawings&&!replaying&&onTranslateDrawing&&bodyId===selectedDrawingId?renderableDrawings.find(item=>item.id===bodyId&&!item.locked):undefined;
+    const rect=event.currentTarget.getBoundingClientRect();
     gesture.current = {
+      ...(bodyDrawing&&rect.width>0&&rect.height>0?{body:{original:bodyDrawing,barPixels:(g.right-g.left)/g.span*rect.width/width,pricePerPixel:(g.high-g.low)/(g.bottom-g.top)*height/rect.height,timeDelta:0,priceDelta:0}}:{}),
       x: event.clientX,
       y: event.clientY,
       view: gestureOrigin,
@@ -1149,7 +1164,7 @@ export function VetoChartsCanvas({
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
           : 0,
     };
-    if (!multiTouch && !axis && event.pointerType === "touch" && drawingTool === "cursor" &&
+    if (!gesture.current.body && !multiTouch && !axis && event.pointerType === "touch" && drawingTool === "cursor" &&
         observedPlotBounds && v83IsObservedCandlePointer(start, observedPlotBounds)) {
       const session = gesture.current;
       longPressTimer.current = window.setTimeout(() => {
@@ -1184,6 +1199,10 @@ export function VetoChartsCanvas({
       } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
     if (drag.moved) clearLongPress();
+    if(drag.body&&!drag.multiTouch&&points.length===1){
+      if(drag.moved&&event.pointerId===drag.pointerId)previewBodyTranslation(drag,event);
+      return;
+    }
     if (drag.inspecting && !drag.multiTouch && points.length === 1) {
       if (p) {
         const y = Math.max(g.top, Math.min(g.bottom, p.y));
@@ -1232,6 +1251,15 @@ export function VetoChartsCanvas({
       );
     }
   }
+  function previewBodyTranslation(drag:NonNullable<typeof gesture.current>,event:{clientX:number;clientY:number}){
+    const body=drag.body;
+    if(!body||!g||!observedPlotBounds||!v83IsObservedCandlePointer(position(event),observedPlotBounds)||!Number.isFinite(body.barPixels)||body.barPixels<=0)return;
+    const timeDelta=Math.round((event.clientX-drag.x)/body.barPixels)*NATIVE_FIXED_CHART_INTERVALS[interval];
+    const priceDelta=-(event.clientY-drag.y)*body.pricePerPixel;
+    const next=translateManualDrawing(body.original,timeDelta,priceDelta,loadedCloseTimes);
+    if(!next)return;
+    body.timeDelta=timeDelta;body.priceDelta=priceDelta;setBodyPreview(next);
+  }
   function up(event: PointerEvent<SVGSVGElement>) {
     const scenarioTap = Boolean(
       (event.target as Element).closest("[data-v13-scenario-hit]"),
@@ -1248,6 +1276,14 @@ export function VetoChartsCanvas({
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
+    if(drag?.body){
+      if(drag.moved&&!drag.multiTouch&&!touches.current.size&&canEditDrawings&&!replaying){
+        previewBodyTranslation(drag,event);
+        if(drag.body.timeDelta!==0||drag.body.priceDelta!==0)onTranslateDrawing?.(drag.body.original,drag.body.timeDelta,drag.body.priceDelta);
+        suppressClick.current=true;
+      }
+      setBodyPreview(null);return;
+    }
     if (scenarioTap || !g || !drag) return;
     if (drag.inspecting) {
       const inspected = position(event);
@@ -1276,8 +1312,7 @@ export function VetoChartsCanvas({
     const bar = result.rows[g.index(p.x)];
     if (!bar || !canAddDrawing) return;
     const pointerPrice = g.price(p.y);
-    const snapPrice = magnet ? [bar.open, bar.high, bar.low, bar.close].reduce((closest, price) =>
-      Math.abs(price - pointerPrice) < Math.abs(closest - pointerPrice) ? price : closest, bar.close) : pointerPrice;
+    const snapPrice = magnet ? nearestDrawingPrice(bar,pointerPrice) : pointerPrice;
     const point = v83ObservedDrawingPoint(p, observedPlotBounds!, bar.closeTime, snapPrice);
     if (!point) return;
     if (DRAWING_TOOLS[drawingTool].anchors === 1) onCreateDrawing(drawingTool, [point]);
@@ -2107,7 +2142,7 @@ export function VetoChartsCanvas({
             {evidenceMarks}
             {renderableDrawings.map((d) => {
               const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
-              const points = activePreview
+              const points = bodyPreview?.id===d.id?bodyPreview.points:activePreview
                 ? d.points.map((p, i) =>
                     i === activePreview.anchorIndex ? activePreview.point : p,
                   )
@@ -2130,6 +2165,7 @@ export function VetoChartsCanvas({
                   aria-pressed={selectedDrawingId === d.id}
                   data-drawing-id={d.id}
                   data-manual-line={d.kind}
+                  data-manual-body-moving={bodyPreview?.id===d.id?"true":undefined}
                   data-anchor-time-a={a.time}
                   data-anchor-time-b={b?.time}
                   pointerEvents={drawingTool === "cursor" ? undefined : "none"}
@@ -2310,6 +2346,8 @@ export function VetoChartsCanvas({
                 </g>;
               })}
             {draft && (
+              <g pointerEvents="none">
+              {recoveryLayout&&drawingTool!=="cursor"&&DRAWING_TOOLS[drawingTool].anchors===2&&hover&&hover.index>=g.start&&hover.index<=g.end&&result.rows[hover.index]&&draft.time!==result.rows[hover.index]!.closeTime&&drawingSegments(drawingTool,[draft,{time:result.rows[hover.index]!.closeTime,price:magnet?nearestDrawingPrice(result.rows[hover.index]!,hover.price):hover.price}],{...g,x:stamp=>g.x(g.atTime(stamp))}).map(({label,...coords},index)=><line key={index} {...coords} data-draft-preview="true" stroke={CHART_INK.manual} strokeWidth="1" strokeDasharray="4 3" opacity=".7"/>)}
               <circle
                 data-draft-anchor="true"
                 cx={g.x(g.atTime(draft.time))}
@@ -2317,6 +2355,7 @@ export function VetoChartsCanvas({
                 r="5"
                 fill={CHART_INK.manual}
               />
+              </g>
             )}
             {visibleScenario?.trigger != null && (
               <g
