@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {blockInterval,screening,challenge} from "../research/helix/q006a/validate.mjs";
+const pos=Array.from({length:210},(_,i)=>10000*Math.exp(.001*(i+1)+.0002*Math.sin(i))),neg=Array.from({length:210},(_,i)=>10000*Math.exp(-.001*(i+1)+.0002*Math.sin(i))),metric={tradeCount:60,netReturnPct:2,expectancyUsd:3,maxCloseDrawdownPct:1,interval:{status:"DESCRIPTIVE_ONLY",lower95Bps:1,adjustedLowerBps:1}},good=Array.from({length:3},(_,i)=>({name:"w"+i,base:metric,stress:metric}));
+test("positive path",()=>assert.ok((()=>blockInterval(pos).lower95Bps>0)()));
+test("negative path",()=>assert.ok((()=>blockInterval(neg).upper95Bps<0)()));
+test("repeatable",()=>assert.ok((()=>JSON.stringify(blockInterval(pos))===JSON.stringify(blockInterval(pos)))()));
+test("short history",()=>assert.ok((()=>blockInterval(pos.slice(0,40)).status==="INSUFFICIENT_OR_INVALID")()));
+test("flat path",()=>assert.ok((()=>blockInterval(Array(210).fill(10000)).status==="DEGENERATE")()));
+test("bad equity",()=>assert.ok((()=>blockInterval([...pos.slice(0,209),0]).status==="INSUFFICIENT_OR_INVALID")()));
+test("adjusted bound conservative",()=>assert.ok((()=>blockInterval(pos).adjustedLowerBps<=blockInterval(pos).lower95Bps)()));
+test("screen uses both costs",()=>assert.ok((()=>!screening({base:metric,stress:{...metric,netReturnPct:-1}}))()));
+test("screen trade count",()=>assert.ok((()=>!screening({base:{...metric,tradeCount:49},stress:metric}))()));
+test("positive historical never authorizes",()=>assert.ok((()=>challenge(good).status==="REJECTED"&&challenge(good,true).paperAuthorized===false)()));
+test("missing window",()=>assert.ok((()=>challenge(good.slice(1)).reasons.includes("MISSING_WINDOWS"))()));
+test("sample challenge",()=>assert.ok((()=>challenge(good.map(w=>({...w,base:{...metric,tradeCount:1}}))).reasons.includes("AGGREGATE_SAMPLE_TOO_SMALL"))()));
+test("cost challenge",()=>assert.ok((()=>challenge(good.map(w=>({...w,stress:{...metric,netReturnPct:-1}}))).reasons.some(r=>r.includes("NONPOSITIVE_NET")))()));
