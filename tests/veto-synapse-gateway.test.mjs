@@ -190,3 +190,26 @@ test("Market Brief strictly routes the three pilot instruments behind existing o
   assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT")})).status,200);
   assert.equal(calls,1);
 });
+
+
+test("Sentinel routes are operator-only, actor is server asserted, and reads are scoped",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(init.headers.Authorization,"Bearer "+secret);
+    calls++;
+    if(init.method==="GET")assert.equal(url.href,host+"/v1/sentinel?symbol=SOLUSDT");
+    else {
+      assert.equal(url.href,host+"/v1/sentinel/create");
+      assert.equal(JSON.parse(init.body).symbol,"SOLUSDT");
+    }
+    return Response.json({version:"sentinel-watch-v1"});
+  });
+  const path="/api/veto-synapse?view=sentinel";
+  assert.equal((await route.GET({request:request("visitor",null,path+"&symbol=SOLUSDT")})).status,403);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT&symbol=BTCUSDT")})).status,400);
+  assert.equal((await route.GET({request:request("operator",null,path+"&symbol=SOLUSDT")})).status,200);
+  assert.equal((await route.POST({request:request("visitor",{action:"sentinel_create",payload:{symbol:"SOLUSDT"}})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"sentinel_create",payload:{symbol:"SOLUSDT"}})})).status,200);
+  assert.equal(calls,2);
+});

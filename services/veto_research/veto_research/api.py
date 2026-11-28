@@ -179,8 +179,10 @@ def sentinel_list(actor: Actor, symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]="
             anchor=conn.execute("""select symbol,observed_ms,evidence_id,close_price
                 from genesis.ai_sentinel_anchors where symbol=%s
                 order by observed_ms desc limit 1""",(symbol,)).fetchone()
-        return {"version":scenario_sentinel.VERSION,"watches":rows,"anchor":anchor,
-                "now_ms":market_brief.now_ms(),"delivery":"IN_APP_READ_ONLY"}
+        now=market_brief.now_ms()
+        return {"version":scenario_sentinel.VERSION,
+                "watches":[scenario_sentinel.presentation(row,now) for row in rows],"anchor":anchor,
+                "now_ms":now,"delivery":"IN_APP_READ_ONLY"}
     except Exception:
         raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
 
@@ -207,6 +209,8 @@ def sentinel_cancel(request: SentinelCancel,actor: Actor):
     try:
         with db.session(actor) as conn:
             row=scenario_sentinel.cancel(conn,actor,request.watch_id)
+    except OverflowError:
+        raise HTTPException(429,"WATCH_LIMIT") from None
     except Exception:
         raise HTTPException(503,"SENTINEL_UNAVAILABLE") from None
     if row is None:

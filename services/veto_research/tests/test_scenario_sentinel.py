@@ -53,6 +53,14 @@ class SentinelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.evaluate(watch(),b)
 
+    def test_overdue_presentation_does_not_invent_terminal_state(self):
+        w=watch()
+        self.assertEqual(s.presentation(w,HOUR+STEP)["monitoring_status"],"WATCHING")
+        out=s.presentation(w,HOUR+STEP+s.STALE_GRACE_MS+1)
+        self.assertEqual(out["monitoring_status"],"DATA_OVERDUE")
+        self.assertEqual(out["state"],"WATCHING")
+        self.assertEqual(s.presentation(watch(state="CONFIRMED"),HOUR+10*STEP)["monitoring_status"],"CONFIRMED")
+
     def test_flag_default_off(self):
         from unittest.mock import Mock
         with patch.dict(os.environ,{"VETO_AI_SENTINEL_ENABLED":"false"}):

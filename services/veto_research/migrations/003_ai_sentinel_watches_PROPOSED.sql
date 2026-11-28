@@ -54,4 +54,16 @@ create policy ai_sentinel_owner_cancel on genesis.ai_sentinel_watches for update
 create policy ai_sentinel_worker_read on genesis.ai_sentinel_watches for select to veto_research_worker using(true);
 create policy ai_sentinel_worker_update on genesis.ai_sentinel_watches for update to veto_research_worker
  using(state='WATCHING') with check(state in ('WATCHING','CONFIRMED','INVALIDATED','EXPIRED','DATA_GAP'));
+create table genesis.ai_sentinel_limits(
+ actor uuid not null, day date not null,
+ used integer not null check(used between 1 and 30),
+ primary key(actor,day)
+);
+alter table genesis.ai_sentinel_limits enable row level security;
+revoke all on genesis.ai_sentinel_limits from public;
+grant select,insert on genesis.ai_sentinel_limits to veto_research_api;
+grant update(used) on genesis.ai_sentinel_limits to veto_research_api;
+create policy ai_sentinel_limit_owner on genesis.ai_sentinel_limits to veto_research_api
+ using(actor::text=current_setting('genesis.actor',true))
+ with check(actor::text=current_setting('genesis.actor',true));
 commit;
