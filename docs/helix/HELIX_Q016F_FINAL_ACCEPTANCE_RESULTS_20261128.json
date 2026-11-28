@@ -1,0 +1,68 @@
+{
+  "classification": "Q016_ENGINEERING_CLOSEOUT_RELEASE_BLOCKED",
+  "pinnedSource": "282c9687f53b6f74bc2680b0e24840e3b4e55934",
+  "receiptBlobs": {
+    "Q016A": "5b1216e80e5b3cafa8209d4cf93ed0984f735959",
+    "Q016B": "033e4b4856c3eab838f0863b8468249327c7e608",
+    "Q016B_RECHECK": "501ecb67d9fba9f7e19fad841917c3a9e0b570df",
+    "Q016C": "66c10ee59a6c7644e77ec9ebd7cdf97ead1974e3",
+    "Q016D": "58e41e3f3004253a8955df6d236bfa3e478748ae",
+    "Q016E": "71f99e26f11d9248199e3e4a0c71cbd4488c9d55"
+  },
+  "currentReceiptBlobChecks": {
+    "sourceAndTests": 21,
+    "matched": 21,
+    "economicSources": 10,
+    "economicMatched": 10,
+    "scope": "selected files named in prior receipts, not full transitive graph or repository CI"
+  },
+  "recordedDistinctTests": {
+    "paperAndFunding": 45,
+    "packaging": 9,
+    "workerWithMockedBoundaries": 12,
+    "boundedFile": 8,
+    "total": 74,
+    "passed": 74,
+    "scope": "stored prior test receipts; not all reexecuted this turn"
+  },
+  "currentNativeRecheck": {
+    "scope": "bounded-file helper only",
+    "node": "v22.16.0",
+    "passed": 8,
+    "total": 8,
+    "failed": 0,
+    "skipped": 0,
+    "sourceBlob": "ab9b80ca25a4bbc66b99e9c5359b4aab0a7a8523",
+    "testBlob": "b2473e0550324abe220427659ac88f22c1219c96",
+    "tapSHA256": "ed2c79b0f32154dc3f3ef1dcfb5f7d9ff783785da9fad85d8d673776dcee5146"
+  },
+  "currentPackageManifestVerified": false,
+  "reason": "Q016B manifest predates Q016C worker change; Q016C packaging regressions reported passing, but current explicit package manifest not recorded",
+  "economicChecks": 288,
+  "eligibleOf11": 0,
+  "realProspectiveEvents": 0,
+  "realSynchronizedSessions": 0,
+  "hardFundingGatePresent": true,
+  "entryVetoPresent": true,
+  "workerTestRegistered": true,
+  "environment": {
+    "gitLsRemoteExit": 128,
+    "error": "Could not resolve host: github.com",
+    "denoAvailable": false,
+    "postgresAvailable": false,
+    "psqlAvailable": false,
+    "dockerAvailable": false
+  },
+  "blockers": [
+    "FULL_REPOSITORY_CI_AND_CURRENT_PACKAGE_MANIFEST",
+    "DENO_WORKER_AND_POSTGRES_TRANSACTION_RLS_ACCEPTANCE",
+    "COMPLETE_FUNDING_SCHEDULE_AND_ACCOUNTING_EVIDENCE",
+    "REAL_SYNCHRONIZED_MARKET_CAPTURE",
+    "ECONOMIC_ELIGIBILITY_AND_INDEPENDENT_PROSPECTIVE_VALIDATION",
+    "EXPLICIT_RELEASE_AUTHORIZATION"
+  ],
+  "status": "WAIT",
+  "paperReady": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
