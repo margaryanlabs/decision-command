@@ -333,6 +333,7 @@ export function VetoChartsExperience() {
   const [designSize,setDesignSize]=useState<"peek"|"half"|"full">("half");
   const [designDesktop,setDesignDesktop]=useState<"intelligence"|"decisions"|"live"|"more"|null>(null);
   const [designDecisionTarget,setDesignDecisionTarget]=useState<HTMLDivElement|null>(null);
+  const [decisionChapter,setDecisionChapter]=useState<"scenarios"|"challenge"|"risk"|"watch"|"evidence">("scenarios");
   const [designContextTarget,setDesignContextTarget]=useState<HTMLDivElement|null>(null);
   const [designMtfTarget,setDesignMtfTarget]=useState<HTMLDivElement|null>(null);
   const nativeInteractive = reviewOptions.nativeInteractive;
@@ -1393,6 +1394,7 @@ export function VetoChartsExperience() {
     if(replaying||!ready||candidate.state!=="CONDITIONAL"||candidate.contextKey!==chartSliceKey(context))return;
     setWatchFollowRequest(previous=>({nonce:(previous?.nonce??0)+1,scenario:candidate}));
     openTab("scenarios");
+    if(designRecovery)setDecisionChapter("watch");
     setWatchFocusNonce(n=>n+1);
   };
   const askAboutReplay = () => {
@@ -3119,7 +3121,8 @@ export function VetoChartsExperience() {
             </section>}
             <section className="vcd-group" data-vcd-group="decisions">
               {designGroupHeader("decisions")}
-              <div className="vcd-group-body" id="vcd-body-decisions">
+              <div className="vcd-group-body" id="vcd-body-decisions" data-vcd-decision-chapter={designActive?decisionChapter:undefined}>
+              {designActive&&<nav className="vcd-decision-chapters" role="group" aria-label={ru?"Разделы решений":"Decision chapters"}>{(["scenarios","challenge","risk","watch","evidence"] as const).map(chapter=><button key={chapter} type="button" aria-pressed={decisionChapter===chapter} onClick={()=>setDecisionChapter(chapter)}>{({scenarios:ru?"Сценарии":"Scenarios",challenge:ru?"Проверка":"Challenge",risk:ru?"Риск":"Risk",watch:"Watch",evidence:ru?"Основания":"Evidence"})[chapter]}</button>)}</nav>}
 
             {!focus && (designActive||view.mode !== "clean") && <VetoDecisionCockpit key={key + ":" + (memberOwnerId ?? "guest")}
               recoveryLayout={designActive} mtfTarget={designActive?designMtfTarget:null}
@@ -3139,7 +3142,7 @@ export function VetoChartsExperience() {
                 if (!planReady) return;
                 setPositionPlan({ key, prices: { entry: String(entry), stop: String(stop), target: String(target) } });
                 setSuggestedPlan(previous => ({ key, side, revision: (previous?.revision ?? 0) + 1 }));
-                if(designActive){setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("full");setToolsExpanded(false);}
+                if(designActive){setDecisionChapter("risk");setDesignSection("decisions");setDesignDesktop("decisions");setDesignSize("full");setToolsExpanded(false);}
                 else setToolsExpanded(true);
                 setPositionPlanKey(key);
                 requestAnimationFrame(() => document.querySelector(".veto-chart-position-plan")?.scrollIntoView({ block: "nearest" }));
@@ -3147,6 +3150,7 @@ export function VetoChartsExperience() {
               {designActive&&<div className="vcd-decision-detail">{designHud}</div>}
               {designActive&&<section className="vcd-position-risk" aria-label={ru?"План позиции и риск":"Position plan and risk"}>{positionPlanner}</section>}
               {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }
+              {designActive&&<section className="vcd-decision-evidence" hidden={decisionChapter!=="evidence"}><strong>{ru?"Доказательства текущего среза":"Evidence for this market slice"}</strong><p>{ru?"Проверьте исходные свечи, основания и ограничения в едином инспекторе.":"Review source candles, supporting evidence and limitations in the shared inspector."}</p><button type="button" className="vcd-section-action" onClick={()=>openTab("evidence")}>{ru?"Открыть доказательства":"Open Evidence"}</button></section>}
               </div></section>
             {scenario && (
               <VetoChartsV97ScenarioFocus
@@ -3793,7 +3797,7 @@ export function VetoChartsExperience() {
             setTab={next=>designActive&&next==="scenarios"?openTab(next):setTab(next)}
             recoveryLayout={designActive}
             decisionTarget={designActive?designDecisionTarget:null}
-            decisionVisible={designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions":designDesktop==="decisions")}
+            decisionVisible={designActive&&decisionChapter==="watch"&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions":designDesktop==="decisions")}
             {...(designActive?{onContextTarget:setDesignContextTarget,onMtfTarget:setDesignMtfTarget}:{})}
             ru={ru}
             open={panelOpen}
