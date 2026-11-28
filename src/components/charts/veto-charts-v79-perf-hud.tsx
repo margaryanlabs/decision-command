@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Activity,ClipboardCopy,RotateCcw,X} from "lucide-react";
 import {parseHighlightMode,type HighlightMode} from "@/domain/chart-smart-highlight";
 import {summarizeV79GestureFrames,type V79GestureSummary}
@@ -25,6 +25,7 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     Record<V81RendererMode,V79GestureSummary[]>
   >({batch:[],legacy:[]});
   const [highlightSamples,setHighlightSamples]=useState<Record<string,V79GestureSummary[]>>({});
+  const cohort=useRef<string|null>(null);
   const samples=samplesByRenderer[mode];
   const [running,setRunning]=useState(false);
   const [dismissed,setDismissed]=useState(false);
@@ -35,14 +36,15 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
   const comparison=v81CompareRendererSamples(samplesByRenderer.batch,samplesByRenderer.legacy);
   useEffect(()=>{
     if(dismissed)return;
+    setRunning(false);
     const activeTouches=new Set<number>();
     const frames:number[]=[],input:number[]=[];
     let raf:number|null=null,prior=0;
     let pendingTouchAt:number|null=null;
     let finishPending=false;
     let cancelled=false;
-    let sampledMode:HighlightMode="off",sampledPlot:SVGSVGElement|null=null,sampledEnd:string|null=null;
-    const sameObservation=()=>!!sampledPlot&&sampledPlot.isConnected&&sampledPlot.getAttribute("data-vcd-perf-snapshot")===sampledEnd&&sampledPlot.getAttribute("data-vcd-perf-renderer")===mode&&parseHighlightMode(sampledPlot.getAttribute("data-vcd-perf-highlight"))===sampledMode;
+    let sampledMode:HighlightMode="off",sampledPlot:SVGSVGElement|null=null,sampledEnd:string|null=null,sampledScope:string|null=null,sampledHistory:string|null=null;
+    const sameObservation=()=>!!sampledPlot&&sampledPlot.isConnected&&sampledPlot.getAttribute("data-vcd-perf-snapshot")===sampledEnd&&sampledPlot.getAttribute("data-vcd-perf-scope")===sampledScope&&sampledPlot.getAttribute("data-vcd-perf-history")===sampledHistory&&sampledPlot.getAttribute("data-vcd-perf-renderer")===mode&&parseHighlightMode(sampledPlot.getAttribute("data-vcd-perf-highlight"))===sampledMode;
     const chartTarget=(event:PointerEvent):boolean=>{
       const target=event.target;
       return target instanceof Element &&
@@ -100,10 +102,17 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     const onDown=(event:PointerEvent)=>{
       if(event.pointerType!=="touch"||!chartTarget(event))return;
       const plot=(event.target as Element).closest<SVGSVGElement>('svg[data-v15-chart-ink="obsidian"]');
-      if(!plot||plot.getAttribute("data-vcd-perf-renderer")!==mode||!plot.getAttribute("data-vcd-perf-snapshot"))return;
+      if(!plot||plot.getAttribute("data-vcd-perf-renderer")!==mode||!plot.getAttribute("data-vcd-perf-snapshot")||!plot.getAttribute("data-vcd-perf-scope"))return;
       if(activeTouches.size&&plot!==sampledPlot){clearGesture();return;}
       if(activeTouches.size===0){
+        const identity=JSON.stringify(["data-vcd-perf-scope","data-vcd-perf-snapshot","data-vcd-perf-history","data-vcd-perf-interval","data-vcd-perf-scale","data-v19-chart-theme","data-bars","data-end","viewBox"].map(name=>plot.getAttribute(name)));
+        if(cohort.current!==null&&cohort.current!==identity){
+          setNotice(ru?"Условия замера изменились. Верните исходный вид или сбросьте отчёт.":"Measurement conditions changed. Restore the initial view or reset the report.");
+          return;
+        }
+        cohort.current=identity;
         sampledPlot=plot;sampledMode=parseHighlightMode(plot.getAttribute("data-vcd-perf-highlight"));sampledEnd=plot.getAttribute("data-vcd-perf-snapshot");
+        sampledScope=plot.getAttribute("data-vcd-perf-scope");sampledHistory=plot.getAttribute("data-vcd-perf-history");
         frames.length=0;input.length=0;prior=0;
         pendingTouchAt=null;finishPending=false;
         setNotice("");
@@ -213,15 +222,15 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     </div>
     <div className="v81-comparison" data-vcd-highlight-performance>
       {(["off","subtle","smart","pro"] as const).map(highlight=>{const sample=summarizeV80GestureSession(highlightSamples[mode+":"+highlight]??[]);return <span key={highlight}>{highlight.toUpperCase()}: {sample?`${sample.medianFps} rAF FPS · P95 ${sample.medianP95FrameMs} ms · ${sample.gestures} gestures`:"—"}</span>;})}
-      <small>{ru?"Сравнивайте одинаковый рынок, срез, масштаб и жест. Смена закрытой свечи или режима во время жеста отменяет замер.":"Compare identical market, snapshot, zoom and gesture. A changed closed bar or mode during a gesture cancels sampling."}</small>
+      <small>{ru?"Перед каждым свайпом возвращайте исходный вид. Смена рынка, среза, масштаба или размеров требует сброса отчёта.":"Restore the initial view before each swipe. Changed market, snapshot, scale or size requires a report reset."}</small>
     </div>
     <div className="v80-perf-actions">
       <button type="button" onClick={()=>void copyReport()}
         disabled={!batchSummary&&!legacySummary&&!Object.values(highlightSamples).some(values=>values.length)}>
         <ClipboardCopy size={14}/>{ru?"Копировать отчёт":"Copy report"}
       </button>
-      <button type="button" onClick={()=>{setSamplesByRenderer({batch:[],legacy:[]});setHighlightSamples({});setNotice("");}}
-        disabled={(!batchSummary&&!legacySummary&&!Object.values(highlightSamples).some(values=>values.length))||running}>
+      <button type="button" onClick={()=>{setSamplesByRenderer({batch:[],legacy:[]});setHighlightSamples({});cohort.current=null;setNotice("");}}
+        disabled={running}>
         <RotateCcw size={13}/>{ru?"Сброс":"Reset"}
       </button>
     </div>
