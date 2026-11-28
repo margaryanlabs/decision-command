@@ -145,8 +145,12 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
     try:
         with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
             result=market_brief.run(symbol, client=client)
-        from .microstructure_context import configured
-        result["microstructure_context"]=configured(symbol,market_brief.now_ms())
+        try:
+            from .microstructure_context import configured
+            result["microstructure_context"]=configured(symbol,market_brief.now_ms())
+        except Exception:
+            # Optional snapshot failure must not suppress the verified base brief.
+            result["microstructure_context"]=None
         from .cross_market_context import configured as cross_market
         try:
             result["cross_market_context"]=cross_market(db.session,actor,symbol,
