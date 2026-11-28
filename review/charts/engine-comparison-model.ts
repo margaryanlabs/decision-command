@@ -9,6 +9,7 @@ export const comparisonInterval = "1h";
 export const comparisonSymbol = "BTC";
 export const comparisonBarCount = 120;
 export const comparisonHistoryLimit = 240;
+export const comparisonMediumHistoryLimit = 1_000;
 export const comparisonDeepHistoryLimit = 3_000;
 export const comparisonHourMs = 3_600_000;
 
@@ -44,7 +45,7 @@ export function buildEngineComparison(rows: readonly Candle[], asOf: number, lim
   // Deep rows arrive through the time- and venue-validated exchange adapter.
   // Keep the normal analyzer's 240-bar contract and retain a contiguous display suffix.
   let history = result.rows;
-  if (limit === comparisonDeepHistoryLimit && result.status === "READY") {
+  if ((limit === comparisonMediumHistoryLimit || limit === comparisonDeepHistoryLimit) && result.status === "READY") {
     const closed = rows.filter((row) => row.closeTime < asOf).slice(-limit);
     let first = closed.length - 1;
     while (first > 0 && closed[first]!.openTime - closed[first - 1]!.openTime === comparisonHourMs) {
