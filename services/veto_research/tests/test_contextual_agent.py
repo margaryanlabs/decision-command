@@ -34,7 +34,7 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(out["decision"],"WAIT")
 
     def test_planner_rejects_unknown_or_mutating_tool(self):
-        for sections in (["submit_order"],["market","market"],[]):
+        for sections in (["submit_order"],["market","market"],["sentinel"],[],["unknown"]):
             response=Mock()
             response.json.return_value={"output":[{"type":"message","content":[
                 {"type":"output_text","text":json.dumps({"sections":sections})}]}]}
@@ -42,6 +42,30 @@ class AgentTests(unittest.TestCase):
             client.post.return_value=response
             with self.assertRaises(ValueError):
                 a.external_plan(client,"fake","market",SCOPE)
+
+    def test_direct_planner_cannot_select_private_or_unknown_tool(self):
+        for plan in (["sentinel"],["submit_order"],["market","market"],None):
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            out=a.answer("market",SCOPE,read,planner=Mock(return_value=plan))
+            self.assertEqual(out["mode"],"RULE_BASED_FALLBACK")
+            read.assert_called_once_with("market")
+
+    def test_malformed_sections_are_isolated(self):
+        for invalid in (None,{"state":"OBSERVED","facts":{}},
+                        {"state":"OBSERVED","context":mb.scope("BTCUSDT"),"evidence_id":"a"*64},
+                        {"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"fake"}):
+            out=a.answer("market challenge",SCOPE,
+                         lambda name:invalid if name=="market" else {"state":"NO_VERIFIED_OBSERVATION"})
+            self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+            self.assertEqual(out["evidence"][1]["payload"],{"state":"NO_VERIFIED_OBSERVATION"})
+            self.assertEqual(out["decision"],"WAIT")
+
+    def test_nonfinite_result_and_oversize_are_rejected(self):
+        data={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+              "observed_ms":NOW,"facts":{"close":float("nan"),"return_1h_pct":0,"return_24h_pct":0}}
+        for payload in (data,{**data,"facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0},"extra":"x"*(a.MAX_TOOL_BYTES+1)}):
+            out=a.answer("market",SCOPE,lambda _:payload)
+            self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
 
     def test_verified_roundtrip_and_tamper(self):
         raw=json.dumps(fixture()).encode()
