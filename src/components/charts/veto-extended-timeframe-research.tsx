@@ -4,7 +4,7 @@ import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {chartWindow} from "@/domain/chart-viewport";
 import {VetoChartStudies} from "./veto-chart-studies";
 import type {ChartStudy} from "@/domain/chart-studies";
-import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,emptyDrawingHistory,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,moveManualDrawingAnchor,createResearchDrawing,researchDrawingStorageKey,validResearchDrawingStore,type DrawingHistory,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
+import {DRAWING_TOOLS,MAX_DRAWINGS_PER_MARKET,commitDrawingHistory,undoDrawingHistory,redoDrawingHistory,moveManualDrawingAnchor,createResearchDrawing,type DrawingTool,type DrawingKind,type DrawingPoint} from "@/domain/chart-drawings";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {analyzeNativeFixedChart,MIN_AUTO_CHART_READY_BARS,type AutoChartInterval} from "@/domain/auto-chart-analysis";
 import {buildNativeChartEvidence,nativeEvidenceMatchesClose,chartTechnicalEvidenceReceipt} from "@/domain/chart-renderer-evidence";
@@ -18,6 +18,7 @@ import {researchViewportPreference,sameChartViewport,type ChartViewport} from "@
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
+import {useResearchDrawings} from "./veto-chart-research-drawings";
 import {VetoChartsErrorBoundary} from "./veto-charts-error-boundary";
 import {useComparisonCandles} from "./veto-chart-workspace";
 import {VetoProfessionalTimeframes} from "./veto-professional-timeframes";
@@ -41,41 +42,6 @@ export function VetoExtendedTimeframeResearch(props:ResearchProps){
  // Source revalidation/removal and exact venue changes must discard local
  // evidence, selected objects, viewport and frozen Replay before rendering.
  return <VerifiedResearch key={JSON.stringify([venue,market.coin,interval])} {...props} market={market} venue={venue}/>;
-}
-function useResearchDrawings(symbol:string,interval:WorkspaceInterval){
- const key=researchDrawingStorageKey(symbol,interval);
- const [history,setHistory]=useState(emptyDrawingHistory);
- const [ready,setReady]=useState(false);
- const [failed,setFailed]=useState(false);
- const ledger=useRef<{raw:string|null;history:DrawingHistory}|null>(null);
- useEffect(()=>{
-   function load(){
-     try{
-       const raw=localStorage.getItem(key),value:unknown=JSON.parse(raw??"[]");
-       if(!validResearchDrawingStore(value,symbol,interval))throw Error("Invalid research drawing store");
-       const next={...emptyDrawingHistory(),present:value};
-       ledger.current={raw,history:next};setHistory(next);setFailed(false);setReady(true);
-     }catch{ledger.current=null;setFailed(true);setReady(false);}
-   }
-   load();
-   const sync=(event:StorageEvent)=>{if(event.key===key||event.key===null)load();};
-   window.addEventListener("storage",sync);
-   return()=>{ledger.current=null;window.removeEventListener("storage",sync);};
- },[key,symbol,interval]);
- const mutate=(update:(old:DrawingHistory)=>DrawingHistory)=>{
-   const previous=ledger.current;
-   if(!previous)return;
-   try{
-     if(localStorage.getItem(key)!==previous.raw)throw Error("Research drawing store changed");
-     const next=update(previous.history);
-     if(next===previous.history)return;
-     if(!validResearchDrawingStore(next.present,symbol,interval))throw Error("Invalid research drawing update");
-     const raw=JSON.stringify(next.present);
-     localStorage.setItem(key,raw);
-     ledger.current={raw,history:next};setHistory(next);
-   }catch{ledger.current=null;setFailed(true);setReady(false);}
- };
- return {history,ready,failed,mutate};
 }
 function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,onExit,ru,theme,presentation,onPresentation,professionalShell=false,rendererLab=false,timeframeOpen,onTimeframeOpenChange,showPriceGrid=true,showTimeGrid=true,settingsOpen=false,onSettingsOpenChange,onPriceGridChange,onTimeGridChange}:ResearchProps&{market:VetoMarket;venue:ChartCandleVenue}){
  const settingsDialog=useRef<HTMLDialogElement>(null);
