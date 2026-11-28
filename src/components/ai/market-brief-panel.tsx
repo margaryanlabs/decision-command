@@ -71,6 +71,16 @@ function Microstructure({input,symbol,ru,now}:{input:unknown;symbol:SymbolId;ru:
           </div>}
           <p className="synapse-scope">{ru?"Расчёт по одному снимку, без комиссий, задержек и изменения рынка. Не гарантия исполнения и не рекомендация объёма.":"Single-snapshot estimate, excluding fees, latency and market changes. Not an execution guarantee or size recommendation."}</p>
         </details>}
+        {r.source!=="depth"&&<details><summary>{ru?"Динамика деривативов":"Derivatives dynamics"}</summary>
+          {r.derivatives===null?<p className="synapse-scope">{ru?"Нет проверенного предыдущего снимка для сравнения.":"No verified previous snapshot for comparison."}</p>:<div>
+            <p>{ru?"Предыдущее → текущее":"Previous → current"}: {n(r.derivatives.previous)} → {n(r.derivatives.current)}{r.derivatives.unit==="bps"?"%":""}</p>
+            <p>{ru?"Изменение":"Change"}: {r.derivatives.change>0?"+":""}{n(r.derivatives.change)} {r.derivatives.unit==="bps"?"bps":ru?"ед. источника":"provider units"}</p>
+            {r.derivatives.unit==="quantity"&&<p>{ru?"Изменение, %":"Change, %"}: {r.derivatives.changePct===null?"—":n(r.derivatives.changePct)+"%"}</p>}
+            <p className="synapse-scope">{new Date(r.derivatives.previousMs).toISOString()} → {new Date(r.derivatives.currentMs).toISOString()}</p>
+            <p>{ru?"Предыдущий снимок":"Previous snapshot"}: <code>{r.derivatives.previousId}</code></p>
+          </div>}
+          <p className="synapse-scope">{ru?"Не определяет преобладание лонгов/шортов или будущий funding.":"Does not determine long/short dominance or future funding."}</p>
+        </details>}
         <details><summary>{ru?"Идентификатор снимка":"Snapshot identifier"}</summary><code>{r.id}</code></details></div>)}</dl>}
     <p className="synapse-scope">{ru?"Раздельные снимки, не поток. Не использованы в гипотезе или Risk Firewall.":"Separate snapshots, not streaming. Not used in the hypothesis or Risk Firewall."}</p>
   </section>;

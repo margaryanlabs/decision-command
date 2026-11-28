@@ -162,6 +162,7 @@ class MicrostructureRefreshRequest(BaseModel):
 def microstructure_refresh(request: MicrostructureRefreshRequest, actor: Actor):
     from . import microstructure as m, microstructure_refresh as r
     from .liquidity import analyze
+    from .microstructure_context import previous_delta
     if not r.allowed(request.source,request.symbol):
         raise HTTPException(503,"MICROSTRUCTURE_REFRESH_NOT_CONFIGURED")
     with db.session(actor) as conn:
@@ -170,7 +171,7 @@ def microstructure_refresh(request: MicrostructureRefreshRequest, actor: Actor):
     try:
         with httpx.Client(timeout=8,follow_redirects=False,trust_env=False) as client:
             return r.refresh(request.source,request.symbol,client,capture=m.capture,
-                             project=m.project,clock=market_brief.now_ms,liquidity=analyze)
+                             project=m.project,clock=market_brief.now_ms,liquidity=analyze,previous_delta=previous_delta)
     except (httpx.HTTPError,ValueError,TypeError,KeyError,ArithmeticError):
         raise HTTPException(503,"MICROSTRUCTURE_UNAVAILABLE") from None
 

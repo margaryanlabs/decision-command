@@ -14,7 +14,7 @@ def allowed(source, symbol):
             and os.getenv(SOURCES[source][3]) == "true")
 
 
-def refresh(source, symbol, client, *, capture, project, clock, liquidity=None):
+def refresh(source, symbol, client, *, capture, project, clock, liquidity=None, previous_delta=None):
     if not allowed(source, symbol):
         raise ValueError("source not approved")
     receipt, raw = capture(client, source, symbol, clock=clock)
@@ -34,6 +34,13 @@ def refresh(source, symbol, client, *, capture, project, clock, liquidity=None):
         now = clock()
         if type(now) is not int or not captured <= now <= origin+ttl:
             raise ValueError("snapshot expired during liquidity analysis")
+    if source in ("open_interest", "funding") and previous_delta is not None:
+        delta = previous_delta(receipt)
+        if delta is not None:
+            row["derivatives_delta"] = delta
+        now = clock()
+        if type(now) is not int or not captured <= now <= origin+ttl:
+            raise ValueError("snapshot expired during derivatives comparison")
     return {"version":VERSION,"symbol":symbol,"as_of_ms":now,"status":"PARTIAL",
             "facts":{source:row},"missing":{s:"NOT_REQUESTED" for s in SOURCES if s!=source},
             "decision":"WAIT","grants_execution_authority":False,"used_for_hypothesis":False,

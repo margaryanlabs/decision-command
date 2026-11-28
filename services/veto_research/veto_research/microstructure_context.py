@@ -46,6 +46,28 @@ def read(objects, artifact_id, source, symbol, as_of_ms, *, historical=False):
     return result
 
 
+def previous_delta(current, objects=None, store_factory=None):
+    """Optional historical comparison only; never writes or calls a market provider."""
+    source = current["source"]
+    symbol = current["scope"]["instrument"]
+    if source not in derivatives.MAX_GAP_MS or os.getenv("VETO_USDM_CONTEXT_SOURCE_APPROVED") != "true":
+        return None
+    prior_id = os.getenv(f"VETO_MICROSTRUCTURE_{symbol}_{source.upper()}_PREVIOUS_ARTIFACT_ID", "")
+    if not prior_id:
+        return None
+    try:
+        if objects is None:
+            if store_factory is None:
+                from .objects import configured_objects
+                store_factory = configured_objects
+            objects = store_factory()
+        previous = read(objects, prior_id, source, symbol, current["captured_ms"], historical=True)
+        return derivatives.compare(previous, current) if previous is not None else None
+    except Exception:
+        # Missing or invalid historical evidence must not suppress current data.
+        return None
+
+
 def configured(symbol, as_of_ms, objects=None, store_factory=None):
     if symbol not in m.SYMBOLS or not m.stamp(as_of_ms):
         raise ValueError("invalid context scope")
@@ -67,16 +89,9 @@ def configured(symbol, as_of_ms, objects=None, store_factory=None):
                 missing[source] = "STALE"
             else:
                 facts[source] = r
-                if source in derivatives.MAX_GAP_MS:
-                    prior_id = os.getenv(f"VETO_MICROSTRUCTURE_{symbol}_{source.upper()}_PREVIOUS_ARTIFACT_ID", "")
-                    if prior_id:
-                        try:
-                            previous = read(objects, prior_id, source, symbol, r["captured_ms"], historical=True)
-                            if previous is not None:
-                                r["derivatives_delta"] = derivatives.compare(previous, r)
-                        except Exception:
-                            # A missing or invalid historical pin must not hide current evidence.
-                            pass
+                delta = previous_delta(r, objects=objects)
+                if delta is not None:
+                    r["derivatives_delta"] = delta
         except Exception:
             missing[source] = "UNAVAILABLE"
     return {"version": VERSION, "symbol": symbol, "as_of_ms": as_of_ms,
