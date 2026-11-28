@@ -28,13 +28,13 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
   if(!feed||!state)return <section className="veto-cex-flow" data-cex-flow-unavailable role="status">{tr("Live order flow is not verified for this exact instrument.","Поток сделок и стакан для этого инструмента не подтверждены.")}</section>;
   const now=Date.now();
   const active=state.venue===feed.venue&&state.quote===feed.quote&&state.status!=="PAUSED"&&(typeof document==="undefined"||!document.hidden)&&(typeof navigator==="undefined"||navigator.onLine);
-  const tradesCurrent=active&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now)&&state.trades[0]?.symbol===feed.symbol&&state.trades.some(t=>t.symbol===feed.symbol&&t.time===state.tradesAt);
-  const bookCurrent=active&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&state.book?.symbol===feed.symbol&&state.book.observedAt===state.bookAt;
+  const tradesCurrent=active&&state.status!=="CONNECTING"&&state.tradesCurrent&&liveMarketStampCurrent(state.tradesAt,now)&&state.trades[0]?.symbol===feed.symbol&&state.trades.some(t=>t.symbol===feed.symbol&&t.time===state.tradesAt);
+  const bookCurrent=active&&state.status!=="CONNECTING"&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&state.book?.symbol===feed.symbol&&state.book.observedAt===state.bookAt;
   const feedState=!active?"PAUSED":tradesCurrent&&bookCurrent?"LIVE":state.status==="LIVE"?"DEGRADED":state.status;
   const depth=bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
   const num=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:7}).format(n);
   const prints=tradesCurrent?state.trades.filter(t=>t.symbol===feed.symbol&&liveMarketStampCurrent(t.time,now)).sort((a,b)=>b.time-a.time).slice(0,6):[];
-  // Reuse only the session arithmetic and freshness validation; the helper\x27s Hyperliquid provenance is not a Binance receipt.
+  // Reuse only the session arithmetic and freshness validation; the helper's Hyperliquid provenance is not a Binance receipt.
   const {status:cvdStatus,deltaQuote:cvdDelta}=deriveObservedSessionCvd({startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,tradeCount:state.session.tradeCount,now,feedCurrent:tradesCurrent,connected:active});
   const age=(stamp:number|null)=>stamp===null?"—":Math.max(0,Math.floor((now-stamp)/1000))+(ru?" с":"s");
   const depthSource = !depth ? tr("Waiting for market depth", "Ожидаем стакан")
@@ -57,6 +57,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     <div className="veto-cex-flow__meta">
       <span role="status" data-state={feedState}>{status}</span>
       <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
+      <span>{tr("Bid depth imbalance · 10 levels","Дисбаланс Bid/Ask · 10 уровней")}: {depth?num(depth.imbalance*100)+"%":"—"}</span>
       <span>{tr("Session CVD","CVD сессии")}: {cvdStatus==="OBSERVED"&&cvdDelta!==null?num(cvdDelta)+" USDT":"—"}</span>
     </div>
     <div className="veto-cex-flow__meta" role="group" aria-label={tr("Independent source freshness","Свежесть независимых источников")}>
