@@ -2,14 +2,15 @@
 import {openSync,writeSync,closeSync,fsyncSync,writeFileSync} from "node:fs";
 import {createHash,randomUUID} from "node:crypto";
 import {createObservation} from "./observation.mjs";
+import {completionReason} from "./completion.mjs";
 const [symbol,secondsRaw,path]=process.argv.slice(2),seconds=Number(secondsRaw);
 if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||!Number.isInteger(seconds)||seconds<1||seconds>300||!path||typeof WebSocket!=="function")throw Error("Usage: node capture.mjs BTCUSDT 60 new-tape.jsonl");
 const session=randomUUID(),c=createObservation(symbol,session),fd=openSync(path,"wx",0o600),hash=createHash("sha256"),sockets=[],abort=new AbortController();
 let done=false,opened=new Set(),lastDepth=0,lastTrade=0,started=Date.now(),written=0,storageOK=true;
-function finish(reason){if(done)return;done=true;clearTimeout(timer);clearInterval(watchdog);abort.abort();for(const ws of sockets)try{ws.close()}catch{}
+function finish(reason){if(done)return;done=true;const ended=Date.now();reason=completionReason(reason,{started,ended,durationMs:seconds*1000,depthOpened:opened.has("depth"),tradeOpened:opened.has("aggTrade"),lastDepth,lastTrade});clearTimeout(timer);clearInterval(watchdog);abort.abort();for(const ws of sockets)try{ws.close()}catch{}
  let manifest=c.finish(reason);try{fsyncSync(fd);closeSync(fd)}catch{storageOK=false;}
  if(!storageOK||written!==manifest.bytes)manifest={...manifest,eligible:false,classification:"QUARANTINED_SESSION",reason:"STORAGE_INTEGRITY",description:null};
- manifest={schema:"helix.forward-observation.v1",symbol,session,startedAt:started,endedAt:Date.now(),...manifest,bytesWritten:written,sha256:hash.digest("hex"),bothSocketsOpened:opened.size===2};
+ manifest={schema:"helix.forward-observation.v1",symbol,session,startedAt:started,endedAt:ended,...manifest,bytesWritten:written,sha256:hash.digest("hex"),bothSocketsOpened:opened.size===2};
  if(opened.size!==2)manifest={...manifest,eligible:false,classification:"QUARANTINED_SESSION",description:null};
  try{writeFileSync(path+".manifest.json",JSON.stringify(manifest,null,2)+"\n",{flag:"wx",mode:0o600});}catch(e){console.error("MANIFEST_WRITE_FAILED",String(e));process.exitCode=2;return;}
  console.error(JSON.stringify(manifest));if(!manifest.eligible)process.exitCode=2;
