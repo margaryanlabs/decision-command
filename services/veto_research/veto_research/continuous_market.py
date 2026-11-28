@@ -43,12 +43,13 @@ def reserve(conn, symbol, observed_ms, revision):
 
 def previous(conn, symbol, observed_ms):
     row = conn.execute("""
-        select artifact_id, ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
+        select artifact_id,evidence_id,raw_sha256,observed_ms,
+            ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
         from genesis.market_observations
         where symbol=%s and observed_ms<%s and state='complete'
         order by observed_ms desc limit 1
     """, (symbol, observed_ms)).fetchone()
-    return (row["artifact_id"], row["available_ms"]) if row else (None, None)
+    return row
 
 
 def complete(conn, symbol, observed_ms, result, elapsed_ms):
@@ -89,7 +90,7 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         with session() as conn:
             if not reserve(conn, symbol, observed_ms, revision):
                 return "ALREADY_RESERVED"
-            prior_id, prior_available = previous(conn, symbol, observed_ms)
+            prior = previous(conn, symbol, observed_ms)
     except Exception as exc:
         log.warning("market_observation_reservation_unavailable symbol=%s error_type=%s",symbol,type(exc).__name__)
         return "RESERVATION_UNAVAILABLE"
@@ -99,8 +100,8 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         if target_hour(clock()) != observed_ms:
             raise ValueError("observation window changed before acquisition")
         result = mb.run(symbol, client=client, objects=objects,
-                        previous_id=prior_id, clock=clock, track_memory=True,
-                        previous_available_ms=prior_available)
+                        previous_id=prior["artifact_id"] if prior else None, clock=clock, track_memory=True,
+                        previous_available_ms=prior["available_ms"] if prior else None,previous_index=prior)
         elapsed = round(max(0, timer()-started)*1000, 2)
         if clock()//mb.STEP*mb.STEP != observed_ms:
             raise ValueError("observation crossed hourly boundary")

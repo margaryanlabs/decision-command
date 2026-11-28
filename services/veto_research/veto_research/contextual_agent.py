@@ -99,6 +99,8 @@ def verify_observation(row,symbol,as_of_ms,objects):
     for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
         if rebuilt[field]!=brief[field]:
             raise ValueError("observation computation mismatch")
+    from .financial_memory import validate_checkpoint
+    validate_checkpoint(brief)
     return {"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
             "fresh":0<=as_of_ms-row["observed_ms"]<2*mb.STEP}
 

@@ -184,15 +184,10 @@ def compare(current, previous, *, previous_available_ms=None):
             "hypothesis_observation": status, "limitations": ["current close only; path not evaluated"]}
 
 
-def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_memory=False, previous_available_ms=None):
+def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_memory=False, previous_available_ms=None, previous_index=None):
     started = monotonic()
-    raw, requested, captured = acquire(client, symbol, clock)
-    brief = analyze(symbol, raw, requested, captured)
-    from .global_context import configured_context
-    brief["global_context"] = configured_context(captured, objects)
-    if brief["global_context"]["facts"]:
-        brief["limitations"] = [x if x != "no funding, open interest, macro or news evidence" else
-                                 "no funding, open interest or news evidence; macro context is partial" for x in brief["limitations"]]
+    if previous_index is not None and previous_id is None:
+        raise ValueError("prior index requires an artifact")
     if previous_id and objects is None:
         raise ValueError("previous comparison requires artifact store")
     previous = None
@@ -202,6 +197,8 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
             raise ValueError("prior artifact checksum mismatch")
         previous=json.loads(prior_bytes)
         e=previous["evidence"]
+        from .observation_index import verify_index
+        verify_index(previous_index,previous,previous_id,previous_available_ms)
         source=objects.get(e["raw_sha256"],max_bytes=MAX_BYTES)
         if digest(source)!=e["raw_sha256"]:
             raise ValueError("prior source checksum mismatch")
@@ -209,6 +206,17 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
         for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
             if rebuilt[field]!=previous[field]:
                 raise ValueError("prior observation computation mismatch")
+        if track_memory:
+            from .financial_memory import validate_checkpoint
+            validate_checkpoint(previous)
+    # Reject inconsistent prior evidence before requesting a new market snapshot.
+    raw, requested, captured = acquire(client, symbol, clock)
+    brief = analyze(symbol, raw, requested, captured)
+    from .global_context import configured_context
+    brief["global_context"] = configured_context(captured, objects)
+    if brief["global_context"]["facts"]:
+        brief["limitations"] = [x if x != "no funding, open interest, macro or news evidence" else
+                                 "no funding, open interest or news evidence; macro context is partial" for x in brief["limitations"]]
     brief["evolution"] = compare(brief, previous, previous_available_ms=previous_available_ms)
     if track_memory:
         if objects is None:

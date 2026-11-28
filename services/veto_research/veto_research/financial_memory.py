@@ -98,6 +98,18 @@ def _outcome(scenario, status, identity, observed, close):
             "observed_close":close,"return_pct":change}
 
 
+def validate_checkpoint(brief):
+    memory=brief.get("financial_memory")
+    if memory is None:
+        return
+    from .memory_checkpoint import validate
+    fresh=_scenario(brief)
+    flat=(_outcome(fresh,"NO_DIRECTION",fresh["origin_evidence_id"],fresh["origin_ms"],fresh["origin_close"])
+          if fresh["direction"]=="FLAT" else None)
+    validate(memory,fresh=fresh,flat_outcome=flat,context=brief["context"],
+             terminal=TERMINAL,step=STEP,max_active=MAX_ACTIVE)
+
+
 def advance(current, previous, *, previous_available_ms=None):
     """Carry all unresolved scenarios forward. Only the first observed condition wins."""
     identity, observed, ingested, close = _receipt(current)
@@ -117,6 +129,7 @@ def advance(current, previous, *, previous_available_ms=None):
         prior_memory = previous.get("financial_memory")
         gap_hours = (observed-old)//STEP-1
         if prior_memory is not None:
+            validate_checkpoint(previous)
             if (prior_memory["version"] != VERSION or prior_memory["current_evidence_id"] != old_id
                     or prior_memory["observation_ms"] != old or prior_memory["context"] != current["context"]):
                 raise ValueError("memory lineage mismatch")

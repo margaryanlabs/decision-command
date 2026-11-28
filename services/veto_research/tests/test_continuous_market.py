@@ -36,12 +36,13 @@ class FakeDB:
                        if s==symbol and t<hour and r["state"]=="complete"]
             if matches:
                 stamp, record = max(matches,key=lambda x:x[0])
-                result = {"artifact_id":record["artifact_id"], "available_ms":stamp+cm.SETTLE_MS}
+                result = {"artifact_id":record["artifact_id"],"evidence_id":record["evidence_id"],
+                          "raw_sha256":record["raw_sha256"],"observed_ms":stamp,"available_ms":stamp+cm.SETTLE_MS}
         elif "set state='complete'" in sql:
             artifact, evidence, raw, elapsed, symbol, hour = args
             row = self.rows[(symbol,hour)]
             if row["state"]=="reserved":
-                row.update(state="complete",artifact_id=artifact,evidence_id=evidence)
+                row.update(state="complete",artifact_id=artifact,evidence_id=evidence,raw_sha256=raw)
                 result = {"observed_ms":hour}
         elif "set state='failed'" in sql:
             code, elapsed, symbol, hour = args
@@ -99,6 +100,15 @@ class ContinuousTests(unittest.TestCase):
         self.assertEqual(second["evolution"]["previous_evidence_id"],
                          json.loads(self.objects.get(first))["evidence"]["id"])
         self.assertEqual(self.calls,2)
+
+    def test_prior_index_mismatch_rejected_before_provider_io(self):
+        self.assertEqual(self.observe(),"COMPLETE")
+        self.db.rows[("BTCUSDT",self.hour)]["evidence_id"]="f"*64
+        self.hour+=mb.STEP
+        self.now+=mb.STEP
+        self.assertEqual(self.observe(offset=1),"FAILED")
+        self.assertEqual(self.calls,1)
+        self.assertEqual(self.db.rows[("BTCUSDT",self.hour)]["failure_code"],"EVIDENCE_REJECTED")
 
     def test_failure_and_abandoned_reservation_no_retry(self):
         self.assertEqual(self.observe(status=429),"FAILED")

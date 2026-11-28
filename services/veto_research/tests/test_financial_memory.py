@@ -82,6 +82,18 @@ class FinancialMemoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fm.advance(observation(1,100),original)
 
+    def test_rehashed_latest_hypothesis_and_counts_rejected(self):
+        first=step(observation(0,100))
+        scenario=first["financial_memory"]["active"][0]
+        scenario["confirmation"]=101
+        scenario["id"]=fm._scenario_id(scenario)
+        with self.assertRaisesRegex(ValueError,"checkpoint"):
+            fm.advance(observation(1,105),first)
+        first=step(observation(0,100))
+        first["financial_memory"]["counts_now"]["CONFIRMED_CONDITION"]=1
+        with self.assertRaisesRegex(ValueError,"checkpoint"):
+            fm.advance(observation(1,105),first)
+
     def test_late_database_completion_cannot_confirm(self):
         first=step(observation(0,100))
         second=observation(1,120)
