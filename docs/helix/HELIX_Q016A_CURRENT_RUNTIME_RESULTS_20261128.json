@@ -1,0 +1,104 @@
+{
+  "classification": "NATIVE_CURRENT_PAPER_AND_FUNDING_STAGING_REGRESSION",
+  "pinnedSource": "28a49eb80606da80f4c450e1fcfd22693eb8cb1a",
+  "nodeVersion": "v22.16.0",
+  "command": "node --experimental-strip-types --test tests/veto-helix-funding-integrity-q015b.test.mjs tests/veto-helix-funding-staging-v7.test.mjs tests/veto-helix-paper-boundary-q014e.test.mjs tests/veto-helix-paper-input-q014e.test.mjs tests/veto-helix-paper-lifecycle-q015a.test.mjs tests/veto-helix-paper-recovery-q014f.test.mjs",
+  "execution": "native Node on manually materialized exact source and tests; runtime imports only, no mocks in simulator or staging tests",
+  "nativeTests": {
+    "total": 45,
+    "passed": 45,
+    "failed": 0,
+    "skipped": 0,
+    "breakdown": {
+      "paperInput": 7,
+      "paperRecovery": 8,
+      "paperBoundary": 4,
+      "paperLifecycle": 6,
+      "fundingIntegrity": 12,
+      "fundingStaging": 8
+    }
+  },
+  "blobChecks": [
+    {
+      "path": "src/domain/veto-helix-funding-staging.ts",
+      "localSha": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+      "remoteSha": "81f52a1e5fa917e0697fe5711a6da3bf4c5b375f",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "localSha": "212870287006ed69429cb549ea014971c855a735",
+      "remoteSha": "212870287006ed69429cb549ea014971c855a735",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-recovery.ts",
+      "localSha": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+      "remoteSha": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-paper-simulator.ts",
+      "localSha": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "remoteSha": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+      "match": true
+    },
+    {
+      "path": "src/domain/veto-helix-research.ts",
+      "localSha": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "remoteSha": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-funding-integrity-q015b.test.mjs",
+      "localSha": "5097058d6ee18027138e1dff089b948f129ff2c2",
+      "remoteSha": "5097058d6ee18027138e1dff089b948f129ff2c2",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-funding-staging-v7.test.mjs",
+      "localSha": "1cc9b12194ebf6931ab6ce12920e56cef8955155",
+      "remoteSha": "1cc9b12194ebf6931ab6ce12920e56cef8955155",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-paper-boundary-q014e.test.mjs",
+      "localSha": "944f6dfadd997eba5e77bafeefb9e53d751494e0",
+      "remoteSha": "944f6dfadd997eba5e77bafeefb9e53d751494e0",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-paper-input-q014e.test.mjs",
+      "localSha": "815ff977216e997be626a299911bb71618024fb3",
+      "remoteSha": "815ff977216e997be626a299911bb71618024fb3",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-paper-lifecycle-q015a.test.mjs",
+      "localSha": "294a266cfa84ad5e963c2ee91c49ca89290d74e1",
+      "remoteSha": "294a266cfa84ad5e963c2ee91c49ca89290d74e1",
+      "match": true
+    },
+    {
+      "path": "tests/veto-helix-paper-recovery-q014f.test.mjs",
+      "localSha": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9",
+      "remoteSha": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9",
+      "match": true
+    }
+  ],
+  "tapSHA256": "06172cd5ea942f349d94ec2eff2e40a52e718cee28909c6051902534cb949f6b",
+  "q015aSourceDriftResolvedForTestedScope": true,
+  "q015bDeferredStagingRegressionsExecuted": 2,
+  "fullRepositoryCheckout": false,
+  "gitCloneError": "Could not resolve host: github.com",
+  "fullRepositoryCI": false,
+  "typecheckExecuted": false,
+  "qaPackageExecuted": false,
+  "fullWorkerRuntime": false,
+  "databaseAcceptance": false,
+  "fundingTimelineCompletelyVerified": false,
+  "realSynchronizedCapture": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
