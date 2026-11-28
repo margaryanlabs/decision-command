@@ -913,3 +913,18 @@ test("owner Fold asset picker has one scroll owner and natural list and footer f
  assert.ok(css.includes('grid-auto-rows:max-content;align-content:start;position:static;height:auto;min-height:0;max-height:none;overflow:visible'));
  assert.ok(css.includes(':is(.vcd-catalog-pagination,.v151-hip3-disclaimer,.v43-market-footer){position:static;inset:auto;height:auto;max-height:none'));
 });
+
+
+test("premium P0 drawing separates visible geometry from touch target and collapses numeric editor",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8"),shell=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8"),css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
+ assert.ok(canvas.includes('r={recoveryLayout?20:mobile ? 17 : 13}'));
+ assert.ok(canvas.includes('r={recoveryLayout?3.5:6}'));
+ assert.ok(canvas.includes('data-manual-zone-fill="true"'));
+ assert.ok(canvas.includes('(drawingTool === "cursor" || recoveryLayout) &&'));
+ assert.ok(canvas.includes('if (drag.moved || drag.axis) return;'));
+ assert.ok(shell.includes('hidden={designActive&&!drawingEditorExpanded}'));
+ assert.ok(shell.includes('onClearDrawing={()=>setSelectedDrawingId(null)}'));
+ assert.ok(css.includes('[data-drawing-id]:focus-visible{outline:none!important;filter:none}'));
+ assert.ok(css.includes('[data-manual-visible-line]{stroke-dasharray:5 2;stroke-width:1.8}'));
+});

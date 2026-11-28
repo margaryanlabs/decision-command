@@ -784,6 +784,8 @@ export function VetoChartsExperience() {
   const [histories, setHistories] = useState<DrawingHistories>({});
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null),
     [editPrices, setEditPrices] = useState<string[]>([]);
+  const [drawingEditorExpanded,setDrawingEditorExpanded]=useState(false);
+  useEffect(()=>setDrawingEditorExpanded(false),[selectedDrawingId]);
   const [storageReady, setStorageReady] = useState(false),
     [storageError, setStorageError] = useState(false);
   const key = symbol + ":" + interval,
@@ -2766,6 +2768,8 @@ export function VetoChartsExperience() {
             {selectedDrawing && !replay && (
               <form
                 className="v10-drawing-editor"
+                data-vcd-drawing-editor={designActive?(drawingEditorExpanded?"expanded":"compact"):undefined}
+                key={selectedDrawing.id}
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (storageError || !storageReady || selectedDrawing.locked) return;
@@ -2789,7 +2793,7 @@ export function VetoChartsExperience() {
               >
                 <div className="v84-drawing-cycle" role="group"
                   aria-label={ru?"Переключение ручных линий":"Cycle saved drawings"}>
-                  <span>{ru?"Ручной рисунок":"User drawing"}</span>
+                  <span>{designActive?DRAWING_TOOLS[selectedDrawing.kind][ru?"ru":"en"]:(ru?"Ручной рисунок":"User drawing")}</span>
                   <button type="button" data-v84-drawing-prev="true"
                     title={ru?"Предыдущая видимая линия":"Previous visible drawing"}
                     aria-label={ru?"Предыдущая видимая линия":"Previous visible drawing"}
@@ -2822,8 +2826,10 @@ export function VetoChartsExperience() {
                       }
                     }}><ChevronRight size={15}/></button>
                 </div>
+                {designActive&&<button type="button" data-vcd-drawing-details aria-expanded={drawingEditorExpanded} onClick={()=>setDrawingEditorExpanded(v=>!v)}>{ru?"Координаты":"Coordinates"} <ChevronDown size={13}/></button>}
+                <div className="vcd-drawing-fields" hidden={designActive&&!drawingEditorExpanded}>
                 <small className="v10-manual-edit-hint">
-                  {selectedDrawing.kind === "trendline"
+                  {selectedDrawing.points.length===2
                     ? ru
                       ? "Опоры A/B: тяните на графике или используйте стрелки. Ctrl+Z — отмена."
                       : "Drag A/B on the chart or use arrow keys. Ctrl+Z to undo."
@@ -2856,6 +2862,7 @@ export function VetoChartsExperience() {
                 <button type="submit" disabled={storageError || !storageReady || selectedDrawing.locked}>
                   {ru ? "Сохранить" : "Save"}
                 </button>
+                </div>
                 <button
                   type="button"
                   aria-label={ru ? "Удалить рисунок" : "Delete drawing"}
@@ -3065,6 +3072,7 @@ export function VetoChartsExperience() {
                 onMoveDrawingAnchor={updateDrawingAnchor}
                 canEditDrawings={!replay && !storageError && storageReady}
                 selectedDrawingId={selectedDrawingId}
+                onClearDrawing={()=>setSelectedDrawingId(null)}
                 onSelectDrawing={(id) => {
                   const d = drawings.find((item) => item.id === id);
                   setSelectedDrawingId(id);

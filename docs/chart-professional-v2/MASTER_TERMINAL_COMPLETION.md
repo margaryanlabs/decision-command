@@ -246,3 +246,5 @@ This section supersedes the historical queue status below, not the outstanding a
 
 
 - P0 owner physical Fold screenshot 1000069959 (published 1c5e4b35 / 83829494): actual terminal rendered on device, asset list overlaps pagination, HIP-3 disclosure and source footer. Source inspection found competing legacy list sizing/scroll rules. Scoped controlled picker now uses one block scroll owner, sticky search header, auto-height content grid with max-content rows and normal-flow footer; filter/page changes reset scroll and pagination focus does not force scroll. Added geometry regression asserting every list row is contained and ordered and every tail block follows the list. No catalog/source/market changes. Source checks and browser script syntax only; new build and physical regression not yet verified. Production unchanged.
+
+- CEO SMART HIGHLIGHT & PREMIUM CHART VISUAL SYSTEM added in SMART_HIGHLIGHT_PREMIUM_VISUAL_SYSTEM.md; Phase 1 first P0 source package: drawing geometry and compact editor, interaction separation. Nine existing tools enumerated; whole-object movement and remaining QA open. No Highlight yet, no deployment in this step.

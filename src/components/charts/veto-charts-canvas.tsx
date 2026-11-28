@@ -133,6 +133,7 @@ export function VetoChartsCanvas({
   canEditDrawings,
   selectedDrawingId,
   onSelectDrawing,
+  onClearDrawing,
   ru,
   waiting,
   sourceFailed,
@@ -185,6 +186,7 @@ export function VetoChartsCanvas({
   canEditDrawings: boolean;
   selectedDrawingId: string | null;
   onSelectDrawing: (id: string) => void;
+  onClearDrawing?: () => void;
   ru: boolean;
   waiting: boolean;
   sourceFailed: boolean;
@@ -1220,7 +1222,7 @@ export function VetoChartsCanvas({
       points.length === 1 &&
       drag.moved &&
       event.pointerId === drag.pointerId &&
-      drawingTool === "cursor" &&
+      (drawingTool === "cursor" || recoveryLayout) &&
       Math.abs(dx) >= 3
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
@@ -1265,6 +1267,7 @@ export function VetoChartsCanvas({
       if (p.x > g.x(g.end) + g.bar / 2) return;
       const selectedCandle = result.rows[g.index(p.x)];
       if (selectedCandle) {
+        if(recoveryLayout&&selectedDrawingId)onClearDrawing?.();
         selectCandle(selectedCandle.closeTime);
         suppressClick.current = true; // ignore follow-up synthetic click
       }
@@ -2148,12 +2151,13 @@ export function VetoChartsCanvas({
                     <line key={index} {...coords} pointerEvents="none" data-manual-original-line="true"
                       stroke={CHART_INK.manual} strokeWidth="1.2" strokeDasharray="3 6" opacity=".45" />
                   ))}
+                  {recoveryLayout&&d.kind==="rectangle"&&b&&<rect data-manual-zone-fill="true" x={Math.min(plot.x(a.time),plot.x(b.time))} y={Math.min(g.y(a.price),g.y(b.price))} width={Math.abs(plot.x(b.time)-plot.x(a.time))} height={Math.abs(g.y(b.price)-g.y(a.price))} fill={CHART_INK.manual} fillOpacity={selectedDrawingId===d.id ? .055 : .025} pointerEvents="none"/>}
                   {segments.map(({ label, ...coords }, index) => (
                     <g key={index}>
                       <line {...coords} data-manual-hit-line="true" stroke="transparent"
                         strokeWidth={mobile ? 24 : 18} />
                       <line {...coords} data-manual-visible-line="true" stroke={CHART_INK.manual}
-                        strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5} pointerEvents="none" />
+                        strokeWidth={recoveryLayout?(selectedDrawingId===d.id?1.5:1):selectedDrawingId === d.id ? 2.5 : 1.5} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined} pointerEvents="none" />
                       {label && <text x={coords.x1 + 4} y={coords.y1 - 3}
                         fill={CHART_INK.manual} fontSize="10" pointerEvents="none">{label}</text>}
                     </g>
@@ -2188,7 +2192,7 @@ export function VetoChartsCanvas({
                               className="v10-manual-anchor-hit"
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
-                              r={mobile ? 17 : 13}
+                              r={recoveryLayout?20:mobile ? 17 : 13}
                               fill={CHART_INK.manual}
                               fillOpacity=".001"
                               stroke="transparent"
@@ -2212,10 +2216,11 @@ export function VetoChartsCanvas({
                               pointerEvents="none"
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
-                              r="6"
+                              data-manual-anchor-visual="true"
+                              r={recoveryLayout?3.5:6}
                               fill={CHART_INK.anchorBg}
                               stroke={CHART_INK.anchorStroke}
-                              strokeWidth="2"
+                              strokeWidth={recoveryLayout?1.1:2}
                             />
                             <text
                               pointerEvents="none"
