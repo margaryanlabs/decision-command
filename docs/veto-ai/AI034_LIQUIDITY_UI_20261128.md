@@ -1,0 +1,5 @@
+# AI-034 — Liquidity Intelligence, UI completion
+
+Baseline 50d9aa7128a53656943647f6a7cd9ea1f6db21c6. Validate six fixed quote-notional walks against current depth snapshot scope and evidence identity, positive mid/spread, exact target set, arithmetic consistency, increasing adverse deviation and monotone coverage. Reject inconsistent or incomplete projection; never show a price for a partial walk. RU/EN expandable liquidity section distinguishes buy quote spent and sell quote proceeds, observed coverage, average and mid deviation; explicitly excludes fees, latency and market changes. Inherits parent snapshot expiration. No new source requests or execution authority.
+
+Isolated parser tests: 6/6 PASS (Node 22.16.0, native type stripping); strict tsc 5.8.3 --noEmit --target ES2022 PASS for new parser. Exact parser blob 2fa0d861ef1c09433309accf71962bcfa3d83c6b; tests were run with local relative import adjusted to repo layout on commit (repo test blob 8a96bf72760344e9c40ccfb57e189829afce6b49). Full integrated TypeScript build, browser, provider and API tests remain pending. No production, billing, GitHub Actions, Chart or HELIX changes. HOLD.

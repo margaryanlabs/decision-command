@@ -1,5 +1,6 @@
+import {liquidityRows,type LiquidityRow} from "./veto-ai-liquidity";
 export type MicroBand={bps:number;bid:string;ask:string;imbalance:number|null;covered:boolean};
-export type MicroRow={source:string;value:number;captured:number;origin:number;id:string;bands:MicroBand[]};
+export type MicroRow={source:string;value:number;captured:number;origin:number;id:string;bands:MicroBand[];liquidity:LiquidityRow[]};
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
 const stamp=(x:unknown):x is number=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=1e12&&x<=4102444800000;
 const decimal=(x:unknown):number|null=>typeof x==="string"&&x.length<=96&&/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/.test(x)&&Number.isFinite(Number(x))?Number(x):null;
@@ -23,7 +24,7 @@ export function microstructureRows(input:unknown,symbol:string,now:number):Micro
       if(covered?(imbalance===null||Math.abs(imbalance)>1||bid+ask<=0||Math.abs(imbalance-(bid-ask)/(bid+ask))>1e-9):b.imbalance!==null)continue;
       bands.push({bps,bid:String(b.bid_usdt_observed),ask:String(b.ask_usdt_observed),covered,imbalance:covered?imbalance:null});
     }
-    rows.push({source,value,captured,origin,id,bands});
+    rows.push({source,value,captured,origin,id,bands,liquidity:source==="depth"?liquidityRows(r.liquidity,symbol,id,f.mid,value):[]});
   }
   return rows;
 }

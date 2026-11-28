@@ -58,6 +58,19 @@ function Microstructure({input,symbol,ru,now}:{input:unknown;symbol:SymbolId;ru:
             <p>{ru?"Дисбаланс":"Imbalance"}: {b.imbalance===null?"—":n(b.imbalance*100)+"%"}</p></div>)}
           <p className="synapse-scope">{ru?"Только наблюдаемые уровни, не полная ликвидность рынка.":"Observed levels only, not total market liquidity."}</p>
         </details>}
+        {r.source==="depth"&&<details><summary>{ru?"Ликвидность · условное исполнение":"Liquidity · hypothetical fills"}</summary>
+          {r.liquidity.length===0?<p className="synapse-scope">{ru?"Проверенный расчёт недоступен.":"Validated estimate unavailable."}</p>:<div>
+            {(["BUY","SELL"] as const).map(side=><section key={side} aria-label={side==="BUY"?(ru?"Покупка":"Buy"):(ru?"Продажа":"Sell")}>
+              <h4>{side==="BUY"?(ru?"Покупка · расход USDT":"Buy · USDT spent"):(ru?"Продажа · выручка USDT":"Sell · USDT proceeds")}</h4>
+              {r.liquidity.filter(l=>l.side===side).map(l=><div key={l.target}>
+                <p>{n(l.target)} USDT · {l.complete?(ru?"Покрыто снимком":"Covered by snapshot"):(ru?"Недостаточная глубина":"Insufficient observed depth")}</p>
+                <p>{ru?"Наблюдаемый объём":"Observed notional"}: {n(l.observed)} USDT</p>
+                {l.complete&&l.average!==null&&l.deviation!==null&&<p>{ru?"Средняя цена":"Average price"}: {n(l.average)} USDT · {ru?"Отклонение от mid":"Mid deviation"}: {n(l.deviation)} bps</p>}
+              </div>)}
+            </section>)}
+          </div>}
+          <p className="synapse-scope">{ru?"Расчёт по одному снимку, без комиссий, задержек и изменения рынка. Не гарантия исполнения и не рекомендация объёма.":"Single-snapshot estimate, excluding fees, latency and market changes. Not an execution guarantee or size recommendation."}</p>
+        </details>}
         <details><summary>{ru?"Идентификатор снимка":"Snapshot identifier"}</summary><code>{r.id}</code></details></div>)}</dl>}
     <p className="synapse-scope">{ru?"Раздельные снимки, не поток. Не использованы в гипотезе или Risk Firewall.":"Separate snapshots, not streaming. Not used in the hypothesis or Risk Firewall."}</p>
   </section>;
