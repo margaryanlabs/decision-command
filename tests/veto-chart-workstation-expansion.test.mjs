@@ -1265,3 +1265,26 @@ test("shared drawing transaction rejects global or per-market overflow atomicall
  const full=restoreDrawingHistories(Array.from({length:MAX_DRAWINGS_TOTAL},(_,i)=>make("M"+Math.floor(i/MAX_DRAWINGS_PER_MARKET),String(i))));
  assert.equal(applySharedDrawingAction(full,"BTC","1h",observed,{kind:"create",drawing:make("BTC","overflow")}),full);
 });
+
+
+test("extended intervals preserve research store and atomic coordinate undo",async()=>{
+ const {DRAWING_TOOLS,applyDrawingHistoryAction:apply,emptyDrawingHistory,validResearchDrawingStore,supportsResearchDrawingHistory}=await import("../src/domain/chart-drawings.ts");
+ const observed=new Set([10,20,30,40]);
+ for(const interval of ["1m","3m","30m","2h","8h","12h"]){
+  let h=emptyDrawingHistory();assert.ok(supportsResearchDrawingHistory(interval));
+  for(const [kind,tool] of Object.entries(DRAWING_TOOLS)){
+   const drawing={id:kind,origin:"USER",symbol:"BTC",interval,kind,points:[{time:10,price:100},{time:20,price:105}].slice(0,tool.anchors)};
+   assert.equal(apply(h,"BTC",interval,observed,{kind:"create",drawing}),h);
+   h=apply(h,"BTC",interval,observed,{kind:"create",drawing},true);
+  }
+  assert.equal(h.present.length,9);assert.ok(validResearchDrawingStore(h.present,"BTC",interval));
+  const original=h.present.find(d=>d.kind==="trendline"),points=[{time:20,price:101},{time:30,price:102}];
+  const next=apply(h,"BTC",interval,observed,{kind:"coordinates",original,points},true);
+  assert.equal(next.past.length,h.past.length+1);assert.deepEqual(next.present.find(d=>d.id===original.id).points,points);
+  assert.deepEqual(apply(next,"BTC",interval,observed,{kind:"undo"},true).present,h.present);
+  assert.equal(apply(next,"BTC",interval,observed,{kind:"coordinates",original,points},true),next);
+  assert.equal(apply(h,"BTC",interval,observed,{kind:"coordinates",original,points:[{time:20,price:101},{time:20,price:102}]},true),h);
+  const locked=apply(h,"BTC",interval,observed,{kind:"flag",id:original.id,flag:"locked"},true);
+  assert.equal(apply(locked,"BTC",interval,observed,{kind:"delete",id:original.id},true),locked);
+ }
+});
