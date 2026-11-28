@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compareEvidence,verify} from './verify.mjs';
+const keys=['classification','historicalCandidates','eligibleAtBoundaries','rejectedEconomics','forwardDatasetCollected','forwardDatasetVerified','holdoutConsumed','candidates','paperAuthorized','liveAuthorized'];
+const f=Object.fromEntries(keys.map(k=>[k,false]));
+const good={status:0,stdout:'[]',signal:null};
+const mockRun=(_exe,args)=>args[0]==='--test'?good:args[0].includes('q011f')?{...good,stdout:JSON.stringify(f)}:good;
+const mockRead=path=>JSON.stringify(path.includes('Q011F')?f:{results:[]});
+test('exact evidence equality',()=>assert.equal(compareEvidence('b',[{n:2}],{results:[{n:2}]}),true));
+test('mismatch',()=>assert.equal(compareEvidence('b',[{n:3}],{results:[{n:2}]}),false));
+test('missing evidence',()=>assert.equal(compareEvidence('b',undefined,{}),false));
+test('F subset only',()=>assert.equal(compareEvidence('f',f,{...f,checks:[]}),true));
+test('F incomplete fails',()=>assert.equal(compareEvidence('f',{},{}),false));
+test('all eleven checks',()=>{const r=verify({run:mockRun,read:mockRead});assert.equal(r.total,11);assert.equal(r.passed,11);assert.equal(r.ok,true);assert.equal(r.liveAuthorized,false);});
+test('failed child does not abort other checks',()=>{const r=verify({run:(e,a)=>a[0]==='--test'&&a[1].includes('q011a')?{status:1}:mockRun(e,a),read:mockRead});assert.equal(r.total,11);assert.equal(r.passed,10);assert.equal(r.ok,false);});
+test('invalid JSON fails replay',()=>{const r=verify({run:(e,a)=>a[0].includes('q011b/run')?{...good,stdout:'bad'}:mockRun(e,a),read:mockRead});assert.equal(r.passed,10);});
+test('nonzero status with valid stdout fails',()=>{const r=verify({run:(e,a)=>a[0].includes('q011b/run')?{...good,status:1}:mockRun(e,a),read:mockRead});assert.equal(r.passed,10);});
+test('timeout fails closed',()=>{const r=verify({run:(e,a)=>a[0].includes('q011b/run')?{...good,error:Error('timeout')}:mockRun(e,a),read:mockRead});assert.equal(r.passed,10);});
