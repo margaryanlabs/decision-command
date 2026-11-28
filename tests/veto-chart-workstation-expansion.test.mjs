@@ -1192,3 +1192,20 @@ test("Scenario display rejects conflicting identities and noncurrent closed snap
   const s={...base,...patch};assert.equal(isScenarioAtClosedSnapshot(s,9),false);assert.equal(chartScenarioDisplayConditions(s),null);
  }
 });
+
+
+test("comparison cursor avoids self-echo and narrow workspace controls stay reachable",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const workspace=read("src/components/charts/veto-chart-workspace.tsx");
+ const parent=read("src/components/charts/veto-charts-experience.tsx");
+ const css=read("src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(workspace.includes('cursorOwner!==`comparison:${paneId}`?sharedCursor:null'));
+ assert.ok(workspace.includes("linkedTimeCursor={externalCursor}"));
+ assert.ok(workspace.includes("cursorOwner={cursorOwner}"));
+ assert.ok(parent.includes("cursorOwner={workspaceCursorState?.owner??null}"));
+ assert.ok(parent.includes("setActiveWorkspacePane(index);setWorkspaceCursorState(null);"));
+ assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px"));
+ assert.ok(css.includes(".vcd-active-pane-controls>select:first-of-type{grid-column:1/-1}"));
+ assert.ok(css.includes(".v10-canvas-foot>[data-v85-zoom-controls]{max-width:100%;flex-wrap:wrap}"));
+});
