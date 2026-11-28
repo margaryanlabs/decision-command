@@ -1001,3 +1001,20 @@ test("premium axes use bounded readable ticks without duplicate time indices or 
  }
  assert.deepEqual(premiumPriceTicks(1,1,100),[]);assert.deepEqual(premiumTimeTickIndices(4,2,100),[]);
 });
+
+
+test("premium axis labels distinguish close prices without changing source and identify UTC day/year boundaries",async()=>{
+ const {premiumPriceTickLabels,premiumTimeTickLabel}=await import("../src/domain/chart-premium-axis.ts");
+ const ticks=[100.001,100.002,100.003];const original=[...ticks];
+ const labels=premiumPriceTickLabels(ticks,value=>value.toFixed(2));
+ assert.equal(new Set(labels).size,ticks.length);assert.deepEqual(labels.map(Number),ticks);assert.deepEqual(ticks,original);
+ assert.deepEqual(premiumPriceTickLabels([100,200],value=>value.toFixed(2)),["100.00","200.00"]);
+ const first=Date.UTC(2026,10,27,23,30),last=Date.UTC(2026,10,28,23,30);
+ assert.equal(premiumTimeTickLabel(first,first,last,false,false),"11-27 23:30");
+ assert.equal(premiumTimeTickLabel(last,first,last,false,true),"11-28 23:30");
+ assert.equal(premiumTimeTickLabel(first,first,first+60000,false,false),"23:30");
+ const yearEnd=Date.UTC(2026,11,31,23,0),newYear=Date.UTC(2027,0,1,0,0);
+ assert.equal(premiumTimeTickLabel(newYear,yearEnd,newYear,false,false),"27-01-01 00:00");
+ assert.equal(premiumTimeTickLabel(newYear,yearEnd,newYear,true,false),"27-01-01");
+ assert.equal(premiumTimeTickLabel(NaN,first,last,false,false),"—");
+});
