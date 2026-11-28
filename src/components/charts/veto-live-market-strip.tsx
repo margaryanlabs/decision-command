@@ -110,6 +110,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const bookCurrent=connected&&state.bookCurrent&&liveMarketStampCurrent(state.bookAt,now)&&
     state.book?.symbol===symbol&&state.book.observedAt===state.bookAt;
   const live=tradesCurrent&&bookCurrent;
+  const freshness=(verified:boolean,stamp:number|null)=>verified&&stamp!==null?(ru?"Актуально":"Current")+" · "+Math.max(0,Math.floor((now-stamp)/1000))+(ru?" с":"s"):
+    !enabled?(ru?"Отключено":"Disabled"):!current?(ru?"Пауза":"Paused"):state.status==="CONNECTING"?(ru?"Подключение":"Connecting"):
+    stamp===null?(ru?"Нет данных":"No sample"):(ru?"Неактуально":"Not current");
   const feedState=!enabled?"DISABLED":!current?"PAUSED":live?"LIVE":state.status==="LIVE"?"STALE":state.status;
   const lastTrade=tradesCurrent?state.trades[0]:null;
   const currentTrade=lastTrade?.symbol===symbol&&liveMarketStampCurrent(lastTrade.time,now)?lastTrade:null;
@@ -198,8 +201,8 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       <div data-current={sessionCvd.status==="OBSERVED"}><small>{ru?"CVD сессии":"Session CVD"}</small><strong>{sessionCvd.status==="OBSERVED"&&sessionCvd.deltaQuote!==null?(sessionCvd.deltaQuote>0?"+":"")+amount(sessionCvd.deltaQuote,quote):"—"}</strong><span>{ru?"Только это подключение":"This connection only"}</span></div>
     </div>
     <div className="vcd-live-receipt" aria-label={ru?"Свежесть источников":"Feed freshness"}>
-      <span data-current={tradesCurrent}>{ru?"Сделки":"Trades"} · {tradesCurrent&&state.tradesAt!==null?Math.max(0,Math.floor((now-state.tradesAt)/1000))+"s":"—"}</span>
-      <span data-current={bookCurrent}>L2 · {bookCurrent&&state.bookAt!==null?Math.max(0,Math.floor((now-state.bookAt)/1000))+"s":"—"}</span>
+      <span data-current={tradesCurrent}>{ru?"Сделки":"Trades"} · {freshness(tradesCurrent,state.tradesAt)}</span>
+      <span data-current={bookCurrent}>L2 · {freshness(bookCurrent,state.bookAt)}</span>
       <span>Hyperliquid · {ru?"Публичный поток":"Public feed"}</span>
     </div>
     <button type="button" className="v126-contradiction-radar"
@@ -207,7 +210,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
       aria-label={ru?"Открыть проверку потока сделок и L2":"Inspect observed trades versus L2"}
       onClick={()=>{setExpanded(true);setView("flow");}}>
       <span className="v126-radar-title"><ArrowLeftRight size={15}/>
-        {ru?"Баланс сделок и стакана":"Trade flow vs depth"} <small>· Contradiction Radar</small></span>
+        {ru?"Баланс сделок и стакана":"Trade flow vs depth"} <small>· {ru?"Проверка расхождений":"Contradiction Radar"}</small></span>
       <strong>{pulse.kind==="UNAVAILABLE"?(ru?"НЕДОСТАТОЧНО ДАННЫХ":"DATA WITHHELD"):
         pulse.kind==="DIVERGENT"?(ru?"Агрессивные сделки и глубина стакана расходятся":"Aggressive trades and displayed depth diverge"):
         pulse.kind==="MIXED"?(ru?"Однозначного совпадения нет":"No clear alignment"):
@@ -280,7 +283,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         </div>
         <section className="v71-depth-dynamics" data-v54-volume-intensity={volumeReady?"OBSERVED":"WITHHELD"}>
           <div className="v71-liquidity-wall-head">
-            <strong>VETO / VOLUME INTELLIGENCE</strong>
+            <strong>{ru?"VETO / АНАЛИЗ ОБЪЁМА":"VETO / VOLUME INTELLIGENCE"}</strong>
             <small>{ru?"5 с / медиана 8 окон":"5s / median of 8 windows"}</small>
           </div>
           {volumeReady?<><div className="v71-depth-grid">

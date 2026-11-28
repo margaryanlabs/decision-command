@@ -24,6 +24,18 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     setState(emptyVetoMultiVenueMarket(feed));
     return connectVetoMultiVenueMarket(feed,setState);
   },[feed]);
+  // Re-evaluate freshness even if the transport stops emitting snapshots.
+  const [,setSourceClock]=useState(()=>Date.now());
+  useEffect(()=>{
+    if(!feed)return;
+    const tick=()=>setSourceClock(Date.now());
+    const timer=window.setInterval(()=>{if(!document.hidden)tick();},1_000);
+    document.addEventListener("visibilitychange",tick);
+    window.addEventListener("offline",tick);
+    window.addEventListener("online",tick);
+    return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);
+      window.removeEventListener("offline",tick);window.removeEventListener("online",tick);};
+  },[feed]);
   const tr=(en:string,translated:string)=>ru?translated:en;
   if(!feed||!state)return <section className="veto-cex-flow" data-cex-flow-unavailable role="status">{tr("Live order flow is not verified for this exact instrument.","Поток сделок и стакан для этого инструмента не подтверждены.")}</section>;
   const now=Date.now();
@@ -36,7 +48,10 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
   const prints=tradesCurrent?state.trades.filter(t=>t.symbol===feed.symbol&&liveMarketStampCurrent(t.time,now)).sort((a,b)=>b.time-a.time).slice(0,6):[];
   // Reuse only the session arithmetic and freshness validation; the helper's Hyperliquid provenance is not a Binance receipt.
   const {status:cvdStatus,deltaQuote:cvdDelta}=deriveObservedSessionCvd({startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,tradeCount:state.session.tradeCount,now,feedCurrent:tradesCurrent,connected:active});
-  const age=(stamp:number|null)=>stamp===null?"—":Math.max(0,Math.floor((now-stamp)/1000))+(ru?" с":"s");
+  const age=(stamp:number|null)=>stamp===null||!Number.isFinite(stamp)?"—":Math.max(0,Math.floor((now-stamp)/1000))+(ru?" с":"s");
+  const freshness=(verified:boolean,stamp:number|null)=>verified?tr("Current","Актуально")+" · "+age(stamp):
+    !active?tr("Paused","Пауза"):state.status==="CONNECTING"?tr("Connecting","Подключение"):
+    stamp===null?tr("No sample","Нет данных"):tr("Not current","Неактуально");
   const depthSource = !depth ? tr("Waiting for market depth", "Ожидаем стакан")
     : state.quality === "BINANCE_SEQUENCED_20" ? tr("Sequence-verified top 20", "20 уровней, последовательность проверена")
     : tr("Top 20 · WebSocket snapshots", "20 уровней · снимки WebSocket");
@@ -46,23 +61,26 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     DEGRADED: tr("Partial or delayed feed", "Частичный поток или задержка"),
     PAUSED: tr("Feed paused", "Поток приостановлен"),
   }[feedState];
-  return <section className="veto-cex-flow" data-cex-flow data-source={venue}>
+  return <section className="veto-cex-flow" data-cex-flow data-source={venue} data-trade-authorized="false">
     <header className="veto-cex-flow__head">
       <div>
-        <strong>VETO ORDER FLOW</strong>
+        <strong>{tr("VETO ORDER FLOW","VETO · ПОТОК СДЕЛОК")}</strong>
         <p>Binance {venue==="binance-spot"?"Spot":"USDⓈ-M Futures"} · {feed.exchangeSymbol} · {depthSource}</p>
       </div>
       <a href={"/scalp?symbol="+feed.base+"&venue="+venue}>{tr("Full Scalp","Открыть Scalp")}</a>
     </header>
     <div className="veto-cex-flow__meta">
       <span role="status" data-state={feedState}>{status}</span>
-      <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
-      <span>{tr("Bid depth imbalance · 10 levels","Дисбаланс Bid/Ask · 10 уровней")}: {depth?num(depth.imbalance*100)+"%":"—"}</span>
-      <span>{tr("Session CVD","CVD сессии")}: {cvdStatus==="OBSERVED"&&cvdDelta!==null?num(cvdDelta)+" USDT":"—"}</span>
+    </div>
+    <div className="vcd-live-overview" data-vcd-live-overview data-trade-authorized="false">
+      <div data-current={prints.length>0}><small>{tr("Last trade","Последняя сделка")}</small><strong>{prints.length?num(prints[0]!.price):"—"}</strong><span>{prints.length?feed.quote+" · "+new Date(prints[0]!.time).toISOString().slice(11,19)+" UTC":tr("No fresh executions","Нет свежих сделок")}</span></div>
+      <div data-current={!!depth}><small>{tr("Spread","Спред")}</small><strong>{depth?num(depth.spreadBps)+" bps":"—"}</strong><span>{tr("Observed top of book","Лучшие заявки")}</span></div>
+      <div data-current={!!depth}><small>{tr("Bid depth imbalance · 10 levels","Дисбаланс Bid/Ask · 10 уровней")}</small><strong>{depth?num(depth.imbalance*100)+"%":"—"}</strong><span>{tr("Displayed orders, not executions","Заявки, не исполнения")}</span></div>
+      <div data-current={cvdStatus==="OBSERVED"&&cvdDelta!==null}><small>{tr("Session CVD","CVD сессии")}</small><strong>{cvdStatus==="OBSERVED"&&cvdDelta!==null?num(cvdDelta)+" "+feed.quote:"—"}</strong><span>{tr("This connection only","Только это подключение")}</span></div>
     </div>
     <div className="veto-cex-flow__meta" role="group" aria-label={tr("Independent source freshness","Свежесть независимых источников")}>
-      <span data-cex-trades-current={tradesCurrent}>{tr("Trades","Сделки")} · {tradesCurrent?age(state.tradesAt):"—"}</span>
-      <span data-cex-book-current={bookCurrent}>L2 · {bookCurrent?age(state.bookAt):"—"}</span>
+      <span data-cex-trades-current={tradesCurrent}>{tr("Trades","Сделки")} · {freshness(tradesCurrent,state.tradesAt)}</span>
+      <span data-cex-book-current={bookCurrent}>L2 · {freshness(bookCurrent,state.bookAt)}</span>
       <span>{tr("CVD: this connection only","CVD: только за текущую сессию")}</span>
     </div>
     <div className="veto-cex-flow__panes">
@@ -74,7 +92,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
             </table>)}
         </div>:<p>{tr("Awaiting verified Binance depth","Ожидаем подтверждённый стакан Binance")}</p>}
       </section>
-      <section><h3>Time & Sales</h3>
+      <section><h3>{tr("Time & Sales","Лента сделок")}</h3>
         {venue==="binance-usdm"&&<p>{tr("Venue-aggregated prints","Сделки сгруппированы биржей")}</p>}
         {prints.length?<table><thead><tr><th>{tr("UTC","UTC")}</th><th>{tr("Side","Сторона")}</th><th>{tr("Price","Цена")}</th><th>{tr("Size","Объём")}</th></tr></thead>
           <tbody>{prints.map(print=><tr key={print.id}>
@@ -85,7 +103,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
       </section>
     </div>
     <details>
-      <summary>{tr("Footprint, Volume Profile and L2 session heatmap","Footprint, Volume Profile и тепловая карта L2")}</summary>
+      <summary>{tr("Footprint, Volume Profile and L2 session heatmap","След сделок, профиль объёма и тепловая карта L2")}</summary>
       <VetoChartFlowDetail symbol={feed.symbol} venueLabel={"Binance "+(venue==="binance-spot"?"Spot":"Futures")}
         trades={state.flowPrints} books={state.depthFrames}
         tradesCurrent={tradesCurrent} bookCurrent={bookCurrent}

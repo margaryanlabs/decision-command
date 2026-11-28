@@ -112,7 +112,7 @@ export function VetoDerivativesPanel({
       : result?.rows.length ? (result.unavailable.length ? "PARTIAL" : "OBSERVED")
       : "UNAVAILABLE"}>
     <div className="v67-derivatives-head">
-      <strong>VETO / DERIVATIVES</strong>
+      <strong>{ru?"VETO / ДЕРИВАТИВЫ":"VETO / DERIVATIVES"}</strong>
       <span>{!eligible ? (ru ? "НЕДОСТУПНО" : "NOT APPLICABLE")
         : !active ? (ru?"ПАУЗА":"PAUSED")
         : state.loading ? (ru ? "ЗАГРУЗКА" : "LOADING")
@@ -143,12 +143,12 @@ export function VetoDerivativesPanel({
                 <small>{row.instrument} · {row.quote}</small>
               </header>
               <div className="v67-derivatives-stats">
-                <div><span>OI {row.quote}</span><b>{money(row.openInterestNotional)}</b></div>
+                <div><span>{ru?"Открытый интерес":"Open interest"} · {row.quote}</span><b>{money(row.openInterestNotional)}</b></div>
                 <div><span>Funding / {row.fundingPeriod === "1h" ? "1h" : (ru ? "период биржи" : "venue period")}</span>
                   <b data-v67-rate={row.fundingRate > 0 ? "positive" : row.fundingRate < 0 ? "negative" : "neutral"}>
                     {pct(row.fundingRate)}
                   </b></div>
-                <div><span>{ru ? "Mark price" : "Mark price"}</span><b>{money(row.markPrice)}</b></div>
+                <div><span>{ru ? "Расчётная цена (Mark)" : "Mark price"}</span><b>{money(row.markPrice)}</b></div>
               </div>
               <small className="v67-derivatives-provenance">
                 {row.timeProvenance === "EXCHANGE" ? (ru ? "Биржевое время" : "Exchange time") :
@@ -170,7 +170,7 @@ export function VetoDerivativesPanel({
         "VETO does not merge incompatible contracts or substitute another venue's quotes."}</p>
     </details>}
     {!!result?.rows.length && <div className="v67-funding-insight" data-v67-funding={funding.state}>
-      <strong>VETO / FUNDING CONTEXT</strong>
+      <strong>{ru?"VETO / СТАВКИ ФИНАНСИРОВАНИЯ":"VETO / FUNDING CONTEXT"}</strong>
       <p>{funding.state === "SINGLE" ? (ru
         ? "Funding по выбранной площадке наблюдается; межбиржевая оценка активируется при подключении следующих источников."
         : "Funding is observed for this venue; cross-venue comparison activates when further sources are connected.")

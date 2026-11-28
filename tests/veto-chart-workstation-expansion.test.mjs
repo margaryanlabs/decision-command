@@ -869,3 +869,20 @@ test("owner intelligence readout localizes observation and distinguishes data fr
  assert.ok(memory.includes('ru?"ЖУРНАЛ ГИПОТЕЗ":"PROSPECTIVE MEMORY"'));
  assert.ok(watch.includes('ru?"VETO · Наблюдение за сценарием":"VETO Scenario Watch"'));
 });
+
+
+test("owner LIVE polish expires silent Binance streams and keeps freshness and authority independent",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name+".tsx","utf8");
+ const cex=read("veto-charts-cex-flow"),live=read("veto-live-market-strip"),derivatives=read("veto-derivatives-panel");
+ assert.ok(cex.includes('window.setInterval(()=>{if(!document.hidden)tick();},1_000)'));
+ assert.ok(cex.includes('window.clearInterval(timer)'));
+ for(const event of ["offline","online"]){assert.ok(cex.includes('window.addEventListener("'+event+'",tick)'));assert.ok(cex.includes('window.removeEventListener("'+event+'",tick)'));}
+ assert.ok(cex.includes('freshness(tradesCurrent,state.tradesAt)'));
+ assert.ok(cex.includes('freshness(bookCurrent,state.bookAt)'));
+ assert.ok(cex.includes('data-trade-authorized="false"'));
+ assert.ok(cex.includes('state.book.observedAt===state.bookAt'));
+ assert.ok(live.includes('freshness(tradesCurrent,state.tradesAt)'));
+ assert.ok(live.includes('freshness(bookCurrent,state.bookAt)'));
+ assert.ok(derivatives.includes('data-v67-evidence-state={!eligible ? "NOT_APPLICABLE"'));
+});

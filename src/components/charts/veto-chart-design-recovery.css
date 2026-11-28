@@ -1166,3 +1166,17 @@
 [data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] :is(.vcd-case-condition,.vcd-case-invalidation){display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;font-size:12px;line-height:1.4;margin:6px 0}
 [data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] .vcd-case-condition>span{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--v19-text)}
 [data-vcd-review="true"][data-theme] [data-vcd-scenario-cards] .vcd-case-invalidation>span{font-weight:600;font-variant-numeric:tabular-nums;color:var(--v19-text)}
+
+/* LIVE overview: same reading hierarchy for exact Binance and Hyperliquid
+ * observations, without implying identical depth coverage or merged feeds. */
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .vcd-live-overview>div{padding:9px;gap:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .vcd-live-overview>div>small{font-size:12px;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .vcd-live-overview>div>span{font-size:11px;line-height:1.4}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .vcd-live-receipt>span{padding:3px 5px;border:1px solid var(--vcd-line);border-radius:4px}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow{padding:8px;margin:6px 0}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__meta{gap:4px;margin:6px 0}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__meta>span{padding:4px 6px;line-height:1.4;overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes{grid-template-columns:minmax(0,1fr);gap:6px}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes>section{min-width:0;padding:6px;overflow-x:auto}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .veto-cex-flow__panes h3{font-size:13px;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-group="live"] .v126-contradiction-radar>small{font-size:12px;line-height:1.45}
