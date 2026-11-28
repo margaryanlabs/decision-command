@@ -556,7 +556,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         pane={pane} market={market} markets={markets} drawingAccess={drawingAccess}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}
-        ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null} cursorOwner={cursorOwner}
+        ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null} cursorOwner={cursorOwner??null}
         onCursor={onCursor}
         onJump={workspace.linked ? onJump : () => {}}
         onChange={next=>updatePane(index,next)}
