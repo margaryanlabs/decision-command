@@ -26,6 +26,17 @@ jobs:
           python -m unittest discover -s services/veto_research/tests -p 'test_observatory.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_official_macro_evidence.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_model_development.py' -v
+      - name: Integration evidence gate
+        run: PYTHONPATH=services/veto_research python -m veto_research.activation_benchmark --revision "$GITHUB_SHA" --output activation-benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: activation-benchmark-${{ github.sha }}
+          path: activation-benchmark.json
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
