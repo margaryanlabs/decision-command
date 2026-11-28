@@ -100,6 +100,15 @@ export function VetoMarketPicker({
   const [onlyRecent,setOnlyRecent]=useState(false);
   const effectiveClass=chosenAssetFilter??(onlyFavorites||onlyRecent?"all":assetFilter);
   const available = markets.length ? markets : FALLBACK_MARKETS;
+  const catalogCounts=useMemo(()=>{
+    const counts={hlPerp:0,hlSpot:0,hip3:0,binanceSpot:0,binanceUsdm:0};
+    for(const market of markets){
+      if(!resolveVerifiedSelectedMarket(market.coin,[market],perpOk,spotOk,binanceSpotOk,binanceUsdmOk))continue;
+      const source=market.venue==="Binance"?(market.binanceMarket==="spot"?"binanceSpot":"binanceUsdm"):market.dex?"hip3":market.kind==="spot"?"hlSpot":"hlPerp";
+      counts[source]++;
+    }
+    return {counts,total:Object.values(counts).reduce((sum,n)=>sum+n,0)};
+  },[markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk]);
   const verified = (marketCoin: string) => resolveVerifiedSelectedMarket(
     marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
@@ -138,14 +147,20 @@ export function VetoMarketPicker({
       ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
       : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
-  const { results, total } = useMemo(() => {
+  const { results:matched, total } = useMemo(() => {
     const byClass = effectiveClass === "all" ? available
       : available.filter(m => effectiveClass === "hip3" ? !!m.dex : marketClass(m) === effectiveClass);
     const byVenue = venueFilter === "all" ? byClass
       : byClass.filter(m => m.venue === venueFilter);
     const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : onlyRecent?byVenue.filter(m=>recent.includes(m.coin)):byVenue;
-    return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
-  }, [available, query, kind, effectiveClass, venueFilter, favorites, recent, onlyFavorites,onlyRecent]);
+    return selectMarketPickerResults(source, query, kind, favorites, recent, controlledOpen===undefined?100:source.length);
+  }, [available, query, kind, effectiveClass, venueFilter, favorites, recent, onlyFavorites,onlyRecent,controlledOpen===undefined]);
+  const pageSize=100;
+  const pageScope=JSON.stringify([query,kind,effectiveClass,venueFilter,onlyFavorites,onlyRecent]);
+  const [paging,setPaging]=useState({scope:"",index:0});
+  const pageCount=Math.max(1,Math.ceil(matched.length/pageSize));
+  const pageIndex=paging.scope===pageScope?Math.min(paging.index,pageCount-1):0;
+  const results=matched.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
 
   const closePicker=(restore=false)=>{
     if(controlledOpen!==undefined)onOpenChange?.(false);
@@ -321,9 +336,14 @@ export function VetoMarketPicker({
         </>}
         <div className="v43-market-caption" role="status">
           <span>{sourcesLoading ? (ru ? "Проверяем остальные рынки…" : "Checking remaining markets…")
-            : (ru ? "Доступные инструменты" : "Available instruments")}</span>
+            : (ru ? "Совпадения по фильтрам" : "Filter matches")}</span>
           <strong>{results.length} / {total}</strong>
         </div>
+        {controlledOpen!==undefined&&<details className="vcd-catalog-coverage" data-catalog-verified-total={catalogCounts.total} data-catalog-matches={total}>
+          <summary>{ru?"Подтверждённый каталог":"Verified catalog"} · {catalogCounts.total} {status==="loading"?(ru?"· проверка…":"· checking…"):""}</summary>
+          <dl>{(Object.keys(sourceNames) as Array<keyof typeof sourceNames>).map(source=><div key={source} data-catalog-source={source} data-source-count={catalogCounts.counts[source]}><dt>{sourceNames[source]}</dt><dd>{catalogCounts.counts[source]} · {sourceStatusLabel(sources?.[source]??(status==="loading"?"loading":"unavailable"),ru)}</dd></div>)}</dl>
+          <small>{ru?"Общее число не зависит от поиска. Включены только подтверждённые инструменты текущей загрузки.":"Total is independent of search. Includes only verified instruments from the current catalog load."}</small>
+        </details>}
         {(sourceWarnings.length > 0 || (!sources && status === "degraded")) && <div className="v43-market-warning" role="status">
           <WifiOff size={14} aria-hidden="true"/>
           <details className="vcd-catalog-warning-detail"><summary>{sourceWarnings.length>0?(ru?`Ограничения источников: ${sourceWarnings.length}`:`Source limitations: ${sourceWarnings.length}`):(ru?"Каталог недоступен":"Catalog unavailable")}</summary><span>{sourceWarnings.length > 0
@@ -389,7 +409,12 @@ export function VetoMarketPicker({
             }}>{ru ? "Сбросить фильтры" : "Reset filters"}</button>
           </p>}
         </div>
-        {total > results.length && <p className="v43-market-limit" role="status">
+        {controlledOpen!==undefined&&pageCount>1&&<nav className="vcd-catalog-pagination" aria-label={ru?"Страницы каталога":"Catalog pages"}>
+          <button type="button" disabled={pageIndex===0} onClick={()=>{setPaging({scope:pageScope,index:pageIndex-1});searchRef.current?.focus();}}>{ru?"Назад":"Previous"}</button>
+          <span>{pageIndex+1} / {pageCount} · {pageIndex*pageSize+1}–{Math.min((pageIndex+1)*pageSize,total)}</span>
+          <button type="button" disabled={pageIndex+1>=pageCount} onClick={()=>{setPaging({scope:pageScope,index:pageIndex+1});searchRef.current?.focus();}}>{ru?"Далее":"Next"}</button>
+        </nav>}
+        {controlledOpen===undefined&&total > results.length && <p className="v43-market-limit" role="status">
           {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`
               : `Showing first ${results.length} of ${total}. Refine search to find more.`}
         </p>}
