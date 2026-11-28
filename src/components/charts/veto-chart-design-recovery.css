@@ -920,3 +920,18 @@
 @media(max-width:900px){
  :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v43-market-popover{max-height:max(0px,calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 8px))}
 }
+
+/* Final interaction: one comparison control surface for the active pane. */
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vcd-active-pane-settings,.vcd-primary-controls-note){grid-column:1/-1;order:-1;min-width:0;padding:4px;color:var(--vcd-text)}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-settings{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border:1px solid var(--vcd-line);border-radius:5px;background:var(--vcd-bg)}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-settings>strong{font-size:11px;flex:0 0 auto}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-controls{display:flex;flex:1 1 260px;flex-wrap:wrap;gap:4px;min-width:0}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-controls>label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-controls>select{flex:1 1 80px;min-width:0;max-width:100%;min-height:36px;padding:4px;border:1px solid var(--vcd-line);border-radius:5px;background:var(--v19-control);color:var(--vcd-text);font:inherit;font-size:12px}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-controls>select:first-of-type{flex:2 1 150px}
+[data-vcd-review="true"][data-theme] .vcd-active-pane-controls>select:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] [data-vcd-pane-inactive=true] :is(.vcd-drawing-rail,.vcd-rail-reopen,[data-v85-zoom-controls=true]){display:none!important}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-primary[data-vcd-pane-inactive=true] .v17-price-canvas{grid-template-columns:0 minmax(0,1fr);column-gap:0}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] .vcd-active-pane-controls>select{min-height:44px;font-size:16px}
+}
