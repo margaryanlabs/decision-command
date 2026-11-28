@@ -826,3 +826,16 @@ test("comparison history demand is bounded, bucketed and owned once per exact so
  assert.deepEqual(workspaceHistoryLimits({...state,linked:false},sources,now-10000*span,now),[1000,120,120]);
  assert.deepEqual(workspaceHistoryLimits(state,sources,now-10000*span,now),[3000,120,120]);
 });
+
+
+test("review comparison uses one compact shared synchronization disclosure",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-chart-workspace.tsx","utf8");
+ const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
+ assert.equal((source.match(/data-comparison-align-latest/g)||[]).length,1);
+ assert.ok(source.includes('const alignmentControls=<div'));
+ assert.ok(source.includes('data-vcd-workspace-sync>'));
+ assert.ok(source.includes('{alignmentControls}'));
+ assert.ok(source.includes('</details>:alignmentControls}'));
+ assert.ok(css.includes('.vcd-workspace-sync:not([open])>.vc-comparison-align{display:none}'));
+});

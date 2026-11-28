@@ -1122,3 +1122,27 @@
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid="4"]:not([data-vcd-expanded-pane]) .vc-chart-comparison-head{padding:0 4px}
  [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid="4"]:not([data-vcd-expanded-pane]) .vcd-primary-controls-note{padding:0 4px}
 }
+
+/* Compact shared workspace toolbar; controls remain available in the single
+ * native disclosure, and source state never changes the intended plot height. */
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:2px 4px;order:-3}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-comparison-title{flex:0 1 auto;gap:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-tabs{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;min-width:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head>button{min-width:0;flex:0 0 auto}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync{grid-column:1/-1;order:-2;min-width:0;border:1px solid var(--vcd-line);border-radius:5px;background:var(--vcd-bg);color:var(--vcd-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 7px;cursor:pointer;list-style:none;font-size:12px}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary::-webkit-details-marker{display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary>small{margin-left:auto;font-size:11px;color:var(--v19-subtle)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync[open]>summary>svg{transform:rotate(180deg)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync:not([open])>.vc-comparison-align{display:none}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>.vc-comparison-align{display:flex;flex-wrap:wrap;padding:4px;gap:4px;border-top:1px solid var(--vcd-line)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-active-pane-settings{order:-1;padding:3px 4px;gap:4px}
+@media(min-width:600px) and (max-width:900px){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head .vcd-workspace-tabs>button{min-height:38px;padding:3px 6px}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{min-height:40px}
+}
+@media(max-width:599px){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-tabs{order:2;flex:1 0 100%;justify-content:flex-start}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head>button{margin-left:auto;min-height:44px}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{min-height:44px}
+}

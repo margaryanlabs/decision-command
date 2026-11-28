@@ -259,6 +259,26 @@ try{
             assert.equal(await grid.locator('[data-vcd-secondary-renderer="svg"]').count(),n-1);
             assert.equal(await grid.locator('[data-vcd-secondary-renderer="svg"][data-trade-authorized="false"]').count(),n-1);
             assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),width<600?1:n);
+            const sync=grid.locator("[data-vcd-workspace-sync]");
+            assert.equal(await sync.count(),1);
+            assert.equal(await sync.locator("[data-comparison-align]").isVisible(),false);
+            const beforeSync={bars:await plot.getAttribute("data-bars"),end:await plot.getAttribute("data-end")};
+            await sync.locator("summary").click();
+            assert.equal(await sync.locator("[data-comparison-align]").isVisible(),true);
+            assert.equal(await sync.locator("[data-comparison-align-latest]").count(),1);
+            await sync.locator("summary").click();
+            assert.equal(await sync.locator("[data-comparison-align]").isVisible(),false);
+            assert.equal(await plot.getAttribute("data-bars"),beforeSync.bars);
+            assert.equal(await plot.getAttribute("data-end"),beforeSync.end);
+            if(width>=600&&n===4){
+              const geometry=await grid.locator('[data-vcd-pane-index]:visible').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();const plot=node.querySelector("svg.v10-chart,.v10-feed-empty");return {x:r.x,y:r.y,width:r.width,plotHeight:plot?.getBoundingClientRect().height??null}}));
+              assert.equal(geometry.length,4);
+              assert.ok(Math.abs(geometry[0].y-geometry[1].y)<=2&&Math.abs(geometry[2].y-geometry[3].y)<=2,device+" grid rows");
+              assert.ok(Math.abs(geometry[0].x-geometry[2].x)<=2&&Math.abs(geometry[1].x-geometry[3].x)<=2,device+" grid columns");
+              const heights=geometry.map(item=>item.plotHeight);
+              assert.ok(heights.every(h=>h!==null&&h>0),device+" missing plot or explicit empty state");
+              assert.ok(Math.max(...heights)-Math.min(...heights)<=2,device+" inconsistent plot heights");
+            }
             await page.screenshot({path:output+device+"-multichart-"+n+".png"});
             assert.equal(await grid.locator("[data-vcd-active-pane-controls]").count(),0);
             await grid.locator(".vcd-workspace-tabs button").last().click();

@@ -3,7 +3,7 @@ import {VetoChartsCanvas} from "./veto-charts-canvas";
 import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
-import {Maximize2,Minimize2} from "lucide-react";
+import {ChevronDown,Maximize2,Minimize2} from "lucide-react";
 import { fetchCandles, fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
@@ -426,26 +426,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
   const commonInterval=WORKSPACE_INTERVALS.find(tf=>tf===interval);
   const nearestRange=WORKSPACE_PANE_RANGES.reduce((best,n)=>Math.abs(n-primaryBars)<Math.abs(best-primaryBars)?n:best);
   const historical=endTime!==null||panes.some(p=>p.end!==undefined);
-  return <section className="vc-chart-comparison-grid" data-chart-workspace-size={size}
-    aria-label={ru ? "Сравнение графиков" : "Chart comparison"}>
-    <header className="vc-chart-comparison-head">
-      <div>
-        <strong>{ru ? "Сравнение графиков" : "Chart comparison"}</strong>
-        <small>{ru ? "Дополнительные закрытые свечи · только анализ" : "Additional closed candles · analysis only"}
-          {" · "}{size} {ru ? "графика" : "charts"}</small>
-      </div>
-      <button type="button" data-close-comparison aria-label={ru ? "Закрыть дополнительные графики" : "Close comparison charts"}
-        onClick={() => onChange(previous => ({ ...previous, size: 1 }))}>
-        {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
-      </button>
-    </header>
-    {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
-    {reviewLayout&&activeSecondary&&<div className="vcd-active-pane-settings" data-vcd-active-pane-settings={activePane}>
-      <strong>{ru?"Инструменты графика":"Chart controls"} {activePane+1}</strong>
-      <ComparisonPaneControls shared pane={activeSecondary} markets={markets} onChange={next=>updatePane(activeSecondaryIndex,next)} ru={ru}/>
-    </div>}
-    {reviewLayout&&activePane===0&&<small className="vcd-primary-controls-note">{ru?"График 1 · инструменты в основной панели":"Chart 1 · controls in the main toolbar"}</small>}
-    <div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
+  const alignmentControls=<div className="vc-chart-workspace-options vc-comparison-align" data-comparison-align>
       {!reviewLayout&&<div className="vc-comparison-layout-switch" role="group" aria-label={ru?"Количество графиков":"Chart count"}>
         {([2,4] as const).map(n=><button key={n} type="button" aria-pressed={size===n} data-comparison-layout={n} onClick={()=>onChange(previous=>({...previous,size:n}))}>{n} {ru?"графика":"charts"}</button>)}
       </div>}
@@ -463,7 +444,28 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
       </button>
       <label><input type="checkbox" checked={workspace.linked} onChange={event=>onChange(previous=>({...previous,linked:event.target.checked}))}/>
         {ru?"Связать время и курсор":"Link time and cursor"}</label>
-    </div>
+    </div>;
+  return <section className="vc-chart-comparison-grid" data-chart-workspace-size={size}
+    aria-label={ru ? "Сравнение графиков" : "Chart comparison"}>
+    <header className="vc-chart-comparison-head">
+      <div className={reviewLayout?"vcd-comparison-title":undefined}>
+        <strong>{reviewLayout?(ru?"Графики":"Charts"):(ru?"Сравнение графиков":"Chart comparison")}</strong>
+        <small>{reviewLayout?(ru?"Только анализ":"Analysis only"):(ru?"Дополнительные закрытые свечи · только анализ":"Additional closed candles · analysis only")}{reviewLayout?"":" · "+size+" "+(ru?"графика":"charts")}</small>
+      </div>
+      {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
+      <button type="button" data-close-comparison aria-label={ru ? "Закрыть дополнительные графики" : "Close comparison charts"}
+        onClick={() => onChange(previous => ({ ...previous, size: 1 }))}>
+        {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
+      </button>
+    </header>
+    {reviewLayout&&activeSecondary&&<div className="vcd-active-pane-settings" data-vcd-active-pane-settings={activePane}>
+      <strong>{ru?"Инструменты графика":"Chart controls"} {activePane+1}</strong>
+      <ComparisonPaneControls shared pane={activeSecondary} markets={markets} onChange={next=>updatePane(activeSecondaryIndex,next)} ru={ru}/>
+    </div>}
+    {reviewLayout?<details className="vcd-workspace-sync" data-vcd-workspace-sync>
+      <summary><span>{ru?"Синхронизация":"Synchronization"}</span><small>{workspace.linked?(ru?"Связано":"Linked"):(ru?"Независимо":"Independent")}{historical?" · "+(ru?"История":"History"):""}</small><ChevronDown size={14}/></summary>
+      {alignmentControls}
+    </details>:alignmentControls}
     {panes.map((pane, index) => {
       const source=sources[index];
       if(!source)return null;
