@@ -1111,3 +1111,17 @@ test("AutoCharts visual priority preserves selected evidence, distinct families 
  assert.ok(chartVisualOpacity("secondary")>chartVisualOpacity("context"));
  assert.equal(chartVisualOpacity("hidden"),0);
 });
+
+
+test("Evidence visual score explanation matches existing weights and withholds historical or malformed factors",async()=>{
+ const {chartVisualScoreBreakdown}=await import("../src/domain/chart-visual-priority.ts");
+ const factors={recency:.5,confirmations:.5,structural:.8,proximity:.4,quality:1};
+ const snapshot=JSON.stringify(factors);
+ const result=chartVisualScoreBreakdown(factors,true);
+ assert.equal(result.score,62.5);
+ assert.equal(result.components.reduce((total,item)=>total+item.maximum,0),100);
+ assert.deepEqual(result.components.map(item=>item.points),[10,7.5,20,10,15]);
+ assert.equal(chartVisualScoreBreakdown(factors,false),null);
+ for(const value of [NaN,Infinity,-1,2])assert.equal(chartVisualScoreBreakdown({...factors,proximity:value},true),null);
+ assert.equal(JSON.stringify(factors),snapshot);
+});
