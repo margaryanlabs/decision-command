@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {targets,simulateAlpha} from "../research/helix/q008a/alpha.mjs";
+const t=Date.UTC(2025,0,1),H4=14400000,bars=[.001,0,-.001].map(k=>Array.from({length:150},(_,i)=>({t:t+i*H4,open:100*Math.exp(k*i),close:100*Math.exp(k*(i+1))}))),events=[.001,0,-.001].map(rate=>Array.from({length:75},(_,i)=>({t:t+i*2*H4+1,rate,mark:100})));
+test("warmup",()=>assert.ok((()=>targets(bars,events,72,"crossMomentum",t+72*H4).every(x=>x===0))()));
+test("momentum market neutral",()=>assert.ok((()=>JSON.stringify(targets(bars,events,80,"crossMomentum",t+80*H4))===JSON.stringify([.125,0,-.125]))()));
+test("reversal",()=>assert.ok((()=>JSON.stringify(targets(bars,events,80,"relativeReversal",t+80*H4))===JSON.stringify([-.125,0,.125]))()));
+test("funding dispersion",()=>assert.ok((()=>JSON.stringify(targets(bars,events,80,"fundingDispersion",t+80*H4))===JSON.stringify([-.125,0,.125]))()));
+test("strict future funding exclusion",()=>assert.ok((()=>JSON.stringify(targets(bars,events,80,"fundingDispersion",t+80*H4))===JSON.stringify(targets(bars,events.map(a=>a.filter(e=>e.t<t+80*H4)),80,"fundingDispersion",t+80*H4)))()));
+test("price prefix invariant",()=>assert.ok((()=>JSON.stringify(targets(bars,events,80,"crossMomentum",t+80*H4))===JSON.stringify(targets(bars.map(a=>a.slice(0,80)),events,80,"crossMomentum",t+80*H4)))()));
+test("cash zero",()=>assert.ok((()=>simulateAlpha(bars,events,"cash",10).netReturnPct===0)()));
+test("gross bound",()=>assert.ok((()=>simulateAlpha(bars,events,"crossMomentum",10).maxTargetGrossPct<=25)()));
+test("funding sign",()=>assert.ok((()=>simulateAlpha(bars,events,"fundingDispersion",10).fundingNetUsd>0)()));
+test("fees positive",()=>assert.ok((()=>simulateAlpha(bars,events,"crossMomentum",10).feesUsd>0)()));
+test("unknown funding no entry",()=>assert.ok((()=>targets(bars,[[],[],[]],80,"fundingDispersion",t+80*H4).every(x=>x===0))()));
+test("no authority",()=>assert.ok((()=>simulateAlpha(bars,events,"crossMomentum",10).liveAuthorized===false)()));
