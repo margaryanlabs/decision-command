@@ -141,3 +141,37 @@ Baseline exact SHA `483341fa6aa16a25a41bcae3005eb743babf7b5f`: Cloudflare deploy
 - Intelligence `8db8e80d`, `29f255a0`: discovered mobile Lens opened its outer group while closing the portal's actual Context host. Route to Context and retain Lens; close returns to chart; Escape prioritizes open inspector over rail. This is a code-level cause, not a reproduction of the physical recording.
 - Timeframe hints RU/EN `0664445e`; no admission changes. Browser coverage prepared `dc1fca4c`; nine static checks in `11fa809a`. No browser receipt or new full build at time of writing.
 - Gate 04/05/06/10/15/16: partial implementation, not acceptance. Source inspection only; owner video, browser runs, complete theme coverage, performance, full control inventory, authenticated server checks and final PR outstanding. Production HOLD.
+
+## Premium Terminal Quality — packages 04–06
+- Market Brief, structure explanations, Evidence export disclosure and reconstructed Decision Delta: `d32e88d6`, `26ff7d12`, `daf743f3`, `e47157b4`. No saved prediction history inferred from reconstructed slices.
+- Decision chapters Scenarios / Challenge / Risk / Watch / Evidence: `0ce46f73`, `a1900959`, `ca211b11`. Watch and Risk remain mounted; evidence opens the shared inspector. Browser assertions prepared, not executed.
+- Exact Cloudflare preview `a7a9c16a-d080-4ad2-bfb1-729673bc1ee2` for `ca211b11529ffdca29e40409e4c0904764c319c0`: deploy SUCCESS at 2026-11-28 04:38:35 UTC, 521/521 tests (67+308+134+12). BUILD VERIFIED, not BROWSER VERIFIED.
+- LIVE presentation `6b92bb90`, derivatives active guard and observation age `bf0a23d6`, Binance verified depth imbalance `348a673d`, neutral overview styling `64911a34`. New package build pending.
+
+### Data reliability inventory — code evidence, not a live connectivity report
+| Surface | Source and gate | Limitation |
+|---|---|---|
+| Hyperliquid Trades | exact symbol and fresh exchange timestamp, active transport | retained session sample, not full exchange history |
+| Hyperliquid L2 | exact symbol, book timestamp equals receipt, active transport | observed orders, not executions |
+| Contradiction Radar | paired executions before book, 15s sample, <=5s gap, min 3 trades | not predictive or trading authorization |
+| Session CVD | observed executions, reset on feed gap | not exchange-wide cumulative history |
+| Volume intelligence | existing observed 5s window and 8-window median | warmup or stale sample withheld |
+| Binance Spot/USD-M | verified exact BTC/ETH/SOL instrument, separate trades and book timestamp | only supported pairs, 20 levels, futures aggregated prints |
+| Derivatives | verified envelope, independent observation age, disabled/offline/hidden withheld | REST snapshots, not synchronized WS or account positions |
+| Historical research | closed candles, separate research view | no live signal or fabricated values |
+| Reconnect | existing stream watchdogs tick every second, pause/clear/retry logic | live disconnect/recovery still needs browser/network receipts |
+
+### Initial Control Inventory (implementation audit; not final)
+| Control EN / RU | Existing owner | Action / state |
+|---|---|---|
+| Chart settings / Настройки графика | VetoTerminalChartActions + advanced-controls | one settings surface; category and expanded state |
+| Layers / Слои | v10-layer-menu | existing object layer visibility, does not delete evidence |
+| Drawing toolbar / Рисование | vcd-drawing-rail | hidden/compact/expanded; pin on desktop |
+| Multi-Chart / Мультиграфик | workspace size 1/2/4 | active pane, expand/restore, independent settings |
+| Intelligence / Аналитика | designNavigate and openTab | one context inspector with Overview/Structure/Context/Evidence/Ask |
+| Decisions / Решения | decisionChapter | five chapters, one Watch and shared evidence inspector |
+| Risk / Риск | existing V138 Risk Budget + positionPlanner | draft calculation, never trade admission |
+| LIVE / LIVE | existing VetoLiveMarketStrip or exact CEX flow | current feed view; explicit historical research |
+| Replay / Повтор | existing timeline / startReplay | closed candle prefix, real execution withheld |
+| More / Ещё | existing More menu and dock | navigation to existing tools; complete duplicate audit pending |
+Full per-button icon, focus, disabled state and duplicate inventory remains open. No authenticated server or physical-device receipts. Production HOLD.
