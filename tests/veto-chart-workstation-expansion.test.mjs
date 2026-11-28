@@ -1178,3 +1178,17 @@ test("long intraday UTC axis labels disambiguate same-day ticks without relocati
  assert.equal(new Set(premiumTimeTickLabels(seconds,first,first+2000,false,false)).size,3);
  assert.deepEqual(premiumTimeTickLabels([NaN],first,last,false,false),["—"]);
 });
+
+
+test("Scenario display rejects conflicting identities and noncurrent closed snapshots",async()=>{
+ const {displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot}=await import("../src/domain/chart-scenario-display.ts");
+ const base={id:"a",category:"ALTERNATIVE",direction:"ABOVE",trigger:110,confirmation:"TWO_FUTURE_CONSECUTIVE_CLOSES",invalidation:90,horizonBars:12,createdAt:10,source:"RECONSTRUCTED_CANDLE_SLICE",algorithmVersion:"veto-conditional-scenarios/10.1",state:"CONDITIONAL",evidenceObjectId:"r",opposingEvidenceObjectId:"s",contextKey:"slice",historicalOutcome:null};
+ const below={...base,id:"b",direction:"BELOW",trigger:90,invalidation:110,evidenceObjectId:"s",opposingEvidenceObjectId:"r"};
+ const conflict={...base,trigger:115};
+ for(const items of [[base,below,conflict],[conflict,below,base]])assert.deepEqual(displayChartScenarios(items,"slice").map(s=>s.id),["b"]);
+ assert.equal(isScenarioAtClosedSnapshot(base,9),true);
+ for(const stamp of [null,8,10,NaN,8.5])assert.equal(isScenarioAtClosedSnapshot(base,stamp),false);
+ for(const patch of [{horizonBars:13},{historicalOutcome:"WIN"},{algorithmVersion:"other"},{evidenceObjectId:null},{trigger:NaN},{category:"UNCERTAIN"},{source:"other"}]){
+  const s={...base,...patch};assert.equal(isScenarioAtClosedSnapshot(s,9),false);assert.equal(chartScenarioDisplayConditions(s),null);
+ }
+});
