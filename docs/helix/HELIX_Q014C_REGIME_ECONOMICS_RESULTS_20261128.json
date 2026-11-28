@@ -1,0 +1,1363 @@
+{
+  "classification": "RETROSPECTIVE_REGIME_ATTRIBUTION_ONLY",
+  "protocolCommit": "c4d4341dff69a368921a16bcf2f48af72871ea89",
+  "sourceReceipts": [
+    {
+      "path": "docs/helix/HELIX_Q011B_REPLAY_RESULTS_20261128.json",
+      "blobSha": "03e7ca31c4b0ed3780721cfe900b9c078a71949d"
+    },
+    {
+      "path": "docs/helix/HELIX_Q011C_STABILITY_RESULTS_20261128.json",
+      "blobSha": "1cadcd5c79914112c0b0588421cfb969e6e58b63"
+    },
+    {
+      "path": "docs/helix/HELIX_Q013D_HISTORICAL_RECOMPUTATION_20261128.json",
+      "blobSha": "054ab86336dd1513b3650b252fdc9a3e191c497b"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "ceceb788819dd94e3f96f4c15338c24c0c6db774"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "a9e7e581c717f25f9ddfbfa2dc13f11bae80e42e"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "258a49af42037ff5c971c8d089fd4d0a6d7d6fa3"
+    },
+    {
+      "path": "research/helix/q004b/data/BTCUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "85c2518e56771a819eb5523197c7c0907eb456d1"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "434d660f0e40c949ae31fb5d9af68a4893473584"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "71a94c30a4fe51e00495da1b53ab4cdf79bc71da"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "fc8c95f9bad0f4f850b8044aee05e9da41ce30ec"
+    },
+    {
+      "path": "research/helix/q004b/data/ETHUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "de2b6d22510e8ce36018154e151d47c5f3a9a6b5"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q1.json",
+      "blobSha": "862f53d5ddf47ff44e0b22e96fb1f966e91714ab"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q2.json",
+      "blobSha": "58cf2deea34d7cdbb4cf676dc8632c6c43cffd9f"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q3.json",
+      "blobSha": "6dec1c3fc5bd768d28892919166b3c529c8d7a04"
+    },
+    {
+      "path": "research/helix/q004b/data/SOLUSDT-usdm-4h-2025-Q4.json",
+      "blobSha": "5f9de3c6131adb5e95b5e44da619ef3c4d46a808"
+    }
+  ],
+  "sourcePayloadsRehashedThisRun": false,
+  "sourceBlobsMatchQ013D": true,
+  "method": "Independent JS isolate transcription of Q011A/B/C formulas; checked all recorded event/stability counts and 36 direction/cost aggregate net values; native runner not executed",
+  "metrics": {
+    "opportunities": 203,
+    "stable": 159,
+    "positiveStableStressWindows": 0,
+    "positiveAllStressWindows": 0,
+    "stressWindowsImproved": 12
+  },
+  "pooled": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "reversion",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 70,
+          "stableCount": 54,
+          "allMean": -28.834503648201558,
+          "stablePerOpportunity": -21.219712604993305,
+          "stablePerExecuted": -27.507034858324655
+        },
+        {
+          "bps": 25,
+          "opportunities": 70,
+          "stableCount": 54,
+          "allMean": -58.83899266488641,
+          "stablePerOpportunity": -44.36244521191991,
+          "stablePerExecuted": -57.506873422859144
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "continuation",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 70,
+          "stableCount": 54,
+          "allMean": -11.171481707378254,
+          "stablePerOpportunity": -9.637264204242166,
+          "stablePerExecuted": -12.492749894387995
+        },
+        {
+          "bps": 25,
+          "opportunities": 70,
+          "stableCount": 54,
+          "allMean": -41.17597072406311,
+          "stablePerOpportunity": -32.779996811168765,
+          "stablePerExecuted": -42.49258845892247
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "reversion",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 63,
+          "stableCount": 44,
+          "allMean": -25.983614140346955,
+          "stablePerOpportunity": -2.97831266521597,
+          "stablePerExecuted": -4.264402225195593
+        },
+        {
+          "bps": 25,
+          "opportunities": 63,
+          "stableCount": 44,
+          "allMean": -56.056420830570275,
+          "stablePerOpportunity": -23.99732205558561,
+          "stablePerExecuted": -34.35980203413394
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "continuation",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 63,
+          "stableCount": 44,
+          "allMean": -14.113461446617455,
+          "stablePerOpportunity": -25.047033188610218,
+          "stablePerExecuted": -35.862797520055544
+        },
+        {
+          "bps": 25,
+          "opportunities": 63,
+          "stableCount": 44,
+          "allMean": -44.186268136840766,
+          "stablePerOpportunity": -46.066042578979854,
+          "stablePerExecuted": -65.95819732899389
+        }
+      ]
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "reversion",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 70,
+          "stableCount": 61,
+          "allMean": -19.906352127040602,
+          "stablePerOpportunity": -14.334775894074372,
+          "stablePerExecuted": -16.449742829265674
+        },
+        {
+          "bps": 25,
+          "opportunities": 70,
+          "stableCount": 61,
+          "allMean": -49.94016070481497,
+          "stablePerOpportunity": -40.514207127453176,
+          "stablePerExecuted": -46.491713097077415
+        }
+      ]
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "continuation",
+      "costs": [
+        {
+          "bps": 10,
+          "opportunities": 70,
+          "stableCount": 61,
+          "allMean": -20.138725976658588,
+          "stablePerOpportunity": -20.571132417097377,
+          "stablePerExecuted": -23.60621752781666
+        },
+        {
+          "bps": 25,
+          "opportunities": 70,
+          "stableCount": 61,
+          "allMean": -50.17253455443298,
+          "stablePerOpportunity": -46.750563650476174,
+          "stablePerExecuted": -53.6481877956284
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "opportunities": 41,
+          "stable": 33,
+          "vetoed": 8,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 41,
+                "netBpsSum": -1176.43604771685,
+                "meanPerExecutedBps": -28.693562139435365,
+                "meanPerOpportunityBps": -28.693562139435365
+              },
+              "stable": {
+                "count": 33,
+                "netBpsSum": -1305.6644405567838,
+                "meanPerExecutedBps": -39.56558910778133,
+                "meanPerOpportunityBps": -31.845474159921555
+              },
+              "nonStable": {
+                "count": 8,
+                "netBpsSum": 129.22839283993397,
+                "meanPerExecutedBps": 16.153549104991747,
+                "meanPerOpportunityBps": 3.1519120204861943
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -3.1519120204861903
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 41,
+                "netBpsSum": -462.5139649873051,
+                "meanPerExecutedBps": -11.280828414324514,
+                "meanPerOpportunityBps": -11.280828414324514
+              },
+              "stable": {
+                "count": 33,
+                "netBpsSum": -14.822835637646591,
+                "meanPerExecutedBps": -0.44917683750444215,
+                "meanPerOpportunityBps": -0.3615325765279656
+              },
+              "nonStable": {
+                "count": 8,
+                "netBpsSum": -447.69112934965864,
+                "meanPerExecutedBps": -55.96139116870733,
+                "meanPerOpportunityBps": -10.919295837796552
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 10.919295837796549
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 41,
+                "netBpsSum": -2405.6485572449665,
+                "meanPerExecutedBps": -58.67435505475528,
+                "meanPerOpportunityBps": -58.67435505475528
+              },
+              "stable": {
+                "count": 33,
+                "netBpsSum": -2296.029897702607,
+                "meanPerExecutedBps": -69.57666356674567,
+                "meanPerOpportunityBps": -56.000729212258705
+              },
+              "nonStable": {
+                "count": 8,
+                "netBpsSum": -109.61865954235957,
+                "meanPerExecutedBps": -13.702332442794946,
+                "meanPerOpportunityBps": -2.6736258424965746
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 2.6736258424965764
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 41,
+                "netBpsSum": -1691.7264745154216,
+                "meanPerExecutedBps": -41.26162132964443,
+                "meanPerOpportunityBps": -41.26162132964443
+              },
+              "stable": {
+                "count": 33,
+                "netBpsSum": -1005.1882927834693,
+                "meanPerExecutedBps": -30.460251296468766,
+                "meanPerOpportunityBps": -24.516787628865103
+              },
+              "nonStable": {
+                "count": 8,
+                "netBpsSum": -686.5381817319521,
+                "meanPerExecutedBps": -85.81727271649402,
+                "meanPerOpportunityBps": -16.74483370077932
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 16.744833700779324
+            }
+          ]
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "opportunities": 14,
+          "stable": 8,
+          "vetoed": 6,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 14,
+                "netBpsSum": -690.5215671286737,
+                "meanPerExecutedBps": -49.32296908061955,
+                "meanPerOpportunityBps": -49.32296908061955
+              },
+              "stable": {
+                "count": 8,
+                "netBpsSum": -58.44550862118204,
+                "meanPerExecutedBps": -7.305688577647755,
+                "meanPerOpportunityBps": -4.174679187227289
+              },
+              "nonStable": {
+                "count": 6,
+                "netBpsSum": -632.0760585074913,
+                "meanPerExecutedBps": -105.34600975124856,
+                "meanPerOpportunityBps": -45.14828989339224
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 45.14828989339226
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 14,
+                "netBpsSum": 129.81356539750115,
+                "meanPerExecutedBps": 9.27239752839294,
+                "meanPerOpportunityBps": 9.27239752839294
+              },
+              "stable": {
+                "count": 8,
+                "netBpsSum": -260.52938157372023,
+                "meanPerExecutedBps": -32.56617269671503,
+                "meanPerOpportunityBps": -18.609241540980015
+              },
+              "nonStable": {
+                "count": 6,
+                "netBpsSum": 390.34294697122135,
+                "meanPerExecutedBps": 65.05715782853689,
+                "meanPerOpportunityBps": 27.881639069372955
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -27.88163906937296
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 14,
+                "netBpsSum": -1111.0525684270528,
+                "meanPerExecutedBps": -79.36089774478948,
+                "meanPerOpportunityBps": -79.36089774478948
+              },
+              "stable": {
+                "count": 8,
+                "netBpsSum": -297.67667626735874,
+                "meanPerExecutedBps": -37.20958453341984,
+                "meanPerOpportunityBps": -21.262619733382767
+              },
+              "nonStable": {
+                "count": 6,
+                "netBpsSum": -813.3758921596939,
+                "meanPerExecutedBps": -135.5626486932823,
+                "meanPerOpportunityBps": -58.098278011406705
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 58.09827801140672
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 14,
+                "netBpsSum": -290.71743590087806,
+                "meanPerExecutedBps": -20.765531135777003,
+                "meanPerOpportunityBps": -20.765531135777003
+              },
+              "stable": {
+                "count": 8,
+                "netBpsSum": -499.7605492198969,
+                "meanPerExecutedBps": -62.470068652487114,
+                "meanPerOpportunityBps": -35.697182087135495
+              },
+              "nonStable": {
+                "count": 6,
+                "netBpsSum": 209.043113319019,
+                "meanPerExecutedBps": 34.84051888650317,
+                "meanPerOpportunityBps": 14.9316509513585
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -14.93165095135849
+            }
+          ]
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "opportunities": 15,
+          "stable": 13,
+          "vetoed": 2,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 15,
+                "netBpsSum": -151.45764052858544,
+                "meanPerExecutedBps": -10.097176035239029,
+                "meanPerOpportunityBps": -10.097176035239029
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -121.26993317156546,
+                "meanPerExecutedBps": -9.328456397812728,
+                "meanPerOpportunityBps": -8.084662211437697
+              },
+              "nonStable": {
+                "count": 2,
+                "netBpsSum": -30.187707357019978,
+                "meanPerExecutedBps": -15.093853678509989,
+                "meanPerOpportunityBps": -2.012513823801332
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 2.0125138238013327
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 15,
+                "netBpsSum": -449.3033199266738,
+                "meanPerExecutedBps": -29.953554661778252,
+                "meanPerOpportunityBps": -29.953554661778252
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -399.2562770855848,
+                "meanPerExecutedBps": -30.712021314275756,
+                "meanPerOpportunityBps": -26.617085139038988
+              },
+              "nonStable": {
+                "count": 2,
+                "netBpsSum": -50.04704284108898,
+                "meanPerExecutedBps": -25.02352142054449,
+                "meanPerOpportunityBps": -3.3364695227392653
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 3.3364695227392644
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 15,
+                "netBpsSum": -602.0283608700297,
+                "meanPerExecutedBps": -40.13522405800198,
+                "meanPerOpportunityBps": -40.13522405800198
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -511.66459086442813,
+                "meanPerExecutedBps": -39.35881468187909,
+                "meanPerOpportunityBps": -34.11097272429521
+              },
+              "nonStable": {
+                "count": 2,
+                "netBpsSum": -90.3637700056017,
+                "meanPerExecutedBps": -45.18188500280085,
+                "meanPerOpportunityBps": -6.02425133370678
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 6.024251333706771
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 15,
+                "netBpsSum": -899.874040268118,
+                "meanPerExecutedBps": -59.991602684541206,
+                "meanPerOpportunityBps": -59.991602684541206
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -789.6509347784474,
+                "meanPerExecutedBps": -60.74237959834211,
+                "meanPerOpportunityBps": -52.6433956518965
+              },
+              "nonStable": {
+                "count": 2,
+                "netBpsSum": -110.2231054896707,
+                "meanPerExecutedBps": -55.11155274483535,
+                "meanPerOpportunityBps": -7.348207032644713
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 7.348207032644708
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "opportunities": 33,
+          "stable": 26,
+          "vetoed": 7,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 33,
+                "netBpsSum": -737.5000598528842,
+                "meanPerExecutedBps": -22.34848666220861,
+                "meanPerOpportunityBps": -22.34848666220861
+              },
+              "stable": {
+                "count": 26,
+                "netBpsSum": -84.83939446700963,
+                "meanPerExecutedBps": -3.263053633346524,
+                "meanPerOpportunityBps": -2.570890741424534
+              },
+              "nonStable": {
+                "count": 7,
+                "netBpsSum": -652.6606653858746,
+                "meanPerExecutedBps": -93.2372379122678,
+                "meanPerOpportunityBps": -19.77759592078408
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 19.77759592078408
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 33,
+                "netBpsSum": -589.4325153098526,
+                "meanPerExecutedBps": -17.86159137302584,
+                "meanPerOpportunityBps": -17.86159137302584
+              },
+              "stable": {
+                "count": 26,
+                "netBpsSum": -962.0603244307722,
+                "meanPerExecutedBps": -37.002320170414315,
+                "meanPerOpportunityBps": -29.153343164568856
+              },
+              "nonStable": {
+                "count": 7,
+                "netBpsSum": 372.6278091209196,
+                "meanPerExecutedBps": 53.232544160131376,
+                "meanPerOpportunityBps": 11.29175179154302
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -11.291751791543017
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 33,
+                "netBpsSum": -1732.6994912249365,
+                "meanPerExecutedBps": -52.50604518863444,
+                "meanPerOpportunityBps": -52.50604518863444
+              },
+              "stable": {
+                "count": 26,
+                "netBpsSum": -870.0141836403459,
+                "meanPerExecutedBps": -33.46208398616715,
+                "meanPerOpportunityBps": -26.36406617091957
+              },
+              "nonStable": {
+                "count": 7,
+                "netBpsSum": -862.6853075845906,
+                "meanPerExecutedBps": -123.24075822637009,
+                "meanPerOpportunityBps": -26.141979017714867
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 26.141979017714867
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 33,
+                "netBpsSum": -1584.6319466819052,
+                "meanPerExecutedBps": -48.019149899451676,
+                "meanPerOpportunityBps": -48.019149899451676
+              },
+              "stable": {
+                "count": 26,
+                "netBpsSum": -1747.2351136041082,
+                "meanPerExecutedBps": -67.20135052323494,
+                "meanPerOpportunityBps": -52.94651859406388
+              },
+              "nonStable": {
+                "count": 7,
+                "netBpsSum": 162.60316692220343,
+                "meanPerExecutedBps": 23.22902384602906,
+                "meanPerOpportunityBps": 4.927368694612225
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -4.927368694612211
+            }
+          ]
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "opportunities": 17,
+          "stable": 5,
+          "vetoed": 12,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 17,
+                "netBpsSum": -925.1919525361114,
+                "meanPerExecutedBps": -54.423056031535964,
+                "meanPerOpportunityBps": -54.423056031535964
+              },
+              "stable": {
+                "count": 5,
+                "netBpsSum": -128.51862498873382,
+                "meanPerExecutedBps": -25.703724997746765,
+                "meanPerOpportunityBps": -7.559919116984342
+              },
+              "nonStable": {
+                "count": 12,
+                "netBpsSum": -796.6733275473779,
+                "meanPerExecutedBps": -66.38944396228149,
+                "meanPerOpportunityBps": -46.86313691455164
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 46.863136914551625
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 17,
+                "netBpsSum": 244.0402679604776,
+                "meanPerExecutedBps": 14.355309880028093,
+                "meanPerOpportunityBps": 14.355309880028093
+              },
+              "stable": {
+                "count": 5,
+                "netBpsSum": -72.14694266414679,
+                "meanPerExecutedBps": -14.429388532829359,
+                "meanPerOpportunityBps": -4.243937803773341
+              },
+              "nonStable": {
+                "count": 12,
+                "netBpsSum": 316.1872106246244,
+                "meanPerExecutedBps": 26.3489342187187,
+                "meanPerOpportunityBps": 18.599247683801437
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -18.599247683801437
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 17,
+                "netBpsSum": -1436.0557159678372,
+                "meanPerExecutedBps": -84.4738656451669,
+                "meanPerOpportunityBps": -84.4738656451669
+              },
+              "stable": {
+                "count": 5,
+                "netBpsSum": -279.01780072839426,
+                "meanPerExecutedBps": -55.80356014567885,
+                "meanPerOpportunityBps": -16.412811807552604
+              },
+              "nonStable": {
+                "count": 12,
+                "netBpsSum": -1157.037915239443,
+                "meanPerExecutedBps": -96.41982626995359,
+                "meanPerOpportunityBps": -68.0610538376143
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 68.0610538376143
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 17,
+                "netBpsSum": -266.82349547124795,
+                "meanPerExecutedBps": -15.695499733602821,
+                "meanPerOpportunityBps": -15.695499733602821
+              },
+              "stable": {
+                "count": 5,
+                "netBpsSum": -222.64611840380724,
+                "meanPerExecutedBps": -44.52922368076145,
+                "meanPerOpportunityBps": -13.096830494341603
+              },
+              "nonStable": {
+                "count": 12,
+                "netBpsSum": -44.17737706744073,
+                "meanPerExecutedBps": -3.681448088953394,
+                "meanPerOpportunityBps": -2.5986692392612194
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 2.5986692392612185
+            }
+          ]
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "opportunities": 13,
+          "stable": 13,
+          "vetoed": 0,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 13,
+                "netBpsSum": 25.724321547137336,
+                "meanPerExecutedBps": 1.9787939651644104,
+                "meanPerOpportunityBps": 1.9787939651644104
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": 25.724321547137336,
+                "meanPerExecutedBps": 1.9787939651644104,
+                "meanPerOpportunityBps": 1.9787939651644104
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 13,
+                "netBpsSum": -543.7558237875247,
+                "meanPerExecutedBps": -41.82737106057883,
+                "meanPerOpportunityBps": -41.82737106057883
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -543.7558237875247,
+                "meanPerExecutedBps": -41.82737106057883,
+                "meanPerOpportunityBps": -41.82737106057883
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 13,
+                "netBpsSum": -362.79930513315327,
+                "meanPerExecutedBps": -27.907638856396407,
+                "meanPerOpportunityBps": -27.907638856396407
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -362.79930513315327,
+                "meanPerExecutedBps": -27.907638856396407,
+                "meanPerOpportunityBps": -27.907638856396407
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 13,
+                "netBpsSum": -932.2794504678152,
+                "meanPerExecutedBps": -71.71380388213963,
+                "meanPerOpportunityBps": -71.71380388213963
+              },
+              "stable": {
+                "count": 13,
+                "netBpsSum": -932.2794504678152,
+                "meanPerExecutedBps": -71.71380388213963,
+                "meanPerOpportunityBps": -71.71380388213963
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "windows": [
+        {
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "opportunities": 36,
+          "stable": 31,
+          "vetoed": 5,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 36,
+                "netBpsSum": -1439.7110776010304,
+                "meanPerExecutedBps": -39.9919743778064,
+                "meanPerOpportunityBps": -39.9919743778064
+              },
+              "stable": {
+                "count": 31,
+                "netBpsSum": -1259.3868398695909,
+                "meanPerExecutedBps": -40.625381931277126,
+                "meanPerOpportunityBps": -34.9829677741553
+              },
+              "nonStable": {
+                "count": 5,
+                "netBpsSum": -180.3242377314394,
+                "meanPerExecutedBps": -36.06484754628788,
+                "meanPerOpportunityBps": -5.009006603651095
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 5.009006603651098
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 36,
+                "netBpsSum": -6.340924697946278,
+                "meanPerExecutedBps": -0.17613679716517439,
+                "meanPerOpportunityBps": -0.17613679716517439
+              },
+              "stable": {
+                "count": 31,
+                "netBpsSum": 14.310808557923608,
+                "meanPerExecutedBps": 0.4616389857394712,
+                "meanPerOpportunityBps": 0.39752245994232244
+              },
+              "nonStable": {
+                "count": 5,
+                "netBpsSum": -20.651733255870028,
+                "meanPerExecutedBps": -4.130346651174006,
+                "meanPerOpportunityBps": -0.5736592571075008
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0.5736592571074968
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 36,
+                "netBpsSum": -2524.2500793252616,
+                "meanPerExecutedBps": -70.11805775903504,
+                "meanPerOpportunityBps": -70.11805775903504
+              },
+              "stable": {
+                "count": 31,
+                "netBpsSum": -2193.1938633533414,
+                "meanPerExecutedBps": -70.74818914043037,
+                "meanPerOpportunityBps": -60.92205175981504
+              },
+              "nonStable": {
+                "count": 5,
+                "netBpsSum": -331.0562159719216,
+                "meanPerExecutedBps": -66.21124319438431,
+                "meanPerOpportunityBps": -9.196005999220043
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 9.196005999220006
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 36,
+                "netBpsSum": -1090.8799264221786,
+                "meanPerExecutedBps": -30.302220178393853,
+                "meanPerOpportunityBps": -30.302220178393853
+              },
+              "stable": {
+                "count": 31,
+                "netBpsSum": -919.4962149258267,
+                "meanPerExecutedBps": -29.661168223413764,
+                "meanPerOpportunityBps": -25.54156152571741
+              },
+              "nonStable": {
+                "count": 5,
+                "netBpsSum": -171.3837114963522,
+                "meanPerExecutedBps": -34.27674229927044,
+                "meanPerOpportunityBps": -4.76065865267645
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 4.760658652676442
+            }
+          ]
+        },
+        {
+          "start": 1751328000000,
+          "end": 1759276800000,
+          "opportunities": 20,
+          "stable": 16,
+          "vetoed": 4,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 20,
+                "netBpsSum": 159.4576110677269,
+                "meanPerExecutedBps": 7.972880553386345,
+                "meanPerOpportunityBps": 7.972880553386345
+              },
+              "stable": {
+                "count": 16,
+                "netBpsSum": 369.14370964392367,
+                "meanPerExecutedBps": 23.07148185274523,
+                "meanPerOpportunityBps": 18.457185482196184
+              },
+              "nonStable": {
+                "count": 4,
+                "netBpsSum": -209.68609857619668,
+                "meanPerExecutedBps": -52.42152464404917,
+                "meanPerOpportunityBps": -10.484304928809834
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 10.484304928809838
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 20,
+                "netBpsSum": -960.2018229410703,
+                "meanPerExecutedBps": -48.010091147053515,
+                "meanPerOpportunityBps": -48.010091147053515
+              },
+              "stable": {
+                "count": 16,
+                "netBpsSum": -1011.1220070276554,
+                "meanPerExecutedBps": -63.19512543922846,
+                "meanPerOpportunityBps": -50.55610035138277
+              },
+              "nonStable": {
+                "count": 4,
+                "netBpsSum": 50.92018408658511,
+                "meanPerExecutedBps": 12.730046021646277,
+                "meanPerOpportunityBps": 2.5460092043292555
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": -2.5460092043292546
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 20,
+                "netBpsSum": -441.10054783728043,
+                "meanPerExecutedBps": -22.055027391864023,
+                "meanPerOpportunityBps": -22.055027391864023
+              },
+              "stable": {
+                "count": 16,
+                "netBpsSum": -112.34001339387494,
+                "meanPerExecutedBps": -7.021250837117184,
+                "meanPerOpportunityBps": -5.617000669693747
+              },
+              "nonStable": {
+                "count": 4,
+                "netBpsSum": -328.7605344434054,
+                "meanPerExecutedBps": -82.19013361085135,
+                "meanPerOpportunityBps": -16.43802672217027
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 16.438026722170274
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 20,
+                "netBpsSum": -1560.7599818460776,
+                "meanPerExecutedBps": -78.03799909230388,
+                "meanPerOpportunityBps": -78.03799909230388
+              },
+              "stable": {
+                "count": 16,
+                "netBpsSum": -1492.6057300654538,
+                "meanPerExecutedBps": -93.28785812909086,
+                "meanPerOpportunityBps": -74.63028650327269
+              },
+              "nonStable": {
+                "count": 4,
+                "netBpsSum": -68.15425178062361,
+                "meanPerExecutedBps": -17.038562945155903,
+                "meanPerOpportunityBps": -3.4077125890311804
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 3.4077125890311892
+            }
+          ]
+        },
+        {
+          "start": 1759276800000,
+          "end": 1767225600000,
+          "opportunities": 14,
+          "stable": 14,
+          "vetoed": 0,
+          "rows": [
+            {
+              "bps": 10,
+              "direction": "reversion",
+              "all": {
+                "count": 14,
+                "netBpsSum": -113.19118235953884,
+                "meanPerExecutedBps": -8.085084454252774,
+                "meanPerOpportunityBps": -8.085084454252774
+              },
+              "stable": {
+                "count": 14,
+                "netBpsSum": -113.19118235953884,
+                "meanPerExecutedBps": -8.085084454252774,
+                "meanPerOpportunityBps": -8.085084454252774
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 10,
+              "direction": "continuation",
+              "all": {
+                "count": 14,
+                "netBpsSum": -443.16807072708446,
+                "meanPerExecutedBps": -31.654862194791747,
+                "meanPerOpportunityBps": -31.654862194791747
+              },
+              "stable": {
+                "count": 14,
+                "netBpsSum": -443.16807072708446,
+                "meanPerExecutedBps": -31.654862194791747,
+                "meanPerOpportunityBps": -31.654862194791747
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 25,
+              "direction": "reversion",
+              "all": {
+                "count": 14,
+                "netBpsSum": -530.4606221745063,
+                "meanPerExecutedBps": -37.89004444103616,
+                "meanPerOpportunityBps": -37.89004444103616
+              },
+              "stable": {
+                "count": 14,
+                "netBpsSum": -530.4606221745063,
+                "meanPerExecutedBps": -37.89004444103616,
+                "meanPerOpportunityBps": -37.89004444103616
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            },
+            {
+              "bps": 25,
+              "direction": "continuation",
+              "all": {
+                "count": 14,
+                "netBpsSum": -860.4375105420519,
+                "meanPerExecutedBps": -61.459822181575134,
+                "meanPerOpportunityBps": -61.459822181575134
+              },
+              "stable": {
+                "count": 14,
+                "netBpsSum": -860.4375105420519,
+                "meanPerExecutedBps": -61.459822181575134,
+                "meanPerOpportunityBps": -61.459822181575134
+              },
+              "nonStable": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerExecutedBps": null,
+                "meanPerOpportunityBps": 0
+              },
+              "cash": {
+                "count": 0,
+                "netBpsSum": 0,
+                "meanPerOpportunityBps": 0
+              },
+              "stableMinusAllPerOpportunityBps": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "fixed counts",
+      true
+    ],
+    [
+      "skipped is zero",
+      true
+    ],
+    [
+      "executed denominator",
+      true
+    ],
+    [
+      "cash baseline",
+      true
+    ],
+    [
+      "stress friction",
+      true
+    ],
+    [
+      "missing state veto",
+      true
+    ],
+    [
+      "wrong count veto",
+      true
+    ],
+    [
+      "wrong stability count veto",
+      true
+    ],
+    [
+      "wrong net veto",
+      true
+    ],
+    [
+      "overlap veto",
+      true
+    ]
+  ],
+  "nativeNodeSuiteRun": false,
+  "independentValidation": false,
+  "status": "WAIT",
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
