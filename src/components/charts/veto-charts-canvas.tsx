@@ -18,7 +18,7 @@ import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
-import { chartScenarioDisplayConditions,type ChartScenario } from "@/domain/chart-scenarios";
+import { chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { compareObservedCandles } from "@/domain/chart-candle-comparison";
 import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
@@ -916,7 +916,7 @@ export function VetoChartsCanvas({
       priceLabelPositions, mobile,recoveryLayout,ru]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
-  const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&chartScenarioDisplayConditions(scenario) ? scenario : null;
+  const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&isScenarioAtClosedSnapshot(scenario,result.lastCloseTime) ? scenario : null;
   const scenarioConditions=visibleScenario?chartScenarioDisplayConditions(visibleScenario):null;
   const focusedScenarioEvidence = visibleScenario?.evidenceObjectId &&
     scenarioEvidenceObject?.id === visibleScenario.evidenceObjectId
@@ -931,11 +931,11 @@ export function VetoChartsCanvas({
       g && result.status==="READY" && !replaying && !waiting && !sourceFailed &&
       g.end === result.rows.length - 1
         ? chartScenarioRailMarkers(
-            scenarios, scenario?.id ?? null, g.top, g.bottom,
+            scenarios.filter(s=>isScenarioAtClosedSnapshot(s,result.lastCloseTime)), visibleScenario?.id ?? null, g.top, g.bottom,
             g.futureBars, g.y,
           )
         : [],
-    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length,result.status],
+    [g, scenarios, visibleScenario?.id, replaying, waiting, sourceFailed, result.rows.length,result.status,result.lastCloseTime],
   );
   // V63: evidence tags and conditional badges share the same right-rail
   // obstacle list. Only the screen-space tag moves, never its trigger line.
