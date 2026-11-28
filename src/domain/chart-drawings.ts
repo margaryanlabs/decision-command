@@ -300,20 +300,20 @@ export type SharedDrawingAction=
  | {kind:"create";drawing:ManualChartDrawing}
  | {kind:"anchor";id:string;index:number;point:DrawingPoint}
  | {kind:"translate";original:ManualChartDrawing;timeDelta:number;priceDelta:number}
+ | {kind:"coordinates";original:ManualChartDrawing;points:DrawingPoint[]}
  | {kind:"flag";id:string;flag:"locked"|"hidden"}
  | {kind:"delete";id:string}
  | {kind:"undo"|"redo"};
-export function applySharedDrawingAction(histories:DrawingHistories,symbol:string,interval:string,observed:ReadonlySet<number>,action:SharedDrawingAction):DrawingHistories{
- if(!isChartMarketCoin(symbol)||!supportsSharedDrawingHistory(interval))return histories;
- const key=drawingHistoryKey(symbol,interval);
- const current=histories[key]??emptyDrawingHistory();
+/** Atomic, validated per-market transaction shared by both storage formats. */
+export function applyDrawingHistoryAction(current:DrawingHistory,symbol:string,interval:string,observed:ReadonlySet<number>,action:SharedDrawingAction,research=false):DrawingHistory{
+ if(!isChartMarketCoin(symbol)||(research?!supportsResearchDrawingHistory(interval):!supportsSharedDrawingHistory(interval)))return current;
  const scoped=(d:ManualChartDrawing)=>d.symbol===symbol&&d.interval===interval;
- if(!current.present.every(scoped))return histories;
+ if(!current.present.every(scoped))return current;
  let next=current;
  switch(action.kind){
   case "create":{
    const d=action.drawing;
-   if(!isManualChartDrawing(d)||!scoped(d)||d.hidden||d.locked||current.present.some(o=>o.id===d.id)||!d.points.every(p=>observed.has(p.time)))return histories;
+   if(!(research?isResearchManualChartDrawing(d):isManualChartDrawing(d))||!scoped(d)||d.hidden||d.locked||current.present.some(o=>o.id===d.id)||!d.points.every(p=>observed.has(p.time)))return current;
    next=commitDrawingHistory(current,[...current.present,d]);break;
   }
   case "anchor":{
@@ -321,18 +321,36 @@ export function applySharedDrawingAction(histories:DrawingHistories,symbol:strin
    const updated=old&&moveManualDrawingAnchor(old,action.index,action.point,observed);
    if(updated)next=commitDrawingHistory(current,current.present.map(d=>d.id===old!.id?updated:d));break;
   }
+  case "coordinates":{
+   const old=current.present.find(d=>d.id===action.original.id);
+   if(!old||old.locked||old.hidden||JSON.stringify(old)!==JSON.stringify(action.original)||action.points.length!==old.points.length)return current;
+   const updated={...old,points:action.points.map(p=>({...p}))};
+   if(!(research?isResearchManualChartDrawing(updated):isManualChartDrawing(updated))||!updated.points.every(p=>observed.has(p.time)))return current;
+   next=commitDrawingHistory(current,current.present.map(d=>d.id===old.id?updated:d));break;
+  }
   case "translate":{
    const old=current.present.find(d=>d.id===action.original.id);
-   if(!old||JSON.stringify(old)!==JSON.stringify(action.original))return histories;
+   if(!old||JSON.stringify(old)!==JSON.stringify(action.original))return current;
    const updated=translateManualDrawing(old,action.timeDelta,action.priceDelta,observed);
    if(updated)next=commitDrawingHistory(current,current.present.map(d=>d.id===old.id?updated:d));break;
   }
   case "flag":next=changeDrawingFlag(current,action.id,action.flag);break;
-  case "delete":next=commitDrawingHistory(current,current.present.filter(d=>d.id!==action.id));break;
+  case "delete":next=commitDrawingHistory(current,current.present.filter(d=>d.id!==action.id||d.locked));break;
   case "undo":next=undoDrawingHistory(current);break;
   case "redo":next=redoDrawingHistory(current);break;
  }
- if(next===current||!next.present.every(scoped))return histories;
+ if(next===current||!next.present.every(scoped))return current;
+ return (research?validResearchDrawingStore(next.present,symbol,interval):isSupportedManualDrawingStore(next.present))?next:current;
+}
+export function supportsResearchDrawingHistory(interval:string):boolean{
+ return ["1m","3m","30m","2h","8h","12h"].includes(interval);
+}
+export function applySharedDrawingAction(histories:DrawingHistories,symbol:string,interval:string,observed:ReadonlySet<number>,action:SharedDrawingAction):DrawingHistories{
+ if(!isChartMarketCoin(symbol)||!supportsSharedDrawingHistory(interval))return histories;
+ const key=drawingHistoryKey(symbol,interval);
+ const current=histories[key]??emptyDrawingHistory();
+ const next=applyDrawingHistoryAction(current,symbol,interval,observed,action);
+ if(next===current)return histories;
  const candidate={...histories,[key]:next};
  return isSupportedManualDrawingStore(flattenDrawingHistories(candidate))?candidate:histories;
 }
