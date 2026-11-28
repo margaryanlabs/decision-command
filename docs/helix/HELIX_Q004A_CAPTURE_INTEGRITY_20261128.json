@@ -1,0 +1,76 @@
+{
+  "ref": "49dce3890242a155723013acb90b382d44f4dee8",
+  "method": "Independent JS SHA-256 recomputation from GitHub read-back; prime-derived constants; two known-answer vectors passed. Native Node CLI not run.",
+  "allPassed": true,
+  "verification": [
+    {
+      "symbol": "BTCUSDT",
+      "overall": true,
+      "pages": [
+        {
+          "year": 2022,
+          "match": true
+        },
+        {
+          "year": 2023,
+          "match": true
+        },
+        {
+          "year": 2024,
+          "match": true
+        },
+        {
+          "year": 2025,
+          "match": true
+        }
+      ],
+      "gitBlobSha": "48b104310d15a17f6e5a4c568e28bb682bea0c1e"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "overall": true,
+      "pages": [
+        {
+          "year": 2022,
+          "match": true
+        },
+        {
+          "year": 2023,
+          "match": true
+        },
+        {
+          "year": 2024,
+          "match": true
+        },
+        {
+          "year": 2025,
+          "match": true
+        }
+      ],
+      "gitBlobSha": "de81d4b2e0a8e4c2257cedd2a146d71e582e2e1d"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "overall": true,
+      "pages": [
+        {
+          "year": 2022,
+          "match": true
+        },
+        {
+          "year": 2023,
+          "match": true
+        },
+        {
+          "year": 2024,
+          "match": true
+        },
+        {
+          "year": 2025,
+          "match": true
+        }
+      ],
+      "gitBlobSha": "6270d7a297f72ec7b6ea429ab352045719d9d2e6"
+    }
+  ]
+}
