@@ -1,0 +1,58 @@
+{
+  "protocol": "1c730c16acd524a8acc2a16490bfed41aab66419",
+  "sourceRef": "94bbfc0cb60d6f0457b1e083cceef4ee3c3b1dd6",
+  "classification": "PROXY_SENSITIVITY_ONLY",
+  "exactFundingEligible": false,
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "events": 1095,
+      "proxyCount": 910,
+      "observed": 185,
+      "controlCount": 183,
+      "meanSignedBps": 0.01513503,
+      "medianAbsBps": 0,
+      "p95AbsBps": 0.19263009,
+      "maxAbsBps": 1.25668642,
+      "outsideCandleRange": 0,
+      "path": "research/helix/q009b1/derived/BTCUSDT-funding-proxy-2023.json",
+      "sha256": "0627a7115ffc1d3b71439e01e31b7f78529eaeaa23b1dbc6f6a3bd0ef2f3ba42",
+      "commit": "148f14e5e2dbc240a0126440420bf62b0eba99d2",
+      "readbackVerified": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "events": 1095,
+      "proxyCount": 910,
+      "observed": 185,
+      "controlCount": 183,
+      "meanSignedBps": 0.01699377,
+      "medianAbsBps": 0,
+      "p95AbsBps": 0.38318771,
+      "maxAbsBps": 1.37595485,
+      "outsideCandleRange": 0,
+      "path": "research/helix/q009b1/derived/ETHUSDT-funding-proxy-2023.json",
+      "sha256": "882e93a82d04b203df6156edc1b296c9b0651cf366786ab755d5a8bd7cf4f9b6",
+      "commit": "6585441ea8b485a46a3a885347198416faac44b9",
+      "readbackVerified": true
+    },
+    {
+      "symbol": "SOLUSDT",
+      "events": 1095,
+      "proxyCount": 910,
+      "observed": 185,
+      "controlCount": 183,
+      "meanSignedBps": -0.03247081,
+      "medianAbsBps": 0,
+      "p95AbsBps": 0.91437848,
+      "maxAbsBps": 3.62873891,
+      "outsideCandleRange": 0,
+      "path": "research/helix/q009b1/derived/SOLUSDT-funding-proxy-2023.json",
+      "sha256": "3427bfb597d19d1a23ecc8f2e2551265ec3928848964a517e59fea95fcc54b2a",
+      "commit": "318ed862e2b7b4e37b1fb41e22d02c2798f3edf6",
+      "readbackVerified": true
+    }
+  ],
+  "nativeNodeSuiteRun": false,
+  "noBacktest": true
+}
