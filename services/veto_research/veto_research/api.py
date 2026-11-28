@@ -159,6 +159,15 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
 
 
+@app.get("/v1/hypothesis-outcome")
+def hypothesis_outcome(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUSDT"]):
+    from .hypothesis_archive import configured
+    with db.session(actor) as conn:
+        if not db.quota(conn, actor, "copilot", 30):
+            raise HTTPException(429, "AI_QUOTA")
+    return configured(db.session, actor, symbol, market_brief.now_ms())
+
+
 class MicrostructureRefreshRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
     symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]

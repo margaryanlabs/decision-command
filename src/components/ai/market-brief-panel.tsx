@@ -1,3 +1,4 @@
+import {parseBook,parseArchive,type Archive,type Kind} from "@/domain/veto-ai-hypothesis";
 import {parseCrossMarket} from "@/domain/veto-ai-cross-market";
 import {microstructureRows} from "@/domain/veto-ai-microstructure";
 import {useEffect,useRef,useState} from "react";
@@ -14,6 +15,7 @@ type Brief={
   market_regime?:unknown;
   microstructure_context?:unknown;
   cross_market_context?:unknown;
+  hypothesis_book?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -228,6 +230,56 @@ function CrossMarketPanel({brief,symbol,ru,now}:{brief:Brief;symbol:SymbolId;ru:
   </section>;
 }
 
+function HypothesisPanel({brief,symbol,ru}:{brief:Brief;symbol:SymbolId;ru:boolean}){
+  const b=parseBook(brief.hypothesis_book,symbol);
+  const [archive,setArchive]=useState<Archive|null>(null),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>{
+    const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();setArchive(null);setBusy(false);setFailed(false);}
+    });
+    return()=>{pending.current?.abort();sub?.data.subscription.unsubscribe();};
+  },[]);
+  async function check(){
+    pending.current?.abort();const controller=new AbortController();pending.current=controller;
+    setBusy(true);setArchive(null);setFailed(false);
+    try{
+      const {data}=await vetoChartsSupabase()?.auth.getSession()??{data:null};
+      if(controller.signal.aborted||!data?.session?.access_token)throw Error("AUTH");
+      const response=await fetch("/api/veto-synapse?"+new URLSearchParams({view:"hypothesis_outcome",symbol}),{headers:{Authorization:"Bearer "+data.session.access_token},signal:controller.signal,cache:"no-store"});
+      if(!response.ok)throw Error("UNAVAILABLE");
+      const parsed=parseArchive(await response.json(),symbol,Date.now());
+      if(!parsed)throw Error("NO_VERIFIED_ARCHIVE");
+      if(!controller.signal.aborted)setArchive(parsed);
+    }catch{if(!controller.signal.aborted)setFailed(true);}
+    finally{if(!controller.signal.aborted)setBusy(false);}
+  }
+  if(!b||b.evidenceId!==brief.evidence.id||b.origin!==brief.evidence.observation_time_ms||b.known!==brief.evidence.ingestion_time_ms||b.direction!==brief.hypothesis.direction||b.low!==brief.facts.range_low_24h||b.high!==brief.facts.range_high_24h)return null;
+  const n=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:12}).format(v);
+  const label=(k:Kind)=>k==="UP_FIRST"?(ru?"Первый выход вверх":"First upside exit"):k==="DOWN_FIRST"?(ru?"Первый выход вниз":"First downside exit"):(ru?"Нет выхода за 24 часа":"No exit in 24 hours");
+  return <section aria-label={ru?"Книга гипотез":"Hypothesis book"}>
+    <h3>{ru?"Книга гипотез":"Hypothesis Book"}</h3>
+    <p>{ru?"Три конкурирующих недоказанных сценария.":"Three competing unproven scenarios."}</p>
+    <p>{label("UP_FIRST")} · {ru?"Первое закрытие выше":"First close above"} {n(b.high)} USDT</p>
+    <p>{label("DOWN_FIRST")} · {ru?"Первое закрытие ниже":"First close below"} {n(b.low)} USDT</p>
+    <p>{label("NO_EXIT")} · {ru?"Все 24 закрытия в диапазоне включительно":"All 24 closes inside inclusive range"} {n(b.low)} – {n(b.high)} USDT</p>
+    <p className="synapse-scope">{ru?"Горизонт до":"Horizon until"} {new Date(b.expires).toISOString()} · {ru?"Вероятности и преимущество не установлены.":"Probability and edge not established."}</p>
+    <details><summary>{ru?"Идентификатор книги":"Book identity"}</summary><code>{b.id}</code></details>
+    <h4>{ru?"Архивная проверка":"Archive outcome"}</h4>
+    <p className="synapse-scope">{ru?"Один ранее опубликованный 24-часовой сценарий из архива наблюдений. Только по запросу; не статистика точности.":"One previously published 24-hour scenario from observation memory. On demand only; not accuracy statistics."}</p>
+    <button type="button" disabled={busy} onClick={()=>void check()}>{busy?(ru?"Проверяем…":"Checking…"):(ru?"Проверить архивный исход":"Check archived outcome")}</button>
+    {failed&&<p role="status">{ru?"Проверенный архивный сценарий недоступен.":"Verified archived scenario unavailable."}</p>}
+    {archive&&<div role="status">
+      <p>{new Date(archive.book.origin).toISOString()} → {new Date(archive.book.expires).toISOString()}</p>
+      <p>{ru?"Опубликовано":"Published"}: {new Date(archive.published).toISOString()}</p>
+      <p>{archive.winner?label(archive.winner):archive.state==="PENDING"?(ru?"Недостаточно наблюдений":"Insufficient observations"):(ru?"Невозможно установить порядок событий":"First-exit ordering inconclusive")}</p>
+      {archive.evaluated!==null&&archive.close!==null&&<p>{new Date(archive.evaluated).toISOString()} · {n(archive.close)} USDT</p>}
+      <details><summary>{ru?"Доказательства":"Evidence"}</summary><p><code>{archive.book.evidenceId}</code></p>{archive.evidenceId&&<p><code>{archive.evidenceId}</code></p>}</details>
+    </div>}
+    <p className="synapse-scope">{ru?"Исход — проверка условия по закрытым свечам, не прибыль и не подтверждение прогностической способности.":"Outcome checks closed-candle conditions, not profit or predictive skill."}</p>
+  </section>;
+}
+
 function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number}){
   const g=obj(input),facts=obj(g?.["facts"]);
   const rows:{label:string;value:string;period:string;id:string}[]=[];
@@ -328,6 +380,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
       {!stale&&<Microstructure input={brief.microstructure_context} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}
+      {!stale&&<HypothesisPanel key={brief.evidence.id} brief={brief} symbol={symbol} ru={ru}/>}
       {!stale&&<CrossMarketPanel brief={brief} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>

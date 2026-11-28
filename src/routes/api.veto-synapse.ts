@@ -47,8 +47,8 @@ async function gateway(request: Request, readOnly: boolean) {
     }
     const view=params.get("view");
     if (readOnly && (params.getAll("view").length>1 ||
-        (view!==null && !["model_lab","observatory","market_brief","sentinel"].includes(view)) ||
-        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel")))))
+        (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome"].includes(view)) ||
+        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome")))))
       return reply("INVALID_REQUEST",400);
     const origin = new URL(endpoint);
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
@@ -60,12 +60,12 @@ async function gateway(request: Request, readOnly: boolean) {
       return reply("INVALID_RESEARCH_ORIGIN", 503);
     // Model Lab is read-only and uses exactly the existing operator/auth gate.
     let path = readOnly && view === "model_lab" ? "/v1/model-lab" : readOnly && view === "observatory" ? "/v1/observatory" : "/v1/workspace";
-    if (view === "market_brief" || view === "sentinel") {
+    if (view === "market_brief" || view === "sentinel" || view === "hypothesis_outcome") {
       if (!readOnly) return reply("INVALID_REQUEST",400);
       const symbol = params.get("symbol");
       if (params.getAll("symbol").length !== 1 || !symbol || !["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
         return reply("INVALID_REQUEST",400);
-      path = (view === "sentinel" ? "/v1/sentinel?" : "/v1/market-brief?") + new URLSearchParams({symbol}).toString();
+      path = (view === "sentinel" ? "/v1/sentinel?" : view === "hypothesis_outcome" ? "/v1/hypothesis-outcome?" : "/v1/market-brief?") + new URLSearchParams({symbol}).toString();
     }
     let body: string | undefined;
     if (!readOnly) {
@@ -88,7 +88,7 @@ async function gateway(request: Request, readOnly: boolean) {
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"X-Veto-Actor":user.id},
       ...(body !== undefined ? {body} : {}),
       redirect:"error",
-      signal:AbortSignal.timeout(readOnly ? (view === "market_brief" ? 12000 : 8000) : 65000),
+      signal:AbortSignal.timeout(readOnly ? (view === "hypothesis_outcome" ? 30000 : view === "market_brief" ? 12000 : 8000) : 65000),
     });
     if (!response.headers.get("content-type")?.includes("application/json")) return reply("INVALID_RESEARCH_RESPONSE",503);
     if (response.status === 422) return reply("INVALID_REQUEST",400);
