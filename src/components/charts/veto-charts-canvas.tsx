@@ -1,5 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
-import {chartHighlightTiers,chartHighlightStyle,type HighlightMode} from "@/domain/chart-smart-highlight";
+import {chartHighlightTiers,chartHighlightStyle,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
@@ -282,6 +282,21 @@ export function VetoChartsCanvas({
   const [priceZoom, setPriceZoom] = useState(1);
   const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
   const [highlightMode,setHighlightMode]=useState<HighlightMode>("off");
+  useEffect(()=>{
+    if(!recoveryLayout)return;
+    const sync=()=>{try{setHighlightMode(parseHighlightMode(window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY)));}catch{/* retain current mode */}};
+    const onStorage=(event:StorageEvent)=>{if(event.key===HIGHLIGHT_STORAGE_KEY||event.key===null)sync();};
+    const onLocal=(event:Event)=>setHighlightMode(parseHighlightMode((event as CustomEvent).detail));
+    sync();
+    window.addEventListener("storage",onStorage);
+    window.addEventListener(HIGHLIGHT_STORAGE_KEY,onLocal);
+    return ()=>{window.removeEventListener("storage",onStorage);window.removeEventListener(HIGHLIGHT_STORAGE_KEY,onLocal);};
+  },[recoveryLayout]);
+  const changeHighlightMode=(value:string)=>{
+    const mode=parseHighlightMode(value);setHighlightMode(mode);
+    try{window.localStorage.setItem(HIGHLIGHT_STORAGE_KEY,mode);}catch{/* preference remains usable in memory */}
+    window.dispatchEvent(new CustomEvent(HIGHLIGHT_STORAGE_KEY,{detail:mode}));
+  };
   const manualPriceRef=useRef<PriceViewport|null>(null);
   const updatePriceRange=useCallback((next:PriceViewport|null)=>{manualPriceRef.current=next;setManualPriceRange(old=>old?.low===next?.low&&old?.high===next?.high?old:next);},[]);
   useEffect(()=>{updatePriceRange(null);setPriceZoom(1);},[replaying,interval,updatePriceRange]);
@@ -938,7 +953,8 @@ export function VetoChartsCanvas({
   const highlightTiers=useMemo(()=>chartHighlightTiers([
     ...plottedObjects.filter(o=>g&&o.price>=g.low&&o.price<=g.high).map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId})),
     ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
-  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode]);
+    ...(!replaying&&!waiting&&!sourceFailed&&g?scenarios.filter(s=>s.state==="CONDITIONAL"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.evidenceObjectId&&s.trigger!=null&&Number.isFinite(s.trigger)&&s.trigger>=g.low&&s.trigger<=g.high&&(s.id===visibleScenario?.id||scenarioRail.some(marker=>marker.id===s.id))).map(s=>({id:"scenario:"+s.id,kind:"scenario",state:"ACTIVE",score:0,confirmedAt:s.createdAt,scenarioFocus:s.id===visibleScenario?.id})):[]),
+  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode,replaying,waiting,sourceFailed,scenarios,visibleScenario,scenarioRail]);
   const outsideAvailableRange =
     !waiting &&
     !sourceFailed &&
@@ -1460,7 +1476,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.35:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?(tier==="STANDARD"?.35:highlight.opacity):1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -2091,6 +2107,8 @@ export function VetoChartsCanvas({
                 const lineY = g.y(label.trigger);
                 const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
                 const selected = label.selected;
+                const tier=highlightTiers.get("scenario:"+label.id)??"STANDARD";
+                const highlight=chartHighlightStyle(tier,highlightMode);
                 const badgeY = scenarioBadgePositions.get(label.id);
                 const hitBox = badgeY == null ? null : chartScenarioHitBox(
                   startX, g.right, badgeY, g.top, g.bottom,
@@ -2114,13 +2132,14 @@ export function VetoChartsCanvas({
                     data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"
                     data-condition-price={label.trigger}
                     data-condition-selected={selected}
+                    data-vcd-highlight-tier={recoveryLayout?tier:undefined}
                     data-v63-scenario-badge={hitBox ? "visible" : "withheld"}
                   >
                     <line
                       x1={startX} x2={g.right}
                       y1={lineY} y2={lineY}
                       stroke={color}
-                      strokeWidth={selected ? 2 : 1.25}
+                      strokeWidth={(selected ? 2 : 1.25)+highlight.strokeBoost}
                       strokeDasharray={selected ? "5 3" : "3 5"}
                       opacity={selected ? ".98" : ".58"}
                     />
@@ -2439,6 +2458,7 @@ export function VetoChartsCanvas({
               <g
                 pointerEvents="none"
                 data-conditional-scenario={visibleScenario.id}
+                data-vcd-highlight-tier={recoveryLayout?(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD"):undefined}
                 data-scenario-overlay="true"
                 data-v104-current-slice-only="true"
               >
@@ -2449,7 +2469,7 @@ export function VetoChartsCanvas({
                   y2={g.y(visibleScenario.trigger)}
                   stroke={CHART_INK.conditionalSelected}
                   strokeDasharray="8 5"
-                  strokeWidth={g.futureBars > 0 ? "2.4" : "2.2"}
+                  strokeWidth={(g.futureBars > 0 ? 2.4 : 2.2)+chartHighlightStyle(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD",highlightMode).strokeBoost}
                   opacity=".96"
                 />
                 {(g.futureBars === 0 || (recoveryLayout&&(g.right-g.left)*g.futureBars/g.span<40)) && <rect
@@ -2877,7 +2897,7 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
-        {recoveryLayout&&<select data-vcd-highlight-mode value={highlightMode} aria-label={ru?"Режим подсветки":"Highlight mode"} onChange={event=>setHighlightMode(event.target.value as HighlightMode)}><option value="off">{ru?"Подсветка: выкл.":"Highlight: Off"}</option><option value="subtle">{ru?"Мягкая":"Subtle"}</option><option value="smart">Smart</option><option value="pro">Pro</option></select>}
+        {recoveryLayout&&<select data-vcd-highlight-mode value={highlightMode} aria-label={ru?"Режим подсветки":"Highlight mode"} onChange={event=>changeHighlightMode(event.target.value)}><option value="off">{ru?"Подсветка: выкл.":"Highlight: Off"}</option><option value="subtle">{ru?"Мягкая":"Subtle"}</option><option value="smart">Smart</option><option value="pro">Pro</option></select>}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
