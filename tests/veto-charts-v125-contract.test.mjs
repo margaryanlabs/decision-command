@@ -414,7 +414,10 @@ test("Review timeframe participates in unified overlay arbitration",()=>{
 test("Review decisions expose ordered scenarios and separate localized risk diagnostics",()=>{
  const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
  const risk=read("../src/components/charts/veto-charts-v138-risk-budget.tsx");
- assert.ok(cockpit.includes('[primary,alternative]'));
+ assert.ok(cockpit.includes('displayChartScenarios(candidates.filter(item=>isScenarioAtClosedSnapshot(item,last)),sliceKey)'));
+ const display=read("../src/domain/chart-scenario-display.ts");
+ assert.ok(display.includes('s.category==="PRIMARY"||s.category==="ALTERNATIVE"'));
+ assert.ok(display.includes('Number(b.category==="PRIMARY")-Number(a.category==="PRIMARY")'));
  assert.match(cockpit,/\(recoveryLayout\?\(available\?orderedCases:\[\]\):candidates\)\.map/);
  assert.match(cockpit,/recoveryLayout&&\(!available\|\|orderedCases\.length===0\)&&<p className="vdc-empty-conditions" role="status">/);
  assert.ok(cockpit.includes('No verified conditions available.'));
