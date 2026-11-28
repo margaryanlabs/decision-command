@@ -52,3 +52,22 @@ export function highlightNearLevel(price:number,atr:number|null,closes:readonly 
  }
  return near;
 }
+
+/** Geometric overlap between distinct observed zone and trendline constructions.
+ * Shared anchor timestamps disqualify a pair; overlap is not independent
+ * statistical evidence, probability, or confirmation of a trade. */
+export type HighlightGeometry={id:string;kind:string;state:string;side:string;price:number;source:string;symbol:string;interval:string;confirmedAt:number;anchors:readonly {time:number;confirmedAt:number}[]};
+export function highlightGeometricOverlap(items:readonly HighlightGeometry[],atr:number|null,asOf:number):Set<string>{
+ const result=new Set<string>();
+ if(atr==null||!Number.isFinite(atr)||atr<=0||!Number.isFinite(asOf))return result;
+ const eligible=items.filter(o=>o.id&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&(o.side==="support"||o.side==="resistance")&&Number.isFinite(o.price)&&o.price>0&&Number.isFinite(o.confirmedAt)&&o.confirmedAt<=asOf&&o.anchors.length>0&&o.anchors.every(a=>Number.isFinite(a.time)&&Number.isFinite(a.confirmedAt)&&a.time<=a.confirmedAt&&a.confirmedAt<=asOf));
+ const zones=eligible.filter(o=>o.kind==="support_zone"||o.kind==="resistance_zone");
+ const lines=eligible.filter(o=>o.kind==="trendline");
+ for(const z of zones)for(const l of lines){
+  if(z.id===l.id||z.side!==l.side||z.source!==l.source||z.symbol!==l.symbol||z.interval!==l.interval||Math.abs(z.price-l.price)>atr*.25)continue;
+  const times=new Set(z.anchors.map(a=>a.time));
+  if(l.anchors.some(a=>times.has(a.time)))continue;
+  result.add(z.id);result.add(l.id);
+ }
+ return result;
+}
