@@ -748,3 +748,20 @@ test("premium catalog separates verified coverage from filtered pages and mobile
  assert.match(timeframes,/title=\{intervalHint\(tf\)\}/);
  assert.match(css,/\.v43-market-search:focus-within\{border-color:transparent;outline:2px solid var\(--v19-accent\)/);
 });
+
+
+test("premium Intelligence explains verified context before technical details and retains reconstructed delta limits",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const panel=read("veto-charts-context-panel.tsx"),delta=read("veto-charts-decision-delta.tsx"),css=read("veto-chart-design-recovery.css");
+ assert.match(panel,/data-vcd-market-brief=\{recoveryLayout\?"true":undefined\}/);
+ assert.match(panel,/const sourceLabel=ready\?/);
+ assert.match(panel,/recoveryLayout&&<details className="vcd-market-brief-guide"/);
+ assert.match(panel,/vcd-structure-readout/);
+ assert.match(panel,/<details className="vc-chart-evidence-actions vcd-evidence-export"/);
+ assert.ok(panel.indexOf('<section className="v95-object-explanation"')<panel.indexOf('<section className="veto-final-evidence-review"'));
+ assert.match(delta,/const usable = ready && delta\.status === "READY" && delta\.before && delta\.after/);
+ assert.match(delta,/data-vcd-delta-kind="reconstructed" data-vcd-delta-available=\{!!usable\}/);
+ assert.match(delta,/Reconstruction is not a saved prediction/);
+ assert.match(css,/\.vcd-evidence-export:not\(\[open\]\)>button\{display:none\}/);
+});
