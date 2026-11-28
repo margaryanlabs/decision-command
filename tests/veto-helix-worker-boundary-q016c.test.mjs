@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+const qa='https://gwkuwnjwlquolcnwlxug.supabase.co',token='a'.repeat(64);
+const t=Date.now(),run={runId:'11111111-1111-4111-8111-111111111111',ownerId:'22222222-2222-4222-8222-222222222222',symbol:'BTC',status:'RUNNING',source:'BINANCE_USDM_CAPTURED_BOOK',initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(t/86400000),sequence:1,lastTickAt:t-10000,lastEntryEvidenceAt:t-3600000,lastFundingAt:0,open:{decisionId:'decision_001',side:'LONG',openedAt:t-3600000,entry:100,quantity:1,stop:95,entryFeeUsd:.07,fundingUsd:0}};
+let handler,env,log,db,fetcher;
+const originalDeno=globalThis.Deno,originalFetch=globalThis.fetch;
+globalThis.Deno={serve:f=>{handler=f;},env:{get:k=>env[k]}};
+globalThis.__helixWorkerClient=()=>{log.push('client');return db;};
+globalThis.fetch=async (...args)=>{log.push('fetch');return fetcher(...args);};
+const hook=registerHooks({resolve(specifier,context,next){if(specifier==='npm:@supabase/supabase-js@2.111.0')return {url:'data:text/javascript,export const createClient=(...a)=>globalThis.__helixWorkerClient(...a)',shortCircuit:true};return next(specifier,context);}});
+await import('../supabase/functions/veto-helix-paper-worker/index.ts');
+hook.deregister();
+const reset=()=>{env={SUPABASE_URL:qa,HELIX_PAPER_ENABLED:'true',HELIX_PAPER_MODE:'PROSPECTIVE_PAPER',HELIX_PAPER_SCHEDULER_SECRET:token,SUPABASE_SERVICE_ROLE_KEY:'fixture-not-real'};log=[];db={rpc:async name=>{log.push(name);return {data:[],error:null};},from(){log.push('from');throw Error('unexpected read');}};fetcher=async()=>{throw Error('network forbidden');};};
+const call=(method='POST',credential=token)=>handler(new Request('https://fixture.invalid/',{method,headers:{'x-veto-helix-scheduler':credential}}));
+async function check(status,key,value,method='POST',credential=token){const res=await call(method,credential);assert.equal(res.status,status);const b=await res.json();assert.equal(b[key],value);return b;}
+function fundingFixture(halt,restored){db.rpc=async name=>{log.push(name);if(name==='vc_helix_paper_worker_list')return {data:[run],error:null};if(name==='vc_helix_paper_qa_operator_halt')return halt();throw Error('unexpected write '+name);};fetcher=async url=>{assert.match(url,/\/fundingRate\?/);return new Response('[]');};db.from=()=>{log.push('from');return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:{id:run.runId,owner_user_id:run.ownerId,symbol:run.symbol,status:restored.status,sequence:restored.sequence,last_capture_at:null,state_jsonb:restored},error:null};}};};}
+test('non-POST rejected without storage',async()=>{reset();await check(405,'error','METHOD_NOT_ALLOWED','GET');assert.deepEqual(log,[]);});
+test('wrong project rejected before storage',async()=>{reset();env.SUPABASE_URL='https://wrong.invalid';await check(503,'error','WRONG_SUPABASE_PROJECT');assert.deepEqual(log,[]);});
+test('disabled flags rejected before storage',async()=>{for(const k of ['HELIX_PAPER_ENABLED','HELIX_PAPER_MODE']){reset();delete env[k];await check(503,'status','DISABLED');assert.deepEqual(log,[]);}});
+test('unauthorized scheduler rejected before storage',async()=>{reset();await check(401,'error','UNAUTHORIZED','POST','b'.repeat(64));assert.deepEqual(log,[]);});
+test('missing service auth rejected before storage',async()=>{reset();delete env.SUPABASE_SERVICE_ROLE_KEY;await check(503,'error','SERVER_AUTH_UNAVAILABLE');assert.deepEqual(log,[]);});
+test('idle does not fetch market or write',async()=>{reset();await check(200,'status','IDLE');assert.deepEqual(log,['client','vc_helix_paper_worker_list']);});
+test('bad list and cap fail closed',async()=>{reset();db.rpc=async()=>({error:{message:'fixture'},data:null});await check(503,'error','HELIX_RUN_STORAGE_NOT_READY');db.rpc=async()=>({error:null,data:Array(13).fill(run)});await check(503,'error','HELIX_PILOT_CAP_EXCEEDED');});
+test('invalid run rejected before public fetch',async()=>{reset();db.rpc=async()=>({error:null,data:[{...run,runId:'bad'}]});await check(503,'error','HELIX_RUN_RECORD_CORRUPT');assert.ok(!log.includes('fetch'));});
+test('funding veto cannot proceed after halt RPC failure',async()=>{reset();fundingFixture(()=>({error:{message:'fixture failure'},data:null}),run);const b=await check(503,'status','DEGRADED');assert.equal(b.fundingFailed,1);assert.equal(b.runs,0);assert.deepEqual(log,['client','vc_helix_paper_worker_list','fetch','vc_helix_paper_qa_operator_halt']);});
+test('funding halt transport exception remains structured 503',async()=>{reset();fundingFixture(()=>{throw Error('fixture transport');},run);const b=await check(503,'status','DEGRADED');assert.equal(b.runs,0);assert.ok(!log.includes('from'));});
+test('halt acknowledgement without halted restored state vetoed',async()=>{reset();fundingFixture(()=>({error:null,data:{state:'RISK_HALTED'}}),run);const b=await check(503,'status','DEGRADED');assert.equal(b.runs,0);assert.equal(log.filter(x=>x==='fetch').length,1);assert.ok(log.includes('from'));});
+test('confirmed authoritative halt permits protective market observation only',async()=>{reset();fundingFixture(()=>({error:null,data:{state:'RISK_HALTED'}}),{...run,status:'RISK_HALTED'});const b=await check(503,'status','DEGRADED');assert.equal(b.runs,1);assert.equal(b.fundingFailed,1);assert.equal(b.haltedOnSourceLoss,1);assert.ok(log.filter(x=>x==='fetch').length>1);assert.ok(!log.includes('vc_helix_paper_funding_commit'));assert.ok(!log.includes('vc_helix_paper_commit'));});
+test.after(()=>{globalThis.fetch=originalFetch;globalThis.Deno=originalDeno;delete globalThis.__helixWorkerClient;});

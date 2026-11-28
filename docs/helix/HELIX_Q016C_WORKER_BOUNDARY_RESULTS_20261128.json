@@ -1,0 +1,47 @@
+{
+  "classification": "NATIVE_WORKER_HANDLER_WITH_MOCKED_EXTERNAL_BOUNDARIES",
+  "pinnedSource": "1d81437434f3b9dfa919f285557321003014cda6",
+  "nodeVersion": "v22.16.0",
+  "originalWorkerBlob": "0b5f03dc470b77bd6b4fd150536b9ac86625e97b",
+  "patchedWorkerLocalBlob": "6c6ff90b9567a445abde6f63092285942f40ffc7",
+  "testLocalBlob": "70fbed0b88063c839bb174c34a4607590fea0284",
+  "baseline": {
+    "total": 11,
+    "passed": 8,
+    "failed": 3,
+    "tapSHA256": "2ae93258c5fafe9791c20f112ba8cb57ffe829e1c19e1aaceb7e9a71811ac833"
+  },
+  "final": {
+    "total": 21,
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0,
+    "workerHandler": 12,
+    "packaging": 9,
+    "tapSHA256": "4b02d23bff835bf5a58703a492b37e13bf91afed8a417812eb45325f3b5b7494"
+  },
+  "verifiedOriginalAssetBlobs": 10,
+  "sqlSourceReview": {
+    "path": "review/helix/qa-operator-pilot-v3.sql",
+    "blobSha": "76a015d4c7b072b7312d306537686bf1ecc83019",
+    "rowLock": true,
+    "operatorAuditInsert": true,
+    "serviceRoleOnlyGrant": true,
+    "executed": false
+  },
+  "mocked": [
+    "Deno.serve",
+    "Deno.env",
+    "Supabase client/RPC",
+    "public fetch"
+  ],
+  "actualWorkerImported": true,
+  "actualDomainImports": true,
+  "fullDenoRuntime": false,
+  "postgresTransactionsExecuted": false,
+  "databaseAcceptance": false,
+  "fullRepositoryCI": false,
+  "realNetworkUsed": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
