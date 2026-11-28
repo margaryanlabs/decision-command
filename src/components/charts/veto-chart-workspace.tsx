@@ -16,7 +16,7 @@ import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
 import { calculateChartStudy, studyPath } from "@/domain/chart-studies";
 import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,supportsResearchDrawingHistory,applyDrawingHistoryAction,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction} from "@/domain/chart-drawings";
+import {DRAWING_TOOLS,isDrawingKind,supportsSharedDrawingHistory,supportsResearchDrawingHistory,applyDrawingHistoryAction,applySharedDrawingAction,drawingHistoryKey,MAX_DRAWINGS_PER_MARKET,MAX_DRAWINGS_TOTAL,type DrawingHistories,type DrawingTool,type SharedDrawingAction,type ManualChartDrawing,type DrawingPoint} from "@/domain/chart-drawings";
 import {useResearchDrawings} from "./veto-chart-research-drawings";
 import "./veto-chart-workspace.css";
 
@@ -173,6 +173,28 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
 }
 
 const noop=()=>{};
+
+/** UTC strings are exact close timestamps, including the final millisecond.
+ * A form edits all anchors in one history transaction. */
+function ComparisonDrawingCoordinates({drawing,observed,ru,onApply}:{drawing:ManualChartDrawing;observed:ReadonlySet<number>;ru:boolean;onApply:(points:DrawingPoint[])=>void}){
+  const [fields,setFields]=useState(()=>drawing.points.map(p=>({time:new Date(p.time).toISOString(),price:String(p.price)})));
+  const [error,setError]=useState(false);
+  return <form className="vcd-pane-coordinate-editor" onSubmit={event=>{
+    event.preventDefault();
+    const points=fields.map(field=>({time:Date.parse(field.time),price:Number(field.price)}));
+    const valid=points.every((p,i)=>Number.isSafeInteger(p.time)&&observed.has(p.time)&&new Date(p.time).toISOString()===fields[i]!.time&&Number.isFinite(p.price)&&p.price>0)&&new Set(points.map(p=>p.time)).size===points.length;
+    setError(!valid);if(valid)onApply(points);
+  }}>
+    {fields.map((field,index)=><fieldset key={index}>
+      <legend>{ru?"Опора":"Anchor"} {index+1}</legend>
+      <label>UTC <input type="text" value={field.time} required spellCheck={false} onChange={e=>{const value=e.currentTarget.value;setFields(old=>old.map((p,i)=>i===index?{...p,time:value}:p));setError(false);}}/></label>
+      <label>{ru?"Цена":"Price"} <input type="text" inputMode="decimal" value={field.price} required onChange={e=>{const value=e.currentTarget.value;setFields(old=>old.map((p,i)=>i===index?{...p,price:value}:p));setError(false);}}/></label>
+    </fieldset>)}
+    <small>{ru?"Используйте точное время закрытия свечи в формате ISO UTC.":"Use the exact candle close in ISO UTC format."}</small>
+    {error&&<p role="alert">{ru?"Нужны разные доступные закрытия и положительные цены.":"Use distinct observed closes and positive prices."}</p>}
+    <button type="submit">{ru?"Применить координаты":"Apply coordinates"}</button>
+  </form>;
+}
 
 function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, drawingAccess, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
@@ -331,6 +353,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
           <button type="button" disabled={!paneDrawingEditable} onClick={()=>mutatePaneDrawing({kind:"flag",id:d.id,flag:"hidden"})}>{d.hidden?(ru?"Показать":"Show"):(ru?"Скрыть":"Hide")}</button>
           <button type="button" disabled={!paneDrawingEditable||!!d.locked} onClick={()=>mutatePaneDrawing({kind:"delete",id:d.id})}>{ru?"Удалить":"Delete"}</button>
         </div>)}
+        {activeDrawing&&paneDrawingEditable&&!activeDrawing.locked&&<ComparisonDrawingCoordinates key={JSON.stringify(activeDrawing)} drawing={activeDrawing} observed={drawingObserved} ru={ru} onApply={points=>mutatePaneDrawing({kind:"coordinates",original:activeDrawing,points})}/>}
         <small>{researchDrawingSupported?(ru?"Локальный журнал исследования · рынок и интервал.":"Local research history · market and interval."):(ru?"Общий локальный журнал по рынку и интервалу.":"Shared local history by market and interval.")}</small>
       </>}
     </details>}
