@@ -4,7 +4,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
-const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",sentinel_create:"/v1/sentinel/create",sentinel_cancel:"/v1/sentinel/cancel",contextual_ask:"/v1/contextual-agent"} as const;
+const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs",sentinel_create:"/v1/sentinel/create",sentinel_cancel:"/v1/sentinel/cancel",contextual_ask:"/v1/contextual-agent",chart_intelligence:"/v1/chart-intelligence"} as const;
 
 async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;

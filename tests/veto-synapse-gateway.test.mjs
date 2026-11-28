@@ -228,3 +228,18 @@ test("Contextual agent is operator-scoped and separate from order actions",async
   assert.equal((await route.POST({request:request("operator",{action:"contextual_ask",payload})})).status,200);
   assert.equal(calls,1);
 });
+
+
+test("Chart intelligence uses explicit read-only research action and authenticated operator",async()=>{
+  let calls=0;
+  const route=gateway((url,init)=>{
+    assert.equal(url.href,host+"/v1/chart-intelligence");
+    assert.equal(init.headers["X-Veto-Actor"],owner);
+    assert.equal(JSON.parse(init.body).intent,"REFERENCE");
+    calls++;return Response.json({status:"REFERENCE_ONLY",can_overlay:false});
+  });
+  const payload={version:"chart-intelligence-v1",intent:"REFERENCE",venue:"hyperliquid"};
+  assert.equal((await route.POST({request:request("visitor",{action:"chart_intelligence",payload})})).status,403);
+  assert.equal((await route.POST({request:request("operator",{action:"chart_intelligence",payload})})).status,200);
+  assert.equal(calls,1);
+});

@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import copilot, db, market_brief, scenario_sentinel, contextual_agent, observatory
+from . import copilot, db, market_brief, scenario_sentinel, contextual_agent, observatory, chart_integration
 from .model_development import model_lab_snapshot
 from .study import Protocol
 from .worker import VERSION_BY_JOB
@@ -261,3 +261,33 @@ def observatory_view(actor:Actor):
     if not observatory.enabled():
         raise HTTPException(503,"OBSERVATORY_NOT_CONFIGURED")
     return observatory.snapshot(actor)
+
+
+class ChartIntelligenceRequest(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    version: Literal["chart-intelligence-v1"]
+    request_id: Annotated[str,Field(pattern="^[A-Za-z0-9_-]{1,80}$")]
+    venue: Literal["hyperliquid","binance","binance_us"]
+    market_type: Literal["spot","perp"]
+    instrument: Annotated[str,Field(pattern="^[A-Za-z0-9_@:/.-]{1,64}$")]
+    base: Annotated[str,Field(pattern="^[A-Za-z0-9_.-]{1,32}$")]
+    quote: Annotated[str,Field(pattern="^[A-Z0-9]{1,12}$")]
+    timeframe: Literal["1m","3m","5m","15m","30m","1h","2h","4h","8h","12h","1d","1w","1M"]
+    anchor_close_ms: Annotated[int,Field(strict=True,ge=1000000000000,le=4102444800000)]
+    replay: Annotated[bool,Field(strict=True)]
+    intent: Literal["EXACT","REFERENCE"]
+
+
+@app.post("/v1/chart-intelligence")
+def chart_intelligence(request:ChartIntelligenceRequest,actor:Actor):
+    if not chart_integration.enabled():
+        raise HTTPException(503,"CHART_INTELLIGENCE_NOT_CONFIGURED")
+    with db.session(actor) as conn:
+        if not db.quota(conn,actor,"copilot",30):
+            raise HTTPException(429,"AI_QUOTA")
+    def read(symbol,now):
+        from .objects import configured_objects
+        objects=configured_objects()
+        with db.session(actor) as conn:
+            return contextual_agent.read_observation(conn,symbol,now,objects)
+    return chart_integration.build(request.model_dump(),market_brief.now_ms(),read)

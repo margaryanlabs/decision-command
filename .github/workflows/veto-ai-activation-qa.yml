@@ -24,6 +24,7 @@ jobs:
           python -m unittest discover -s services/veto_research/tests -p 'test_scenario_sentinel.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_contextual_agent.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_observatory.py' -v
+          python -m unittest discover -s services/veto_research/tests -p 'test_chart_integration.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_official_macro_evidence.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_sec_pit_benchmark.py' -v
           python -m unittest discover -s services/veto_research/tests -p 'test_finance_benchmark.py' -v
