@@ -2,7 +2,7 @@ import { workspaceBarAt } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
-import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
+import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -679,24 +679,26 @@ export function VetoChartsCanvas({
       : [],
     [g, theme,recoveryLayout,recoveryAxisLabels,showPriceGrid,gridPrices,gridPriceLabels],
   );
+  const timeGridIndices=useMemo(()=>g&&recoveryLayout?premiumTimeTickIndices(g.start,g.end,g.right-g.left):[],[g?.start,g?.end,g?.left,g?.right,recoveryLayout]);
+  const timeGridLabels=useMemo(()=>g&&recoveryLayout?premiumTimeTickLabels(timeGridIndices.map(index=>result.rows[index]!.openTime),g.rows[0]!.openTime,g.rows.at(-1)!.openTime,interval==="1d",ru):[],[g?.start,g?.end,result.rows,timeGridIndices,recoveryLayout,interval,ru]);
   const timeGridMarks = useMemo(
     () => g
-      ? (recoveryLayout?premiumTimeTickIndices(g.start,g.end,g.right-g.left):Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
+      ? (recoveryLayout?timeGridIndices:Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
           g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
-        )).map((index) => (
+        )).map((index,tickIndex) => (
           <g key={index}>
             {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
               y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
               textAnchor={recoveryLayout&&g.x(index)<48?"start":"middle"} className="v10-axis">
-              {recoveryLayout?premiumTimeTickLabel(result.rows[index]!.openTime,g.rows[0]!.openTime,g.rows.at(-1)!.openTime,interval==="1d",ru):new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+              {recoveryLayout?timeGridLabels[tickIndex]:new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
                 month: "short", day: "numeric", timeZone: "UTC",
               })}
             </text>
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru, theme,showTimeGrid,recoveryLayout,interval],
+    [g, mobile, height, result.rows, ru, theme,showTimeGrid,recoveryLayout,interval,timeGridIndices,timeGridLabels],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -926,14 +928,14 @@ export function VetoChartsCanvas({
   // real trigger prices and historical market geometry are not relocated.
   const scenarioRail = useMemo(
     () =>
-      g && !replaying && !waiting && !sourceFailed &&
+      g && result.status==="READY" && !replaying && !waiting && !sourceFailed &&
       g.end === result.rows.length - 1
         ? chartScenarioRailMarkers(
             scenarios, scenario?.id ?? null, g.top, g.bottom,
             g.futureBars, g.y,
           )
         : [],
-    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length],
+    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length,result.status],
   );
   // V63: evidence tags and conditional badges share the same right-rail
   // obstacle list. Only the screen-space tag moves, never its trigger line.
