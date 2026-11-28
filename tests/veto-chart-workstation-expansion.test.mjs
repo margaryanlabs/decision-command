@@ -364,8 +364,12 @@ test("extended drawing storage preserves exact market, interval and observed anc
  const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
  assert.match(source,/const canEdit=!!evidence&&!replay&&drawingStore.ready/);
  assert.match(source,/const drawings=replay\?\[\]:drawingStore.history.present/);
- assert.match(source,/localStorage.getItem\(key\)!==previous.raw/);
- assert.match(source,/validResearchDrawingStore\(next.present,symbol,interval\)/);
+ const ledger=readFileSync("src/components/charts/veto-chart-research-drawings.ts","utf8");
+ assert.match(source,/import \{useResearchDrawings\} from "\.\/veto-chart-research-drawings"/);
+ assert.match(ledger,/localStorage.getItem\(key\)!==previous.raw/);
+ assert.match(ledger,/validResearchDrawingStore\(next.present,symbol,interval\)/);
+ assert.match(ledger,/localStorage.getItem\(key\)!==raw/);
+ assert.match(ledger,/window.dispatchEvent\(new CustomEvent\(SYNC_EVENT,\{detail:key\}\)\)/);
 });
 
 
