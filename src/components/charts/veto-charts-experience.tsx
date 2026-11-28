@@ -50,6 +50,10 @@ import {
   Sun,
   Moon,
   MousePointer2,
+  Minus,
+  Magnet,
+  Pin,
+  PinOff,
   Pause,
   PanelRightClose,
   PanelRightOpen,
@@ -570,6 +574,7 @@ export function VetoChartsExperience() {
   const [settingsDetail,setSettingsDetail]=useState(false);
   const [railExpanded,setRailExpanded]=useState(true);
   const [railPinned,setRailPinned]=useState(true);
+  const [railHidden,setRailHidden]=useState(false);
   const [showPriceGrid,setShowPriceGrid]=useState(true);
   const [showTimeGrid,setShowTimeGrid]=useState(true);
   const chooseSettingsCategory=(category:SettingsCategory)=>{setSettingsCategory(category);setSettingsDetail(true);};
@@ -722,7 +727,7 @@ export function VetoChartsExperience() {
       if(designRecovery&&(assetOpen||timeframeOpen||chartModeOpen||chartMoreOpen))return; // active picker owns Escape and focus restoration
       if(designRecovery&&extendedResearch&&toolsExpanded)return; // native research settings dialog owns Escape
       if(designRecovery&&toolsExpanded){event.preventDefault();if(settingsDetail&&window.matchMedia("(max-width:900px)").matches){setSettingsDetail(false);return;}setToolsExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-vcd-market] button[aria-controls="v16-advanced-controls"]')?.focus({preventScroll:true}));return;}
-      if(designRecovery&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
+      if(designRecovery&&!railHidden&&railExpanded&&window.matchMedia("(max-width:599px)").matches){event.preventDefault();setRailExpanded(false);return;}
       if(designRecovery&&panelOpen&&window.matchMedia("(max-width:900px)").matches&&!analysisFullscreen){setPanelOpen(false);return;}
       setAnalysisFullscreen(false);
       setFocus(false);
@@ -736,7 +741,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,extendedResearch]);
+  }, [moreOpen,designRecovery,toolsExpanded,panelOpen,analysisFullscreen,assetOpen,timeframeOpen,chartModeOpen,chartMoreOpen,settingsDetail,railExpanded,railHidden,extendedResearch]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -2963,12 +2968,14 @@ export function VetoChartsExperience() {
               <div className="vcd-workspace-primary" data-vcd-pane-index="0" data-vcd-pane-active={activeWorkspacePane===0} data-vcd-pane-expanded={expandedWorkspacePane===0} data-vcd-pane-inactive={activeWorkspacePane!==0} data-vcd-pane-excluded={expandedWorkspacePane!==null&&expandedWorkspacePane!==0}
                 onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>
                 {designActive&&!replay&&!focus&&workspace.size>1&&<div className="vcd-workspace-pane-head"><strong>{symbol} · {interval.toUpperCase()}</strong><button type="button" aria-label={expandedWorkspacePane===0?(ru?"Вернуть сетку":"Restore chart grid"):(ru?"Развернуть основной график":"Expand primary chart")} onClick={()=>expandWorkspacePane(0)}>{expandedWorkspacePane===0?<Minimize2 size={15}/>:<Maximize2 size={15}/>}</button></div>}
-              <div className="v17-price-canvas" data-vcd-rail-expanded={designActive?railExpanded:undefined} data-vcd-rail-pinned={designActive?railPinned:undefined}>
-              {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" role="group" aria-label={ru?"Рисование":"Drawing tools"}>
+              <div className="v17-price-canvas" data-vcd-rail-expanded={designActive&&!railHidden?railExpanded:designActive?false:undefined} data-vcd-rail-pinned={designActive?railPinned:undefined} data-vcd-rail-mode={designActive?(railHidden?"hidden":railExpanded?"expanded":"compact"):undefined}>
+              {designActive&&railHidden&&<button type="button" className="vcd-rail-reopen" aria-label={ru?"Показать инструменты рисования":"Show drawing tools"} title={ru?"Показать инструменты рисования":"Show drawing tools"} onClick={()=>{setRailHidden(false);setRailExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".vcd-rail-toggle")?.focus({preventScroll:true}));}}><TrendingUp size={18}/></button>}
+              {designActive&&<div className="vcd-drawing-rail" data-vcd-primary-drawing="true" hidden={railHidden} role="group" aria-label={ru?"Рисование":"Drawing tools"}>
               <button type="button" className="vcd-rail-toggle" aria-label={railExpanded?(ru?"Свернуть инструменты рисования":"Collapse drawing tools"):(ru?"Развернуть инструменты рисования":"Expand drawing tools")} aria-controls="vcd-drawing-rail-tools" aria-expanded={railExpanded} onClick={()=>setRailExpanded(v=>!v)}>{railExpanded?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>
+              <button type="button" className="vcd-rail-hide" aria-label={ru?"Скрыть инструменты рисования":"Hide drawing tools"} title={ru?"Скрыть инструменты рисования":"Hide drawing tools"} onClick={()=>{setRailHidden(true);setRailExpanded(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".vcd-rail-reopen")?.focus({preventScroll:true}));}}><X size={16}/></button>
               <div id="vcd-drawing-rail-tools" className="vcd-rail-tools" hidden={!railExpanded}>
-              <button type="button" className="vcd-rail-pin" aria-pressed={railPinned} aria-label={ru?"Закрепить инструменты рисования":"Pin drawing tools"} onClick={()=>setRailPinned(v=>!v)}>{railPinned?"●":"○"}</button>
-              {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Crosshair,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
+              <button type="button" className="vcd-rail-pin" aria-pressed={railPinned} aria-label={railPinned?(ru?"Открепить панель рисования":"Unpin drawing toolbar"):(ru?"Закрепить панель рисования":"Pin drawing toolbar")} title={railPinned?(ru?"Панель занимает отдельную колонку. Открепить для наложения на график.":"Toolbar reserves a column. Unpin to overlay the chart."):(ru?"Закрепить панель в отдельной колонке":"Pin toolbar in a separate column")} onClick={()=>setRailPinned(v=>!v)}>{railPinned?<PinOff size={17}/>:<Pin size={17}/>}</button>
+              {([["cursor",MousePointer2,drawingsText.selectPan],["horizontal",Minus,drawingsText.manualLevel],["trendline",TrendingUp,drawingsText.manualTrend]] as const).map(([tool,Icon,label])=>
                 <button key={tool} type="button" aria-label={label} title={label} aria-pressed={drawingTool===tool}
                   disabled={tool!=="cursor"&&(!!replay||storageError||!storageReady||!canAddDrawing)}
                   onClick={()=>{selectDrawingTool(tool);if(window.matchMedia("(max-width:599px)").matches)setRailExpanded(false);}}><Icon size={17}/></button>)}
@@ -2976,7 +2983,7 @@ export function VetoChartsExperience() {
                 <option value="">{ru?"Линии / фигуры":"Lines / shapes"}</option>
                 {Object.entries(DRAWING_TOOLS).filter(([kind])=>kind!=="horizontal"&&kind!=="trendline").map(([kind])=><option key={kind} value={kind}>{kindLabels[kind as DrawingKind]}</option>)}
               </select>
-              <button type="button" aria-label={drawingsText.snapOhlc} title={drawingsText.snapOhlc} aria-pressed={magnet} onClick={()=>setMagnet(v=>!v)}>{drawingsText.snap}</button>
+              <button type="button" aria-label={drawingsText.snapOhlc} title={drawingsText.snapOhlc} aria-pressed={magnet} onClick={()=>setMagnet(v=>!v)}><Magnet size={17}/></button>
               <button type="button" aria-label={drawingsText.undo} disabled={!!replay||storageError||!storageReady||!history.past.length}
                 onClick={()=>changeDrawingHistory(undoDrawingHistory)}><Undo2 size={16}/></button>
               <button type="button" aria-label={drawingsText.redo} disabled={!!replay||storageError||!storageReady||!history.future.length}
