@@ -17,7 +17,7 @@ import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
-import type { ChartScenario } from "@/domain/chart-scenarios";
+import { chartScenarioDisplayConditions,type ChartScenario } from "@/domain/chart-scenarios";
 import { compareObservedCandles } from "@/domain/chart-candle-comparison";
 import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
@@ -896,7 +896,8 @@ export function VetoChartsCanvas({
       priceLabelPositions, mobile,recoveryLayout,ru]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
-  const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  const visibleScenario = g && g.end === result.rows.length - 1 && result.status==="READY"&&!waiting&&!sourceFailed&&scenario&&chartScenarioDisplayConditions(scenario) ? scenario : null;
+  const scenarioConditions=visibleScenario?chartScenarioDisplayConditions(visibleScenario):null;
   const focusedScenarioEvidence = visibleScenario?.evidenceObjectId &&
     scenarioEvidenceObject?.id === visibleScenario.evidenceObjectId
     ? scenarioEvidenceObject : null;
@@ -2780,14 +2781,14 @@ export function VetoChartsCanvas({
                 : "After this snapshot, on the specified side of the level"}</span>
             </div>
             <div className="v22-scenario-invalidation">
-              <small>{ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSING OBSERVED BOUNDARY"}</small>
-              <strong data-v22-invalidation={visibleScenario.invalidation ?? ""}>
-                {visibleScenario.invalidation == null ? "—" : f(visibleScenario.invalidation)}
+              <small>{ru ? "УСЛОВИЕ ОТМЕНЫ" : "INVALIDATION CONDITION"}</small>
+              <strong data-v22-invalidation={scenarioConditions?.invalidation ?? ""}>
+                {scenarioConditions?.invalidation == null ? "—" : `${scenarioConditions.invalidationOperator} ${f(scenarioConditions.invalidation)}`}
               </strong>
-              <span>{visibleScenario.invalidation == null
+              <span>{scenarioConditions?.invalidation == null
                 ? (ru ? "Не определена по текущим данным" : "Not established from observed evidence")
-                : (ru ? "Контекст противоположного уровня; не стоп-лосс"
-                  : "Context from opposite evidence; not a stop loss")}</span>
+                : (ru ? "Закрытие свечи на границе или за ней; не стоп-лосс"
+                  : "Candle closes at or beyond the opposing boundary; not a stop loss")}</span>
             </div>
           </div>
           <div className="v22-scenario-footer">
