@@ -81,6 +81,28 @@ class MarketBriefTests(unittest.TestCase):
         self.assertEqual(b["observability"]["llm_calls"],0)
         self.assertIn("artifact_id",b)
 
+    def test_two_observations_use_real_local_immutable_storage(self):
+        import httpx
+        from tempfile import TemporaryDirectory
+        from veto_research.objects import FilesystemObjects
+        with TemporaryDirectory() as directory:
+            store = FilesystemObjects(directory)
+            def transport(rows):
+                return httpx.MockTransport(lambda request: httpx.Response(
+                    200,content=json.dumps(rows).encode()))
+            with httpx.Client(transport=transport(fixture())) as client:
+                first=run("ETHUSDT",client=client,objects=store,clock=lambda: BASE+80*STEP)
+            with httpx.Client(transport=transport(fixture(offset=1))) as client:
+                second=run("ETHUSDT",client=client,objects=store,
+                           previous_id=first["artifact_id"],clock=lambda: BASE+81*STEP)
+            self.assertEqual(second["evolution"]["status"],"COMPARED")
+            self.assertEqual(second["evolution"]["previous_evidence_id"],first["evidence"]["id"])
+            self.assertEqual(second["evolution"]["elapsed_ms"],STEP)
+            for result in (first,second):
+                self.assertEqual(digest(store.get(result["artifact_id"])),result["artifact_id"])
+                self.assertEqual(digest(store.get(result["evidence"]["raw_sha256"])),result["evidence"]["raw_sha256"])
+            self.assertEqual(second["observability"]["training_runs"],0)
+
     def test_private_api_requires_auth_approval_and_quota(self):
         import os
         from contextlib import contextmanager

@@ -78,7 +78,7 @@ def analyze(symbol, raw, requested_ms, captured_ms):
     if observed != requested_ms // STEP * STEP or captured_ms - observed >= 2 * STEP:
         raise ValueError("stale or incomplete closed candles")
     closes = [b[5] for b in bars]
-    returns = [math.log(b/a) for a, b in zip(closes, closes[1:])]
+    returns = [math.log(b)-math.log(a) for a, b in zip(closes, closes[1:])]
     def change(n):
         return 100 * (closes[-1] / closes[-n-1] - 1)
     def direction(value):
@@ -98,6 +98,8 @@ def analyze(symbol, raw, requested_ms, captured_ms):
              "range_low_24h": low, "range_high_24h": high,
              "base_volume_24h": sum(b[6] for b in recent),
              "mean_close_24h": mean(closes[-24:])}
+    if not all(math.isfinite(value) for value in state.values()):
+        raise ValueError("non-finite calculated market state")
     alignment = "ALIGNED" if direction(move4) == direction(move24) else "CONFLICT"
     hypothesis = {"kind": "DIRECTIONAL_CONTINUATION", "direction": direction(move24),
                   "support": ["24h close-to-close direction"],
@@ -162,7 +164,7 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms):
     previous = json.loads(objects.get(previous_id)) if previous_id else None
     brief["evolution"] = compare(brief, previous)
     brief["observability"] = {"provider_requests": 1, "llm_calls": 0, "training_runs": 0,
-                              "elapsed_ms": round((monotonic()-started)*1000, 2),
+                              "acquisition_analysis_ms": round((monotonic()-started)*1000, 2),
                               "llm_cost_usd": 0, "infrastructure_cost_usd": None}
     if objects is not None:
         if objects.put(raw) != brief["evidence"]["raw_sha256"]:
