@@ -1721,7 +1721,7 @@ export function VetoChartsCanvas({
       </div>}
       </>}
       {!g ? (
-        <div className="v10-feed-empty" role="status">
+        <div className="v10-feed-empty" role="status" style={workspacePane?{minHeight:height,height,boxSizing:"border-box"}:undefined}>
           <Crosshair size={28} />
           <strong>
             {waiting
@@ -1755,6 +1755,7 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
+          style={workspacePane?{height}:undefined}
           data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}

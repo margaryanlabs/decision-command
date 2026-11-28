@@ -808,3 +808,21 @@ test("premium workspace exposes verified local autosave and a single settings sh
  assert.ok(shell.includes('designNavigate("chart");chooseSettingsCategory("workspace");setToolsExpanded(true);'));
  assert.ok(shell.includes("Layout and secondary chart settings saved in this browser."));
 });
+
+
+test("comparison history demand is bounded, bucketed and owned once per exact source",async()=>{
+ const {workspaceHistoryLimit,workspaceHistoryLimits,readChartWorkspace}=await import("../src/domain/chart-workspace.ts");
+ const now=1000000000000,span=900000,pane={market:null,interval:"15m"};
+ assert.equal(workspaceHistoryLimit(pane,null,now,"hyperliquid"),120);
+ assert.equal(workspaceHistoryLimit(pane,now-100*span,now,"hyperliquid"),240);
+ assert.equal(workspaceHistoryLimit(pane,now-500*span,now,"hyperliquid"),1000);
+ assert.equal(workspaceHistoryLimit(pane,now-10000*span,now,"hyperliquid"),3000);
+ assert.equal(workspaceHistoryLimit(pane,now-10000*span,now,"binance-spot"),500);
+ assert.equal(workspaceHistoryLimit({...pane,viewCount:200},null,now,"hyperliquid"),500);
+ const state=readChartWorkspace({size:4,linked:true,layouts:{4:[pane,{...pane,viewCount:200},{...pane,viewCount:800}]}});
+ const market={coin:"BTC",venue:"Hyperliquid",kind:"perp"};
+ const sources=[{market,interval:"15m",kind:"FETCH",leader:0},{market,interval:"15m",kind:"SHARED",leader:0},{market,interval:"15m",kind:"SHARED",leader:0}];
+ assert.deepEqual(workspaceHistoryLimits(state,sources,null,now),[1000,120,120]);
+ assert.deepEqual(workspaceHistoryLimits({...state,linked:false},sources,now-10000*span,now),[1000,120,120]);
+ assert.deepEqual(workspaceHistoryLimits(state,sources,now-10000*span,now),[3000,120,120]);
+});

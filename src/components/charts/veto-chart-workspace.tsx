@@ -4,12 +4,12 @@ import {analyzeNativeFixedChart} from "@/domain/auto-chart-analysis";
 import {sameChartViewport,type ChartViewport} from "@/domain/chart-viewport";
 import type {ChartStudy} from "@/domain/chart-studies";
 import {Maximize2,Minimize2} from "lucide-react";
-import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import { fetchCandles, fetchHyperliquidCandleHistory, type Candle } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -116,7 +116,7 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
       let failed = false;
       try {
         const received = await Promise.race([
-          fetchCandles(market, interval, limit, request.signal),
+          limit>500&&!market.startsWith("BINANCE:")?fetchHyperliquidCandleHistory(market,interval,limit,request.signal):fetchCandles(market, interval, limit, request.signal),
           deadline,
         ]);
         if (cancelled) return;
@@ -280,9 +280,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         {ru ? "Δ окна" : "Window Δ"} {windowChange > 0 ? "+" : ""}{windowChange.toFixed(2)}%
       </span>}
     </div>
-    {visible.length === 0 && pane.end != null && <div className="vc-chart-workspace-options">
-      <span>{ru ? "Сохранённая свеча вне загруженной истории." : "Saved candle is outside available history."}</span>
-      <button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>
+    {visible.length === 0 && status!=="loading" && (pane.end != null||endTime!==null) && <div className="vc-chart-workspace-options" data-vcd-history-boundary="true">
+      <span>{endTime!==null?(ru?"Связанная дата вне доступной истории. Верните все графики к последним свечам.":"Linked date is outside available history. Return all charts to latest."):(ru?"Сохранённая свеча вне доступной истории.":"Saved candle is outside available history.")}</span>
+      {endTime===null&&<button type="button" onClick={() => onChange({ ...pane, end: undefined })}>{ru ? "К последней" : "Latest"}</button>}
     </div>}
     {reviewLayout&&<div className="vcd-full-secondary" data-vcd-secondary-renderer="svg" data-trade-authorized="false">
       <VetoChartsCanvas result={fullResult} openCandle={null} liveMidPrice={null} interval={pane.interval}
@@ -411,9 +411,10 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
 }) {
   const sources=useMemo(()=>planWorkspaceComparisonSources(workspace,primary,interval,markets),[workspace,primary,interval,markets]);
   // Fixed hook slots keep fetch ownership deterministic without conditional hooks.
-  const source0=useComparisonCandles(sources[0]?.kind==="FETCH"?sources[0].market?.coin??null:null,sources[0]?.interval??"1h",sources[0]?.kind==="FETCH");
-  const source1=useComparisonCandles(sources[1]?.kind==="FETCH"?sources[1].market?.coin??null:null,sources[1]?.interval??"1h",sources[1]?.kind==="FETCH");
-  const source2=useComparisonCandles(sources[2]?.kind==="FETCH"?sources[2].market?.coin??null:null,sources[2]?.interval??"1h",sources[2]?.kind==="FETCH");
+  const historyLimits=workspaceHistoryLimits(workspace,sources,endTime,Date.now());
+  const source0=useComparisonCandles(sources[0]?.kind==="FETCH"?sources[0].market?.coin??null:null,sources[0]?.interval??"1h",sources[0]?.kind==="FETCH",historyLimits[0]??120);
+  const source1=useComparisonCandles(sources[1]?.kind==="FETCH"?sources[1].market?.coin??null:null,sources[1]?.interval??"1h",sources[1]?.kind==="FETCH",historyLimits[1]??120);
+  const source2=useComparisonCandles(sources[2]?.kind==="FETCH"?sources[2].market?.coin??null:null,sources[2]?.interval??"1h",sources[2]?.kind==="FETCH",historyLimits[2]??120);
   const snapshots=[source0,source1,source2];
   const reference=useMemo(()=>({market:primary,interval,rows,ready,fetchedAt:primaryFetchedAt,endTime}),[primary,interval,rows,ready,primaryFetchedAt,endTime]);
   if (workspace.size === 1) return null;

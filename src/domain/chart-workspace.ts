@@ -219,3 +219,30 @@ export function planWorkspaceComparisonSources(workspace:ChartWorkspace,primary:
    return {...common,kind:"FETCH",leader:index};
  });
 }
+
+/** Bounded rolling lookback. Expand only as needed for the requested closed
+ * cutoff and viewport, retain at least 60 earlier bars for analysis warmup.
+ * Binance's existing adapter is limited to 500; Hyperliquid research to 3000.
+ * This is not arbitrary historical paging or a guarantee of provider coverage. */
+export function workspaceHistoryLimit(pane:WorkspacePane,sharedEnd:number|null,now:number,venue:ChartCandleVenue|null):number{
+ const span=NATIVE_FIXED_CHART_INTERVALS[pane.interval];
+ const count=Math.max(20,Math.min(10000,pane.viewCount??pane.bars??42));
+ const end=Math.min(pane.end??Infinity,sharedEnd??Infinity);
+ const offset=Number.isFinite(end)&&Number.isSafeInteger(now)?Math.max(0,Math.ceil((now-end)/span)):0;
+ const needed=count+60+offset;
+ const limits=venue==="hyperliquid"?[120,240,500,1000,3000]:[120,240,500];
+ return limits.find(limit=>limit>=needed)??limits.at(-1)!;
+}
+
+/** Merge history demand for consumers that share the exact same fetch owner. */
+export function workspaceHistoryLimits(workspace:ChartWorkspace,sources:readonly WorkspaceComparisonSource[],sharedEnd:number|null,now:number):number[]{
+ if(workspace.size===1)return [];
+ const limits=sources.map(()=>120);
+ workspace.layouts[workspace.size].forEach((pane,index)=>{
+   const source=sources[index];
+   if(!source||source.leader===null||(source.kind!=="FETCH"&&source.kind!=="SHARED"))return;
+   const requested=workspaceHistoryLimit(pane,workspace.linked?sharedEnd:null,now,workspaceMarketVenue(source.market));
+   limits[source.leader]=Math.max(limits[source.leader]??120,requested);
+ });
+ return limits;
+}

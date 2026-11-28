@@ -218,3 +218,8 @@ Full per-button icon, focus, disabled state and duplicate inventory remains open
 
 ## Premium Terminal Quality — package 13, final release gate (blocked)
 - FINAL_RELEASE_GATE.md maps all 19 mandatory deliverables: 6 documented, 7 partial, 5 blocked, 1 open. Documentation is not acceptance. Latest 25 queried previews queued; historical ca211b11 remains last successful build receipt (521 scoped tests). Local GitHub DNS unavailable. 3/3 isolated syntax checks only. No PR returned for exact branch; target unconfirmed. No manual deploy, paid resources or new feature implementation. NO-GO, production HOLD.
+
+
+## Owner recording 1000069958 — P0 workspace recovery
+- Published efbac2df / 52f62d0a, 526 scoped tests and three TypeScript checks, owner video review. Confirmed source defect: empty workspace pane inherited the single-chart 420/480px minimum, stretching its grid row. Workspace SVG and empty state now use the same computed pane height, row items do not stretch, compact spacing and source boundary message added.
+- Secondary fetch owners now select bounded lookback buckets (120/240/500, plus Hyperliquid 1000/3000) from viewport count and oldest linked/pane cutoff. Shared followers contribute demand to one leader; no changes to primary receipt sharing, admission guards, research callers or 240-bar analysis cap. The existing adapter enforces source limits; no arbitrary paging or historical coverage guarantee. Provider history may still be unavailable, explicit linked return-to-latest guidance retained. Full 2x2 viewport fit, actual 15m recovery and fresh browser build remain unverified. No renderer replacement, production or paid resources.

@@ -1109,3 +1109,16 @@
 }
 
 [data-vcd-review="true"][data-theme] .vcd-workspace-save{margin:0;font-size:12px;line-height:1.5;color:var(--v19-muted);overflow-wrap:anywhere}
+
+/* Owner recording 1000069958: an empty secondary previously inherited the
+ * single-chart 420/480px minimum. Keep pane footprint independent of source state. */
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] :is(.vcd-workspace-primary,.vc-chart-comparison-pane){align-self:start;min-height:0}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .v10-feed-empty{padding:8px;gap:5px;color:var(--vcd-text);overflow-wrap:anywhere}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .v10-feed-empty strong{font-size:12px;color:var(--vcd-text)}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .v10-feed-empty p{margin:0;font-size:10px;line-height:1.35}
+[data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] [data-vcd-history-boundary]{padding:4px;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+@media(min-width:600px){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid="4"]:not([data-vcd-expanded-pane]) .v10-canvas-foot{min-height:0;padding:2px 4px;gap:2px;flex-wrap:wrap}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid="4"]:not([data-vcd-expanded-pane]) .vc-chart-comparison-head{padding:0 4px}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid="4"]:not([data-vcd-expanded-pane]) .vcd-primary-controls-note{padding:0 4px}
+}
