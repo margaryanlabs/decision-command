@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   comparisonEvidenceAt, comparisonLogicalRange, nativeComparisonWindow,
 } from "../review/charts/engine-comparison-interaction.ts";
-import { buildEngineComparison, comparisonDeepHistoryLimit } from "../review/charts/engine-comparison-model.ts";
+import { buildEngineComparison, comparisonDeepHistoryLimit, comparisonMediumHistoryLimit } from "../review/charts/engine-comparison-model.ts";
 
 const hour = 3_600_000;
 const asOf = Date.UTC(2026, 10, 25, 7);
@@ -1513,4 +1513,39 @@ test("liquidity change coverage separates missing price matches from quiet measu
  assert.equal(calc({books:[book(-3000),{...book(-2000),symbol:"ETH"},book(-1000)]}).state,"WITHHELD");
  assert.deepEqual(deriveLiquidityAnomalies({...input,books:[book(-3000,999.9,1000.1),book(-2000,999.8,1000.2),book(-1000)]}).map(e=>e.kind),["SPREAD_WIDENING"]);
  assert.deepEqual(deriveLiquidityAnomalies(input),[]);
+});
+
+
+test("1,000 observed-bar profile retains the bounded analysis and causal replay prefix",()=>{
+ const history=Array.from({length:1001},(_,index)=>{
+   const openTime=asOf-(1000-index)*hour;
+   return {...rows[index%240],openTime,closeTime:openTime+hour-1};
+ });
+ const full=buildEngineComparison(history,asOf,comparisonMediumHistoryLimit);
+ assert.equal(full.plot.rows.length,1000);
+ assert.equal(full.result.rows.length,240);
+ const cutoff=asOf-12*hour;
+ const replay=buildEngineComparison(history,cutoff,comparisonMediumHistoryLimit);
+ assert.equal(replay.plot.rows.length,988);
+ assert.equal(replay.plot.rows.at(-1).closeTime,cutoff-1);
+ assert.ok(replay.objects.every(object=>object.confirmedAt<cutoff));
+});
+
+test("viewport geometry handles 1k, 3k and 10k+ timestamp fixtures without slicing during gestures",async()=>{
+ const {chartWindow,chartWindowBounds,panChartViewport,zoomChartViewportAt}=await import("../src/domain/chart-viewport.ts");
+ for(const length of [1000,3000,10001]){
+   // Timestamp-only synthetic geometry fixture, not exchange market evidence.
+   const history=Array.from({length},(_,index)=>({closeTime:(index+1)*hour-1}));
+   for(const endTime of [null,history[0].closeTime,history[Math.floor(length/2)].closeTime,history.at(-1).closeTime,0]){
+     const view={count:120,endTime};
+     const expected=chartWindow(history,view);
+     assert.deepEqual(chartWindowBounds(history,view),{start:expected.start,end:expected.end});
+     const pan=panChartViewport(history,view,-35);
+     const zoom=zoomChartViewportAt(history,view,.75,.4,.6);
+     const noSlice=new Proxy(history,{get(target,key,receiver){if(key==="slice")throw new Error("Gesture must not allocate a candle slice");return Reflect.get(target,key,receiver);}});
+     assert.deepEqual(panChartViewport(noSlice,view,-35),pan);
+     assert.deepEqual(zoomChartViewportAt(noSlice,view,.75,.4,.6),zoom);
+     if(endTime!==null)assert.ok(expected.rows.every(row=>row.closeTime<=endTime));
+   }
+ }
 });
