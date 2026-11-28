@@ -1,5 +1,6 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity} from "@/domain/chart-visual-priority";
+import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
@@ -283,6 +284,20 @@ export function VetoChartsCanvas({
   const [priceZoom, setPriceZoom] = useState(1);
   const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
   const [highlightMode,setHighlightMode]=useState<HighlightMode>("off");
+  const [revealActive,setRevealActive]=useState(false);
+  const [reducedMotion,setReducedMotion]=useState(true);
+  useEffect(()=>{
+    if(!recoveryLayout)return;
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync=()=>{setReducedMotion(media.matches);if(media.matches)setRevealActive(false);};
+    sync();media.addEventListener("change",sync);
+    return ()=>media.removeEventListener("change",sync);
+  },[recoveryLayout]);
+  useEffect(()=>{
+    if(!revealActive)return;
+    const timer=window.setTimeout(()=>setRevealActive(false),ANALYSIS_REVEAL_DURATION_MS);
+    return ()=>window.clearTimeout(timer);
+  },[revealActive]);
   useEffect(()=>{
     if(!recoveryLayout)return;
     const sync=()=>{try{setHighlightMode(parseHighlightMode(window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY)));}catch{/* retain current mode */}};
@@ -960,6 +975,12 @@ export function VetoChartsCanvas({
     ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
     ...(!replaying&&!waiting&&!sourceFailed&&g?scenarios.filter(s=>s.state==="CONDITIONAL"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.evidenceObjectId&&s.trigger!=null&&Number.isFinite(s.trigger)&&s.trigger>=g.low&&s.trigger<=g.high&&(s.id===visibleScenario?.id||scenarioRail.some(marker=>marker.id===s.id))).map(s=>({id:"scenario:"+s.id,kind:"scenario",state:"ACTIVE",score:0,confirmedAt:s.createdAt,scenarioFocus:s.id===visibleScenario?.id})):[]),
   ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode,replaying,waiting,sourceFailed,scenarios,visibleScenario,scenarioRail,dynamicHighlight,recoveryEvidencePriority]);
+  const revealAvailable=recoveryLayout&&!!g&&canRevealAnalysis({
+    ready:result.status==="READY",replaying,waiting,sourceFailed,
+    visibleCount:plottedObjects.filter(o=>recoveryEvidencePriority.roles.get(o.id)!=="hidden").length+scenarioRail.length+Number(!!visibleScenario),
+    reducedMotion,drawing:drawingTool!=="cursor",
+  });
+  useEffect(()=>{setRevealActive(false);},[interval,result.lastCloseTime,viewport.count,viewport.endTime,viewport.futureBars,manualPriceRange,revealAvailable]);
   const outsideAvailableRange =
     !waiting &&
     !sourceFailed &&
@@ -1482,7 +1503,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={recoveryLayout?(visualRole==="hidden"?0:dim?.22:Math.max(chartVisualOpacity(visualRole),tier==="STANDARD"?0:highlight.opacity)):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={recoveryLayout?(visualRole==="hidden"?0:dim?.22:Math.max(chartVisualOpacity(visualRole),tier==="STANDARD"?0:highlight.opacity)):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} data-vcd-reveal-stage={recoveryLayout&&visualRole!=="hidden"?analysisRevealStage(object.kind,dynamicHighlight.overlap.has(object.id))??undefined:undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -1896,6 +1917,7 @@ export function VetoChartsCanvas({
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
           data-vcd-plot={recoveryLayout?"true":undefined}
+          data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
           data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
           data-bars={g.rows.length}
@@ -2101,6 +2123,7 @@ export function VetoChartsCanvas({
           {scenarioRail.length > 0 && g.futureBars > 0 && (
             <g
               data-v13-scenario-rail="true"
+              data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
               pointerEvents="none"
               aria-label={ru
                 ? "Условные границы в будущей временной области, не прогноз"
@@ -2464,6 +2487,7 @@ export function VetoChartsCanvas({
               <g
                 pointerEvents="none"
                 data-conditional-scenario={visibleScenario.id}
+                data-vcd-reveal-stage={recoveryLayout?"scenarios":undefined}
                 data-vcd-highlight-tier={recoveryLayout?(highlightTiers.get("scenario:"+visibleScenario.id)??"STANDARD"):undefined}
                 data-scenario-overlay="true"
                 data-v104-current-slice-only="true"
@@ -2903,6 +2927,7 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
+        {revealAvailable&&<button type="button" data-vcd-reveal-action disabled={revealActive} title={ru?"Кратко выделить готовый анализ":"Briefly emphasize available analysis"} onClick={()=>setRevealActive(true)}>{ru?"Обзор":"Reveal"}</button>}
         {recoveryLayout&&<select data-vcd-highlight-mode value={highlightMode} aria-label={ru?"Режим подсветки":"Highlight mode"} onChange={event=>changeHighlightMode(event.target.value)}><option value="off">{ru?"Подсветка: выкл.":"Highlight: Off"}</option><option value="subtle">{ru?"Мягкая":"Subtle"}</option><option value="smart">Smart</option><option value="pro">Pro</option></select>}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
