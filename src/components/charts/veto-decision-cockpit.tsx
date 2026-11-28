@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
-import { displayChartScenarios,chartScenarioDisplayConditions,type ChartScenario } from "@/domain/chart-scenarios";
+import { displayChartScenarios,chartScenarioDisplayConditions,isScenarioAtClosedSnapshot,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
 import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
@@ -52,7 +52,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const plan = currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
-  const orderedCases = displayChartScenarios(candidates,sliceKey);
+  const orderedCases = displayChartScenarios(candidates.filter(item=>isScenarioAtClosedSnapshot(item,last)),sliceKey);
   const primary = orderedCases.find(item => item.category === "PRIMARY");
   const readout = cockpitReadout({
     available, replaying: context.replaying, spot,
