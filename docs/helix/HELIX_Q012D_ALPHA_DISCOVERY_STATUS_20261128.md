@@ -1,0 +1,2 @@
+# Q-012D results
+Two fixed microstructure hypotheses and quote-crossing cost proxy implemented. 14/14 synthetic JS checks passed; Node suite not run. Existing real REST observations are ineligible for synchronized replay. No accepted real forward sessions and no estimated alpha. Research study wrapper replays raw records through Q010E; actual completed capture manifest/integrity admission still required outside this module. Quote proxies are not fills and do not model queue priority or full depth. No order routing.

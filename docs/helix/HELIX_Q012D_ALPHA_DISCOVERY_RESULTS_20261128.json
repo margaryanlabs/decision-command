@@ -1,0 +1,84 @@
+{
+  "classification": "SYNTHETIC_HYPOTHESIS_REPLAY_ONLY",
+  "protocolCommit": "99df9c5100d2778c02195f766beddf6d955b4a83",
+  "checks": [
+    [
+      "alignment recognized",
+      true
+    ],
+    [
+      "divergence recognized",
+      true
+    ],
+    [
+      "latency floor",
+      true
+    ],
+    [
+      "cross spread at exit",
+      true
+    ],
+    [
+      "stress cost monotonic",
+      true
+    ],
+    [
+      "missing exit abstains",
+      true
+    ],
+    [
+      "size veto",
+      true
+    ],
+    [
+      "stale quote veto",
+      true
+    ],
+    [
+      "overlap blocked",
+      true
+    ],
+    [
+      "funding boundary veto",
+      true
+    ],
+    [
+      "missing entry",
+      true
+    ],
+    [
+      "feature mismatch",
+      true
+    ],
+    [
+      "low turnover veto",
+      true
+    ],
+    [
+      "no authority",
+      true
+    ]
+  ],
+  "hypotheses": [
+    "FLOW_ALIGNMENT",
+    "FLOW_DIVERGENCE"
+  ],
+  "realRestSnapshots": 3,
+  "realForwardDatasetCollected": false,
+  "realSynchronizedSessionsEvaluated": 0,
+  "realAlphaEstimate": null,
+  "reason": "NO_ACCEPTED_SYNCHRONIZED_FORWARD_TAPE",
+  "nativeNodeSuiteRun": false,
+  "sourceReceipts": [
+    {
+      "path": "docs/helix/HELIX_Q010F_FORWARD_CAPTURE_EVIDENCE_20261128.json",
+      "blobSha": "bd4bad18b1d3121b33ef8034d185e57980628dee"
+    },
+    {
+      "path": "docs/helix/HELIX_Q012C_REST_OBSERVATION_RESULTS_20261128.json",
+      "blobSha": "972e3703f7c981cc17ea8c72885db60779f24036"
+    }
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
