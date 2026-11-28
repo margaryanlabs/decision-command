@@ -16,6 +16,7 @@ import {stageHelixPaperFunding} from "../../../src/domain/veto-helix-funding-sta
 import {parseHelixBoundRisk} from "../../../src/domain/veto-helix-runtime-risk.ts";
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
+import {matchesPaperRecoveryIdentity} from "../../../src/domain/veto-helix-paper-recovery.ts";
 
 // Hard code-release gate. A config flag alone cannot declare unimplemented
 // settled-funding accounting reliable. Keep entries OFF until the atomic
@@ -64,13 +65,7 @@ async function readTrustedRun(
     throw new Error("HELIX_QA_RUN_RECOVERY_UNAVAILABLE");
   const row=result.data;
   const restored=parseRun(row.state_jsonb);
-  if(!restored||row.id!==expected.runId||
-    row.owner_user_id!==expected.ownerId||
-    row.symbol!==expected.symbol||
-    row.status!==restored.status||
-    row.sequence!==restored.sequence||
-    restored.ownerId!==expected.ownerId||
-    restored.symbol!==expected.symbol)
+  if(!restored||!matchesPaperRecoveryIdentity(row,expected,restored))
     throw new Error("HELIX_QA_RUN_RECOVERY_IDENTITY_CONFLICT");
   const lastCaptureAtMs=row.last_capture_at===null?null:
     Date.parse(String(row.last_capture_at));
