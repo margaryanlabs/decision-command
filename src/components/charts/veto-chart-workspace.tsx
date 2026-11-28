@@ -9,7 +9,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay } from "@/domain/chart-source-receipt";
 import {
   CHART_WORKSPACE_KEY, WORKSPACE_INTERVALS, WORKSPACE_PANE_RANGES, WORKSPACE_PANE_STUDIES, canReadWorkspaceCandle,
-  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,
+  readChartWorkspace, alignWorkspaceComparison, planWorkspaceComparisonSources, workspaceBarAt, workspacePaneWindow, workspacePlotBarAt, workspaceTechnicalSummary, workspaceMarketVenue, workspacePaneViewport, updateWorkspacePaneViewport, workspaceWindow, workspaceHistoryLimits, type ChartWorkspace, type WorkspacePane, type WorkspaceInterval,type WorkspaceCursorOwner,
 } from "@/domain/chart-workspace";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { NATIVE_FIXED_CHART_INTERVALS } from "@/domain/chart-native-intervals";
@@ -170,7 +170,7 @@ export function useComparisonCandles(symbol: string | null, interval: WorkspaceI
 
 const noop=()=>{};
 
-function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
+function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCursor, onJump, sharedCursor, cursorOwner, endTime, snapshot, sourceKind, reference, ru, reviewLayout=false,paneIndex=1,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",quad=false,showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";quad?:boolean;showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;paneIndex?:number;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
@@ -178,7 +178,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   pane: WorkspacePane; market: VetoMarket | null; markets: readonly VetoMarket[];
   onChange: (pane: WorkspacePane) => void;
   onCursor: (paneId:string,time: number | null) => void; onJump: (time: number) => void;
-  sharedCursor: number | null; endTime: number | null;
+  sharedCursor: number | null; cursorOwner?:WorkspaceCursorOwner|null; endTime: number | null;
   snapshot:CandleSnapshot; sourceKind:"PRIMARY"|"FETCH"|"SHARED"|"UNAVAILABLE"; reference:{market:VetoMarket|null;interval:AutoChartInterval;rows:Candle[];ready:boolean;fetchedAt:number;endTime:number|null}; ru: boolean;
 }) {
   const [cursor, setCursor] = useState<number | null>(null);
@@ -250,6 +250,9 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
   },[fullRows,market,pane.interval,status]);
   const fullStudies=useMemo<ChartStudy[]>(()=>pane.study?[{id:pane.study==="ema20"?"ema":"sma",period:pane.study==="ema20"?20:50,color:"#A7A7AE",dashed:false}]:[],[pane.study]);
   const publishCursor=useCallback((time:number|null)=>{if(linked)onCursor(paneId,time);},[linked,onCursor,paneId]);
+  // A pane uses its own local hover, never its own published cursor as an echo.
+  const externalCursor=linked&&cursorOwner!==`comparison:${paneId}`?sharedCursor:null;
+  useEffect(()=>{if(reviewLayout&&(expandedPane!==null?expandedPane!==paneIndex:activePane!==paneIndex))onCursor(paneId,null);},[reviewLayout,expandedPane,activePane,paneIndex,onCursor,paneId]);
   const updateFullViewport=(next:ChartViewport)=>{
     if(sameChartViewport(fullViewport,next))return;
     const updated=updateWorkspacePaneViewport(pane,next);
@@ -298,7 +301,7 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
         scenario={null} scenarios={[]} scenarioEvidenceObject={null} onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
         onCandleReplay={noop} replayAvailable={false} focused={false} theme={theme} recoveryLayout
         workspacePane workspaceCompact={quad&&expandedPane===null} showPriceGrid={showPriceGrid} showTimeGrid={showTimeGrid}
-        onTimeCursor={publishCursor} linkedTimeCursor={linked?sharedCursor:null}/>
+        onTimeCursor={publishCursor} linkedTimeCursor={externalCursor}/>
     </div>}
     {reviewLayout&&visible.length>0&&<details className="vc-chart-comparison-analysis" data-vcd-pane-research="true" hidden={activePane!==paneIndex} onToggle={e=>setMiniResearch(e.currentTarget.open)}><summary>{ru?"Мини-график исследования":"Research mini-chart"}</summary></details>}
     {visible.length > 0 && (!reviewLayout||(miniResearch&&activePane===paneIndex)) && <>
@@ -402,14 +405,14 @@ function ComparisonPane({ paneId,linked,pane, market, markets, onChange, onCurso
 }
 
 export function ChartWorkspaceComparison({ workspace, onChange, primary, markets, interval, rows, ready, primaryFetchedAt,
-  cursor, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
+  cursor, cursorOwner, onCursor, endTime, onJump, onLatest, primaryBars, ru,reviewLayout=false,activePane=0,expandedPane=null,onActivate,onExpand,theme="dark",showPriceGrid=true,showTimeGrid=true }: {
   theme?:"dark"|"light";showPriceGrid?:boolean;showTimeGrid?:boolean;
   reviewLayout?:boolean;activePane?:number;expandedPane?:number|null;
   onActivate?:(index:number)=>void;onExpand?:(index:number)=>void;
   workspace: ChartWorkspace; onChange: Dispatch<SetStateAction<ChartWorkspace>>;
   primary: VetoMarket | null; markets: readonly VetoMarket[]; interval: AutoChartInterval;
   rows: Candle[]; ready: boolean; primaryFetchedAt:number;
-  cursor: number | null; onCursor: (paneId:string,time: number | null) => void; endTime: number | null;
+  cursor: number | null; cursorOwner?:WorkspaceCursorOwner|null; onCursor: (paneId:string,time: number | null) => void; endTime: number | null;
   onJump: (time: number) => void; onLatest:()=>void; primaryBars:number; ru: boolean;
 }) {
   const sources=useMemo(()=>planWorkspaceComparisonSources(workspace,primary,interval,markets),[workspace,primary,interval,markets]);
@@ -455,7 +458,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         <strong>{reviewLayout?(ru?"Графики":"Charts"):(ru?"Сравнение графиков":"Chart comparison")}</strong>
         <small>{reviewLayout?(ru?"Только анализ":"Analysis only"):(ru?"Дополнительные закрытые свечи · только анализ":"Additional closed candles · analysis only")}{reviewLayout?"":" · "+size+" "+(ru?"графика":"charts")}</small>
       </div>
-      {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
+      {reviewLayout&&<nav className="vcd-workspace-tabs" role="group" aria-label={ru?"Активный график":"Active chart"}>{Array.from({length:size},(_,i)=><button type="button" key={i} aria-pressed={activePane===i} aria-label={(ru?"График ":"Chart ")+(i+1)+" · "+(i===0?primary?.base??"—":sources[i-1]?.market?.base??"—")} onClick={()=>{if(expandedPane!==null&&expandedPane!==i)onExpand?.(i);else onActivate?.(i);}}>{i+1} · {i===0?primary?.base??"—":sources[i-1]?.market?.base??"—"}</button>)}</nav>}
       <button type="button" data-close-comparison aria-label={ru ? "Закрыть дополнительные графики" : "Close comparison charts"}
         onClick={() => onChange(previous => ({ ...previous, size: 1 }))}>
         {ru ? "Закрыть" : "Close"} <span aria-hidden="true">×</span>
@@ -482,7 +485,7 @@ export function ChartWorkspaceComparison({ workspace, onChange, primary, markets
         pane={pane} market={market} markets={markets}
         reference={reference}
         snapshot={snapshot} sourceKind={source.kind}
-        ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null}
+        ru={ru} endTime={workspace.linked ? endTime : null} sharedCursor={workspace.linked ? cursor : null} cursorOwner={cursorOwner}
         onCursor={onCursor}
         onJump={workspace.linked ? onJump : () => {}}
         onChange={next=>updatePane(index,next)}
