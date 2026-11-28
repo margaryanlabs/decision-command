@@ -1209,3 +1209,19 @@ test("comparison cursor avoids self-echo and narrow workspace controls stay reac
  assert.ok(css.includes(".vcd-active-pane-controls>select:first-of-type{grid-column:1/-1}"));
  assert.ok(css.includes(".v10-canvas-foot>[data-v85-zoom-controls]{max-width:100%;flex-wrap:wrap}"));
 });
+
+
+test("Dynamic highlight uses only contiguous post-confirmation closes at the observed boundary",async()=>{
+ const {highlightNearObservedBoundary:near}=await import("../src/domain/chart-smart-highlight.ts");
+ const base={kind:"support_zone",state:"ACTIVE",price:100,confirmedAt:30,endTime:50,endPrice:100,anchors:[{time:10,price:100,confirmedAt:30}]};
+ const rows=prices=>prices.map((close,i)=>({closeTime:10*(i+1),close}));
+ assert.equal(near({...base,confirmedAt:50},4,rows([100,100,100,100,100]),10,50),false);
+ assert.equal(near(base,4,rows([100,100,110,102,103]),10,50),true);
+ const line={...base,kind:"trendline",price:140,confirmedAt:20,endPrice:140,anchors:[{time:10,price:100,confirmedAt:20}]};
+ assert.equal(near(line,4,rows([100,110,120,130,140]),10,50),true);
+ assert.equal(near(line,4,rows([140,140,140,140,140]),10,50),false);
+ assert.equal(near(base,4,[{closeTime:30,close:100},{closeTime:50,close:100}],10,50),false);
+ assert.equal(near({...base,state:"BROKEN"},4,rows([100,100,100,100,100]),10,50),false);
+ assert.equal(near(base,4,rows([100,100,100,100,100]),10,60),false);
+ assert.equal(near(base,null,rows([100,100,100,100,100]),10,50),false);
+});
