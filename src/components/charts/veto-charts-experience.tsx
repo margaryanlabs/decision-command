@@ -419,8 +419,8 @@ export function VetoChartsExperience() {
   const [activeWorkspacePane,setActiveWorkspacePane]=useState(0);
   const [expandedWorkspacePane,setExpandedWorkspacePane]=useState<number|null>(null);
   useEffect(()=>{setActiveWorkspacePane(0);setExpandedWorkspacePane(null);},[workspace.size]);
-  const selectWorkspacePane=(index:number)=>{setActiveWorkspacePane(index);};
-  const expandWorkspacePane=(index:number)=>{setActiveWorkspacePane(index);setExpandedWorkspacePane(previous=>previous===index?null:index);};
+  const selectWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size||index===activeWorkspacePane)return;setActiveWorkspacePane(index);setWorkspaceCursorState(null);};
+  const expandWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size)return;setActiveWorkspacePane(index);setExpandedWorkspacePane(previous=>previous===index?null:index);setWorkspaceCursorState(null);};
   const [workspaceCursorState,setWorkspaceCursorState]=useState<WorkspaceCursorState>(null);
   const workspaceCursor=workspaceCursorState?.time??null;
   const publishWorkspaceCursor=useCallback((owner:WorkspaceCursorOwner,time:number|null)=>{
@@ -3132,7 +3132,7 @@ export function VetoChartsExperience() {
               {...(designActive?{reviewLayout:true,activePane:activeWorkspacePane,expandedPane:expandedWorkspacePane,onActivate:selectWorkspacePane,onExpand:expandWorkspacePane,theme:terminalTheme,showPriceGrid,showTimeGrid}:{})}
               onChange={setWorkspace} primary={selectedVerifiedMarket} markets={workspaceMarkets}
               interval={interval} rows={closed} ready={!liveSourceUntrusted} primaryFetchedAt={current.fetchedAt}
-              cursor={workspaceCursor} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
+              cursor={workspaceCursor} cursorOwner={workspaceCursorState?.owner??null} onCursor={comparisonWorkspaceCursor} endTime={view.viewport.endTime ?? null}
               primaryBars={displayedWindow.rows.length} onLatest={()=>{setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}
               onJump={time => {
                 const bar = result.rows[workspaceClosedAtOrBefore(result.rows, time)];
