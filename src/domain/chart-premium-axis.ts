@@ -29,10 +29,8 @@ export function premiumTimeTickIndices(start:number,end:number,plotWidth:number)
 export function premiumPriceTickLabels(ticks:readonly number[],format:(price:number)=>string):string[]{
  const ordinary=ticks.map(format);
  if(new Set(ordinary).size===ticks.length)return ordinary;
- for(let precision=4;precision<=17;precision++){
-   const labels=ticks.map(price=>String(Number(price.toPrecision(precision))));
-   if(new Set(labels).size===ticks.length)return labels;
- }
+ // Use the shortest round-trip representation of each exact grid price.
+ // Distinct but rounded labels are not sufficient when ordinary labels collide.
  return ticks.map(String);
 }
 /** Explicit UTC date at midnight crossings; include the year when the window crosses years. */
