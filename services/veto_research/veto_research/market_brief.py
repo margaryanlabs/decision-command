@@ -206,10 +206,12 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
         source=objects.get(e["raw_sha256"],max_bytes=MAX_BYTES)
         if digest(source)!=e["raw_sha256"]:
             raise ValueError("prior source checksum mismatch")
-        rebuilt=analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"])
+        rebuilt=analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"],include_regime=True)
         for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
             if rebuilt[field]!=previous[field]:
                 raise ValueError("prior observation computation mismatch")
+        from .activation_receipt import verify
+        verify(previous,rebuilt)
         if track_memory:
             from .financial_memory import validate_checkpoint
             validate_checkpoint(previous)

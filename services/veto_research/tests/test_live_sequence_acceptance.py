@@ -25,7 +25,11 @@ class LiveSequenceTests(unittest.TestCase):
         raw=canonical(fixture())
         raw_id=self.store.put(raw)
         for symbol in mb.SYMBOLS:
-            b=mb.analyze(symbol,raw,HOUR+100000,HOUR+100100)
+            b=mb.analyze(symbol,raw,HOUR+100000,HOUR+100100,include_regime=True)
+            from veto_research.challenge import evaluate
+            from veto_research.hypothesis_book import build
+            b["challenge_assessment"]=evaluate(b)
+            b["hypothesis_book"]=build(b)
             b["financial_memory"]=advance(b,None)
             b["evolution"]=mb.compare(b,None)
             e=b["evidence"]
@@ -54,6 +58,16 @@ class LiveSequenceTests(unittest.TestCase):
     def test_rehashed_memory_rejected(self):
         self.mutate(lambda b:b["financial_memory"]["active"].clear())
         with self.assertRaisesRegex(ValueError,"memory mismatch"):
+            self.verify()
+
+    def test_missing_book_rejected(self):
+        self.mutate(lambda b:b.pop("hypothesis_book"))
+        with self.assertRaisesRegex(ValueError,"missing activation receipt"):
+            self.verify()
+
+    def test_forged_regime_rejected(self):
+        self.mutate(lambda b:b["market_regime"].update(trend="FORGED"))
+        with self.assertRaisesRegex(ValueError,"activation computation mismatch"):
             self.verify()
 
     def test_report_metadata_rejected(self):

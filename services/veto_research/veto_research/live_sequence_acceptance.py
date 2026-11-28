@@ -17,7 +17,7 @@ from . import market_brief as mb
 from .market import canonical, digest
 from .objects import FilesystemObjects
 
-VERSION = "live-sequence-acceptance-v1"
+VERSION = "live-sequence-acceptance-v2"
 
 
 def verify_first_capture(store, receipt_id, revision, hour):
@@ -51,10 +51,12 @@ def verify_first_capture(store, receipt_id, revision, hour):
         source = store.get(e["raw_sha256"], max_bytes=mb.MAX_BYTES)
         if digest(source) != e["raw_sha256"]:
             raise ValueError("prior source checksum mismatch")
-        rebuilt = mb.analyze(symbol, source, e["request_time_ms"], e["ingestion_time_ms"])
+        rebuilt = mb.analyze(symbol, source, e["request_time_ms"], e["ingestion_time_ms"], include_regime=True)
         for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
             if rebuilt[field] != b[field]:
                 raise ValueError("first capture computation mismatch")
+        from .activation_receipt import verify
+        verify(b, rebuilt, require_all=True)
         expected = advance(rebuilt, None)
         if (b["financial_memory"] != expected or row["memory_counts_now"] != expected["counts_now"]
                 or b["evolution"] != mb.compare(rebuilt, None)):
@@ -104,6 +106,15 @@ def main():
                 raise ValueError("capture crossed hourly boundary")
             if b["decision"] != "WAIT" or b["context"] != mb.scope(symbol):
                 raise ValueError("unexpected decision or scope")
+            from .activation_receipt import verify
+            raw = store.get(e["raw_sha256"], max_bytes=mb.MAX_BYTES)
+            if digest(raw) != e["raw_sha256"]:
+                raise ValueError("current source checksum mismatch")
+            rebuilt = mb.analyze(symbol, raw, e["request_time_ms"], e["ingestion_time_ms"], include_regime=True)
+            for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
+                if rebuilt[field] != b[field]:
+                    raise ValueError("current capture computation mismatch")
+            verify(b, rebuilt, require_all=True)
             memory = b["financial_memory"]
             if previous and (b["evolution"]["previous_evidence_id"] != prior["evidence_id"]
                     or memory["previous_memory_evidence_id"] != prior["evidence_id"]
