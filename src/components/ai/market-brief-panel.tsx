@@ -9,6 +9,7 @@ type Brief={
   hypothesis:{direction:"UP"|"DOWN"|"FLAT"};
   global_context?:unknown;
   challenge_assessment?:unknown;
+  market_regime?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -37,6 +38,35 @@ export function parseBrief(input:unknown,symbol:SymbolId):Brief|null {
     (f["range_low_24h"] as number)>(f["close"] as number)||(f["range_high_24h"] as number)<(f["close"] as number)||
     (f["realized_hourly_log_volatility_24h_pct"] as number)<0)return null;
   return input as Brief;
+}
+
+function MarketRegime({brief,ru}:{brief:Brief;ru:boolean}){
+  const r=obj(brief.market_regime);
+  if(!r||r["version"]!=="closed-bar-regime-v1"||r["evidence_id"]!==brief.evidence.id||
+     r["observed_ms"]!==brief.evidence.observation_time_ms||r["decision"]!=="WAIT"||
+     r["grants_execution_authority"]!==false||r["liquidity_status"]!=="NOT_MEASURED")return null;
+  const trend={TREND_UP:["Рост","Uptrend"],TREND_DOWN:["Снижение","Downtrend"],FLAT:["Без движения","Flat"],
+    RANGE_LIKE:["Боковое движение","Range-like"],MIXED:["Смешанный","Mixed"]} as const;
+  const structures={HIGHER_HIGH_HIGHER_LOW:["Растущие экстремумы","Higher highs and lows"],LOWER_HIGH_LOWER_LOW:["Снижающиеся экстремумы","Lower highs and lows"],
+    INSIDE_OR_EQUAL:["Внутренний или равный диапазон","Inside or equal range"],OUTSIDE:["Расширение диапазона","Outside range"],MIXED:["Смешанная структура","Mixed structure"]} as const;
+  const volatility={EXPANDING:["Растёт","Expanding"],CONTRACTING:["Снижается","Contracting"],COMPARABLE:["Сопоставима","Comparable"],
+    BASELINE_ZERO:["База близка к нулю","Near-zero baseline"]} as const;
+  if(typeof r["trend"]!=="string"||!Object.hasOwn(trend,r["trend"])||typeof r["structure"]!=="string"||!Object.hasOwn(structures,r["structure"])||
+     typeof r["volatility_state"]!=="string"||!Object.hasOwn(volatility,r["volatility_state"])||
+     !finite(r["efficiency_24h"])||r["efficiency_24h"]<0||r["efficiency_24h"]>1||
+     (r["relative_base_volume"]!==null&&(!finite(r["relative_base_volume"])||r["relative_base_volume"]<0)))return null;
+  const i=ru?0:1,n=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2}).format(v);
+  return <section aria-label={ru?"Режим рынка":"Market regime"}>
+    <h3>{ru?"Режим рынка":"Market Regime"}</h3>
+    <dl className="synapse-brief-metrics">
+      <div><dt>{ru?"Направление":"Trend"}</dt><dd>{trend[r["trend"] as keyof typeof trend][i]}</dd></div>
+      <div><dt>{ru?"Структура диапазонов":"Range structure"}</dt><dd>{structures[r["structure"] as keyof typeof structures][i]}</dd></div>
+      <div><dt>{ru?"Эффективность движения":"Path efficiency"}</dt><dd>{n(r["efficiency_24h"]*100)}%</dd></div>
+      <div><dt>{ru?"Относительная волатильность":"Relative volatility"}</dt><dd>{volatility[r["volatility_state"] as keyof typeof volatility][i]}</dd></div>
+      <div><dt>{ru?"Объём к предыдущим 24ч":"Volume vs prior 24h"}</dt><dd>{r["relative_base_volume"]===null?"—":n(r["relative_base_volume"])+"×"}</dd></div>
+    </dl>
+    <p className="synapse-scope">{ru?"Эвристика закрытых свечей; экстремумы сравнивают два 24ч диапазона. Объём не измеряет ликвидность стакана.":"Closed-bar heuristic; extremes compare two 24h ranges. Volume does not measure order-book liquidity."}</p>
+  </section>;
 }
 
 function ChallengeAssessment({brief,ru}:{brief:Brief;ru:boolean}){
@@ -159,6 +189,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
           [ru?"Диапазон 24ч":"24h range",n(brief.facts.range_low_24h)+" – "+n(brief.facts.range_high_24h)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <p>{ru?"Гипотеза продолжения направления не доказана. Отсутствуют данные стакана, funding, OI и новостей.":"Directional continuation is unproven. Order book, funding, OI and news evidence are missing."}</p>
+      {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}
       {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>

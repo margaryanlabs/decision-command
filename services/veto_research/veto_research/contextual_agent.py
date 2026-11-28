@@ -95,10 +95,12 @@ def verify_observation(row,symbol,as_of_ms,objects):
     source=objects.get(row["raw_sha256"],max_bytes=mb.MAX_BYTES)
     if len(source)>mb.MAX_BYTES or digest(source)!=row["raw_sha256"]:
         raise ValueError("source checksum mismatch")
-    rebuilt=mb.analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"])
+    rebuilt=mb.analyze(symbol,source,e["request_time_ms"],e["ingestion_time_ms"],include_regime=True)
     for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
         if rebuilt[field]!=brief[field]:
             raise ValueError("observation computation mismatch")
+    # Derived regime is always recomputed; never expose a stored unchecked label.
+    brief["market_regime"]=rebuilt["market_regime"]
     from .financial_memory import validate_checkpoint
     validate_checkpoint(brief)
     return {"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
@@ -148,7 +150,7 @@ def project(section,observation,now_ms,objects):
           "context":b["context"],"evidence_id":e["id"],"artifact_id":observation["artifact_id"],
           "observed_ms":e["observation_time_ms"],"available_ms":observation["available_ms"]}
     if section=="market":
-        return {**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"decision":"WAIT"}
+        return {**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
     if section=="challenge":
         from .challenge import evaluate
         return {**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
@@ -207,6 +209,19 @@ def render(sections,evidence,ru):
             out.append(prefix+f"{data['context']['instrument']} Binance.US spot, 1h, {_date(data['observed_ms'])}: "+
                 (f"закрытие {f['close']:.8g} USDT; 1ч {f['return_1h_pct']:+.2f}%; 24ч {f['return_24h_pct']:+.2f}%."
                  if ru else f"close {f['close']:.8g} USDT; 1h {f['return_1h_pct']:+.2f}%; 24h {f['return_24h_pct']:+.2f}%.")+cite)
+            regime=data.get("market_regime")
+            if regime is not None:
+                if (regime["version"]!="closed-bar-regime-v1" or regime["evidence_id"]!=data["evidence_id"]
+                    or regime["observed_ms"]!=data["observed_ms"] or regime["liquidity_status"]!="NOT_MEASURED"
+                    or regime["grants_execution_authority"] is not False or regime["decision"]!="WAIT"):
+                    raise ValueError("invalid market regime")
+                trend={"TREND_UP":("Рост","Uptrend"),"TREND_DOWN":("Снижение","Downtrend"),"FLAT":("Без движения","Flat"),
+                       "RANGE_LIKE":("Боковое движение","Range-like"),"MIXED":("Смешанный","Mixed")}[regime["trend"]]
+                vol={"EXPANDING":("Растёт","Expanding"),"CONTRACTING":("Снижается","Contracting"),
+                     "COMPARABLE":("Сопоставима","Comparable"),"BASELINE_ZERO":("База близка к нулю","Near-zero baseline")}[regime["volatility_state"]]
+                i=0 if ru else 1
+                out.append(prefix+("Режим: " if ru else "Regime: ")+trend[i]+("; волатильность: " if ru else "; volatility: ")+vol[i]+". "+
+                           ("Ликвидность не измерена." if ru else "Liquidity not measured.")+cite)
         elif tool=="challenge":
             h=data["hypothesis"]
             rules=[]

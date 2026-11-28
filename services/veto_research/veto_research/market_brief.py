@@ -67,7 +67,7 @@ def validate_closed_values(row):
         raise ValueError("invalid exact OHLCV ordering")
 
 
-def analyze(symbol, raw, requested_ms, captured_ms):
+def analyze(symbol, raw, requested_ms, captured_ms, *, include_regime=False):
     context = scope(symbol)
     if (type(requested_ms) is not int or type(captured_ms) is not int
             or not 10**12 <= requested_ms <= captured_ms <= MAX_TIMESTAMP_MS):
@@ -136,13 +136,17 @@ def analyze(symbol, raw, requested_ms, captured_ms):
                 "quality": "VALIDATED_CLOSED_CONTIGUOUS", "raw_sha256": digest(raw),
                 "bar_count": len(bars), "calculation_reference": VERSION}
     evidence_id = digest(canonical(evidence))
-    return {"kind": "VETO_MARKET_BRIEF", "version": VERSION, "mode": "RULE_BASED",
+    result = {"kind": "VETO_MARKET_BRIEF", "version": VERSION, "mode": "RULE_BASED",
             "context": context, "facts": state, "timeframe_alignment": alignment,
             "hypothesis": hypothesis, "decision": "WAIT",
             "evidence": {**evidence, "id": evidence_id},
             "limitations": ["single spot venue; USDT quote", "no current tick or order book",
                             "no funding, open interest, macro or news evidence",
                             "no causal attribution or calibrated probability", "not a trading signal"]}
+    if include_regime:
+        from .regime import evaluate
+        result["market_regime"] = evaluate(bars,evidence_id)
+    return result
 
 
 def compare(current, previous, *, previous_available_ms=None):
@@ -211,7 +215,7 @@ def run(symbol, *, client, objects=None, previous_id=None, clock=now_ms, track_m
             validate_checkpoint(previous)
     # Reject inconsistent prior evidence before requesting a new market snapshot.
     raw, requested, captured = acquire(client, symbol, clock)
-    brief = analyze(symbol, raw, requested, captured)
+    brief = analyze(symbol, raw, requested, captured, include_regime=True)
     from .challenge import evaluate
     brief["challenge_assessment"] = evaluate(brief)
     from .global_context import configured_context
