@@ -1,0 +1,83 @@
+{
+  "classification": "NATIVE_Q012_DEF_UNIT_ACCEPTANCE",
+  "pinnedSource": "278b98d95e9dcdc7d9538e19427a7e0b67cd910d",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --test research/helix/q012d/alpha.test.mjs research/helix/q012e/selector.test.mjs research/helix/q012f/ledger.test.mjs",
+  "nativeTests": {
+    "total": 47,
+    "passed": 47,
+    "failed": 0,
+    "skipped": 0
+  },
+  "rows": [
+    {
+      "stage": "Q012D",
+      "passed": 14
+    },
+    {
+      "stage": "Q012E",
+      "passed": 18
+    },
+    {
+      "stage": "Q012F",
+      "passed": 15
+    }
+  ],
+  "exactSourceFiles": [
+    {
+      "path": "research/helix/q010c/depth-sync.mjs",
+      "githubBlobSha": "636cd7b49db1c83afeca5496da4db3d7b516c850",
+      "localGitHashObject": "636cd7b49db1c83afeca5496da4db3d7b516c850"
+    },
+    {
+      "path": "research/helix/q010d/fusion.mjs",
+      "githubBlobSha": "d5dfcedac7a56190b61617d272034c8e4ca4a76b",
+      "localGitHashObject": "d5dfcedac7a56190b61617d272034c8e4ca4a76b"
+    },
+    {
+      "path": "research/helix/q010e/replay.mjs",
+      "githubBlobSha": "b2f965b1a40c8ae346feec217b95b88faccc6fd5",
+      "localGitHashObject": "b2f965b1a40c8ae346feec217b95b88faccc6fd5"
+    },
+    {
+      "path": "research/helix/q012d/alpha.mjs",
+      "githubBlobSha": "effe8d6ece53446ecdb9c169f2f7fd73c1464124",
+      "localGitHashObject": "effe8d6ece53446ecdb9c169f2f7fd73c1464124"
+    },
+    {
+      "path": "research/helix/q012d/alpha.test.mjs",
+      "githubBlobSha": "18977ff7768d75aaf32b0d94a3b7353adbe18fb4",
+      "localGitHashObject": "18977ff7768d75aaf32b0d94a3b7353adbe18fb4"
+    },
+    {
+      "path": "research/helix/q012e/selector.mjs",
+      "githubBlobSha": "34c9425532680e866ce48c12d7464c46a5a189b7",
+      "localGitHashObject": "34c9425532680e866ce48c12d7464c46a5a189b7"
+    },
+    {
+      "path": "research/helix/q012e/selector.test.mjs",
+      "githubBlobSha": "49e24f8d9fd4cf66e1c6d3dbf2005b47a5524302",
+      "localGitHashObject": "49e24f8d9fd4cf66e1c6d3dbf2005b47a5524302"
+    },
+    {
+      "path": "research/helix/q012f/ledger.mjs",
+      "githubBlobSha": "4c4aa370923b01ca5f6c661b31104ae229ae214d",
+      "localGitHashObject": "4c4aa370923b01ca5f6c661b31104ae229ae214d"
+    },
+    {
+      "path": "research/helix/q012f/ledger.test.mjs",
+      "githubBlobSha": "461047ae5f27ee36d8c212486567ad3a27bade3f",
+      "localGitHashObject": "461047ae5f27ee36d8c212486567ad3a27bade3f"
+    }
+  ],
+  "tapSHA256": "12d027b27313fad09380b326cf8d55c3aa3f7ef2a08dd4a177286b2688109666",
+  "tapCommitted": false,
+  "gitCheckout": "Could not resolve host: github.com",
+  "scope": "native unit tests on unchanged repo source, synthetic fixtures; dependencies loaded without mocks, not full raw capture integration",
+  "fullHistoricalReplay": false,
+  "fullRepositoryCI": false,
+  "realSynchronizedSessions": 0,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
