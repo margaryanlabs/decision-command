@@ -1041,3 +1041,25 @@
 @media(max-width:900px){
  [data-vcd-review="true"][data-theme] :is(.vcd-market-brief-guide,.vcd-evidence-export)>summary{min-height:44px}
 }
+
+/* Premium Decisions: keep all engines mounted; reveal only the active chapter. */
+[data-vcd-review="true"][data-theme] .vcd-decision-chapters{display:flex;flex-wrap:wrap;gap:4px;padding:6px 0;min-width:0}
+[data-vcd-review="true"][data-theme] .vcd-decision-chapters>button{flex:1 1 auto;min-height:36px;padding:6px 8px;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-control);color:var(--v19-text);font-size:12px}
+[data-vcd-review="true"][data-theme] .vcd-decision-chapters>button[aria-pressed=true]{background:#681A2B;color:#F5F5F6;border-color:#681A2B}
+[data-vcd-review="true"][data-theme] .vcd-decision-chapters>button:focus-visible{outline:2px solid var(--v19-text);outline-offset:2px}
+[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="scenarios"]) :is(.vdc-cases,.vdc-proof){display:none}
+[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="watch"]) :is(.vcd-decision-watch,.vdc-track){display:none}
+[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="risk"]) :is(.vcd-position-risk,.vdc-plan){display:none}
+[data-vcd-decision-chapter]:not([data-vcd-decision-chapter="challenge"]):not([data-vcd-decision-chapter="risk"]) .vcd-decision-detail{display:none}
+[data-vcd-decision-chapter="challenge"] [data-vcd-embedded] [data-v138-risk-budget]{display:none}
+[data-vcd-decision-chapter="risk"] [data-vcd-embedded] :is(.v137-hud-cases,.v196-decision-checks,.v137-hud-title,.v138-hud-provenance,.v139-review-entry){display:none}
+[data-vcd-decision-chapter="risk"] [data-vcd-embedded] .v137-chart-hud-panel>p{display:none}
+[data-vcd-decision-chapter="risk"] [data-vcd-embedded] .vcd-challenge-heading:first-of-type,
+[data-vcd-decision-chapter="challenge"] [data-vcd-embedded] .vcd-challenge-heading:last-of-type{display:none}
+[data-vcd-review="true"][data-theme] .vcd-decision-evidence{padding:8px;border:1px solid var(--v19-line);border-radius:6px;color:var(--v19-text);background:var(--v19-panel)}
+[data-vcd-review="true"][data-theme] .vcd-decision-evidence[hidden]{display:none}
+[data-vcd-review="true"][data-theme] .vcd-decision-evidence p{font-size:12px;line-height:1.5;color:var(--v19-muted)}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] .vcd-decision-chapters>button{min-height:44px}
+ [data-vcd-review="true"][data-theme][data-vcd-size="peek"] .vcd-decision-chapters{display:none}
+}
