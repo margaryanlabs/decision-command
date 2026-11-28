@@ -78,6 +78,73 @@ class MarketBriefTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(next_brief,first,previous_available_ms=BASE+80*STEP-1)
 
+    def test_exact_decimal_input_not_coerced(self):
+        for column,bad in ((1,True),(2,180.0),(3," 99"),(4,"1e2"),(5,False),
+                           (5,"-0.1"),(5,"9"*65),(4,"NaN")):
+            rows=fixture()
+            rows[0][column]=bad
+            with self.subTest(column=column,bad=bad),self.assertRaises(ValueError):
+                brief(rows)
+        rows=fixture()
+        rows[0][1]="100.00000000000000000001"
+        rows[0][2]="100"
+        rows[0][4]="100"
+        # Float rounding would make open == high and accept this invalid bar.
+        with self.assertRaisesRegex(ValueError,"exact OHLCV"):
+            brief(rows)
+
+    def test_timestamp_strictness(self):
+        raw=json.dumps(fixture()).encode()
+        for requested,captured in ((True,BASE+80*STEP),(BASE+80*STEP,False),
+                                   (BASE+80*STEP,4_102_444_800_001)):
+            with self.assertRaises(ValueError):
+                analyze("BTCUSDT",raw,requested,captured)
+        rows=fixture()
+        rows[0][0]=False
+        with self.assertRaises(ValueError):
+            brief(rows)
+
+    def test_independent_math_rising_falling_and_oscillating(self):
+        from decimal import Decimal
+        import math
+        for closes in ([100+i for i in range(80)],[200-i for i in range(80)],
+                       [100+((i*7)%19) for i in range(80)]):
+            rows=fixture()
+            for i,(row,price) in enumerate(zip(rows,closes)):
+                row[1:6]=[str(price),str(price+2),str(price-3),str(price),str(i+1)]
+            b=brief(rows)
+            f=b["facts"]
+            for n,key in ((1,"return_1h_pct"),(24,"return_24h_pct"),(4,"last_complete_4h_return_pct")):
+                expected=float((Decimal(closes[-1])/Decimal(closes[-n-1])-1)*100)
+                self.assertAlmostEqual(f[key],expected,places=11)
+            logs=[math.log(closes[i]/closes[i-1]) for i in range(56,80)]
+            avg=sum(logs)/24
+            sample=math.sqrt(sum((x-avg)**2 for x in logs)/23)*100
+            self.assertAlmostEqual(f["realized_hourly_log_volatility_24h_pct"],sample,places=11)
+            self.assertEqual(f["range_low_24h"],min(closes[-24:])-3)
+            self.assertEqual(f["range_high_24h"],max(closes[-24:])+2)
+            self.assertEqual(f["base_volume_24h"],sum(range(57,81)))
+            self.assertEqual(b["decision"],"WAIT")
+
+    def test_four_hour_context_ignores_incomplete_group(self):
+        rows=fixture(offset=1)
+        rows[-1][1:5]=["500","502","499","501"]
+        b=brief(rows,cutoff=BASE+81*STEP)
+        self.assertEqual(b["facts"]["close"],501)
+        self.assertEqual(b["facts"]["last_complete_4h_end_ms"],BASE+80*STEP)
+        self.assertAlmostEqual(b["facts"]["last_complete_4h_return_pct"],100*(180/176-1))
+
+    def test_flat_has_no_directional_outcome(self):
+        rows=fixture()
+        for row in rows:
+            row[1:6]=["100","100","100","100","0"]
+        first=brief(rows)
+        self.assertEqual(first["hypothesis"]["direction"],"FLAT")
+        self.assertIsNone(first["hypothesis"]["confirmation"])
+        self.assertIsNone(first["hypothesis"]["invalidation"])
+        self.assertEqual(first["facts"]["realized_hourly_log_volatility_24h_pct"],0)
+        self.assertEqual(compare(brief(fixture(offset=1),cutoff=BASE+81*STEP),first)["hypothesis_observation"],"NO_DIRECTION")
+
     def test_storage_and_transport(self):
         import httpx
         raw = json.dumps(fixture()).encode()

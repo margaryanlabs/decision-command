@@ -5,6 +5,8 @@ import argparse
 import json
 import math
 import os
+import re
+from decimal import Decimal
 from statistics import mean, stdev
 from time import time, monotonic
 
@@ -20,6 +22,8 @@ VERSION = "market-brief-v1"
 STEP = 3_600_000
 LIMIT = 100
 MAX_BYTES = 128 * 1024
+MAX_TIMESTAMP_MS = 4_102_444_800_000
+DECIMAL_TEXT = re.compile(r"[0-9]+(?:\.[0-9]+)?",re.ASCII)
 
 
 def now_ms():
@@ -50,9 +54,23 @@ def acquire(client, symbol, clock=now_ms):
     return bytes(payload), start, captured
 
 
+def validate_closed_values(row):
+    # Binance.US REST OHLCV fields are decimal strings. Check exact decimal
+    # ordering before converting to the existing binary64 calculation contract.
+    values=[]
+    for item in row[1:6]:
+        if not isinstance(item,str) or len(item)>64 or not DECIMAL_TEXT.fullmatch(item):
+            raise ValueError("invalid OHLCV decimal text")
+        values.append(Decimal(item))
+    opening,high,low,closing,volume=values
+    if min(opening,high,low,closing)<=0 or volume<0 or low>min(opening,closing) or high<max(opening,closing):
+        raise ValueError("invalid exact OHLCV ordering")
+
+
 def analyze(symbol, raw, requested_ms, captured_ms):
     context = scope(symbol)
-    if not isinstance(requested_ms, int) or not isinstance(captured_ms, int) or requested_ms > captured_ms:
+    if (type(requested_ms) is not int or type(captured_ms) is not int
+            or not 10**12 <= requested_ms <= captured_ms <= MAX_TIMESTAMP_MS):
         raise ValueError("invalid ingestion timestamp")
     if len(raw) > MAX_BYTES:
         raise ValueError("oversized source response")
@@ -62,14 +80,15 @@ def analyze(symbol, raw, requested_ms, captured_ms):
     closed = []
     starts = set()
     for row in rows:
-        if not isinstance(row, list) or len(row) != 12 or not isinstance(row[0], int) or not isinstance(row[6], int):
+        if not isinstance(row, list) or len(row) != 12 or type(row[0]) is not int or type(row[6]) is not int:
             raise ValueError("malformed Binance.US row")
         start, end = row[0], row[6]
-        if start in starts or start % STEP or end != start + STEP - 1 or start > captured_ms:
+        if start in starts or start % STEP or end != start + STEP - 1 or not 10**12 <= start <= captured_ms:
             raise ValueError("invalid or duplicate candle timestamp")
         starts.add(start)
         # Exclude unfinished candles using request time to avoid crossing-boundary leakage.
         if end < requested_ms:
+            validate_closed_values(row)
             closed.append(row)
     bars = normalize_klines(closed, "1h")
     if len(bars) < 64:
@@ -151,7 +170,8 @@ def compare(current, previous, *, previous_available_ms=None):
             raise ValueError("invalid previous publication time")
         known=previous_available_ms
     # No prospective confirmation across a gap or before publication.
-    status = ("INCONCLUSIVE_GAP" if new-old!=STEP or new<=known else
+    status = ("NO_DIRECTION" if hypothesis["direction"]=="FLAT" else
+              "INCONCLUSIVE_GAP" if new-old!=STEP or new<=known else
               "EXPIRED" if new > hypothesis["expires_ms"] else
               "INVALIDATED_AT_OBSERVATION" if hit(hypothesis["invalidation"]) else
               "CONFIRMED_CONDITION_AT_OBSERVATION" if hit(hypothesis["confirmation"]) else "UNRESOLVED")
