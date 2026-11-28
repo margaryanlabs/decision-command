@@ -292,7 +292,7 @@ test("Design recovery phase 2 composes existing real controls without altering m
  assert.match(canvas,/window\.visualViewport\?\.height/);
  assert.match(canvas,/setRecoveryPlotHeight\(Math\.max/);
  assert.match(canvas,/className="vcd-ohlcv"/);
- assert.match(canvas,/!recoveryLayout \|\| !g\.followsMarket/);
+ assert.match(canvas,/!recoveryLayout \|\| \(!g\.followsMarket&&recoveryAxisLabels\.has\("closed"\)\)/);
  assert.match(css,/data-vcd-size="peek".*vdc-body/);
  assert.match(css,/data-vcd-size="half".*vdc-mtf/);
  assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
