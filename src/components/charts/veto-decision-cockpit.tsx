@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowUpRight, Clock3, Shield } from "lucide-react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { type AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { type ChartContext } from "@/domain/chart-intelligence";
-import { type ChartScenario } from "@/domain/chart-scenarios";
+import { displayChartScenarios,chartScenarioDisplayConditions,type ChartScenario } from "@/domain/chart-scenarios";
 import { cockpitReadout } from "@/domain/veto-cockpit-readout";
 import { evaluateChartSetup, chartSetupPlan, chartSetupExcursion, cockpitTimeframe, trackChartSetup, type TrackedChartSetup } from "@/domain/chart-decision-cockpit";
 import { formatVetoPrice } from "@/domain/veto-price-format";
@@ -52,15 +52,14 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const plan = currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
-  const primary = candidates.find(item => item.category === "PRIMARY");
-  const alternative = candidates.find(item => item.category === "ALTERNATIVE");
-  const orderedCases = [primary,alternative].filter((item):item is ChartScenario=>!!item&&item.state==="CONDITIONAL");
+  const orderedCases = displayChartScenarios(candidates,sliceKey);
+  const primary = orderedCases.find(item => item.category === "PRIMARY");
   const readout = cockpitReadout({
     available, replaying: context.replaying, spot,
     primaryDirection: primary?.state === "CONDITIONAL" ? primary.direction : null,
     trackedDirection: currentTrack?.scenario.direction ?? null,
     evaluationState: evaluation?.state,
-    hasConditional: candidates.some(item => item.state === "CONDITIONAL"),
+    hasConditional: orderedCases.length>0,
   });
   const long = readout.side === "up";
   const status = readout.label;
@@ -118,8 +117,9 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           {(recoveryLayout?(available?orderedCases:[]):candidates).map(item => <article key={item.id} data-scenario-category={item.category}>
             <div className="vdc-row"><b>{recoveryLayout?(item.category==="PRIMARY"?pick(["Основной","Primary"]):pick(["Альтернативный","Alternative"])):item.direction === "ABOVE" ? pick(["Бычий", "Bull"]) : pick(["Медвежий", "Bear"])}</b>
               {recoveryLayout?<small>{item.direction==="ABOVE"?pick(["Выше","Above"]):pick(["Ниже","Below"])}</small>:primary?.id === item.id && <small>{pick(["Основной по структуре", "Primary by structure"])}</small>}</div>
-            <p className={recoveryLayout?"vcd-case-condition":undefined}>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} </small>}<span>{item.direction === "ABOVE" ? "↑" : "↓"} {formatVetoPrice(item.trigger)}</span> · {pick(["2 закрытия", "2 closes"])}</p>
-            <p className={recoveryLayout?"vcd-case-invalidation":undefined}>{pick(["Отмена", "Invalidation"])} · <span>{formatVetoPrice(item.invalidation)}</span></p>
+            <p className={recoveryLayout?"vcd-case-condition":undefined}>{recoveryLayout&&<small>{pick(["Подтверждение","Confirmation"])} </small>}<span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.confirmationOperator??"—"):(item.direction === "ABOVE" ? "↑" : "↓")} {formatVetoPrice(item.trigger)}</span> · {pick(["2 закрытия", "2 closes"])}</p>
+            <p className={recoveryLayout?"vcd-case-invalidation":undefined}>{pick(["Отмена", "Invalidation"])} · <span>{recoveryLayout?(chartScenarioDisplayConditions(item)?.invalidation!=null?`${chartScenarioDisplayConditions(item)!.invalidationOperator} ${formatVetoPrice(chartScenarioDisplayConditions(item)!.invalidation)}`:pick(["Граница не установлена","Boundary unavailable"])):formatVetoPrice(item.invalidation)}</span></p>
+            {recoveryLayout&&<small data-cockpit-condition-authority>{pick(["Гипотеза · не торговый допуск","Hypothesis · no trade authorization"])}</small>}
             {recoveryLayout&&<p data-cockpit-horizon>{pick(["Горизонт наблюдения", "Observation horizon"])} · {item.horizonBars} {pick(["закрытых свечей", "closed bars"])}</p>}
             <div className="vdc-actions">
               <button type="button" onClick={() => onScenario(item)}>{pick(["Показать на графике", "Show on chart"])}</button>
