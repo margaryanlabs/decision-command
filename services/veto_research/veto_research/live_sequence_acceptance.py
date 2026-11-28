@@ -20,6 +20,48 @@ from .objects import FilesystemObjects
 VERSION = "live-sequence-acceptance-v1"
 
 
+def verify_first_capture(store, receipt_id, revision, hour):
+    """Rebuild every first-capture fact and memory before any second provider I/O."""
+    from .financial_memory import advance
+    raw = store.get(receipt_id, max_bytes=64 * 1024)
+    if digest(raw) != receipt_id:
+        raise ValueError("first receipt checksum mismatch")
+    previous = json.loads(raw)
+    if (previous.get("version") != VERSION or previous.get("status") != "FIRST_CAPTURED"
+            or previous.get("source_commit") != revision or previous.get("observed_ms") != hour - mb.STEP
+            or previous.get("source") != mb.SOURCE or previous.get("previous_receipt") is not None
+            or previous.get("llm_calls") != 0 or previous.get("training_runs") != 0
+            or previous.get("database_verified") is not False
+            or set(previous.get("symbols", {})) != set(mb.SYMBOLS)):
+        raise ValueError("same revision and immediately preceding complete first capture required")
+    for symbol, row in previous["symbols"].items():
+        completed = row["completed_ms"]
+        if type(completed) is not int or not previous["observed_ms"] <= completed < hour:
+            raise ValueError("previous publication did not precede evaluation close")
+        artifact = store.get(row["artifact_id"], max_bytes=256 * 1024)
+        if digest(artifact) != row["artifact_id"]:
+            raise ValueError("prior artifact checksum mismatch")
+        b = json.loads(artifact)
+        e = b["evidence"]
+        if (b["context"] != mb.scope(symbol) or e["id"] != row["evidence_id"]
+                or e["observation_time_ms"] != previous["observed_ms"]
+                or e["ingestion_time_ms"] > completed or e["raw_sha256"] != row["raw_sha256"]
+                or e["bar_count"] != row["bar_count"] or e["freshness_ms"] != row["freshness_ms"]):
+            raise ValueError("prior observation identity mismatch")
+        source = store.get(e["raw_sha256"], max_bytes=mb.MAX_BYTES)
+        if digest(source) != e["raw_sha256"]:
+            raise ValueError("prior source checksum mismatch")
+        rebuilt = mb.analyze(symbol, source, e["request_time_ms"], e["ingestion_time_ms"])
+        for field in ("kind","version","mode","context","facts","evidence","hypothesis","decision","timeframe_alignment"):
+            if rebuilt[field] != b[field]:
+                raise ValueError("first capture computation mismatch")
+        expected = advance(rebuilt, None)
+        if (b["financial_memory"] != expected or row["memory_counts_now"] != expected["counts_now"]
+                or b["evolution"] != mb.compare(rebuilt, None)):
+            raise ValueError("first capture memory mismatch")
+    return previous
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--directory", type=Path, required=True)
@@ -45,22 +87,10 @@ def main():
         parser.error("capture outside candle-settlement and boundary guard")
     previous = None
     if args.previous_receipt:
-        raw = store.get(args.previous_receipt, max_bytes=64 * 1024)
-        previous = json.loads(raw)
-        if (previous.get("version") != VERSION or previous.get("status") != "FIRST_CAPTURED"
-                or previous.get("source_commit") != revision or previous.get("observed_ms") != hour - mb.STEP
-                or set(previous.get("symbols", {})) != set(mb.SYMBOLS)):
-            parser.error("same revision and immediately preceding complete first capture required")
-        for symbol, row in previous["symbols"].items():
-            if not previous["observed_ms"] <= row["completed_ms"] < hour:
-                parser.error("previous publication did not precede evaluation close")
-            b = json.loads(store.get(row["artifact_id"], max_bytes=256 * 1024))
-            e = b["evidence"]
-            if (b["context"] != mb.scope(symbol) or e["id"] != row["evidence_id"]
-                    or e["observation_time_ms"] != previous["observed_ms"]
-                    or e["ingestion_time_ms"] > row["completed_ms"]
-                    or b["financial_memory"]["current_evidence_id"] != e["id"]):
-                parser.error("prior observation identity mismatch")
+        try:
+            previous = verify_first_capture(store, args.previous_receipt, revision, hour)
+        except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
+            parser.error("invalid first capture: " + type(exc).__name__)
     results = {}
     with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
         for symbol in mb.SYMBOLS:
