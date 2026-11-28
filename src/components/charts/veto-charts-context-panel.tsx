@@ -242,6 +242,7 @@ export function VetoChartsContextPanel({
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const ready = context.result.status === "READY";
+  const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
     // A seeded historical question is valid for one exact candle prefix. Clear
     // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
@@ -875,8 +876,8 @@ export function VetoChartsContextPanel({
           </span>}
         </div>
         <span className={"v10-status " + context.result.status.toLowerCase()}
-          aria-label={(ru?"Статус источника: ":"Source status: ")+context.result.status}>
-          {context.result.status}
+          aria-label={(ru?"Статус источника: ":"Source status: ")+sourceLabel}>
+          {sourceLabel}
         </span>
       </div>
       <div
@@ -1039,9 +1040,9 @@ export function VetoChartsContextPanel({
         )}
         {space === "charts" && tab === "overview" && (
           <>
-            <VetoChartsTradeGuide ru={ru} now={tradeNow}
-              onScenarios={() => setTab("scenarios")}/>
-            <div className="v10-thesis">
+            {!recoveryLayout&&<VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/>}
+            <div className="v10-thesis" data-vcd-market-brief={recoveryLayout?"true":undefined}>
               <span>{ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT"}</span>
               <h3>
                 {!ready
@@ -1074,6 +1075,9 @@ export function VetoChartsContextPanel({
                       : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
               </p>
             </div>
+            {recoveryLayout&&<p className="v10-note">{ru?"Что может изменить вывод: новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"What may change the conclusion: a newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p>}
+            {recoveryLayout&&<details className="vcd-market-brief-guide"><summary>{ru?"Условия и торговые ограничения":"Conditions and trading limitations"}</summary>            <VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/></details>}
             <dl className="v10-context-metrics">
               <div>
                 <dt>RSI 14</dt>
@@ -1143,6 +1147,7 @@ export function VetoChartsContextPanel({
                 ? "Нажмите на построение: график и Inspector используют один объект и одни опоры."
                 : "Select a construction: the canvas and Inspector share the same object and anchors."}
             </p>
+            {recoveryLayout&&<div className="vcd-structure-readout"><strong>{!ready?sourceLabel:context.result.direction==="UP"?(ru?"Восходящая структура":"Upward structure"):context.result.direction==="DOWN"?(ru?"Нисходящая структура":"Downward structure"):(ru?"Диапазон":"Range")}</strong><p>{ru?"BOS — подтверждённый пробой структуры; SHIFT? — кандидат её изменения. HH/HL — более высокие максимумы/минимумы; LH/LL — более низкие.":"BOS is a confirmed structure break; SHIFT? is a candidate shift. HH/HL are higher highs/lows; LH/LL are lower highs/lows."}</p></div>}
             <div className="v10-section-label">{ru ? "ТРЕНДОВЫЕ" : "TRENDLINES"}</div>
             {context.objects.filter((o) => o.kind === "trendline").map(row)}
             <div className="v10-section-label">BOS / SHIFT?</div>
@@ -1164,12 +1169,12 @@ export function VetoChartsContextPanel({
           </>
         )}
         {space === "charts" && tab === "evidence" && (onCopyEvidence || onExportEvidence) && (
-          <div className="vc-chart-evidence-actions" role="group" aria-label={ru ? "Действия с доказательствами" : "Evidence actions"}>
+          <details className="vc-chart-evidence-actions vcd-evidence-export"><summary>{ru?"Экспорт доказательств":"Evidence export"}</summary>
             {onCopyEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onCopyEvidence}>
               <Copy size={15} aria-hidden="true"/>{ru ? "Копировать" : "Copy"}</button>}
             {onExportEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onExportEvidence}>
               <Download size={15} aria-hidden="true"/>{ru ? "Скачать JSON" : "Download JSON"}</button>}
-          </div>
+          </details>
         )}
         {space === "charts" &&
           tab === "evidence" &&
@@ -1181,6 +1186,25 @@ export function VetoChartsContextPanel({
                 <strong>{fmt(selected.price)}</strong>
                 <small data-chart-object-status={objectReview?.state ?? "UNVERIFIED"}>{displayObjectState(selected)}</small>
               </div>
+              <section className="v95-object-explanation"
+                data-v95-rationale-status={v95Rationale.availability}
+                aria-label={ru?"Почему VETO построил объект":"Why VETO drew this object"}>
+                <div className="v95-explanation-kicker">
+                  <Info size={16} aria-hidden="true"/>
+                  {ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}
+                </div>
+                <p className="v95-explanation-main">{v95Rationale.why}</p>
+                {v95Rationale.availability==="OK"&&<>
+                  <strong className="v95-explanation-state">{v95Rationale.confirmation}</strong>
+                  <div className="v95-explanation-evidence">
+                    <span>{ru?"ПРОВЕРЯЕМЫЕ ОСНОВАНИЯ":"INSPECTABLE BASIS"}</span>
+                    <ul>{v95Rationale.evidence.map((evidence,i)=>
+                      <li key={i}>{evidence}</li>
+                    )}</ul>
+                  </div>
+                </>}
+                <p className="v95-explanation-boundary">{v95Rationale.uncertainty}</p>
+              </section>
               {objectReview && (
                 <section className="veto-final-evidence-review"
                   data-veto-object-review
@@ -1229,25 +1253,6 @@ export function VetoChartsContextPanel({
                   <dd>{selected.source}</dd>
                 </div>
               </dl>
-              <section className="v95-object-explanation"
-                data-v95-rationale-status={v95Rationale.availability}
-                aria-label={ru?"Почему VETO построил объект":"Why VETO drew this object"}>
-                <div className="v95-explanation-kicker">
-                  <Info size={16} aria-hidden="true"/>
-                  {ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}
-                </div>
-                <p className="v95-explanation-main">{v95Rationale.why}</p>
-                {v95Rationale.availability==="OK"&&<>
-                  <strong className="v95-explanation-state">{v95Rationale.confirmation}</strong>
-                  <div className="v95-explanation-evidence">
-                    <span>{ru?"ПРОВЕРЯЕМЫЕ ОСНОВАНИЯ":"INSPECTABLE BASIS"}</span>
-                    <ul>{v95Rationale.evidence.map((evidence,i)=>
-                      <li key={i}>{evidence}</li>
-                    )}</ul>
-                  </div>
-                </>}
-                <p className="v95-explanation-boundary">{v95Rationale.uncertainty}</p>
-              </section>
               <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
               {selected.kind === "structure_event" && selected.anchors.length === 2 && (
                 <section
