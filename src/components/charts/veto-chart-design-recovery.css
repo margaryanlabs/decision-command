@@ -1000,3 +1000,9 @@
 @media(max-width:900px){
  :is([data-vcd-review="true"],[data-vcd-research-shell="true"])[data-theme] .v10-layer-menu label{min-height:44px;box-sizing:border-box}
 }
+
+/* Compact and Hidden must not reserve a toolbar column or a second icon. */
+[data-vcd-review="true"][data-theme] .vcd-rail-hide[hidden]{display:none!important}
+[data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="compact"]>.vcd-drawing-rail{padding:0;border:0;background:transparent;max-height:none}
+[data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="compact"] .vcd-rail-toggle{background:var(--v19-panel);border:1px solid var(--v19-line);border-radius:5px}
+[data-vcd-review="true"][data-theme] .v17-price-canvas[data-vcd-rail-mode="hidden"]>.vcd-rail-reopen{background:var(--v19-panel)}
