@@ -1,0 +1,326 @@
+{
+  "protocol": "6aa7af3d0b15a514eaacec00b4220a25b940f673",
+  "qualityCode": "3a40239e18571d9ca9b67ae26d61ba9e4a69ee28",
+  "ledgerRef": "050adfd4a1fd5c7171fc442863e44f960ae28a23",
+  "classification": "EXPLORATORY_PRICE_ONLY_EVENT_STUDY",
+  "syntheticChecksExecuted": 8,
+  "nativeNodeSuiteRun": false,
+  "hashesRecomputedThisRun": false,
+  "decision": "REJECT_FILTER_V2_NO_PROMOTION",
+  "reason": "Pooled selected events underperform unfiltered; effect reverses by year; small sample",
+  "summary": {
+    "total": {
+      "all": {
+        "n": 182,
+        "meanGrossBps": 51.278185247087116,
+        "meanNet20Bps": 31.278185247087098,
+        "meanNet50Bps": 1.2781852470870845,
+        "positive20": 91,
+        "positive50": 83
+      },
+      "passed": {
+        "n": 27,
+        "meanGrossBps": -29.971654608462867,
+        "meanNet20Bps": -49.97165460846287,
+        "meanNet50Bps": -79.97165460846288,
+        "positive20": 12,
+        "positive50": 10
+      },
+      "rejected": {
+        "n": 155,
+        "meanGrossBps": 65.4313831574087,
+        "meanNet20Bps": 45.43138315740874,
+        "meanNet50Bps": 15.431383157408689,
+        "positive20": 79,
+        "positive50": 73
+      },
+      "unknown": 0,
+      "reasonCounts": {
+        "TREND_DISAGREEMENT": 66,
+        "WEAK_CLOSE": 91,
+        "LOW_RELATIVE_VOLUME": 112,
+        "WEAK_BREAKOUT": 45
+      }
+    },
+    "byYear": [
+      {
+        "year": 2024,
+        "all": {
+          "n": 92,
+          "meanGrossBps": 63.07954581181268,
+          "meanNet20Bps": 43.07954581181266,
+          "meanNet50Bps": 13.079545811812654,
+          "positive20": 48,
+          "positive50": 45
+        },
+        "passed": {
+          "n": 15,
+          "meanGrossBps": -151.884878407534,
+          "meanNet20Bps": -171.884878407534,
+          "meanNet50Bps": -201.884878407534,
+          "positive20": 4,
+          "positive50": 4
+        },
+        "rejected": {
+          "n": 77,
+          "meanGrossBps": 104.95573234804901,
+          "meanNet20Bps": 84.95573234804904,
+          "meanNet50Bps": 54.95573234804902,
+          "positive20": 44,
+          "positive50": 41
+        },
+        "unknown": 0,
+        "reasonCounts": {
+          "TREND_DISAGREEMENT": 35,
+          "WEAK_CLOSE": 48,
+          "LOW_RELATIVE_VOLUME": 53,
+          "WEAK_BREAKOUT": 19
+        },
+        "windows": [
+          {
+            "window": "H1",
+            "all": {
+              "n": 52,
+              "meanGrossBps": 10.445988389083285,
+              "meanNet20Bps": -9.55401161091672,
+              "meanNet50Bps": -39.55401161091674,
+              "positive20": 24,
+              "positive50": 21
+            },
+            "passed": {
+              "n": 8,
+              "meanGrossBps": -78.62684082151668,
+              "meanNet20Bps": -98.62684082151668,
+              "meanNet50Bps": -128.62684082151668,
+              "positive20": 3,
+              "positive50": 3
+            },
+            "rejected": {
+              "n": 44,
+              "meanGrossBps": 26.641048245556,
+              "meanNet20Bps": 6.641048245556001,
+              "meanNet50Bps": -23.35895175444402,
+              "positive20": 21,
+              "positive50": 18
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "TREND_DISAGREEMENT": 22,
+              "WEAK_CLOSE": 22,
+              "LOW_RELATIVE_VOLUME": 33,
+              "WEAK_BREAKOUT": 12
+            }
+          },
+          {
+            "window": "Q3",
+            "all": {
+              "n": 25,
+              "meanGrossBps": 125.15826872075307,
+              "meanNet20Bps": 105.15826872075307,
+              "meanNet50Bps": 75.15826872075306,
+              "positive20": 14,
+              "positive50": 14
+            },
+            "passed": {
+              "n": 6,
+              "meanGrossBps": -285.9327848304307,
+              "meanNet20Bps": -305.93278483043065,
+              "meanNet50Bps": -335.93278483043065,
+              "positive20": 0,
+              "positive50": 0
+            },
+            "rejected": {
+              "n": 19,
+              "meanGrossBps": 254.97649615796897,
+              "meanNet20Bps": 234.97649615796897,
+              "meanNet50Bps": 204.97649615796897,
+              "positive20": 14,
+              "positive50": 14
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "WEAK_CLOSE": 15,
+              "TREND_DISAGREEMENT": 9,
+              "LOW_RELATIVE_VOLUME": 9,
+              "WEAK_BREAKOUT": 3
+            }
+          },
+          {
+            "window": "Q4",
+            "all": {
+              "n": 15,
+              "meanGrossBps": 142.07800669570716,
+              "meanNet20Bps": 122.07800669570717,
+              "meanNet50Bps": 92.07800669570717,
+              "positive20": 10,
+              "positive50": 10
+            },
+            "passed": {
+              "n": 1,
+              "meanGrossBps": 66.33825944170724,
+              "meanNet20Bps": 46.33825944170724,
+              "meanNet50Bps": 16.338259441707237,
+              "positive20": 1,
+              "positive50": 1
+            },
+            "rejected": {
+              "n": 14,
+              "meanGrossBps": 147.48798864242144,
+              "meanNet20Bps": 127.48798864242146,
+              "meanNet50Bps": 97.48798864242144,
+              "positive20": 9,
+              "positive50": 9
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "WEAK_CLOSE": 11,
+              "LOW_RELATIVE_VOLUME": 11,
+              "WEAK_BREAKOUT": 4,
+              "TREND_DISAGREEMENT": 4
+            }
+          }
+        ]
+      },
+      {
+        "year": 2025,
+        "all": {
+          "n": 90,
+          "meanGrossBps": 39.21457222536761,
+          "meanNet20Bps": 19.214572225367608,
+          "meanNet50Bps": -10.785427774632382,
+          "positive20": 43,
+          "positive50": 38
+        },
+        "passed": {
+          "n": 12,
+          "meanGrossBps": 122.41987514037599,
+          "meanNet20Bps": 102.41987514037596,
+          "meanNet50Bps": 72.41987514037599,
+          "positive20": 8,
+          "positive50": 6
+        },
+        "rejected": {
+          "n": 78,
+          "meanGrossBps": 26.413756392289397,
+          "meanNet20Bps": 6.413756392289402,
+          "meanNet50Bps": -23.58624360771061,
+          "positive20": 35,
+          "positive50": 32
+        },
+        "unknown": 0,
+        "reasonCounts": {
+          "WEAK_CLOSE": 43,
+          "LOW_RELATIVE_VOLUME": 59,
+          "TREND_DISAGREEMENT": 31,
+          "WEAK_BREAKOUT": 26
+        },
+        "windows": [
+          {
+            "window": "H1",
+            "all": {
+              "n": 46,
+              "meanGrossBps": 42.87539236096454,
+              "meanNet20Bps": 22.875392360964526,
+              "meanNet50Bps": -7.124607639035468,
+              "positive20": 22,
+              "positive50": 20
+            },
+            "passed": {
+              "n": 8,
+              "meanGrossBps": 149.53736410540387,
+              "meanNet20Bps": 129.53736410540387,
+              "meanNet50Bps": 99.5373641054039,
+              "positive20": 6,
+              "positive50": 5
+            },
+            "rejected": {
+              "n": 38,
+              "meanGrossBps": 20.420240414766777,
+              "meanNet20Bps": 0.42024041476677615,
+              "meanNet50Bps": -29.579759585233223,
+              "positive20": 16,
+              "positive50": 15
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "WEAK_CLOSE": 23,
+              "LOW_RELATIVE_VOLUME": 30,
+              "TREND_DISAGREEMENT": 15,
+              "WEAK_BREAKOUT": 13
+            }
+          },
+          {
+            "window": "Q3",
+            "all": {
+              "n": 17,
+              "meanGrossBps": 37.9887758762049,
+              "meanNet20Bps": 17.9887758762049,
+              "meanNet50Bps": -12.011224123795099,
+              "positive20": 8,
+              "positive50": 8
+            },
+            "passed": {
+              "n": 0,
+              "meanGrossBps": null,
+              "meanNet20Bps": null,
+              "meanNet50Bps": null,
+              "positive20": 0,
+              "positive50": 0
+            },
+            "rejected": {
+              "n": 17,
+              "meanGrossBps": 37.9887758762049,
+              "meanNet20Bps": 17.9887758762049,
+              "meanNet50Bps": -12.011224123795099,
+              "positive20": 8,
+              "positive50": 8
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "WEAK_BREAKOUT": 3,
+              "LOW_RELATIVE_VOLUME": 12,
+              "WEAK_CLOSE": 8,
+              "TREND_DISAGREEMENT": 6
+            }
+          },
+          {
+            "window": "Q4",
+            "all": {
+              "n": 27,
+              "meanGrossBps": 33.74941710308272,
+              "meanNet20Bps": 13.74941710308273,
+              "meanNet50Bps": -16.250582896917273,
+              "positive20": 13,
+              "positive50": 10
+            },
+            "passed": {
+              "n": 4,
+              "meanGrossBps": 68.18489721032022,
+              "meanNet20Bps": 48.18489721032022,
+              "meanNet50Bps": 18.184897210320223,
+              "positive20": 2,
+              "positive50": 1
+            },
+            "rejected": {
+              "n": 23,
+              "meanGrossBps": 27.760637953997957,
+              "meanNet20Bps": 7.760637953997947,
+              "meanNet50Bps": -22.239362046002046,
+              "positive20": 11,
+              "positive50": 9
+            },
+            "unknown": 0,
+            "reasonCounts": {
+              "WEAK_BREAKOUT": 10,
+              "LOW_RELATIVE_VOLUME": 17,
+              "TREND_DISAGREEMENT": 10,
+              "WEAK_CLOSE": 12
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "liveAuthorized": false,
+  "paperAuthorized": false
+}
