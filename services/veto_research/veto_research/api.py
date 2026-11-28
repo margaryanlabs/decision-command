@@ -154,6 +154,11 @@ def market_brief_live(actor: Actor, symbol: Literal["BTCUSDT", "ETHUSDT", "SOLUS
         except Exception:
             # Optional archived analytics must not suppress the current brief.
             result["cross_market_context"]=None
+        from .financial_reasoning import synthesize
+        try:
+            result["financial_reasoning"]=synthesize(result,market_brief.now_ms())
+        except (ValueError,TypeError,KeyError,ArithmeticError):
+            result["financial_reasoning"]=None
         return result
     except (httpx.HTTPError, ValueError, TypeError, KeyError, ArithmeticError):
         raise HTTPException(503, "MARKET_EVIDENCE_UNAVAILABLE") from None
