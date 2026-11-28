@@ -1142,3 +1142,17 @@ test("Decision scenario presentation preserves both range alternatives and exact
  assert.equal(chartScenarioDisplayConditions({...base,state:"ABSTAIN"}),null);
  assert.equal(chartScenarioDisplayConditions(base).tradeAuthorized,false);
 });
+
+
+test("Analysis Reveal is bounded, optional and only uses available evidence",async()=>{
+ const {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS}=await import("../src/domain/chart-analysis-reveal.ts");
+ const ready={ready:true,replaying:false,waiting:false,sourceFailed:false,visibleCount:3,reducedMotion:false,drawing:false};
+ assert.equal(canRevealAnalysis(ready),true);
+ for(const patch of [{ready:false},{replaying:true},{waiting:true},{sourceFailed:true},{visibleCount:0},{visibleCount:NaN},{reducedMotion:true},{drawing:true}])assert.equal(canRevealAnalysis({...ready,...patch}),false);
+ assert.equal(analysisRevealStage("structure_event",false),"structure");
+ assert.equal(analysisRevealStage("support_zone",false),"levels");
+ assert.equal(analysisRevealStage("trendline",true),"confluence");
+ assert.equal(analysisRevealStage("scenario",false),"scenarios");
+ assert.equal(analysisRevealStage("unknown",true),null);
+ assert.ok(ANALYSIS_REVEAL_DURATION_MS>=195+155&&ANALYSIS_REVEAL_DURATION_MS<=500);
+});
