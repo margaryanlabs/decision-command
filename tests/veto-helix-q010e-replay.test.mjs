@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {replaySession,describeFusion} from "../research/helix/q010e/replay.mjs";
+const symbol="BTCUSDT",r=(kind,data,receivedAt,session="A")=>({kind,data,receivedAt,session,symbol}),snap={"lastUpdateId":100,"E":10000,"T":9999,"bids":[["99.99","200"]],"asks":[["100.01","200"]]},depth=(U,u,pu,E,b=[],a=[])=>({e:"depthUpdate",s:symbol,U,u,pu,E,T:E-1,b,a}),trade=(a,T,m=false)=>({e:"aggTrade",s:symbol,a,T,E:T,p:"100.01",q:"60",m}),base=[{"kind":"depth","data":{"e":"depthUpdate","s":"BTCUSDT","U":99,"u":101,"pu":98,"E":10001,"T":10000,"b":[],"a":[]},"receivedAt":10002,"session":"A","symbol":"BTCUSDT"},{"kind":"snapshot","data":{"lastUpdateId":100,"E":10000,"T":9999,"bids":[["99.99","200"]],"asks":[["100.01","200"]]},"receivedAt":10003,"session":"A","symbol":"BTCUSDT"},{"kind":"aggTrade","data":{"e":"aggTrade","s":"BTCUSDT","a":1,"T":10100,"E":10100,"p":"100.01","q":"60","m":false},"receivedAt":10100,"session":"A","symbol":"BTCUSDT"},{"kind":"depth","data":{"e":"depthUpdate","s":"BTCUSDT","U":102,"u":102,"pu":101,"E":10200,"T":10199,"b":[],"a":[]},"receivedAt":10200,"session":"A","symbol":"BTCUSDT"},{"kind":"aggTrade","data":{"e":"aggTrade","s":"BTCUSDT","a":2,"T":10201,"E":10201,"p":"100.01","q":"60","m":false},"receivedAt":10201,"session":"A","symbol":"BTCUSDT"},{"kind":"depth","data":{"e":"depthUpdate","s":"BTCUSDT","U":103,"u":103,"pu":102,"E":11100,"T":11099,"b":[],"a":[]},"receivedAt":11100,"session":"A","symbol":"BTCUSDT"},{"kind":"depth","data":{"e":"depthUpdate","s":"BTCUSDT","U":104,"u":104,"pu":103,"E":11201,"T":11200,"b":[],"a":[]},"receivedAt":11201,"session":"A","symbol":"BTCUSDT"}],run=x=>replaySession(x,symbol);
+test("bridge",()=>assert.ok((()=>run(base).status==="RESEARCH_ONLY")()));
+test("quote provenance",()=>assert.ok((()=>run(base).tape[0].receivedAt===10003)()));
+test("trade count",()=>assert.ok((()=>run(base).features.length===2)()));
+test("candidate",()=>assert.ok((()=>describeFusion(run(base)).candidates.length===1)()));
+test("markouts",()=>assert.ok((()=>describeFusion(run(base)).summary[0].count===2)()));
+test("missing horizon",()=>assert.ok((()=>describeFusion(run(base)).summary[1].missing===2)()));
+test("gap",()=>assert.ok((()=>run(base.map((x,i)=>i===4?{...x,data:trade(3,10201)}:x)).reason==="TRADE_GAP_OR_REGRESSION")()));
+test("disconnect",()=>assert.ok((()=>run([...base,r("disconnect",{},11202)]).reason==="DISCONTINUITY")()));
+test("session",()=>assert.ok((()=>run([...base,r("depth",depth(105,105,104,11202),11202,"B")]).reason==="SESSION_BOUNDARY")()));
+test("conflict",()=>assert.ok((()=>run([...base,r("depth",depth(104,104,103,11201,[["99.99","3"]]),11202)]).reason==="CONFLICTING_DEPTH_ID")()));
+test("duplicate",()=>assert.ok((()=>run([...base,r("depth",base.at(-1).data,11202)]).duplicateDepth===1)()));
+test("prefix",()=>assert.ok((()=>JSON.stringify(run(base).features)===JSON.stringify(run(base.slice(0,5)).features))()));
+test("stale",()=>assert.ok((()=>run([...base,r("aggTrade",trade(3,20000),20000)]).reason==="STALE_STREAM")()));
+test("no authority",()=>assert.ok((()=>!run(base).liveAuthorized&&!describeFusion(run(base)).paperAuthorized)()));
