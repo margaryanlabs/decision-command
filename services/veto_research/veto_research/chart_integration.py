@@ -6,6 +6,7 @@ reference context is explicit and cannot supply chart levels or execution.
 from __future__ import annotations
 import os
 import re
+import math
 from . import market_brief as mb, contextual_agent as agent
 
 VERSION="chart-intelligence-v1"
@@ -17,7 +18,7 @@ def enabled():
 
 
 def admission(request, now):
-    if request["version"]!=VERSION or request["replay"]:
+    if request["version"]!=VERSION or request["replay"] or request["intent"] not in ("EXACT","REFERENCE"):
         return "UNSUPPORTED_CONTEXT",None
     t=request["anchor_close_ms"]
     # Never evaluate future or old chart snapshots as live context.
@@ -57,15 +58,33 @@ def build(request,now,read):
         return {**result,"status":"EVIDENCE_UNAVAILABLE"}
     if observation is None:
         return {**result,"status":"NO_VERIFIED_OBSERVATION"}
+    try:
+        return project(request,now,status,symbol,result,observation)
+    except (KeyError,TypeError,ValueError,ArithmeticError,AttributeError):
+        return {**result,"status":"EVIDENCE_UNAVAILABLE"}
+
+
+def project(request,now,status,symbol,result,observation):
     b=observation["brief"]
     e=b["evidence"]
-    if (b["context"]!=mb.scope(symbol) or not observation["fresh"] or
-        not e["observation_time_ms"]<=e["ingestion_time_ms"]<=observation["available_ms"]<=now or
+    stamps=(e["observation_time_ms"],e["ingestion_time_ms"],observation["available_ms"])
+    if (b["context"]!=mb.scope(symbol) or observation["fresh"] is not True or
+        any(type(t) is not int for t in stamps) or
+        not 10**12<=stamps[0]<=stamps[1]<=stamps[2]<=now or
+        stamps[0]%mb.STEP or now-stamps[0]>=2*mb.STEP or
         e["observation_time_ms"]>request["anchor_close_ms"]):
         return {**result,"status":"EVIDENCE_SCOPE_OR_TIME_MISMATCH"}
     evidence={"scope":b["context"],"id":e["id"],"artifact_id":observation["artifact_id"],
               "observed_ms":e["observation_time_ms"],"available_ms":observation["available_ms"]}
+    if any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h)
+           for h in (e["id"],observation["artifact_id"])):
+        raise ValueError("invalid evidence identity")
     facts=b["facts"]
+    if (not isinstance(facts,dict) or b["timeframe_alignment"] not in ("ALIGNED","CONFLICT")
+        or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v)
+               for v in facts.values())
+        or facts["close"]<=0):
+        raise ValueError("invalid projected market facts")
     if status=="REFERENCE_ONLY":
         # No raw prices, levels, or conditions in cross-source reference.
         return {**result,"evidence":evidence,"reference":{"return_1h_pct":facts["return_1h_pct"],

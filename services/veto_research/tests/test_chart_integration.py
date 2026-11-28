@@ -55,6 +55,31 @@ class ChartIntegrationTests(unittest.TestCase):
         r=req(anchor_close_ms=HOUR-STEP)
         self.assertEqual(c.build(r,NOW,lambda *_:observation())["status"],"EVIDENCE_SCOPE_OR_TIME_MISMATCH")
 
+    def test_invalid_projection_fails_closed(self):
+        for mutation in ("missing_facts","nan","bad_hash","bad_alignment","truthy_fresh"):
+            o=observation()
+            if mutation=="missing_facts":
+                del o["brief"]["facts"]
+            elif mutation=="nan":
+                o["brief"]["facts"]["return_1h_pct"]=float("nan")
+            elif mutation=="bad_hash":
+                o["artifact_id"]="invalid"
+            elif mutation=="bad_alignment":
+                o["brief"]["timeframe_alignment"]="UNKNOWN"
+            else:
+                o["fresh"]="true"
+            with self.subTest(mutation=mutation):
+                result=c.build(req(),NOW,lambda *_:o)
+                self.assertIn(result["status"],("EVIDENCE_UNAVAILABLE","EVIDENCE_SCOPE_OR_TIME_MISMATCH"))
+                self.assertIsNone(result["evidence"])
+                self.assertNotIn("market",result)
+                self.assertEqual(result["decision"],"WAIT")
+
+    def test_unsupported_intent_never_reads(self):
+        read=Mock()
+        self.assertEqual(c.build(req(intent="UNKNOWN"),NOW,read)["status"],"UNSUPPORTED_CONTEXT")
+        read.assert_not_called()
+
     def test_missing_and_corrupt_fail_closed(self):
         self.assertEqual(c.build(req(),NOW,lambda *_:None)["status"],"NO_VERIFIED_OBSERVATION")
         self.assertEqual(c.build(req(),NOW,Mock(side_effect=ValueError))["status"],"EVIDENCE_UNAVAILABLE")
