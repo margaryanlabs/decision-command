@@ -35,7 +35,8 @@ class FakeDB:
             matches = [(t,r) for (s,t),r in self.rows.items()
                        if s==symbol and t<hour and r["state"]=="complete"]
             if matches:
-                result = {"artifact_id":max(matches,key=lambda x:x[0])[1]["artifact_id"]}
+                stamp, record = max(matches,key=lambda x:x[0])
+                result = {"artifact_id":record["artifact_id"], "available_ms":stamp+cm.SETTLE_MS}
         elif "set state='complete'" in sql:
             artifact, evidence, raw, elapsed, symbol, hour = args
             row = self.rows[(symbol,hour)]

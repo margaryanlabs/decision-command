@@ -82,6 +82,13 @@ class FinancialMemoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fm.advance(observation(1,100),original)
 
+    def test_late_database_completion_cannot_confirm(self):
+        first=step(observation(0,100))
+        second=observation(1,120)
+        m=fm.advance(second,first,previous_available_ms=BASE+81*STEP)
+        self.assertEqual(m["counts_now"]["INCONCLUSIVE_GAP"],1)
+        self.assertEqual(m["counts_now"]["CONFIRMED_CONDITION"],0)
+
     def test_hypothesis_not_yet_known_at_next_close(self):
         first=observation(0,100)
         e=first["evidence"]

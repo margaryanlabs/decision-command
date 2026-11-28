@@ -95,7 +95,7 @@ def _outcome(scenario, status, identity, observed, close):
             "observed_close":close,"return_pct":100*(close/scenario["origin_close"]-1)}
 
 
-def advance(current, previous):
+def advance(current, previous, *, previous_available_ms=None):
     """Carry all unresolved scenarios forward. Only the first observed condition wins."""
     identity, observed, ingested, close = _receipt(current)
     fresh = _scenario(current)
@@ -107,6 +107,10 @@ def advance(current, previous):
         old_id, old, old_ingested, _ = _receipt(previous)
         if previous["context"] != current["context"] or old >= observed:
             raise ValueError("memory context or chronology mismatch")
+        if previous_available_ms is not None:
+            _stamp(previous_available_ms)
+            if previous_available_ms < old_ingested:
+                raise ValueError("prior completion precedes ingestion")
         prior_memory = previous.get("financial_memory")
         gap_hours = (observed-old)//STEP-1
         if prior_memory is not None:
@@ -140,11 +144,12 @@ def advance(current, previous):
                     raise ValueError("invalid active thresholds")
                 # Missing hourly close or a close that precedes hypothesis publication
                 # means first-hit ordering is unobservable. Do not infer an outcome.
-                if gap_hours or observed<=known or observed>s["expires_ms"]:
+                if (gap_hours or observed<=known or observed>s["expires_ms"]
+                        or (previous_available_ms is not None and observed<=previous_available_ms)):
                     status="INCONCLUSIVE_GAP"
-                elif close>confirmation if up else close<confirmation:
+                elif (close>confirmation if up else close<confirmation):
                     status="CONFIRMED_CONDITION"
-                elif close<invalidation if up else close>invalidation:
+                elif (close<invalidation if up else close>invalidation):
                     status="INVALIDATED_CONDITION"
                 elif observed==s["expires_ms"]:
                     status="EXPIRED_UNRESOLVED"
@@ -163,7 +168,8 @@ def advance(current, previous):
     return {"version":VERSION,"context":current["context"],"current_evidence_id":identity,
             "observation_ms":observed,"coverage_start_ms":coverage_start,
             "previous_memory_evidence_id":previous["evidence"]["id"] if prior_memory is not None else None,
-            "missing_hourly_observations":gap_hours,"active":active,"resolved_now":resolved,
+            "missing_hourly_observations":gap_hours,"previous_completion_ms":previous_available_ms,
+            "active":active,"resolved_now":resolved,
             "counts_now":{status:sum(r["status"]==status for r in resolved) for status in TERMINAL},
             "limitations":["hourly close only, not intrabar path or executable price",
                            "condition confirmation is not proof of predictive skill",

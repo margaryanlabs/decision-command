@@ -42,11 +42,12 @@ def reserve(conn, symbol, observed_ms, revision):
 
 def previous(conn, symbol, observed_ms):
     row = conn.execute("""
-        select artifact_id from genesis.market_observations
+        select artifact_id, ceil(extract(epoch from finished_at)*1000)::bigint as available_ms
+        from genesis.market_observations
         where symbol=%s and observed_ms<%s and state='complete'
         order by observed_ms desc limit 1
     """, (symbol, observed_ms)).fetchone()
-    return row["artifact_id"] if row else None
+    return (row["artifact_id"], row["available_ms"]) if row else (None, None)
 
 
 def complete(conn, symbol, observed_ms, result, elapsed_ms):
@@ -84,11 +85,12 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
     with session() as conn:
         if not reserve(conn, symbol, observed_ms, revision):
             return "ALREADY_RESERVED"
-        prior_id = previous(conn, symbol, observed_ms)
+        prior_id, prior_available = previous(conn, symbol, observed_ms)
     started = timer()
     try:
         result = mb.run(symbol, client=client, objects=objects,
-                        previous_id=prior_id, clock=clock, track_memory=True)
+                        previous_id=prior_id, clock=clock, track_memory=True,
+                        previous_available_ms=prior_available)
         elapsed = round(max(0, timer()-started)*1000, 2)
         with session() as conn:
             complete(conn, symbol, observed_ms, result, elapsed)
