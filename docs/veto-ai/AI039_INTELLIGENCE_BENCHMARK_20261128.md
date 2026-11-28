@@ -1,0 +1,9 @@
+# AI-039 — Intelligence Benchmark, visible regression gate
+
+Baseline 89e9f180862934af4352e6b8e5a3c60a5348462f. Preserve existing independent structured finance scorer and 13-case activation integration gate. New standard-library CLI invokes actual calculation modules with visible synthetic fixtures for AI-035–038, reports every case and category, exits nonzero on failure, never overwrites an existing report. No market or LLM calls, no training, no DB, no CI workflow changes. No claim of independent reasoning quality or forecasting skill.
+
+Executed Python 3.13.5 on isolated copies of dependencies; verified Git blob equality at baseline for derivatives, cross_market, hypothesis_book, challenge, financial_reasoning and reasoning_context. 11/11 passed across six categories; recorded repeated-run report in AI039_INTELLIGENCE_REGRESSION_ISOLATED.json. Suite local blob 8e3ef8652f7820db050447bf9fe9077bdebf51d2. Initial copied challenge lacked module docstring; exact copy restored and suite rerun, no behavioral modification. Not a full checkout run. AI-033/034 actual microstructure raw replay, UI, API, authenticated DB, real provider, independent blind evaluation and production performance remain unverified in this gate.
+
+Run from exact checkout: PYTHONPATH=services/veto_research python -m veto_research.intelligence_benchmark --revision "$(git rev-parse HEAD)" --output intelligence-regression.json
+
+Next: extend actual raw replay and integration cases; run strict project build and complete regression gates. Independent benchmark requires frozen lawful source-vintage data, evaluator-labelled hidden cases, leakage controls, matched competitor inputs, separate numerical/evidence/action metrics and blind human assessment; keep unknown scores null until measured. No production, Chart, HELIX, billing or GitHub Actions changes. HOLD.
