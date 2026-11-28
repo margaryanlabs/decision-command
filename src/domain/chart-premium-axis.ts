@@ -48,3 +48,19 @@ export function premiumTimeTickLabel(stamp:number,first:number,last:number,daily
  if(differentYear)return iso.slice(2,10);
  return date.toLocaleDateString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 }
+
+/** Resolve same-day label collisions in long intraday windows without
+ * moving ticks. Seconds are used only if minute-level labels also collide. */
+export function premiumTimeTickLabels(stamps:readonly number[],first:number,last:number,daily:boolean,ru:boolean):string[]{
+ const labels=stamps.map(stamp=>premiumTimeTickLabel(stamp,first,last,daily,ru));
+ const counts=new Map<string,number>();
+ for(const label of labels)counts.set(label,(counts.get(label)??0)+1);
+ const refined=labels.map((label,i)=>{
+  if(label==="—"||counts.get(label)===1)return label;
+  const iso=new Date(stamps[i]!).toISOString();
+  return iso.slice(5,10)+" "+iso.slice(11,16);
+ });
+ const repeats=new Map<string,number>();
+ for(const label of refined)repeats.set(label,(repeats.get(label)??0)+1);
+ return refined.map((label,i)=>label==="—"||repeats.get(label)===1?label:new Date(stamps[i]!).toISOString().slice(0,19).replace("T"," "));
+}
