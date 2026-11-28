@@ -796,3 +796,15 @@ test("premium derivatives settles unavailable responses and invalidates paused r
  assert.ok(source.includes("if (controller === pending) controller = null;"));
  assert.ok(source.includes("disabled={!active || state.loading}"));
 });
+
+
+test("premium workspace exposes verified local autosave and a single settings shortcut",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const workspace=read("veto-chart-workspace.tsx"),shell=read("veto-charts-experience.tsx");
+ assert.ok(workspace.includes("localStorage.getItem(CHART_WORKSPACE_KEY)!==serialized"));
+ assert.ok(workspace.includes('saveFailed?"unavailable":savedSnapshot===serialized?"saved":"pending"'));
+ assert.ok(shell.includes("data-vcd-workspace-save={workspaceSaveStatus}"));
+ assert.ok(shell.includes('designNavigate("chart");chooseSettingsCategory("workspace");setToolsExpanded(true);'));
+ assert.ok(shell.includes("Layout and secondary chart settings saved in this browser."));
+});

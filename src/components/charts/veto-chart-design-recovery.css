@@ -1107,3 +1107,5 @@
  [data-vcd-review="true"][data-theme][data-vcd-size="peek"] :is([data-vcd-group="live"],[data-vcd-group="more"]){max-height:min(24dvh,var(--vcd-visible-usable))}
  :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] :is(.vcd-catalog-views,.v43-market-filters)>button{min-height:44px}
 }
+
+[data-vcd-review="true"][data-theme] .vcd-workspace-save{margin:0;font-size:12px;line-height:1.5;color:var(--v19-muted);overflow-wrap:anywhere}

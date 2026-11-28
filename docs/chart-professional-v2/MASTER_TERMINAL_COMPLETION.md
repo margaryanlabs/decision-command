@@ -199,3 +199,8 @@ Full per-button icon, focus, disabled state and duplicate inventory remains open
 - Full 16 profiles × 2 languages × 2 themes = 64 combinations per engine, 128 across Chromium/WebKit. Prepared, not executed. Browser/physical Fold, native keyboard and safe-area geometry remain unverified; no fresh build or production release claim. Existing auto preview may run from branch commit; no manual deploy.
 
 - Follow-up: matching specificity for Decisions and Full/Peek LIVE/More prevents older max-height rules from bypassing the shared reservation. Added actual Intelligence inspector to locale/theme section audit. Read-back source checks (10/10) and arithmetic equivalence (90 combinations of height, safe top, dock and keyboard inset) passed on the initial package commit; these are not CSS layout execution. JavaScript browser harness parses after removing import declarations and substituting import.meta.url for syntax checking, not a Playwright run.
+
+
+## Premium Terminal Quality — package 10, commercial experience (partial)
+- Existing direct 1/2/4 chart selector retained. Workspace now reports pending/saved/unavailable for local persistence, based on exact read-back of the serialized preference; it does not imply cloud sync or named workspaces. More → Workspace settings goes directly to the existing category rather than reopening the whole settings hierarchy. No billing, order, Watch submission or risk admission change.
+- Registered source regression added. Commercial browser journey measurement and persistence reload receipt remain separate acceptance requirements. Production HOLD.

@@ -412,7 +412,7 @@ export function VetoChartsExperience() {
   const [requestedComparison]=useState(()=>
     typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
-  const [workspace, setWorkspace] = useChartWorkspace();
+  const [workspace, setWorkspace, workspaceSaveStatus] = useChartWorkspace();
   const [activeWorkspacePane,setActiveWorkspacePane]=useState(0);
   const [expandedWorkspacePane,setExpandedWorkspacePane]=useState<number|null>(null);
   useEffect(()=>{setActiveWorkspacePane(0);setExpandedWorkspacePane(null);},[workspace.size]);
@@ -2561,6 +2561,7 @@ export function VetoChartsExperience() {
               </label>}
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="workspace">
+              <p className="vcd-workspace-save" role="status" data-vcd-workspace-save={workspaceSaveStatus}>{workspaceSaveStatus==="saved"?(ru?"Компоновка и настройки дополнительных графиков сохранены в этом браузере.":"Layout and secondary chart settings saved in this browser."):workspaceSaveStatus==="unavailable"?(ru?"Сохранение недоступно. Настройки действуют до закрытия страницы.":"Saving unavailable. Settings apply until this page is closed."):(ru?"Сохранение компоновки…":"Saving layout…")}</p>
               <label><input type="checkbox" checked={workspace.linked} disabled={workspace.size===1||!!replay} onChange={e=>{const linked=e.currentTarget.checked;setWorkspace(previous=>({...previous,linked}));}}/>{ru?"Связать время и курсор":"Link time and cursor"}</label>
               <button type="button" onClick={()=>{setToolsExpanded(false);setWorkspaceCursorState(null);setView({viewport:{...view.viewport,endTime:null}});}}>{ru?"К последним свечам основного графика":"Primary chart to latest"}</button>
             </div>}
@@ -3301,6 +3302,7 @@ export function VetoChartsExperience() {
                   <button type="button" className="vcd-section-action" onClick={()=>chooseSpace("research")}>{ru?"Исследовательская лаборатория":"Research Lab"} <ArrowUpRight size={15}/></button>
                   </div></section>
                   <section aria-labelledby="vcd-more-workspace-title"><h3 id="vcd-more-workspace-title">{ru?"Рабочая область":"Workspace"}</h3><div className="vcd-section-actions">
+                  <button type="button" className="vcd-section-action" data-vcd-workspace-shortcut onClick={()=>{designNavigate("chart");chooseSettingsCategory("workspace");setToolsExpanded(true);}}>{ru?"Настройки рабочей области":"Workspace settings"} <ChevronRight size={15}/></button>
                   <button type="button" className="vcd-section-action" onClick={()=>setReload(n=>n+1)}>{ru?"Обновить источник":"Refresh source"}</button>
                   <button type="button" className="vcd-section-action" onClick={()=>{designNavigate("chart");void toggleFocus();}}>{ru?"Фокус графика":"Chart focus"} <Maximize2 size={15}/></button>
                   <button type="button" className="vcd-section-action" data-vcd-more-directory aria-expanded={moreOpen} aria-controls={moreOpen?"v64-mobile-more":undefined} onClick={()=>{setMoreOpen(true);setPanelOpen(false);}}>{ru?"Все разделы":"All sections"} <MoreHorizontal size={15}/></button>

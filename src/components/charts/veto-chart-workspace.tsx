@@ -18,9 +18,12 @@ import { compareClosedChartReturns } from "@/domain/chart-relative-performance";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import "./veto-chart-workspace.css";
 
-export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<ChartWorkspace>>] {
+export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<ChartWorkspace>>, "pending"|"saved"|"unavailable"] {
   const [ready, setReady] = useState(false);
   const [workspace, setWorkspace] = useState(() => readChartWorkspace(null));
+  const [savedSnapshot,setSavedSnapshot]=useState<string|null>(null);
+  const [saveFailed,setSaveFailed]=useState(false);
+  const serialized=JSON.stringify(workspace);
   useEffect(() => {
     try { setWorkspace(readChartWorkspace(JSON.parse(localStorage.getItem(CHART_WORKSPACE_KEY) ?? "null"))); }
     catch { /* Invalid or unavailable preferences fall back to one chart. */ }
@@ -28,10 +31,13 @@ export function useChartWorkspace(): [ChartWorkspace, Dispatch<SetStateAction<Ch
   }, []);
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(CHART_WORKSPACE_KEY, JSON.stringify(workspace)); }
-    catch { /* The current layout is still usable on this page. */ }
-  }, [ready, workspace]);
-  return [workspace, setWorkspace];
+    try {
+      localStorage.setItem(CHART_WORKSPACE_KEY, serialized);
+      if(localStorage.getItem(CHART_WORKSPACE_KEY)!==serialized)throw new Error("WORKSPACE_SAVE_UNVERIFIED");
+      setSavedSnapshot(serialized);setSaveFailed(false);
+    } catch { setSavedSnapshot(null);setSaveFailed(true); }
+  }, [ready, serialized]);
+  return [workspace, setWorkspace, saveFailed?"unavailable":savedSnapshot===serialized?"saved":"pending"];
 }
 
 type CandleSnapshot = { rows: Candle[]; status: "loading" | "current" | "unavailable" | "stale"; fetchedAt?:number; scope?:string };
