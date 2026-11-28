@@ -1,4 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
+import {chartVisualPriority,chartVisualOpacity} from "@/domain/chart-visual-priority";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearLevel,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
@@ -791,17 +792,20 @@ export function VetoChartsCanvas({
   // Visual salience only. All evidence geometry, prices and selection
   // stay intact. Duplicate zone prices share the strongest visible tag.
   const evidenceDensity=!g||g.bar<3||g.right-g.left<230?"dense":g.bar>=7&&g.right-g.left>=380?"detail":"normal";
-  const recoveryEvidencePriority=useMemo(()=>{
-    const ranked=[...visibleObjects].sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)||b.priority.score-a.priority.score||a.id.localeCompare(b.id));
-    const zones=new Map<number,string>();
-    for(const object of ranked)if(object.kind.endsWith("zone")&&!zones.has(object.price))zones.set(object.price,object.id);
-    const budget=evidenceDensity==="dense"?3:evidenceDensity==="detail"?9:5;
-    // Duplicate-price zones must not consume several salience slots. Keep
-    // every selectable geometry, but spend labels on distinct evidence.
-    const distinct=ranked.filter(object=>!object.kind.endsWith("zone")||zones.get(object.price)===object.id);
-    const primary=new Set(distinct.slice(0,budget).map(object=>object.id));
-    return {primary,zones};
-  },[visibleObjects,selectedId,evidenceDensity]);
+  const dynamicHighlight=useMemo(()=>{
+    const enabled=recoveryLayout&&(highlightMode==="smart"||highlightMode==="pro")&&g?.followsMarket&&result.status==="READY"&&!waiting&&!sourceFailed&&!replaying;
+    if(!enabled||result.lastCloseTime==null)return {near:new Set<string>(),overlap:new Set<string>()};
+    const eligible=plottedObjects.filter(o=>o.confirmedAt<=result.lastCloseTime!&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&(o.kind.endsWith("zone")||o.kind==="trendline"));
+    const overlap=highlightGeometricOverlap(eligible,result.atr14,result.lastCloseTime);
+    const closes=result.rows.slice(-12).map(row=>row.close);
+    const near=new Set(eligible.filter(o=>highlightNearLevel(o.price,result.atr14,closes)).map(o=>o.id));
+    return {near,overlap};
+  },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects]);
+  const recoveryEvidencePriority=useMemo(()=>chartVisualPriority(plottedObjects.map(object=>({
+    id:object.id,kind:object.kind,state:object.state,price:object.price,score:object.priority.score,
+    inView:!!g&&(!object.kind.endsWith("zone")||(Math.max(object.price,...(object.band??[]))>=g.low&&Math.min(object.price,...(object.band??[]))<=g.high)),
+    near:dynamicHighlight.near.has(object.id),overlap:dynamicHighlight.overlap.has(object.id),
+  })),selectedId,evidenceDensity),[plottedObjects,g,selectedId,evidenceDensity,dynamicHighlight]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
@@ -950,20 +954,11 @@ export function VetoChartsCanvas({
     [drawings, replaying, loadedCloseTimes],
   );
   const outsideHistory = replaying ? 0 : drawings.filter(drawing => !drawing.hidden).length - renderableDrawings.length;
-  const dynamicHighlight=useMemo(()=>{
-    const enabled=recoveryLayout&&(highlightMode==="smart"||highlightMode==="pro")&&g?.followsMarket&&result.status==="READY"&&!waiting&&!sourceFailed&&!replaying;
-    if(!enabled||result.lastCloseTime==null)return {near:new Set<string>(),overlap:new Set<string>()};
-    const eligible=plottedObjects.filter(o=>o.confirmedAt<=result.lastCloseTime!&&(o.state==="ACTIVE"||o.state==="CONFIRMED")&&(o.kind.endsWith("zone")||o.kind==="trendline"));
-    const overlap=highlightGeometricOverlap(eligible,result.atr14,result.lastCloseTime);
-    const closes=result.rows.slice(-12).map(row=>row.close);
-    const near=new Set(eligible.filter(o=>highlightNearLevel(o.price,result.atr14,closes)).map(o=>o.id));
-    return {near,overlap};
-  },[recoveryLayout,highlightMode,g?.followsMarket,result.status,result.lastCloseTime,result.atr14,result.rows,waiting,sourceFailed,replaying,plottedObjects]);
   const highlightTiers=useMemo(()=>chartHighlightTiers([
-    ...plottedObjects.filter(o=>g&&o.price>=g.low&&o.price<=g.high).map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId,near:dynamicHighlight.near.has(o.id),confluence:dynamicHighlight.overlap.has(o.id)})),
+    ...plottedObjects.filter(o=>g&&recoveryEvidencePriority.roles.get(o.id)!=="hidden"&&o.price>=g.low&&o.price<=g.high).map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId,near:dynamicHighlight.near.has(o.id),confluence:dynamicHighlight.overlap.has(o.id)})),
     ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
     ...(!replaying&&!waiting&&!sourceFailed&&g?scenarios.filter(s=>s.state==="CONDITIONAL"&&s.confirmation==="TWO_FUTURE_CONSECUTIVE_CLOSES"&&s.source==="RECONSTRUCTED_CANDLE_SLICE"&&s.evidenceObjectId&&s.trigger!=null&&Number.isFinite(s.trigger)&&s.trigger>=g.low&&s.trigger<=g.high&&(s.id===visibleScenario?.id||scenarioRail.some(marker=>marker.id===s.id))).map(s=>({id:"scenario:"+s.id,kind:"scenario",state:"ACTIVE",score:0,confirmedAt:s.createdAt,scenarioFocus:s.id===visibleScenario?.id})):[]),
-  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode,replaying,waiting,sourceFailed,scenarios,visibleScenario,scenarioRail,dynamicHighlight]);
+  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode,replaying,waiting,sourceFailed,scenarios,visibleScenario,scenarioRail,dynamicHighlight,recoveryEvidencePriority]);
   const outsideAvailableRange =
     !waiting &&
     !sourceFailed &&
@@ -1455,6 +1450,7 @@ export function VetoChartsCanvas({
               const labelPosition = priceLabelPositions.get(object.id);
               const tier=highlightTiers.get(object.id)??"STANDARD";
               const highlight=chartHighlightStyle(tier,highlightMode);
+              const visualRole=recoveryEvidencePriority.roles.get(object.id)??"context";
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
               const x1 = g.x(g.atTime(a.time)),
@@ -1485,7 +1481,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?(tier==="STANDARD"?.35:highlight.opacity):1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={recoveryLayout?(visualRole==="hidden"?0:dim?.22:Math.max(chartVisualOpacity(visualRole),tier==="STANDARD"?0:highlight.opacity)):dim?.22:1} display={recoveryLayout&&visualRole==="hidden"?"none":undefined} data-vcd-salience={recoveryLayout?visualRole:undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} data-vcd-highlight-near={dynamicHighlight.near.has(object.id)? "true":undefined} data-vcd-highlight-overlap={dynamicHighlight.overlap.has(object.id)?"true":undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
