@@ -42,7 +42,7 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     let finishPending=false;
     let cancelled=false;
     let sampledMode:HighlightMode="off",sampledPlot:SVGSVGElement|null=null,sampledEnd:string|null=null;
-    const sameObservation=()=>!!sampledPlot&&sampledPlot.isConnected&&sampledPlot.getAttribute("data-end")===sampledEnd&&parseHighlightMode(sampledPlot.getAttribute("data-vcd-perf-highlight"))===sampledMode;
+    const sameObservation=()=>!!sampledPlot&&sampledPlot.isConnected&&sampledPlot.getAttribute("data-vcd-perf-snapshot")===sampledEnd&&sampledPlot.getAttribute("data-vcd-perf-renderer")===mode&&parseHighlightMode(sampledPlot.getAttribute("data-vcd-perf-highlight"))===sampledMode;
     const chartTarget=(event:PointerEvent):boolean=>{
       const target=event.target;
       return target instanceof Element &&
@@ -100,10 +100,10 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     const onDown=(event:PointerEvent)=>{
       if(event.pointerType!=="touch"||!chartTarget(event))return;
       const plot=(event.target as Element).closest<SVGSVGElement>('svg[data-v15-chart-ink="obsidian"]');
-      if(!plot)return;
+      if(!plot||plot.getAttribute("data-vcd-perf-renderer")!==mode||!plot.getAttribute("data-vcd-perf-snapshot"))return;
       if(activeTouches.size&&plot!==sampledPlot){clearGesture();return;}
       if(activeTouches.size===0){
-        sampledPlot=plot;sampledMode=parseHighlightMode(plot.getAttribute("data-vcd-perf-highlight"));sampledEnd=plot.getAttribute("data-end");
+        sampledPlot=plot;sampledMode=parseHighlightMode(plot.getAttribute("data-vcd-perf-highlight"));sampledEnd=plot.getAttribute("data-vcd-perf-snapshot");
         frames.length=0;input.length=0;prior=0;
         pendingTouchAt=null;finishPending=false;
         setNotice("");
@@ -190,7 +190,7 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     <small>{ru?"Измеряем: ":"Measuring: "}{v81RendererLabel(mode)}.
       {" "}{ru?"Сделайте 5 одинаковых свайпов в каждом режиме.":"Do 5 similar swipes in each mode."}</small>
     <small>{running?(ru?"Измеряем жест…":"Measuring gesture…"):
-      summary?(ru?"Медиана по нескольким свайпам":"Median across gestures"):
+      summary?(ru?"Медиана свайпов · Off":"Median across gestures · Off"):
         (ru?"Проведи пальцем по графику 5 раз":"Swipe the chart 5 times")}</small>
     <div className="v79-perf-values">
       <div><span>{ru?"FPS (медиана)":"MEDIAN rAF FPS"}</span>
