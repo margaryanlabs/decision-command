@@ -1163,3 +1163,18 @@ test("Premium price axis collision fallback preserves exact grid values",async()
  const ticks=[100.00123,100.00234];
  assert.deepEqual(premiumPriceTickLabels(ticks,value=>value.toFixed(2)).map(Number),ticks);
 });
+
+
+test("long intraday UTC axis labels disambiguate same-day ticks without relocating them",async()=>{
+ const {premiumTimeTickLabels}=await import("../src/domain/chart-premium-axis.ts");
+ const first=Date.UTC(2026,10,24),last=Date.UTC(2026,10,28);
+ const stamps=[first,first+3600000,last];const before=[...stamps];
+ for(const ru of [true,false]){
+  const labels=premiumTimeTickLabels(stamps,first,last,false,ru);
+  assert.equal(new Set(labels).size,3);assert.equal(labels[0],"11-24 00:00");assert.equal(labels[1],"11-24 01:00");
+ }
+ assert.deepEqual(stamps,before);
+ const seconds=[first,first+1000,first+2000];
+ assert.equal(new Set(premiumTimeTickLabels(seconds,first,first+2000,false,false)).size,3);
+ assert.deepEqual(premiumTimeTickLabels([NaN],first,last,false,false),["—"]);
+});
