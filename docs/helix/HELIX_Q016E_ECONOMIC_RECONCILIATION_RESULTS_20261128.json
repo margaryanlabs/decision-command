@@ -1,0 +1,938 @@
+{
+  "classification": "RETROSPECTIVE_RECEIPT_RECONCILIATION_NOT_INDEPENDENT_VALIDATION",
+  "pinnedSource": "72d236a2cb32be34c6023b409fa42063c72d48ec",
+  "sourceReceipts": [
+    {
+      "name": "Q009B2_THREE_YEAR",
+      "path": "docs/helix/HELIX_Q009B2_THREE_YEAR_RESULTS_20261128.json",
+      "blobSha": "221a3c3cd6ebc256e2ab62c3327e29da730aaadf"
+    },
+    {
+      "name": "Q009A_2024",
+      "path": "docs/helix/HELIX_Q009A_2024_RESULTS_20261128.json",
+      "blobSha": "de2d311eaf4b4ab8e04147af9a1dfbbb4d2bf7b0"
+    },
+    {
+      "name": "Q008B_COST",
+      "path": "docs/helix/HELIX_Q008B_COST_RESULTS_20261128.json",
+      "blobSha": "3e95f803f187ae3fc6d96ccd98f7a760ca38f342"
+    },
+    {
+      "name": "Q011B_REPLAY",
+      "path": "docs/helix/HELIX_Q011B_REPLAY_RESULTS_20261128.json",
+      "blobSha": "03e7ca31c4b0ed3780721cfe900b9c078a71949d"
+    },
+    {
+      "name": "Q013E_ECONOMIC_ATTRIBUTION",
+      "path": "docs/helix/HELIX_Q013E_ECONOMIC_ATTRIBUTION_RESULTS_20261128.json",
+      "blobSha": "10775ee309aff5c86345722cba58e841f4d20b3a"
+    },
+    {
+      "name": "Q014C_REGIME_ECONOMICS",
+      "path": "docs/helix/HELIX_Q014C_REGIME_ECONOMICS_RESULTS_20261128.json",
+      "blobSha": "7e49a70c06c3feb085be8b72fafe39a005ffafdc"
+    },
+    {
+      "name": "Q011F_INDEPENDENT_VALIDATION",
+      "path": "docs/helix/HELIX_Q011F_INDEPENDENT_VALIDATION_RESULTS_20261128.json",
+      "blobSha": "ea0dfb27679ffa3f63892a2c5bd48383b855fca7"
+    },
+    {
+      "name": "Q015E_PROSPECTIVE_INFERENCE",
+      "path": "docs/helix/HELIX_Q015E_PROSPECTIVE_INFERENCE_RESULTS_20261128.json",
+      "blobSha": "8357e8b3f863853484a4c48e80cb5ac4cfc2b83d"
+    },
+    {
+      "name": "Q016D_MARKET_OBSERVATION",
+      "path": "docs/helix/HELIX_Q016D_MARKET_OBSERVATION_RESULTS_20261128.json",
+      "blobSha": "58e41e3f3004253a8955df6d236bfa3e478748ae"
+    },
+    {
+      "name": "Q009C_COMPRESSION_ANATOMY",
+      "path": "docs/helix/HELIX_Q009C_COMPRESSION_ANATOMY_RESULTS_20261128.json",
+      "blobSha": "916365fd26d43ac287d527dc472e8e73145f1a5b"
+    }
+  ],
+  "executedIn": "JavaScript connector isolate; actual GitHub JSON receipts, no raw-data replay or native test suite",
+  "checks": {
+    "portfolioRegistryMatches": 90,
+    "portfolioFeeArithmetic": 90,
+    "pairNetArithmetic": 36,
+    "regimeBaselineReconciliation": 36,
+    "regimePartitionReconciliation": 36
+  },
+  "portfolio": [
+    {
+      "method": "crossMomentum",
+      "basePositive": 6,
+      "stressPositive": 1,
+      "totalWindows": 9,
+      "allWindowsPositive": false,
+      "stressWorstPct": -4.118452,
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 1.424876,
+              "nonzeroDecisions": 126
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.882178,
+              "nonzeroDecisions": 126
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -1.94115,
+              "nonzeroDecisions": 44
+            },
+            {
+              "bps": 25,
+              "returnPct": -3.077002,
+              "nonzeroDecisions": 44
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 5.141321,
+              "nonzeroDecisions": 70
+            },
+            {
+              "bps": 25,
+              "returnPct": 3.814653,
+              "nonzeroDecisions": 70
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 2.173289,
+              "nonzeroDecisions": 138
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.380385,
+              "nonzeroDecisions": 138
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.945171,
+              "nonzeroDecisions": 55
+            },
+            {
+              "bps": 25,
+              "returnPct": -4.118452,
+              "nonzeroDecisions": 55
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.747724,
+              "nonzeroDecisions": 62
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.404361,
+              "nonzeroDecisions": 62
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 1.646292,
+              "nonzeroDecisions": 127
+            },
+            {
+              "bps": 25,
+              "returnPct": -1.167185,
+              "nonzeroDecisions": 127
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.412222,
+              "nonzeroDecisions": 70
+            },
+            {
+              "bps": 25,
+              "returnPct": -1.102915,
+              "nonzeroDecisions": 70
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.448128,
+              "nonzeroDecisions": 43
+            },
+            {
+              "bps": 25,
+              "returnPct": -3.687593,
+              "nonzeroDecisions": 43
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "relativeReversal",
+      "basePositive": 3,
+      "stressPositive": 1,
+      "totalWindows": 9,
+      "allWindowsPositive": false,
+      "stressWorstPct": -8.143581,
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -4.697307,
+              "nonzeroDecisions": 126
+            },
+            {
+              "bps": 25,
+              "returnPct": -6.855811,
+              "nonzeroDecisions": 126
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.318522,
+              "nonzeroDecisions": 44
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.842904,
+              "nonzeroDecisions": 44
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -6.755443,
+              "nonzeroDecisions": 70
+            },
+            {
+              "bps": 25,
+              "returnPct": -7.945832,
+              "nonzeroDecisions": 70
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -5.474209,
+              "nonzeroDecisions": 138
+            },
+            {
+              "bps": 25,
+              "returnPct": -7.837024,
+              "nonzeroDecisions": 138
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 1.301991,
+              "nonzeroDecisions": 55
+            },
+            {
+              "bps": 25,
+              "returnPct": 0.083256,
+              "nonzeroDecisions": 55
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.289058,
+              "nonzeroDecisions": 62
+            },
+            {
+              "bps": 25,
+              "returnPct": -3.407366,
+              "nonzeroDecisions": 62
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -5.530469,
+              "nonzeroDecisions": 127
+            },
+            {
+              "bps": 25,
+              "returnPct": -8.143581,
+              "nonzeroDecisions": 127
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.471578,
+              "nonzeroDecisions": 70
+            },
+            {
+              "bps": 25,
+              "returnPct": -3.944385,
+              "nonzeroDecisions": 70
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.763104,
+              "nonzeroDecisions": 43
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.514905,
+              "nonzeroDecisions": 43
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fundingDispersion",
+      "basePositive": 3,
+      "stressPositive": 2,
+      "totalWindows": 9,
+      "allWindowsPositive": false,
+      "stressWorstPct": -0.436336,
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 2.119059,
+              "nonzeroDecisions": 6
+            },
+            {
+              "bps": 25,
+              "returnPct": 1.880877,
+              "nonzeroDecisions": 6
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.061044,
+              "nonzeroDecisions": 3
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.052265,
+              "nonzeroDecisions": 3
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            },
+            {
+              "bps": 25,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 1.504389,
+              "nonzeroDecisions": 4
+            },
+            {
+              "bps": 25,
+              "returnPct": 1.347558,
+              "nonzeroDecisions": 4
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            },
+            {
+              "bps": 25,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            },
+            {
+              "bps": 25,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            },
+            {
+              "bps": 25,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            },
+            {
+              "bps": 25,
+              "returnPct": 0,
+              "nonzeroDecisions": 0
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -0.325265,
+              "nonzeroDecisions": 2
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.436336,
+              "nonzeroDecisions": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "compression",
+      "basePositive": 6,
+      "stressPositive": 3,
+      "totalWindows": 9,
+      "allWindowsPositive": false,
+      "stressWorstPct": -4.577365,
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 4.356947,
+              "nonzeroDecisions": 29
+            },
+            {
+              "bps": 25,
+              "returnPct": 2.341279,
+              "nonzeroDecisions": 29
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.079505,
+              "nonzeroDecisions": 15
+            },
+            {
+              "bps": 25,
+              "returnPct": -3.138953,
+              "nonzeroDecisions": 15
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -0.835738,
+              "nonzeroDecisions": 11
+            },
+            {
+              "bps": 25,
+              "returnPct": -1.589561,
+              "nonzeroDecisions": 11
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -2.155527,
+              "nonzeroDecisions": 36
+            },
+            {
+              "bps": 25,
+              "returnPct": -4.577365,
+              "nonzeroDecisions": 36
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 2.168016,
+              "nonzeroDecisions": 15
+            },
+            {
+              "bps": 25,
+              "returnPct": 1.124674,
+              "nonzeroDecisions": 15
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 3.46781,
+              "nonzeroDecisions": 12
+            },
+            {
+              "bps": 25,
+              "returnPct": 2.54101,
+              "nonzeroDecisions": 12
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.931232,
+              "nonzeroDecisions": 34
+            },
+            {
+              "bps": 25,
+              "returnPct": -1.290127,
+              "nonzeroDecisions": 34
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.064045,
+              "nonzeroDecisions": 11
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.721229,
+              "nonzeroDecisions": 11
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.366033,
+              "nonzeroDecisions": 18
+            },
+            {
+              "bps": 25,
+              "returnPct": -0.664556,
+              "nonzeroDecisions": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "adaptiveTrend",
+      "basePositive": 3,
+      "stressPositive": 2,
+      "totalWindows": 9,
+      "allWindowsPositive": false,
+      "stressWorstPct": -11.357805,
+      "periods": [
+        {
+          "year": 2023,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 0.665776,
+              "nonzeroDecisions": 66
+            },
+            {
+              "bps": 25,
+              "returnPct": -2.115204,
+              "nonzeroDecisions": 66
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -1.162859,
+              "nonzeroDecisions": 26
+            },
+            {
+              "bps": 25,
+              "returnPct": -2.531333,
+              "nonzeroDecisions": 26
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 11.550511,
+              "nonzeroDecisions": 34
+            },
+            {
+              "bps": 25,
+              "returnPct": 10.297957,
+              "nonzeroDecisions": 34
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -5.674243,
+              "nonzeroDecisions": 63
+            },
+            {
+              "bps": 25,
+              "returnPct": -8.587988,
+              "nonzeroDecisions": 63
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": 3.011297,
+              "nonzeroDecisions": 37
+            },
+            {
+              "bps": 25,
+              "returnPct": 1.266158,
+              "nonzeroDecisions": 37
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -0.565657,
+              "nonzeroDecisions": 41
+            },
+            {
+              "bps": 25,
+              "returnPct": -2.418562,
+              "nonzeroDecisions": 41
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "research",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -9.160063,
+              "nonzeroDecisions": 51
+            },
+            {
+              "bps": 25,
+              "returnPct": -11.357805,
+              "nonzeroDecisions": 51
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "validation",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -0.281476,
+              "nonzeroDecisions": 39
+            },
+            {
+              "bps": 25,
+              "returnPct": -1.880864,
+              "nonzeroDecisions": 39
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "window": "finalDiagnostic",
+          "returns": [
+            {
+              "bps": 10,
+              "returnPct": -1.142012,
+              "nonzeroDecisions": 26
+            },
+            {
+              "bps": 25,
+              "returnPct": -2.582507,
+              "nonzeroDecisions": 26
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pairRows": [
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "reversion",
+      "opportunities": 70,
+      "stable": 54,
+      "baseMeanBps": -28.834503657142857,
+      "stressMeanBps": -58.83899265714286,
+      "filteredBasePerOpportunityBps": -21.219712604993305,
+      "filteredStressPerOpportunityBps": -44.36244521191991,
+      "positiveStressWindows": 0
+    },
+    {
+      "pair": "BTCUSDT/ETHUSDT",
+      "direction": "continuation",
+      "opportunities": 70,
+      "stable": 54,
+      "baseMeanBps": -11.171481714285713,
+      "stressMeanBps": -41.17597072857143,
+      "filteredBasePerOpportunityBps": -9.637264204242166,
+      "filteredStressPerOpportunityBps": -32.779996811168765,
+      "positiveStressWindows": 0
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "reversion",
+      "opportunities": 63,
+      "stable": 44,
+      "baseMeanBps": -25.98361414285714,
+      "stressMeanBps": -56.05642082539683,
+      "filteredBasePerOpportunityBps": -2.97831266521597,
+      "filteredStressPerOpportunityBps": -23.99732205558561,
+      "positiveStressWindows": 0
+    },
+    {
+      "pair": "BTCUSDT/SOLUSDT",
+      "direction": "continuation",
+      "opportunities": 63,
+      "stable": 44,
+      "baseMeanBps": -14.113461444444443,
+      "stressMeanBps": -44.186268126984125,
+      "filteredBasePerOpportunityBps": -25.047033188610218,
+      "filteredStressPerOpportunityBps": -46.066042578979854,
+      "positiveStressWindows": 0
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "reversion",
+      "opportunities": 70,
+      "stable": 61,
+      "baseMeanBps": -19.906352128571427,
+      "stressMeanBps": -49.9401607,
+      "filteredBasePerOpportunityBps": -14.334775894074372,
+      "filteredStressPerOpportunityBps": -40.514207127453176,
+      "positiveStressWindows": 0
+    },
+    {
+      "pair": "ETHUSDT/SOLUSDT",
+      "direction": "continuation",
+      "opportunities": 70,
+      "stable": 61,
+      "baseMeanBps": -20.138725985714284,
+      "stressMeanBps": -50.17253455714286,
+      "filteredBasePerOpportunityBps": -20.571132417097377,
+      "filteredStressPerOpportunityBps": -46.750563650476174,
+      "positiveStressWindows": 0
+    }
+  ],
+  "compressionPriceOnly": {
+    "all": {
+      "n": 182,
+      "meanGrossBps": 51.278185247087116,
+      "meanNet20Bps": 31.278185247087098,
+      "meanNet50Bps": 1.2781852470870845,
+      "positive20": 91,
+      "positive50": 83
+    },
+    "filtered": {
+      "n": 27,
+      "meanGrossBps": -29.971654608462867,
+      "meanNet20Bps": -49.97165460846287,
+      "meanNet50Bps": -79.97165460846288,
+      "positive20": 12,
+      "positive50": 10
+    },
+    "decision": "REJECT_FILTER_V2_NO_PROMOTION"
+  },
+  "summary": {
+    "portfolioCandidates": 5,
+    "portfolioEligible": 0,
+    "pairCandidates": 6,
+    "pairEligible": 0,
+    "pairStressPositiveWindows": 0,
+    "pairDirectionWindows": 18,
+    "realProspectiveEvents": 0,
+    "realCaptureSessions": 0
+  },
+  "status": "WAIT",
+  "selectedStrategy": null,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
