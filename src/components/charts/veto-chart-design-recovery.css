@@ -935,3 +935,12 @@
 @media(max-width:900px){
  [data-vcd-review="true"][data-theme] .vcd-active-pane-controls>select{min-height:44px;font-size:16px}
 }
+
+/* Final interaction: embedded analytical facts remain subordinate to the market readout. */
+[data-vcd-review="true"][data-theme] .v18-insight :is(.v18-insight-header,.v19-brief-primary,.v19-research-metrics>div)[hidden]{display:none!important}
+[data-vcd-review="true"][data-theme] .v18-insight .v19-research-brief:has(>.v19-brief-primary[hidden]){display:block}
+[data-vcd-review="true"][data-theme] .vdc-empty-conditions{font-size:12px;color:var(--v19-muted);margin:4px 0;line-height:1.4}
+[data-vcd-review="true"][data-theme] [data-v137-chart-hud][data-vcd-embedded=true]>summary{cursor:default}
+[data-vcd-review="true"][data-theme] .v126-contradiction-radar strong{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+[data-vcd-review="true"][data-theme] .v126-radar-title{flex-wrap:wrap}
+[data-vcd-review="true"][data-theme] .v126-radar-title small{font-size:10px;color:var(--v19-muted)}
