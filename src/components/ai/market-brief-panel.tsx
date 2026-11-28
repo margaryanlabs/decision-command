@@ -1,3 +1,4 @@
+import {parseCrossMarket} from "@/domain/veto-ai-cross-market";
 import {microstructureRows} from "@/domain/veto-ai-microstructure";
 import {useEffect,useRef,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -12,6 +13,7 @@ type Brief={
   challenge_assessment?:unknown;
   market_regime?:unknown;
   microstructure_context?:unknown;
+  cross_market_context?:unknown;
   evidence:{id:string;observation_time_ms:number;ingestion_time_ms:number;freshness_ms:number;bar_count:number};
 };
 const obj=(x:unknown):Record<string,unknown>|null=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:null;
@@ -193,6 +195,39 @@ function ChallengeAssessment({brief,ru}:{brief:Brief;ru:boolean}){
   </section>;
 }
 
+function CrossMarketPanel({brief,symbol,ru,now}:{brief:Brief;symbol:SymbolId;ru:boolean;now:number}){
+  const data=parseCrossMarket(brief.cross_market_context,symbol,brief.evidence.observation_time_ms,now);
+  const n=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:6}).format(v);
+  const signed=(v:number)=> (v>0?"+":"")+n(v);
+  return <section aria-label={ru?"Межактивный анализ":"Cross-market intelligence"}>
+    <h3>{ru?"Межактивный анализ":"Cross-Market Intelligence"}</h3>
+    <p className="synapse-scope">{ru?"Архивные наблюдения Binance.US Spot · USDT · закрытые свечи 1ч; отдельные доказательства от текущего обзора.":"Archived Binance.US Spot observations · USDT · closed 1h candles; separate evidence from the current brief."}</p>
+    {!data||data.pairs.length===0?<p role="status">{ru?"Нет синхронизированных проверенных наблюдений.":"No synchronized verified observations."}</p>:<>
+      <p>{ru?"Конец окна":"Window end"}: {new Date(data.observed).toISOString()}</p>
+      {data.pairs.map(p=><section key={p.peer}>
+        <h4>{symbol} / {p.peer}</h4>
+        {p.windows.map(w=><div key={w.hours}>
+          <p><strong>{w.hours}h</strong> · {w.samples} {ru?"часовых доходностей":"hourly returns"}</p>
+          <dl className="synapse-brief-metrics">
+            <div><dt>{ru?"Корреляция Пирсона":"Pearson correlation"}</dt><dd>{w.correlation===null?"—":n(w.correlation)}</dd></div>
+            <div><dt>{symbol}</dt><dd>{signed(w.leftReturn)}%</dd></div>
+            <div><dt>{p.peer}</dt><dd>{signed(w.rightReturn)}%</dd></div>
+            <div><dt>{ru?"Разность доходностей":"Return difference"}</dt><dd>{signed(w.relative)} {ru?"п.п.":"pp"}</dd></div>
+            <div><dt>{ru?"Совпадение направлений":"Direction agreement"}</dt><dd>{n(w.agreement*100)}%</dd></div>
+          </dl>
+          {w.correlation===null&&<p className="synapse-scope">{ru?"Корреляция не определена при почти нулевой дисперсии.":"Correlation undefined for near-zero variance."}</p>}
+        </div>)}
+        <details><summary>{ru?"Архивные доказательства":"Archive evidence"}</summary>
+          <p>{symbol} · {new Date(p.leftAvailable).toISOString()}</p><code>{p.leftId}</code>
+          <p>{p.peer} · {new Date(p.rightAvailable).toISOString()}</p><code>{p.rightId}</code>
+        </details>
+      </section>)}
+      {data.missing.length>0&&<p className="synapse-scope">{ru?"Нет сопоставимых данных":"No comparable data"}: {data.missing.join(", ")}</p>}
+    </>}
+    <p className="synapse-scope">{ru?"Описательная статистика малой выборки. Не доказывает причинность, опережение или прогноз; не используется в гипотезе. Акции, FX и металлы не включены.":"Descriptive small-sample statistics. Not causality, lead-lag or a forecast; not used in the hypothesis. Equities, FX and metals are not included."}</p>
+  </section>;
+}
+
 function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number}){
   const g=obj(input),facts=obj(g?.["facts"]);
   const rows:{label:string;value:string;period:string;id:string}[]=[];
@@ -293,6 +328,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
       {!stale&&<Microstructure input={brief.microstructure_context} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}
+      {!stale&&<CrossMarketPanel brief={brief} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>
         <p>Binance.US · {symbol} · 1h · {brief.evidence.bar_count} {ru?"свечей":"candles"}</p>
