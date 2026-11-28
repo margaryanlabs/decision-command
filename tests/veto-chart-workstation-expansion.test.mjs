@@ -765,3 +765,34 @@ test("premium Intelligence explains verified context before technical details an
  assert.match(delta,/Reconstruction is not a saved prediction/);
  assert.match(css,/\.vcd-evidence-export:not\(\[open\]\)>button\{display:none\}/);
 });
+
+
+test("premium Settings and More preserve focus, explicit renderer support and shared route state",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const shell=readFileSync("src/components/charts/veto-charts-experience.tsx","utf8");
+ const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
+ assert.ok(shell.includes("onClick={returnToSettingsCategories}")&&shell.includes("returnToSettingsCategories();return;"));
+ assert.ok(shell.includes("#v16-advanced-controls .vcd-settings-back"));
+ const moreEscape=shell.indexOf("if(moreOpen){event.preventDefault();setMoreOpen(false);");
+ const railEscape=shell.indexOf("if(designRecovery&&!railHidden&&railExpanded");
+ assert.ok(moreEscape>=0&&railEscape>moreEscape);
+ assert.ok(shell.includes('event.preventDefault();setDesignSection("chart");setDesignDesktop(null);setTimelineOpen(false);'));
+ assert.ok(shell.includes("checked={showPriceGrid} disabled={nativePrimaryActive}"));
+ assert.ok(shell.includes("checked={showTimeGrid} disabled={nativePrimaryActive}"));
+ assert.ok(shell.includes("data-vcd-more-directory aria-expanded={moreOpen}"));
+ assert.ok(shell.includes('aria-labelledby="vcd-more-research-title"')&&shell.includes('aria-labelledby="vcd-more-workspace-title"'));
+ assert.ok(css.includes(".vcd-more-directory>section>h3{margin:0 0 5px;color:var(--v19-muted)"));
+});
+
+test("premium derivatives settles unavailable responses and invalidates paused request ownership",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync("src/components/charts/veto-derivatives-panel.tsx","utf8");
+ assert.ok(source.includes("controller === pending && canObserve()"));
+ assert.ok(source.includes("if (!parsed && isCurrent())"));
+ assert.ok(source.includes("result:parsed ? parseDerivativesEnvelope(parsed, symbol, now) : null,loading:false"));
+ assert.ok(source.includes("controller = null;\n      previous?.abort();"));
+ assert.ok(source.includes('window.addEventListener("offline", reconcile)'));
+ assert.ok(source.includes('window.removeEventListener("offline", reconcile)'));
+ assert.ok(source.includes("if (controller === pending) controller = null;"));
+ assert.ok(source.includes("disabled={!active || state.loading}"));
+});
