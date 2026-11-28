@@ -748,12 +748,15 @@ export function VetoChartsCanvas({
   // zone tags win over decorative ratio labels if vertical space runs out.
   // Visual salience only. All evidence geometry, prices and selection
   // stay intact. Duplicate zone prices share the strongest visible tag.
+  const evidenceDensity=!g||g.bar<3||g.right-g.left<230?"dense":g.bar>=7&&g.right-g.left>=380?"detail":"normal";
   const recoveryEvidencePriority=useMemo(()=>{
     const ranked=[...visibleObjects].sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)||b.priority.score-a.priority.score||a.id.localeCompare(b.id));
     const zones=new Map<number,string>();
     for(const object of ranked)if(object.kind.endsWith("zone")&&!zones.has(object.price))zones.set(object.price,object.id);
-    return {primary:new Set(ranked.slice(0,5).map(object=>object.id)),zones};
-  },[visibleObjects,selectedId]);
+    const budget=evidenceDensity==="dense"?3:evidenceDensity==="detail"?9:5;
+    const primary=new Set(ranked.slice(0,budget).map(object=>object.id));
+    return {primary,zones};
+  },[visibleObjects,selectedId,evidenceDensity]);
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
@@ -766,7 +769,7 @@ export function VetoChartsCanvas({
             }] : []),
             ...visibleObjects.flatMap((item) =>
             item.kind.endsWith("zone")
-              ? (recoveryLayout&&recoveryEvidencePriority.zones.get(item.price)!==item.id?[]:[{
+              ? (recoveryLayout&&(recoveryEvidencePriority.zones.get(item.price)!==item.id||(selectedId!==item.id&&(selectedId!==null||!recoveryEvidencePriority.primary.has(item.id))))?[]:[{
                   id: item.id,
                   idealY: g.y(item.price) - 6,
                   selected: selectedId === item.id,
@@ -775,6 +778,7 @@ export function VetoChartsCanvas({
               : item.kind === "fibonacci"
                 ? result.fibonacci.flatMap((fib, index) => {
                   const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
+                  if (recoveryLayout&&selectedId!==item.id&&(selectedId!==null||evidenceDensity!=="detail"||!recoveryEvidencePriority.primary.has(item.id))) return [];
                   if (mobile && !selectedMiddle) return [];
                   return [{
                     id: item.id + ":fib:" + fib.ratio,
@@ -791,7 +795,7 @@ export function VetoChartsCanvas({
           recoveryLayout ? 24 : mobile ? 20 : 19,
         ).map((item) => [item.id, item] as const)
       : [],
-  ), [g, visibleObjects, selectedId, result.fibonacci, mobile,recoveryLayout,recoveryEvidencePriority]);
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile,recoveryLayout,recoveryEvidencePriority,evidenceDensity]);
   // Structure event badges share screen space with the already allocated
   // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
   // alter actual prices or hide its selectable marker when labels are crowded.
@@ -1439,14 +1443,14 @@ export function VetoChartsCanvas({
                         strokeWidth={active ? 2.2 : 1.5}
                         strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
                       />
-                      <text
+                      {(!recoveryLayout||active||(selectedId===null&&evidenceDensity==="detail"&&recoveryEvidencePriority.primary.has(object.id)))&&<text
                         x={g.x(g.atTime(b.time)) + 5}
                         y={g.y(b.price) - 9}
                         fill={color}
                         fontSize="10"
                       >
                         TL
-                      </text>
+                      </text>}
                     </>
                   ) : object.kind === "structure_event" && structure ? (
                     <g
@@ -1612,7 +1616,7 @@ export function VetoChartsCanvas({
                         fill={CHART_INK.deepBackground}
                         stroke={color}
                       />
-                      <text
+                      {(!recoveryLayout||active||(selectedId===null&&evidenceDensity!=="dense"&&recoveryEvidencePriority.primary.has(object.id)))&&<text
                         x={
                           g.x(g.atTime(b.time)) > g.right - 85
                             ? g.x(g.atTime(b.time)) - 7
@@ -1624,7 +1628,7 @@ export function VetoChartsCanvas({
                         fontSize="10"
                       >
                         {object.label}
-                      </text>
+                      </text>}
                     </>
                   )}
                   {active &&
@@ -1660,12 +1664,12 @@ export function VetoChartsCanvas({
             });
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
-    priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,
+    priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,
   ]);
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
-      data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
+      data-v22-scenario-focus={visibleScenario ? "active" : "none"} data-vcd-evidence-density={recoveryLayout?evidenceDensity:undefined}>
       {recoveryLayout?<details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
           <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
