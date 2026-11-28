@@ -7,6 +7,7 @@ create table genesis.ai_sentinel_anchors (
  evidence_id text not null check(evidence_id~'^[a-f0-9]{64}$'),
  close_price double precision not null check(close_price>0 and close_price<=1e12),
  primary key(symbol,observed_ms),
+ unique(symbol,observed_ms,evidence_id),
  foreign key(symbol,observed_ms) references genesis.market_observations(symbol,observed_ms)
 );
 create table genesis.ai_sentinel_watches (
@@ -24,7 +25,8 @@ create table genesis.ai_sentinel_watches (
  last_evidence_id text not null check(last_evidence_id~'^[a-f0-9]{64}$'),
  last_close double precision not null check(last_close>0 and last_close<=1e12),
  unique(actor,request_key),
- foreign key(symbol,anchor_ms) references genesis.ai_sentinel_anchors(symbol,observed_ms),
+ foreign key(symbol,anchor_ms,anchor_evidence_id) references genesis.ai_sentinel_anchors(symbol,observed_ms,evidence_id),
+ foreign key(symbol,last_observed_ms,last_evidence_id) references genesis.ai_sentinel_anchors(symbol,observed_ms,evidence_id),
  check(anchor_ms<=created_ms and created_ms<anchor_ms+3600000),
  check(expires_ms=anchor_ms+hours::bigint*3600000),
  check(last_observed_ms>=anchor_ms and last_observed_ms%3600000=0),

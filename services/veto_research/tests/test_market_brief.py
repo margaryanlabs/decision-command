@@ -117,7 +117,7 @@ class MarketBriefTests(unittest.TestCase):
             artifact=store.put(canonical(prior))
             transport=httpx.MockTransport(lambda request:httpx.Response(200,content=json.dumps(fixture(offset=1)).encode()))
             with httpx.Client(transport=transport) as client:
-                with self.assertRaisesRegex(ValueError,"recomputation"):
+                with self.assertRaisesRegex(ValueError,"computation mismatch"):
                     run("BTCUSDT",client=client,objects=store,previous_id=artifact,clock=lambda:BASE+81*STEP)
 
     def test_private_api_requires_auth_approval_and_quota(self):
