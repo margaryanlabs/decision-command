@@ -1,5 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
-import {premiumPriceTicks,premiumTimeTickIndices} from "@/domain/chart-premium-axis";
+import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -630,20 +630,21 @@ export function VetoChartsCanvas({
       ...(g.followsMarket&&g.mid!=null?[{id:"mid",idealY:g.y(g.mid),selected:true,priority:99}]:[]),
     ].filter(item=>item.idealY>=g.top&&item.idealY<=g.bottom),g.top,g.bottom,30).map(item=>[item.id,item.y] as const):[]
   ),[recoveryLayout,g,hover]);
+  const gridPrices=useMemo(()=>g?(recoveryLayout?premiumPriceTicks(g.low,g.high,g.bottom-g.top):Array.from({length:6},(_,i)=>g.high-((g.high-g.low)*i)/5)):[],[g,recoveryLayout]);
+  const gridPriceLabels=useMemo(()=>recoveryLayout?premiumPriceTickLabels(gridPrices,f):gridPrices.map(f),[gridPrices,recoveryLayout]);
   const priceGridMarks = useMemo(
     () => g
-      ? (recoveryLayout?premiumPriceTicks(g.low,g.high,g.bottom-g.top):Array.from({ length: 6 }, (_, i) =>
-          g.high - ((g.high - g.low) * i) / 5)).map((price) => (
+      ? gridPrices.map((price,tickIndex) => (
           <g key={price}>
             {showPriceGrid&&<line data-vcd-grid-line="price" x1={g.left} x2={g.right}
               y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />}
             {(!recoveryLayout || [...recoveryAxisLabels.values()].every(value=>Math.abs(value-g.y(price))>29))&&<text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
-              {f(price)}
+              {gridPriceLabels[tickIndex]}
             </text>}
           </g>
         ))
       : [],
-    [g, theme,recoveryLayout,recoveryAxisLabels,showPriceGrid],
+    [g, theme,recoveryLayout,recoveryAxisLabels,showPriceGrid,gridPrices,gridPriceLabels],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -654,8 +655,8 @@ export function VetoChartsCanvas({
             {showTimeGrid&&<line data-vcd-grid-line="time" x1={g.x(index)} x2={g.x(index)}
               y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />}
             <text x={g.x(index)} y={height - 10}
-              textAnchor="middle" className="v10-axis">
-              {recoveryLayout&&interval!=="1d"&&g.rows.at(-1)!.openTime-g.rows[0]!.openTime<3*86400000?new Date(result.rows[index]!.openTime).toLocaleTimeString(ru?"ru-RU":"en-GB",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"UTC"}):new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+              textAnchor={recoveryLayout&&g.x(index)<48?"start":"middle"} className="v10-axis">
+              {recoveryLayout?premiumTimeTickLabel(result.rows[index]!.openTime,g.rows[0]!.openTime,g.rows.at(-1)!.openTime,interval==="1d",ru):new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
                 month: "short", day: "numeric", timeZone: "UTC",
               })}
             </text>
