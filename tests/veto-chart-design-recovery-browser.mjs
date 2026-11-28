@@ -18,6 +18,8 @@ async function checkDecisionScroll(page,device){
   await body.waitFor({state:"visible"});
   assert.equal(await page.locator('[data-replay-integrity]').count(),0,"Expected ordinary market mode");
   await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});
+  const chapters=body.getByRole("group",{name:"Decision chapters"});
+  await chapters.getByRole("button",{name:"Watch",exact:true}).click();
   await body.locator('[data-v29-watch-setup]').waitFor({state:"visible"});
   const geometry=await body.evaluate(node=>{
     node.scrollTop=node.scrollHeight;
@@ -30,13 +32,20 @@ async function checkDecisionScroll(page,device){
   if(!device.startsWith("desktop"))assert.ok(geometry.bottom<=geometry.dockTop+1,device+" Decisions overlaps navigation");
   await page.screenshot({path:output+device+"-decisions-bottom.png"});
   // Capture the actual decision surfaces, not a separate design mock.
-  for(const [name,selector] of [["cockpit","[data-decision-cockpit]"],["challenge","[data-primary-challenge]"],["risk","[data-v138-risk-budget]"],["watch","[data-v29-watch-setup]"]]){
+  const chapterPlot=page.locator("svg[data-bars][data-end]").first();
+  const beforeChapter={bars:await chapterPlot.getAttribute("data-bars"),end:await chapterPlot.getAttribute("data-end")};
+  for(const [name,chapter,selector] of [["cockpit","Scenarios","[data-decision-cockpit]"],["challenge","Challenge","[data-vcd-embedded] .v137-chart-hud-panel"],["risk","Risk","[data-v138-risk-budget]"],["watch","Watch","[data-v29-watch-setup]"],["evidence","Evidence",".vcd-decision-evidence"]]){
+    await chapters.getByRole("button",{name:chapter,exact:true}).click();
+    assert.equal(await chapters.getByRole("button",{name:chapter,exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await chapterPlot.getAttribute("data-bars"),beforeChapter.bars);
+    assert.equal(await chapterPlot.getAttribute("data-end"),beforeChapter.end);
     const surface=body.locator(selector).first();
     if(await surface.isVisible()){
       await surface.scrollIntoViewIfNeeded();
       await page.screenshot({path:output+device+"-"+name+".png"});
     }
   }
+  await chapters.getByRole("button",{name:"Scenarios",exact:true}).click();
   return geometry;
 }
 try{
@@ -288,8 +297,11 @@ try{
               if(label!=="Chart")await page.locator('[data-vcd-group="'+label.toLowerCase()+'"]').waitFor({state:"visible"});
               if(label==="Decisions"){
                 await page.locator('[data-decision-cockpit] .vdc-body').waitFor({state:"visible"});
+                const chapters=page.locator(".vcd-decision-chapters");
+                await chapters.getByRole("button",{name:"Risk",exact:true}).click();
                 await page.locator('[data-vcd-embedded] .v137-chart-hud-panel').waitFor({state:"visible"});
                 assert.equal(await page.locator('[data-v138-risk-budget]').first().getAttribute("open"),"");
+                await chapters.getByRole("button",{name:"Watch",exact:true}).click();
                 await page.locator('[data-vcd-group="decisions"] [data-v29-watch-setup]').waitFor({state:"visible"});
                 assert.equal(await page.locator('[data-v29-watch-setup]').count(),1);
                 assert.equal(await page.locator('.v10-panel.is-open').count(),0);
