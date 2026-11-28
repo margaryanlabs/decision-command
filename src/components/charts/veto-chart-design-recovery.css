@@ -1248,3 +1248,29 @@
 [data-vcd-review="true"][data-theme] .v10-canvas-foot>[data-vcd-reveal-action] {
   flex:0 0 auto;min-width:0;padding:3px 6px;white-space:nowrap;font-size:10px;
 }
+
+
+/* Fold/narrow workspace: preserve reachable controls without hiding overflow.
+   Keep chart geometry and the existing single-active-pane layout unchanged. */
+@media(max-width:599px){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-tabs{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px;
+ }
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head .vcd-workspace-tabs>button{
+   min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;
+ }
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-active-pane-controls{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;flex-basis:100%;
+ }
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-active-pane-controls>select:first-of-type{grid-column:1/-1}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-active-pane-controls>select{width:100%;min-height:44px;font-size:16px}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>.vc-comparison-align{display:grid;grid-template-columns:minmax(0,1fr)}
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync .vc-comparison-align>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ [data-vcd-review="true"][data-theme] .v10-canvas-foot{flex-wrap:wrap;min-width:0}
+ [data-vcd-review="true"][data-theme] .v10-canvas-foot>:is([data-vcd-reveal-action],[data-vcd-highlight-mode]){min-height:36px;max-width:100%}
+ [data-vcd-review="true"][data-theme] .v10-canvas-foot>[data-v85-zoom-controls]{max-width:100%;flex-wrap:wrap}
+}
+@media(pointer:coarse){
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vc-chart-comparison-head .vcd-workspace-tabs>button,
+ [data-vcd-review="true"][data-theme] [data-vcd-workspace-grid] .vcd-workspace-sync>summary{min-height:44px}
+}
