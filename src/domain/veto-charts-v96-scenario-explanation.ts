@@ -158,8 +158,8 @@ export function explainV96Scenario(
         ? "Противоположная подтверждённая зона отсутствует: числовая граница отмены недоступна."
         : "Opposing confirmed zone is absent: numerical invalidation boundary unavailable."
       : ru
-        ? `Гипотеза отменяется при закрытии ${above ? "ниже" : "выше"} ${p(scenario.invalidation)}; эта граница взята из противоположной подтверждённой зоны.`
-        : `Invalidated by a close ${above ? "below" : "above"} ${p(scenario.invalidation)} from the opposing confirmed zone.`;
+        ? `Гипотеза отменяется при закрытии ${above ? "на уровне или ниже" : "на уровне или выше"} ${p(scenario.invalidation)}; эта граница взята из противоположной подтверждённой зоны.`
+        : `Invalidated by a close ${above ? "at or below" : "at or above"} ${p(scenario.invalidation)} from the opposing confirmed zone.`;
 
   return {
     status: "SOURCE_BACKED",
