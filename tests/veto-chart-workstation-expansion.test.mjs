@@ -716,3 +716,19 @@ test("final interaction keeps decision authority, embedded market readout and li
  assert.match(live,/Displayed orders are not future executions\. Not a trading signal\./);
  assert.match(futures,/enabled && data\?\.instrumentId === symbol/);
 });
+
+
+test("premium visual density preserves evidence geometry and limits comparison research to the active pane",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const canvas=read("veto-charts-canvas.tsx"),workspace=read("veto-chart-workspace.tsx"),css=read("veto-chart-design-recovery.css");
+ assert.match(canvas,/const budget=evidenceDensity==="dense"\?3:evidenceDensity==="detail"\?9:5/);
+ assert.match(canvas,/data-vcd-evidence-density=\{recoveryLayout\?evidenceDensity:undefined\}/);
+ assert.match(canvas,/return plottedObjects\.map\(\(object\)/);
+ assert.match(canvas,/y1=\{g\.y\(object\.price\)\}/);
+ assert.match(canvas,/selectedId!==item\.id&&\(selectedId!==null\|\|!recoveryEvidencePriority\.primary\.has\(item\.id\)\)/);
+ assert.match(workspace,/miniResearch&&activePane===paneIndex/);
+ assert.match(workspace,/hidden=\{reviewLayout&&activePane!==paneIndex\} data-comparison-relative/);
+ assert.match(workspace,/hidden=\{reviewLayout&&activePane!==paneIndex\} data-comparison-analysis/);
+ assert.match(css,/\[data-vcd-pane-research\]\[hidden\]\{display:none!important\}/);
+});
