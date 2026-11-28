@@ -34,7 +34,8 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
   const depth=bookCurrent&&state.book?chartBookDepthReadout(state.book):null;
   const num=(n:number)=>new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumSignificantDigits:7}).format(n);
   const prints=tradesCurrent?state.trades.filter(t=>t.symbol===feed.symbol&&liveMarketStampCurrent(t.time,now)).sort((a,b)=>b.time-a.time).slice(0,6):[];
-  const sessionCvd=deriveObservedSessionCvd({startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,tradeCount:state.session.tradeCount,now,feedCurrent:tradesCurrent,connected:active});
+  // Reuse only the session arithmetic and freshness validation; the helper\x27s Hyperliquid provenance is not a Binance receipt.
+  const {status:cvdStatus,deltaQuote:cvdDelta}=deriveObservedSessionCvd({startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,tradeCount:state.session.tradeCount,now,feedCurrent:tradesCurrent,connected:active});
   const age=(stamp:number|null)=>stamp===null?"—":Math.max(0,Math.floor((now-stamp)/1000))+(ru?" с":"s");
   const depthSource = !depth ? tr("Waiting for market depth", "Ожидаем стакан")
     : state.quality === "BINANCE_SEQUENCED_20" ? tr("Sequence-verified top 20", "20 уровней, последовательность проверена")
@@ -56,7 +57,7 @@ export function VetoChartsCexFlow({market,ru}:{market:VetoMarket;ru:boolean}){
     <div className="veto-cex-flow__meta">
       <span role="status" data-state={feedState}>{status}</span>
       <span>{tr("Spread","Спред")}: {depth?num(depth.spreadBps)+" bps":"—"}</span>
-      <span>{tr("Session CVD","CVD сессии")}: {sessionCvd.status==="OBSERVED"&&sessionCvd.deltaQuote!==null?num(sessionCvd.deltaQuote)+" USDT":"—"}</span>
+      <span>{tr("Session CVD","CVD сессии")}: {cvdStatus==="OBSERVED"&&cvdDelta!==null?num(cvdDelta)+" USDT":"—"}</span>
     </div>
     <div className="veto-cex-flow__meta" role="group" aria-label={tr("Independent source freshness","Свежесть независимых источников")}>
       <span data-cex-trades-current={tradesCurrent}>{tr("Trades","Сделки")} · {tradesCurrent?age(state.tradesAt):"—"}</span>
