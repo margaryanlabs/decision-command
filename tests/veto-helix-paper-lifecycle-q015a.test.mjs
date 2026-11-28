@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advanceHelixPaper,applyHelixPaperFunding} from '../src/domain/veto-helix-paper-simulator.ts';
+const t=1800000000000;
+const run=()=>({runId:'run_helix_001',ownerId:'owner_helix_001',symbol:'BTC',status:'RUNNING',initialUsd:10000,balanceUsd:10000,highWaterUsd:10000,dayStartEquityUsd:10000,dayUtc:Math.floor(t/86400000),sequence:0,lastTickAt:t-60000,lastEntryEvidenceAt:0,open:null,lastFundingAt:0,source:'BINANCE_USDM_CAPTURED_BOOK'});
+const quote=(at=t,bid=99.99,ask=100.01,depth=150000)=>({at,sourceAt:at-1100,bid,ask,bidDepthUsd:depth,askDepthUsd:depth});
+const verdict=side=>({version:'HELIX_RESEARCH_V1',state:'CANDIDATE_'+side,reason:'CONFIRMED_BREAKOUT',regime:side==='LONG'?'UPTREND':'DOWNTREND',side,entryReference:100,invalidation:side==='LONG'?95:105,riskBudgetUsd:25,maximumNotionalUsd:2000,modeledRoundTripCostBps:22,evidenceTime:t-100000,paperAuthorized:false,liveAuthorized:false,validatedProfitability:false});
+const open=side=>advanceHelixPaper(run(),quote(),verdict(side),'decision_alpha_001');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+for(const side of ['LONG','SHORT'])test(side+' open, settled funding, gap close and ledger reconciliation',()=>{
+ const a=open(side);assert.equal(a.action,'OPEN');near(a.next.balanceUsd,10000-a.fill.feeUsd);
+ const stamp=t+8*3600000,f={eventId:'funding_record_001',settledAt:stamp,observedAt:stamp+1000,markPrice:100,fundingRate:.0001};
+ const b=applyHelixPaperFunding(a.next,f);assert.equal(b.state,'RECORDED');
+ const expectedFunding=(side==='LONG'?-1:1)*100*a.next.open.quantity*.0001;near(b.next.balanceUsd-a.next.balanceUsd,expectedFunding);
+ assert.equal(applyHelixPaperFunding(b.next,f).state,'BLOCKED');
+ const q=side==='LONG'?quote(stamp+60000,89.99,90.01):quote(stamp+60000,109.99,110.01);
+ const c=advanceHelixPaper(b.next,q,null,null);assert.equal(c.action,'CLOSE');assert.equal(c.next.open,null);assert.equal(c.next.sequence,2);near(c.next.balanceUsd-10000,c.fill.netPnlUsd);near(c.fill.netPnlUsd,c.fill.grossPnlUsd-a.fill.feeUsd-c.fill.feeUsd+expectedFunding);assert.equal(c.liveTradingEligible,false);
+ assert.equal(advanceHelixPaper(c.next,q,null,null).state,'DUPLICATE');
+});
+test('pause preserves protective exit and never reopens',()=>{const a=open('LONG');const paused={...a.next,status:'PAUSED'};const c=advanceHelixPaper(paused,quote(t+60000,89.99,90.01),null,null);assert.equal(c.action,'CLOSE');assert.equal(c.next.status,'PAUSED');assert.equal(advanceHelixPaper(c.next,quote(t+120000),verdict('LONG'),'decision_alpha_002').action,'MARK');});
+test('insufficient protective side depth never fabricates close',()=>{const a=open('LONG'),halted={...a.next,status:'RISK_HALTED'};const c=advanceHelixPaper(halted,{...quote(t+60000,89.99,90.01),bidDepthUsd:1},null,null);assert.equal(c.state,'BLOCKED');assert.equal(c.reason,'PROTECTIVE_EXIT_UNFILLABLE_DEPTH');assert.equal(c.fill,null);assert.equal(c.next,halted);const d=advanceHelixPaper(c.next,quote(t+120000,89.99,90.01),null,null);assert.equal(d.action,'CLOSE');assert.equal(d.next.status,'RISK_HALTED');});
+test('stale book cannot close or mutate position',()=>{const a=open('SHORT');const c=advanceHelixPaper(a.next,{...quote(t+60000,109.99,110.01),sourceAt:t},null,null);assert.equal(c.state,'BLOCKED');assert.equal(c.next,a.next);assert.equal(c.fill,null);});
+test('same evidence cannot reopen after stop',()=>{const a=open('LONG'),c=advanceHelixPaper(a.next,quote(t+60000,89.99,90.01),null,null);assert.equal(c.action,'CLOSE');const d=advanceHelixPaper(c.next,quote(t+120000),verdict('LONG'),'decision_alpha_002');assert.equal(d.action,'WAIT');assert.equal(d.next.open,null);});

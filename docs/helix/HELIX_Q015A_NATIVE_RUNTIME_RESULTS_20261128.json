@@ -1,0 +1,42 @@
+{
+  "classification": "NATIVE_PAPER_SIMULATOR_PARTIAL_ACCEPTANCE",
+  "pinnedSource": "8bcf6954d8b317cf1cdc22adb7b0990531528a8e",
+  "nodeVersion": "v22.16.0",
+  "testCommand": "node --experimental-strip-types --test tests/veto-helix-paper-input-q014e.test.mjs tests/veto-helix-paper-boundary-q014e.test.mjs tests/veto-helix-paper-recovery-q014f.test.mjs tests/veto-helix-paper-lifecycle-q015a.test.mjs",
+  "nativeTests": {
+    "total": 25,
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0,
+    "breakdown": {
+      "input": 7,
+      "recovery": 8,
+      "simulatorBoundary": 4,
+      "lifecycle": 6
+    }
+  },
+  "verifiedOriginalBlobs": {
+    "src/domain/veto-helix-paper-input.ts": "f85fd02e97cdf32096ff2a182772dbf7f229a2b7",
+    "src/domain/veto-helix-paper-recovery.ts": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde",
+    "src/domain/veto-helix-paper-simulator.ts": "8b3e163b4d7c00b6c3cbc8fae1f64414d88f9c22",
+    "src/domain/veto-helix-research.ts": "9c272bdaa01e212336d9670f5412ce84ec959de1",
+    "tests/veto-helix-paper-boundary-q014e.test.mjs": "944f6dfadd997eba5e77bafeefb9e53d751494e0",
+    "tests/veto-helix-paper-input-q014e.test.mjs": "815ff977216e997be626a299911bb71618024fb3",
+    "tests/veto-helix-paper-recovery-q014f.test.mjs": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9"
+  },
+  "newLifecycleLocalBlob": "294a266cfa84ad5e963c2ee91c49ca89290d74e1",
+  "tapSHA256": "7787e4277dab550ceafe77a74d16884928669c11b70562779f45c565a40bb883",
+  "packageStaticAudit": {
+    "assetCount": 10,
+    "missingRelativeImportBasenames": 0,
+    "packageExecuted": false
+  },
+  "gitCheckout": "Could not resolve host: github.com",
+  "fullWorkerRuntime": false,
+  "fullRepositoryCI": false,
+  "databaseAcceptance": false,
+  "realCaptureSessions": 0,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
