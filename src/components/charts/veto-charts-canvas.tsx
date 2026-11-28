@@ -1,4 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
+import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -277,6 +278,10 @@ export function VetoChartsCanvas({
   const planDrag = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const [priceZoom, setPriceZoom] = useState(1);
+  const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
+  const manualPriceRef=useRef<PriceViewport|null>(null);
+  const updatePriceRange=useCallback((next:PriceViewport|null)=>{manualPriceRef.current=next;setManualPriceRange(old=>old?.low===next?.low&&old?.high===next?.high?old:next);},[]);
+  useEffect(()=>{updatePriceRange(null);setPriceZoom(1);},[replaying,interval,updatePriceRange]);
   const clearLongPress = useCallback(() => {
     if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
     longPressTimer.current = null;
@@ -296,6 +301,9 @@ export function VetoChartsCanvas({
     drawingHeld?:boolean;
     axis: "price" | "time" | null;
     priceZoom: number;
+    priceRange:PriceViewport;
+    plotCssHeight:number;
+    plotCssWidth:number;
     body?:{original:ManualChartDrawing;barPixels:number;pricePerPixel:number;timeDelta:number;priceDelta:number};
   } | null>(null);
   // Stable current callback, with a deterministic frame scheduler that also
@@ -495,9 +503,10 @@ export function VetoChartsCanvas({
       lo = Math.min(lo, mid);
       hi = Math.max(hi, mid);
     }
-    const spread = Math.max((hi - lo) * 1.2, hi * 0.003) * priceZoom;
-    const low = (lo + hi - spread) / 2,
-      high = low + spread;
+    const autoSpread = Math.max((hi - lo) * 1.2, hi * 0.003) * priceZoom;
+    const autoLow=(lo+hi-autoSpread)/2;
+    const {low,high}=resolvePriceViewport({low:autoLow,high:autoLow+autoSpread},recoveryLayout?manualPriceRange:null);
+    const spread=high-low;
     const futureBars = window.end === result.rows.length - 1
       ? chartFutureBars(viewport, result.rows) : 0;
     const liveEnd = window.end + (forming ? 1 : 0);
@@ -537,7 +546,7 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * (recoveryLayout?0.72:0.62))),
       maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying, interval, priceZoom, recoveryLayout,manualPriceRange]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -1170,6 +1179,9 @@ export function VetoChartsCanvas({
       inspecting: false,
       axis,
       priceZoom,
+      priceRange:manualPriceRef.current??{low:g.low,high:g.high},
+      plotCssHeight:(g.bottom-g.top)*rect.height/height,
+      plotCssWidth:(g.right-g.left)*rect.width/width,
       pointerId: event.pointerId,
       pinchStartFraction:
         midpoint && g.right > g.left
@@ -1245,7 +1257,8 @@ export function VetoChartsCanvas({
     if (drag.moved && !drag.multiTouch && drag.axis && points.length === 1) {
       if (drag.axis === "price") {
         const scale = Math.max(.2, Math.min(4, drag.priceZoom * Math.exp(dy / 160)));
-        setPriceZoom(scale);
+        if(recoveryLayout)updatePriceRange(zoomPriceViewport(drag.priceRange,Math.exp(Math.max(-3,Math.min(3,dy/160)))));
+        else setPriceZoom(scale);
       } else {
         gestureFrames.schedule(zoomChartViewportAt(result.rows, drag.view, Math.exp(dx / 180), .5));
       }
@@ -1274,12 +1287,13 @@ export function VetoChartsCanvas({
       drag.moved &&
       event.pointerId === drag.pointerId &&
       (drawingTool === "cursor" || recoveryLayout) &&
-      Math.abs(dx) >= 3
+      (Math.abs(dx) >= 3 || recoveryLayout && Math.abs(dy)>=3)
     ) {
       // Pan follows horizontal motion even when a natural thumb swipe is
       // diagonal. The old dx > dy gate felt like a frozen chart on phones.
-      gestureFrames.schedule(
-        panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
+      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));
+      if(Math.abs(dx)>=3&&drag.plotCssWidth>0)gestureFrames.schedule(
+        panChartViewport(result.rows, drag.view, (-dx / drag.plotCssWidth) * drag.view.count),
       );
     }
   }
@@ -1850,6 +1864,8 @@ export function VetoChartsCanvas({
               : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
           data-vcd-plot={recoveryLayout?"true":undefined}
+          data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
+          data-vcd-price-low={recoveryLayout?g.low:undefined} data-vcd-price-high={recoveryLayout?g.high:undefined}
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
           data-object-count={plottedObjects.length}
@@ -1867,8 +1883,9 @@ export function VetoChartsCanvas({
           }}
           onDoubleClick={event => {
             const point = position(event);
-            if (point && point.x >= g.right && point.y >= g.top && point.y <= g.bottom)
-              setPriceZoom(1);
+            if (point && point.x >= g.right && point.y >= g.top && point.y <= g.bottom){
+              updatePriceRange(null);setPriceZoom(1);
+            }
           }}
           onPointerDownCapture={down}
           onPointerMove={move}
@@ -1912,6 +1929,9 @@ export function VetoChartsCanvas({
               }
               return;
             }
+            if(recoveryLayout&&drawingTool==="cursor"&&(event.key==="ArrowUp"||event.key==="ArrowDown")){
+              event.preventDefault();updatePriceRange(panPriceViewport(manualPriceRef.current??{low:g.low,high:g.high},event.key==="ArrowUp"?-20:20,g.bottom-g.top));return;
+            }
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Home", "Escape"].includes(event.key))
               event.preventDefault();
             if (event.key === "ArrowLeft" || event.key === "ArrowRight")
@@ -1922,7 +1942,7 @@ export function VetoChartsCanvas({
               onViewport(zoomChartViewport(result.rows, viewport, 0.8));
             if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
             if (event.key === "Home") {
-              setPriceZoom(1);
+              updatePriceRange(null);setPriceZoom(1);
               onViewport({ ...viewport, endTime: null });
             }
             if (event.key === "Escape") {
@@ -2841,6 +2861,7 @@ export function VetoChartsCanvas({
           </span>
         )}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
+          {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
             type="button"
             disabled={!g}
@@ -2874,7 +2895,7 @@ export function VetoChartsCanvas({
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => {
               const count = recoveryLayout ? (width<500?28:width<900?48:76) : (mobile ? 40 : 120);
-              setPriceZoom(1);
+              updatePriceRange(null);setPriceZoom(1);
               onViewport({ count, endTime: null, futureBars: Math.round(count * (recoveryLayout?0.04:0.22)) });
             }}
           >

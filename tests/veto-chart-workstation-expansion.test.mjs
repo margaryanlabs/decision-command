@@ -976,3 +976,15 @@ test("drawing manager flags are independent undoable actions and survive store r
  }
  assert.equal(changeDrawingFlag(base,"missing","locked"),base);
 });
+
+
+test("manual price viewport is independent from new candles and preserves zoom anchor",async()=>{
+ const {panPriceViewport,zoomPriceViewport,resolvePriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ const origin={low:90,high:110};
+ assert.deepEqual(panPriceViewport(origin,25,100),{low:95,high:115});
+ assert.deepEqual(panPriceViewport(origin,-25,100),{low:85,high:105});
+ const manual=zoomPriceViewport(origin,.5,.25);assert.deepEqual(manual,{low:97.5,high:107.5});
+ assert.equal(resolvePriceViewport({low:10,high:1000},manual),manual);
+ assert.deepEqual(resolvePriceViewport({low:10,high:1000},null),{low:10,high:1000});
+ assert.equal(panPriceViewport(origin,10,0),origin);assert.equal(zoomPriceViewport(origin,NaN),origin);
+});

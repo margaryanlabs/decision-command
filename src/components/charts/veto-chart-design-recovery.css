@@ -1223,3 +1223,9 @@
 [data-vcd-review="true"][data-theme] .vcd-drawing-storage{font-size:12px;line-height:1.4;color:var(--v19-muted);margin:4px 0 8px}
 [data-vcd-review="true"][data-theme] .v10-user-drawings-list>[data-vcd-drawing-hidden="true"]>button:first-child{opacity:.55}
 [data-vcd-review="true"][data-theme] :is([data-vcd-drawing-lock],.v10-user-drawings-list button)[aria-pressed="true"]{border-color:var(--v19-line-strong);background:var(--v19-control-active);color:var(--v19-text)}
+
+/* Free 2D price navigation owns touch gestures only within the SVG plot.
+ * Scroll elsewhere on the page; no global body touch lock. */
+[data-vcd-review="true"][data-theme] .v10-chart[data-vcd-plot="true"],[data-vcd-review="true"][data-theme] .v10-workspace[data-theme] .v10-chart[data-vcd-plot="true"]{touch-action:none!important}
+[data-vcd-review="true"][data-theme] [data-v85-zoom-controls]>button[data-vcd-autoscale]{min-width:44px;padding-inline:5px;font-size:11px;font-weight:650}
+[data-vcd-review="true"][data-theme] [data-vcd-autoscale][aria-pressed="true"]{background:var(--v19-control-active);border-color:var(--v19-line-strong)}
