@@ -157,6 +157,7 @@ export function VetoChartsCanvas({
   layout,
   theme,
   rendererMode="batch",
+  performanceScope,
   recoveryLayout=false,
   workspaceCompact=false,
   workspacePane=false,
@@ -214,6 +215,7 @@ export function VetoChartsCanvas({
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
+  performanceScope?:string;
   /** Owner review layout only; never changes source candles or viewport. */
   recoveryLayout?:boolean;
   workspaceCompact?:boolean;
@@ -1952,6 +1954,10 @@ export function VetoChartsCanvas({
           data-vcd-plot={recoveryLayout?"true":undefined}
           data-vcd-perf-highlight={recoveryLayout?highlightMode:"off"}
           data-vcd-perf-snapshot={result.lastCloseTime??undefined}
+          data-vcd-perf-scope={performanceScope}
+          data-vcd-perf-history={result.rows.length?JSON.stringify([result.rows[0]!.closeTime,result.rows.length]):undefined}
+          data-vcd-perf-interval={interval}
+          data-vcd-perf-scale={manualPriceRange?JSON.stringify(manualPriceRange):"auto"}
           data-vcd-perf-renderer={rendererMode}
           data-vcd-analysis-reveal={revealActive&&revealAvailable?"active":undefined}
           data-vcd-price-scale={recoveryLayout?(manualPriceRange?"manual":"auto"):undefined}
