@@ -1,4 +1,5 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
+import {chartHighlightTiers,chartHighlightStyle,type HighlightMode} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabel} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
@@ -280,6 +281,7 @@ export function VetoChartsCanvas({
   const longPressTimer = useRef<number | null>(null);
   const [priceZoom, setPriceZoom] = useState(1);
   const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
+  const [highlightMode,setHighlightMode]=useState<HighlightMode>("off");
   const manualPriceRef=useRef<PriceViewport|null>(null);
   const updatePriceRange=useCallback((next:PriceViewport|null)=>{manualPriceRef.current=next;setManualPriceRange(old=>old?.low===next?.low&&old?.high===next?.high?old:next);},[]);
   useEffect(()=>{updatePriceRange(null);setPriceZoom(1);},[replaying,interval,updatePriceRange]);
@@ -933,6 +935,10 @@ export function VetoChartsCanvas({
     [drawings, replaying, loadedCloseTimes],
   );
   const outsideHistory = replaying ? 0 : drawings.filter(drawing => !drawing.hidden).length - renderableDrawings.length;
+  const highlightTiers=useMemo(()=>chartHighlightTiers([
+    ...plottedObjects.filter(o=>g&&o.price>=g.low&&o.price<=g.high).map(o=>({id:o.id,kind:o.kind,state:o.state,score:o.priority.score,confirmedAt:o.confirmedAt,selected:o.id===selectedId})),
+    ...renderableDrawings.filter(d=>d.id===selectedDrawingId).map(d=>({id:"manual:"+d.id,kind:"manual",state:"ACTIVE",score:Number.MAX_SAFE_INTEGER,confirmedAt:0,selected:true})),
+  ],recoveryLayout?highlightMode:"off",g?g.right-g.left:0),[plottedObjects,g,selectedId,renderableDrawings,selectedDrawingId,recoveryLayout,highlightMode]);
   const outsideAvailableRange =
     !waiting &&
     !sourceFailed &&
@@ -1422,6 +1428,8 @@ export function VetoChartsCanvas({
                     ? CHART_INK.resistance
                     : CHART_INK.neutralEvidence;
               const labelPosition = priceLabelPositions.get(object.id);
+              const tier=highlightTiers.get(object.id)??"STANDARD";
+              const highlight=chartHighlightStyle(tier,highlightMode);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
               const x1 = g.x(g.atTime(a.time)),
@@ -1452,7 +1460,7 @@ export function VetoChartsCanvas({
                 },
               };
               return (
-                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.35:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} className="v10-auto-object">
+                <g key={object.id} {...props} opacity={dim ? 0.22 : recoveryLayout&&!active&&!recoveryEvidencePriority.primary.has(object.id)?0.35:1} data-vcd-salience={recoveryLayout?(active||recoveryEvidencePriority.primary.has(object.id)?"primary":"secondary"):undefined} data-vcd-highlight-tier={recoveryLayout?tier:undefined} className="v10-auto-object">
                   {object.kind.endsWith("zone") ? (
                     <>
                       {object.band && (
@@ -1479,8 +1487,8 @@ export function VetoChartsCanvas({
                         y1={g.y(object.price)}
                         y2={g.y(object.price)}
                         stroke={color}
-                        opacity={active ? 1 : recoveryLayout ? .48 : .65}
-                        strokeWidth={active ? 2 : 1}
+                        opacity={active ? 1 : recoveryLayout ? (tier==="STANDARD"?.48:tier==="IMPORTANT"?.68:.9) : .65}
+                        strokeWidth={(active ? 2 : 1)+highlight.strokeBoost}
                         strokeDasharray="5 4"
                       />
                       {labelPosition && (
@@ -1539,7 +1547,7 @@ export function VetoChartsCanvas({
                         x2={x2}
                         y2={g.y(object.endPrice)}
                         stroke={color}
-                        strokeWidth={active ? 2.2 : 1.5}
+                        strokeWidth={(active ? 2.2 : 1.5)+highlight.strokeBoost}
                         strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
                       />
                       {(!recoveryLayout||active||(selectedId===null&&evidenceDensity==="detail"&&recoveryEvidencePriority.primary.has(object.id)))&&<text
@@ -1565,7 +1573,7 @@ export function VetoChartsCanvas({
                         x2={g.x(structure.eventIndex)}
                         y2={g.y(structure.boundaryPrice)}
                         stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
-                        strokeWidth={active ? 1.8 : 1.2}
+                        strokeWidth={(active ? 1.8 : 1.2)+highlight.strokeBoost}
                         strokeDasharray={structure.candidate ? "3 5" : "6 4"}
                         opacity={active ? 1 : 0.78}
                       />
@@ -1591,7 +1599,7 @@ export function VetoChartsCanvas({
                         y1={g.y(structure.boundaryPrice)}
                         y2={g.y(structure.closePrice)}
                         stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
-                        strokeWidth={active ? 2.6 : 1.8}
+                        strokeWidth={(active ? 2.6 : 1.8)+highlight.strokeBoost}
                         strokeDasharray={structure.candidate ? "3 3" : undefined}
                       />
                       <circle
@@ -1764,7 +1772,7 @@ export function VetoChartsCanvas({
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
-    result.fibonacci, choose,
+    result.fibonacci, choose,highlightTiers,highlightMode,
   ]);
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
@@ -2234,6 +2242,7 @@ export function VetoChartsCanvas({
                   aria-pressed={selectedDrawingId === d.id}
                   data-drawing-id={d.id}
                   data-manual-line={d.kind}
+                  data-vcd-highlight-tier={recoveryLayout?(highlightTiers.get("manual:"+d.id)??"STANDARD"):undefined}
                   data-manual-body-moving={bodyPreview?.id===d.id?"true":undefined}
                   data-anchor-time-a={a.time}
                   data-anchor-time-b={b?.time}
@@ -2262,7 +2271,7 @@ export function VetoChartsCanvas({
                       <line {...coords} data-manual-hit-line="true" stroke="transparent"
                         strokeWidth={mobile ? 24 : 18} />
                       <line {...coords} data-manual-visible-line="true" stroke={CHART_INK.manual}
-                        strokeWidth={recoveryLayout?(selectedDrawingId===d.id?1.5:1):selectedDrawingId === d.id ? 2.5 : 1.5} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined} pointerEvents="none" />
+                        strokeWidth={recoveryLayout?(selectedDrawingId===d.id?1.5:1)+chartHighlightStyle(highlightTiers.get("manual:"+d.id)??"STANDARD",highlightMode).strokeBoost:selectedDrawingId === d.id ? 2.5 : 1.5} vectorEffect={recoveryLayout?"non-scaling-stroke":undefined} pointerEvents="none" />
                       {label && <text x={coords.x1 + 4} y={coords.y1 - 3}
                         fill={CHART_INK.manual} fontSize="10" pointerEvents="none">{label}</text>}
                     </g>
@@ -2868,6 +2877,7 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
+        {recoveryLayout&&<select data-vcd-highlight-mode value={highlightMode} aria-label={ru?"Режим подсветки":"Highlight mode"} onChange={event=>setHighlightMode(event.target.value as HighlightMode)}><option value="off">{ru?"Подсветка: выкл.":"Highlight: Off"}</option><option value="subtle">{ru?"Мягкая":"Subtle"}</option><option value="smart">Smart</option><option value="pro">Pro</option></select>}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
