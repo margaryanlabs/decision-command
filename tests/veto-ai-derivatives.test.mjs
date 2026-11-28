@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {derivativesDelta} from '../src/domain/veto-ai-derivatives.ts';
+const now=1800000000000,id='a'.repeat(64),prior='b'.repeat(64);
+const make=()=>({version:'derivatives-delta-v1',source:'open_interest',scope:{instrument:'BTCUSDT',venue:'binance',market:'usdm_perpetual',quote:'USDT'},previous_evidence_id:prior,current_evidence_id:id,previous_provider_ms:now-60000,current_provider_ms:now,elapsed_ms:60000,metrics:{previous_quantity:'100',current_quantity:'125',change_quantity:'25',change_pct:'25',unit:'PROVIDER_REPORTED_QUANTITY'},positioning_inference:false,used_for_hypothesis:false,grants_execution_authority:false,decision:'WAIT'});
+const read=(x,value=125)=>derivativesDelta(x,'open_interest','BTCUSDT',id,now,value);
+test('valid OI change',()=>{const r=read(make());assert.equal(r.change,25);assert.equal(r.changePct,25);assert.equal(r.previousId,prior);});
+test('zero baseline cannot produce percent',()=>{const x=make();Object.assign(x.metrics,{previous_quantity:'0',change_quantity:'125',change_pct:null});assert.equal(read(x).changePct,null);x.metrics.change_pct='100';assert.equal(read(x),null);});
+test('reject cross-scope, identity and authority',()=>{for(const c of [{scope:{...make().scope,instrument:'ETHUSDT'}},{current_evidence_id:prior},{previous_evidence_id:id},{positioning_inference:true},{decision:'BUY'}])assert.equal(read({...make(),...c}),null);});
+test('reject bad chronology',()=>{for(const t of [now,now+1,now-3600001,now-0.1])assert.equal(read({...make(),previous_provider_ms:t,elapsed_ms:now-t}),null);});
+test('reject wrong values, units, arithmetic',()=>{for(const c of [{change_quantity:'26'},{change_pct:'24'},{current_quantity:'126'},{previous_quantity:' '},{unit:'USDT'}])assert.equal(read({...make(),metrics:{...make().metrics,...c}}),null);});
+test('settled funding is signed percent and delta bps',()=>{const x={...make(),source:'funding',metrics:{previous_settled_rate:'-0.0001',current_settled_rate:'0.0002',change_bps:'3'}};const r=derivativesDelta(x,'funding','BTCUSDT',id,now,.02);assert.equal(r.change,3);assert.equal(r.previous,-.01);assert.equal(r.current,.02);assert.equal(r.unit,'bps');assert.equal(derivativesDelta(x,'funding','BTCUSDT',id,now,.03),null);});

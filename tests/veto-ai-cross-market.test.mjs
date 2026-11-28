@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCrossMarket} from '../src/domain/veto-ai-cross-market.ts';
+const STEP=3600000,end=Math.floor(1800000000000/STEP)*STEP,now=end+1000;
+const pair=(peer='ETHUSDT',id='b')=>({left:'BTCUSDT',right:peer,left_evidence_id:'a'.repeat(64),right_evidence_id:id.repeat(64),left_available_ms:end+100,right_available_ms:end+200,windows:[24,48].map(hours=>({hours,samples:hours,start_ms:end-hours*STEP,end_ms:end,left_return_pct:5,right_return_pct:2,relative_return_pp:3,correlation:.7,direction_agreement:.5}))});
+const make=()=>({version:'cross-market-v1',anchor:'BTCUSDT',observed_ms:end,as_of_ms:now,venue:'binance_us',market_type:'spot',quote:'USDT',timeframe:'1h',status:'PARTIAL',pairs:[pair()],missing:{SOLUSDT:'NO_SYNCHRONIZED_EVIDENCE'},causal_attribution:false,used_for_hypothesis:false,grants_execution_authority:false,decision:'WAIT'});
+const read=(x,t=now)=>parseCrossMarket(x,'BTCUSDT',end,t);
+test('partial, ready and unavailable states preserve evidence',()=>{const x=make();assert.equal(read(x).pairs[0].windows[0].relative,3);x.pairs.push(pair('SOLUSDT','c'));x.status='READY';x.missing={};assert.equal(read(x).pairs.length,2);x.pairs=[];x.status='UNAVAILABLE';x.missing={ETHUSDT:'NO_SYNCHRONIZED_EVIDENCE',SOLUSDT:'NO_SYNCHRONIZED_EVIDENCE'};assert.equal(read(x).pairs.length,0);});
+test('reject future or expired observations',()=>{assert.equal(read(make(),now-1),null);assert.equal(read(make(),end+2*STEP),null);const x=make();x.pairs[0].right_available_ms=now+1;assert.equal(read(x),null);});
+test('reject authority, venue and status mismatches',()=>{for(const c of [{venue:'binance'},{grants_execution_authority:true},{causal_attribution:true},{status:'READY'},{missing:{}}])assert.equal(read({...make(),...c}),null);});
+test('reject inconsistent window metrics or sample coverage',()=>{for(const c of [{relative_return_pp:4},{correlation:2},{direction_agreement:.51},{samples:23},{start_ms:end},{right_return_pct:NaN}]){const x=make();Object.assign(x.pairs[0].windows[0],c);assert.equal(read(x),null);}});
+test('null correlation is not converted to zero',()=>{const x=make();x.pairs[0].windows[0].correlation=null;assert.equal(read(x).pairs[0].windows[0].correlation,null);});
+test('reject duplicate peer, evidence and inconsistent anchor receipt',()=>{for(const change of [{right:'ETHUSDT'},{right_evidence_id:'b'.repeat(64)},{left_evidence_id:'d'.repeat(64)},{left_available_ms:end+300}]){const x=make();x.pairs.push({...pair('SOLUSDT','c'),...change});x.missing={};x.status='READY';assert.equal(read(x),null);}});

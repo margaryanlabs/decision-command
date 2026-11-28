@@ -1,12 +1,15 @@
+import {chartsProductSite} from "@/lib/veto-charts-public-seo";
 import {createFileRoute,Link,notFound} from "@tanstack/react-router";
 import {SynapsePanel,synapseContext,synapseUiEnabled} from "@/components/ai/veto-synapse";
 import {useI18n} from "@/lib/i18n";
-import {chartsProductSite} from "@/lib/veto-charts-public-seo";
+import {useState} from "react";
+import {pilotSymbol} from "@/domain/veto-ai-workspace";
 
 export const Route = createFileRoute("/veto-ai")({
   beforeLoad:() => { if (!chartsProductSite && !synapseUiEnabled) throw notFound(); },
   validateSearch:search=>({
-    symbol:search["symbol"]==="ETHUSDT"||search["symbol"]==="ETH"?"ETH":undefined,
+    // Normalization must be idempotent: TanStack can validate already-normalized search.
+    symbol:search["symbol"]==="SOLUSDT"||search["symbol"]==="SOL"?"SOL":search["symbol"]==="ETHUSDT"||search["symbol"]==="ETH"?"ETH":undefined,
     interval:search["interval"]==="15m"||search["interval"]==="1h"?search["interval"]:undefined,
     mode:search["mode"]==="paper"||search["mode"]==="live"?search["mode"]:undefined,
   } as const),
@@ -16,11 +19,18 @@ export const Route = createFileRoute("/veto-ai")({
 
 function ResearchWorkspace() {
   const {locale}=useI18n();
-  const ru=locale==="ru";
   const {symbol,interval,mode}=Route.useSearch();
-  return <main className="synapse-workspace vi-workspace">
-    <h1>VETO AI</h1>
-    {synapseUiEnabled ? <SynapsePanel context={synapseContext(ru,symbol,interval,mode)} workspace/> :
+  const ru=locale==="ru";
+  const [theme,setTheme]=useState<"dark"|"light">("dark");
+  return <main className="synapse-workspace synapse-ai-workspace" data-ai-theme={theme} lang={ru?"ru":"en"}>
+    <header className="synapse-ai-header">
+      <div><p className="synapse-ai-kicker">VETO INTELLIGENCE</p><h1>VETO AI</h1>
+        <p>{ru?"Финансовый интеллект · исследовательский доступ":"Financial intelligence · research access"}</p></div>
+      <button type="button" className="synapse-ai-theme" aria-pressed={theme==="light"} onClick={()=>setTheme(v=>v==="dark"?"light":"dark")}>
+        {theme==="dark"?(ru?"Светлая тема":"Light theme"):(ru?"Тёмная тема":"Dark theme")}
+      </button>
+    </header>
+    {synapseUiEnabled ? <SynapsePanel context={synapseContext(ru,symbol==="SOL"?"BTC":symbol,interval,mode)} pilotAsset={pilotSymbol(symbol)} workspace/> :
       <section aria-labelledby="veto-ai-research-heading">
         <h2 id="veto-ai-research-heading">{ru ? "Исследования рынка" : "Market research"}</h2>
         <p>{ru
