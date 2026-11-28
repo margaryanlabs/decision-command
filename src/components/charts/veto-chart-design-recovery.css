@@ -1082,3 +1082,25 @@
 [data-vcd-review="true"][data-theme] .vcd-more-directory .vcd-section-actions{margin:0}
 [data-vcd-review="true"][data-theme] .vcd-more-directory .vcd-section-action>svg{flex-shrink:0}
 [data-vcd-review="true"][data-theme] .vcd-settings-page input:disabled{opacity:.5;cursor:not-allowed}
+
+/* Premium 09: visible viewport and safe-area arithmetic share one reservation.
+   The keyboard already removes the bottom of the layout viewport; never
+   subtract the full dock again when it is behind the keyboard. */
+@media(max-width:900px){
+ :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme]{
+  --vcd-dock-reservation:calc(var(--vcd-nav,56px) + env(safe-area-inset-bottom,0px));
+  --vcd-bottom-obstruction:max(var(--vcd-visual-inset,0px),var(--vcd-dock-reservation));
+  --vcd-visible-usable:max(0px,calc(var(--vcd-visual-height,100dvh) - env(safe-area-inset-top,0px) - max(0px,calc(var(--vcd-dock-reservation) - var(--vcd-visual-inset,0px)))));
+ }
+ :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v43-market-popover{
+  box-sizing:border-box;left:calc(env(safe-area-inset-left,0px) + 4px);right:calc(env(safe-area-inset-right,0px) + 4px);max-height:max(0px,calc(var(--vcd-visible-usable) - 8px));
+ }
+ [data-vcd-review="true"][data-theme] :is([data-vcd-tools="true"].is-expanded,.v10-drawing-editor,.v20-candle-inspector){
+  left:calc(env(safe-area-inset-left,0px) + 4px);right:calc(env(safe-area-inset-right,0px) + 4px);bottom:calc(var(--vcd-bottom-obstruction) + 4px);max-height:max(0px,calc(var(--vcd-visible-usable) - 12px));
+ }
+ [data-vcd-review="true"][data-theme] [data-vcd-inspector="true"].is-open{
+  bottom:var(--vcd-bottom-obstruction);max-height:max(0px,calc(var(--vcd-visible-usable) - 8px));
+ }
+ [data-vcd-review="true"][data-theme] .vcd-group{inset-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);bottom:var(--vcd-bottom-obstruction);max-height:var(--vcd-visible-usable)}
+ :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] :is(.vcd-catalog-views,.v43-market-filters)>button{min-height:44px}
+}

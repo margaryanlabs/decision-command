@@ -13,6 +13,11 @@ assert.ok(["chromium","webkit"].includes(engine),"Unsupported browser engine");
 const browser=await (engine==="webkit"?webkit:chromium).launch(engine==="chromium"&&process.env.VETO_BROWSER_EXECUTABLE?{executablePath:process.env.VETO_BROWSER_EXECUTABLE}:{});
 const receipts=[];
 const localeReceipts=[];
+const profiles=[["desktop",1440,900],["desktop-wide",1920,1080],["desktop-ultrawide",2560,1440],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390],["narrow-360",360,800],["iphone-375",375,812],["iphone-393",393,852],["iphone-414",414,896],["mobile-430",430,932],["tablet-600",600,960],["tablet-700",700,1000],["desktop-1024",1024,768],["desktop-1280",1280,800]];
+const requestedProfiles=process.env.VETO_DEVICE_PROFILES?.split(",").map(name=>name.trim()).filter(Boolean);
+const selectedProfiles=requestedProfiles?profiles.filter(([name])=>requestedProfiles.includes(name)):profiles;
+assert.ok(selectedProfiles.length>0&&(!requestedProfiles||selectedProfiles.length===new Set(requestedProfiles).size),"Unknown device profile");
+const englishUrl=value=>{const url=new URL(value);url.searchParams.set("lang","en");return url.href;};
 async function checkDecisionScroll(page,device){
   const body=page.locator('[data-vcd-group="decisions"] .vcd-group-body');
   await body.waitFor({state:"visible"});
@@ -49,13 +54,13 @@ async function checkDecisionScroll(page,device){
   return geometry;
 }
 try{
-  for(const [device,width,height] of [["desktop",1440,900],["desktop-wide",1920,1080],["desktop-ultrawide",2560,1440],["mobile",390,844],["fold-cover",320,700],["fold-open",820,700],["fold-landscape",844,390],["narrow-360",360,800],["iphone-375",375,812],["iphone-393",393,852],["iphone-414",414,896],["mobile-430",430,932],["tablet-600",600,960],["tablet-700",700,1000],["desktop-1024",1024,768],["desktop-1280",1280,800]]){
+  for(const [device,width,height] of selectedProfiles){
     for(const [variant,url] of [["before",before],["after",after]]){
       const context=await browser.newContext({viewport:{width,height},hasTouch:!device.startsWith("desktop"),deviceScaleFactor:1});
       const page=await context.newPage();
       const errors=[];page.on("pageerror",error=>errors.push(String(error)));
       try {
-        await page.goto(url,{waitUntil:"domcontentloaded"});
+        await page.goto(englishUrl(url),{waitUntil:"domcontentloaded"});
         const plot=page.locator("svg[data-bars][data-end]").first();
         await plot.waitFor({state:"visible",timeout:25000});
         await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached",timeout:25000});
@@ -437,6 +442,21 @@ try{
             await page.locator('[data-vcd-review="true"]').waitFor({state:"visible"});
 
           }
+          // Resize in the same context, with no reload: preserve the observed chart window.
+          if(device==="fold-open"){
+            await page.goto(englishUrl(url),{waitUntil:"domcontentloaded"});
+            await plot.waitFor({state:"visible",timeout:25000});
+            await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached",timeout:25000});
+            const beforeResize={bars:await plot.getAttribute("data-bars"),end:await plot.getAttribute("data-end")};
+            for(const [w,h] of [[844,390],[320,700],[820,700]]){
+              await page.setViewportSize({width:w,height:h});
+              await page.waitForFunction(()=>document.querySelector('[data-vcd-review]')?.style.getPropertyValue("--vcd-visual-height")===String(window.visualViewport?.height??innerHeight)+"px");
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),w);
+              assert.equal(await plot.getAttribute("data-bars"),beforeResize.bars);
+              assert.equal(await plot.getAttribute("data-end"),beforeResize.end);
+              await page.screenshot({path:output+device+"-transition-"+w+"x"+h+".png"});
+            }
+          }
           // Every viewport gets both languages and themes, not only research devices.
           for(const lang of ["en","ru"]){
               const localized=new URL(url);localized.searchParams.set("lang",lang);
@@ -458,7 +478,24 @@ try{
                 assert.equal(ink.badge,theme==="light"?"#E4E4E7":"#27272A");
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
                 await page.screenshot({path:output+device+"-"+lang+"-"+theme+".png"});
-                localeReceipts.push({device,width,height,lang,theme,engine,documentWidth:await page.evaluate(()=>document.documentElement.scrollWidth)});
+                const sections=[];
+                for(const [key,en,ru] of [["decisions","Decisions","Решения"],["live","LIVE","LIVE"],["more","More","Ещё"]]){
+                  const group=page.locator('[data-vcd-group="'+key+'"]');
+                  const trigger=(width>900?group:page.locator(".vcd-mobile-dock")).getByRole("button",{name:lang==="ru"?ru:en,exact:true});
+                  await trigger.click();
+                  const body=group.locator(".vcd-group-body");
+                  await body.waitFor({state:"visible"});
+                  const fit=await body.evaluate(node=>{const r=node.getBoundingClientRect();const dock=document.querySelector(".vcd-mobile-dock");const dockTop=dock&&getComputedStyle(dock).display!=="none"?dock.getBoundingClientRect().top:innerHeight;return {width:r.width,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,top:r.top,bottom:r.bottom,dockTop};});
+                  assert.ok(fit.scrollWidth<=fit.clientWidth+1,`${device}/${lang}/${theme}/${key} horizontal overflow`);
+                  if(width<=900)assert.ok(fit.top>=0&&fit.bottom<=fit.dockTop+1,`${device}/${lang}/${theme}/${key} viewport overlap`);
+                  await page.screenshot({path:output+device+"-"+lang+"-"+theme+"-"+key+".png"});
+                  sections.push({key,...fit});
+                  if(width>900)await trigger.click();else await page.locator(".vcd-mobile-dock").getByRole("button",{name:lang==="ru"?"График":"Chart",exact:true}).click();
+                }
+                assert.equal(await plot.getAttribute("data-bars"),viewBeforeTheme.bars);
+                assert.equal(await plot.getAttribute("data-end"),viewBeforeTheme.end);
+                assert.deepEqual(errors,[]);
+                localeReceipts.push({device,width,height,lang,theme,engine,documentWidth:await page.evaluate(()=>document.documentElement.scrollWidth),sections});
               }
             }
         }
@@ -468,6 +505,6 @@ try{
   }
 }finally{
   await writeFile(output+"receipts.json",JSON.stringify(receipts,null,2));
-  await writeFile(output+"locale-theme-receipts.json",JSON.stringify({engine,after,expected:64,completed:localeReceipts.length,receipts:localeReceipts},null,2));
+  await writeFile(output+"locale-theme-receipts.json",JSON.stringify({engine,after,expected:selectedProfiles.length*4,completed:localeReceipts.length,physicalDevice:false,receipts:localeReceipts},null,2));
   await browser.close();
 }
