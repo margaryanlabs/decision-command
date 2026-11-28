@@ -206,3 +206,7 @@ Full per-button icon, focus, disabled state and duplicate inventory remains open
 - Registered source regression added. Commercial browser journey measurement and persistence reload receipt remain separate acceptance requirements. Production HOLD.
 
 - Added `tests/veto-chart-commercial-journey-browser.mjs`: 16 named tasks, action count and elapsed time, explicit proposed budgets, immutable preview input, fail/blocked distinction, three viewports per engine. Risk and Watch inspect existing surfaces only; no server submission. Save checks exact local preference and reload. The harness has been syntax-checked with import placeholders, not executed. 48 journey tasks per engine, 96 across both; no invented measurements or paid-grade claim.
+
+
+## Premium Terminal Quality — package 11, NEXT inventory
+- `NEXT_ROADMAP.md` maps all 13 named capabilities to concrete existing source, boundary/gap, proposed priority and acceptance criteria at baseline `72e3b839`. 3 EXISTS, 10 PARTIAL, 0 MISSING, 0 VERIFIED. Existing research code is not integrated commercial proof. No current competitor claim or external benchmark; priority ordering is an explicit proposal. No feature expansion, migration, infrastructure action, production deploy or spending. Original V2 integrated acceptance stays the release condition.
