@@ -896,3 +896,13 @@
    animation:none;transition:none;
  }
 }
+
+/* Final interaction recovery: hidden tools are removed from layout, not merely faded. */
+[data-vcd-review="true"][data-theme] .vcd-drawing-rail[hidden]{display:none!important}
+[data-vcd-review="true"][data-theme] .v17-price-canvas:is([data-vcd-rail-mode="hidden"],[data-vcd-rail-mode="compact"],[data-vcd-rail-pinned="false"]){grid-template-columns:0 minmax(0,1fr);column-gap:0}
+[data-vcd-review="true"][data-theme] .vcd-rail-reopen{position:absolute;z-index:12;inset:2px auto auto 2px;display:grid;place-items:center;min-width:36px;min-height:36px;padding:0;border:1px solid var(--vcd-line);border-radius:5px;background:var(--vcd-bg);color:var(--vcd-text)}
+[data-vcd-review="true"][data-theme] .vcd-rail-reopen:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:900px){
+ [data-vcd-review="true"][data-theme] .vcd-rail-reopen{min-width:44px;min-height:44px}
+ [data-vcd-review="true"][data-theme] .v20-candle-inspector{box-sizing:border-box;position:fixed;inset:auto 6px calc(max(var(--vcd-visual-inset,0px),var(--vcd-nav) + env(safe-area-inset-bottom,0px)) + 6px) 6px;width:auto;max-width:none;max-height:max(0px,calc(var(--vcd-visual-height,100dvh) - var(--vcd-nav) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px));overflow-y:auto;overscroll-behavior:contain;z-index:211;margin:0}
+}
