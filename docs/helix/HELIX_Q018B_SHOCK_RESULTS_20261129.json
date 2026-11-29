@@ -1,0 +1,98 @@
+{
+  "classification": "LOCKED_PRICE_VOLUME_PROXY_DIAGNOSTIC_NOT_INDEPENDENT",
+  "protocolCommit": "53ff7bf4224e4d06b0659d7f5dbc8b78e47ee3a6",
+  "sourceBlob": "ddde90539b9cbbd7845f17618eb2a754c353ed5d",
+  "execution": "connector JS isolate; exact frozen source compared before data retrieval",
+  "requests": 12,
+  "counts": [
+    {
+      "id": "W1",
+      "symbol": "BCHUSDT",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "DOGEUSDT",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "NEARUSDT",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W2",
+      "symbol": "BCHUSDT",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "DOGEUSDT",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "NEARUSDT",
+      "klines": 155,
+      "funding": 369
+    }
+  ],
+  "errors": [
+    {
+      "id": "W1",
+      "symbol": "BCHUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "DOGEUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "NEARUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W2",
+      "symbol": "BCHUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "DOGEUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "NEARUSDT",
+      "error": "TypeError: Cannot read properties of undefined (reading 'c')",
+      "klines": 155,
+      "funding": 369
+    }
+  ],
+  "runs": [],
+  "aggregate": [],
+  "screeningPassed": false,
+  "independentValidation": false,
+  "actualLiquidityShockVerified": false,
+  "actualFillsVerified": false,
+  "status": "WAIT",
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
