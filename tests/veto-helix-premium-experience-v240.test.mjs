@@ -146,3 +146,26 @@ test("Paper context and decision evidence are limited to verified loaded journal
   assert.match(paper,/\{e\.chain_hash\}/);
   assert.match(paper,/ACCOUNT STATUS NOT CHECKED HERE/);
 });
+
+test("Live strategy registry is account-scoped read-only and fails closed", () => {
+  const registry=readFileSync("src/components/charts/veto-helix-portfolio-master.tsx","utf8");
+  assert.match(route,/<VetoHelixStrategyReleases ru=\{ru\}\/>/);
+  assert.match(registry,/view:"bot-releases",accountId,market/);
+  assert.match(registry,/raw\.every\(isRelease\)/);
+  assert.match(registry,/row\.strategy==="HELIX"/);
+  assert.match(registry,/Date\.parse\(row\.expiresAt\)>clock/);
+  assert.match(registry,/Expiry alone does not confirm revocation state/);
+  assert.match(registry,/key=\{account\.id\+":"\+market\+":"\+revision\}/);
+  assert.doesNotMatch(registry,/method:"POST"|bot-start|execute-mainnet-pilot/);
+});
+test("HELIX status and subscription copy do not grant execution", () => {
+  const controls=readFileSync("src/components/charts/veto-live-bot-controls.tsx","utf8");
+  assert.match(controls,/helix\?helixReported:reported/);
+  assert.match(controls,/Run registered/);
+  assert.match(controls,/Mandate registered/);
+  assert.match(controls,/data-helix-run-state/);
+  assert.match(controls,/A RUNNING record does not prove an order fill/);
+  assert.match(member,/Membership is not live order authorization/);
+  assert.match(member,/result\["liveOrderAuthorized"\] !== false/);
+  assert.match(member,/data-helix-membership-boundary/);
+});
