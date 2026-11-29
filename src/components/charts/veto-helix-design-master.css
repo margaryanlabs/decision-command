@@ -126,3 +126,33 @@
   [data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse-grid > div:last-child {grid-column:1/-1;}
   [data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse-grid > div {padding:10px;}
 }
+
+/* Portfolio and Paper evidence. No market-dependent color is inferred. */
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio {display:grid;gap:12px;padding:clamp(12px,2vw,20px);min-width:0;background:var(--hx-panel);color:var(--hx-text);border:1px solid var(--hx-line);border-radius:12px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio h3 {font-size:clamp(18px,2vw,24px);margin:4px 0 6px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio header p {margin:0;font-size:12px;line-height:1.55;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0;}
+[data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context)>div {display:grid;gap:5px;align-content:start;padding:12px;border:1px solid var(--hx-line);border-radius:8px;background:var(--hx-rise);color:var(--hx-text);min-width:0;}
+[data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context) small {font-size:11px;color:var(--hx-muted);line-height:1.4;}
+[data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context) strong {font-size:clamp(14px,1.8vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-metrics span {font-size:10px;line-height:1.4;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-select {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-select label {display:grid;gap:6px;font-size:12px;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-select select {min-width:0;width:100%;min-height:44px;padding:8px;border:1px solid var(--hx-line);border-radius:8px;background:var(--hx-rise);color:var(--hx-text);font-size:12px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio > .vhx-secondary,[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio > .vi-action {justify-self:start;min-height:44px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-paper-context > p {grid-column:1/-1;margin:0;font-size:11px;line-height:1.55;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-paper-limit {padding:12px;border:1px solid var(--hx-line);border-radius:8px;background:var(--hx-rise);color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-paper-limit p {font-size:12px;color:var(--hx-muted);line-height:1.55;margin:6px 0 0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence {margin:6px 0;color:var(--hx-muted);font-size:11px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence summary {cursor:pointer;min-height:34px;display:list-item;padding:8px 0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence dl {display:grid;gap:5px;margin:4px 0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence dl>div {display:grid;gap:3px;min-width:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence dd {margin:0;overflow-wrap:anywhere;color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-decision-evidence code {font-size:10px;overflow-wrap:anywhere;}
+@media(max-width:820px) {
+  [data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context) {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:460px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-select {grid-template-columns:minmax(0,1fr);}
+  [data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context)>div {padding:10px;}
+}
