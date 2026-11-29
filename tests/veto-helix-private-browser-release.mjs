@@ -54,7 +54,7 @@ try{
     return route.abort("blockedbyclient");
   });
 
-  for(const width of [320,344,360,375,390,430,600,700,733,768,820,1024,1440]){
+  for(const width of [320,344,360,375,390,393,414,430,600,700,733,768,820,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:width<=430?840:900});
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
@@ -85,14 +85,24 @@ try{
     await page.locator('[data-helix-live-terminal]').waitFor({state:"visible",timeout:16000});
     assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0,
       "Private account execution evidence must not appear without an authenticated selected account");
-    const nav=page.locator('nav.vi-side');
+    const nav=page.locator(width<=900?'nav.vh-master-mobile-nav':'nav.vi-side');
     await nav.waitFor({state:"visible"});
     const labels=await nav.innerText();
     assert.match(labels,/Overview|Readiness/);
-    assert.match(labels,/Exchanges/);
-    assert.match(labels,/Risk Mandate/);
-    assert.match(labels,/Positions/);
-    assert.match(labels,/Markets/);
+    if(width<=900){
+      for(const name of ["Strategy","Risk","Portfolio","More"]) assert.ok(labels.includes(name),name+" missing at "+width);
+      await nav.locator("summary").click();
+      const more=nav.locator(".vh-master-more-panel");
+      await more.waitFor({state:"visible"});
+      const moreLabels=await more.innerText();
+      for(const name of ["Exchanges","Markets","Performance","Settings","Discover HELIX"]) assert.ok(moreLabels.includes(name),name+" not reachable");
+      await nav.locator("summary").click();
+    }else{
+      assert.match(labels,/Exchanges/);
+      assert.match(labels,/Risk Mandate/);
+      assert.match(labels,/Positions/);
+      assert.match(labels,/Markets/);
+    }
     assert.equal(await page.locator("#vhp-explorer-title").count(),0,
       "The paid-only Research Explorer displaced the original cockpit at "+width);
     assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),1,
@@ -104,7 +114,7 @@ try{
     const overflow=widths.scrollWidth-widths.viewport;
     assert.ok(overflow<=8,"Horizontal document overflow "+overflow+"px at "+width);
     findings.push({width,overflow,cockpitVisible:true});
-    console.log("PASS HELIX restored cockpit "+width+"px: original side navigation, Live selected, no paid gate, overflow "+overflow+"px");
+    console.log("PASS HELIX restored cockpit "+width+"px: responsive navigation, Live selected, no paid gate, overflow "+overflow+"px");
   }
 
   // V246 approved Explore mockup: one research/data-scale section, not duplicated in Paper.
@@ -152,6 +162,24 @@ try{
     console.log("PASS HELIX V246 Paper "+width+"px: no research duplication, genuine Paper ledger, mesh and no overflow");
   }
   await page.setViewportSize({width:390,height:844});
+  // Independent mobile routes, no private account or synthetic data needed.
+  await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
+  const mobile=page.locator("nav.vh-master-mobile-nav");
+  await mobile.waitFor({state:"visible"});
+  assert.equal(await mobile.getByRole("link",{name:"Strategy",exact:true}).getAttribute("aria-current"),"page");
+  await mobile.locator("summary").click();
+  await mobile.locator(".vh-master-more-panel").getByRole("link",{name:"Performance",exact:true}).click();
+  await page.waitForURL(/view=performance/);
+  assert.equal(new URL(page.url()).searchParams.get("mode"),"paper","More navigation lost Paper mode");
+  await page.locator('[data-helix-command-center]').waitFor({state:"visible"});
+  await page.locator('button[data-mode="preview"]').click();
+  await page.locator('[data-helix-live-analysis="performance"]').waitFor({state:"visible"});
+  assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,"Live performance aliased to Overview");
+  await mobile.getByRole("link",{name:"Strategy",exact:true}).click();
+  await page.locator('[data-helix-live-analysis="intelligence"]').waitFor({state:"visible"});
+  assert.match(await page.locator('[data-helix-live-analysis]').innerText(),/UNVERIFIED DATA/);
+  await page.screenshot({path:"qa-artifact/helix-master-live-strategy-390.png",fullPage:true});
+  console.log("PASS HELIX master mobile routes: Paper retained, Live analysis distinct and unverified");
   const risk=await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
   assert.ok(risk?.ok(),"HELIX Paper risk route unavailable");
   await page.locator(".vhr-root").waitFor({state:"visible",timeout:15000});
