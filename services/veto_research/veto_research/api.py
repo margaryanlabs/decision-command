@@ -574,7 +574,7 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
     if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
         raise HTTPException(400,"SENSITIVE_INPUT")
     try:
-        combined,existing=dialogue.reserve(actor,request)
+        combined,existing,reservation=dialogue.reserve(actor,request)
     except dialogue.Conflict:
         raise HTTPException(409,"DIALOGUE_CONFLICT") from None
     except ValueError:
@@ -586,12 +586,12 @@ def dialogue_ask(request:DialogueAsk,actor:Actor):
             raise HTTPException(400,"SENSITIVE_INPUT")
         result=contextual_ask(ContextualQuestion(symbol=request.symbol,locale=request.locale,
             question=combined,external_planner=False),actor)
-        if not dialogue.finish(actor,request,result):
+        if not dialogue.finish(actor,request,reservation,result):
             raise HTTPException(409,"DIALOGUE_REMOVED")
         return result
     except Exception:
         try:
-            dialogue.finish(actor,request,None)
+            dialogue.finish(actor,request,reservation,None)
         except Exception:
             pass
         raise

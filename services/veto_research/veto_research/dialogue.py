@@ -68,7 +68,7 @@ def reserve(actor, req):
                      req.symbol,req.locale,req.question,req.include_previous):
                     raise Conflict("REQUEST_REUSED")
                 if row["state"] == "complete":
-                    return None,row["reply"]
+                    return None,row["reply"],None
                 raise Conflict("REQUEST_ALREADY_RESERVED")
         if any(row["state"] == "pending" for row in rows):
             raise Conflict("CONVERSATION_PENDING")
@@ -84,22 +84,22 @@ def reserve(actor, req):
         if req.include_previous and previous is None:
             raise Conflict("NO_MATCHING_CONTEXT")
         question=combine(req.question,previous)
-        conn.execute("""insert into genesis.ai_dialogue_turns
+        reservation=conn.execute("""insert into genesis.ai_dialogue_turns
           (actor,conversation_id,request_id,ordinal,symbol,locale,question,include_previous)
-          values(%s,%s,%s,%s,%s,%s,%s,%s)""",
-          (actor,req.conversation_id,req.request_id,len(rows)+1,req.symbol,req.locale,req.question,req.include_previous))
-    return question,None
+          values(%s,%s,%s,%s,%s,%s,%s,%s) returning reservation_id""",
+          (actor,req.conversation_id,req.request_id,len(rows)+1,req.symbol,req.locale,req.question,req.include_previous)).fetchone()["reservation_id"]
+    return question,None,reservation
 
 
-def finish(actor, req, reply):
+def finish(actor, req, reservation, reply):
     if reply is not None:
         validate_reply(reply)
     with db.session(actor) as conn:
         row=conn.execute("""update genesis.ai_dialogue_turns set state=%s,reply=%s
-           where actor=%s and conversation_id=%s and request_id=%s and state='pending'
+           where actor=%s and conversation_id=%s and request_id=%s and reservation_id=%s and state='pending'
            returning request_id""",
            ("complete" if reply is not None else "failed",Jsonb(reply) if reply is not None else None,
-            actor,req.conversation_id,req.request_id)).fetchone()
+            actor,req.conversation_id,req.request_id,reservation)).fetchone()
         return row is not None
 
 

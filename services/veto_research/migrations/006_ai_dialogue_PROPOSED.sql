@@ -2,6 +2,7 @@
 begin;
 create table genesis.ai_dialogue_turns(
  actor uuid not null, conversation_id uuid not null, request_id uuid not null,
+ reservation_id uuid not null default gen_random_uuid(),
  ordinal integer not null check(ordinal between 1 and 20),
  symbol text not null check(symbol in ('BTCUSDT','ETHUSDT','SOLUSDT')),
  locale text not null check(locale in ('ru','en')),

@@ -1,0 +1,2 @@
+# AI-045 — reservation generation guard
+Server-generated reservation UUID distinguishes deleted and re-created requests, even if the actor reuses the same conversation/request UUIDs. Finalization requires matching generation. No SQL applied. No native DB or concurrency acceptance. Pending rows after crashes can be removed by deleting the conversation. Existing operator auth and external-planner prohibition unchanged.
