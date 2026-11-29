@@ -180,6 +180,17 @@ try{
   assert.match(await page.locator('[data-helix-live-analysis]').innerText(),/UNVERIFIED DATA/);
   await page.screenshot({path:"qa-artifact/helix-master-live-strategy-390.png",fullPage:true});
   console.log("PASS HELIX master mobile routes: Paper retained, Live analysis distinct and unverified");
+  await page.goto(url+"?view=positions&mode=live",{waitUntil:"domcontentloaded"});
+  const portfolio=page.locator("[data-helix-portfolio]");
+  await portfolio.waitFor({state:"visible"});
+  assert.equal(await portfolio.locator(".vh-master-portfolio-metrics strong").count(),4);
+  for(const metric of await portfolio.locator(".vh-master-portfolio-metrics strong").allTextContents())
+    assert.equal(metric.trim(),"—","Unknown aggregate must not be displayed as zero");
+  assert.equal(await portfolio.locator('[data-helix-execution-evidence]').count(),0,
+    "Anonymous visitor must not see account position evidence");
+  assert.match(await page.locator("nav.vh-master-mobile-nav").getByRole("link",{name:"Portfolio",exact:true}).getAttribute("aria-current"),/page/);
+  await page.screenshot({path:"qa-artifact/helix-master-portfolio-390.png",fullPage:true});
+  console.log("PASS HELIX master anonymous portfolio: aggregates unavailable, no account evidence");
   const risk=await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
   assert.ok(risk?.ok(),"HELIX Paper risk route unavailable");
   await page.locator(".vhr-root").waitFor({state:"visible",timeout:15000});
