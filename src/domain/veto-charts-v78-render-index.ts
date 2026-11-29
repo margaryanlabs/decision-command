@@ -4,6 +4,7 @@
  */
 import type {Candle} from "../data/market/market-intelligence.ts";
 import type {ChartIntelligenceObject} from "./chart-intelligence.ts";
+import type {NativeChartInterval} from "./chart-native-intervals.ts";
 
 /** One index per immutable source slice, NOT one Map per mobile pan frame. */
 export function candleCloseTimeIndex(rows:readonly Pick<Candle,"closeTime">[]):Map<number,number>{
@@ -16,14 +17,14 @@ export function candleCloseTimeIndex(rows:readonly Pick<Candle,"closeTime">[]):M
  * if still tied, first object in the source registry wins (stable sort).
  * A zone confirmed AFTER the candle or anchored in its future is ineligible.
  */
-export function nearestEligibleCandleZone(
-  objects:readonly ChartIntelligenceObject[],
+export function nearestEligibleCandleZone<I extends NativeChartInterval>(
+  objects:readonly ChartIntelligenceObject<I>[],
   candleCloseTime:number,
   candleClosePrice:number,
-):ChartIntelligenceObject|undefined {
+):ChartIntelligenceObject<I>|undefined {
   if(!Number.isFinite(candleCloseTime)||
     !Number.isFinite(candleClosePrice)||candleClosePrice<=0)return undefined;
-  let nearest:ChartIntelligenceObject|undefined;
+  let nearest:ChartIntelligenceObject<I>|undefined;
   let bestDistance=Infinity;
   for(const object of objects){
     if(!object.kind.endsWith("zone")||

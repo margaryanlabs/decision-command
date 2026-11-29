@@ -91,7 +91,7 @@ test("V79 batched and diagnostic SVG candle geometry stay memoized outside hover
   assert.match(batch, /\[g,height,rendererMode\]/);
   assert.match(legacyCandles, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyCandles, /g\.rows\.map/);
-  assert.match(legacyCandles, /\[g,rendererMode\]/);
+  assert.match(legacyCandles, /\[g,rendererMode,recoveryLayout\]/);
   assert.match(legacyVolume, /rendererMode==="legacy"&&g\?/);
   assert.match(legacyVolume, /g\.rows\.map/);
   assert.match(legacyVolume, /\[g,height,rendererMode\]/);

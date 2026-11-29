@@ -1,4 +1,5 @@
-import { AUTO_CHART_INTERVALS, type AutoChartInterval, type AutoChartStatus } from "./auto-chart-analysis.ts";
+import type { AutoChartInterval, AutoChartStatus } from "./auto-chart-analysis.ts";
+import { NATIVE_FIXED_CHART_INTERVALS, type NativeChartInterval } from "./chart-native-intervals.ts";
 
 /**
  * UI-only provenance for the displayed OHLCV snapshot.
@@ -36,24 +37,24 @@ const CLOSE_SETTLE_MS = 2_000;
 const MISSING_CLOSE_RETRY_MS = 5_000;
 const CLOSE_RETRY_WINDOW_MS = 30_000;
 
-function latestSettledClose(interval: AutoChartInterval, now: number): number {
-  const span = AUTO_CHART_INTERVALS[interval];
+function latestSettledClose(interval: NativeChartInterval, now: number): number {
+  const span = NATIVE_FIXED_CHART_INTERVALS[interval];
   return Math.floor((now - CLOSE_SETTLE_MS) / span) * span - 1;
 }
 
 export function isChartCloseCurrent(
-  lastCloseTime: number | null, interval: AutoChartInterval, now: number,
+  lastCloseTime: number | null, interval: NativeChartInterval, now: number,
 ): boolean {
   return validTimestamp(lastCloseTime) && validTimestamp(now) && lastCloseTime <= now &&
     lastCloseTime >= latestSettledClose(interval, now);
 }
 
 export function nextChartCandlePollDelay(
-  interval: AutoChartInterval, now: number, lastCloseTime: number | null, failed: boolean,
+  interval: NativeChartInterval, now: number, lastCloseTime: number | null, failed: boolean,
 ): number {
-  if (!validTimestamp(now)) return CHART_POLL_MS;
+  if (!validTimestamp(now) || !Object.hasOwn(NATIVE_FIXED_CHART_INTERVALS,interval)) return CHART_POLL_MS;
   const latest = latestSettledClose(interval, now);
-  const nextBoundary = latest + 1 + AUTO_CHART_INTERVALS[interval] + CLOSE_SETTLE_MS;
+  const nextBoundary = latest + 1 + NATIVE_FIXED_CHART_INTERVALS[interval] + CLOSE_SETTLE_MS;
   const boundaryDelay = Math.max(250, nextBoundary - now);
   // Retry briefly after a close while the exchange finalizes it. A long gap
   // or transport failure returns to the normal cadence and cannot burst.

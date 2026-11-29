@@ -127,3 +127,41 @@
   cursor: not-allowed;
   opacity: .45;
 }
+
+.vc-chart-comparison-analysis{min-width:0;border-top:1px solid var(--v19-line,#39393E);padding:3px 0;font-size:11px;color:inherit}
+.vc-chart-comparison-analysis>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:600;list-style:none}
+.vc-chart-comparison-analysis>summary::after{content:"+";margin-left:auto;padding-inline:8px}
+.vc-chart-comparison-analysis[open]>summary::after{content:"−"}
+.vc-chart-comparison-analysis>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.vc-chart-comparison-analysis>dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.vc-chart-comparison-analysis>dl>div{min-width:0;overflow-wrap:anywhere}
+.vc-chart-comparison-analysis dt{opacity:.75}
+.vc-chart-comparison-analysis dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.vc-chart-comparison-analysis>summary{min-height:44px}}
+
+
+.vc-comparison-align{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.vc-comparison-align button:disabled{opacity:.45;cursor:not-allowed}
+.vc-comparison-align label{display:flex;align-items:center;gap:6px;min-height:40px}
+@media(max-width:420px){.vc-comparison-align{display:grid;grid-template-columns:minmax(0,1fr)}.vc-comparison-align button{min-height:44px;white-space:normal;overflow-wrap:anywhere}}
+
+
+.vc-comparison-layout-switch{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.vc-comparison-layout-switch button[aria-pressed="true"]{background:#681a2b;color:#f5f5f6;border-color:#874151}
+.vc-comparison-align :is(button,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:420px){.vc-comparison-layout-switch>button{flex:1;min-width:0}}
+
+
+/* Comparison plot keyboard focus and touch controls stay inside each pane. */
+.vc-chart-comparison-pane svg:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.vc-chart-comparison-pane :is(header,footer){min-width:0}
+.vc-chart-comparison-pane :is(select,button){min-width:0;box-sizing:border-box}
+.vc-chart-comparison-pane footer>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px),(pointer:coarse){
+ .vc-comparison-align :is(button,label),.vc-chart-comparison-pane :is(button,select){min-height:44px}
+ .vc-comparison-align input[type="checkbox"]{width:20px;height:20px;flex:none}
+}
+@media(max-width:390px){
+ .vc-chart-comparison-pane header>select{width:100%;max-width:100%}
+ .vc-chart-comparison-pane footer>span{flex-basis:100%}
+}

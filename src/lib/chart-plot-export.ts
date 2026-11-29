@@ -77,3 +77,28 @@ export async function downloadChartPlot(original: SVGSVGElement, options: {
     }, 10_000);
   }
 }
+
+/** Export actual native Canvas pixels, not a recreated price series. */
+export async function downloadNativeChartPlot(bitmap:HTMLCanvasElement,options:{
+  market:string;timeframe:string;closedAt:number;source:string;background:string;
+}){
+  if(!Number.isSafeInteger(options.closedAt)||bitmap.width<1||bitmap.height<1)throw new Error("PLOT_UNAVAILABLE");
+  const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale)+36;
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)throw new Error("PLOT_UNAVAILABLE");
+  ctx.fillStyle=options.background;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height-36);
+  ctx.fillStyle=options.background==="#fff"?"#14181d":"#eee";
+  ctx.font="12px system-ui";
+  const label=options.market+" · "+options.timeframe+" · "+options.source+" · "+new Date(options.closedAt).toISOString();
+  ctx.fillText(label,12,canvas.height-13,canvas.width-24);
+  const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PLOT_UNAVAILABLE")),"image/png"));
+  const url=URL.createObjectURL(png);
+  try{
+    const anchor=document.createElement("a");anchor.href=url;
+    anchor.download="veto-"+options.market.replace(/[^\w.-]/g,"-")+"-"+options.timeframe+"-canvas.png";
+    anchor.click();
+  }finally{setTimeout(()=>URL.revokeObjectURL(url),10000);}
+}

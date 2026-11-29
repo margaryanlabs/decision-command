@@ -118,7 +118,10 @@ test("picker ranks all exchange rows before limiting the first 100 results", () 
 
 test("market picker shows a truthful visible/total count for clipped catalogs", () => {
   const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
-  assert.match(picker, /selectMarketPickerResults\(source, query, kind, favorites, recent, 100\)/);
+  assert.match(picker, /selectMarketPickerResults\(source, query, kind, favorites, recent, controlledOpen===undefined\?100:source\.length\)/);
+  assert.match(picker, /const pageSize=100/);
+  assert.match(picker, /matched\.slice\(pageIndex\*pageSize,\(pageIndex\+1\)\*pageSize\)/);
+  assert.match(picker, /data-catalog-verified-total=\{catalogCounts\.total\} data-catalog-matches=\{total\}/);
   assert.match(picker, /results\.length\}\s*\/\s*\{total/);
   assert.match(picker, /total > results\.length/);
   assert.match(picker, /Уточните поиск/);
@@ -147,4 +150,18 @@ test("restored market identity is never invented when catalog coverage is unavai
   assert.match(picker, /MARKET UNVERIFIED/);
   assert.doesNotMatch(picker, /const quote = current\?\.quote \?\? "USD"/);
   assert.doesNotMatch(picker, /const marketKind = current\?\.kind \?\? "perp"/);
+});
+
+
+test("Known display names aid full catalog search without creating instruments",async()=>{
+ const {marketDisplayName}=await import("../src/domain/veto-market-catalog.ts");
+ const markets=parsePerpMarkets({universe:[{name:"LINK"},{name:"UNLISTEDTOKEN"}]});
+ assert.equal(marketDisplayName(markets[0]),"Chainlink");
+ assert.deepEqual(searchMarkets(markets,"chainlink").map(m=>m.coin),["LINK"]);
+ assert.equal(marketDisplayName(markets[1]),"UNLISTEDTOKEN");
+ assert.equal(searchMarkets(markets,"Apple").length,0);
+ const equities=parsePerpMarkets({universe:[{name:"AAPL"}]},"xyz");
+ assert.equal(marketDisplayName(equities[0]),"Apple");
+ assert.equal(equities[0].kind,"perp");
+ assert.equal(equities[0].coin,"xyz:AAPL");
 });

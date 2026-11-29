@@ -1,4 +1,5 @@
 import { calculateChartStudy } from "./chart-studies.ts";
+import {nativeCandleSpan,type ChartCandleVenue} from "./chart-native-intervals.ts";
 import type { Candle } from "@/data/market/market-intelligence";
 
 /**
@@ -72,8 +73,10 @@ export function settledAutoChartHistory(
   interval: AutoChartInterval,
   now: number,
 ): Candle[] {
-  if (!Array.isArray(rows) || !Number.isFinite(now)) return [];
-  const span = AUTO_CHART_INTERVALS[interval];
+  return settledChartHistoryBySpan(rows,AUTO_CHART_INTERVALS[interval],now);
+}
+function settledChartHistoryBySpan(rows:readonly Candle[],span:number,now:number):Candle[]{
+  if(!Array.isArray(rows)||!Number.isFinite(now)||!Number.isSafeInteger(span)||span<=0)return [];
   const byTime = new Map<number, Candle>();
   // Detect contradictory versions before filtering malformed OHLCV. Otherwise
   // a second version outside its own high/low silently disappears and the
@@ -146,8 +149,10 @@ export function settledAutoChartHistory(
 }
 
 export function closedAutoChartCandles(rows: readonly Candle[], interval: AutoChartInterval, now: number): Candle[] {
-  const sorted = settledAutoChartHistory(rows, interval, now);
-  const span = AUTO_CHART_INTERVALS[interval];
+  return closedChartCandlesBySpan(rows,AUTO_CHART_INTERVALS[interval],now);
+}
+function closedChartCandlesBySpan(rows:readonly Candle[],span:number,now:number):Candle[]{
+  const sorted=settledChartHistoryBySpan(rows,span,now);
   // A missing bar cannot be silently spanned by EMA, pivots or RSI.
   let start = sorted.length - 1;
   while (start > 0 && sorted[start]!.openTime - sorted[start - 1]!.openTime === span) start--;
@@ -239,7 +244,35 @@ export function analyzeAutoChart(
   interval: AutoChartInterval,
   now: number,
 ): AutoChartResult {
-  const rows = closedAutoChartCandles(raw, interval, now);
+  return analyzeChartBySpan(raw,AUTO_CHART_INTERVALS[interval],now);
+}
+
+/** Read-only calculation candidate. No server, strategy, or alert permission.
+ * Caller must supply the exact venue snapshot; never re-label another venue.
+ * Fixed duration only. Strict timestamp geometry before using shared math. */
+/** Shared strict admission for the native closed history and analyzer.
+ * REST may carry a forming row; its validated OHLCV never enters the
+ * closed prefix until the inclusive exchange close has elapsed. */
+function nativeFixedSnapshotSpan(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):number|null{
+  const span=nativeCandleSpan(venue,interval);
+  if(span===null||!Array.isArray(raw)||!Number.isSafeInteger(now)||now<=0)return null;
+  const valid=raw.every(c=>c&&Number.isSafeInteger(c.openTime)&&Number.isSafeInteger(c.closeTime)&&
+    c.openTime>=0&&c.openTime<=now&&c.openTime%span===0&&c.closeTime===c.openTime+span-1&&
+    [c.open,c.high,c.low,c.close].every(validPrice)&&c.low<=Math.min(c.open,c.close)&&
+    c.high>=Math.max(c.open,c.close)&&c.low<=c.high&&Number.isFinite(c.volume)&&c.volume>=0&&
+    Number.isSafeInteger(c.trades)&&c.trades>=0);
+  return valid?span:null;
+}
+export function closedNativeFixedCandles(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):Candle[]{
+  const span=nativeFixedSnapshotSpan(raw,venue,interval,now);
+  return span===null?[]:closedChartCandlesBySpan(raw,span,now);
+}
+export function analyzeNativeFixedChart(raw:readonly Candle[],venue:ChartCandleVenue,interval:string,now:number):AutoChartResult{
+  const span=nativeFixedSnapshotSpan(raw,venue,interval,now);
+  return span===null?analyzeChartBySpan([],1,now):analyzeChartBySpan(raw,span,now);
+}
+function analyzeChartBySpan(raw:readonly Candle[],span:number,now:number):AutoChartResult{
+  const rows=closedChartCandlesBySpan(raw,span,now);
   const last = rows.at(-1);
   const empty: AutoChartResult = {
     status: "INSUFFICIENT",
@@ -263,7 +296,6 @@ export function analyzeAutoChart(
     swing: null,
   };
   if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
-  const span = AUTO_CHART_INTERVALS[interval];
   const ema20 = calculateChartStudy(rows, span, { id: "ema", period: 20 })[0]!,
     ema50 = calculateChartStudy(rows, span, { id: "ema", period: 50 })[0]!;
   const atr14 = averageTrueRange(rows);
@@ -323,7 +355,7 @@ export function analyzeAutoChart(
       }))
     : [];
   return {
-    status: now - last.closeTime > AUTO_CHART_INTERVALS[interval] * 2 + 90_000 ? "STALE" : "READY",
+    status: now - last.closeTime > span * 2 + 90_000 ? "STALE" : "READY",
     rows,
     lastCloseTime: last.closeTime,
     latestPrice: last.close,

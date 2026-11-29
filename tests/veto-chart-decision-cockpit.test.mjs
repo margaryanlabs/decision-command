@@ -93,3 +93,67 @@ test("excursion starts after confirmation and stops on the invalidation close", 
   assert.equal(receipt.adverse, (105 - 92) * 100 / 105);
   assert.equal(receipt.terminal, true);
 });
+
+
+test("chart position sizing respects spot capital and explicit derivative leverage",async()=>{
+ const {chartPositionNotionalCap,tradeRiskBudgetPreview}=await import("../src/domain/veto-trade-risk-preview.ts");
+ assert.equal(chartPositionNotionalCap(1000,false),1000);
+ assert.equal(chartPositionNotionalCap(1000,false,125),1000);
+ assert.equal(chartPositionNotionalCap(1000,true,3),3000);
+ assert.equal(chartPositionNotionalCap(1000,true),null);
+ assert.equal(chartPositionNotionalCap(1000,true,0),null);
+ assert.equal(chartPositionNotionalCap(1000,true,126),null);
+ assert.equal(chartPositionNotionalCap(NaN,false),null);
+ assert.equal(chartPositionNotionalCap(1e9,true,125),1e9);
+ const risk={side:"LONG",entry:100,stop:99.9,accountEquityUsd:1000,riskBudgetPct:1};
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:chartPositionNotionalCap(1000,false)}).hypotheticalNotionalCeilingUsd,1000);
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:chartPositionNotionalCap(1000,true,3)}).hypotheticalNotionalCeilingUsd,3000);
+ assert.equal(tradeRiskBudgetPreview({...risk,maxNotionalUsd:1000}).authorizesTrade,false);
+ const {readFileSync}=await import("node:fs");
+ const cockpit=readFileSync("src/components/charts/veto-decision-cockpit.tsx","utf8");
+ assert.match(cockpit,/onPlan\(plan.worst, plan.stop, plan.targets\[0\]!.price, currentTrack.scenario.direction === "ABOVE" \? "LONG" : "SHORT"\)/);
+});
+
+
+test("local draft risk review reports blockers and never authorizes execution",async()=>{
+ const {reviewChartPositionDraft,tradeRiskPreview}=await import("../src/domain/veto-trade-risk-preview.ts");
+ const inputs={side:"LONG",entry:100,stop:99,target:103,positionUsd:100,accountEquityUsd:1000,maxAccountRiskPct:1,estimatedRoundTripCostPct:0.2};
+ const preview=tradeRiskPreview(inputs);
+ const review=reviewChartPositionDraft({ready:true,preview,buyingPowerCap:1000});
+ assert.equal(review.state,"MODEL_REVIEW_ONLY");
+ assert.deepEqual(review.reasons,[]);
+ assert.equal(review.tradeAuthorized,false);
+ assert.equal(review.firewallAdmission,"NOT_REQUESTED");
+ assert.equal(review.execution,"DISABLED");
+ const check=(p,cap=1000,ready=true)=>reviewChartPositionDraft({ready,preview:p,buyingPowerCap:cap});
+ assert.ok(check(null,1000,false).reasons.includes("SOURCE_UNAVAILABLE"));
+ assert.ok(check(null).reasons.includes("INVALID_DRAFT"));
+ assert.ok(check(preview,null).reasons.includes("BUYING_POWER_UNKNOWN"));
+ assert.ok(check(preview,99).reasons.includes("BUYING_POWER_EXCEEDED"));
+ const {estimatedRoundTripCostPct,...withoutCosts}=inputs;
+ assert.ok(check(tradeRiskPreview(withoutCosts)).reasons.includes("COSTS_UNSPECIFIED"));
+ assert.ok(check(tradeRiskPreview({...inputs,positionUsd:1000})).reasons.includes("RISK_LIMIT_EXCEEDED"));
+ assert.ok(check(tradeRiskPreview({...inputs,target:100.1})).reasons.includes("NET_TARGET_NONPOSITIVE"));
+ for(const item of [check(null),check(preview,null),check(preview,99),check(preview,1000,false)]){
+   assert.equal(item.state,"WAIT");
+   assert.equal(item.tradeAuthorized,false);
+ }
+});
+
+
+test("decision memory refuses a hypothesis whose exact trigger or invalidation cannot be reproduced",()=>{
+ const c=context([origin]);
+ assert.ok(trackChartSetup(c,candidate,"slice"));
+ for(const patch of [
+   {trigger:102},{invalidation:94},{invalidation:null},{opposingEvidenceObjectId:null},
+   {evidenceObjectId:"target"},{direction:"BELOW"},{horizonBars:5},
+   {source:"MANUAL"},{confirmation:"ONE_CLOSE"}
+ ]) assert.equal(trackChartSetup(c,{...candidate,...patch},"slice"),null);
+ for(const registry of [
+   objects.filter(o=>o.id!=="s"),
+   [...objects,objects[0]],
+   objects.map(o=>o.id==="r"?{...o,state:"CANDIDATE"}:o),
+   objects.map(o=>o.id==="s"?{...o,source:"Binance/klines"}:o)
+ ]) assert.equal(trackChartSetup({...c,objects:registry},candidate,"slice"),null);
+ assert.equal(trackChartSetup({...c,asOf:c.asOf+1},{...candidate,createdAt:c.asOf+1},"slice"),null);
+});

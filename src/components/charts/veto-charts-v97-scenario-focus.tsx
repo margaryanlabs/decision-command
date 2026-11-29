@@ -19,6 +19,7 @@ type Props = {
   onSelectScenario: (scenario: ChartScenario) => void;
   selectedEvidenceId: string | null;
   chartShowingHistorical: boolean;
+  professionalPreview?: boolean;
   onReturnToLatest: () => void;
 };
 const price = formatVetoPrice;
@@ -28,7 +29,7 @@ const price = formatVetoPrice;
 export function VetoChartsV97ScenarioFocus({
   scenario, context, ru, onDismiss, onOpenScenarios, onOpenEvidence,
   onFocusEvidence, onSelectScenario, selectedEvidenceId,
-  chartShowingHistorical, onReturnToLatest,
+  chartShowingHistorical, onReturnToLatest, professionalPreview = false,
 }: Props) {
   const item = buildScenarioResearch(context).find(
     record => record.scenario?.id === scenario.id &&
@@ -46,6 +47,7 @@ export function VetoChartsV97ScenarioFocus({
   const sourceHighlighted = !!evidenceObject && selectedEvidenceId === evidenceObject.id;
   const [mobile, setMobile] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(max-width:900px)").matches);
+  const compactAvailable = mobile || professionalPreview;
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
   const expandButtonRef = useRef<HTMLButtonElement>(null);
@@ -60,10 +62,10 @@ export function VetoChartsV97ScenarioFocus({
   useEffect(() => {
     if (!focusAfterToggleRef.current) return;
     focusAfterToggleRef.current = false;
-    if (!mobile) return;
+    if (!compactAvailable) return;
     (expanded ? collapseButtonRef.current : expandButtonRef.current)
       ?.focus({ preventScroll: true });
-  }, [expanded, mobile]);
+  }, [expanded, compactAvailable]);
 
   // Use responsive state rather than CSS-only hiding: hidden expanded
   // controls must be removed from keyboard navigation on small screens.
@@ -81,14 +83,14 @@ export function VetoChartsV97ScenarioFocus({
       data-v97-scenario-focus
       data-v97-proof={verified ? "SOURCE_BACKED" : "UNAVAILABLE"}
       data-v97-context={context.replaying ? "REPLAY" : "OBSERVED"}
-      data-v100-density={mobile && !expanded ? "compact" : "full"}
+      data-v100-density={compactAvailable && !expanded ? "compact" : "full"}
       data-v104-chart-view={chartShowingHistorical ? "historical" : "latest"}
     >
-      {mobile && !expanded && (
+      {compactAvailable && !expanded && (
         <div className="v100-scenario-compact" data-v100-compact-bar
           aria-label={ru ? "Краткий обзор условия" : "Condensed scenario"}>
           <div className="v100-compact-summary">
-            <span>VETO / SCENARIO · V104 · {context.symbol} {context.interval.toUpperCase()}</span>
+            <span>{professionalPreview ? "VETO / SCENARIO" : "VETO / SCENARIO · V104"} · {context.symbol} {context.interval.toUpperCase()}</span>
             {verified && scenario.trigger != null ? (
               <strong>
                 {scenario.direction === "ABOVE" ? "↑" : "↓"} {price(scenario.trigger)}
@@ -159,7 +161,7 @@ export function VetoChartsV97ScenarioFocus({
           </button>
         </div>
       )}
-      {mobile && expanded && (
+      {compactAvailable && expanded && (
         <button ref={collapseButtonRef} className="v100-collapse-control" type="button"
           aria-expanded={true} aria-controls={detailId}
           onClick={() => toggleExpanded(false)}>
@@ -167,12 +169,12 @@ export function VetoChartsV97ScenarioFocus({
           {ru ? "Свернуть до компактного вида" : "Collapse to compact view"}
         </button>
       )}
-      <div id={detailId} data-v100-body hidden={mobile && !expanded}>
+      <div id={detailId} data-v100-body hidden={compactAvailable && !expanded}>
       <div className="v97-focus-overview">
         <div className="v97-focus-title">
           <span className="v97-focus-symbol" aria-hidden="true"><GitBranch size={18}/></span>
           <div>
-            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V104</span>
+            <span className="v97-focus-kicker">{professionalPreview ? "VETO / SCENARIO FOCUS" : "VETO / SCENARIO FOCUS · V104"}</span>
             <strong>{ru ? "Выбранное условие" : "Selected condition"}
               <small>{context.symbol} · {context.interval.toUpperCase()}</small>
             </strong>

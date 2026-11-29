@@ -144,3 +144,20 @@ test("real browser matrix tests 16 routes and interactive critical controls",()=
   assert.match(source,/picker\.selectOption\("ja"\)/);
   assert.match(source,/route\.abort\("blockedbyclient"\)/);
 });
+
+
+test("professional comparison and risk controls reflow without masking or transforming charts",()=>{
+ const professional=read(root+"veto-chart-professional-review.css");
+ const start=professional.indexOf("/* Professional review only: let controls reflow");
+ assert.ok(start>0);
+ const rules=professional.slice(start);
+ assert.match(rules,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+ assert.match(rules,/max-width:390px/);
+ assert.match(rules,/\.vc-chart-comparison-pane header\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(rules,/pointer:coarse/);
+ assert.match(rules,/min-block-size:44px/);
+ assert.match(rules,/\[data-position-draft-review\]/);
+ assert.match(rules,/border-inline-start:3px solid #681A2B/);
+ assert.match(rules,/:focus-visible/);
+ assert.doesNotMatch(rules,/overflow\s*:\s*hidden|overflow-x\s*:\s*hidden|transform\s*:/);
+});

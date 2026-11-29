@@ -366,10 +366,12 @@ test("an in-flight server archive lookup is aborted when the chart context chang
   assert.match(source, /const controller = new AbortController\(\);[\s\S]*?pendingArchiveControllers\.current\.add\(controller\)/);
   assert.match(source, /signal: controller\.signal/,
     "browser transport must actually receive the cancellation signal");
-  assert.match(source, /const session = await Promise\.race\(\[supabase\?\.auth\.getSession\(\), canceled\]\);\s*if \(controller\.signal\.aborted\) return;/,
-    "a canceled auth lookup must not start a new server request");
-  assert.match(source, /const raw: unknown = await Promise\.race\(\[response\.json\(\), canceled\]\);\s*if \(controller\.signal\.aborted\) return;/,
-    "a canceled response must not be turned into matching market history");
+  assert.match(source, /const before = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\);\s*if \(before\.error \|\| !before\.data\.user \|\| controller\.signal\.aborted\) return;/,
+    "a canceled or unverified owner lookup must not start a session lookup");
+  assert.match(source, /const session = await Promise\.race\(\[client\.auth\.getSession\(\), canceled\]\);\s*if \(controller\.signal\.aborted \|\| session\.error \|\|\s*session\.data\.session\?\.user\.id !== before\.data\.user\.id\) return;/,
+    "a canceled or mismatched session must not start a new server request");
+  assert.match(source, /const raw: unknown = await Promise\.race\(\[response\.json\(\), canceled\]\);\s*const after = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\);\s*if \(controller\.signal\.aborted \|\| after\.error \|\|\s*after\.data\.user\?\.id !== before\.data\.user\.id\) return;/,
+    "a canceled response or changed owner must not be turned into matching market history");
   assert.match(source, /activeContextKeyRef\.current !== key \|\|\s*\(controller\.signal\.aborted && !timedOut\)\s*\? old\.filter\(\(entry\) => entry\.answer !== pending\)/,
     "a canceled lookup must retire its old loading row");
 });
@@ -429,8 +431,13 @@ test("server archive timeout releases loading state without treating a timeout a
     new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
   assert.match(source, /const deadline = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*controller\.abort\(\);\s*\}, 15_000\)/,
     "server history must have a bounded wait for both auth and network");
-  assert.match(source, /Promise\.race\(\[supabase\?\.auth\.getSession\(\), canceled\]\)/,
+  assert.match(source, /Promise\.race\(\[\s*import\("@\/lib\/veto-charts-identity"\), canceled,\s*\]\)/,
+    "stalled Charts identity import must not keep a pending answer forever");
+  assert.match(source, /Promise\.race\(\[client\.auth\.getSession\(\), canceled\]\)/,
     "stalled authentication must not keep a pending answer forever");
+  assert.match(source, /const before = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\)/);
+  assert.match(source, /const after = await Promise\.race\(\[client\.auth\.getUser\(\), canceled\]\)/,
+    "both owner verification steps must share the deadline");
   assert.match(source, /Promise\.race\(\[fetch\("\/api\/charts-memory", \{[\s\S]*?signal: controller\.signal,[\s\S]*?\}\), canceled\]\)/,
     "stalled HTTP fetch must finish on deadline even if transport ignores abort");
   assert.match(source, /Promise\.race\(\[response\.json\(\), canceled\]\)/,

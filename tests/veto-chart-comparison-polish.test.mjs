@@ -50,3 +50,70 @@ test("WAIT and WATCH are explicitly differentiated; conditional status never aut
   assert.match(cockpit, /data-trade-authorized="false"/);
   assert.doesNotMatch(cockpit, /submitOrder|placeOrder|executeOrder/);
 });
+
+
+test("comparison candle receipts are scoped and lose current status when the source stalls",()=>{
+ assert.match(workspace,/const scope=JSON.stringify\(\[symbol,interval,limit\]\)/);
+ assert.match(workspace,/setSnapshot\(\{\.\.\.loading,scope\}\)/);
+ assert.match(workspace,/previous\.scope===scope/);
+ assert.match(workspace,/setSnapshot\(\{ rows, fetchedAt, scope, status:/);
+ assert.match(workspace,/enabled&&symbol&&snapshot\.scope===scope\?snapshot:loading/);
+ assert.match(workspace,/rawStatus==="current"&&\(!isChartSourceFetchRecent\(fetchedAt\?\?0,observedAt\)/);
+ assert.match(workspace,/isChartCloseCurrent\(rows\.at\(-1\)\?\.closeTime\?\?null,pane\.interval,observedAt\)/);
+ assert.match(workspace,/status==="current" && windowChange !== null/);
+ const multivenue=read("src/data/market/veto-multivenue-market-stream.ts");
+ assert.match(multivenue,/volumeObservation:emptyVetoLiveMarket\(feed\.quote\)\.volumeObservation/);
+});
+
+
+test("comparison evidence is memoized on source revision rather than cursor movement",()=>{
+ assert.match(workspace,/const observedAt=Date\.now\(\)/);
+ assert.match(workspace,/workspaceTechnicalSummary\(history,market,pane\.interval,status,historical,fetchedAt\?\?0,fetchedAt\?\?0\)/);
+ assert.match(workspace,/const reference=useMemo\(/);
+ assert.match(workspace,/\[reference,referenceCurrent,pane\.interval,visible,fetchedAt\]/);
+ assert.match(workspace,/asOf:Math\.min\(reference\.fetchedAt,fetchedAt\?\?0\)/);
+});
+test("comparison plot has keyboard navigation and visible focus without overflow masking",()=>{
+ assert.match(workspace,/role="group" tabIndex=\{0\}/);
+ assert.match(workspace,/\["ArrowLeft","ArrowRight","Home","End"\]/);
+ assert.match(workspace,/event\.key==="Enter"[\s\S]*?jump\(inspected\.closeTime\)/);
+ assert.match(workspace,/event\.key==="Escape"[\s\S]*?setCursor\(null\)/);
+ assert.match(workspace,/onBlur=\{\(\)=>\{setCursor\(null\)/);
+ const css=read("src/components/charts/veto-chart-workspace.css");
+ assert.match(css,/\.vc-chart-comparison-pane svg:focus-visible/);
+ assert.match(css,/\(pointer:coarse\)/);
+ assert.match(css,/min-height:44px/);
+ assert.doesNotMatch(css,/overflow-x\s*:\s*hidden/);
+});
+
+
+test("Ask recorded history uses isolated Charts identity and retires private turns on auth changes",()=>{
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ assert.doesNotMatch(panel,/import\("@\/lib\/supabase"\)/);
+ assert.match(panel,/import\("@\/lib\/veto-charts-identity"\)/);
+ assert.match(panel,/client\.auth\.getUser\(\), canceled/);
+ assert.match(panel,/session\.data\.session\?\.user\.id !== before\.data\.user\.id/);
+ assert.match(panel,/after\.data\.user\?\.id !== before\.data\.user\.id/);
+ assert.match(panel,/onAuthStateChange\(\(event\)/);
+ assert.match(panel,/pendingController\.abort\(\)/);
+ assert.match(panel,/old\.filter\(turn => !turn\.archive\)/);
+ assert.match(panel,/answer: pending, archive: true/);
+ assert.match(panel,/archiveAuthUnsubscribe\.current\?\.\(\)/);
+ const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
+ assert.match(memory,/session\.data\.session\.user\.id!==before\.data\.user\.id/);
+ assert.match(memory,/generation===request\.current&&!abort\.signal\.aborted/);
+});
+
+
+test("Ask archive admits only validated prospective records and Decision Memory checks displayed arithmetic",()=>{
+ const panel=read("src/components/charts/veto-charts-context-panel.tsx");
+ assert.match(panel,/\.ok===true/);
+ assert.match(panel,/scope==="PROSPECTIVE_RECEIPTS_ONLY"/);
+ assert.match(panel,/reviewProspectiveDecisionMemory\(\(raw as \{receipts:unknown\}\)\.receipts\)\.state!=="WITHHELD"/);
+ assert.match(panel,/Date\.parse\(r\.recorded_at\)>now/);
+ assert.match(panel,/r\.outcomes\.some\(o=>Date\.parse\(o\.recorded_at\)>now\)/);
+ assert.match(panel,/h\.direction==="neutral"\?h\.trigger!==null/);
+ assert.match(panel,/!Number\.isFinite\(h\.trigger\)\|\|h\.trigger<=0/);
+ const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
+ assert.match(memory,/validDecisionMarketMoves\(v\.decisions,v\.marks,Date\.now\(\)\)/);
+});

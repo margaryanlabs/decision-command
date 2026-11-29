@@ -106,6 +106,19 @@ try{
     assert.ok(html.length>1000&&/VETO/i.test(html),
       "SSR route must render real app, not blank or fallback");
   }
+  // Production Professional V2 must actually be present in the real SSR artifact.
+  // Review-only URL flags cannot turn it off or enable an experimental renderer.
+  if(process.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"&&process.env["VITE_CHARTS_REVIEW"]!=="true"){
+    for(const path of ["/veto-charts/","/veto-charts/?professional=0&design=legacy&nativeCanvas=1&nativeInteraction=1"]){
+      const response=await fetch(origin+path,{cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(7000)});
+      assert.equal(response.status,200,"Professional V2 production route "+path);
+      const html=await response.text();
+      assert.match(html,/data-professional-product="true"/,"Professional V2 must be enabled without QA");
+      assert.match(html,/data-vcd-review="true"/,"Professional chart shell must render");
+      assert.match(html,/data-vcp-primary-renderer="svg"/,"SVG remains the production renderer");
+    }
+    console.log("PASS Professional V2 production SSR: default shell, SVG, QA query isolation");
+  }
   if(process.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"){
     for(const [path,needle] of [
       ["/","data-v86-landing"],["/login/","VETO ACCESS"],

@@ -1,7 +1,8 @@
+import { deriveLiveVolume, type LiveVolumeBucket, type LiveVolumeObservation } from "../../domain/veto-live-volume.ts";
 import { CHART_DEPTH_SPACING_MS, CHART_FLOW_WINDOW_MS, CHART_MAX_BOOKS, CHART_MAX_PRINTS } from "../../domain/chart-order-flow.ts";
 import {
   parseVetoLiveBook, parseVetoLiveTrades, vetoLiveEventForTrade,
-  vetoLiveEventForBook, vetoBookImbalance,
+  vetoLiveEventForBook, vetoBookImbalance, liveMarketStampCurrent,
   type VetoLiveTrade, type VetoLiveBook, type VetoLiveEvent,
 } from "../../domain/veto-live-market.ts";
 
@@ -15,6 +16,7 @@ export type VetoLiveMarketState = {
   flowPrints: VetoLiveTrade[];
   depthFrames: VetoLiveBook[];
   buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
+  volumeObservation: LiveVolumeObservation;
   /** Only uninterrupted observed, non-snapshot executions. Reconnect resets. */
   session: { startedAt:number|null; buyQuote:number; sellQuote:number; tradeCount:number };
   latestEvent: VetoLiveEvent | null; history: VetoLiveEvent[];
@@ -22,7 +24,7 @@ export type VetoLiveMarketState = {
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
   tradesAt:null,bookAt:null,trades:[],book:null,bookHistory:[],flowPrints:[],depthFrames:[],buyQuote:0,sellQuote:0,
-  quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
+  quote,tradeCount:0,volumeObservation:deriveLiveVolume({now:0,latestTradeAt:null,startedAt:null,tradesCurrent:false,quote,buckets:[]}),session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -43,7 +45,7 @@ export function connectVetoLiveMarket(
   let book:VetoLiveBook|null=null, bookHistory:VetoLiveBook[]=[], newest:VetoLiveTrade[]=[];
   let flowPrints:VetoLiveTrade[]=[];
   let depthFrames:VetoLiveBook[]=[];
-  let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
+  let buckets:LiveVolumeBucket[]=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let sessionStartedAt:number|null=null,sessionBuy=0,sessionSell=0,sessionCount=0;
   const resetSession=()=>{sessionStartedAt=null;sessionBuy=0;sessionSell=0;sessionCount=0;};
@@ -63,6 +65,18 @@ export function connectVetoLiveMarket(
     bookSide=null;bookStreak=0;lastEvent=null;
     resetSession();
   };
+  // A feed can go silent while the other subscription keeps the socket alive.
+  // Retire each observation window independently, not just on disconnect.
+  const retireStaleSources=(now:number)=>{
+    if(tradesAt!==null&&!liveMarketStampCurrent(tradesAt,now)){
+      tradesAt=null;newest=[];buckets=[];flowPrints=[];resetSession();
+      if(lastEvent?.source==="HYPERLIQUID_TRADES")lastEvent=null;
+    }
+    if(bookAt!==null&&!liveMarketStampCurrent(bookAt,now)){
+      bookAt=null;book=null;bookHistory=[];depthFrames=[];bookSide=null;bookStreak=0;
+      if(lastEvent?.source==="HYPERLIQUID_L2")lastEvent=null;
+    }
+  };
   const pushEvent=(candidate:VetoLiveEvent,now:number)=>{
     if(candidate.kind==="LARGE_PRINT"){
       if(now-lastPrintAlert<30_000)return;
@@ -76,23 +90,25 @@ export function connectVetoLiveMarket(
   };
   const publish=()=>{
     const now=Date.now();
+    retireStaleSources(now);
     buckets=buckets.filter(b=>b.second*1_000>=now-60_000 && b.second*1_000<=now+5_000);
     const buyQuote=buckets.reduce((n,b)=>n+b.buy,0);
     const sellQuote=buckets.reduce((n,b)=>n+b.sell,0);
     const tradeCount=buckets.reduce((n,b)=>n+b.count,0);
     const visible=document.visibilityState!=="hidden" && navigator.onLine;
-    const tradesCurrent=visible && connected && tradesAt!==null && now-tradesAt<=15_000;
-    const bookCurrent=visible && connected && bookAt!==null && now-bookAt<=15_000;
+    const tradesCurrent=visible && connected && liveMarketStampCurrent(tradesAt,now);
+    const bookCurrent=visible && connected && liveMarketStampCurrent(bookAt,now);
     const status:VetoLiveMarketState["status"]= !visible?"PAUSED":
       !connected?"CONNECTING":bookCurrent && tradesCurrent?"LIVE":
       bookCurrent || tradesCurrent || now-openedAt>=15_000?"DEGRADED":"CONNECTING";
     flowPrints=flowPrints.filter(trade=>trade.time>=now-CHART_FLOW_WINDOW_MS).slice(-CHART_MAX_PRINTS);
     depthFrames=depthFrames.filter(frame=>frame.observedAt>=now-CHART_FLOW_WINDOW_MS);
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
-      trades:[...newest],book:bookCurrent?book:null,
+      trades:tradesCurrent?[...newest]:[],book:bookCurrent?book:null,
       bookHistory:bookCurrent?[...bookHistory]:[],
       flowPrints:tradesCurrent?[...flowPrints]:[],depthFrames:bookCurrent?[...depthFrames]:[],
-      buyQuote,sellQuote,tradeCount,quote,
+      buyQuote:tradesCurrent?buyQuote:0,sellQuote:tradesCurrent?sellQuote:0,tradeCount:tradesCurrent?tradeCount:0,quote,
+      volumeObservation:deriveLiveVolume({now,latestTradeAt:tradesAt,startedAt:sessionStartedAt,tradesCurrent,quote,buckets}),
       session:{startedAt:sessionStartedAt,buyQuote:sessionBuy,sellQuote:sessionSell,tradeCount:sessionCount},
       latestEvent:lastEvent,history:[...history]});
   };
@@ -101,15 +117,17 @@ export function connectVetoLiveMarket(
       if(typeof event.data!=="string" || event.data.length>512_000)return;
       const payload:unknown=JSON.parse(event.data);
       const now=Date.now();
+      retireStaleSources(now);
       if(payload && typeof payload==="object" && "channel" in payload &&
         (payload.channel==="pong" || payload.channel==="subscriptionResponse")){
         lastFrameAt=now;
         pingAt=null;
         return;
       }
-      const incoming=parseVetoLiveTrades(payload,symbol,now);
+      const incoming=parseVetoLiveTrades(payload,symbol,now).filter(trade=>liveMarketStampCurrent(trade.time,now));
       for(const trade of incoming){
         if(seen.has(trade.id))continue;
+        if(sessionStartedAt===null)sessionStartedAt=now;
         seen.add(trade.id);seenQueue.push(trade.id);
         flowPrints.push(trade);
         if(flowPrints.length>CHART_MAX_PRINTS)flowPrints.splice(0,flowPrints.length-CHART_MAX_PRINTS);
@@ -128,7 +146,7 @@ export function connectVetoLiveMarket(
         if(candidate)pushEvent(candidate,now);
       }
       const nextBook=parseVetoLiveBook(payload,symbol,now);
-      if(nextBook && (bookAt===null || nextBook.observedAt>bookAt)){
+      if(nextBook && liveMarketStampCurrent(nextBook.observedAt,now) && (bookAt===null || nextBook.observedAt>bookAt)){
         // Out-of-order or repeated L2 snapshots never advance a three-snapshot alert.
         book=nextBook;bookAt=nextBook.observedAt;
         // Snapshot history belongs to this uninterrupted socket, never to Replay.
@@ -189,9 +207,9 @@ export function connectVetoLiveMarket(
         }
         publish();
       };
-      current.onmessage=onMessage;
-      current.onerror=disconnect;
-      current.onclose=disconnect;
+      current.onmessage=event=>{if(!stopped&&socket===current&&connected)onMessage(event);};
+      current.onerror=()=>{if(!stopped&&socket===current)disconnect();};
+      current.onclose=()=>{if(!stopped&&socket===current)disconnect();};
     }catch{
       disconnect();
     }

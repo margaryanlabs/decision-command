@@ -85,7 +85,8 @@ export function useChartMidQuote(symbol: string, enabled: boolean) {
   return enabled && quote?.symbol === symbol ? quote : null;
 }
 
-export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closedAt, sourceState, interval, condition }: {
+export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closedAt, sourceState, interval, condition, compact=false }: {
+  compact?:boolean;
   symbol: string; enabled: boolean; mid: MidObservation | null; ru: boolean;
   closedPrice: number | null; closedAt: number | null;
   sourceState: V195SourceState;
@@ -106,18 +107,7 @@ export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closed
     typeof closedPrice === "number" && Number.isFinite(closedPrice) && closedUtc != null;
   const passedBoundary = mid && condition && (condition.direction === "ABOVE"
     ? mid.value > condition.trigger : mid.value < condition.trigger);
-  return <>
-    <strong data-v18-last-price data-v53-mid-state={mid ? "fresh" : "unavailable"}
-      data-v53-movement={mid?.change ?? "flat"}
-      aria-label={mid ? (ru ? "Ориентировочная mid-цена " : "Indicative mid price ") + formatVetoPrice(mid.value) :
-        caption + " " + formatVetoPrice(closedPrice)}>
-      <span key={mid && (rising || falling) ? mid.at : symbol + ":static"}
-        className={"v53-price-digits" + (rising ? " is-up" : falling ? " is-down" : "")}>
-        {formatVetoPrice(displayPrice)}
-        {rising || falling ? <span className="v53-price-arrow" aria-hidden="true">
-          {rising ? "↗" : "↘"}</span> : null}
-      </span>
-    </strong>
+  const quoteDetails=<>
     <small className="v53-price-origin" data-v53-quote-kind={mid ? "MID" : "CLOSED"}
       title={mid
         ? (ru ? "Hyperliquid allMids. Ориентир книги, не цена исполнения. Опрашивается раз в 8 секунд." :
@@ -145,5 +135,22 @@ export function VetoLiveMidQuote({ symbol, enabled, mid, ru, closedPrice, closed
       {closedUtc ? closedUtc.slice(5,16).replace("T"," · ") + " UTC"
         : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
     </small>}
+  </>;
+  return <>
+    <strong data-v18-last-price data-v53-mid-state={mid ? "fresh" : "unavailable"}
+      data-v53-movement={mid?.change ?? "flat"}
+      aria-label={mid ? (ru ? "Ориентировочная mid-цена " : "Indicative mid price ") + formatVetoPrice(mid.value) :
+        caption + " " + formatVetoPrice(closedPrice)}>
+      <span key={mid && (rising || falling) ? mid.at : symbol + ":static"}
+        className={"v53-price-digits" + (rising ? " is-up" : falling ? " is-down" : "")}>
+        {formatVetoPrice(displayPrice)}
+        {rising || falling ? <span className="v53-price-arrow" aria-hidden="true">
+          {rising ? "↗" : "↘"}</span> : null}
+      </span>
+    </strong>
+    {compact?<details className="vcd-quote-detail">
+      <summary data-vcd-quote-kind={mid?"MID":"CLOSED"} title={caption}>{mid?"MID":sourceState==="ready"||sourceState==="replay"?(ru?"Закр.":"Close"):caption}<span aria-hidden="true"> ▾</span></summary>
+      <div className="vcd-quote-popover">{quoteDetails}</div>
+    </details>:quoteDetails}
   </>;
 }

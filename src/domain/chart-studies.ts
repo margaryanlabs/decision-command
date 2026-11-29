@@ -357,3 +357,15 @@ export function studyPath(
   }
   return path;
 }
+
+
+/** Shared reference guides; display only, not a signal or trading threshold. */
+export function chartStudyReferenceLevels(id:ChartStudy["id"]):readonly number[]{
+  switch(id){
+    case "rsi": return [30,70];
+    case "stoch-rsi": return [20,80];
+    case "adx": return [25];
+    case "atr": case "macd": case "volume-ma": case "obv": return [0];
+    default: return [];
+  }
+}

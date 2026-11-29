@@ -1,3 +1,4 @@
+import {nativeCandleSpan} from "../../domain/chart-native-intervals.ts";
 /**
  * Read-only Binance market adapters for VETO Charts.
  *
@@ -14,14 +15,7 @@ type BinanceKind = "spot" | "usdm";
 
 const symbolPattern = /^[A-Z0-9]{3,32}$/;
 const assetPattern = /^[A-Z0-9]{1,24}$/;
-const intervalMs: Record<string, number> = {
-  "1m": 60_000,
-  "5m": 300_000,
-  "15m": 900_000,
-  "1h": 3_600_000,
-  "4h": 14_400_000,
-  "1d": 86_400_000,
-};
+
 
 export function binanceInstrumentId(kind: BinanceKind, symbol: string): string | null {
   return symbolPattern.test(symbol)
@@ -51,7 +45,7 @@ export function parseBinanceExchangeInfo(payload: unknown, kind: BinanceKind): V
     const row = raw as {
       symbol?: unknown; baseAsset?: unknown; quoteAsset?: unknown;
       status?: unknown; contractType?: unknown; isSpotTradingAllowed?: unknown;
-      underlyingType?: unknown;
+      underlyingType?: unknown;filters?:unknown;
     };
     if (row.status !== "TRADING" ||
         typeof row.symbol !== "string" || !symbolPattern.test(row.symbol) ||
@@ -66,11 +60,15 @@ export function parseBinanceExchangeInfo(payload: unknown, kind: BinanceKind): V
     const coin = binanceInstrumentId(kind, row.symbol);
     if (!coin || seen.has(coin)) continue;
     seen.add(coin);
+    const priceFilter=Array.isArray(row.filters)?row.filters.find((item:unknown)=>item&&typeof item==="object"&&(item as {filterType?:unknown}).filterType==="PRICE_FILTER"):null;
+    const rawTick=(priceFilter as {tickSize?:unknown}|null)?.tickSize;
+    const tickSize=typeof rawTick==="string"&&/^\d+(?:\.\d{1,18})?$/.test(rawTick)&&Number(rawTick)>0?rawTick:undefined;
     result.push({
       coin, base: row.baseAsset, quote: row.quoteAsset,
       kind: kind === "spot" ? "spot" : "perp",
       venue: "Binance", binanceMarket: kind,
       binanceSymbol: row.symbol, assetClass: "crypto",
+      ...(tickSize===undefined?{}:{tickSize}),
       label: row.baseAsset + " / " + row.quoteAsset,
     });
   }
@@ -120,7 +118,7 @@ export async function fetchBinanceCandles(
   instrumentId: string, interval: string, limit: number, signal?: AbortSignal,
 ): Promise<Candle[]> {
   const instrument = parseBinanceInstrumentId(instrumentId);
-  const span = intervalMs[interval];
+  const span = instrument ? nativeCandleSpan(instrument.kind==="spot"?"binance-spot":"binance-usdm",interval) : null;
   if (!instrument || !span || !Number.isInteger(limit) || limit < 2 || limit > 500)
     throw new Error("UNSUPPORTED_BINANCE_CANDLE_REQUEST");
   const endTime = Date.now();

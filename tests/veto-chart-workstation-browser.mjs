@@ -51,7 +51,7 @@ function fixtureCandles(coin, interval, observation = false) {
 }
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
-async function open(width, height, isMobile, fixture = true, journal = null) {
+async function open(width, height, isMobile, fixture = true, journal = null, query = "") {
   const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
@@ -188,7 +188,7 @@ async function open(width, height, isMobile, fixture = true, journal = null) {
   const errors = [];
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base + "/veto-charts", { waitUntil: "load", timeout: 20000 });
+  await page.goto(base + "/veto-charts" + query, { waitUntil: "load", timeout: 20000 });
   await canvas(page).waitFor({ timeout: 13000 });
   return { page, context, errors };
 }
@@ -222,6 +222,10 @@ async function waitAttribute(locator, attribute, previous) {
 }
 
 try {
+  if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
+    const {runFinalRecoveryQA}=await import("./veto-chart-final-recovery-browser.mjs");
+    await runFinalRecoveryQA({open,output,fixtureReceipt});
+  }else{
   for (const [width, height] of process.env.QA_INTERACTIONS_ONLY
     ? []
     : [
@@ -561,6 +565,228 @@ try {
     fixtureReceipt.push({ name: "owner journal REST fixture: save, reload, restore, remove", status: "PASS" });
     console.log("Owner journal browser passed");
   }
+  if (process.env.VETO_PROFESSIONAL_QA === "1") {
+    const candidate = await open(1440,960,false,true,null,"?professional=1");
+    const page = candidate.page;
+    const root = page.locator('[data-professional-preview="true"]');
+    const splitter = root.locator(".vcp-dock-divider");
+    const inspector = root.locator(".v10-panel");
+    await splitter.waitFor();
+    assert.equal(await root.getAttribute("data-vcp-dock-space"),"rail");
+    const before = await inspector.boundingBox();
+    assert.ok(before);
+    const bars = await canvas(page).getAttribute("data-bars");
+    const end = await canvas(page).getAttribute("data-end");
+    await splitter.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(w => document.querySelector(".v10-panel")?.getBoundingClientRect().width > w,before.width);
+    assert.equal(await canvas(page).getAttribute("data-bars"),bars);
+    assert.equal(await canvas(page).getAttribute("data-end"),end);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    const modes = root.locator("[data-vcp-mode-switch]");
+    assert.equal(await modes.getByRole("button").count(),3);
+    for (const choice of ["clean","smart","pro","smart"]) {
+      const button = modes.locator('[data-vcp-mode="'+choice+'"]');
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"),"true");
+      assert.equal(await root.getAttribute("data-v60-display-mode"),choice);
+      assert.equal(await canvas(page).getAttribute("data-bars"),bars);
+      assert.equal(await canvas(page).getAttribute("data-end"),end);
+    }
+    await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
+    assert.equal(await root.locator(".v10-modes").count(),0,"No duplicate advanced mode selector");
+    await page.getByRole("button",{name:"Tools and indicators",exact:true}).click();
+    const cockpit = root.locator("[data-decision-cockpit]");
+    assert.equal(await cockpit.getAttribute("data-trade-authorized"),"false");
+    const summary = cockpit.locator(":scope > details > summary");
+    await summary.click();
+    const showCondition = cockpit.getByRole("button",{name:"Show on chart",exact:true});
+    if (await showCondition.count()) {
+      await showCondition.first().click();
+      const scenario = root.locator("[data-v97-scenario-focus]");
+      await scenario.waitFor();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"compact");
+      await scenario.getByRole("button",{name:"Expand scenario details",exact:true}).click();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"full");
+      await scenario.getByRole("button",{name:"Collapse to compact view",exact:true}).click();
+      assert.equal(await scenario.getAttribute("data-v100-density"),"compact");
+      assert.equal(await cockpit.getAttribute("data-trade-authorized"),"false");
+      await scenario.getByRole("button",{name:"Dismiss chart condition",exact:true}).click();
+      assert.equal(await scenario.count(),0);
+      fixtureReceipt.push({name:"professional scenario disclosure and authority guard",status:"PASS"});
+    } else {
+      fixtureReceipt.push({name:"professional scenario disclosure",status:"NOT EXERCISED",reason:"Fixture produced no scenario controls"});
+    }
+    await summary.click();
+    const tabs = inspector.getByRole("tab");
+    assert.ok(await tabs.count()>=5);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      assert.equal(await tab.getAttribute("aria-selected"),"true");
+    }
+    await tabs.first().click();
+    await page.screenshot({path:output+"professional-desktop.png"});
+    await page.setViewportSize({width:820,height:900});
+    await page.waitForFunction(() => document.querySelector("[data-professional-preview]")?.getAttribute("data-vcp-dock-space") === "mobile");
+    assert.equal(await splitter.count(),0);
+    assert.equal(await root.locator(".v10-work-area").getAttribute("data-vcp-docked"),null);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    await page.screenshot({path:output+"professional-fold-unfolded.png"});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await splitter.isVisible(),false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    assert.deepEqual(candidate.errors,[]);
+    for (const width of [390,320]) {
+      await page.setViewportSize({width,height:844});
+      for (const button of await modes.getByRole("button").all()) {
+        const bounds = await button.boundingBox();
+        assert.ok(bounds && bounds.height>=44 && bounds.x>=0 && bounds.x+bounds.width<=width+1);
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.screenshot({path:output+"professional-mobile.png"});
+    await page.setViewportSize({width:1440,height:960});
+    await splitter.waitFor();
+    assert.equal(await root.getAttribute("data-vcp-dock-space"),"rail");
+    assert.equal(await root.locator(".v10-work-area").getAttribute("data-vcp-docked"),"true");
+    await candidate.context.close();
+    fixtureReceipt.push({name:"professional layout candidate — dock keyboard resize and mobile fallback",status:"PASS"});
+  }
+  if (process.env.VETO_NATIVE_TERMINAL_QA === "1") {
+    const candidate=await open(1440,960,false,true,null,"?professional=1&nativeCanvas=1&nativeInteraction=1");
+    const page=candidate.page;
+    const root=page.locator('[data-vcp-native-preview="ready"][data-vcp-native-interactive="true"]');
+    await root.waitFor();
+    const native=root.locator(".vcp-native-follower");
+    const verifyShared=()=>page.waitForFunction(()=>{
+      const original=document.querySelector('[data-professional-preview="true"] svg[data-bars]');
+      const native=document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower');
+      return original&&native&&original.getAttribute("data-bars")===native.getAttribute("data-engine-observed-count")&&
+        original.getAttribute("data-end")===native.getAttribute("data-engine-observed-end");
+    });
+    await verifyShared();
+    const before=Number(await canvas(page).getAttribute("data-bars"));
+    await root.locator('[data-vcp-native-action="in"]').click();
+    await page.waitForFunction(previous=>Number(document.querySelector('[data-professional-preview="true"] svg[data-bars]')?.getAttribute("data-bars"))<previous,before);
+    await verifyShared();
+    const zoomed=Number(await native.getAttribute("data-engine-observed-count"));
+    await root.locator('[data-vcp-native-action="out"]').click();
+    await page.waitForFunction(previous=>Number(document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count"))>previous,zoomed);
+    await verifyShared();
+    await root.locator('[data-vcp-native-action="reset"]').click();
+    await verifyShared();
+    await page.waitForFunction(()=>document.querySelector('[data-vcp-native-preview="ready"] .vcp-native-follower')?.getAttribute("data-engine-observed-count")==="120");
+    // The native renderer must retain actual candle Canvas identity on layer changes.
+    const originalPlot=await native.locator('canvas[style*="z-index: 2"]').first().elementHandle();
+    assert.ok(originalPlot);
+    for(const mode of ["clean","smart","pro"]){
+      await page.locator('[data-vcp-mode="'+mode+'"]').click();
+      await page.waitForFunction(mode=>document.querySelector('[data-vcp-mode="'+mode+'"]')?.getAttribute("aria-pressed")==="true",mode);
+      await verifyShared();
+      await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.hasAttribute("data-engine-evidence-objects"));
+      assert.equal(await originalPlot.evaluate(node=>node.isConnected&&node===document.querySelector('.vcp-native-follower canvas[style*="z-index: 2"]')),true);
+      if(mode==="clean")assert.equal(await native.getAttribute("data-engine-evidence-objects"),"0");
+    }
+    await originalPlot.dispose();
+    // Exercise real browser input rather than dispatching synthetic click sequences.
+    const tools=page.getByRole("button",{name:"Tools and indicators",exact:true});
+    await tools.click();
+    const selector=page.locator("select.veto-chart-drawing-kind");
+    await selector.selectOption("rectangle");
+    const pricePlot=native.locator('canvas[style*="z-index: 2"]').first();
+    await pricePlot.scrollIntoViewIfNeeded();
+    await pricePlot.click({position:{x:Math.round((await pricePlot.boundingBox()).width*.35),y:Math.round((await pricePlot.boundingBox()).height*.35)}});
+    await root.locator('[data-vcp-native-draft="second"]').waitFor();
+    const plotBox=await pricePlot.boundingBox();
+    assert.ok(plotBox);
+    await pricePlot.click({position:{x:Math.round(plotBox.width*.70),y:Math.round(plotBox.height*.62)}});
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="1");
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("veto-charts-user-drawings-v10")||"[]"));
+    assert.equal(saved.length,1);
+    assert.equal(saved[0].kind,"rectangle");
+    assert.equal(saved[0].points.length,2);
+    assert.notEqual(saved[0].points[0].time,saved[0].points[1].time);
+    await page.getByRole("button",{name:"Undo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="0");
+    await page.getByRole("button",{name:"Redo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="1");
+    await page.getByRole("button",{name:"Undo",exact:true}).first().click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-manual-count")==="0");
+    await verifyShared();
+    // Practice plan only: no orders or exchange write actions.
+    const planner=page.locator("summary").filter({hasText:/^Position planner$/});
+    await planner.click();
+    const plannerPanel=planner.locator("..");
+    await plannerPanel.getByRole("button",{name:/Practice example/}).click();
+    await page.waitForFunction(()=>document.querySelector(".vcp-native-follower")?.getAttribute("data-engine-plan-levels")==="3");
+    const priceFields=plannerPanel.locator('input[type="number"]');
+    const entry=priceFields.nth(0);
+    const handle=native.locator('[data-native-plan-level="entry"]');
+    await handle.scrollIntoViewIfNeeded();
+    const initialEntry=await entry.inputValue();
+    const initialStop=await priceFields.nth(1).inputValue();
+    const initialTarget=await priceFields.nth(2).inputValue();
+    await handle.click();
+    assert.equal(await entry.inputValue(),initialEntry,"a click must not edit the plan");
+    const h=await handle.boundingBox();
+    assert.ok(h);
+    const x=h.x+h.width/2,y=h.y+h.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x,y-16,{steps:5});
+    await page.mouse.up();
+    await page.waitForFunction(({before})=>{
+      const panel=[...document.querySelectorAll("summary")].find(s=>s.textContent.trim()==="Position planner")?.parentElement;
+      const value=panel?.querySelector('input[type="number"]')?.value;
+      return !!value&&value!==before&&Number.isFinite(Number(value))&&Number(value)>0;
+    },{before:initialEntry});
+    assert.equal(await priceFields.nth(1).inputValue(),initialStop);
+    assert.equal(await priceFields.nth(2).inputValue(),initialTarget);
+    await verifyShared();
+    await page.setViewportSize({width:390,height:844});
+    await verifyShared();
+    for(const button of await root.locator('[data-vcp-native-action]').all()){
+      const bounds=await button.boundingBox();
+      assert.ok(bounds&&bounds.width>=44&&bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=391);
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(candidate.errors,[]);
+    await page.screenshot({path:output+"professional-native-interactive-mobile.png"});
+    await candidate.context.close();
+    fixtureReceipt.push({name:"native terminal candidate — shared zoom, reset and responsive controls",status:"PASS"});
+  }
+  // Optional focused regression of the new comparison workspace. Fixture evidence only.
+  if (process.env.VETO_MULTI_CHART_QA === "1") {
+    const candidate=await open(1440,900,false,true,null,"?professional=1");
+    const {page}=candidate;
+    await page.locator("[data-comparison-toggle]").click();
+    await page.locator('[data-comparison-layout="4"]').click();
+    const panes=page.locator("[data-chart-comparison-pane]");
+    assert.equal(await panes.count(),3);
+    const align=page.locator("[data-comparison-align-interval]");
+    if(await align.isEnabled())await align.click();
+    await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].length===3&&
+      [...document.querySelectorAll("[data-comparison-source-kind]")].every(n=>n.getAttribute("data-comparison-source-kind")==="PRIMARY"));
+    for(const pane of [panes.nth(0),panes.nth(1)])await pane.getByLabel("Market",{exact:true}).selectOption("ETH");
+    await page.waitForFunction(()=>[...document.querySelectorAll("[data-comparison-source-kind]")].map(n=>n.getAttribute("data-comparison-source-kind")).join(",")==="FETCH,SHARED,PRIMARY");
+    await panes.first().locator('[data-comparison-relative="observed"]').waitFor();
+    const svg=panes.first().locator("svg[data-comparison-close]");
+    await svg.focus();
+    await svg.press("Home");
+    assert.ok(await svg.getAttribute("data-comparison-cursor"));
+    await svg.press("Escape");
+    assert.equal(await svg.getAttribute("data-comparison-cursor"),null);
+    for(const width of [320,360,375,390,430,600,700,820,1024,1440]){
+      await page.setViewportSize({width,height:width<=700?844:900});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), "Multi-chart overflow at "+width);
+      assert.equal(await panes.count(),3);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll(".vc-chart-comparison-pane,.vc-comparison-align")].every(n=>n.scrollWidth<=n.clientWidth+2)), "Pane overflow at "+width);
+    }
+    assert.deepEqual(candidate.errors,[]);
+    await candidate.context.close();
+    fixtureReceipt.push({name:"professional multi-chart source ownership, keyboard and ten viewport widths",status:"PASS"});
+  }
   if (process.env.VETO_REAL_MARKET_QA === "1") {
     const market = await open(1440, 960, false, false);
     await market.page
@@ -600,6 +826,7 @@ try {
       path: output + "workstation-hyperliquid-rest.png",
     });
     await market.context.close();
+  }
   }
 } finally {
   await writeFile(

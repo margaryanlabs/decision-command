@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
+import { closedNativeFixedCandles } from "../src/domain/auto-chart-analysis.ts";
 import { reconcileClosedCandles } from "../src/data/market/chart-open-candle.ts";
 
 // Behavioral regression against the *actual* polling effect source. It needs
@@ -12,12 +13,13 @@ const source = fs.readFileSync(
   "utf8",
 );
 const start = source.lastIndexOf("  useEffect(() => {", source.indexOf("    let cancelled = false,"));
-const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);";
+const endMatch=source.slice(start).match(/^  \}, \[key, symbol, interval, reload, binanceSelected,[^\n]+\]\);$/m);
+const endMarker=endMatch?.[0]??"UNMATCHED_POLLING_EFFECT";
 const end = source.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "real market polling effect must be located");
 const pollingEffect = stripTypeScriptTypes(source.slice(start, end + endMarker.length));
 
-function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null) {
+function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null, professional = false, extendedResearch = null) {
   const timers = new Map();
   let nextId = 0;
   let cleanup;
@@ -58,7 +60,7 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     "reload", "EMPTY", "closedAutoChartCandles", "document", "navigator",
     "nextChartCandlePollDelay", "binanceSelected", "selectedIdentityReady",
     "selectedBinanceCatalogStatus", "requestedSavedMarket",
-    "candleReconciliation", "requestRestRecovery", "reconcileClosedCandles", pollingEffect,
+    "candleReconciliation", "requestRestRecovery", "reconcileClosedCandles", "professionalPreview", "candleVenue", "closedNativeFixedCandles", "extendedResearch", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
     FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
@@ -66,7 +68,7 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
     { visibilityState: "visible", addEventListener() {}, removeEventListener() {} },
     { onLine: true }, () => 60_000,
-    false, true, "ready", requestedMarket, { current: previous }, recovery, reconcileClosedCandles,
+    false, true, "ready", requestedMarket, { current: previous }, recovery, reconcileClosedCandles, professional, "hyperliquid", closedNativeFixedCandles, extendedResearch,
   );
   return {
     get state() { return state; },
@@ -241,4 +243,116 @@ test("a socket recovery immediately schedules a REST snapshot and respects throt
   poll.recover();
   assert.equal(poll.requests, 2);
   poll.unmount();
+});
+
+test("professional polling applies strict native history at the request boundary",async()=>{
+  const span=14400000;
+  const boundary=Math.floor(1800000000000/span)*span;
+  let now=boundary-1,resolveFetch;
+  const bar=openTime=>({openTime,closeTime:openTime+span-1,open:100,high:102,low:99,close:101,volume:5,trades:2});
+  const poll=mountPolling(()=>new Promise(resolve=>{resolveFetch=resolve}),{now:()=>now},undefined,null,true);
+  now=boundary+1;
+  resolveFetch([bar(boundary-2*span),bar(boundary-span),bar(boundary)]);
+  await flush();
+  assert.equal(poll.state.failed,false);
+  assert.deepEqual(poll.state.rows,[bar(boundary-2*span)]);
+  assert.equal(poll.state.fetchedAt,now);
+  poll.unmount();
+});
+
+test("primary REST polling stays idle in extended research",()=>{
+  const poll=mountPolling(()=>Promise.resolve([]),Date,undefined,null,true,"30m");
+  assert.equal(poll.requests,0);
+  assert.equal(poll.activeTimers,0);
+});
+
+
+// The same hard-deadline behavior is required by Multi-Chart and the new
+// extended-timeframe research view. Exercise the real hook without a React
+// or network dependency; fake timers deliberately ignore transport abort.
+const comparisonSource=fs.readFileSync(new URL("../src/components/charts/veto-chart-workspace.tsx",import.meta.url),"utf8");
+const comparisonStart=comparisonSource.indexOf("export function useComparisonCandles(");
+// End at the hook boundary, before the next UI helper (which may contain JSX).
+const comparisonEnd=comparisonSource.indexOf("\nconst noop=()=>{};",comparisonStart);
+assert.ok(comparisonStart>=0&&comparisonEnd>comparisonStart);
+const comparisonHook=stripTypeScriptTypes(comparisonSource.slice(comparisonStart,comparisonEnd).replace("export function","function"));
+function mountComparison(fetchImpl){
+  const loading={rows:[],status:"loading"};
+  let snapshot=loading,cleanup,requests=0,seq=0,now=1_800_000_000_000;
+  const timers=new Map();
+  const setTimer=(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id;};
+  const clearTimer=id=>timers.delete(id);
+  const listeners=new Map();
+  const events={addEventListener(name,fn){listeners.set(name,fn);},removeEventListener(name){listeners.delete(name);}};
+  const network={onLine:true};
+  const hook=new Function("useState","useEffect","loading","fetchCandles","canReadWorkspaceCandle","isChartCloseCurrent","nextChartCandlePollDelay","setTimeout","clearTimeout","AbortController","document","navigator","window","Date",comparisonHook+"\nreturn useComparisonCandles;")(
+    initial=>[initial,update=>{snapshot=typeof update==="function"?update(snapshot):update;}],
+    effect=>{cleanup=effect();},loading,(...args)=>{requests++;return fetchImpl(...args);},
+    ()=>true,()=>true,()=>60_000,setTimer,clearTimer,AbortController,
+    {...events,hidden:false},network,events,{now:()=>now});
+  hook("BTC","30m",true,240);
+  return {get snapshot(){return snapshot;},get requests(){return requests;},get timers(){return timers.size;},
+    fire(delay){const entry=[...timers].find(([,timer])=>timer.delay===delay);assert.ok(entry,"expected active timer "+delay);timers.delete(entry[0]);now+=delay;entry[1].fn();},
+    connection(online){network.onLine=online;listeners.get(online?"online":"offline")?.();},
+    get delays(){return [...timers.values()].map(timer=>timer.delay);},
+    unmount(){cleanup();}};
+}
+test("extended research recovers from an abort-ignoring transport and ignores its late response",async()=>{
+  let late;
+  const row={openTime:0,closeTime:1799999,close:42};
+  let attempt=0;
+  const poll=mountComparison(()=>++attempt===1?new Promise(resolve=>{late=resolve;}):Promise.resolve([row]));
+  assert.equal(poll.requests,1);
+  poll.fire(12_000);
+  await flush();
+  assert.equal(poll.snapshot.status,"unavailable");
+  assert.equal(poll.timers,1);
+  late([{...row,close:999}]);
+  await flush();
+  assert.deepEqual(poll.snapshot.rows,[]);
+  poll.fire(60_000);
+  await flush();
+  assert.equal(poll.requests,2);
+  assert.equal(poll.snapshot.status,"current");
+  assert.deepEqual(poll.snapshot.rows,[row]);
+  poll.unmount();
+  assert.equal(poll.timers,0);
+});
+test("extended research cannot publish an expired snapshot after unmount",async()=>{
+  let late;
+  const poll=mountComparison(()=>new Promise(resolve=>{late=resolve;}));
+  poll.unmount();
+  late([{openTime:0,closeTime:1799999,close:999}]);
+  await flush();
+  assert.equal(poll.snapshot.status,"loading");
+  assert.deepEqual(poll.snapshot.rows,[]);
+  assert.equal(poll.timers,0);
+});
+
+test("comparison reconnect cannot bypass venue cooldown for HTTP 429 or 451",async()=>{
+  for(const [code,delay] of [[429,120_000],[451,300_000]]){
+    let attempt=0;
+    const poll=mountComparison(()=>++attempt===1?Promise.reject(new Error("BINANCE_SOURCE_HTTP_"+code)):Promise.resolve([{openTime:0,closeTime:1799999,close:42}]));
+    await flush();
+    assert.equal(poll.snapshot.status,"unavailable");
+    assert.deepEqual(poll.delays,[delay]);
+    poll.connection(false);
+    poll.connection(true);
+    assert.equal(poll.requests,1);
+    assert.deepEqual(poll.delays,[delay]);
+    poll.fire(delay);
+    await flush();
+    assert.equal(poll.requests,2);
+    assert.equal(poll.snapshot.status,"current");
+    poll.unmount();
+  }
+});
+test("comparison exit cancels the deadline even if transport never settles",async()=>{
+  const poll=mountComparison(()=>new Promise(()=>{}));
+  assert.equal(poll.timers,1);
+  poll.unmount();
+  assert.equal(poll.timers,0);
+  await flush();
+  assert.equal(poll.snapshot.status,"loading");
+  assert.equal(poll.timers,0);
 });

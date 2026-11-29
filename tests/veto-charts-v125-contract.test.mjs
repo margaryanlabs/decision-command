@@ -40,9 +40,20 @@ test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=
 test("V126 Radar is source derived, expires on a timer, and opens real Flow evidence",()=>{
  const strip=read("../src/components/charts/veto-live-market-strip.tsx");
  const pulse=read("../src/domain/veto-live-pulse.ts");
- assert.match(strip,/deriveVetoLivePulse/);
+ assert.match(strip,/const pairing=derivePairedLivePulse\(\{symbol,now,tradesCurrent,bookCurrent,/);
+ assert.match(strip,/prints:state\.flowPrints,book:currentBook\}/);
+ assert.match(strip,/const pulse=pairing\.pulse/);
  assert.match(strip,/setSourceClock\(Date\.now\(\)\)/);
- assert.match(strip,/now:sourceClock/);
+ assert.match(strip,/const now=Date\.now\(\)/);
+ assert.match(strip,/state\.quote===quote/);
+ assert.match(strip,/state\.trades\[0\]\?\.symbol===symbol&&state\.trades\[0\]\?\.time===state\.tradesAt/);
+ assert.match(strip,/document\.visibilityState==="visible"/);
+ assert.match(strip,/navigator\.onLine/);
+ assert.match(strip,/liveMarketStampCurrent\(state\.tradesAt,now\)/);
+ assert.match(strip,/liveMarketStampCurrent\(state\.bookAt,now\)/);
+ assert.match(pulse,/const pulse=deriveVetoLivePulse\(/);
+ assert.match(pulse,/t\.time>bookAt/);
+ assert.match(pulse,/bookAt-lastTradeAt>LIVE_PULSE_PAIR_MS/);
  assert.match(strip,/setExpanded\(true\);setView\("flow"\)/);
  assert.match(strip,/data-v126-radar=\{pulse\.kind\}/);
  assert.match(pulse,/VETO_LIVE_FRESH_MS = 15_000/);
@@ -215,7 +226,14 @@ test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  const extraIndex=chart.indexOf('className="v52-market-read"');
  assert.ok(chartIndex>0&&researchIndex>chartIndex&&dockIndex>chartIndex&&extraIndex>chartIndex,
    "The chart must come before the expanded research, paper dock and market brief");
- assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ // Clean suppresses the legacy on-chart HUD. The owner recovery workspace
+ // exposes the same guarded calculation only inside Decisions, in all modes.
+ assert.match(chart,/const designHud=\(\(designActive\|\|view\.mode!=="clean"\) && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ assert.match(chart,/\{!designActive&&designHud\}/);
+ assert.match(chart,/\{designActive&&<div className="vcd-decision-detail">\{designHud\}<\/div>\}/);
+ assert.match(hud,/open=\{embedded\?true:undefined\}/);
+ assert.match(hud,/if\(!embedded && dismissForOtherSurface/);
+ assert.match(hud,/defaultExpanded=\{embedded\}/);
  assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
  assert.match(hud,/data-v137-chart-hud/);
  assert.match(hud,/WAIT/);
@@ -256,4 +274,156 @@ test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",
  assert.match(login,/VetoChartsAccountPage initialMode="login"/);
  assert.match(register,/VetoChartsAccountPage initialMode="register"/);
  assert.match(smoke,/PASS V135 actual storefront SSR/);
+});
+
+test("Design recovery phase 2 composes existing real controls without altering market state",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const market=read("../src/components/charts/veto-terminal-v18.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.match(chart,/compact=\{designActive\} chartActions=\{designActive\?designActions:undefined\}/);
+ assert.match(market,/\{compact&&sourceReceipt\}/);
+ assert.match(market,/\{compact&&chartActions\}/);
+ assert.match(chart,/\{designActive&&designCatalog\}/);
+ assert.match(chart,/\{!designActive&&designCatalog\}/);
+ assert.match(chart,/Кратко.*Половина.*Полностью/);
+ assert.match(cockpit,/open=\{recoveryLayout\?true:undefined\}/);
+ assert.match(canvas,/window\.visualViewport\?\.height/);
+ assert.match(canvas,/setRecoveryPlotHeight\(Math\.max/);
+ assert.match(canvas,/className="vcd-ohlcv"/);
+ assert.match(canvas,/!recoveryLayout \|\| \(!g\.followsMarket&&recoveryAxisLabels\.has\("closed"\)\)/);
+ assert.match(css,/data-vcd-size="peek".*vdc-body/);
+ assert.match(css,/data-vcd-size="half".*vdc-mtf/);
+ assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
+ assert.doesNotMatch(css,/\.v17-price-canvas[^{]*\{[^}]*transform\s*:/);
+});
+
+
+test("Phase 3 keeps a single compact drawing and quote surface and measures Fold plot share",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const market=read("../src/components/charts/veto-terminal-v18.tsx");
+ const quote=read("../src/components/charts/veto-live-mid-quote.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ const browser=read("./veto-chart-design-recovery-browser.mjs");
+ assert.match(chart,/data-vcd-primary-drawing="true"/);
+ assert.match(chart,/\.filter\(\(\)=>!designActive\)\.map/);
+ assert.match(canvas,/\{!recoveryLayout&&<div className="v85-mobile-tools"/);
+ assert.match(canvas,/className="vcd-ohlcv" hidden=\{pinnedVisible\}/);
+ assert.match(market,/\{!compact&&<span className="v18-chart-caption"/);
+ assert.match(market,/condition=\{condition\} compact=\{compact\}/);
+ assert.match(quote,/className="vcd-quote-popover">\{quoteDetails\}/);
+ assert.match(quote,/data-v195-price-kind="closed"/);
+ assert.match(canvas,/object\.price===label\.trigger&&priceLabelPositions\.has/);
+ assert.match(css,/@media\(min-width:600px\) and \(max-width:900px\)/);
+ assert.match(css,/\.vcd-group\[data-vcd-group="more"\] \{height:auto/);
+ assert.match(browser,/geometry\.plotShare>=\.55/);
+ assert.match(browser,/1920,1080/);
+ assert.match(browser,/chart remounted/);
+});
+
+
+test("Phase 4 keeps settings outside plot flow and moves the original Watch into Decisions",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const panel=read("../src/components/charts/veto-charts-context-panel.tsx");
+ const canvas=read("../src/components/charts/veto-charts-canvas.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ const browser=read("./veto-chart-design-recovery-browser.mjs");
+ assert.match(chart,/data-vcd-tools=\{designActive\?"true":undefined\}/);
+ assert.match(css,/\[data-vcd-tools="true"\]\.is-expanded\s*\{\s*display:block;position:fixed/);
+ assert.match(chart,/className="vcd-decision-watch" ref=\{setDesignDecisionTarget\}/);
+ assert.match(panel,/recoveryLayout&&decisionTarget&&createPortal/);
+ assert.match(panel,/\{scenarioWatch\}\s*<\/>,decisionTarget\)/);
+ assert.equal((panel.match(/<VetoChartsScenarioWatch\b/g)||[]).length,1);
+ assert.match(panel,/resolveChartScenarioWatchPrefill\(/);
+ assert.match(panel,/filter\(name=>!recoveryLayout\|\|name!=="scenarios"\)/);
+ assert.match(panel,/data-vcd-inspector=\{recoveryLayout\?"true":undefined\}/);
+ assert.match(chart,/setDesignDesktop\(name==="chart"\?null:name\)/);
+ assert.match(canvas,/recoveryEvidencePriority\.zones\.get\(item\.price\)!==item\.id/);
+ assert.match(canvas,/data-vcd-salience=/);
+ assert.match(canvas,/id:"closed".*priority:100/);
+ assert.match(canvas,/id:"mid".*priority:99/);
+ assert.match(chart,/data-viewport-provenance="current-snapshot"/);
+ assert.match(chart,/including later bars\. Use Replay to avoid look-ahead/);
+ assert.match(css,/\.v21-candle-ribbon,\.v20-candle-inspector,\.v22-scenario-focus/);
+ assert.match(browser,/Settings displaced SVG/);
+ assert.match(browser,/Rotation remounted SVG/);
+ assert.match(browser,/1920,1080/);
+ assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|\*)\s*\{[^}]*overflow-x\s*:\s*hidden/);
+});
+
+
+test("Design freeze keeps one Intelligence action set and protects Decisions scroll without changing SVG",()=>{
+ const terminal=read("../src/components/charts/veto-terminal-v18.tsx");
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(terminal.includes('(!embedded && !compactReview) || moreContextOpen'));
+ assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAnalyze}'));
+ assert.ok(terminal.includes('!embedded&&<button type="button" onClick={onAsk}'));
+ assert.ok(terminal.includes('(!embedded||selectedObjectLabel)'));
+ assert.ok(chart.includes('onEvidence={() => selected ? inspect(selected.id,false,true)'));
+ assert.ok(chart.includes('onClick={()=>designNavigate(designDesktop===name?"chart":name)}'));
+ assert.ok(css.includes('[data-vcd-salience="secondary"][opacity="0.58"] {opacity:.74}'));
+ assert.ok(css.includes('[data-vcd-context="open"] [data-vcd-group="intelligence"] .vcd-group-body {display:none}'));
+ assert.ok(css.includes('scroll-padding-block-end:16px'));
+});
+
+
+test("Final UI system keeps exclusive review overlays and presentation-only precision",async()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const picker=read("../src/components/charts/veto-market-picker.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(chart.includes('asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false,[key]:true'));
+ assert.ok(chart.includes('setAssetOpen(false);setQuickOpen(false);'));
+ assert.ok(picker.includes('onOpenChange?.(!controlledOpen)'));
+ assert.ok(picker.includes('document.body.style.overflow=old'));
+ assert.ok(css.includes('[data-vcd-overlay="asset"]'));
+ const {formatDrawingEditorPrice,resolveDrawingEditorPrice}=await import("../src/domain/veto-price-format.ts");
+ const b={venue:"Binance",kind:"spot",tickSize:"0.05000000"},h={venue:"Hyperliquid",kind:"perp",szDecimals:3};
+ assert.equal(formatDrawingEditorPrice(123.478123,b),"123.50");
+ assert.equal(resolveDrawingEditorPrice("123.50",123.478123,b),123.478123);
+ assert.equal(resolveDrawingEditorPrice("124.05",123.478123,b),124.05);
+ assert.equal(formatDrawingEditorPrice(1234.5678,h),"1234.6");
+});
+
+
+test("Review auxiliary surfaces follow visual viewport without changing plot geometry",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const css=read("../src/components/charts/veto-chart-design-recovery.css");
+ assert.ok(chart.includes('visual?.addEventListener("resize",sync)'));
+ assert.ok(chart.includes('visual?.removeEventListener("resize",sync)'));
+ assert.ok(chart.includes('root.style.setProperty("--vcd-visual-height"'));
+ assert.ok(css.includes('var(--vcd-visual-height,100dvh)'));
+ assert.ok(css.includes('var(--vcd-visual-inset,0px)'));
+});
+
+
+test("Review timeframe participates in unified overlay arbitration",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const terminal=read("../src/components/charts/veto-terminal-v18.tsx");
+ const tf=read("../src/components/charts/veto-professional-timeframes.tsx");
+ assert.ok(chart.includes('timeframe:setter("timeframe")'));
+ assert.ok(chart.includes('setTimeframeOpen(false)'));
+ assert.ok(terminal.includes('controlledOpen:timeframeOpen'));
+ assert.ok(tf.includes('onOpenChange?.(!controlledOpen)'));
+ assert.ok(tf.includes('document.addEventListener("keydown",escape,true)'));
+});
+
+
+test("Review decisions expose ordered scenarios and separate localized risk diagnostics",()=>{
+ const cockpit=read("../src/components/charts/veto-decision-cockpit.tsx");
+ const risk=read("../src/components/charts/veto-charts-v138-risk-budget.tsx");
+ assert.ok(cockpit.includes('displayChartScenarios(candidates.filter(item=>isScenarioAtClosedSnapshot(item,last)),sliceKey)'));
+ const display=read("../src/domain/chart-scenario-display.ts");
+ assert.ok(display.includes('s.category==="PRIMARY"||s.category==="ALTERNATIVE"'));
+ assert.ok(display.includes('Number(b.category==="PRIMARY")-Number(a.category==="PRIMARY")'));
+ assert.match(cockpit,/\(recoveryLayout\?\(available\?orderedCases:\[\]\):candidates\)\.map/);
+ assert.match(cockpit,/recoveryLayout&&\(!available\|\|orderedCases\.length===0\)&&<p className="vdc-empty-conditions" role="status">/);
+ assert.ok(cockpit.includes('No verified conditions available.'));
+ assert.match(cockpit,/<\/div>\s*\{scenarioCards\}\s*\{historyOwner/);
+ assert.match(cockpit,/data-trade-authorized="false"/);
+ assert.ok(risk.includes('data-vcd-risk-explanations'));
+ assert.ok(risk.includes('vcd-risk-diagnostics'));
+ assert.ok(risk.includes('Server Risk Firewall not requested. No trade admission.'));
 });

@@ -5,7 +5,7 @@ import type {
   ChartCatalogSourceStatus, ChartMarketCatalog,
 } from "@/data/market/market-intelligence";
 import {
-  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
+  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, marketDisplayName, type VetoMarket,
 } from "@/domain/veto-market-catalog";
 
 const FAV_KEY = "veto-chart-market-favorites-v1";
@@ -34,9 +34,9 @@ const classFilterLabel = (value: MarketClassFilter, ru: boolean) =>
   ({
     all: ru ? "Все активы" : "All assets",
     crypto: ru ? "Крипто" : "Crypto",
-    equity: ru ? "Акции/ETF*" : "Stocks/ETFs*",
-    index: ru ? "Индексы*" : "Indices*",
-    commodity: ru ? "Сырьё*" : "Commodities*",
+    equity: ru ? "Акции/ETF · perp" : "Equity/ETF · perp",
+    index: ru ? "Индексы · perp" : "Index · perp",
+    commodity: ru ? "Сырьё · perp" : "Commodity · perp",
     hip3: "HIP-3",
   } as const)[value];
 
@@ -70,7 +70,7 @@ export function sourceStatusLabel(status: ChartCatalogSourceStatus, ru: boolean)
 
 export function VetoMarketPicker({
   ru, coin, markets, status, perpOk, spotOk, binanceSpotOk, binanceUsdmOk, sources,
-  onSelect, onRetry,
+  onSelect, onRetry, controlledOpen,onOpenChange,
 }: {
   ru: boolean;
   coin: string;
@@ -83,17 +83,33 @@ export function VetoMarketPicker({
   sources?: ChartMarketCatalog["sources"];
   onSelect: (coin: string) => void;
   onRetry?: () => void;
+  controlledOpen?:boolean;onOpenChange?:(open:boolean)=>void;
 }) {
   const root = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const catalogRef = useRef<HTMLDivElement>(null);
+  const triggerRef=useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
-  const [assetFilter, setAssetFilter] = useState<MarketClassFilter>("all");
+  const [chosenAssetFilter, setAssetFilter] = useState<MarketClassFilter|null>(null);
+  // Crypto-first browsing; typed search spans all classes unless a filter was explicitly selected.
+  const assetFilter=chosenAssetFilter??(controlledOpen===undefined||query.trim()?"all":"crypto");
   const [venueFilter, setVenueFilter] = useState<"all" | "Hyperliquid" | "Binance">("all");
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyRecent,setOnlyRecent]=useState(false);
+  const effectiveClass=chosenAssetFilter??(onlyFavorites||onlyRecent?"all":assetFilter);
   const available = markets.length ? markets : FALLBACK_MARKETS;
+  const catalogCounts=useMemo(()=>{
+    const counts={hlPerp:0,hlSpot:0,hip3:0,binanceSpot:0,binanceUsdm:0};
+    for(const market of markets){
+      if(!resolveVerifiedSelectedMarket(market.coin,[market],perpOk,spotOk,binanceSpotOk,binanceUsdmOk))continue;
+      const source=market.venue==="Binance"?(market.binanceMarket==="spot"?"binanceSpot":"binanceUsdm"):market.dex?"hip3":market.kind==="spot"?"hlSpot":"hlPerp";
+      counts[source]++;
+    }
+    return {counts,total:Object.values(counts).reduce((sum,n)=>sum+n,0)};
+  },[markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk]);
   const verified = (marketCoin: string) => resolveVerifiedSelectedMarket(
     marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
@@ -109,8 +125,8 @@ export function VetoMarketPicker({
   const relevantSources = sourceEntries.filter(({ source }) => {
     if (venueFilter === "Binance" && !source.startsWith("binance")) return false;
     if (venueFilter === "Hyperliquid" && source.startsWith("binance")) return false;
-    if (assetFilter !== "all" && assetFilter !== "crypto" && source !== "hip3") return false;
-    if (assetFilter === "crypto" && source === "hip3") return false;
+    if (effectiveClass !== "all" && effectiveClass !== "crypto" && source !== "hip3") return false;
+    if (effectiveClass === "crypto" && source === "hip3") return false;
     if (kind === "spot") return source === "hlSpot" || source === "binanceSpot";
     if (kind === "perp") return source !== "hlSpot" && source !== "binanceSpot";
     return true;
@@ -132,23 +148,37 @@ export function VetoMarketPicker({
       ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
       : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
-  const { results, total } = useMemo(() => {
-    const byClass = assetFilter === "all" ? available
-      : available.filter(m => assetFilter === "hip3" ? !!m.dex : marketClass(m) === assetFilter);
+  const { results:matched, total } = useMemo(() => {
+    const byClass = effectiveClass === "all" ? available
+      : available.filter(m => effectiveClass === "hip3" ? !!m.dex : marketClass(m) === effectiveClass);
     const byVenue = venueFilter === "all" ? byClass
       : byClass.filter(m => m.venue === venueFilter);
-    const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : byVenue;
-    return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
-  }, [available, query, kind, assetFilter, venueFilter, favorites, recent, onlyFavorites]);
+    const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : onlyRecent?byVenue.filter(m=>recent.includes(m.coin)):byVenue;
+    return selectMarketPickerResults(source, query, kind, favorites, recent, controlledOpen===undefined?100:source.length);
+  }, [available, query, kind, effectiveClass, venueFilter, favorites, recent, onlyFavorites,onlyRecent,controlledOpen===undefined]);
+  const pageSize=100;
+  const pageScope=JSON.stringify([query,kind,effectiveClass,venueFilter,onlyFavorites,onlyRecent]);
+  const [paging,setPaging]=useState({scope:"",index:0});
+  const pageCount=Math.max(1,Math.ceil(matched.length/pageSize));
+  const pageIndex=paging.scope===pageScope?Math.min(paging.index,pageCount-1):0;
+  const results=matched.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
+  // Reset only for a new filter/page, not live catalog refreshes or favorites.
+  useEffect(()=>{if(controlledOpen)catalogRef.current?.scrollTo({top:0,behavior:"auto"});},[controlledOpen,pageScope,pageIndex]);
 
+  const closePicker=(restore=false)=>{
+    if(controlledOpen!==undefined)onOpenChange?.(false);
+    else if(root.current)root.current.open=false;
+    if(restore)triggerRef.current?.focus({preventScroll:true});
+  };
   useEffect(() => {
     const onOutside = (event: PointerEvent) => {
       if (root.current?.open && !root.current.contains(event.target as Node))
-        root.current.open = false;
+        closePicker();
     };
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && root.current?.open) {
-        root.current.open = false;
+      if (event.key === "Escape" && !event.defaultPrevented && root.current?.open) {
+        closePicker(true);
+        event.preventDefault();
         event.stopPropagation();
       }
     };
@@ -158,7 +188,14 @@ export function VetoMarketPicker({
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onEscape);
     };
-  }, []);
+  }, [controlledOpen,onOpenChange]);
+  useEffect(()=>{
+    if(!controlledOpen)return;
+    const old=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    const frame=requestAnimationFrame(()=>searchRef.current?.focus({preventScroll:true}));
+    return()=>{cancelAnimationFrame(frame);document.body.style.overflow=old;};
+  },[controlledOpen]);
 
   const persist = (key: string, values: string[]) => {
     try { localStorage.setItem(key, JSON.stringify(values)); }
@@ -180,18 +217,22 @@ export function VetoMarketPicker({
       persist(RECENT_KEY, values);
       return values;
     });
-    root.current?.removeAttribute("open");
+    searchRef.current?.blur();
+    closePicker();
     setQuery("");
+    setAssetFilter(null);
     onSelect(marketCoin);
+    triggerRef.current?.focus({preventScroll:true});
   };
   return (
     <details className="v43-market-picker" ref={root} data-v43-market-picker
+      {...(controlledOpen===undefined?{}:{open:controlledOpen})}
       onToggle={event => {
-        if (event.currentTarget.open) {
+        if (controlledOpen===undefined&&event.currentTarget.open) {
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
+      <summary ref={triggerRef} aria-expanded={controlledOpen} onClick={event=>{if(controlledOpen!==undefined){event.preventDefault();onOpenChange?.(!controlledOpen);}}} aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{current?.dex
@@ -203,11 +244,24 @@ export function VetoMarketPicker({
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
-      <div className="v43-market-popover" role="group"
-        aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}>
+      <div ref={catalogRef} className="v43-market-popover" data-vcd-catalog-flow={controlledOpen!==undefined?"true":undefined} role={controlledOpen===undefined?"group":"dialog"}
+        aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}
+        onKeyDown={event=>{
+          if(controlledOpen!==true||event.key!=="Tab")return;
+          const nodes=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),summary,select:not(:disabled),[tabindex="0"]')).filter(node=>node.getClientRects().length>0);
+          const first=nodes[0],last=nodes.at(-1);
+          if(event.shiftKey&&document.activeElement===first&&last){event.preventDefault();last.focus();}
+          else if(!event.shiftKey&&document.activeElement===last&&first){event.preventDefault();first.focus();}
+        }}>
+        <div className="vcd-asset-search-head">
+        {controlledOpen!==undefined&&<header className="vcd-asset-heading"><strong>{ru?"Инструменты":"Instruments"}</strong><button type="button" onClick={()=>closePicker(true)} aria-label={ru?"Закрыть поиск":"Close asset search"}><X size={18}/></button></header>}
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
+            onKeyDown={event=>{
+              if(event.key==="ArrowDown"){const first=root.current?.querySelector<HTMLButtonElement>(".v43-market-select:not(:disabled)");if(first){event.preventDefault();first.focus();}}
+              if(event.key==="Enter"){const first=results.find(m=>verified(m.coin));if(first){event.preventDefault();choose(first.coin);}}
+            }}
             placeholder={ru ? "BTC, Apple / AAPL, ETHUSDT…" : "BTC, Apple / AAPL, ETHUSDT…"}
             maxLength={80}
             aria-label={ru ? "Поиск по всем доступным рынкам" : "Search all available markets"}
@@ -216,6 +270,24 @@ export function VetoMarketPicker({
             onClick={() => {setQuery(""); searchRef.current?.focus();}}>
             <X size={15}/></button>}
         </div>
+        </div>
+        <div className="vcd-catalog-scroll">
+        {controlledOpen!==undefined&&<div className="vcd-catalog-views" role="group" aria-label={ru?"Список инструментов":"Instrument list"}>
+          <button type="button" aria-pressed={!onlyFavorites&&!onlyRecent} onClick={()=>{setOnlyFavorites(false);setOnlyRecent(false);setAssetFilter(null);}}>{ru?"Рынки":"Markets"}</button>
+          <button type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(true);setOnlyRecent(false);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Избранное":"Favorites"} · {favorites.length}</button>
+          <button type="button" aria-pressed={onlyRecent} onClick={()=>{setOnlyFavorites(false);setOnlyRecent(true);setAssetFilter(null);setKind("all");setVenueFilter("all");}}>{ru?"Недавние":"Recent"} · {recent.length}</button>
+        </div>}
+        {controlledOpen!==undefined?<div className="vcd-catalog-selects">
+          <select aria-label={ru?"Тип рынка":"Market type"} value={kind} onChange={e=>{const value=e.currentTarget.value;if(value==="all"||value==="perp"||value==="spot"){setKind(value);if(value==="spot"&&effectiveClass!=="all"&&effectiveClass!=="crypto")setAssetFilter("all");}}}>
+            <option value="all">{ru?"Все рынки":"All markets"}</option><option value="spot">Spot</option><option value="perp">Perpetual</option>
+          </select>
+          <select aria-label={ru?"Класс инструмента":"Asset category"} value={chosenAssetFilter??""} onChange={e=>{const value=marketClassFilters.find(v=>v===e.currentTarget.value);setAssetFilter(value??null);if(value&&value!=="all"&&value!=="crypto"){if(venueFilter==="Binance")setVenueFilter("Hyperliquid");if(kind==="spot")setKind("perp");}}}>
+            <option value="">{ru?"Авто · крипто сначала":"Auto · crypto first"}</option>{marketClassFilters.map(value=><option key={value} value={value}>{classFilterLabel(value,ru)}</option>)}
+          </select>
+          {showBinance&&<select aria-label={ru?"Биржа":"Exchange"} value={venueFilter} onChange={e=>{const value=e.currentTarget.value;if(value==="all"||value==="Binance"||value==="Hyperliquid"){setVenueFilter(value);if(value==="Binance"&&effectiveClass!=="all"&&effectiveClass!=="crypto")setAssetFilter("all");}}}>
+            <option value="all">{ru?"Все биржи":"All exchanges"}</option><option>Hyperliquid</option><option>Binance</option>
+          </select>}
+        </div>:<>
         <div className="v43-market-filters">
           {(["all", "perp", "spot"] as const).map(value => (
             <button type="button" key={value} aria-pressed={kind === value}
@@ -226,17 +298,17 @@ export function VetoMarketPicker({
               }}>{value === "all" ? (ru ? "Все" : "All")
                 : value === "perp" ? "Perpetual" : "Spot"}</button>
           ))}
-          <button type="button" className="v43-favorites-only"
+          {controlledOpen===undefined&&<button type="button" className="v43-favorites-only"
             aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(x => !x)}
             title={ru ? "Только избранное" : "Favorites only"}
             aria-label={ru ? "Показать только избранное" : "Show favorites only"}>
             <Star size={15} fill={onlyFavorites ? "currentColor" : "none"}/>
-          </button>
+          </button>}
         </div>
         <div className="v43-market-filters v151-market-class-filters"
           role="group" aria-label={ru ? "Класс инструмента" : "Asset category"}>
           {marketClassFilters.map(value => (
-            <button type="button" key={value} aria-pressed={assetFilter === value}
+            <button type="button" key={value} aria-pressed={effectiveClass === value}
               onClick={() => {
                 setAssetFilter(value);
                 if (value === "all" || value === "crypto") return;
@@ -263,25 +335,43 @@ export function VetoMarketPicker({
             ))}
           </div>
         )}
+
+        </>}
         <div className="v43-market-caption" role="status">
           <span>{sourcesLoading ? (ru ? "Проверяем остальные рынки…" : "Checking remaining markets…")
-            : (ru ? "Доступные инструменты" : "Available instruments")}</span>
+            : (ru ? "Совпадения по фильтрам" : "Filter matches")}</span>
           <strong>{results.length} / {total}</strong>
         </div>
+        {controlledOpen!==undefined&&<details className="vcd-catalog-coverage" data-catalog-verified-total={catalogCounts.total} data-catalog-matches={total}>
+          <summary>{ru?"Подтверждённый каталог":"Verified catalog"} · {catalogCounts.total} {status==="loading"?(ru?"· проверка…":"· checking…"):""}</summary>
+          <dl>{(Object.keys(sourceNames) as Array<keyof typeof sourceNames>).map(source=><div key={source} data-catalog-source={source} data-source-count={catalogCounts.counts[source]}><dt>{sourceNames[source]}</dt><dd>{catalogCounts.counts[source]} · {sourceStatusLabel(sources?.[source]??(status==="loading"?"loading":"unavailable"),ru)}</dd></div>)}</dl>
+          <small>{ru?"Общее число не зависит от поиска. Включены только подтверждённые инструменты текущей загрузки.":"Total is independent of search. Includes only verified instruments from the current catalog load."}</small>
+        </details>}
         {(sourceWarnings.length > 0 || (!sources && status === "degraded")) && <div className="v43-market-warning" role="status">
           <WifiOff size={14} aria-hidden="true"/>
-          <span>{sourceWarnings.length > 0
+          <details className="vcd-catalog-warning-detail"><summary>{sourceWarnings.length>0?(ru?`Ограничения источников: ${sourceWarnings.length}`:`Source limitations: ${sourceWarnings.length}`):(ru?"Каталог недоступен":"Catalog unavailable")}</summary><span>{sourceWarnings.length > 0
             ? sourceWarnings.map(({ source, state }) => `${sourceNames[source]} · ${sourceStatusLabel(state, ru)}`).join(" / ")
-            : (ru ? "Не удалось загрузить каталог" : "Unable to load market listings")}</span>
+            : (ru ? "Не удалось загрузить каталог" : "Unable to load market listings")}</span></details>
           {onRetry && <button type="button" className="v50-catalog-retry"
             onClick={onRetry} aria-label={ru ? "Повторить загрузку каталога" : "Retry market catalog"}>
             {ru ? "Повторить" : "Retry"}
           </button>}
         </div>}
-        <div className="v43-market-results" role="list" data-v43-market-results>
+        <div className="v43-market-results" role="list" data-v43-market-results
+          onKeyDown={event=>{
+            if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+            const options=[...event.currentTarget.querySelectorAll<HTMLButtonElement>(".v43-market-select:not(:disabled)")];
+            const current=options.indexOf(document.activeElement as HTMLButtonElement);
+            if(current<0||!options.length)return;
+            event.preventDefault();
+            if(event.key==="ArrowUp"&&current===0){searchRef.current?.focus();return;}
+            const index=event.key==="Home"?0:event.key==="End"?options.length-1:Math.max(0,Math.min(options.length-1,current+(event.key==="ArrowDown"?1:-1)));
+            options[index]?.focus();
+          }}>
           {results.map(market => (
             <div role="listitem" className="v43-market-row" key={market.coin}>
               <button type="button" className="v43-market-select"
+                data-market-coin={market.coin}
                 disabled={!verified(market.coin)}
                 aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
@@ -290,7 +380,9 @@ export function VetoMarketPicker({
                   : <VetoCryptoLogo ticker={market.base} compact/>}</span>
                 <span className="v43-row-copy">
                   <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
-                  <small>{market.dex
+                  {controlledOpen!==undefined&&<span className="vcd-market-fullname">{marketDisplayName(market)}</span>}
+                  <small>{controlledOpen!==undefined&&<svg className="vcd-exchange-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{market.venue==="Binance"?<path fill="#F0B90B" d="m7.068 12-2.03 2.03L3.003 12l2.03-2.03zm4.935-4.935 3.482 3.483 2.03-2.03L12.003 3 6.485 8.518l2.03 2.03zm6.964 2.905L16.937 12l2.03 2.03 2.03-2.03zm-6.964 6.965L8.52 13.452l-2.03 2.03L12.003 21l5.512-5.518-2.03-2.03zm0-2.905 2.03-2.03-2.03-2.03L9.967 12z"/>:<path fill="#50D2C1" d="M21 11.937a9.4 9.4 0 0 1-.901 4.112c-.867 1.863-2.947 3.387-4.846 1.765-1.55-1.322-1.837-4.005-4.157-4.398-3.07-.361-3.145 3.092-5.15 3.482-2.236.44-2.978-3.206-2.945-4.862s.487-3.984 2.43-3.984c2.236 0 2.386 3.283 5.224 3.105 2.81-.186 2.86-3.602 4.696-5.064 1.585-1.264 3.448-.337 4.381 1.184.865 1.406 1.245 3.057 1.265 4.66z"/>}</svg>}
+                    {market.dex
                     ? `${className(market, ru)} · HIP-3 ${market.dex.toUpperCase()} · ${ru?"БЕССРОЧНЫЙ":"PERPETUAL"}`
                     : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
                 </span>
@@ -316,19 +408,24 @@ export function VetoMarketPicker({
               setKind("all");
               setAssetFilter("all");
               setVenueFilter("all");
-              setOnlyFavorites(false);
+              setOnlyFavorites(false);setOnlyRecent(false);
             }}>{ru ? "Сбросить фильтры" : "Reset filters"}</button>
           </p>}
         </div>
-        {total > results.length && <p className="v43-market-limit" role="status">
+        {controlledOpen!==undefined&&pageCount>1&&<nav className="vcd-catalog-pagination" aria-label={ru?"Страницы каталога":"Catalog pages"}>
+          <button type="button" disabled={pageIndex===0} onClick={()=>{setPaging({scope:pageScope,index:pageIndex-1});searchRef.current?.focus({preventScroll:true});}}>{ru?"Назад":"Previous"}</button>
+          <span>{pageIndex+1} / {pageCount} · {pageIndex*pageSize+1}–{Math.min((pageIndex+1)*pageSize,total)}</span>
+          <button type="button" disabled={pageIndex+1>=pageCount} onClick={()=>{setPaging({scope:pageScope,index:pageIndex+1});searchRef.current?.focus({preventScroll:true});}}>{ru?"Далее":"Next"}</button>
+        </nav>}
+        {controlledOpen===undefined&&total > results.length && <p className="v43-market-limit" role="status">
           {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`
               : `Showing first ${results.length} of ${total}. Refine search to find more.`}
         </p>}
-        {available.some(m => m.dex) && <p className="v151-hip3-disclaimer">
-          {ru
-            ? "* HIP-3 — бессрочные контракты, не акции/ETF в собственности. Наличие графика не означает доступность анализа VETO или Paper Bot."
-            : "* HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}
-        </p>}
+        {available.some(m => m.dex) && <details className="v151-hip3-disclaimer"><summary>{ru?"HIP-3 · контракты, не акции":"HIP-3 · contracts, not shares"}</summary>
+          <p>{ru
+            ? "HIP-3 — бессрочные контракты, не акции/ETF в собственности. Наличие графика не означает доступность анализа VETO или Paper Bot."
+            : "HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}</p>
+        </details>}
         <div className="v43-market-footer">
           <span>{ru ? "Источники: Hyperliquid" : "Sources: Hyperliquid"}
             {showBinance ? " · Binance" : ""}
@@ -338,6 +435,7 @@ export function VetoMarketPicker({
             {showBinance ?
               ` · BN SPOT ${binanceSpotOk ? "✓" : "—"} · USD-M ${binanceUsdmOk ? "✓" : "—"}` : ""}
           </span>
+        </div>
         </div>
       </div>
     </details>

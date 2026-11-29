@@ -11,7 +11,7 @@ import {useEffect,useRef,useState} from "react";
 import {BookOpen,ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {formatVetoPrice} from "@/domain/veto-price-format";
-import {validDecisionReplay} from "@/domain/veto-charts-v176-memory-replay";
+import {validDecisionMarketMoves} from "@/domain/veto-charts-v176-memory-replay";
 import "./veto-charts-v176-memory.css";
 
 type V176Decision={
@@ -73,7 +73,7 @@ const validView=(v:V176Memory)=>!!v&&
  Array.isArray(v.decisions)&&v.decisions.length<=20&&
  Array.isArray(v.marks)&&v.marks.length<=60&&
  v.decisions.every(validDecision)&&v.marks.every(validMark)&&
- validDecisionReplay(v.decisions,v.marks);
+ validDecisionMarketMoves(v.decisions,v.marks,Date.now());
 
 export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
  instrumentId:string;ru:boolean;
@@ -114,7 +114,8 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    const before=await client.auth.getUser();
    if(before.error||!before.data.user)throw Error("AUTH_REQUIRED");
    const session=await client.auth.getSession();
-   if(session.error||!session.data.session?.access_token)
+   if(session.error||!session.data.session?.access_token||
+      session.data.session.user.id!==before.data.user.id)
     throw Error("AUTH_REQUIRED");
    if(abort.signal.aborted)return;
    const response=await fetch("/api/charts-memory",{
@@ -146,7 +147,7 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    if(!evidence||!validView(evidence))throw Error("SERVER_UNAVAILABLE");
    setState({status:"READY",evidence});
   }catch(error){
-   if(generation===request.current)
+   if(generation===request.current&&!abort.signal.aborted)
     setState({status:error instanceof Error&&error.message==="AUTH_REQUIRED"
       ?"AUTH_REQUIRED":"ERROR",evidence:null});
   }finally{

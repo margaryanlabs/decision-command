@@ -24,16 +24,35 @@ export function trackChartSetup(context: ChartContext, scenario: ChartScenario, 
       scenario.contextKey !== sliceKey || scenario.createdAt !== context.asOf || scenario.trigger == null ||
       scenario.direction == null || context.result.lastCloseTime == null) return null;
   const source = chartCandleSourceForSymbol(context.symbol);
-  const objects = context.objects.filter(item => [scenario.evidenceObjectId, scenario.opposingEvidenceObjectId].includes(item.id));
-  if (!objects.some(item => item.id === scenario.evidenceObjectId) ||
-      objects.some(item => item.source !== source || item.symbol !== context.symbol ||
-        item.interval !== context.interval || item.confirmedAt > context.result.lastCloseTime!)) return null;
   const origin = context.result.lastCloseTime;
+  if (context.result.rows.at(-1)?.closeTime !== origin || context.asOf !== origin + 1 ||
+      !Number.isFinite(scenario.trigger) || scenario.trigger <= 0 ||
+      (scenario.direction !== "ABOVE" && scenario.direction !== "BELOW") ||
+      scenario.source !== "RECONSTRUCTED_CANDLE_SLICE" ||
+      scenario.confirmation !== "TWO_FUTURE_CONSECUTIVE_CLOSES" || scenario.horizonBars !== 12) return null;
   const kind = scenario.direction === "ABOVE" ? "resistance_zone" : "support_zone";
+  const eligible = (item:ChartContext["objects"][number]) =>
+    item.source === source && item.symbol === context.symbol && item.interval === context.interval &&
+    (item.state === "ACTIVE" || item.state === "CONFIRMED") &&
+    Number.isFinite(item.price) && item.price > 0 &&
+    Number.isSafeInteger(item.confirmedAt) && item.confirmedAt <= origin &&
+    item.anchors.length > 0 &&
+    item.anchors.every(anchor => Number.isSafeInteger(anchor.time) &&
+      Number.isSafeInteger(anchor.confirmedAt) && anchor.time <= anchor.confirmedAt && anchor.confirmedAt <= origin) &&
+    item.candleRefs.every(time => Number.isSafeInteger(time) && time <= origin);
+  const triggers = context.objects.filter(item => item.id === scenario.evidenceObjectId);
+  if (triggers.length !== 1 || !eligible(triggers[0]!) ||
+      triggers[0]!.kind !== kind || triggers[0]!.price !== scenario.trigger) return null;
+  const opposing = context.objects.filter(item => item.id === scenario.opposingEvidenceObjectId);
+  if (scenario.invalidation !== null ?
+      opposing.length !== 1 || !eligible(opposing[0]!) || opposing[0]!.kind === kind ||
+      opposing[0]!.kind !== (kind === "resistance_zone" ? "support_zone" : "resistance_zone") ||
+      opposing[0]!.price !== scenario.invalidation ||
+      (scenario.direction === "ABOVE" ? scenario.invalidation >= scenario.trigger : scenario.invalidation <= scenario.trigger)
+      : scenario.opposingEvidenceObjectId !== null) return null;
+  const objects = [...triggers, ...opposing];
   const targetObjects = context.objects.filter(item =>
-    item.kind === kind && item.source === source && item.symbol === context.symbol &&
-    item.interval === context.interval && (item.state === "ACTIVE" || item.state === "CONFIRMED") &&
-    Number.isFinite(item.price) && item.price > 0 && item.confirmedAt <= origin);
+    item.kind === kind && eligible(item));
   const refs = new Set([origin, ...[...objects, ...targetObjects].flatMap(item => [...item.candleRefs, ...item.anchors.flatMap(a => [a.time, a.confirmedAt])])]);
   const frozen = new Map(context.result.rows.filter(bar => refs.has(bar.closeTime)).map(bar => [bar.closeTime, barKey(bar)]));
   if (frozen.size !== refs.size) return null;

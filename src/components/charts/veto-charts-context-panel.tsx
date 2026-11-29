@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {createPortal} from "react-dom";
 import {
   Activity,
   ArrowUpRight,
@@ -37,6 +38,7 @@ import { explainV95ChartObject } from "@/domain/veto-charts-v95-rationale";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
+import {reviewProspectiveDecisionMemory} from "@/domain/veto-decision-memory-review";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -65,7 +67,7 @@ import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-cen
 import "./veto-charts-intelligence-panel.css";
 import "./veto-charts-final-evidence-default.css";
 
-export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
+export type ContextTab = "overview" | "structure" | "context" | "scenarios" | "evidence" | "ask";
 export type ChartSpace = "charts" | "radar" | "memory" | "research";
 const fmt = (n: number | null | undefined) =>
   n == null || !Number.isFinite(n)
@@ -104,7 +106,13 @@ export function VetoChartsContextPanel({
   fullscreen,
   onCopyEvidence,
   onExportEvidence,
+  recoveryLayout=false,decisionTarget=null,decisionVisible=false,onContextTarget,onMtfTarget,
 }: {
+  recoveryLayout?:boolean;
+  decisionTarget?:HTMLDivElement|null;
+  decisionVisible?:boolean;
+  onContextTarget?:(node:HTMLDivElement|null)=>void;
+  onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
@@ -171,9 +179,18 @@ export function VetoChartsContextPanel({
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
-  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply; archive?: true }>>([]);
+  const archiveAuthUnsubscribe = useRef<(() => void) | null>(null);
+  useEffect(() => () => { archiveAuthUnsubscribe.current?.(); archiveAuthUnsubscribe.current = null; }, []);
   const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
+  const [memoryScope,setMemoryScope]=useState<"current"|"all">("current");
+  const memoryRaw=useRef<string|null>(null);
+  const scopedMemory=saved.filter(record=>{
+    const sameScope=record.symbol===context.symbol&&record.interval===context.interval;
+    if(context.replaying)return sameScope&&record.capturedAt<=context.asOf&&record.lastClosedAt<context.asOf;
+    return memoryScope==="all"||sameScope;
+  });
   const [storage, setStorage] = useState("loading");
   const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
   const handledFollowNonceRef = useRef<number | null>(null);
@@ -190,8 +207,9 @@ export function VetoChartsContextPanel({
   // the existing half-height stop. A new tab starts with a predictable height
   // and never mutates the chart viewport or candle inspection.
   useEffect(() => {
-    if (open) setSheetSize(initialMobileChartSheetStop(space, tab));
-  }, [open, space, tab]);
+    if (open&&!recoveryLayout) setSheetSize(initialMobileChartSheetStop(space, tab));
+  }, [open, space, tab,recoveryLayout]);
+  useEffect(()=>{if(open&&recoveryLayout)setSheetSize("half");},[open,recoveryLayout]);
   const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
   const handleSwipeConsumedClick = useRef(false);
   const stepSheet = (direction: "up" | "down") => {
@@ -224,6 +242,7 @@ export function VetoChartsContextPanel({
   // after navigation, just as replay answers must not leak future observations.
   const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const ready = context.result.status === "READY";
+  const sourceLabel=ready?(ru?"Данные подтверждены":"Data verified"):context.result.status==="STALE"?(ru?"Данные устарели":"Stale data"):(ru?"Недостаточно данных":"Insufficient data");
   useLayoutEffect(() => {
     // A seeded historical question is valid for one exact candle prefix. Clear
     // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
@@ -265,7 +284,7 @@ export function VetoChartsContextPanel({
   }, [open, mobile, space, tab]);
 
   useEffect(() => {
-    if (!open || (!mobile && !fullscreen)) return;
+    if (!open || (!mobile && !fullscreen) || (recoveryLayout && !fullscreen)) return;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -306,7 +325,7 @@ export function VetoChartsContextPanel({
       document.body.style.overflow = overflow;
       if(previous?.isConnected)previous.focus({preventScroll:true});
     };
-  }, [open, mobile, fullscreen]);
+  }, [open, mobile, fullscreen,recoveryLayout]);
   // Run after the dialog's focus trap has focused its close control, so the
   // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
   // One-click VETO NOW follow is accepted only for this exact, current,
@@ -314,7 +333,7 @@ export function VetoChartsContextPanel({
   // to a different symbol, timeframe, or revised candle history.
   useEffect(() => {
     if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
-        !open || space !== "charts" || tab !== "scenarios") return;
+        (recoveryLayout ? !decisionVisible || !decisionTarget : !open || space !== "charts" || tab !== "scenarios")) return;
     const candidate = watchFollowRequest.scenario;
     // A shortcut may be received while the analysis sheet is closed. Do not
     // consume its nonce until the actual Scenarios panel is open.
@@ -332,15 +351,15 @@ export function VetoChartsContextPanel({
       price: verified.price,
     }));
   }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
-      context.symbol, context.interval, activeSliceKey]);
+      context.symbol, context.interval, activeSliceKey,recoveryLayout,decisionVisible,decisionTarget]);
   // The main-market Watch action should land on the actual Watch setup, not
   // at the top of the much longer Scenario Lab. This fires only for explicit
   // user requests, and after the panel's ordinary top-of-tab reset.
   useEffect(() => {
-    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
-    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    if (!watchFocusNonce || (recoveryLayout ? !decisionVisible || !decisionTarget : !open || space !== "charts" || tab !== "scenarios")) return;
+    const setup = (recoveryLayout?decisionTarget:panelRef.current)?.querySelector<HTMLElement>("[data-v29-watch-setup]");
     setup?.scrollIntoView({ block: "nearest" });
-  }, [open, watchFocusNonce, space, tab]);
+  }, [open, watchFocusNonce, space, tab,recoveryLayout,decisionTarget,decisionVisible]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -374,8 +393,10 @@ export function VetoChartsContextPanel({
   }, [open, mobile]);
   useEffect(() => {
     try {
-      const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
+      const raw=localStorage.getItem(MEMORY_KEY);
+      const data: unknown = JSON.parse(raw ?? "[]");
       if (!isChartMemoryArchive(data)) throw new Error("INCOMPATIBLE_CHART_MEMORY");
+      memoryRaw.current=raw;
       setSaved(data);
       setStorage("ready");
     } catch {
@@ -388,7 +409,10 @@ export function VetoChartsContextPanel({
       return;
     }
     try {
-      localStorage.setItem(MEMORY_KEY, JSON.stringify(next));
+      if(localStorage.getItem(MEMORY_KEY)!==memoryRaw.current)throw Error("MEMORY_CHANGED_IN_ANOTHER_TAB");
+      const raw=JSON.stringify(next);
+      localStorage.setItem(MEMORY_KEY, raw);
+      memoryRaw.current=raw;
       setSaved(next);
     } catch {
       setStorage("failed");
@@ -439,7 +463,7 @@ export function VetoChartsContextPanel({
       evidenceIds: [],
       action: null,
     };
-    setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    setTurns((old) => [...old.slice(-7), { question: q, answer: pending, archive: true }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
     let timedOut = false;
@@ -468,27 +492,49 @@ export function VetoChartsContextPanel({
         // Import Auth only after the user explicitly asks for server receipts.
         // Race the dynamic import against the SAME abort used for stale
         // market changes and the strict 15-second deadline.
-        const { supabase } = await Promise.race([
-          import("@/lib/supabase"), canceled,
+        const { vetoChartsSupabase } = await Promise.race([
+          import("@/lib/veto-charts-identity"), canceled,
         ]);
         if (controller.signal.aborted) return;
-        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
-        if (controller.signal.aborted) return;
-        const token = session?.data.session?.access_token;
+        const client = vetoChartsSupabase();
+        if (!client) return;
+        // Auth transitions retire both in-flight and already displayed private archive turns.
+        // Local chart evidence is public and can stay in the same context.
+        if (!archiveAuthUnsubscribe.current) {
+          const {data:{subscription}} = client.auth.onAuthStateChange((event) => {
+            if (event === "INITIAL_SESSION") return;
+            for (const pendingController of pendingArchiveControllers.current) pendingController.abort();
+            pendingArchiveControllers.current.clear();
+            setTurns(old => old.filter(turn => !turn.archive));
+          });
+          archiveAuthUnsubscribe.current = () => subscription.unsubscribe();
+        }
+        const before = await Promise.race([client.auth.getUser(), canceled]);
+        if (before.error || !before.data.user || controller.signal.aborted) return;
+        const session = await Promise.race([client.auth.getSession(), canceled]);
+        if (controller.signal.aborted || session.error ||
+            session.data.session?.user.id !== before.data.user.id) return;
+        const token = session.data.session?.access_token;
         if (token) {
           const response = await Promise.race([fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
             signal: controller.signal,
           }), canceled]);
+          if (!(response.headers.get("content-type")??"").toLowerCase().includes("application/json")) return;
           const raw: unknown = await Promise.race([response.json(), canceled]);
-          if (controller.signal.aborted) return;
+          const after = await Promise.race([client.auth.getUser(), canceled]);
+          if (controller.signal.aborted || after.error ||
+              after.data.user?.id !== before.data.user.id) return;
           if (response.ok && raw && typeof raw === "object" &&
-              Array.isArray((raw as {receipts?: unknown}).receipts)) {
+              (raw as {ok?:unknown}).ok===true &&
+              (raw as {scope?:unknown}).scope==="PROSPECTIVE_RECEIPTS_ONLY" &&
+              Array.isArray((raw as {receipts?: unknown}).receipts) &&
+              reviewProspectiveDecisionMemory((raw as {receipts:unknown}).receipts).state!=="WITHHELD") {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
               observed_price: number; receipt_sha256: string;
               hypotheses: Array<{direction: string; trigger: number | null}>;
-              outcomes?: Array<{direction: string; result: string}>};
+              outcomes: Array<{direction: string; result: string; recorded_at:string}>};
             const yesterday = /вчера|yesterday/iu.test(q);
             const similarity = /похож|аналог|similar|analogue/iu.test(q);
             const accuracy = /ошиб|точност|успеш|прибыл|accuracy|win.rate|wrong|profit/iu.test(q);
@@ -497,11 +543,16 @@ export function VetoChartsContextPanel({
             yesterdayStart.setDate(yesterdayStart.getDate() - 1);
             const todayStart = new Date();
             todayStart.setHours(0, 0, 0, 0);
-            const historical = ((raw as {receipts: Past[]}).receipts)
-              .filter((r) =>
-                r && r.symbol === context.symbol && r.timeframe === context.interval &&
-                Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
-                Number.isFinite(r.observed_price))
+            const records=(raw as {receipts: Past[]}).receipts;
+            // Review validates receipt IDs, directions, complete outcomes and chronology.
+            // Validate the additional fields used in this projection before formatting.
+            const now=Date.now();
+            if(records.some(r=>Date.parse(r.recorded_at)>now||
+              r.outcomes.some(o=>Date.parse(o.recorded_at)>now)||
+              r.hypotheses.some(h=>h.direction==="neutral"?h.trigger!==null:
+                typeof h.trigger!=="number"||!Number.isFinite(h.trigger)||h.trigger<=0)))return;
+            const historical = records
+              .filter((r) => r.symbol === context.symbol && r.timeframe === context.interval)
               .filter((r) =>
                 !yesterday ||
                 (Date.parse(r.recorded_at) >= yesterdayStart.getTime() &&
@@ -569,21 +620,24 @@ export function VetoChartsContextPanel({
     ? {
         overview: "Обзор",
         structure: "Структура",
+        context: "Контекст",
         scenarios: "Сценарии",
         evidence: "Доказательства",
-        ask: "Ask VETO",
+        ask: "Спросить VETO",
       }
     : {
         overview: "Overview",
         structure: "Structure",
+        context: "Context",
         scenarios: "Scenarios",
         evidence: "Evidence",
         ask: "Ask VETO",
       };
   const chapterGuides: Record<ContextTab, string> = ru
     ? {
-        overview: "Сначала проверь источник и закрытую свечу. Статус READY означает наличие наблюдаемых данных, а не торговую рекомендацию.",
+        overview: "Сначала проверь источник и закрытую свечу. Подтверждённый источник означает наличие наблюдаемых данных, а не торговую рекомендацию.",
         structure: "Изучай подтверждённые уровни, объекты и их время появления. Движение после выбранной свечи не учитывается как известное заранее.",
+        context: "Сравните подтверждённые интервалы и дополнительные исследования. Исторический срез не использует текущие данные.",
         scenarios: "Сценарии — условные исследования, не прогноз доходности. Проверь условия, отмену гипотезы и качество источника.",
         evidence: "Сопоставляй объект на графике с основаниями, исходными свечами и историческим контекстом.",
         ask: "Задавай вопросы по текущему рынку и таймфрейму. Ответы относятся к выбранному срезу и не заменяют самостоятельный анализ.",
@@ -591,6 +645,7 @@ export function VetoChartsContextPanel({
     : {
         overview: "Check the source and latest closed candle first. READY confirms observed data, not a trade recommendation.",
         structure: "Inspect confirmed levels, objects and their confirmation times. Later candles are not treated as prior knowledge.",
+        context: "Compare verified timeframes and additional research. Historical slices do not use current evidence.",
         scenarios: "Scenarios are conditional research, not return forecasts. Review conditions, invalidation and source quality.",
         evidence: "Match each chart object with source candles, context and inspectable evidence.",
         ask: "Ask about the selected symbol and timeframe. Answers apply to this chart slice, not a trading instruction.",
@@ -599,10 +654,10 @@ export function VetoChartsContextPanel({
     space === "charts"
       ? titles[tab]
       : space === "radar"
-        ? "Market Radar"
+        ? (ru?"Рыночный радар":"Market Radar")
         : space === "memory"
-          ? "Market Memory"
-          : "Research Lab";
+          ? (ru?"Рыночная память":"Market Memory")
+          : (ru?"Лаборатория исследований":"Research Lab");
   const row = (object: ChartIntelligenceObject) => (
     <button
       type="button"
@@ -626,11 +681,48 @@ export function VetoChartsContextPanel({
       <ChevronRight size={13} />
     </button>
   );
-  return (
+  const scenarioLab=(<VetoChartsScenarioLab
+            context={context}
+            ru={ru}
+            onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: verified.kind,
+                price: verified.price,
+              }));
+            }}
+            onSelect={onSelect}
+          />);
+  const scenarioWatch=(<VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
+            onWatchEvents={onWatchEvents}
+            ru={ru}
+            result={context.result}
+            symbol={context.symbol}
+            interval={context.interval}
+            ready={ready}
+            replaying={context.replaying}
+            onSelectLevel={onSelectLevel}
+          />);
+  return (<>
+    {recoveryLayout&&decisionTarget&&createPortal(<>
+      <details className="vcd-scenario-lab"><summary>{ru?"Подробные сценарии":"Scenario details"}</summary>{scenarioLab}</details>
+      {scenarioWatch}
+    </>,decisionTarget)}
     <aside
       id="v11-intelligence-inspector"
-      role={(mobile || fullscreen) && open ? "dialog" : undefined}
-      aria-modal={(mobile || fullscreen) && open ? true : undefined}
+      role={((mobile&&!recoveryLayout) || fullscreen) && open ? "dialog" : undefined}
+      aria-modal={((mobile&&!recoveryLayout) || fullscreen) && open ? true : undefined}
+      data-vcd-inspector={recoveryLayout?"true":undefined}
       tabIndex={-1}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
@@ -661,12 +753,12 @@ export function VetoChartsContextPanel({
           sheetGesture.current = null;
         }}
       >
-        <span className="v94-inspector-heading">
+        {recoveryLayout?<span className="vcd-inspector-heading">{ru?"Аналитика":"Intelligence"}</span>:<span className="v94-inspector-heading">
           <i aria-hidden="true"/>
           <strong>VETO <em>CHARTS</em></strong>
           <b className="v94-inspector-edition">RESEARCH</b>
           <small>{ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL ANALYSIS"}</small>
-        </span>
+        </span>}
         <button
           type="button"
           className="v12-sheet-handle"
@@ -703,7 +795,7 @@ export function VetoChartsContextPanel({
         >
           <span aria-hidden="true" />
         </button>
-        <button type="button" className="v46-sheet-resize"
+        {recoveryLayout&&mobile?<div className="vcd-intelligence-sizes" role="group" aria-label={ru?"Высота панели":"Panel height"}>{(["peek","half","full"] as const).map(size=><button key={size} type="button" aria-pressed={sheetSize===size} onClick={()=>setSheetSize(size)}>{ru?(size==="peek"?"Кратко":size==="half"?"Половина":"Полностью"):(size==="peek"?"Peek":size==="half"?"Half":"Full")}</button>)}</div>:<button type="button" className="v46-sheet-resize"
           aria-label={sheetSize === "full"
             ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
             : (ru ? "Развернуть панель анализа" : "Expand analysis panel")}
@@ -711,7 +803,7 @@ export function VetoChartsContextPanel({
           onClick={() => setSheetSize(current => current === "full" ? "half" : "full")}>
           {sheetSize === "full" ? (ru ? "Уменьшить" : "Collapse")
             : (ru ? "Развернуть" : "Expand")}
-        </button>
+        </button>}
         <button
           type="button"
           onClick={onClose}
@@ -732,7 +824,7 @@ export function VetoChartsContextPanel({
         role="tablist"
         aria-label={ru ? "Анализ графика" : "Chart analysis"}
       >
-        {(Object.keys(titles) as ContextTab[]).map((name) => (
+        {(Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context").map((name) => (
           <button
             type="button"
             key={name}
@@ -748,7 +840,7 @@ export function VetoChartsContextPanel({
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
-              const names = Object.keys(titles) as ContextTab[];
+              const names = (Object.keys(titles) as ContextTab[]).filter(name=>!recoveryLayout||name!=="scenarios").filter(name=>recoveryLayout||name!=="context");
               const index =
                 event.key === "Home"
                   ? 0
@@ -764,7 +856,7 @@ export function VetoChartsContextPanel({
             }}
           >
             {name==="overview"?<Activity size={15} aria-hidden="true"/>:
-              name==="structure"?<Layers3 size={15} aria-hidden="true"/>:
+              name==="structure"||name==="context"?<Layers3 size={15} aria-hidden="true"/>:
               name==="scenarios"?<GitBranch size={15} aria-hidden="true"/>:
               name==="evidence"?<ShieldCheck size={15} aria-hidden="true"/>:
               <MessageSquare size={15} aria-hidden="true"/>}
@@ -784,8 +876,8 @@ export function VetoChartsContextPanel({
           </span>}
         </div>
         <span className={"v10-status " + context.result.status.toLowerCase()}
-          aria-label={(ru?"Статус источника: ":"Source status: ")+context.result.status}>
-          {context.result.status}
+          aria-label={(ru?"Статус источника: ":"Source status: ")+sourceLabel}>
+          {sourceLabel}
         </span>
       </div>
       <div
@@ -814,7 +906,11 @@ export function VetoChartsContextPanel({
             />
           </Suspense>
         )}
-        {space === "research" && (
+        {recoveryLayout&&<div hidden={space!=="charts"||tab!=="context"} data-vcd-intelligence-context>
+          <div ref={onMtfTarget} data-vcd-mtf-target/>
+          <div ref={onContextTarget} data-vcd-context-target/>
+        </div>}
+        {(space === "research" || (recoveryLayout&&space==="charts"&&tab==="context")) && (
           <>
             <Suspense fallback={<p className="v10-note" role="status">
               {ru ? "Открываем исследование…" : "Loading research…"}
@@ -849,11 +945,13 @@ export function VetoChartsContextPanel({
         )}
         {space === "memory" && (
           <div className="v10-memory">
-            <Suspense fallback={<p className="v10-note" role="status">
-              {ru ? "Открываем Market Memory…" : "Loading Market Memory…"}
+            {!context.replaying&&<Suspense fallback={<p className="v10-note" role="status">
+              {ru ? "Открываем рыночную память…" : "Loading Market Memory…"}
             </p>}>
               <VetoChartsProspectiveMemory context={context} ru={ru} />
-            </Suspense>
+            </Suspense>}
+            {context.replaying&&<p role="status" className="v10-note">{ru?"Серверный архив скрыт в историческом режиме: более поздние записи могут содержать будущие сведения.":"Server archive hidden in Replay: later records may contain future information."}</p>}
+            {!context.replaying&&<label className="v10-note">{ru?"Область локального архива":"Local archive scope"} <select value={memoryScope} onChange={e=>setMemoryScope(e.currentTarget.value==="all"?"all":"current")}><option value="current">{context.symbol} · {context.interval.toUpperCase()}</option><option value="all">{ru?"Все рынки и интервалы":"All markets and intervals"}</option></select></label>}
             <p className="v10-note">
               {ru
                 ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
@@ -907,12 +1005,12 @@ export function VetoChartsContextPanel({
                 </button>
               </div>
             )}
-            {saved.length === 0 && (
+            {scopedMemory.length === 0 && (
               <p className="v10-note">
-                {ru ? "Сохранённых наблюдений пока нет." : "No saved observations yet."}
+                {ru ? "Нет сохранённых наблюдений для выбранной области." : "No saved observations in this scope."}
               </p>
             )}
-            {saved.map((s) => (
+            {scopedMemory.map((s) => (
               <article key={s.id}>
                 <header>
                   <b>
@@ -921,8 +1019,8 @@ export function VetoChartsContextPanel({
                   <button
                     type="button"
                     aria-label={ru ? "Удалить наблюдение" : "Remove observation"}
-                    disabled={storage !== "ready"}
-                    onClick={() => save(saved.filter((x) => x.id !== s.id))}
+                    disabled={storage !== "ready"||context.replaying}
+                    onClick={() => {if(!context.replaying)save(saved.filter((x) => x.id !== s.id));}}
                   >
                     <X size={14} />
                   </button>
@@ -942,10 +1040,10 @@ export function VetoChartsContextPanel({
         )}
         {space === "charts" && tab === "overview" && (
           <>
-            <VetoChartsTradeGuide ru={ru} now={tradeNow}
-              onScenarios={() => setTab("scenarios")}/>
-            <div className="v10-thesis">
-              <span>{ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT"}</span>
+            {!recoveryLayout&&<VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/>}
+            <div className="v10-thesis" data-vcd-market-brief={recoveryLayout?"true":undefined}>
+              <span>{recoveryLayout?(context.replaying?(ru?"ИСТОРИЧЕСКИЙ ОБЗОР":"HISTORICAL BRIEF"):(ru?"РЫНОЧНЫЙ ОБЗОР":"MARKET BRIEF")):(ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT")}</span>
               <h3>
                 {!ready
                   ? ru
@@ -976,7 +1074,11 @@ export function VetoChartsContextPanel({
                       ? "Направление EMA20 / EMA50 согласуется с движением за 20 закрытых свечей. Это описание наблюдений."
                       : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
               </p>
+              {recoveryLayout&&<div className="vcd-brief-source"><span>{sourceLabel}</span><small>{ru?"Последнее закрытие":"Last close"} · {context.result.lastCloseTime!=null?date(context.result.lastCloseTime,ru):"—"}</small></div>}
             </div>
+            {recoveryLayout&&<div className="vcd-brief-next"><strong>{ru?"Что изменит вывод":"What changes the conclusion"}</strong><p>{ru?"Новое подтверждённое закрытие и пересчёт структуры. Уровни ниже — наблюдаемые границы, не торговая команда.":"A newly verified close and recalculated structure. Boundaries below are observations, not trading instructions."}</p></div>}
+            {recoveryLayout&&<details className="vcd-market-brief-guide"><summary>{ru?"Условия и торговые ограничения":"Conditions and trading limitations"}</summary>            <VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/></details>}
             <dl className="v10-context-metrics">
               <div>
                 <dt>RSI 14</dt>
@@ -1046,6 +1148,7 @@ export function VetoChartsContextPanel({
                 ? "Нажмите на построение: график и Inspector используют один объект и одни опоры."
                 : "Select a construction: the canvas and Inspector share the same object and anchors."}
             </p>
+            {recoveryLayout&&<div className="vcd-structure-readout"><strong>{!ready?sourceLabel:context.result.direction==="UP"?(ru?"Восходящая структура":"Upward structure"):context.result.direction==="DOWN"?(ru?"Нисходящая структура":"Downward structure"):(ru?"Диапазон":"Range")}</strong><p>{ru?"ПРОБОЙ (BOS) — подтверждённый пробой структуры; СМЕНА? (SHIFT?) — возможная, ещё не подтверждённая смена. HH/HL — более высокие максимумы/минимумы; LH/LL — более низкие.":"BOS is a confirmed structure break; SHIFT? is a candidate shift. HH/HL are higher highs/lows; LH/LL are lower highs/lows."}</p></div>}
             <div className="v10-section-label">{ru ? "ТРЕНДОВЫЕ" : "TRENDLINES"}</div>
             {context.objects.filter((o) => o.kind === "trendline").map(row)}
             <div className="v10-section-label">BOS / SHIFT?</div>
@@ -1067,12 +1170,12 @@ export function VetoChartsContextPanel({
           </>
         )}
         {space === "charts" && tab === "evidence" && (onCopyEvidence || onExportEvidence) && (
-          <div className="vc-chart-evidence-actions" role="group" aria-label={ru ? "Действия с доказательствами" : "Evidence actions"}>
+          <details className="vc-chart-evidence-actions vcd-evidence-export"><summary>{ru?"Экспорт доказательств":"Evidence export"}</summary>
             {onCopyEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onCopyEvidence}>
               <Copy size={15} aria-hidden="true"/>{ru ? "Копировать" : "Copy"}</button>}
             {onExportEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onExportEvidence}>
               <Download size={15} aria-hidden="true"/>{ru ? "Скачать JSON" : "Download JSON"}</button>}
-          </div>
+          </details>
         )}
         {space === "charts" &&
           tab === "evidence" &&
@@ -1084,6 +1187,25 @@ export function VetoChartsContextPanel({
                 <strong>{fmt(selected.price)}</strong>
                 <small data-chart-object-status={objectReview?.state ?? "UNVERIFIED"}>{displayObjectState(selected)}</small>
               </div>
+              <section className="v95-object-explanation"
+                data-v95-rationale-status={v95Rationale.availability}
+                aria-label={ru?"Почему VETO построил объект":"Why VETO drew this object"}>
+                <div className="v95-explanation-kicker">
+                  <Info size={16} aria-hidden="true"/>
+                  {ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}
+                </div>
+                <p className="v95-explanation-main">{v95Rationale.why}</p>
+                {v95Rationale.availability==="OK"&&<>
+                  <strong className="v95-explanation-state">{v95Rationale.confirmation}</strong>
+                  <div className="v95-explanation-evidence">
+                    <span>{ru?"ПРОВЕРЯЕМЫЕ ОСНОВАНИЯ":"INSPECTABLE BASIS"}</span>
+                    <ul>{v95Rationale.evidence.map((evidence,i)=>
+                      <li key={i}>{evidence}</li>
+                    )}</ul>
+                  </div>
+                </>}
+                <p className="v95-explanation-boundary">{v95Rationale.uncertainty}</p>
+              </section>
               {objectReview && (
                 <section className="veto-final-evidence-review"
                   data-veto-object-review
@@ -1132,25 +1254,6 @@ export function VetoChartsContextPanel({
                   <dd>{selected.source}</dd>
                 </div>
               </dl>
-              <section className="v95-object-explanation"
-                data-v95-rationale-status={v95Rationale.availability}
-                aria-label={ru?"Почему VETO построил объект":"Why VETO drew this object"}>
-                <div className="v95-explanation-kicker">
-                  <Info size={16} aria-hidden="true"/>
-                  {ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}
-                </div>
-                <p className="v95-explanation-main">{v95Rationale.why}</p>
-                {v95Rationale.availability==="OK"&&<>
-                  <strong className="v95-explanation-state">{v95Rationale.confirmation}</strong>
-                  <div className="v95-explanation-evidence">
-                    <span>{ru?"ПРОВЕРЯЕМЫЕ ОСНОВАНИЯ":"INSPECTABLE BASIS"}</span>
-                    <ul>{v95Rationale.evidence.map((evidence,i)=>
-                      <li key={i}>{evidence}</li>
-                    )}</ul>
-                  </div>
-                </>}
-                <p className="v95-explanation-boundary">{v95Rationale.uncertainty}</p>
-              </section>
               <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
               {selected.kind === "structure_event" && selected.anchors.length === 2 && (
                 <section
@@ -1370,48 +1473,9 @@ export function VetoChartsContextPanel({
               </div>
             </section>
           ))}
-        {space === "charts" && tab === "scenarios" && (
-          <VetoChartsScenarioLab
-            context={context}
-            ru={ru}
-            onScenario={onScenario}
-            onWatchScenario={(scenario) => {
-              // Scenario Lab and NOW must have the SAME exact-revision gate:
-              // old cards cannot prefill a Watch on a coincidentally equal price.
-              const verified = resolveChartScenarioWatchPrefill(
-                scenario, context.result, activeSliceKey, context.replaying,
-              );
-              if (!verified) return;
-              setWatchPrefill(previous => ({
-                nonce: (previous?.nonce ?? 0) + 1,
-                symbol: context.symbol,
-                interval: context.interval,
-                kind: verified.kind,
-                price: verified.price,
-              }));
-            }}
-            onSelect={onSelect}
-          />
-        )}
-        {/* Watches stay mounted while the workspace is open so new verified
-            closed bars can be evaluated even when the user reads Evidence,
-            Overview or Ask VETO. Do not claim background/server monitoring. */}
-        <div
-          hidden={space !== "charts" || tab !== "scenarios"}
-          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
-        >
-          <VetoChartsScenarioWatch
-            watchPrefill={watchPrefill}
-            onWatchEvents={onWatchEvents}
-            ru={ru}
-            result={context.result}
-            symbol={context.symbol}
-            interval={context.interval}
-            ready={ready}
-            replaying={context.replaying}
-            onSelectLevel={onSelectLevel}
-          />
-        </div>
+        {!recoveryLayout&&<>{space === "charts" && tab === "scenarios" && scenarioLab}
+        <div hidden={space !== "charts" || tab !== "scenarios"}
+          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}>{scenarioWatch}</div></>}
         {space === "charts" && tab === "ask" && (
           <>
             <div className="v11-copilot-context" data-copilot-context>
@@ -1588,6 +1652,6 @@ export function VetoChartsContextPanel({
         </span>
         <small>{context.result.lastCloseTime ? date(context.result.lastCloseTime, ru) : "—"}</small>
       </footer>
-    </aside>
+    </aside></>
   );
 }

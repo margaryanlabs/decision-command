@@ -240,3 +240,29 @@ export function auditConfirmedScenarioWatch(
   }
   return "STILL_MEETS_THRESHOLD";
 }
+
+
+/** Full-snapshot monitor: revalidate a partial confirmation before extending
+ * it. A corrected first close cannot be combined with a second close to
+ * manufacture confirmation. The delta-only evaluator remains available. */
+export function advanceScenarioWatchFromSnapshot(watch:ScenarioWatch,closedBars:readonly Candle[]):ScenarioWatch{
+  if(watch.status!=="WATCHING"||watch.confirmingBars.length===0)
+    return advanceScenarioWatch(watch,closedBars);
+  const span=AUTO_CHART_INTERVALS[watch.interval];
+  if(!span)return watch;
+  let base=watch;
+  for(const stamp of watch.confirmingBars){
+    const matches=closedBars.filter(row=>row.closeTime===stamp);
+    if(matches.length===0){
+      // A snapshot that cannot reproduce the first confirmation cannot
+      // complete the sequence, even when it includes a newer valid bar.
+      if(closedBars.some(row=>row.closeTime>watch.lastEvaluatedAt))return watchDataGap(watch);
+      return watch;
+    }
+    if(!matches.every(row=>validWatchCandle(row,span)&&sameWatchCandle(matches[0]!,row)))return watchDataGap(watch);
+    const row=matches[0]!;
+    const passes=watch.levelKind==="resistance"?row.close>watch.threshold:row.close<watch.threshold;
+    if(!passes){base={...watch,consecutiveCloses:0,confirmingBars:[]};break;}
+  }
+  return advanceScenarioWatch(base,closedBars);
+}
