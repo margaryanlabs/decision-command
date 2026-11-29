@@ -172,7 +172,8 @@ function HelixMobileNavigation({ru,mode,view}:{ru:boolean;mode:Mode;view:Section
         activeOptions={{exact:true}} aria-current={view===id?"page":undefined}>
         <Icon size={19} aria-hidden="true"/><span>{ru?label:en}</span>
       </Link>)}
-    <details key={mode+":"+view} className="vh-master-more" data-current={moreActive?"true":undefined}>
+    <details key={mode+":"+view} className="vh-master-more" data-current={moreActive?"true":undefined}
+      onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}>
       <summary><Ellipsis size={19} aria-hidden="true"/><span>{ru?"Ещё":"More"}</span></summary>
       <div className="vh-master-more-panel">
         {moreSections.map(({id,en,ru:label,icon:Icon}) =>
@@ -195,7 +196,7 @@ function HelixLiveAnalysisStatus({ru,view}:{ru:boolean;view:"intelligence"|"perf
     <h3>{strategy?(ru?"Допуск стратегии и доказательства":"Strategy eligibility and evidence"):
       (ru?"Результаты реальной торговли":"Real trading performance")}</h3>
     <p>{strategy
-      ? (ru?"В этом разделе пока нет подтверждённого представления версии стратегии, рыночного режима и допуска. Настроенный запуск не доказывает преимущество или разрешение торговать.":"This view does not yet have verified strategy version, regime and eligibility data. A configured run is not proof of edge or trade authorization.")
+      ? (ru?"Реестр версий доступен ниже для выбранного счёта и рынка. Рыночный режим, результаты Challenge и доказательства торгового преимущества пока не подтверждены в этом интерфейсе.":"The release registry below is scoped to the selected account and market. Market regime, Challenge results and evidence of trading edge are not yet verified in this interface.")
       : (ru?"Подтверждённый ряд капитала и полный учёт комиссий и funding пока не представлены здесь. Результаты Paper не заменяют статистику реальной торговли.":"A verified equity series and complete fee/funding reconciliation are not available in this view. Paper results are not real trading performance.")}</p>
     {strategy&&<VetoHelixStrategyReleases ru={ru}/>}
     <div className="vi-actions">
