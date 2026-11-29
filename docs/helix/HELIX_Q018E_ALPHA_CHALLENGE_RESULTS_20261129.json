@@ -1,0 +1,1534 @@
+{
+  "classification": "POST_HOC_HISTORICAL_CONCENTRATION_CHALLENGE_NOT_INDEPENDENT_VALIDATION",
+  "pinnedSource": "c71c3c2b557034ac048b8a165a129d98fb3dc922",
+  "sourceReceipts": [
+    {
+      "year": 2026,
+      "path": "docs/helix/HELIX_Q018B_SHOCK_AMENDED_RESULTS_20261129.json",
+      "blobSha": "3c18f2b6df65f331ec815dc3d5f2323f78422bd9"
+    },
+    {
+      "year": 2024,
+      "path": "docs/helix/HELIX_Q018C_CONTINUATION_REPLICATION_RESULTS_20261129.json",
+      "blobSha": "4765a8cb921310d1dc726267135a366c6ba9f325"
+    }
+  ],
+  "execution": "connector JavaScript isolate, actual saved result receipts; 48 continuation scenario records reconciled, not raw data replay",
+  "cost": "25bps each side, reported funding timestamps, per-event net bps on entry notional",
+  "groups": [
+    {
+      "year": 2024,
+      "scope": "year",
+      "all": {
+        "n": 25,
+        "meanBps": 261.31503585137676,
+        "sumBps": 6532.875896284419,
+        "wins": 13
+      },
+      "top1": {
+        "year": 2024,
+        "window": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1731024000000,
+        "exit": 1731283200000,
+        "grossBps": 4375.711182373022,
+        "fundingBps": -13.217410218433844,
+        "costBps": 60.93927795593255,
+        "netBps": 4301.5544941986545
+      },
+      "top3PositiveShare": 0.6729517152550694,
+      "withoutTop1": {
+        "n": 24,
+        "meanBps": 92.97172508690697,
+        "sumBps": 2231.321402085767,
+        "wins": 12
+      },
+      "withoutTop3": {
+        "n": 22,
+        "meanBps": -139.59029460930105,
+        "sumBps": -3070.986481404623,
+        "wins": 10
+      },
+      "withoutTop5": {
+        "n": 20,
+        "meanBps": -241.85862017320443,
+        "sumBps": -4837.172403464088,
+        "wins": 8
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 18,
+          "meanBps": 485.5764406270577,
+          "sumBps": 8740.375931287039,
+          "wins": 11
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 15,
+          "meanBps": 113.28230137704698,
+          "sumBps": 1699.2345206557047,
+          "wins": 8
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 17,
+          "meanBps": 154.4789023897704,
+          "sumBps": 2626.141340626097,
+          "wins": 7
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "sumBps": -809.9464570659804,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "sumBps": -417.31780844618527,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "sumBps": 432.08530434372346,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "sumBps": 2132.802177385729,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "sumBps": 3892.3946015518186,
+          "symbols": [
+            "DOGEUSDT",
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "sumBps": -130.47123782999947,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "sumBps": 137.39413122134212,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "sumBps": -565.2149508388886,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "sumBps": -1090.2247569050526,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "sumBps": 141.25940690911452,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "sumBps": -811.0829509304685,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "sumBps": -270.1219747279898,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "sumBps": 310.4955254692727,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "sumBps": -1007.9319819742966,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "sumBps": 5400.9920154563815,
+          "symbols": [
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "sumBps": 585.4487717047734,
+          "symbols": [
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "sumBps": -1397.6839190388741,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 23,
+        "meanBps": 49.21234264469728,
+        "sumBps": 1131.8838808280375,
+        "wins": 11
+      },
+      "bestCluster": {
+        "start": 1731024000000,
+        "end": 1731283200000,
+        "n": 2,
+        "sumBps": 5400.9920154563815,
+        "symbols": [
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      }
+    },
+    {
+      "year": 2024,
+      "window": "H1",
+      "scope": "window",
+      "all": {
+        "n": 11,
+        "meanBps": 476.08551919640433,
+        "sumBps": 5236.940711160448,
+        "wins": 7
+      },
+      "top1": {
+        "year": 2024,
+        "window": "H1",
+        "symbol": "NEARUSDT",
+        "t": 1709510400000,
+        "exit": 1709769600000,
+        "grossBps": 3293.5345798603284,
+        "fundingBps": -65.7950373060169,
+        "costBps": 58.233836449650816,
+        "netBps": 3169.5057061046605
+      },
+      "top3PositiveShare": 0.7620343012110191,
+      "withoutTop1": {
+        "n": 10,
+        "meanBps": 206.74350050557882,
+        "sumBps": 2067.435005055788,
+        "wins": 6
+      },
+      "withoutTop3": {
+        "n": 8,
+        "meanBps": -91.5144466414599,
+        "sumBps": -732.1155731316792,
+        "wins": 4
+      },
+      "withoutTop5": {
+        "n": 6,
+        "meanBps": -337.7724079677852,
+        "sumBps": -2026.6344478067115,
+        "wins": 2
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 7,
+          "meanBps": 983.6734294635575,
+          "sumBps": 6885.7140062449025,
+          "wins": 6
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 7,
+          "meanBps": 371.32270973229873,
+          "sumBps": 2599.258968126091,
+          "wins": 4
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 8,
+          "meanBps": 123.61355599373785,
+          "sumBps": 988.9084479499028,
+          "wins": 4
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "sumBps": -809.9464570659804,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "sumBps": -417.31780844618527,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "sumBps": 432.08530434372346,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "sumBps": 2132.802177385729,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "sumBps": 3892.3946015518186,
+          "symbols": [
+            "DOGEUSDT",
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "sumBps": -130.47123782999947,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "sumBps": 137.39413122134212,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 6,
+        "meanBps": 224.0910182681049,
+        "sumBps": 1344.5461096086294,
+        "wins": 3
+      },
+      "bestCluster": {
+        "start": 1709424000000,
+        "end": 1710115200000,
+        "n": 5,
+        "sumBps": 3892.3946015518186,
+        "symbols": [
+          "DOGEUSDT",
+          "BCHUSDT",
+          "NEARUSDT"
+        ]
+      }
+    },
+    {
+      "year": 2024,
+      "window": "H2",
+      "scope": "window",
+      "all": {
+        "n": 14,
+        "meanBps": 92.56679893742658,
+        "sumBps": 1295.9351851239721,
+        "wins": 6
+      },
+      "top1": {
+        "year": 2024,
+        "window": "H2",
+        "symbol": "DOGEUSDT",
+        "t": 1731024000000,
+        "exit": 1731283200000,
+        "grossBps": 4375.711182373022,
+        "fundingBps": -13.217410218433844,
+        "costBps": 60.93927795593255,
+        "netBps": 4301.5544941986545
+      },
+      "top3PositiveShare": 0.8934206317976966,
+      "withoutTop1": {
+        "n": 13,
+        "meanBps": -231.20148531343713,
+        "sumBps": -3005.619309074683,
+        "wins": 5
+      },
+      "withoutTop3": {
+        "n": 11,
+        "meanBps": -405.0983365694792,
+        "sumBps": -4456.081702264271,
+        "wins": 3
+      },
+      "withoutTop5": {
+        "n": 9,
+        "meanBps": -555.6667919451617,
+        "sumBps": -5001.001127506455,
+        "wins": 1
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 11,
+          "meanBps": 168.6056295492851,
+          "sumBps": 1854.6619250421363,
+          "wins": 5
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 8,
+          "meanBps": -112.5030559337983,
+          "sumBps": -900.0244474703863,
+          "wins": 4
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 9,
+          "meanBps": 181.9147658529105,
+          "sumBps": 1637.2328926761945,
+          "wins": 3
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "sumBps": -565.2149508388886,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "sumBps": -1090.2247569050526,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "sumBps": 141.25940690911452,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "sumBps": -811.0829509304685,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "sumBps": -270.1219747279898,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "sumBps": 310.4955254692727,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "sumBps": -1007.9319819742966,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "sumBps": 5400.9920154563815,
+          "symbols": [
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "sumBps": 585.4487717047734,
+          "symbols": [
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "sumBps": -1397.6839190388741,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 12,
+        "meanBps": -342.0880691943674,
+        "sumBps": -4105.056830332409,
+        "wins": 4
+      },
+      "bestCluster": {
+        "start": 1731024000000,
+        "end": 1731283200000,
+        "n": 2,
+        "sumBps": 5400.9920154563815,
+        "symbols": [
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      }
+    },
+    {
+      "year": 2026,
+      "scope": "year",
+      "all": {
+        "n": 24,
+        "meanBps": 403.330894634401,
+        "sumBps": 9679.941471225624,
+        "wins": 15
+      },
+      "top1": {
+        "year": 2026,
+        "window": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1779494400000,
+        "exit": 1779753600000,
+        "grossBps": 3173.168411037109,
+        "fundingBps": -4.9440394326641295,
+        "costBps": 57.93292102759277,
+        "netBps": 3110.291450576852
+      },
+      "top3PositiveShare": 0.5173905490572278,
+      "withoutTop1": {
+        "n": 23,
+        "meanBps": 285.6369574195116,
+        "sumBps": 6569.650020648767,
+        "wins": 14
+      },
+      "withoutTop3": {
+        "n": 21,
+        "meanBps": 133.07857790110168,
+        "sumBps": 2794.650135923135,
+        "wins": 12
+      },
+      "withoutTop5": {
+        "n": 19,
+        "meanBps": 8.374093391928467,
+        "sumBps": 159.10777444664086,
+        "wins": 10
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 17,
+          "meanBps": 376.66135281767737,
+          "sumBps": 6403.242997900516,
+          "wins": 10
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 18,
+          "meanBps": 449.8146432839206,
+          "sumBps": 8096.663579110571,
+          "wins": 12
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 13,
+          "meanBps": 373.8443358030891,
+          "sumBps": 4859.976365440159,
+          "wins": 8
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "sumBps": 460.64029389647015,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "sumBps": -323.3487274057362,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "sumBps": -10.787900878111891,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "sumBps": 439.0384280742185,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "sumBps": 577.0234378471857,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "sumBps": -1006.5545695412213,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "sumBps": 586.1538489178629,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "sumBps": 198.83327522196288,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "sumBps": 3110.291450576852,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "sumBps": 209.91369114933605,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "sumBps": -713.7001934303242,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT",
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "sumBps": 5128.541772991926,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "sumBps": 521.2358511527664,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "sumBps": 1282.000473210205,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "sumBps": -309.0001349779243,
+          "symbols": [
+            "DOGEUSDT",
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "sumBps": -470.3395255798456,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 21,
+        "meanBps": 216.73331896350933,
+        "sumBps": 4551.399698233696,
+        "wins": 12
+      },
+      "bestCluster": {
+        "start": 1787270400000,
+        "end": 1787529600000,
+        "n": 3,
+        "sumBps": 5128.541772991926,
+        "symbols": [
+          "BCHUSDT",
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      }
+    },
+    {
+      "year": 2026,
+      "window": "W1",
+      "scope": "window",
+      "all": {
+        "n": 16,
+        "meanBps": 220.46893965178091,
+        "sumBps": 3527.5030344284946,
+        "wins": 10
+      },
+      "top1": {
+        "year": 2026,
+        "window": "W1",
+        "symbol": "NEARUSDT",
+        "t": 1779494400000,
+        "exit": 1779753600000,
+        "grossBps": 3173.168411037109,
+        "fundingBps": -4.9440394326641295,
+        "costBps": 57.93292102759277,
+        "netBps": 3110.291450576852
+      },
+      "top3PositiveShare": 0.6678252913963008,
+      "withoutTop1": {
+        "n": 15,
+        "meanBps": 27.81410559010954,
+        "sumBps": 417.2115838516431,
+        "wins": 9
+      },
+      "withoutTop3": {
+        "n": 13,
+        "meanBps": -56.19352385373683,
+        "sumBps": -730.5158100985788,
+        "wins": 7
+      },
+      "withoutTop5": {
+        "n": 11,
+        "meanBps": -151.9904604236022,
+        "sumBps": -1671.8950646596243,
+        "wins": 5
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 11,
+          "meanBps": 215.39627171247548,
+          "sumBps": 2369.3589888372303,
+          "wins": 6
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 12,
+          "meanBps": 274.30587202727617,
+          "sumBps": 3291.6704643273138,
+          "wins": 8
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 9,
+          "meanBps": 154.88629063249402,
+          "sumBps": 1393.976615692446,
+          "wins": 6
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "sumBps": 460.64029389647015,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "sumBps": -323.3487274057362,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "sumBps": -10.787900878111891,
+          "symbols": [
+            "DOGEUSDT"
+          ]
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "sumBps": 439.0384280742185,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "sumBps": 577.0234378471857,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "sumBps": -1006.5545695412213,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "sumBps": 586.1538489178629,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "sumBps": 198.83327522196288,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "sumBps": 3110.291450576852,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "sumBps": 209.91369114933605,
+          "symbols": [
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "sumBps": -713.7001934303242,
+          "symbols": [
+            "BCHUSDT",
+            "NEARUSDT",
+            "DOGEUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 15,
+        "meanBps": 27.81410559010952,
+        "sumBps": 417.2115838516428,
+        "wins": 9
+      },
+      "bestCluster": {
+        "start": 1779494400000,
+        "end": 1779753600000,
+        "n": 1,
+        "sumBps": 3110.291450576852,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      }
+    },
+    {
+      "year": 2026,
+      "window": "W2",
+      "scope": "window",
+      "all": {
+        "n": 8,
+        "meanBps": 769.054804599641,
+        "sumBps": 6152.438436797128,
+        "wins": 5
+      },
+      "top1": {
+        "year": 2026,
+        "window": "W2",
+        "symbol": "BCHUSDT",
+        "t": 1787270400000,
+        "exit": 1787529600000,
+        "grossBps": 2294.4867772299426,
+        "fundingBps": -14.470852689882708,
+        "costBps": 55.73621694307486,
+        "netBps": 2224.279707596985
+      },
+      "top3PositiveShare": 0.7398594849637397,
+      "withoutTop1": {
+        "n": 7,
+        "meanBps": 561.1655327428776,
+        "sumBps": 3928.1587292001436,
+        "wins": 4
+      },
+      "withoutTop3": {
+        "n": 5,
+        "meanBps": 204.77933276104028,
+        "sumBps": 1023.8966638052015,
+        "wins": 2
+      },
+      "withoutTop5": {
+        "n": 3,
+        "meanBps": -259.77988685259,
+        "sumBps": -779.3396605577699,
+        "wins": 0
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 6,
+          "meanBps": 672.3140015105475,
+          "sumBps": 4033.8840090632852,
+          "wins": 4
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 6,
+          "meanBps": 800.8321857972097,
+          "sumBps": 4804.9931147832585,
+          "wins": 4
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 4,
+          "meanBps": 866.4999374369281,
+          "sumBps": 3465.9997497477125,
+          "wins": 2
+        }
+      ],
+      "clusters": [
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "sumBps": 5128.541772991926,
+          "symbols": [
+            "BCHUSDT",
+            "DOGEUSDT",
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "sumBps": 521.2358511527664,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "sumBps": 1282.000473210205,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "sumBps": -309.0001349779243,
+          "symbols": [
+            "DOGEUSDT",
+            "BCHUSDT"
+          ]
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "sumBps": -470.3395255798456,
+          "symbols": [
+            "NEARUSDT"
+          ]
+        }
+      ],
+      "withoutBestCluster": {
+        "n": 5,
+        "meanBps": 204.77933276104028,
+        "sumBps": 1023.8966638052015,
+        "wins": 2
+      },
+      "bestCluster": {
+        "start": 1787270400000,
+        "end": 1787529600000,
+        "n": 3,
+        "sumBps": 5128.541772991926,
+        "symbols": [
+          "BCHUSDT",
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      }
+    }
+  ],
+  "combinedDescriptiveOnly": {
+    "all": {
+      "n": 49,
+      "meanBps": 330.87382382673565,
+      "sumBps": 16212.817367510048,
+      "wins": 28
+    },
+    "top1": {
+      "year": 2024,
+      "window": "H2",
+      "symbol": "DOGEUSDT",
+      "t": 1731024000000,
+      "exit": 1731283200000,
+      "grossBps": 4375.711182373022,
+      "fundingBps": -13.217410218433844,
+      "costBps": 60.93927795593255,
+      "netBps": 4301.5544941986545
+    },
+    "top3PositiveShare": 0.38367457053254334,
+    "withoutTop1": {
+      "n": 48,
+      "meanBps": 248.15130986065375,
+      "sumBps": 11911.26287331138,
+      "wins": 27
+    },
+    "withoutTop3": {
+      "n": 46,
+      "meanBps": 122.42316775282329,
+      "sumBps": 5631.465716629871,
+      "wins": 25
+    },
+    "withoutTop5": {
+      "n": 44,
+      "meanBps": 28.963268901071896,
+      "sumBps": 1274.3838316471633,
+      "wins": 23
+    },
+    "leaveSymbolOut": [
+      {
+        "symbol": "BCHUSDT",
+        "n": 35,
+        "meanBps": 432.67482654821583,
+        "sumBps": 15143.618929187554,
+        "wins": 21
+      },
+      {
+        "symbol": "DOGEUSDT",
+        "n": 33,
+        "meanBps": 296.84539696261436,
+        "sumBps": 9795.898099766275,
+        "wins": 20
+      },
+      {
+        "symbol": "NEARUSDT",
+        "n": 30,
+        "meanBps": 249.5372568688752,
+        "sumBps": 7486.117706066256,
+        "wins": 15
+      }
+    ],
+    "clusters": [
+      {
+        "start": 1705881600000,
+        "end": 1706140800000,
+        "n": 1,
+        "sumBps": -809.9464570659804,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1707782400000,
+        "end": 1708041600000,
+        "n": 1,
+        "sumBps": -417.31780844618527,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1708905600000,
+        "end": 1709164800000,
+        "n": 1,
+        "sumBps": 432.08530434372346,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1709164800000,
+        "end": 1709424000000,
+        "n": 1,
+        "sumBps": 2132.802177385729,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1709424000000,
+        "end": 1710115200000,
+        "n": 5,
+        "sumBps": 3892.3946015518186,
+        "symbols": [
+          "DOGEUSDT",
+          "BCHUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1718841600000,
+        "end": 1719100800000,
+        "n": 1,
+        "sumBps": -130.47123782999947,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1719446400000,
+        "end": 1719705600000,
+        "n": 1,
+        "sumBps": 137.39413122134212,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1720224000000,
+        "end": 1720483200000,
+        "n": 2,
+        "sumBps": -565.2149508388886,
+        "symbols": [
+          "BCHUSDT",
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1722988800000,
+        "end": 1723248000000,
+        "n": 1,
+        "sumBps": -1090.2247569050526,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1727222400000,
+        "end": 1727481600000,
+        "n": 1,
+        "sumBps": 141.25940690911452,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1727481600000,
+        "end": 1727740800000,
+        "n": 1,
+        "sumBps": -811.0829509304685,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1727827200000,
+        "end": 1728086400000,
+        "n": 1,
+        "sumBps": -270.1219747279898,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1729036800000,
+        "end": 1729296000000,
+        "n": 1,
+        "sumBps": 310.4955254692727,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1730246400000,
+        "end": 1730505600000,
+        "n": 1,
+        "sumBps": -1007.9319819742966,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1731024000000,
+        "end": 1731283200000,
+        "n": 2,
+        "sumBps": 5400.9920154563815,
+        "symbols": [
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1731369600000,
+        "end": 1731715200000,
+        "n": 2,
+        "sumBps": 585.4487717047734,
+        "symbols": [
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1733875200000,
+        "end": 1734134400000,
+        "n": 2,
+        "sumBps": -1397.6839190388741,
+        "symbols": [
+          "BCHUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1767484800000,
+        "end": 1767744000000,
+        "n": 1,
+        "sumBps": 460.64029389647015,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1768435200000,
+        "end": 1768694400000,
+        "n": 1,
+        "sumBps": -323.3487274057362,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1769990400000,
+        "end": 1770249600000,
+        "n": 1,
+        "sumBps": -10.787900878111891,
+        "symbols": [
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1770422400000,
+        "end": 1770681600000,
+        "n": 3,
+        "sumBps": 439.0384280742185,
+        "symbols": [
+          "BCHUSDT",
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1771977600000,
+        "end": 1772409600000,
+        "n": 2,
+        "sumBps": 577.0234378471857,
+        "symbols": [
+          "BCHUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1772582400000,
+        "end": 1772841600000,
+        "n": 1,
+        "sumBps": -1006.5545695412213,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1778198400000,
+        "end": 1778457600000,
+        "n": 1,
+        "sumBps": 586.1538489178629,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1779235200000,
+        "end": 1779494400000,
+        "n": 1,
+        "sumBps": 198.83327522196288,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1779494400000,
+        "end": 1779753600000,
+        "n": 1,
+        "sumBps": 3110.291450576852,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1780099200000,
+        "end": 1780358400000,
+        "n": 1,
+        "sumBps": 209.91369114933605,
+        "symbols": [
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1780617600000,
+        "end": 1781049600000,
+        "n": 3,
+        "sumBps": -713.7001934303242,
+        "symbols": [
+          "BCHUSDT",
+          "NEARUSDT",
+          "DOGEUSDT"
+        ]
+      },
+      {
+        "start": 1787270400000,
+        "end": 1787529600000,
+        "n": 3,
+        "sumBps": 5128.541772991926,
+        "symbols": [
+          "BCHUSDT",
+          "DOGEUSDT",
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1788652800000,
+        "end": 1788912000000,
+        "n": 1,
+        "sumBps": 521.2358511527664,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1789776000000,
+        "end": 1790035200000,
+        "n": 1,
+        "sumBps": 1282.000473210205,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      },
+      {
+        "start": 1790121600000,
+        "end": 1790467200000,
+        "n": 2,
+        "sumBps": -309.0001349779243,
+        "symbols": [
+          "DOGEUSDT",
+          "BCHUSDT"
+        ]
+      },
+      {
+        "start": 1791590400000,
+        "end": 1791849600000,
+        "n": 1,
+        "sumBps": -470.3395255798456,
+        "symbols": [
+          "NEARUSDT"
+        ]
+      }
+    ],
+    "withoutBestCluster": {
+      "n": 47,
+      "meanBps": 230.0388372777375,
+      "sumBps": 10811.825352053664,
+      "wins": 26
+    },
+    "bestCluster": {
+      "start": 1731024000000,
+      "end": 1731283200000,
+      "n": 2,
+      "sumBps": 5400.9920154563815,
+      "symbols": [
+        "DOGEUSDT",
+        "NEARUSDT"
+      ]
+    }
+  },
+  "limitations": [
+    "Deletion tests are post-hoc fragility diagnostics, not new strategies or admission gates.",
+    "Equal-event mean is not portfolio return, ignores differing exposure and compounding; sums are descriptive bps, not compounded gains.",
+    "Overlap clusters connect intervals with strictly overlapping holding time; nonoverlap does not imply independence.",
+    "No confidence bounds, source authentication, prospective evidence or actual fills. Do not pool discovery and replication for admission."
+  ],
+  "eligible": 0,
+  "developmentGatePassed": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
