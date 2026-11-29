@@ -1,0 +1,36 @@
+# HELIX Design master — phase 01 baseline and acceptance register
+Date: 2026-11-29. Production hold. This is a source audit, not browser acceptance.
+
+## Verified baseline
+Render LABS service veto-charts-live (srv-dbqctpl6e07s73eri20g), live deployment dep-dc383be7bikc73cdpb1g, finished 2026-11-25T06:38:16.998522Z. SHA 74726b489bbf5ba8f5c0e91f95bec9fe1eac5553. Release branch release/veto-charts-v134-production-candidate-20261111 compares identical (0 ahead/behind); auto-deploy and PR previews off for this service. No infrastructure changes.
+PR #915 merged (legacy premium/evidence); #929 merged (titanium risk and execution UX); #941 open, not merged, but V241 provider and guest presentation gate present in actual baseline; #947 merged (approved dual screen V246). V249 guest showcase and V250 native graphic also present. Do not merge stale branches wholesale.
+Historical QA claims in PR bodies are not current QA evidence.
+
+## Screen inventory / status
+| Phase | Existing source | Gap / next acceptance |
+|---|---|---|
+| 2 | route imports command-v240, approved-v246, showcase-v248; legacy premium CSS exists but not route import | audit cascade before consolidation, dark/light and RU/EN visual QA |
+| 3 | HelixDiscover, HelixResearchScale/Evidence, HelixGuestShowcase V249, HelixDecisionGraphic V250 | preserve approved artwork; five illustrative scenes vs six-stage target lifecycle; historical 674,802,060 is owner-reported, unreconciled, dated, not live metrics |
+| 4 | VetoLiveWorkspace, VetoHelixRuntimePulse, overview member journey and quick links | duplicate onboarding/hero and readiness; live intelligence/performance links alias overview; verify runtime contracts before new status readout |
+| 5 | Paper intelligence/ledger, research evidence | no dedicated verified live strategy intelligence surface on this route; Logic contract pending review, no research candidate promoted |
+| 6 | VetoHelixRiskMandate (paper), VetoLiveBotControls focusRisk (live) | inventory and UI acceptance of existing limits; no change to authorizations, no invented fields |
+| 7 | VetoHelixVenues, VetoHelixExchangeGuide and shared exchange workspace, Hyperliquid account link | link or discovery does not certify execution. Verify actual connector, scope, sync and permission states |
+| 8 | VetoLiveWorkspace positionsOnly, VetoManagedFuturesLedger, Paper ledger | distinguish unavailable from confirmed empty, verify fees/funding and source timestamps before claiming net P&L |
+| 9 | Paper performance view; Live performance resolves to overview | separate source-specific charts only when confirmed returns/costs/benchmarks exist |
+| 10 | VetoHelixCommandCenter (owner-scoped runs, ticks, funding, operator actions and bound risk) | visual compactness, data provenance, worker/eligibility state, no authorization edits |
+| 11 | Paper timeline/interventions, live ledger | unified decision ledger UI pending verified compatible contracts; no cross-mode conflation |
+| 12 | HelixMembershipProvider, VetoHelixMemberJourney, HelixGuestPresentationGate | five states present; verify auth switch, unavailable, paid/pilot access, nonmember; preserve protective controls, no checkout changes |
+| 13 | existing route nav is 7 live / 9 paper sections | mobile five-tab layout not implemented; test 320–1920, Fold, iOS, Android, tablet, RU/EN, themes |
+| 14 | separate server authority | production hold; no changes to Logic, live orders, risk, credentials, payments, DB or other branches |
+
+## First scoped implementation
+- Route copy differentiates Live workspace selection from actually starting bot, localizes Russian risk navigation and Live label.
+- Guest theatre explicitly identifies five illustrative scenes and six-stage target lifecycle; no change to approved art, scene behavior, billing or backend.
+- Existing screen paths and authorization components preserved.
+
+## Acceptance gates
+1. Audit all imported UI components and versioned Logic contract; isolate shared component changes.
+2. Execute npm run test:helix, npm run typecheck, npm run typecheck:charts and actual candidate build on exact SHA. Do not weaken source assertions.
+3. Real browser guest/member/unavailable/paper/live-readiness interactions, no state-changing trading actions; inspect screenshots for all critical widths, dark/light, RU/EN. Physical Fold and iPhone acceptance requires real devices.
+4. Verify preview exact SHA on existing authorized QA only; do not create services or trigger production deploy. Do not use Chart QA in parallel without coordination.
+5. Draft PR only; no release until owner approval and evidence. Integration blockers remain open, not disguised as empty/zero values.
