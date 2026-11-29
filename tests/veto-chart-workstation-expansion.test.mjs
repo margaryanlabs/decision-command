@@ -1212,7 +1212,22 @@ test("comparison cursor avoids self-echo and narrow workspace controls stay reac
  const css=read("src/components/charts/veto-chart-design-recovery.css");
  assert.ok(workspace.includes('cursorOwner!==`comparison:${paneId}`?sharedCursor:null'));
  assert.ok(workspace.includes("linkedTimeCursor={externalCursor}"));
- assert.ok(workspace.includes("cursorOwner={cursorOwner}"));
+ // exactOptionalPropertyTypes requires an explicit null for an absent owner.
+ assert.ok(workspace.includes("cursorOwner={cursorOwner??null}"));
+ // Execute the real forwarding and self-echo expressions, not just their spelling.
+ const forward=workspace.match(/cursorOwner=\{(cursorOwner\?\?null)\}/)?.[1];
+ const filter=workspace.match(/const externalCursor=([^;]+);/)?.[1];
+ assert.ok(forward&&filter);
+ const normalize=new Function("cursorOwner","return "+forward);
+ const receive=new Function("linked","cursorOwner","paneId","sharedCursor","return "+filter);
+ assert.equal(normalize(undefined),null);
+ assert.equal(normalize(null),null);
+ assert.equal(normalize("comparison:a"),"comparison:a");
+ assert.equal(receive(true,normalize("comparison:a"),"a",100),null);
+ assert.equal(receive(true,normalize("comparison:a"),"b",100),100);
+ assert.equal(receive(true,normalize("svg"),"a",200),200);
+ assert.equal(receive(true,normalize(undefined),"a",null),null);
+ assert.equal(receive(false,normalize("svg"),"a",200),null);
  assert.ok(parent.includes("cursorOwner={workspaceCursorState?.owner??null}"));
  assert.ok(parent.includes("setActiveWorkspacePane(index);setWorkspaceCursorState(null);"));
  assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px"));
