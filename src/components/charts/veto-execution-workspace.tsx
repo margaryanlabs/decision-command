@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { VetoLiveBotControls, VetoManagedFuturesLedger } from "./veto-live-bot-controls";
 import { VetoHelixRuntimePulse } from "./veto-helix-runtime-pulse";
+import { VetoHelixPortfolio } from "./veto-helix-portfolio-master";
 import { VetoHelixExchangeGuide } from "./veto-helix-operator-v243";
 import "./veto-platform.css";
 
@@ -42,6 +43,7 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
         <HelixMarketTerminal ru={ru}/>
       </Suspense>}
     </>}
+    {helix && positionsOnly && <VetoHelixPortfolio ru={ru}/>}
     <VetoManagedFuturesLedger ru={ru} helix={helix}/>
   </section>;
 }
