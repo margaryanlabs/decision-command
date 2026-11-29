@@ -1,0 +1,64 @@
+{
+  "classification": "Q024F_NATIVE_PURE_BOUNDARY_REGRESSION_ONLY",
+  "baseline": "7cd7d2ad7cbaeb19ed8fc02c1667c560d1d7b6f9",
+  "node": "v22.16.0",
+  "command": "node --experimental-strip-types --test tests/*.mjs (isolated directory containing exactly the three listed suites)",
+  "sources": [
+    {
+      "path": "src/domain/veto-helix-paper-input.ts",
+      "blob": "212870287006ed69429cb549ea014971c855a735"
+    },
+    {
+      "path": "src/domain/veto-helix-paper-recovery.ts",
+      "blob": "fa79d308c9d9847ecb8e5e5635c4819eb5544cde"
+    }
+  ],
+  "suites": [
+    {
+      "path": "tests/veto-helix-paper-input-q014e.test.mjs",
+      "blob": "815ff977216e997be626a299911bb71618024fb3",
+      "pass": 7
+    },
+    {
+      "path": "tests/veto-helix-paper-recovery-q014f.test.mjs",
+      "blob": "f6c40bbb39f8b5e6ebcdbe37bc2594886fbb18b9",
+      "pass": 8
+    },
+    {
+      "path": "tests/veto-helix-funding-integrity-q015b.test.mjs",
+      "blob": "5097058d6ee18027138e1dff089b948f129ff2c2",
+      "pass": 12
+    }
+  ],
+  "allFiveLocalGitBlobsMatched": true,
+  "native": {
+    "tests": 27,
+    "pass": 27,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "exitCode": 0,
+    "tapSHA256": "7679feaff420f8fb4224b7e91293f9561f92c9b4674fb78a7c7ef16bc714f766"
+  },
+  "runtime": {
+    "denoOnPath": false,
+    "psqlOnPath": false,
+    "postgresOnPath": false,
+    "initdbOnPath": false,
+    "dockerOnPath": false,
+    "commonPostgresBinDirectoriesFound": false,
+    "fullCheckout": false,
+    "realDBTests": false,
+    "actualCapture": false,
+    "nativePackageExecuted": false
+  },
+  "limitations": [
+    "All 27 tests already existed: native regression rerun, no additional distinct hypotheses or tests.",
+    "Only pure arithmetic and identity boundaries validated; no SQL transaction, RLS, persistence, idempotence under concurrent transactions, source authenticity or real funding verification.",
+    "No full checkout, no dependency installation or network probe, no actual QA package assembly.",
+    "No changes to implementation, production, billing, infrastructure, risk or trading permission."
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
