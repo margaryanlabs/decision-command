@@ -78,3 +78,26 @@ export function decodeConversation(input:unknown,id:string):SavedTurn[]|null{
  }
  return out;
 }
+
+export type Candle={time:number;open:number;high:number;low:number;close:number;volume:number};
+export function verifiedCandles(reply:Reply):{bars:Candle[];observedMs:number;evidenceId:string;stale:boolean}|null{
+ const p=reply.evidence.find(e=>e.tool==="market")?.payload;
+ if(!p||!["OBSERVED","HISTORICAL_STALE"].includes(String(p["state"])))return null;
+ const chart=record(p["candles"]),facts=record(p["facts"]);
+ if(!chart||!facts||chart["version"]!=="verified-candles-v1"||!receipt(chart["evidence_id"])||
+ chart["evidence_id"]!==p["evidence_id"]||!finite(chart["observed_ms"])||chart["observed_ms"]!==p["observed_ms"]||
+ !Array.isArray(chart["bars"])||chart["bars"].length<24||chart["bars"].length>64)return null;
+ const bars:Candle[]=[];
+ for(const row of chart["bars"]){
+  if(!Array.isArray(row)||row.length!==6||!row.every(finite))return null;
+  const [time,open,high,low,close,volume]=row as [number,number,number,number,number,number];
+  const last=bars.at(-1);
+  if(!Number.isSafeInteger(time)||time<1e12||time%3600000!==0||(last&&time!==last.time+3600000)||
+   Math.min(open,high,low,close)<=0||high>1e12||low>Math.min(open,close)||high<Math.max(open,close)||volume<0)return null;
+  bars.push({time,open,high,low,close,volume});
+ }
+ const last=bars.at(-1),recent=bars.slice(-24);
+ if(!last||last.time+3600000!==chart["observed_ms"]||last.close!==facts["close"]||
+ Math.min(...recent.map(b=>b.low))!==facts["range_low_24h"]||Math.max(...recent.map(b=>b.high))!==facts["range_high_24h"])return null;
+ return {bars,observedMs:chart["observed_ms"],evidenceId:chart["evidence_id"],stale:p["state"]==="HISTORICAL_STALE"};
+}

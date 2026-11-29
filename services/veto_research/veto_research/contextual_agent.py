@@ -123,10 +123,12 @@ def verify_observation(row,symbol,as_of_ms,objects, *, include_closes=False):
     validate_checkpoint(brief)
     result={"brief":brief,"artifact_id":row["artifact_id"],"available_ms":row["available_ms"],
             "fresh":0<=as_of_ms-row["observed_ms"]<2*mb.STEP}
+    # Presentation uses exactly the same verified, request-time closed bars.
+    from .market import normalize_klines
+    from .candle_projection import project as candle_projection
+    bars=normalize_klines([r for r in json.loads(source) if r[6]<e["request_time_ms"]],"1h")
+    result["candles"]=candle_projection(bars,brief)
     if include_closes:
-        # Only after full raw receipt replay: identical request-time close rule.
-        from .market import normalize_klines
-        bars=normalize_klines([r for r in json.loads(source) if r[6]<e["request_time_ms"]],"1h")
         result["closes"]={b[1]:b[5] for b in bars}
     return result
 
@@ -174,7 +176,11 @@ def project(section,observation,now_ms,objects):
           "context":b["context"],"evidence_id":e["id"],"artifact_id":observation["artifact_id"],
           "observed_ms":e["observation_time_ms"],"available_ms":observation["available_ms"]}
     if section=="market":
-        return {**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
+        result={**base,"facts":b["facts"],"alignment":b["timeframe_alignment"],"market_regime":b.get("market_regime"),"decision":"WAIT"}
+        if observation.get("candles") is not None:
+            from .candle_projection import validate
+            result["candles"]=validate(observation["candles"],result)
+        return result
     if section=="challenge":
         from .challenge import evaluate
         result={**base,"hypothesis":b["hypothesis"],"assessment":evaluate(b),"decision":"WAIT","risk_authority":False}
@@ -365,6 +371,9 @@ def checked_result(name,result,scope):
             raise ValueError("invalid watch result")
         for row in result["watches"]:
             receipt(row["last_evidence_id"])
+    if name=="market" and "candles" in result:
+        from .candle_projection import validate
+        validate(result["candles"],result)
     # Canonical encoding rejects NaN, Infinity and non-serializable values.
     if len(canonical(result))>MAX_TOOL_BYTES:
         raise ValueError("oversized tool result")
