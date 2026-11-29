@@ -2018,9 +2018,19 @@
     "No synchronized depth deltas, actual fill, delay, exit book or independent source verification",
     "Sequential rounds not independent samples; no statistical alpha inference",
     "No quantity tick rounding, account fee confirmation, funding or latency costs",
-    "Historical aggregate gap is not proven data loss; raw historical USD-M trade endpoint unavailable through current connector"
+    "Historical aggregate gap is not proven data loss; raw historical USD-M trade endpoint unavailable through current connector",
+    "All second-round snapshots were duplicates by canonical fields, no temporal stability inference. Count unique snapshots and scenarios only."
   ],
   "eligible": 0,
   "paperAuthorized": false,
-  "liveAuthorized": false
+  "liveAuthorized": false,
+  "deduplication": {
+    "responses": 6,
+    "uniqueSnapshots": 3,
+    "duplicateResponses": 3,
+    "uniqueSweeps": 36,
+    "uniqueFullSweeps": 36,
+    "classification": "IDENTICAL_CANONICAL_RESPONSES_TEMPORAL_VARIATION_NOT_ESTABLISHED",
+    "cause": "unknown; connector caching or unchanged source not distinguished"
+  }
 }
