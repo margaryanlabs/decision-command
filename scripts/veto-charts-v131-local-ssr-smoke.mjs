@@ -160,6 +160,13 @@ try{
       assert.ok(html.includes(marker),"Commercial workspace content for "+path);
       assert.doesNotMatch(html,/class="veto-client-shell relative flex/,"Institutional shell mounted for "+path);
     }
+    for(const path of ["/veto-ai","/veto-ai?lang=ru&symbol=SOL"]){
+      const response=await fetch(origin+path,{redirect:"follow",signal:AbortSignal.timeout(7000)});
+      assert.equal(response.status,200,"Public AI route "+path);
+      const html=await response.text();
+      assert.match(html,/data-veto-ai-public="true"/,"Public AI must open without operator credentials");
+      assert.match(html,/VETO Eye/,"Public research navigation remains available");
+    }
     console.log("PASS VETO Global storefront SSR: shared header, commercial workspaces and compatible public URLs");
   }
   console.log("PASS V131 local Nitro SSR: Charts-only identity, health 200, private APIs 401, malformed IDs 400, Pages 200, no real orders or writes");
