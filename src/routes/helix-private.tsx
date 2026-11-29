@@ -199,6 +199,7 @@ function HelixLiveAnalysisStatus({ru,view}:{ru:boolean;view:"intelligence"|"perf
     <div className="vi-actions">
       <Link className="vhx-secondary" to="/helix-private" search={{view:undefined,mode:"live"}}>{ru?"Готовность и защитные операции":"Readiness and protective controls"}</Link>
       <Link className="vhx-secondary" to="/helix-private" search={{view,mode:"paper"}}>{ru?"Открыть отдельно Paper":"Open separate Paper workspace"}</Link>
+      {!strategy&&<Link className="vhx-secondary" to="/helix-private" search={{view:"positions",mode:"live"}}>{ru?"Биржевые позиции и журнал исполнений":"Exchange positions and execution ledger"}</Link>}
     </div>
   </section>;
 }
