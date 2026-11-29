@@ -18,6 +18,7 @@ import {researchViewportPreference,sameChartViewport,type ChartViewport} from "@
 import type {Candle} from "@/data/market/market-intelligence";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsCanvas} from "./veto-charts-canvas";
+import {VetoSmartHighlightSettings} from "./veto-chart-highlight-preference";
 import {useResearchDrawings} from "./veto-chart-research-drawings";
 import {VetoChartsErrorBoundary} from "./veto-charts-error-boundary";
 import {useComparisonCandles} from "./veto-chart-workspace";
@@ -121,6 +122,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
    setSelected(null);setSelectedDrawingId(null);setDrawingTool("cursor");setViewport(v=>({...v,endTime:null}));
  }
  const settingsContent=(<div className="vcd-research-settings">
+  {professionalShell&&<details className="vcp-extended-controls" data-vcd-research-appearance><summary>{ru?"Внешний вид":"Appearance"}</summary><VetoSmartHighlightSettings ru={ru}/></details>}
   {modalSettings&&onPriceGridChange&&onTimeGridChange&&<details className="vcp-extended-controls" data-vcp-research-grid><summary>{ru?"Шкалы и сетка":"Scales & Grid"}</summary><label><input type="checkbox" checked={showPriceGrid} onChange={e=>onPriceGridChange(e.currentTarget.checked)}/>{ru?"Горизонтальная сетка цен":"Horizontal price grid"}</label><label><input type="checkbox" checked={showTimeGrid} onChange={e=>onTimeGridChange(e.currentTarget.checked)}/>{ru?"Вертикальная сетка времени":"Vertical time grid"}</label></details>}
   <details className="vcp-extended-controls vcp-research-layers" data-vcp-research-layers>
     <summary>{ru?"Аналитические слои":"Analysis layers"} · {mode==="clean"?0:layers.length}</summary>
