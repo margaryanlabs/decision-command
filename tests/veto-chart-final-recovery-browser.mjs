@@ -77,6 +77,31 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
    await control.selectOption("1");await page.waitForFunction(()=>document.querySelectorAll('[data-chart-comparison-pane]').length===0);
    return {layouts:[1,2,4,1]};
   },{source:"fixture",physicalDevice:false});
+  await record("AutoAnalysis context and single selected candle readout",async()=>{
+   const plot=plotOf(page);await reset();
+   const menu=page.locator(".vcd-workspace-primary .vcd-autoanalysis-menu").first();
+   await menu.locator("summary").click();
+   const reveal=menu.locator("[data-vcd-reveal-action]");
+   await reveal.waitFor({state:"visible"});
+   if(await reveal.isEnabled()){
+    await reveal.click();await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute("data-vcd-analysis-reveal")==="active",plotSelector);
+    await page.waitForFunction(sel=>!document.querySelector(sel)?.hasAttribute("data-vcd-analysis-reveal"),plotSelector);
+   }else{await page.keyboard.press("Escape");}
+   assert.equal(await menu.getAttribute("open"),null);
+   await plot.focus();await plot.press("Shift+ArrowLeft");
+   const ribbon=page.locator(".vcd-workspace-primary .vcd-plot-context [data-v21-candle-ribbon]");
+   await ribbon.waitFor({state:"visible"});
+   assert.equal(await page.locator(".vcd-workspace-primary [data-v21-candle-ribbon]").count(),1);
+   assert.equal(await page.locator(".vcd-workspace-primary .vcd-ohlcv").isVisible(),false);
+   await ribbon.getByRole("button",{name:"Inspect",exact:true}).click();
+   await page.locator(".vcd-workspace-primary [data-v20-candle-inspector]").waitFor({state:"visible"});
+   assert.equal(await ribbon.locator(".v21-ribbon-metrics").count(),0);
+   await ribbon.getByRole("button",{name:"Unpin candle",exact:true}).click();
+   await ribbon.waitFor({state:"detached"});
+   assert.equal(await page.locator(".vcd-workspace-primary [data-v20-candle-inspector]").count(),0);
+   assert.equal(await page.locator(".vcd-workspace-primary .vcd-ohlcv").isVisible(),true);
+   return {singleReadout:true,inspectorClosed:true,revealMenu:"tested"};
+  },{source:"fixture",physicalDevice:false});
   await record("desktop unhandled runtime errors",async()=>{assert.deepEqual(errors,[]);return {pageErrors:errors};},{source:"fixture",physicalDevice:false});
  }catch(error){await record("desktop startup",()=>{throw error;},{source:"fixture",physicalDevice:false});}finally{await desktop?.context.close();}
  // Chromium CDP supplies real browser touch events, not fabricated DOM pointer
