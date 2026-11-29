@@ -29,9 +29,6 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
           : "Review verified connections, HELIX state, risk limits and execution records in one workspace. Start requires account- and market-specific server authorization.")
         : (ru ? "Для запуска нужны подтверждённое подключение биржи, разрешение на торговлю и проверенные лимиты риска."
           : "Starting Live requires a verified exchange connection, trading permission and confirmed risk limits.")}</p>
-      {helix && <Suspense fallback={<p role="status">{ru?"Загрузка терминала HELIX…":"Loading HELIX market terminal…"}</p>}>
-        <HelixMarketTerminal ru={ru}/>
-      </Suspense>}
       {helix && <VetoHelixRuntimePulse ru={ru}/>}
 
       <div className="vi-actions">
@@ -41,6 +38,9 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
         {!helix && <a className="vi-action" href="/support?article=paper-live">{ru ? "О режимах Paper и Live" : "About Paper and Live"}</a>}
       </div>
       <VetoLiveBotControls ru={ru} helix={helix}/>
+      {helix && <Suspense fallback={<p role="status">{ru?"Загрузка терминала HELIX…":"Loading HELIX market terminal…"}</p>}>
+        <HelixMarketTerminal ru={ru}/>
+      </Suspense>}
     </>}
     <VetoManagedFuturesLedger ru={ru} helix={helix}/>
   </section>;
@@ -49,7 +49,7 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
 /** A single Exchange Hub, also used by Account, instead of HELIX-only mock statuses. */
 export function VetoHelixVenues({ ru }: { ru: boolean }) {
   return <section className="vi-workspace" data-veto-shared-exchange-hub="helix">
-    <VetoHelixExchangeGuide ru={ru}/>
+
     <div className="vhp-hub-intro">
       <strong>{ru ? "Один центр подключения. Разные рынки." : "One Exchange Hub. Multiple market types."}</strong>
       <p>{ru
@@ -60,5 +60,9 @@ export function VetoHelixVenues({ ru }: { ru: boolean }) {
       <SharedExchangeHub ru={ru}
         onOpenHyperliquid={() => { window.location.assign("/account?view=exchange#charts-hyperliquid-mainnet"); }}/>
     </Suspense>
+    <details className="vh-master-exchange-help">
+      <summary>{ru?"Как подключить и проверить счёт":"Connection and verification guide"}</summary>
+      <VetoHelixExchangeGuide ru={ru}/>
+    </details>
   </section>;
 }
