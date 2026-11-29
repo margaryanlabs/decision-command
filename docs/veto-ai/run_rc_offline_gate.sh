@@ -31,7 +31,7 @@ if [[ "$mode" == node ]]; then
 else
   run python --version
   run python -m compileall -q services/veto_research/veto_research
-  for suite in test_rc_api_handlers test_council_memory test_sentinel_publication_boundary test_memory_checkpoint_boundary test_agent_evidence_boundary test_memory_agent_lifecycle test_planner_boundary test_financial_memory test_contextual_agent test_scenario_sentinel test_live_sequence_acceptance test_model_lab_api test_official_macro_evidence test_sec_pit_benchmark test_finance_benchmark test_finance_paired_comparison test_model_development; do
+  for suite in test_rc_api_handlers test_council_memory test_sentinel_publication_boundary test_memory_checkpoint_boundary test_agent_evidence_boundary test_memory_agent_lifecycle test_planner_boundary test_financial_memory test_contextual_agent test_scenario_sentinel test_live_sequence_acceptance test_current_capture_integrity test_model_lab_api test_official_macro_evidence test_sec_pit_benchmark test_finance_benchmark test_finance_paired_comparison test_model_development; do
     # unittest discovery can exit 0 after discovering no tests; reject a missing suite file.
     [[ -f "services/veto_research/tests/$suite.py" ]] || { echo "HOLD: missing suite $suite" >&2; exit 4; }
     run python -m unittest discover -s services/veto_research/tests -p "$suite.py" -v

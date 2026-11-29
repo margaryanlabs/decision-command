@@ -64,6 +64,30 @@ def verify_first_capture(store, receipt_id, revision, hour):
     return previous
 
 
+def verify_current_capture(store, brief, rebuilt, prior=None):
+    """Read back the exact stored brief and recompute both lifecycle projections."""
+    from .financial_memory import advance
+    artifact_id = brief["artifact_id"]
+    artifact = store.get(artifact_id, max_bytes=256 * 1024)
+    if digest(artifact) != artifact_id or artifact != canonical({k:v for k,v in brief.items() if k != "artifact_id"}):
+        raise ValueError("current artifact content mismatch")
+    previous, available = None, None
+    if prior:
+        # First-capture verifier has already replayed the prior receipt before I/O.
+        raw = store.get(prior["artifact_id"], max_bytes=256 * 1024)
+        if digest(raw) != prior["artifact_id"]:
+            raise ValueError("prior artifact checksum mismatch")
+        previous = json.loads(raw)
+        if previous["evidence"]["id"] != prior["evidence_id"]:
+            raise ValueError("prior artifact identity mismatch")
+        available = prior["completed_ms"]
+    expected = advance(rebuilt, previous, previous_available_ms=available)
+    evolution = mb.compare(rebuilt, previous, previous_available_ms=available)
+    if brief["financial_memory"] != expected or brief["evolution"] != evolution:
+        raise ValueError("current capture memory or evolution mismatch")
+    return expected
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--directory", type=Path, required=True)
@@ -102,7 +126,7 @@ def main():
                        previous_id=prior.get("artifact_id"), previous_available_ms=prior.get("completed_ms"))
             completed = mb.now_ms()
             e = b["evidence"]
-            if e["observation_time_ms"] != hour or not hour <= completed < hour + mb.STEP:
+            if e["observation_time_ms"] != hour or not hour <= e["ingestion_time_ms"] <= completed < hour + mb.STEP:
                 raise ValueError("capture crossed hourly boundary")
             if b["decision"] != "WAIT" or b["context"] != mb.scope(symbol):
                 raise ValueError("unexpected decision or scope")
@@ -115,13 +139,11 @@ def main():
                 if rebuilt[field] != b[field]:
                     raise ValueError("current capture computation mismatch")
             verify(b, rebuilt, require_all=True)
-            memory = b["financial_memory"]
+            memory = verify_current_capture(store, b, rebuilt, prior)
             if previous and (b["evolution"]["previous_evidence_id"] != prior["evidence_id"]
                     or memory["previous_memory_evidence_id"] != prior["evidence_id"]
                     or memory["missing_hourly_observations"] != 0):
                 raise ValueError("sequential memory lineage failed")
-            store.get(b["artifact_id"], max_bytes=256 * 1024)
-            store.get(e["raw_sha256"], max_bytes=mb.MAX_BYTES)
             results[symbol] = {"artifact_id": b["artifact_id"], "evidence_id": e["id"],
                                "raw_sha256": e["raw_sha256"], "completed_ms": completed,
                                "bar_count": e["bar_count"], "freshness_ms": e["freshness_ms"],
