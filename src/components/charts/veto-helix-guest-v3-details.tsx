@@ -13,26 +13,27 @@ const modules=[
 ] as const;
 
 export function HelixGuestV3Details({ru}:{ru:boolean}){
- const regimes=ru?["Тренд","Диапазон","Волатильность"]:["Trend","Range","Volatility"];
+ const regimes=ru?["Тренд","Диапазон","Высокая волатильность"]:["Trend","Range","High volatility"];
  const outcomes=ru?[["EXECUTE","Только при подтверждённом допуске"],["WAIT","Нет доказанного преимущества"],["REJECT","Риск или контраргументы"]]:[["EXECUTE","Only if independently authorized"],["WAIT","No established edge"],["REJECT","Risk or counterevidence"]];
  const evidence=ru?[["Методология","Данные, комиссии, funding, проскальзывание"],["Исторические исследования","Гипотезы и воспроизводимость"],["Forward / Paper","Наблюдения вне исходной выборки"],["Отклонённые гипотезы","Почему идея не выдержала проверку"]]:[["Methodology","Data, fees, funding and slippage"],["Historical research","Hypotheses and reproducibility"],["Forward / Paper","Out-of-sample observations"],["Rejected hypotheses","Why an idea failed its tests"]];
  const comparison=ru?[["Фиксированные правила","Адаптация к режиму"],["Сигнал","Проверяемая гипотеза"],["Вход в сделку","Право отказаться"],["История ордеров","Аргументы и история решений"]]:[["Fixed rules","Regime adaptation"],["Signal","Testable hypothesis"],["Trade entry","Option to abstain"],["Order history","Decision evidence"]];
  return <>
   <section className="vh3-section" id="vh3-adaptive" aria-labelledby="vh3-adaptive-title">
    <div className="vh249-section-title"><span className="vh249-eyebrow">04 / ADAPTIVE INTELLIGENCE</span><h2 id="vh3-adaptive-title">{ru?"Рынок меняется. Подход тоже.":"Markets change. So should the approach."}</h2><p>{ru?"Целевая архитектура HELIX Logic. Выбор алгоритма зависит от режима рынка и проверки преимущества после расходов.":"Target HELIX Logic architecture. Strategy selection depends on market regime and evidence of edge after costs."}</p></div>
-   <div className="vh3-architecture" data-helix-target-architecture>
+   <div className="vh3-architecture" data-helix-target-architecture aria-label={ru?"Иллюстрация целевой архитектуры HELIX":"Illustration of target HELIX architecture"}>
     <div className="vh3-branches">{regimes.map(item=><div key={item}>{item}</div>)}</div>
     <span className="vh3-flow-line" aria-hidden="true"/>
     <div className="vh3-core"><BrainCircuit size={22} aria-hidden="true"/><strong>HELIX Intelligence</strong><small>{ru?"Выбор гипотезы":"Hypothesis selection"}</small></div>
     <span className="vh3-flow-line" aria-hidden="true"/><div className="vh3-gate">Challenge + Risk</div><span className="vh3-flow-line" aria-hidden="true"/>
     <div className="vh3-branches">{outcomes.map(([name,detail])=><div key={name}><strong>{name}</strong><small>{detail}</small></div>)}</div>
    </div>
+   <p className="vh3-note">{ru?"Режим и волатильность — разные характеристики рынка; схема упрощает процесс выбора стратегии. Ни одна ветвь не является торговым сигналом.":"Regime and volatility are different market characteristics; the diagram simplifies strategy selection. No branch represents a trading signal."}</p>
    <details className="vh3-execution"><summary>{ru?"Как работает отдельный контур исполнения":"How the separate execution pathway works"}</summary><HelixDecisionGraphic stage="execute" ru={ru}/></details>
   </section>
   <section className="vh3-section" id="vh3-tools" aria-labelledby="vh3-tools-title">
    <div className="vh249-section-title"><span className="vh249-eyebrow">05 / PRIVATE WORKSPACE</span><h2 id="vh3-tools-title">{ru?"Внутри HELIX.":"Inside HELIX."}</h2><p>{ru?"Назначение модулей, не подтверждение их готовности. Реальные рабочие интерфейсы проходят приёмку.":"Module purposes, not readiness claims. The real workspace is undergoing acceptance."}</p></div>
    <div className="vh3-modules" data-helix-guest-tools>{modules.map(({name,icon:Icon,en,ru:description,state,exampleEn,exampleRu})=><article key={name}><Icon size={22} aria-hidden="true"/><h3>{name}</h3><p>{ru?description:en}</p><details className="vh3-module-example"><summary>{ru?"Пример процесса":"Workflow preview"}</summary><p>{ru?exampleRu:exampleEn}</p><small>{ru?"Схема, не данные счёта":"Illustration, not account data"}</small></details><small>{state==="research"?(ru?"Исследовательский контур":"Research scope"):(ru?"На технической приёмке":"Acceptance pending")}</small></article>)}</div>
-   <div className="vh3-public-links"><Link className="vh249-outline" to="/helix-private" search={{view:"markets",mode:"live"}}>{ru?"Открыть публичные рынки":"Explore public markets"} <ArrowUpRight size={16} aria-hidden="true"/></Link><Link className="vh249-outline" to="/helix-private" search={{view:"explore",mode:"live"}}>{ru?"Открыть исследовательскую витрину":"Explore research experience"} <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
+   <div className="vh3-public-links"><Link className="vh249-outline" to="/helix-private" search={{view:"markets",mode:"live"}}>{ru?"Открыть публичные рынки":"Explore public markets"} <ArrowUpRight size={16} aria-hidden="true"/></Link><a className="vh249-outline" href="#vh3-research">{ru?"Изучить доказательства":"Explore evidence"} <ArrowUpRight size={16} aria-hidden="true"/></a></div>
   </section>
   <section className="vh3-section" id="vh3-research" aria-labelledby="vh3-research-title">
    <div className="vh249-section-title"><span className="vh249-eyebrow">06 / RESEARCH & EVIDENCE</span><h2 id="vh3-research-title">{ru?"Доказательства важнее обещаний.":"Evidence before promises."}</h2><p>{ru?"Подтверждённое торговое преимущество пока не заявлено. Публичный архив и методология должны показывать как успешные, так и отклонённые гипотезы.":"Verified trading edge is not claimed. The public archive and methodology should explain both supported and rejected hypotheses."}</p></div>
