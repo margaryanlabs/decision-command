@@ -80,3 +80,12 @@ Historical QA claims in PR bodies are not current QA evidence.
 - CI run 46236735270, pull_request, startup_failure, path BuildFailed, zero jobs and zero artifacts. Actions permissions endpoint unavailable through current connection; billing/permission root cause unconfirmed.
 - Local Node 22.16.0, TypeScript 5.8.3 and Chromium 144 available, but no source checkout; noninteractive git ls-remote fails with Could not resolve host: github.com. No npm registry resolution either. No native repository test suite, typecheck, build, visual screenshot or physical acceptance claimed.
 - Freeze feature work until an authorized existing build environment is available. Do not merge or deploy based solely on these checks.
+
+## Owner-approved Guest Experience V3
+- Guest-only scope, approved following the 2026-11-29 concept review. Existing V249 guest gate, subscription price and billing CTA preserved. Existing membership, live control, route and server API blobs verified unchanged against 43922f582965cf48a33ecd119cfeec0525b1c587.
+- Hero positioning: Beyond signals / За пределами сигналов, explicitly research-stage, no confirmed trading edge.
+- Six-step coherent hypothetical BTC/USDT decision demonstration: Observe → Research → Challenge → Decide → Protect → Remember. WAIT and no new position are explicit illustrative outcomes; no actual market data, financial figures, or order actions. Original native graphics remain, with distinct Decide/Remember additions and existing Execute visualization in a separate disclosure.
+- Adaptive strategy target architecture; six module previews with research/acceptance status; public markets and research links; research transparency categories, published research link, approach comparison and membership scope. Educational previews are schematic, not screenshots or authenticated private data.
+- Responsive 6/3-column lifecycle, 3/2-column product grid, compact disclosure controls. Existing cinematic geometry and motion safeguards retained.
+- 9/9 source-only assertions across V249 and V241 passed via isolated JavaScript adapter at 5d6a0983f7bd18d0adeb7e73532ed105dcabc197; five protected route/access/API/control files verified byte-identical. Updated real browser script for six stages, WAIT, separate execution and module count; not executed.
+- Guest V3 still requires native typecheck, build, RU/EN and dark/light browser/device visual verification. No production deployment or new paid resources.
