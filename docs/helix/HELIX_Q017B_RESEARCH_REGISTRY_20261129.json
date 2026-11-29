@@ -1,0 +1,68 @@
+{
+  "classification": "RESEARCH_STATUS_RECEIPT_NO_RUNTIME_AUTHORITY",
+  "pinnedSource": "a19817f97cbc16bb389137950b4629ef86440425",
+  "protocolCommit": "d1de9d68948a69a623c41da2a56549fd377d4e03",
+  "resultsBlob": "906c66013cf2a4c8a5bfe0d5ed4361b02c45dd4c",
+  "dataReceipts": [
+    {
+      "symbol": "XRPUSDT",
+      "path": "research/helix/q017b/data/XRPUSDT-2026-carry.json",
+      "blobSha": "e65a859997f508e7b7cbd1856064e6885667f08f",
+      "spot": 318,
+      "perp": 318,
+      "funding": 954
+    },
+    {
+      "symbol": "BNBUSDT",
+      "path": "research/helix/q017b/data/BNBUSDT-2026-carry.json",
+      "blobSha": "a5ab2a3b463c03894c1d9a2467832ada8a82523e",
+      "spot": 318,
+      "perp": 318,
+      "funding": 954
+    },
+    {
+      "symbol": "ADAUSDT",
+      "path": "research/helix/q017b/data/ADAUSDT-2026-carry.json",
+      "blobSha": "763dbd42a988c7acd1fa16c3bc0c3bd87b88f030",
+      "spot": 318,
+      "perp": 318,
+      "funding": 954
+    }
+  ],
+  "historicalRejected": 11,
+  "newRejected": 2,
+  "totalTracked": 13,
+  "eligible": 0,
+  "champion": null,
+  "experiment": {
+    "id": "Q017B",
+    "conditionalStatus": "REJECTED_INSUFFICIENT_OPPORTUNITIES",
+    "fixedBaselineStatus": "NEGATIVE_CONTROL",
+    "screeningPassed": false,
+    "opportunities": 30,
+    "conditionalCompleted": 0,
+    "fixedStressPositiveSymbolWindows": 0,
+    "fixedStressSymbolWindows": 6,
+    "requestedDataCalls": 9,
+    "budgetCompliant": true
+  },
+  "researchQueue": {
+    "A": "REJECTED_Q017A",
+    "B": "BLOCKED_REAL_QUEUE_AND_BOOK_EVIDENCE",
+    "C": "REJECTED_Q017B",
+    "D": "NEXT_NEW_CROSS_MARKET_PROTOCOL",
+    "E": "BLOCKED_SYNCHRONIZED_WS",
+    "F": "PENDING_NEW_UNTOUCHED_PROTOCOL"
+  },
+  "limitations": [
+    "Retrospective public data; independence and provenance beyond repository receipts not verified.",
+    "Daily spot/perp open/close prices are asynchronous execution proxies, not executable synchronized quotes.",
+    "Funding coverage checked against assumed regular 8h schedule, not independently verified exchange history.",
+    "Capital charge, execution and leg mismatch reserves are assumptions. No observed fee/spread/slippage decomposition.",
+    "Stress uses trade candle high and cumulative daily funding, not synchronized liquidation marks or exchange maintenance tiers. Zero modeled breaches does not establish safety.",
+    "No native replay or full runtime recovery in this turn."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "independentValidation": false
+}
