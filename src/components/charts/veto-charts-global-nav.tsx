@@ -128,7 +128,7 @@ export function VetoChartsGlobalNav() {
                   const href = hrefFor(to);
                   return <li key={to}>
                     <a href={href} aria-current={activeRoute?.[0] === to ? "page" : undefined}
-                      onClick={event => openDestination(event, href)}>
+                      onClick={to === "/veto-ai" ? undefined : event => openDestination(event, href)}>
                       {name}<ChevronRight size={16} aria-hidden="true"/>
                     </a>
                   </li>;
