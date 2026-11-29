@@ -76,3 +76,18 @@
 :root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vi-side a,.vh-master-mobile-nav a,.vh-master-more summary,.vi-helix-mode button):focus-visible {
   outline:2px solid #681A2B;outline-offset:2px;
 }
+
+/* Membership colors were previously literal dark-theme values. Only operational
+   membership surfaces are adjusted; public cinematic art remains unchanged. */
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) :is(.vhx-member-confirmed,.vhx-member-confirmed svg,.vhx-member-detail) {color:var(--hx-muted);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-member-onboarding {background:var(--hx-panel);border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-member-onboarding h3 {color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-member-onboarding p {color:var(--hx-muted);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) :is(.vhx-member-steps a,.vhx-member-retry) {background:var(--hx-rise);color:var(--hx-text);border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) :is(.vhx-member-steps a,.vhx-member-retry):focus-visible {outline-color:var(--hx-brand);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-more summary:focus-visible {
+  outline:2px solid var(--hx-brand-light);outline-offset:2px;
+}
+@media(max-width:360px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel {grid-template-columns:minmax(0,1fr);}
+}
