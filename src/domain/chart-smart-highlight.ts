@@ -32,6 +32,11 @@ export function chartHighlightStyle(tier:HighlightTier,mode:HighlightMode):{opac
 
 /** Preferences are display-only; malformed or older values fail closed. */
 export const HIGHLIGHT_STORAGE_KEY="veto-chart-highlight-mode-v1";
+export const DEFAULT_HIGHLIGHT_MODE:HighlightMode="smart";
+/** Only a missing preference defaults to Smart. Existing explicit Off survives. */
+export function readHighlightPreference(value:unknown):HighlightMode{
+ return value===null||value===undefined?DEFAULT_HIGHLIGHT_MODE:parseHighlightMode(value);
+}
 export function parseHighlightMode(value:unknown):HighlightMode{
  return value==="subtle"||value==="smart"||value==="pro"?value:"off";
 }
