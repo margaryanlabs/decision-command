@@ -156,3 +156,18 @@
   [data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio-select {grid-template-columns:minmax(0,1fr);}
   [data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-portfolio-metrics,.vh-master-paper-context)>div {padding:10px;}
 }
+
+/* Release registry and independent membership/authorization status. */
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows {display:grid;gap:8px;min-width:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows article {display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--hx-line);border-radius:8px;background:var(--hx-rise);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows article>div {display:grid;gap:5px;min-width:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows strong {font-size:14px;overflow-wrap:anywhere;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows :is(small,time,p),[data-veto-helix-workspace][data-helix-command-shell] .vh-master-run-boundary {font-size:11px;line-height:1.55;color:var(--hx-muted);overflow-wrap:anywhere;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows p {margin:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-run-boundary {padding:10px;border:1px solid var(--hx-line);border-radius:8px;background:var(--hx-rise);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-membership-boundary {grid-column:1/-1;display:grid;gap:5px;border-top:1px solid #38383F;padding-top:12px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-membership-boundary strong {font-size:13px;color:#F5F5F6;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-membership-boundary p {font-size:12px;line-height:1.55;color:#ADAEB5;margin:0;}
+@media(max-width:460px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows article {flex-direction:column;}
+}
