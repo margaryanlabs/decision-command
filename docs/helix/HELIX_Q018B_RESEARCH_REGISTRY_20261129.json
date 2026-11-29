@@ -1,0 +1,95 @@
+{
+  "classification": "RESEARCH_DISCOVERY_ONLY_NO_RUNTIME_AUTHORITY",
+  "pinnedSource": "717cb0a698f2130b3ad90923325063ac15056554",
+  "protocolCommit": "53ff7bf4224e4d06b0659d7f5dbc8b78e47ee3a6",
+  "amendmentCommit": "f39521caf45be5febd57d13de2f2248532c2f148",
+  "failedAttemptCommit": "5e75b44880e14c0c97a8acf1350ae1a4e390be8a",
+  "resultsBlob": "3c18f2b6df65f331ec815dc3d5f2323f78422bd9",
+  "dataReceipts": [
+    {
+      "id": "W1",
+      "symbol": "BCHUSDT",
+      "path": "research/helix/q018b/data/BCHUSDT-2026-W1.json",
+      "blobSha": "0301c8289b6dd6cc51945285c601b0927c3c0665",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "DOGEUSDT",
+      "path": "research/helix/q018b/data/DOGEUSDT-2026-W1.json",
+      "blobSha": "703332f2175a38041d1bd0c679e357bd2e431bf6",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W1",
+      "symbol": "NEARUSDT",
+      "path": "research/helix/q018b/data/NEARUSDT-2026-W1.json",
+      "blobSha": "21481d44e60ea6cc62cafd1b2a3eb648db44a8d8",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "id": "W2",
+      "symbol": "BCHUSDT",
+      "path": "research/helix/q018b/data/BCHUSDT-2026-W2.json",
+      "blobSha": "47e6b8f12aeb9783529a237d90b1787d448bbf48",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "DOGEUSDT",
+      "path": "research/helix/q018b/data/DOGEUSDT-2026-W2.json",
+      "blobSha": "e8e96f929a87025a77bc8b7058893e3f32dcf1f6",
+      "klines": 155,
+      "funding": 369
+    },
+    {
+      "id": "W2",
+      "symbol": "NEARUSDT",
+      "path": "research/helix/q018b/data/NEARUSDT-2026-W2.json",
+      "blobSha": "c35e4f0df68f3dce9eab01a2fb6e792af2360942",
+      "klines": 155,
+      "funding": 369
+    }
+  ],
+  "primary": {
+    "id": "Q018B_RECOVERY",
+    "status": "REJECTED",
+    "opportunities": 24,
+    "positiveScenarioCount": 0,
+    "scenarioCount": 24,
+    "screeningPassed": false
+  },
+  "control": {
+    "id": "Q018B_CONTINUATION",
+    "status": "EXPLORATORY_CANDIDATE_NOT_ADMITTED",
+    "opportunities": 24,
+    "positiveScenarioCount": 24,
+    "scenarioCount": 24,
+    "eligible": false,
+    "minimumSampleFailed": true,
+    "selectionAfterOutcomes": true
+  },
+  "trackedRejectedPrimary": 16,
+  "exploratoryCandidates": 1,
+  "eligible": 0,
+  "champion": null,
+  "tests": {
+    "node": "v22.16.0",
+    "passed": 6,
+    "total": 6,
+    "sourceBlob": "d32ebc613b2560a8527aabf6d52f37368d88c8f4",
+    "testBlob": "b2f620abc159a27f2d9305efb51084fccc6e33eb",
+    "tapSHA256": "a73e706ff61fbcbe1719a8f9b5d3693539cf213fc3dd83ba8e3d855cad0a5f1b",
+    "scope": "native synthetic boundary and accounting regression, exact source blob; not historical native replay"
+  },
+  "next": "Preregister continuation as primary on genuinely new data, record all prior selection and failed attempt, no retuning; account for selection/multiple testing; establish sample size and both clock conventions before retrieval. Do not call current dataset independent.",
+  "independentValidation": false,
+  "realLiquidityShockVerified": false,
+  "fullRuntimeAccepted": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
