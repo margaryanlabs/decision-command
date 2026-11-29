@@ -27,7 +27,7 @@ async function read(identity:Identity,query:string,signal:AbortSignal):Promise<R
     throw Error("UNAVAILABLE");
   return payload;
 }
-export function VetoHelixPortfolio({ru}:{ru:boolean}){
+function useHelixReadIdentity(){
   const [identity,setIdentity]=useState<Identity|null>(null);
   const [phase,setPhase]=useState<Phase>("checking");
   const [generation,setGeneration]=useState(0);
@@ -50,6 +50,10 @@ export function VetoHelixPortfolio({ru}:{ru:boolean}){
     }).catch(()=>{if(alive&&!eventSeen){setIdentity(null);setPhase("unavailable");}});
     return()=>{alive=false;subscription.unsubscribe();};
   },[]);
+  return {identity,phase,generation};
+}
+export function VetoHelixPortfolio({ru}:{ru:boolean}){
+  const {identity,phase,generation}=useHelixReadIdentity();
   return <section className="vh-master-portfolio vi-panel" data-helix-portfolio aria-label={ru?"Портфель Live":"Live portfolio"}>
     <header><span className="vhx-eyebrow">HELIX / PORTFOLIO EVIDENCE</span>
       <h3>{ru?"Портфель и биржевые позиции":"Portfolio & exchange positions"}</h3>
@@ -106,4 +110,85 @@ function AccountPortfolio({identity,ru}:{identity:Identity;ru:boolean}){
         return result["snapshot"];
       }}/>}
   </>;
+}
+
+/** Strategy release records, not research conclusions or permission to submit. */
+type ReleaseRecord={id:string;strategy:string;version:string;expiresAt:string};
+function isRelease(x:unknown):x is ReleaseRecord {
+  return record(x)&&typeof x["id"]==="string"&&typeof x["strategy"]==="string"&&
+    typeof x["version"]==="string"&&typeof x["expiresAt"]==="string"&&Number.isFinite(Date.parse(x["expiresAt"]));
+}
+export function VetoHelixStrategyReleases({ru}:{ru:boolean}){
+  const {identity,phase,generation}=useHelixReadIdentity();
+  return <section className="vh-master-portfolio vi-panel" data-helix-strategy-releases>
+    <header><span className="vhx-eyebrow">HELIX / STRATEGY RELEASES</span>
+      <h3>{ru?"Реестр допусков стратегии":"Strategy release registry"}</h3>
+      <p>{ru?"Версии из существующего серверного реестра для выбранного счёта и рынка. Запись не подтверждает торговое преимущество, работу бота или разрешение на ордер.":"Versions returned by the existing server registry for the selected account and market. A release record is not proof of edge, bot activity or order authorization."}</p>
+    </header>
+    {phase==="checking"?<p role="status">{ru?"Проверяем сессию…":"Checking session…"}</p>:
+      phase==="visitor"?<p>{ru?"Войдите для просмотра реестра своего счёта.":"Sign in to view your account's registry."}</p>:
+      phase==="unavailable"?<p role="alert">{ru?"Сессия недоступна.":"Session unavailable."}</p>:
+      identity?<AccountReleases key={generation} identity={identity} ru={ru}/>:null}
+    <a className="vhx-secondary" href="/helix-private?view=risk&mode=live">{ru?"Открыть отдельный мандат Live":"Open separate Live mandate"}</a>
+  </section>;
+}
+function AccountReleases({identity,ru}:{identity:Identity;ru:boolean}){
+  const [accounts,setAccounts]=useState<Account[]|null>(null);
+  const [accountError,setAccountError]=useState(false);
+  const [accountId,setAccount]=useState("");
+  const [market,setMarket]=useState<"spot"|"futures">("spot");
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    const abort=new AbortController();
+    setAccounts(null);setAccountError(false);
+    void read(identity,"",abort.signal).then(payload=>{
+      const raw=payload["accounts"];
+      if(!Array.isArray(raw)||!raw.every(isAccount))throw Error("ACCOUNTS_UNAVAILABLE");
+      if(abort.signal.aborted)return;
+      const list=raw.filter(a=>a.mode==="live"&&a.status!=="REVOKED");
+      setAccounts(list);setAccount(old=>list.some(a=>a.id===old)?old:list[0]?.id??"");
+    }).catch(()=>{if(!abort.signal.aborted)setAccountError(true);});
+    return()=>abort.abort();
+  },[identity,revision]);
+  const account=accounts?.find(a=>a.id===accountId);
+  return <>
+    <button type="button" className="vi-action" onClick={()=>{setAccounts(null);setAccountError(false);setRevision(n=>n+1);}}>{ru?"Обновить реестр":"Refresh registry"}</button>
+    {accountError?<p role="alert">{ru?"Список счетов не подтверждён.":"Account listing unavailable."}</p>:
+      accounts===null?<p role="status">{ru?"Загрузка счетов…":"Loading accounts…"}</p>:
+      accounts.length===0?<p>{ru?"Нет зарегистрированных Mainnet-счетов в ответе.":"No registered Mainnet accounts returned."}</p>:
+      <div className="vh-master-portfolio-select">
+        <label>{ru?"Биржа и счёт":"Exchange account"}<select value={accountId} onChange={e=>setAccount(e.currentTarget.value)}>
+          {accounts.map(a=><option key={a.id} value={a.id}>{a.venue.toUpperCase()} · {a.id.slice(0,8)}</option>)}</select></label>
+        <label>{ru?"Рынок":"Market"}<select value={market} onChange={e=>setMarket(e.currentTarget.value==="futures"?"futures":"spot")}><option value="spot">Spot</option><option value="futures">Futures</option></select></label>
+      </div>}
+    {account&&<ReleaseRows key={account.id+":"+market+":"+revision} identity={identity} accountId={account.id} market={market} ru={ru}/>}
+  </>;
+}
+function ReleaseRows({identity,accountId,market,ru}:{identity:Identity;accountId:string;market:"spot"|"futures";ru:boolean}){
+  const [rows,setRows]=useState<ReleaseRecord[]|null>(null);
+  const [error,setError]=useState(false);
+  const [checked,setChecked]=useState<number|null>(null);
+  const [clock,setClock]=useState(()=>Date.now());
+  useEffect(()=>{
+    const abort=new AbortController();
+    const query=new URLSearchParams({view:"bot-releases",accountId,market});
+    void read(identity,"?"+query,abort.signal).then(payload=>{
+      const raw=payload["releases"];
+      if(!Array.isArray(raw)||!raw.every(isRelease))throw Error("RELEASES_UNAVAILABLE");
+      if(abort.signal.aborted)return;
+      setRows(raw.filter(row=>row.strategy==="HELIX"));setChecked(Date.now());setClock(Date.now());
+    }).catch(()=>{if(!abort.signal.aborted)setError(true);});
+    const timer=window.setInterval(()=>setClock(Date.now()),15_000);
+    return()=>{abort.abort();window.clearInterval(timer);};
+  },[identity,accountId,market]);
+  if(error)return <p role="alert">{ru?"Реестр допусков недоступен.":"Release registry unavailable."}</p>;
+  if(rows===null)return <p role="status">{ru?"Проверяем реестр…":"Reading registry…"}</p>;
+  return <div className="vh-master-release-rows">
+    {checked!==null&&<small>{ru?"Ответ получен":"Response received"} · <time dateTime={new Date(checked).toISOString()}>{new Date(checked).toISOString()}</time></small>}
+    {rows.length===0?<p>{ru?"В ответе нет записей HELIX для этого счёта и рынка.":"No HELIX release records returned for this account and market."}</p>:rows.map(row=>
+      <article key={row.id}><div><strong>{row.version}</strong><small>HELIX · {market.toUpperCase()}</small></div>
+      <div><span>{Date.parse(row.expiresAt)>clock?(ru?"Срок не истёк":"Not expired"):(ru?"Срок истёк":"Expired")}</span>
+      <time dateTime={row.expiresAt}>{new Date(row.expiresAt).toISOString()}</time></div></article>)}
+    <p>{ru?"Срок действия не подтверждает актуальность отзыва, разрешения ключа или Risk Firewall. Повторите проверку перед использованием.":"Expiry alone does not confirm revocation state, key permissions or Risk Firewall. Refresh before use."}</p>
+  </div>;
 }
