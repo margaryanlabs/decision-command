@@ -8,7 +8,7 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-SOURCE = Path(__file__).resolve().parents[1] / "veto_research" / "live_sequence_acceptance.py"
+SOURCE = Path(__file__).resolve().parents[1] / "veto_research" / "capture_integrity.py"
 
 
 def canonical(value):

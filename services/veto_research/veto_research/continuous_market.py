@@ -77,6 +77,25 @@ def fail(conn, symbol, observed_ms, code, elapsed_ms):
     """, (code, elapsed_ms, symbol, observed_ms))
 
 
+def verify_worker_capture(store, result, prior):
+    """Recheck persisted source and full lifecycle before publishing to the DB."""
+    from .market import digest
+    from .activation_receipt import verify
+    from .capture_integrity import verify_current_capture
+    e = result["evidence"]
+    raw = store.get(e["raw_sha256"], max_bytes=mb.MAX_BYTES)
+    if len(raw) > mb.MAX_BYTES or digest(raw) != e["raw_sha256"]:
+        raise ValueError("current source checksum mismatch")
+    rebuilt = mb.analyze(result["context"]["instrument"], raw, e["request_time_ms"],
+                         e["ingestion_time_ms"], include_regime=True)
+    for field in ("kind", "version", "mode", "context", "facts", "evidence", "hypothesis", "decision", "timeframe_alignment"):
+        if rebuilt[field] != result[field]:
+            raise ValueError("current capture computation mismatch")
+    verify(result, rebuilt, require_all=True)
+    previous = ({**prior, "completed_ms":prior["available_ms"]} if prior else None)
+    verify_current_capture(store, result, rebuilt, previous)
+
+
 def observe_one(symbol, observed_ms, revision, objects, client, *,
                 session=db.session, clock=mb.now_ms, timer=monotonic):
     if not enabled():
@@ -102,6 +121,7 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         result = mb.run(symbol, client=client, objects=objects,
                         previous_id=prior["artifact_id"] if prior else None, clock=clock, track_memory=True,
                         previous_available_ms=prior["available_ms"] if prior else None,previous_index=prior)
+        verify_worker_capture(objects, result, prior)
         elapsed = round(max(0, timer()-started)*1000, 2)
         if clock()//mb.STEP*mb.STEP != observed_ms:
             raise ValueError("observation crossed hourly boundary")
