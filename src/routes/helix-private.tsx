@@ -7,6 +7,7 @@ import { Activity, ArrowUpRight, BarChart3, BookOpen, BrainCircuit, Compass, Ell
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
+import { VetoHelixStrategyReleases } from "@/components/charts/veto-helix-portfolio-master";
 import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
 import { HelixMembershipProvider, VetoHelixMemberJourney, HelixGuestPresentationGate } from "@/components/charts/veto-helix-member-journey-v241";
 import { HelixResearchScale, HelixResearchEvidence } from "@/components/charts/veto-helix-research-evidence";
@@ -196,6 +197,7 @@ function HelixLiveAnalysisStatus({ru,view}:{ru:boolean;view:"intelligence"|"perf
     <p>{strategy
       ? (ru?"В этом разделе пока нет подтверждённого представления версии стратегии, рыночного режима и допуска. Настроенный запуск не доказывает преимущество или разрешение торговать.":"This view does not yet have verified strategy version, regime and eligibility data. A configured run is not proof of edge or trade authorization.")
       : (ru?"Подтверждённый ряд капитала и полный учёт комиссий и funding пока не представлены здесь. Результаты Paper не заменяют статистику реальной торговли.":"A verified equity series and complete fee/funding reconciliation are not available in this view. Paper results are not real trading performance.")}</p>
+    {strategy&&<VetoHelixStrategyReleases ru={ru}/>}
     <div className="vi-actions">
       <Link className="vhx-secondary" to="/helix-private" search={{view:undefined,mode:"live"}}>{ru?"Готовность и защитные операции":"Readiness and protective controls"}</Link>
       <Link className="vhx-secondary" to="/helix-private" search={{view,mode:"paper"}}>{ru?"Открыть отдельно Paper":"Open separate Paper workspace"}</Link>
