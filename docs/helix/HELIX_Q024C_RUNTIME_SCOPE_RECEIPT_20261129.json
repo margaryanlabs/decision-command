@@ -1,0 +1,93 @@
+{
+  "classification": "RUNTIME_BLOCKED_SCOPE_AUDIT",
+  "baseline": "b2e670f5001faa1477b666d724e5feaa66cc49e1",
+  "testsCommit": "27ac52ffb004da7b4ed6cf12fc400850238e341e",
+  "sourceAudit": [
+    {
+      "path": "research/helix/q010c/depth-sync.mjs",
+      "blob": "636cd7b49db1c83afeca5496da4db3d7b516c850"
+    },
+    {
+      "path": "research/helix/q010d/fusion.mjs",
+      "blob": "d5dfcedac7a56190b61617d272034c8e4ca4a76b"
+    },
+    {
+      "path": "research/helix/q010e/replay.mjs",
+      "blob": "b2f965b1a40c8ae346feec217b95b88faccc6fd5"
+    },
+    {
+      "path": "research/helix/q010f/observation.mjs",
+      "blob": "42d53d9c387cb7c63a3856cb3ad78983b9e0b647"
+    },
+    {
+      "path": "research/helix/q010f/capture.mjs",
+      "blob": "96179e4998a4b7af361ae1a549baf2e1fda2b1e2"
+    },
+    {
+      "path": "research/helix/q012e/selector.mjs",
+      "blob": "34c9425532680e866ce48c12d7464c46a5a189b7"
+    },
+    {
+      "path": "research/helix/q014d/sensitivity.mjs",
+      "blob": "5700d83cc2fcc1bfcf501d2b3b781af95b751169"
+    },
+    {
+      "path": "research/helix/q014b/envelope.mjs",
+      "blob": "85a56786131705321ae29f362a4ae13ac75b5fb0"
+    },
+    {
+      "path": "research/helix/q015d/integrate.mjs",
+      "blob": "ad057fa69ce4ca701e3f1658a619f06e07489d9d"
+    },
+    {
+      "path": "research/helix/q023a/observe-risk.mjs",
+      "blob": "e215b092db1300c6a5d3b7dee6b2fd97073efed1"
+    }
+  ],
+  "scope": {
+    "microstructure": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "adaptive": [
+      "BCHUSDT",
+      "DOGEUSDT",
+      "NEARUSDT"
+    ],
+    "intersection": [],
+    "integratedMicrostructureHorizonMs": 6500,
+    "adaptiveHoldingMs": 259200000
+  },
+  "native": {
+    "node": "v22.16.0",
+    "pass": 6,
+    "fail": 0,
+    "exitCode": 0,
+    "testBlob": "51508c274ef61b04af74088438e2bbe4c9bace8e",
+    "tapSHA256": "c7dbdcff1d66aea330ba3f9a923c19cc9f986c6eea086d808c9acd42a1184fd8"
+  },
+  "runtime": {
+    "websocketAPI": "function",
+    "denoOnPath": false,
+    "psqlOnPath": false,
+    "dockerOnPath": false,
+    "authorizedRemoteShellDiscovered": false,
+    "networkProbeRepeated": false,
+    "actualCapture": false,
+    "fullRepositoryAcceptance": false
+  },
+  "decisions": [
+    "Preserve both scope restrictions; no allowlist expansion or cross-horizon transfer.",
+    "Existing 60-second BTC capture is diagnostic only, not adaptive execution validation.",
+    "No more repetitive restricted-environment probes or speculative screens; outstanding Q016 acceptance requires existing authorized network-capable development runtime."
+  ],
+  "limitations": [
+    "Scope tests are synthetic and reconstructed exact source blobs, not actual market sessions.",
+    "No authenticated source, synchronized WebSocket, fills, PostgreSQL or Deno acceptance.",
+    "Tool discovery did not expose remote shell; this does not prove no authorized environment exists outside available tools."
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
