@@ -1,0 +1,758 @@
+{
+  "classification": "INDEPENDENT_IMPLEMENTATION_RECONCILIATION_NOT_INDEPENDENT_DATA_VALIDATION",
+  "pinnedSource": "345edd33d1399a7cc48a2b823baa874a7872c21a",
+  "sourceBlob": "1294d636bcc07ddb1b1b8f5e348a49c9bdd141c2",
+  "reportBlob": "c9e63de14a573068e7f3503a719e19b068c01daa",
+  "dataReceipts": [
+    {
+      "path": "research/helix/q017d/data/DOTUSDT-2026-W1.json",
+      "blobSha": "ab3df38632c3e8d55d01e807a369705675a192a1"
+    },
+    {
+      "path": "research/helix/q017d/data/LTCUSDT-2026-W1.json",
+      "blobSha": "0e609398e88c22e70cbf939a4685abd1b9340a3f"
+    },
+    {
+      "path": "research/helix/q017d/data/ATOMUSDT-2026-W1.json",
+      "blobSha": "1ff9ea89fbb4039a923462781bd55adca5520793"
+    },
+    {
+      "path": "research/helix/q017d/data/DOTUSDT-2026-W2.json",
+      "blobSha": "aa95a625299c3bb7258120872d1154d17435b64f"
+    },
+    {
+      "path": "research/helix/q017d/data/LTCUSDT-2026-W2.json",
+      "blobSha": "7e4604af15cace908f3fab2278ea6ac23a4edab9"
+    },
+    {
+      "path": "research/helix/q017d/data/ATOMUSDT-2026-W2.json",
+      "blobSha": "d3625c2b41fd1b9133f619a231fb5572e94ba7c6"
+    }
+  ],
+  "counts": {
+    "fundingRows": 2736,
+    "nonzeroOffset": 1443,
+    "maxOffsetMs": 26,
+    "opportunities": 124,
+    "changedFunding": 106,
+    "scenarioMatches": 24,
+    "signalMatches": 124
+  },
+  "comparisons": [
+    {
+      "id": "W1",
+      "symbol": "DOTUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 20,
+      "actual": {
+        "netPct": -3.2405197896550053,
+        "grossPct": -2.112171508158546,
+        "fundingPct": -0.35728821797191257,
+        "costPct": 0.7710600635245701,
+        "turnoverMultiple": 7.710600635245702,
+        "realizedDrawdownPct": 7.086506597859222,
+        "dailyMarkedDrawdownPct": 7.69069563968997
+      },
+      "nominal": {
+        "netPct": -3.199198140508175,
+        "grossPct": -2.1105741994889944,
+        "fundingPct": -0.31742044682451964,
+        "costPct": 0.7712034941946776,
+        "turnoverMultiple": 7.712034941946777,
+        "realizedDrawdownPct": 7.065641032162018,
+        "dailyMarkedDrawdownPct": 7.644755634166844
+      },
+      "netDeltaPp": 0.04132164914683045
+    },
+    {
+      "id": "W1",
+      "symbol": "DOTUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 9,
+      "actual": {
+        "netPct": -1.8799717992273646,
+        "grossPct": -1.1234580115601627,
+        "fundingPct": -0.40453305739647816,
+        "costPct": 0.35198073027072013,
+        "turnoverMultiple": 3.5198073027072008,
+        "realizedDrawdownPct": 3.9677527957284853,
+        "dailyMarkedDrawdownPct": 4.965939041250344
+      },
+      "nominal": {
+        "netPct": -1.8314183239863113,
+        "grossPct": -1.1236825747529935,
+        "fundingPct": -0.35567288239733685,
+        "costPct": 0.3520628668359901,
+        "turnoverMultiple": 3.5206286683599006,
+        "realizedDrawdownPct": 3.9673559259688407,
+        "dailyMarkedDrawdownPct": 4.967939041250357
+      },
+      "netDeltaPp": 0.048553475241053246
+    },
+    {
+      "id": "W1",
+      "symbol": "DOTUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 20,
+      "actual": {
+        "netPct": -4.390804874919763,
+        "grossPct": -2.1195955326987383,
+        "fundingPct": -0.35445004364574173,
+        "costPct": 1.9167592985752462,
+        "turnoverMultiple": 7.667037194300983,
+        "realizedDrawdownPct": 7.428594415568945,
+        "dailyMarkedDrawdownPct": 8.242449962959276
+      },
+      "nominal": {
+        "netPct": -4.349949629864169,
+        "grossPct": -2.1180094016620754,
+        "fundingPct": -0.3148253783546243,
+        "costPct": 1.9171148498474384,
+        "turnoverMultiple": 7.668459399389754,
+        "realizedDrawdownPct": 7.407793275367869,
+        "dailyMarkedDrawdownPct": 8.196761748107361
+      },
+      "netDeltaPp": 0.04085524505559324
+    },
+    {
+      "id": "W1",
+      "symbol": "DOTUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 9,
+      "actual": {
+        "netPct": -2.3999568219640555,
+        "grossPct": -1.1189576922869267,
+        "fundingPct": -0.4031252349257302,
+        "costPct": 0.8778738947514312,
+        "turnoverMultiple": 3.511495579005724,
+        "realizedDrawdownPct": 4.0336890729783414,
+        "dailyMarkedDrawdownPct": 4.995939041250352
+      },
+      "nominal": {
+        "netPct": -2.3516319384391693,
+        "grossPct": -1.119180121423873,
+        "fundingPct": -0.35437320443618553,
+        "costPct": 0.8780786125791207,
+        "turnoverMultiple": 3.512314450316483,
+        "realizedDrawdownPct": 4.033292203218696,
+        "dailyMarkedDrawdownPct": 4.997939041250355
+      },
+      "netDeltaPp": 0.048324883524886175
+    },
+    {
+      "id": "W1",
+      "symbol": "LTCUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": 0.7688495664474715,
+        "grossPct": 1.6586877798181954,
+        "fundingPct": -0.047227217064918475,
+        "costPct": 0.8426109963057857,
+        "turnoverMultiple": 8.42610996305786,
+        "realizedDrawdownPct": 4.15780973284482,
+        "dailyMarkedDrawdownPct": 4.759446631426389
+      },
+      "nominal": {
+        "netPct": 0.7705783286845014,
+        "grossPct": 1.658695546354223,
+        "fundingPct": -0.045497261517135526,
+        "costPct": 0.8426199561525373,
+        "turnoverMultiple": 8.42619956152537,
+        "realizedDrawdownPct": 4.155580688939098,
+        "dailyMarkedDrawdownPct": 4.757902429522698
+      },
+      "netDeltaPp": 0.0017287622370298905
+    },
+    {
+      "id": "W1",
+      "symbol": "LTCUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 12,
+      "actual": {
+        "netPct": -1.5401068422138398,
+        "grossPct": -1.0270541577925525,
+        "fundingPct": -0.04101777579679858,
+        "costPct": 0.4720349086244836,
+        "turnoverMultiple": 4.720349086244836,
+        "realizedDrawdownPct": 2.5553655098926376,
+        "dailyMarkedDrawdownPct": 3.0925986436469266
+      },
+      "nominal": {
+        "netPct": -1.5355953784764953,
+        "grossPct": -1.0270419881617048,
+        "fundingPct": -0.03650665097907489,
+        "costPct": 0.472046739335715,
+        "turnoverMultiple": 4.720467393357151,
+        "realizedDrawdownPct": 2.555115905861749,
+        "dailyMarkedDrawdownPct": 3.0896789955474513
+      },
+      "netDeltaPp": 0.004511463737344457
+    },
+    {
+      "id": "W1",
+      "symbol": "LTCUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": -0.48253948359717747,
+        "grossPct": 1.6581487789324652,
+        "fundingPct": -0.04665909152223411,
+        "costPct": 2.0940291710074184,
+        "turnoverMultiple": 8.376116684029673,
+        "realizedDrawdownPct": 4.9632466202295,
+        "dailyMarkedDrawdownPct": 5.612963838705232
+      },
+      "nominal": {
+        "netPct": -0.4808312156508898,
+        "grossPct": 1.658156522673324,
+        "fundingPct": -0.04493637124567248,
+        "costPct": 2.0940513670785195,
+        "turnoverMultiple": 8.376205468314078,
+        "realizedDrawdownPct": 4.961034963157218,
+        "dailyMarkedDrawdownPct": 5.611432206801603
+      },
+      "netDeltaPp": 0.0017082679462876449
+    },
+    {
+      "id": "W1",
+      "symbol": "LTCUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 12,
+      "actual": {
+        "netPct": -2.2451011409129418,
+        "grossPct": -1.0281480636552327,
+        "fundingPct": -0.04073846539475597,
+        "costPct": 1.1762146118629642,
+        "turnoverMultiple": 4.704858447451857,
+        "realizedDrawdownPct": 2.673827629731773,
+        "dailyMarkedDrawdownPct": 3.383872652692743
+      },
+      "nominal": {
+        "netPct": -2.2406193719376466,
+        "grossPct": -1.0281359779465757,
+        "fundingPct": -0.03623932993847021,
+        "costPct": 1.1762440640526137,
+        "turnoverMultiple": 4.704976256210455,
+        "realizedDrawdownPct": 2.673578192846804,
+        "dailyMarkedDrawdownPct": 3.380960173806291
+      },
+      "netDeltaPp": 0.004481768975295175
+    },
+    {
+      "id": "W1",
+      "symbol": "ATOMUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 20,
+      "actual": {
+        "netPct": -9.672360900048604,
+        "grossPct": -9.1359970099724,
+        "fundingPct": 0.2033024972293503,
+        "costPct": 0.7396663873055404,
+        "turnoverMultiple": 7.396663873055406,
+        "realizedDrawdownPct": 12.862666192954642,
+        "dailyMarkedDrawdownPct": 13.28548727958534
+      },
+      "nominal": {
+        "netPct": -9.66443841253335,
+        "grossPct": -9.135623483490562,
+        "fundingPct": 0.21086602621061218,
+        "costPct": 0.7396809552534129,
+        "turnoverMultiple": 7.39680955253413,
+        "realizedDrawdownPct": 12.855673267789536,
+        "dailyMarkedDrawdownPct": 13.277833283169915
+      },
+      "netDeltaPp": 0.007922487515253707
+    },
+    {
+      "id": "W1",
+      "symbol": "ATOMUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 9,
+      "actual": {
+        "netPct": -6.903171373998762,
+        "grossPct": -6.382078064631085,
+        "fundingPct": -0.17605607698383885,
+        "costPct": 0.34503723238383344,
+        "turnoverMultiple": 3.4503723238383346,
+        "realizedDrawdownPct": 8.664673498469655,
+        "dailyMarkedDrawdownPct": 9.10786472675149
+      },
+      "nominal": {
+        "netPct": -6.89586710620862,
+        "grossPct": -6.381948333593096,
+        "fundingPct": -0.16887458952586662,
+        "costPct": 0.345044183089636,
+        "turnoverMultiple": 3.45044183089636,
+        "realizedDrawdownPct": 8.659728681680967,
+        "dailyMarkedDrawdownPct": 9.102215436591376
+      },
+      "netDeltaPp": 0.007304267790142482
+    },
+    {
+      "id": "W1",
+      "symbol": "ATOMUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 20,
+      "actual": {
+        "netPct": -10.762730260554621,
+        "grossPct": -9.126393074276425,
+        "fundingPct": 0.20239322394684833,
+        "costPct": 1.8387304102250623,
+        "turnoverMultiple": 7.354921640900246,
+        "realizedDrawdownPct": 13.600855830917357,
+        "dailyMarkedDrawdownPct": 13.994558445732242
+      },
+      "nominal": {
+        "netPct": -10.754898729036244,
+        "grossPct": -9.126022690861305,
+        "fundingPct": 0.2098902857128909,
+        "costPct": 1.8387663238878558,
+        "turnoverMultiple": 7.35506529555142,
+        "realizedDrawdownPct": 13.593918014024819,
+        "dailyMarkedDrawdownPct": 13.986962509672162
+      },
+      "netDeltaPp": 0.007831531518377233
+    },
+    {
+      "id": "W1",
+      "symbol": "ATOMUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 9,
+      "actual": {
+        "netPct": -7.419128659799313,
+        "grossPct": -6.382630369801502,
+        "fundingPct": -0.17602091668204684,
+        "costPct": 0.860477373315802,
+        "turnoverMultiple": 3.4419094932632075,
+        "realizedDrawdownPct": 9.005481397978388,
+        "dailyMarkedDrawdownPct": 9.420124161537846
+      },
+      "nominal": {
+        "netPct": -7.411860665484071,
+        "grossPct": -6.382500979063516,
+        "fundingPct": -0.16886501915372365,
+        "costPct": 0.8604946672668241,
+        "turnoverMultiple": 3.4419786690672955,
+        "realizedDrawdownPct": 9.000552254946614,
+        "dailyMarkedDrawdownPct": 9.41449107986575
+      },
+      "netDeltaPp": 0.007267994315241388
+    },
+    {
+      "id": "W2",
+      "symbol": "DOTUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": -0.8807009171973745,
+        "grossPct": -0.01706892761589188,
+        "fundingPct": -0.03184156069835206,
+        "costPct": 0.8317904288831164,
+        "turnoverMultiple": 8.317904288831164,
+        "realizedDrawdownPct": 11.424314561459248,
+        "dailyMarkedDrawdownPct": 13.593515418093528
+      },
+      "nominal": {
+        "netPct": -0.8807490113601824,
+        "grossPct": -0.016817464750511137,
+        "fundingPct": -0.032146124198693934,
+        "costPct": 0.8317854224109869,
+        "turnoverMultiple": 8.317854224109869,
+        "realizedDrawdownPct": 11.421652517988711,
+        "dailyMarkedDrawdownPct": 13.594424024929397
+      },
+      "netDeltaPp": -0.000048094162807821306
+    },
+    {
+      "id": "W2",
+      "symbol": "DOTUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 3,
+      "actual": {
+        "netPct": 2.3948106868961316,
+        "grossPct": 2.4986295859625534,
+        "fundingPct": 0.015788906575965628,
+        "costPct": 0.11960780564240046,
+        "turnoverMultiple": 1.1960780564240048,
+        "realizedDrawdownPct": 1.7956669995416785,
+        "dailyMarkedDrawdownPct": 2.3381292806152754
+      },
+      "nominal": {
+        "netPct": 2.3927533311762117,
+        "grossPct": 2.4986060709460003,
+        "fundingPct": 0.013754908077542857,
+        "costPct": 0.11960764784733907,
+        "turnoverMultiple": 1.1960764784733906,
+        "realizedDrawdownPct": 1.797667901912059,
+        "dailyMarkedDrawdownPct": 2.340115857176661
+      },
+      "netDeltaPp": -0.00205735571991994
+    },
+    {
+      "id": "W2",
+      "symbol": "DOTUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": -2.12187480612136,
+        "grossPct": -0.02347624768164451,
+        "fundingPct": -0.031231984507765695,
+        "costPct": 2.067166573931935,
+        "turnoverMultiple": 8.268666295727744,
+        "realizedDrawdownPct": 11.958598173778324,
+        "dailyMarkedDrawdownPct": 14.272840418102561
+      },
+      "nominal": {
+        "netPct": -2.1219220803404104,
+        "grossPct": -0.023226495512809038,
+        "fundingPct": -0.03154145899220049,
+        "costPct": 2.067154125835434,
+        "turnoverMultiple": 8.268616503341734,
+        "realizedDrawdownPct": 11.95595028390002,
+        "dailyMarkedDrawdownPct": 14.273741610449708
+      },
+      "netDeltaPp": -0.00004727421905048601
+    },
+    {
+      "id": "W2",
+      "symbol": "DOTUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 3,
+      "actual": {
+        "netPct": 2.2156773908125427,
+        "grossPct": 2.4987608773106786,
+        "fundingPct": 0.01576267267507631,
+        "costPct": 0.29884615917319574,
+        "turnoverMultiple": 1.1953846366927832,
+        "realizedDrawdownPct": 1.858333666208356,
+        "dailyMarkedDrawdownPct": 2.4378138550333106
+      },
+      "nominal": {
+        "netPct": 2.2136222742050293,
+        "grossPct": 2.4987373664017576,
+        "fundingPct": 0.013730673058581042,
+        "costPct": 0.2988457652553185,
+        "turnoverMultiple": 1.195383061021274,
+        "realizedDrawdownPct": 1.8603345685787254,
+        "dailyMarkedDrawdownPct": 2.439798780227498
+      },
+      "netDeltaPp": -0.002055116607513341
+    },
+    {
+      "id": "W2",
+      "symbol": "LTCUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": 2.7222544639153856,
+        "grossPct": 3.702967064300488,
+        "fundingPct": -0.13864383511907077,
+        "costPct": 0.8420687652659739,
+        "turnoverMultiple": 8.42068765265974,
+        "realizedDrawdownPct": 8.972701253673332,
+        "dailyMarkedDrawdownPct": 9.489183380581444
+      },
+      "nominal": {
+        "netPct": 2.7277619459022295,
+        "grossPct": 3.7032707606935236,
+        "fundingPct": -0.13343165670989102,
+        "costPct": 0.8420771580814029,
+        "turnoverMultiple": 8.420771580814028,
+        "realizedDrawdownPct": 8.96905415203384,
+        "dailyMarkedDrawdownPct": 9.48555958159336
+      },
+      "netDeltaPp": 0.005507481986843921
+    },
+    {
+      "id": "W2",
+      "symbol": "LTCUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 7,
+      "actual": {
+        "netPct": 1.7092968437636857,
+        "grossPct": 1.9458171310922545,
+        "fundingPct": 0.047700606382734,
+        "costPct": 0.2842208937112814,
+        "turnoverMultiple": 2.8422089371128134,
+        "realizedDrawdownPct": 5.385251567969118,
+        "dailyMarkedDrawdownPct": 5.800842182388665
+      },
+      "nominal": {
+        "netPct": 1.7147680977814606,
+        "grossPct": 1.945824185986341,
+        "fundingPct": 0.05316974862109663,
+        "costPct": 0.2842258368259707,
+        "turnoverMultiple": 2.842258368259707,
+        "realizedDrawdownPct": 5.380628189343106,
+        "dailyMarkedDrawdownPct": 5.7985608627271645
+      },
+      "netDeltaPp": 0.005471254017774818
+    },
+    {
+      "id": "W2",
+      "symbol": "LTCUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": 1.4317938281961151,
+        "grossPct": 3.6617699597310764,
+        "fundingPct": -0.13738843680927249,
+        "costPct": 2.0925876947256845,
+        "turnoverMultiple": 8.370350778902736,
+        "realizedDrawdownPct": 9.635151123794595,
+        "dailyMarkedDrawdownPct": 10.196389019308427
+      },
+      "nominal": {
+        "netPct": 1.4372354562467882,
+        "grossPct": 3.662071134861466,
+        "fundingPct": -0.1322272455792851,
+        "costPct": 2.0926084330353545,
+        "turnoverMultiple": 8.37043373214142,
+        "realizedDrawdownPct": 9.631528308593996,
+        "dailyMarkedDrawdownPct": 10.192791407831281
+      },
+      "netDeltaPp": 0.005441628050673053
+    },
+    {
+      "id": "W2",
+      "symbol": "LTCUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 7,
+      "actual": {
+        "netPct": 1.2863846440233306,
+        "grossPct": 1.9481352038060624,
+        "fundingPct": 0.04754615729740688,
+        "costPct": 0.7092967170801364,
+        "turnoverMultiple": 2.8371868683205457,
+        "realizedDrawdownPct": 5.5626845406049785,
+        "dailyMarkedDrawdownPct": 5.972680812370124
+      },
+      "nominal": {
+        "netPct": 1.2918365472708082,
+        "grossPct": 1.9481421373150039,
+        "fundingPct": 0.0530034532078643,
+        "costPct": 0.7093090432520563,
+        "turnoverMultiple": 2.8372361730082254,
+        "realizedDrawdownPct": 5.558066944471507,
+        "dailyMarkedDrawdownPct": 5.970402036398614
+      },
+      "netDeltaPp": 0.005451903247477574
+    },
+    {
+      "id": "W2",
+      "symbol": "ATOMUSDT",
+      "bps": 10,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": 0.28896185515345785,
+        "grossPct": 1.2673465532808066,
+        "fundingPct": -0.1327746278748911,
+        "costPct": 0.8456100702524592,
+        "turnoverMultiple": 8.456100702524589,
+        "realizedDrawdownPct": 5.695764366970312,
+        "dailyMarkedDrawdownPct": 6.393572450376583
+      },
+      "nominal": {
+        "netPct": 0.2836720264014714,
+        "grossPct": 1.2675042878215086,
+        "fundingPct": -0.13821433534294894,
+        "costPct": 0.8456179260770914,
+        "turnoverMultiple": 8.456179260770915,
+        "realizedDrawdownPct": 5.699290095106846,
+        "dailyMarkedDrawdownPct": 6.397071459810588
+      },
+      "netDeltaPp": -0.0052898287519864695
+    },
+    {
+      "id": "W2",
+      "symbol": "ATOMUSDT",
+      "bps": 10,
+      "method": "filtered",
+      "completed": 6,
+      "actual": {
+        "netPct": -0.24920436421344005,
+        "grossPct": 0.09095262532652924,
+        "fundingPct": -0.10281011340082152,
+        "costPct": 0.23734687613916283,
+        "turnoverMultiple": 2.3734687613916283,
+        "realizedDrawdownPct": 1.7369479745741212,
+        "dailyMarkedDrawdownPct": 2.5351825964719854
+      },
+      "nominal": {
+        "netPct": -0.24900374245154788,
+        "grossPct": 0.09095672730247913,
+        "fundingPct": -0.10261379868219439,
+        "costPct": 0.23734667107183255,
+        "turnoverMultiple": 2.3734667107183256,
+        "realizedDrawdownPct": 1.7365934499891544,
+        "dailyMarkedDrawdownPct": 2.5351841243033024
+      },
+      "netDeltaPp": 0.0002006217618921724
+    },
+    {
+      "id": "W2",
+      "symbol": "ATOMUSDT",
+      "bps": 25,
+      "method": "fixed",
+      "completed": 21,
+      "actual": {
+        "netPct": -0.9646461845945864,
+        "grossPct": 1.269501614711871,
+        "fundingPct": -0.13281566569243436,
+        "costPct": 2.101332133614038,
+        "turnoverMultiple": 8.405328534456151,
+        "realizedDrawdownPct": 5.866061765304154,
+        "dailyMarkedDrawdownPct": 6.6203676063238515
+      },
+      "nominal": {
+        "netPct": -0.9698732903954399,
+        "grossPct": 1.2696573154263973,
+        "fundingPct": -0.13817879341410863,
+        "costPct": 2.1013518124077164,
+        "turnoverMultiple": 8.405407249630864,
+        "realizedDrawdownPct": 5.869583292705194,
+        "dailyMarkedDrawdownPct": 6.623859703543911
+      },
+      "netDeltaPp": -0.005227105800853504
+    },
+    {
+      "id": "W2",
+      "symbol": "ATOMUSDT",
+      "bps": 25,
+      "method": "filtered",
+      "completed": 6,
+      "actual": {
+        "netPct": -0.6043682232276248,
+        "grossPct": 0.09087143964608174,
+        "fundingPct": -0.10275497320520093,
+        "costPct": 0.5924846896685237,
+        "turnoverMultiple": 2.369938758674095,
+        "realizedDrawdownPct": 1.7995092393962575,
+        "dailyMarkedDrawdownPct": 2.591199700738578
+      },
+      "nominal": {
+        "netPct": -0.6041681792970821,
+        "grossPct": 0.09087553277075443,
+        "fundingPct": -0.10255953457942768,
+        "costPct": 0.5924841774884065,
+        "turnoverMultiple": 2.369936709953626,
+        "realizedDrawdownPct": 1.7991547148112796,
+        "dailyMarkedDrawdownPct": 2.591201294302048
+      },
+      "netDeltaPp": 0.00020004393054273706
+    }
+  ],
+  "means": [
+    {
+      "id": "W1",
+      "bps": 10,
+      "method": "fixed",
+      "originalNetPct": -4.048010374418713,
+      "nominalClockNetPct": -4.031019408119008,
+      "maxRealizedDD": 12.862666192954642,
+      "maxDailyMarkedDD": 13.28548727958534,
+      "maxNominalDailyMarkedDD": 13.277833283169915
+    },
+    {
+      "id": "W1",
+      "bps": 10,
+      "method": "filtered",
+      "originalNetPct": -3.4410833384799893,
+      "nominalClockNetPct": -3.420960269557142,
+      "maxRealizedDD": 8.664673498469655,
+      "maxDailyMarkedDD": 9.10786472675149,
+      "maxNominalDailyMarkedDD": 9.102215436591376
+    },
+    {
+      "id": "W1",
+      "bps": 25,
+      "method": "fixed",
+      "originalNetPct": -5.212024873023854,
+      "nominalClockNetPct": -5.195226524850434,
+      "maxRealizedDD": 13.600855830917357,
+      "maxDailyMarkedDD": 13.994558445732242,
+      "maxNominalDailyMarkedDD": 13.986962509672162
+    },
+    {
+      "id": "W1",
+      "bps": 25,
+      "method": "filtered",
+      "originalNetPct": -4.021395540892104,
+      "nominalClockNetPct": -4.001370658620296,
+      "maxRealizedDD": 9.005481397978388,
+      "maxDailyMarkedDD": 9.420124161537846,
+      "maxNominalDailyMarkedDD": 9.41449107986575
+    },
+    {
+      "id": "W2",
+      "bps": 10,
+      "method": "fixed",
+      "originalNetPct": 0.710171800623823,
+      "nominalClockNetPct": 0.7102283203145062,
+      "maxRealizedDD": 11.424314561459248,
+      "maxDailyMarkedDD": 13.593515418093528,
+      "maxNominalDailyMarkedDD": 13.594424024929397
+    },
+    {
+      "id": "W2",
+      "bps": 10,
+      "method": "filtered",
+      "originalNetPct": 1.2849677221487925,
+      "nominalClockNetPct": 1.2861725621687081,
+      "maxRealizedDD": 5.385251567969118,
+      "maxDailyMarkedDD": 5.800842182388665,
+      "maxNominalDailyMarkedDD": 5.7985608627271645
+    },
+    {
+      "id": "W2",
+      "bps": 25,
+      "method": "fixed",
+      "originalNetPct": -0.5515757208399438,
+      "nominalClockNetPct": -0.551519971496354,
+      "maxRealizedDD": 11.958598173778324,
+      "maxDailyMarkedDD": 14.272840418102561,
+      "maxNominalDailyMarkedDD": 14.273741610449708
+    },
+    {
+      "id": "W2",
+      "bps": 25,
+      "method": "filtered",
+      "originalNetPct": 0.9658979372027495,
+      "nominalClockNetPct": 0.9670968807262518,
+      "maxRealizedDD": 5.5626845406049785,
+      "maxDailyMarkedDD": 5.972680812370124,
+      "maxNominalDailyMarkedDD": 5.970402036398614
+    }
+  ],
+  "maxAbsNetDeltaPp": 0.048553475241053246,
+  "notes": [
+    "Reconstructed signals, funding, and accounting from saved market rows in connector JavaScript isolate. Not executing original module; earlier exact textual reconstruction failed. All 124 opportunities and 24 scenarios reconcile within 1e-8 numeric tolerance.",
+    "Nominal funding clock is counterfactual sensitivity only, not a proven exchange settlement convention. Prices/rates unchanged. No parameter search.",
+    "Daily mark includes modeled entry fee, accrued funding through daily close, and price PnL; realized exit includes exit fee. Does not establish intraday liquidation or live fills.",
+    "Rejected remains rejected, not independent validation."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
