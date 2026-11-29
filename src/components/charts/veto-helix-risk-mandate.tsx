@@ -197,6 +197,11 @@ export function VetoHelixRiskMandate({ru}:Props){
         <h3>{t.title}</h3><p>{t.desc}</p></div>
       <span className="vhr-badge"><LockKeyhole size={13}/>{t.badge}</span>
     </header>
+    <div className="vh-master-risk-boundary" data-helix-paper-boundary>
+      <strong>{ru?"PAPER · Черновик мандата":"PAPER · Mandate draft"}</strong>
+      <p>{t.noApply} {t.restriction}</p>
+      <a href="/helix-private?view=risk&mode=live">{ru?"Отдельный мандат Live":"Separate Live mandate"}</a>
+    </div>
     <div className="vhr-presets">{profiles.map(id=>{
       const m=HELIX_RISK_PRESETS[id];
       return <button type="button" key={id} aria-pressed={selection.mode===id}
@@ -217,6 +222,7 @@ export function VetoHelixRiskMandate({ru}:Props){
               onChange={event=>update(key,Number(event.currentTarget.value))}/>
             <small>MAX {max}%</small>
           </label>)}
+        <p className="vh-master-risk-illustration">{t.illustrationNote}</p>
         <div className="vhr-inputs">
           <label>{t.capital}<input type="number" min="100" max="1000000000" step="100"
             value={equity} onChange={e=>setEquity(e.currentTarget.value)}/></label>
