@@ -45,6 +45,8 @@ test("Trade and demo are distinguished, with live first", () => {
   assert.ok(controls.indexOf('data-mode="preview"') < controls.indexOf('mode: "paper"'));
   assert.match(controls, /Virtual capital\. No orders are sent to an exchange/);
   assert.match(controls, /Exchange access and status are checked for your account/);
+  assert.match(controls, /Selecting this workspace does not start the bot/);
+  assert.match(controls, /Strategy, exchange and risk approval are checked separately/);
   for(const target of ['view: "exchanges", mode: "live"', 'view: "risk", mode: "live"', 'view: "positions", mode: "live"'])
     assert.ok(route.includes(target), "Missing functional quick-start: " + target);
 });
@@ -60,4 +62,35 @@ test("Premium styling is scoped, accessible and Fold-friendly", () => {
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /focus-visible/);
   assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length, "CSS blocks must balance");
+});
+
+test("Master mobile navigation covers the four primary routes and all remaining sections", () => {
+  const mobile=route.slice(route.indexOf("const mobileSections = ["),route.indexOf("function HelixLiveAnalysisStatus"));
+  for(const id of ["overview","intelligence","risk","positions"]) assert.ok(mobile.includes('id:"'+id+'"'));
+  assert.match(mobile,/sections\.filter\(item => !mobileSections\.some/);
+  assert.match(mobile,/search=\{\{view:id,mode\}\}/);
+  assert.match(mobile,/key=\{mode\+":"\+view\}/);
+  assert.match(mobile,/aria-current=\{view===id\?"page":undefined\}/);
+  assert.match(route,/<HelixMobileNavigation ru=\{ru\} mode=\{mode\} view=\{view\}\/>/);
+});
+
+test("Live strategy and performance have explicit unverified state rather than overview alias", () => {
+  assert.match(route,/const activeSection = view;/);
+  assert.match(route,/const liveAnalysisView = live && \(view === "intelligence" \|\| view === "performance"\)/);
+  assert.match(route,/ledgerView && !liveAnalysisView && \(live \?/);
+  assert.match(route,/data-helix-live-analysis=\{view\}/);
+  assert.match(route,/Paper results are not real trading performance/);
+  assert.match(route,/search=\{\{view:undefined,mode:"live"\}\}/);
+  assert.match(route,/search=\{\{view,mode:"paper"\}\}/);
+});
+
+test("Master shell CSS stays route-scoped and supplies mobile and light contrast rules", () => {
+  const master=readFileSync("src/components/charts/veto-helix-design-master.css","utf8");
+  assert.match(route,/veto-helix-design-master\.css/);
+  assert.match(master,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(master,/\[data-veto-helix-workspace\]\[data-helix-command-shell\]/);
+  assert.match(master,/data-veto-appearance="light"/);
+  assert.match(master,/min-height:44px/);
+  assert.match(master,/focus-visible/);
+  assert.equal((master.match(/\{/g)||[]).length,(master.match(/\}/g)||[]).length);
 });
