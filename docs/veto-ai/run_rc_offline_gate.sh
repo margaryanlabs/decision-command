@@ -27,6 +27,12 @@ if [[ "$mode" == node ]]; then
   run npm run test:synapse-gateway
   # The wire fixture invokes Python; run it in the Python gate below.
   run node --experimental-strip-types --test tests/veto-ai-rc-gateway.integration.mjs tests/veto-ai-dialogue.test.mjs tests/veto-ai-dialogue-history.test.mjs tests/veto-ai-verified-candles.test.mjs tests/veto-ai-research-visuals.test.mjs tests/veto-ai-memory-checkpoint.test.mjs
+  # Collect isolated compiler evidence before monorepo prebuild. This is NOT
+  # full release approval: all original lifecycle checks still run below.
+  run npm --ignore-scripts run build
+  printf 'VETO_AI_SCOPED_COMPILE_PASS sha=%s full_release_gate=PENDING\n' "$actual"
+  # Preserve the original complete npm lifecycle, including prebuild tests.
+  # No full PASS or published QA status page if any shared gate fails.
   run npm run build
 else
   run python --version
