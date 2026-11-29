@@ -34,3 +34,11 @@ Historical QA claims in PR bodies are not current QA evidence.
 3. Real browser guest/member/unavailable/paper/live-readiness interactions, no state-changing trading actions; inspect screenshots for all critical widths, dark/light, RU/EN. Physical Fold and iPhone acceptance requires real devices.
 4. Verify preview exact SHA on existing authorized QA only; do not create services or trigger production deploy. Do not use Chart QA in parallel without coordination.
 5. Draft PR only; no release until owner approval and evidence. Integration blockers remain open, not disguised as empty/zero values.
+
+## Phase 02/04/05/09/13 operational shell increment
+- Added route-scoped `veto-helix-design-master.css`: compact masthead, 44px mode controls, light operational token and membership overrides, 900px navigation breakpoint and narrow More menu. Existing approved Discover/Paper artwork retained; complete light-mode acceptance still pending.
+- Mobile primary navigation Overview / Strategy / Risk / Portfolio / More; remaining destinations are reachable in More, with mode retained and current-page semantics. Desktop keeps full sidebar. More uses native details and resets on mode/view navigation.
+- Live Strategy and Performance now resolve to distinct unverified-data sections rather than the same Overview; no fabricated regime, strategy performance or balances. Existing overview and protection controls remain linked; Paper results are separate.
+- Repeated onboarding quick links hidden only for verified member when the existing three-step membership onboarding is present.
+- Extended registered V240 source tests and existing read-only Playwright acceptance for both nav layouts, mode continuity, live analysis status and screenshots. Added widths 393/414/1280/1920. Tests prepared, not executed.
+- Pending: actual full app build, runtime navigation and theme QA, browser screenshots, verified existing QA preview, authenticated owner sessions, Fold/iPhone physical tests; independent Logic contracts for meaningful Strategy and Performance views. Production hold remains.
