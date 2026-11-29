@@ -15,6 +15,14 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
  const safeCapture=async(page,name)=>{await page.screenshot({path:output+name+".png"});};
  const rootOf=page=>page.locator(rootSelector).first();
  const plotOf=page=>page.locator(plotSelector).first();
+ const appearance=async page=>{
+  const settings=page.locator('[data-vcd-tools="true"].is-expanded');
+  if(!await settings.count())await page.locator('button[aria-controls="v16-advanced-controls"]:visible').first().click();
+  await settings.locator('[data-vcd-settings-tab="appearance"]').click();
+  const panel=settings.locator('[data-vcd-settings-page="appearance"]');
+  await panel.waitFor({state:"visible"});return panel;
+ };
+ const closeSettings=async page=>page.locator('[data-vcd-tools="true"].is-expanded .vcd-tools-heading').getByRole("button",{name:/Close settings|Закрыть настройки/}).click();
  const ready=async(page)=>{await rootOf(page).waitFor({state:"visible"});await plotOf(page).waitFor({state:"visible"});await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});};
  const state=async(plot)=>plot.evaluate(node=>({bars:Number(node.getAttribute("data-bars")),end:Number(node.getAttribute("data-end")),low:Number(node.getAttribute("data-vcd-price-low")),high:Number(node.getAttribute("data-vcd-price-high")),scale:node.getAttribute("data-vcd-price-scale")}));
  const drag=async(page,plot,dx,dy)=>{await plot.scrollIntoViewIfNeeded();const b=await plot.boundingBox();assert.ok(b);const x=b.x+b.width*.48,y=b.y+b.height*.43;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:10});await page.mouse.up();};
@@ -38,9 +46,19 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
    const after=await state(plot);assert.ok(after.end<before.end);assert.equal(after.scale,"auto");await reset();return {before,after};
   },{source:"fixture",physicalDevice:false});
   await record("highlight modes preserve observed candles",async()=>{
-   await reset();const before=await state(plot);const control=page.locator("[data-vcd-highlight-mode]").first();
-   for(const mode of ["off","subtle","smart","pro"]){await control.selectOption(mode);assert.equal(await plot.getAttribute("data-vcd-perf-highlight"),mode);const after=await state(plot);assert.equal(after.bars,before.bars);assert.equal(after.end,before.end);}
-   return {modes:["off","subtle","smart","pro"]};
+   await reset();const before=await state(plot);
+   assert.equal(await plot.getAttribute("data-vcd-perf-highlight"),"smart","new browser defaults to Smart");
+   assert.equal(await page.locator(".v10-canvas-foot [data-vcd-highlight-mode],.v10-canvas-foot [data-vcd-reveal-action]").count(),0);
+   const panel=await appearance(page);const control=panel.locator("[data-vcd-highlight-settings]");
+   for(const mode of ["off","subtle","smart","pro","off"]){
+    const choice=control.locator('[data-vcd-highlight-choice="'+mode+'"]');await choice.click();assert.equal(await choice.getAttribute("aria-pressed"),"true");
+    await page.waitForFunction(({selector,mode})=>document.querySelector(selector)?.getAttribute("data-vcd-perf-highlight")===mode,{selector:plotSelector,mode});
+    const after=await state(plot);assert.equal(after.bars,before.bars);assert.equal(after.end,before.end);
+   }
+   await closeSettings(page);await page.reload({waitUntil:"load"});await ready(page);
+   assert.equal(await plot.getAttribute("data-vcd-perf-highlight"),"off","explicit Off survives reload");
+   const again=await appearance(page);await again.locator('[data-vcd-highlight-choice="smart"]').click();await closeSettings(page);
+   return {modes:["off","subtle","smart","pro"],default:"smart",explicitOffPersisted:true};
   },{source:"fixture",physicalDevice:false});
   await record("Clean Smart Pro and market search",async()=>{
    const trigger=page.locator("[data-v60-mode-trigger]:visible").first();for(const mode of ["clean","smart","pro"]){
@@ -87,12 +105,16 @@ export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
      await record("responsive theme/language",async()=>{
       await ready(page);const root=rootOf(page);
       if(await root.getAttribute("data-theme")!==theme){
-       await page.locator(".v43-theme-toggle:visible").first().click();
+       const panel=await appearance(page);
+       await panel.getByRole("group",{name:lang==="ru"?"Тема":"Theme",exact:true}).getByRole("button",{name:theme==="dark"?(lang==="ru"?"Тёмная":"Dark"):(lang==="ru"?"Светлая":"Light"),exact:true}).click();
+       await closeSettings(page);
        await page.waitForFunction(({selector,theme})=>document.querySelector(selector)?.getAttribute("data-theme")===theme,{selector:rootSelector,theme});
       }
-      const geometry=await plotOf(page).evaluate(node=>({innerWidth,scrollWidth:document.documentElement.scrollWidth,plotWidth:node.getBoundingClientRect().width,bars:Number(node.getAttribute("data-bars")),theme:getComputedStyle(node).getPropertyValue("--v19-ink-bull").trim().toUpperCase()}));
-      assert.ok(geometry.scrollWidth<=geometry.innerWidth+1,JSON.stringify(geometry));assert.ok(geometry.plotWidth>=Math.min(240,width*.65));assert.ok(geometry.bars>0);assert.equal(geometry.theme,theme==="dark"?"#00B894":"#087E63");
-      const control=page.locator("[data-vcd-highlight-mode]").first();assert.equal(await control.getAttribute("aria-label"),lang==="ru"?"Режим подсветки":"Highlight mode");
+      const geometry=await plotOf(page).evaluate(node=>({innerWidth,scrollWidth:document.documentElement.scrollWidth,plotWidth:node.getBoundingClientRect().width,bars:Number(node.getAttribute("data-bars")),bullColor:getComputedStyle(node).getPropertyValue("--v19-ink-bull").trim().toUpperCase()}));
+      assert.ok(geometry.scrollWidth<=geometry.innerWidth+1,JSON.stringify(geometry));assert.ok(geometry.plotWidth>=Math.min(240,width*.65));assert.ok(geometry.bars>0);assert.equal(geometry.bullColor,theme==="dark"?"#00B894":"#087E63");
+      assert.equal(await page.locator(".v10-canvas-foot [data-vcd-highlight-mode],.v10-canvas-foot [data-vcd-reveal-action]").count(),0);
+      const panel=await appearance(page);const control=panel.locator("[data-vcd-highlight-settings] [role=group]");assert.equal(await control.getAttribute("aria-label"),lang==="ru"?"Интенсивность подсветки":"Highlight intensity");
+      assert.equal(await control.locator("button").count(),4);await closeSettings(page);
       assert.deepEqual(errors,[]);
       if(["cover","foldOpen","desktop1440"].includes(device))await safeCapture(page,device+"-"+lang+"-"+theme);
       return geometry;
