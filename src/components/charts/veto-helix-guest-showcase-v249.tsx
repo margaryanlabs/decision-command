@@ -86,7 +86,8 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
    <div className="vh249-section-title">
     <span className="vh249-eyebrow">02 / DECISION INTELLIGENCE</span>
     <h2 id="vh249-process-title">{ru?"Решение — это процесс.":"A decision is a process."}</h2>
-    <p>{ru?"Пять этапов. Одна логика. Выберите этап, чтобы увидеть, как работает HELIX.":"Five stages, one connected system. Select a stage to explore the process."}</p>
+    <p>{ru?"Пять интерактивных сцен иллюстрируют подход к решению. Они не показывают текущую активность бота.":"Five interactive scenes illustrate the decision approach. They do not show current bot activity."}</p>
+    <p data-helix-target-lifecycle>{ru?"Целевой цикл: наблюдать → исследовать → проверять → решать → защищать → сохранять опыт. Фактическая доступность этапов зависит от подтверждённых возможностей системы.":"Target lifecycle: Observe → Research → Challenge → Decide → Protect → Remember. Actual stage availability depends on verified system capabilities."}</p>
    </div>
    <div className="vh249-chapters" role="group" aria-label={ru?"Этапы решения":"Decision stages"}>
     {storiesForLocale.map((item,i)=><button key={item.id} type="button" className="vh249-chapter"
