@@ -1,0 +1,9 @@
+# AI-042 — Product recovery, protected dialogue candidate
+
+Parent: 0ffab9bbca6e996ef31d285edef8852cc365db45. Scope: detached candidate only; no branch updates, production, provider flags, new services, migrations, trade actions or paid inference.
+
+Replaces the AI-041 candidate's public workspace layout with a protected conversational UI using its existing contextual_ask gateway contract. It does not grant public access. Existing Synapse remains a separate operator view, mounted only after successful access verification. External planner disabled in dialogue. Includes selected pilot asset, bounded session-only history, explicit previous-question forwarding, plain-text server answers, evidence disclosure, actual 24-hour range visualization when verified data supports it, RU/EN copy and dark/light responsive CSS. No synthetic answers or fabricated candles.
+
+Limitations: prior questions are not stored server-side; no durable conversation identity, public user auth policy, semantic multi-turn reasoning or actual candle series added. Rule-based research is identified as such. Existing private worker must be deployed and validated before answers are available. Auth, full TS build, browser/device acceptance, live source and PostgreSQL/RLS not verified in this candidate. Tests added (not executed by this commit). No production release authorization.
+
+Next gate: reconcile on owner-approved current release using three-way path-level checks; preserve Chart/HELIX/Eye, public readout and Synapse operator boundary; full native build and two-source runtime observations, authorized disposable DB RLS, end-to-end conversation. Only then provision durable actor-scoped conversation storage and a separately reviewed non-operator research API with per-user quotas. No automatic merge. No existing QA branch update to avoid unexpected deployment triggers.

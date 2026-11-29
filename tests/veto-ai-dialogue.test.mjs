@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {decodeReply,marketRange,prepareQuestion} from "../src/domain/veto-ai-dialogue.ts";
+const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
+const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
+test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
+test("rejects cross-asset evidence",()=>assert.equal(decodeReply(fixture(),"ETHUSDT"),null));
+test("rejects execution authority",()=>assert.equal(decodeReply({...fixture(),grants_execution_authority:true},"BTCUSDT"),null));
+test("rejects duplicate tools",()=>assert.equal(decodeReply({...fixture(),evidence:[evidence,evidence]},"BTCUSDT"),null));
+test("rejects malformed receipt",()=>{const f=fixture();f.evidence[0].payload.evidence_id="bad";assert.equal(decodeReply(f,"BTCUSDT"),null);});
+test("rejects unavailable payload with attached facts",()=>{const f=fixture();f.evidence[0].payload.state="UNAVAILABLE";assert.equal(decodeReply(f,"BTCUSDT"),null);});
+test("visualizes only supplied range",()=>assert.equal(marketRange(decodeReply(fixture(),"BTCUSDT")).position,50));
+test("rejects invalid range without inventing a chart",()=>{const f=fixture();f.evidence[0].payload.facts.close=999;assert.equal(marketRange(decodeReply(f,"BTCUSDT")),null);});
+test("rejects invalid evidence time",()=>{const f=fixture();f.evidence[0].payload.available_ms=999;assert.equal(decodeReply(f,"BTCUSDT"),null);});
+test("bounds explicit follow-up",()=>{assert.equal(prepareQuestion("hi"),null);assert.equal(prepareQuestion("what","x".repeat(1600)),null);assert.ok(prepareQuestion("what","previous").includes("previous"));});
