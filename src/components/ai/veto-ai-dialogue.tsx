@@ -49,7 +49,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
  },[retry]);
  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length,busy]);
  const previous=[...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null);
- function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setConversation(null);setSave(false);setConfirmDelete(false);}
+ function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setConversation(null);setSave(false);setConfirmDelete(false);setHistoryError(false);}
  async function post(action:string,payload:object,controller:AbortController,accessToken:string){
   const response=await fetch("/api/veto-synapse",{method:"POST",cache:"no-store",signal:controller.signal,
    headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action,payload})});
@@ -76,7 +76,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     if(conversation===id){setTurns([]);setDraft("");setConversation(null);setSave(false);setFollow(false);setConfirmDelete(false);}
     setHistory(old=>old.filter(c=>c.id!==id));
    }
-   if(action!=="read"){
+   if(action==="list"){
     const data=decodeConversationList(await post("dialogue_list",{},controller,accessToken));
     if(!data)throw Error("INVALID_LIST");setHistory(data);
    }
@@ -88,7 +88,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   event.preventDefault();
   if(busy||request.current||access!=="authorized"||!token.current)return;
   const question=draft.trim(),combined=prepareQuestion(question,follow?previous?.question:undefined);
-  if(!combined||(save&&turns.length>=20))return;
+  if(!combined||(save&&(turns.length>=20||historyError)))return;
   const id=++serial.current,currentAsset=asset,controller=new AbortController(),accessToken=token.current;
   const persistent=save,conversationId=persistent?(conversation??crypto.randomUUID()):null,requestId=persistent?crypto.randomUUID():null;
   if(conversationId)setConversation(conversationId);
@@ -116,7 +116,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   <div className="vai-layout">
    <aside className="vai-side"><button type="button" onClick={reset} disabled={busy||access!=="authorized"}>＋ {tr("New conversation","Новый диалог")}</button>
     <p>{save?tr("Saved conversation","Сохранённый диалог"):tr("Current session","Текущая сессия")}</p><p>{tr("Session-only unless you opt in to storage.","Без сохранения — только текущая сессия.")}</p>
-    {turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
+    {access==="authorized"&&turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
     <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
