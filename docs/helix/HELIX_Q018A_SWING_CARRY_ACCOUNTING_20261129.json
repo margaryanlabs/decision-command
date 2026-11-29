@@ -1,0 +1,544 @@
+{
+  "classification": "ARCHIVED_EPISODE_ACCOUNTING_RECONCILIATION_NOT_FULL_SIGNAL_REPLAY",
+  "pinnedSource": "4219c978af299c18e5d5e55466ce1ffbd00df4ca",
+  "audits": [
+    {
+      "id": "A",
+      "resultsBlob": "09be19e7fa3b61704c0973463b3eb8d66a8cb527",
+      "dataReceipts": [
+        {
+          "path": "research/helix/q017a/data/BTCUSDT-2026-daily-funding.json",
+          "blobSha": "0330609c2b60438e19ba1e89ab1f8d5e31f19b0f"
+        },
+        {
+          "path": "research/helix/q017a/data/ETHUSDT-2026-daily-funding.json",
+          "blobSha": "e0146ed7427f3d3925668c00926c57d15bf36234"
+        },
+        {
+          "path": "research/helix/q017a/data/SOLUSDT-2026-daily-funding.json",
+          "blobSha": "8cb1f67dde90996aa3b3b2f2e47e932f62731fd0"
+        }
+      ],
+      "checked": 24,
+      "episodesAcrossRepeatedScenarios": 48,
+      "fundingRows": 2736,
+      "nonzeroOffset": 1443,
+      "maxOffset": 26,
+      "changedEpisodeFundingAcrossScenarios": 44,
+      "maxAbsNetDeltaPp": 0.005301818043768058,
+      "rows": [
+        {
+          "symbol": "BTCUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 0.8492191421554329,
+          "nominalNetPct": 0.849787515977396,
+          "deltaPp": 0.0005683738219630641
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 1,
+          "actualNetPct": -6.7628721139522,
+          "nominalNetPct": -6.760872113952187,
+          "deltaPp": 0.0020000000000131024
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 0.7273703884551841,
+          "nominalNetPct": 0.7279384166793745,
+          "deltaPp": 0.0005680282241904422
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 1,
+          "actualNetPct": -6.812940554956071,
+          "nominalNetPct": -6.810940554956069,
+          "deltaPp": 0.002000000000001556
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 4,
+          "actualNetPct": -1.516652736180113,
+          "nominalNetPct": -1.5118787369055142,
+          "deltaPp": 0.004773999274598761
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 6.144503372922072,
+          "nominalNetPct": 6.146632624964621,
+          "deltaPp": 0.002129252042548657
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 4,
+          "actualNetPct": -1.751955098211233,
+          "nominalNetPct": -1.747189656062087,
+          "deltaPp": 0.004765442149146093
+        },
+        {
+          "symbol": "BTCUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 6.010872283330504,
+          "nominalNetPct": 6.013000133795154,
+          "deltaPp": 0.0021278504646504715
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": -2.752484387155929,
+          "nominalNetPct": -2.753043443891545,
+          "deltaPp": -0.0005590567356161813
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 1,
+          "actualNetPct": -9.511418297987184,
+          "nominalNetPct": -9.509418254088576,
+          "deltaPp": 0.0020000438986080837
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": -2.8668674023179075,
+          "nominalNetPct": -2.8674261340178253,
+          "deltaPp": -0.0005587316999178249
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 1,
+          "actualNetPct": -9.557289594782237,
+          "nominalNetPct": -9.555289550883629,
+          "deltaPp": 0.0020000438986080837
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 0.3721226313775805,
+          "nominalNetPct": 0.3732688850084376,
+          "deltaPp": 0.0011462536308570748
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 6.422378314188126,
+          "nominalNetPct": 6.421735592991618,
+          "deltaPp": -0.0006427211965087665
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 0.2509862315750011,
+          "nominalNetPct": 0.2521317993320116,
+          "deltaPp": 0.0011455677570104683
+        },
+        {
+          "symbol": "ETHUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 6.288471637977788,
+          "nominalNetPct": 6.2878291042187895,
+          "deltaPp": -0.0006425337589988089
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 3,
+          "actualNetPct": -5.276964214958846,
+          "nominalNetPct": -5.2731609505696,
+          "deltaPp": 0.0038032643892460527
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 1,
+          "actualNetPct": -8.006971318148459,
+          "nominalNetPct": -8.006415702389091,
+          "deltaPp": 0.0005556157593673561
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1767225600000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 3,
+          "actualNetPct": -5.442868601557816,
+          "nominalNetPct": -5.439069812083542,
+          "deltaPp": 0.0037987894742741446
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1767225600000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 1,
+          "actualNetPct": -8.054702093553823,
+          "nominalNetPct": -8.054146477794454,
+          "deltaPp": 0.0005556157593691324
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 1.911782730740419,
+          "nominalNetPct": 1.9097549948298598,
+          "deltaPp": -0.0020277359105591586
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 10,
+          "episodes": 2,
+          "actualNetPct": 5.225296975319527,
+          "nominalNetPct": 5.219995157275759,
+          "deltaPp": -0.005301818043768058
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1782864000000,
+          "method": "swing",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 1.787551118718489,
+          "nominalNetPct": 1.7855246466181862,
+          "deltaPp": -0.002026472100302712
+        },
+        {
+          "symbol": "SOLUSDT",
+          "start": 1782864000000,
+          "method": "fixedLong",
+          "bps": 25,
+          "episodes": 2,
+          "actualNetPct": 5.093939352757926,
+          "nominalNetPct": 5.088640845047077,
+          "deltaPp": -0.005298507710849165
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "resultsBlob": "906c66013cf2a4c8a5bfe0d5ed4361b02c45dd4c",
+      "dataReceipts": [
+        {
+          "path": "research/helix/q017b/data/XRPUSDT-2026-carry.json",
+          "blobSha": "e65a859997f508e7b7cbd1856064e6885667f08f"
+        },
+        {
+          "path": "research/helix/q017b/data/BNBUSDT-2026-carry.json",
+          "blobSha": "a5ab2a3b463c03894c1d9a2467832ada8a82523e"
+        },
+        {
+          "path": "research/helix/q017b/data/ADAUSDT-2026-carry.json",
+          "blobSha": "763dbd42a988c7acd1fa16c3bc0c3bd87b88f030"
+        }
+      ],
+      "checked": 24,
+      "episodesAcrossRepeatedScenarios": 60,
+      "fundingRows": 2862,
+      "nonzeroOffset": 1524,
+      "maxOffset": 26,
+      "changedEpisodeFundingAcrossScenarios": 36,
+      "maxAbsNetDeltaPp": 0.0026827745667978853,
+      "rows": [
+        {
+          "symbol": "XRPUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 6,
+          "actualNetPct": -0.8760605888317285,
+          "nominalNetPct": -0.8733778142649307,
+          "deltaPp": 0.0026827745667978853
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 6,
+          "actualNetPct": -1.7901328233817737,
+          "nominalNetPct": -1.7874705923370704,
+          "deltaPp": 0.0026622310447033115
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 4,
+          "actualNetPct": -0.4515937898563971,
+          "nominalNetPct": -0.4515937898563971,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "XRPUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 4,
+          "actualNetPct": -1.0871915234235363,
+          "nominalNetPct": -1.0871915234235363,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 6,
+          "actualNetPct": -0.7249487975218627,
+          "nominalNetPct": -0.7258339265081348,
+          "deltaPp": -0.0008851289862721323
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 6,
+          "actualNetPct": -1.6438519648550365,
+          "nominalNetPct": -1.6447302832576671,
+          "deltaPp": -0.0008783184026306401
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 4,
+          "actualNetPct": -0.4084021629761625,
+          "nominalNetPct": -0.4084021629761625,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "BNBUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 4,
+          "actualNetPct": -1.0450637933057227,
+          "nominalNetPct": -1.0450637933057227,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 6,
+          "actualNetPct": -0.7472783249308113,
+          "nominalNetPct": -0.7462706105862749,
+          "deltaPp": 0.0010077143445363923
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1767225600000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1767225600000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 6,
+          "actualNetPct": -1.6543736892141947,
+          "nominalNetPct": -1.653373537440217,
+          "deltaPp": 0.00100015177397772
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 10,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 10,
+          "episodes": 4,
+          "actualNetPct": -0.4367308508227197,
+          "nominalNetPct": -0.4367308508227197,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1782864000000,
+          "method": "conditional",
+          "bps": 25,
+          "episodes": 0,
+          "actualNetPct": 0,
+          "nominalNetPct": 0,
+          "deltaPp": 0
+        },
+        {
+          "symbol": "ADAUSDT",
+          "start": 1782864000000,
+          "method": "fixed",
+          "bps": 25,
+          "episodes": 4,
+          "actualNetPct": -1.0800564832351145,
+          "nominalNetPct": -1.0800564832351145,
+          "deltaPp": 0
+        }
+      ]
+    }
+  ],
+  "scope": "Recomputed Q017A/B entry/exit cashflows, actual reported funding, execution proxies and carry capital cost from archived episode times and saved raw prices; did not regenerate strategy decisions, margin veto or risk curves. Alternative clock is sensitivity, not correction.",
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
