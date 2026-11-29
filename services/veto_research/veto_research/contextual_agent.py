@@ -197,8 +197,10 @@ def project(section,observation,now_ms,objects):
         m=b.get("financial_memory")
         if not m or m.get("current_evidence_id")!=e["id"]:
             return {"state":"NO_MEMORY"}
+        from .memory_presentation import project
         return {**base,"active_count":len(m["active"]),"resolved_now":m["counts_now"],
                 "missing_hours":m["missing_hourly_observations"],"coverage_start_ms":m["coverage_start_ms"],
+                "checkpoint":project(m,e["id"],e["observation_time_ms"]),
                 "quality_claim":"NOT_ESTABLISHED"}
     if section=="macro":
         context=b.get("global_context",{})
