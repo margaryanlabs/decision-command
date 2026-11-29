@@ -1,0 +1,190 @@
+{
+  "classification": "Q023A_RESEARCH_OBSERVATION_ONLY",
+  "baseline": "96d6224a305c9322be15e5fa8ceeb4f0a1d734b2",
+  "sourceCommit": "72f188d4131d0648ab92d378be2a41956189a83c",
+  "testCommit": "be6b6c4cdb0f62099311d8272c8e371767ee4eed",
+  "receipts": [
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2023_2024_20261129.json",
+      "blob": "18d3813dd89c6d91c891c84ea0137a35f0d1c8af"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2024_2025_20261129.json",
+      "blob": "092714c49e3ac543c082b68ccccdd59a8aa4516d"
+    },
+    {
+      "path": "docs/helix/HELIX_Q022C_MARKED_2026_20261129.json",
+      "blob": "97d59bbc310bf6a95d083fcb5416e14540ff44af"
+    }
+  ],
+  "checks": [
+    {
+      "name": "within cap",
+      "expected": "WITHIN_CAP",
+      "actual": "WITHIN_CAP",
+      "pass": true
+    },
+    {
+      "name": "over marked cap",
+      "expected": "REDUCE_REVIEW",
+      "actual": "REDUCE_REVIEW",
+      "pass": true
+    },
+    {
+      "name": "entry breach",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "exact cap",
+      "expected": "WITHIN_CAP",
+      "actual": "WITHIN_CAP",
+      "pass": true
+    },
+    {
+      "name": "stale account",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "future account",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "stale mark",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "future mark",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "zero equity",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "missing mark",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "duplicate symbol",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "offset not gross hedge",
+      "expected": "REDUCE_REVIEW",
+      "actual": "REDUCE_REVIEW",
+      "pass": true
+    },
+    {
+      "name": "overflow",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    },
+    {
+      "name": "invalid proposed size",
+      "expected": "BLOCK",
+      "actual": "BLOCK",
+      "pass": true
+    }
+  ],
+  "archiveDiagnostic": {
+    "days": 1400,
+    "breaches": [
+      {
+        "window": "2024-H1",
+        "t": 1709510400000,
+        "equity": 10522.2654572149,
+        "grossRatio": 0.2699947823306453,
+        "netRatio": 0.2699947823306453,
+        "positions": 3,
+        "excessUsd": 210.39040744227964
+      },
+      {
+        "window": "2024-H1",
+        "t": 1709683200000,
+        "equity": 10507.420632983303,
+        "grossRatio": 0.2634243586677994,
+        "netRatio": 0.2634243586677994,
+        "positions": 3,
+        "excessUsd": 141.05538325060363
+      },
+      {
+        "window": "2025-H2",
+        "t": 1753574400000,
+        "equity": 9994.456875128542,
+        "grossRatio": 0.26165257828359356,
+        "netRatio": 0.26165257828359356,
+        "positions": 3,
+        "excessUsd": 116.46119113943523
+      },
+      {
+        "window": "2025-H2",
+        "t": 1760227200000,
+        "equity": 10181.5361029475,
+        "grossRatio": 0.2665050674711903,
+        "netRatio": 0.2665050674711903,
+        "positions": 3,
+        "excessUsd": 168.04694033950838
+      },
+      {
+        "window": "2025-H2",
+        "t": 1760313600000,
+        "equity": 10280.641993996738,
+        "grossRatio": 0.27354025869895426,
+        "netRatio": 0.27354025869895426,
+        "positions": 3,
+        "excessUsd": 242.00897213001622
+      },
+      {
+        "window": "2025-H2",
+        "t": 1760400000000,
+        "equity": 10166.870286695168,
+        "grossRatio": 0.2654371999726491,
+        "netRatio": 0.2654371999726491,
+        "positions": 3,
+        "excessUsd": 156.94800971169744
+      },
+      {
+        "window": "2026-W1",
+        "t": 1780790400000,
+        "equity": 10186.094813091942,
+        "grossRatio": 0.2515122495829175,
+        "netRatio": -0.2515122495829175,
+        "positions": 3,
+        "excessUsd": 15.403917632656533
+      }
+    ],
+    "method": "aggregate archived marked gross ratio reconciliation only; per-position timestamp checks synthetic, not validated on archive"
+  },
+  "decisions": [
+    "25% prior research cap; maxAgeMs caller supplied, no production default",
+    "REDUCE_REVIEW is notification only, no execution or permission",
+    "No hedge credit against gross cap"
+  ],
+  "limitations": [
+    "Existing q015d integration checked, default branch code search returned no matches; complete production firewall audit unavailable",
+    "Caller timestamps and quantities not independently authenticated; no atomic snapshot or execution proof",
+    "Synthetic tests in JS isolate, native test file not executed",
+    "No actual marked liquidation or dynamic reduction simulation; 2023 conditional funding",
+    "Q016 runtime acceptance outstanding; no new speculative alpha screen"
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
