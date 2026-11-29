@@ -30,6 +30,7 @@ if [[ "$mode" == node ]]; then
   run npm run build
 else
   run python --version
+  run python -m unittest discover -s docs/veto-ai -p "test_runtime_gate.py" -v
   run python -m compileall -q services/veto_research/veto_research
   for suite in test_rc_api_handlers test_council_memory test_sentinel_publication_boundary test_memory_checkpoint_boundary test_agent_evidence_boundary test_memory_agent_lifecycle test_planner_boundary test_financial_memory test_contextual_agent test_scenario_sentinel test_live_sequence_acceptance test_current_capture_integrity test_worker_capture_boundary test_continuous_market test_model_lab_api test_official_macro_evidence test_sec_pit_benchmark test_finance_benchmark test_finance_paired_comparison test_model_development test_dialogue test_candle_projection test_memory_presentation; do
     # unittest discovery can exit 0 after discovering no tests; reject a missing suite file.
