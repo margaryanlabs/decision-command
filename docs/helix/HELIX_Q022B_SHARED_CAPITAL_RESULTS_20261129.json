@@ -1,0 +1,5990 @@
+{
+  "classification": "Q022B_SETTLEMENT_ONLY_PORTFOLIO_DIAGNOSTIC",
+  "protocolCommit": "12aa3c161bd958d613ed04f77b18b7175bfd04b3",
+  "sourceCommit": "83e8e101b5f1695181b818e2f918c40760a0fd36",
+  "receipts": [
+    {
+      "path": "docs/helix/HELIX_Q022A_CONCENTRATION_RESULTS_20261129.json",
+      "blob": "a8e77499de07a38162439b469286525737c7dde6"
+    },
+    {
+      "path": "docs/helix/HELIX_Q021E_FUNDING_SENSITIVITY_RESULTS_20261129.json",
+      "blob": "6b422c82d0003dd565a46060b1a8e97f70c42160"
+    }
+  ],
+  "checks": [
+    {
+      "name": "three simultaneous allocations pro rata",
+      "pass": true
+    },
+    {
+      "name": "settle before same-time new entry",
+      "pass": true
+    },
+    {
+      "name": "signed offset",
+      "pass": true
+    },
+    {
+      "name": "reject same-symbol overlap",
+      "pass": true
+    },
+    {
+      "name": "loss settlement affects cap denominator",
+      "pass": true
+    }
+  ],
+  "summary": [
+    {
+      "window": "2023-H1",
+      "conditional": true,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 1.449796442675999,
+          "realizedDDPct": 3.8702338223361443,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 144.97964426760035
+        },
+        {
+          "policy": "capped",
+          "netPct": 1.449796442675999,
+          "realizedDDPct": 3.8702338223361443,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 144.97964426760035
+        },
+        {
+          "policy": "low",
+          "netPct": 0.5091821462603674,
+          "realizedDDPct": 1.3018064209010305,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 50.91821462603765
+        }
+      ]
+    },
+    {
+      "window": "2023-H2",
+      "conditional": true,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.773525288415546,
+          "realizedDDPct": 0.5585187641434564,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 277.3525288415528
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.773525288415546,
+          "realizedDDPct": 0.5585187641434564,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 277.3525288415528
+        },
+        {
+          "policy": "low",
+          "netPct": 0.9197389986075111,
+          "realizedDDPct": 0.18617292138116692,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 91.97389986075575
+        }
+      ]
+    },
+    {
+      "window": "2024-H1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 6.334186397447894,
+          "realizedDDPct": 0.2383377294760125,
+          "maxGrossPct": 30.000000000000004,
+          "maxAbsNetPct": 30.000000000000004,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 633.4186397447867
+        },
+        {
+          "policy": "capped",
+          "netPct": 5.8369639281225405,
+          "realizedDDPct": 0.2383377294760125,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 2,
+          "capBreaches": 0,
+          "minScale": 0.7499999999999999,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 583.696392812254
+        },
+        {
+          "policy": "low",
+          "netPct": 2.0857426446644123,
+          "realizedDDPct": 0.0794459098253486,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 208.57426446643967
+        }
+      ]
+    },
+    {
+      "window": "2024-H2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 6.854784257550484,
+          "realizedDDPct": 0.5652149508388882,
+          "maxGrossPct": 20.000000000000004,
+          "maxAbsNetPct": 20.000000000000004,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 685.4784257550474
+        },
+        {
+          "policy": "capped",
+          "netPct": 6.854784257550484,
+          "realizedDDPct": 0.5652149508388882,
+          "maxGrossPct": 20.000000000000004,
+          "maxAbsNetPct": 20.000000000000004,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 685.4784257550474
+        },
+        {
+          "policy": "low",
+          "netPct": 2.268617889811786,
+          "realizedDDPct": 0.18840498361296643,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 226.8617889811792
+        }
+      ]
+    },
+    {
+      "window": "2025-H1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.1692111517505497,
+          "realizedDDPct": 0.6334306752697416,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 216.92111517505504
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.1692111517505497,
+          "realizedDDPct": 0.6334306752697416,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 216.92111517505504
+        },
+        {
+          "policy": "low",
+          "netPct": 0.7235124770639922,
+          "realizedDDPct": 0.2111435584232435,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 72.3512477063994
+        }
+      ]
+    },
+    {
+      "window": "2025-H2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 3.788578742539217,
+          "realizedDDPct": 1.5034878458732415,
+          "maxGrossPct": 30.000000000000004,
+          "maxAbsNetPct": 30.000000000000004,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 378.85787425392033
+        },
+        {
+          "policy": "capped",
+          "netPct": 3.378652394549908,
+          "realizedDDPct": 1.5034878458732415,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 4,
+          "capBreaches": 0,
+          "minScale": 0.49999999999999983,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 337.8652394549925
+        },
+        {
+          "policy": "low",
+          "netPct": 1.2595001199963818,
+          "realizedDDPct": 0.5011626152910842,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 125.95001199963644
+        }
+      ]
+    },
+    {
+      "window": "2026-W1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 1.3854203180994507,
+          "realizedDDPct": 1.2681521315809574,
+          "maxGrossPct": 30,
+          "maxAbsNetPct": 30,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 138.5420318099425
+        },
+        {
+          "policy": "capped",
+          "netPct": 1.5180856461604941,
+          "realizedDDPct": 1.066883109599881,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 4,
+          "capBreaches": 0,
+          "minScale": 0.4999999999999998,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 151.8085646160508
+        },
+        {
+          "policy": "low",
+          "netPct": 0.46180751760587224,
+          "realizedDDPct": 0.4242969995868706,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 46.18075176058663
+        }
+      ]
+    },
+    {
+      "window": "2026-W2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.0767569517222473,
+          "realizedDDPct": 0.10572527986314473,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 207.6756951722268
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.0767569517222473,
+          "realizedDDPct": 0.10572527986314473,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 207.6756951722268
+        },
+        {
+          "policy": "low",
+          "netPct": 0.6897989503016566,
+          "realizedDDPct": 0.03524175995438528,
+          "maxGrossPct": 3.3333333333333335,
+          "maxAbsNetPct": 3.3333333333333335,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 68.97989503016571
+        }
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "window": "2023-H1",
+      "conditional": true,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 1.449796442675999,
+          "realizedDDPct": 3.8702338223361443,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 144.97964426760035,
+          "path": [
+            {
+              "t": 1673827200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1674086400000,
+              "equity": 9873.667610709588,
+              "settlementPnl": -126.33238929041126,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1675296000000,
+              "equity": 9873.667610709588,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1675555200000,
+              "equity": 9883.995124603929,
+              "settlementPnl": 10.327513894340669,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1676073600000,
+              "equity": 9883.995124603929,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1676332800000,
+              "equity": 9851.715813974175,
+              "settlementPnl": -32.27931062975419,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1680652800000,
+              "equity": 9851.715813974175,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1680912000000,
+              "equity": 9712.176899983291,
+              "settlementPnl": -139.53891399088351,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1682035200000,
+              "equity": 9712.176899983291,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1682294400000,
+              "equity": 9612.976617766386,
+              "settlementPnl": -99.20028221690492,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1686096000000,
+              "equity": 9612.976617766386,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1686355200000,
+              "equity": 9707.7072160327,
+              "settlementPnl": 94.73059826631523,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1687478400000,
+              "equity": 9707.7072160327,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1687737600000,
+              "equity": 10144.9796442676,
+              "settlementPnl": 437.27242823489837,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1673827200000,
+              "exit": 1674086400000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -1263.3238929041127
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1675296000000,
+              "exit": 1675555200000,
+              "direction": 1,
+              "entryNotional": 987.3667610709589,
+              "scale": 1,
+              "netBps": 104.59653192233057
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1676073600000,
+              "exit": 1676332800000,
+              "direction": 1,
+              "entryNotional": 988.399512460393,
+              "scale": 1,
+              "netBps": -326.58161222077376
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1680652800000,
+              "exit": 1680912000000,
+              "direction": 1,
+              "entryNotional": 985.1715813974175,
+              "scale": 1,
+              "netBps": -1416.3919932906956
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 971.2176899983292,
+              "scale": 1,
+              "netBps": -302.14838806559493
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 971.2176899983292,
+              "scale": 1,
+              "netBps": -719.2527173557403
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 961.2976617766386,
+              "scale": 1,
+              "netBps": 67.3314159511322
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 961.2976617766386,
+              "scale": 1,
+              "netBps": 918.1135927388636
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1687478400000,
+              "exit": 1687737600000,
+              "direction": 1,
+              "entryNotional": 970.7707216032701,
+              "scale": 1,
+              "netBps": 4504.384181598761
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 1.449796442675999,
+          "realizedDDPct": 3.8702338223361443,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 144.97964426760035,
+          "path": [
+            {
+              "t": 1673827200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1674086400000,
+              "equity": 9873.667610709588,
+              "settlementPnl": -126.33238929041126,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1675296000000,
+              "equity": 9873.667610709588,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1675555200000,
+              "equity": 9883.995124603929,
+              "settlementPnl": 10.327513894340669,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1676073600000,
+              "equity": 9883.995124603929,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1676332800000,
+              "equity": 9851.715813974175,
+              "settlementPnl": -32.27931062975419,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1680652800000,
+              "equity": 9851.715813974175,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1680912000000,
+              "equity": 9712.176899983291,
+              "settlementPnl": -139.53891399088351,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1682035200000,
+              "equity": 9712.176899983291,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1682294400000,
+              "equity": 9612.976617766386,
+              "settlementPnl": -99.20028221690492,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1686096000000,
+              "equity": 9612.976617766386,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1686355200000,
+              "equity": 9707.7072160327,
+              "settlementPnl": 94.73059826631523,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1687478400000,
+              "equity": 9707.7072160327,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1687737600000,
+              "equity": 10144.9796442676,
+              "settlementPnl": 437.27242823489837,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1673827200000,
+              "exit": 1674086400000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -1263.3238929041127
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1675296000000,
+              "exit": 1675555200000,
+              "direction": 1,
+              "entryNotional": 987.3667610709589,
+              "scale": 1,
+              "netBps": 104.59653192233057
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1676073600000,
+              "exit": 1676332800000,
+              "direction": 1,
+              "entryNotional": 988.399512460393,
+              "scale": 1,
+              "netBps": -326.58161222077376
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1680652800000,
+              "exit": 1680912000000,
+              "direction": 1,
+              "entryNotional": 985.1715813974175,
+              "scale": 1,
+              "netBps": -1416.3919932906956
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 971.2176899983292,
+              "scale": 1,
+              "netBps": -302.14838806559493
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 971.2176899983292,
+              "scale": 1,
+              "netBps": -719.2527173557403
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 961.2976617766386,
+              "scale": 1,
+              "netBps": 67.3314159511322
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 961.2976617766386,
+              "scale": 1,
+              "netBps": 918.1135927388636
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1687478400000,
+              "exit": 1687737600000,
+              "direction": 1,
+              "entryNotional": 970.7707216032701,
+              "scale": 1,
+              "netBps": 4504.384181598761
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 0.5091821462603674,
+          "realizedDDPct": 1.3018064209010305,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 50.91821462603765,
+          "path": [
+            {
+              "t": 1673827200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1674086400000,
+              "equity": 9957.889203569863,
+              "settlementPnl": -42.110796430137086,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1675296000000,
+              "equity": 9957.889203569863,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1675555200000,
+              "equity": 9961.36107248973,
+              "settlementPnl": 3.4718689198674197,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1676073600000,
+              "equity": 9961.36107248973,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1676332800000,
+              "equity": 9950.517081293174,
+              "settlementPnl": -10.843991196556505,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1680652800000,
+              "equity": 9950.517081293174,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1680912000000,
+              "equity": 9903.537638883021,
+              "settlementPnl": -46.979442410153176,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1682035200000,
+              "equity": 9903.537638883021,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": 6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1682294400000,
+              "equity": 9869.819357909897,
+              "settlementPnl": -33.71828097312306,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1686096000000,
+              "equity": 9869.819357909897,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": -6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1686355200000,
+              "equity": 9902.239905319644,
+              "settlementPnl": 32.42054740974736,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1687478400000,
+              "equity": 9902.239905319644,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1687737600000,
+              "equity": 10050.918214626037,
+              "settlementPnl": 148.6783093063927,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1673827200000,
+              "exit": 1674086400000,
+              "direction": 1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -1263.3238929041127
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1675296000000,
+              "exit": 1675555200000,
+              "direction": 1,
+              "entryNotional": 331.9296401189954,
+              "scale": 1,
+              "netBps": 104.59653192233057
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1676073600000,
+              "exit": 1676332800000,
+              "direction": 1,
+              "entryNotional": 332.045369082991,
+              "scale": 1,
+              "netBps": -326.58161222077376
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1680652800000,
+              "exit": 1680912000000,
+              "direction": 1,
+              "entryNotional": 331.68390270977244,
+              "scale": 1,
+              "netBps": -1416.3919932906956
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 330.1179212961007,
+              "scale": 1,
+              "netBps": -302.14838806559493
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1682035200000,
+              "exit": 1682294400000,
+              "direction": 1,
+              "entryNotional": 330.1179212961007,
+              "scale": 1,
+              "netBps": -719.2527173557403
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 328.99397859699656,
+              "scale": 1,
+              "netBps": 67.3314159511322
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1686096000000,
+              "exit": 1686355200000,
+              "direction": -1,
+              "entryNotional": 328.99397859699656,
+              "scale": 1,
+              "netBps": 918.1135927388636
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1687478400000,
+              "exit": 1687737600000,
+              "direction": 1,
+              "entryNotional": 330.0746635106548,
+              "scale": 1,
+              "netBps": 4504.384181598761
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2023-H2",
+      "conditional": true,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.773525288415546,
+          "realizedDDPct": 0.5585187641434564,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 277.3525288415528,
+          "path": [
+            {
+              "t": 1689379200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1689638400000,
+              "equity": 10013.47932824233,
+              "settlementPnl": 13.479328242331459,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1693440000000,
+              "equity": 10013.47932824233,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1693699200000,
+              "equity": 10103.004728981827,
+              "settlementPnl": 89.52540073949544,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696464000000,
+              "equity": 10103.004728981827,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1696723200000,
+              "equity": 10085.980291878488,
+              "settlementPnl": -17.024437103337814,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696982400000,
+              "equity": 10085.980291878488,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1697241600000,
+              "equity": 10068.757068675719,
+              "settlementPnl": -17.22322320276858,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698192000000,
+              "equity": 10068.757068675719,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698451200000,
+              "equity": 10080.343352832988,
+              "settlementPnl": 11.586284157268421,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698537600000,
+              "equity": 10080.343352832988,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698796800000,
+              "equity": 10062.827037743406,
+              "settlementPnl": -17.516315089581624,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698969600000,
+              "equity": 10062.827037743406,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699228800000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 66.56505774489534,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699401600000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699488000000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699660800000,
+              "equity": 10151.332298146868,
+              "settlementPnl": 21.940202658566413,
+              "grossPct": 9.978386873748018,
+              "netPct": 9.978386873748018,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699747200000,
+              "equity": 10235.584103078312,
+              "settlementPnl": 84.25180493144346,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1700697600000,
+              "equity": 10235.584103078312,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1700956800000,
+              "equity": 10262.564182530483,
+              "settlementPnl": 26.980079452169967,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1701820800000,
+              "equity": 10262.564182530483,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702080000000,
+              "equity": 10267.352890466114,
+              "settlementPnl": 4.788707935630871,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1702425600000,
+              "equity": 10267.352890466114,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702684800000,
+              "equity": 10210.007797992035,
+              "settlementPnl": -57.34509247407989,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1703203200000,
+              "equity": 10210.007797992035,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1703462400000,
+              "equity": 10277.352528841555,
+              "settlementPnl": 67.34473084951928,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1689379200000,
+              "exit": 1689638400000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 134.7932824233146
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1693440000000,
+              "exit": 1693699200000,
+              "direction": -1,
+              "entryNotional": 1001.3479328242331,
+              "scale": 1,
+              "netBps": 894.0488895502604
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1696464000000,
+              "exit": 1696723200000,
+              "direction": 1,
+              "entryNotional": 1010.3004728981828,
+              "scale": 1,
+              "netBps": -168.5086522279944
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1696982400000,
+              "exit": 1697241600000,
+              "direction": 1,
+              "entryNotional": 1008.5980291878489,
+              "scale": 1,
+              "netBps": -170.76399818703985
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698192000000,
+              "exit": 1698451200000,
+              "direction": 1,
+              "entryNotional": 1006.8757068675719,
+              "scale": 1,
+              "netBps": 115.07164268878614
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698537600000,
+              "exit": 1698796800000,
+              "direction": 1,
+              "entryNotional": 1008.0343352832988,
+              "scale": 1,
+              "netBps": -173.7670481696323
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1698969600000,
+              "exit": 1699228800000,
+              "direction": 1,
+              "entryNotional": 1006.2827037743406,
+              "scale": 1,
+              "netBps": 661.4946028111658
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1699401600000,
+              "exit": 1699660800000,
+              "direction": 1,
+              "entryNotional": 1012.9392095488301,
+              "scale": 1,
+              "netBps": 216.59940154097427
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1699488000000,
+              "exit": 1699747200000,
+              "direction": 1,
+              "entryNotional": 1012.9392095488301,
+              "scale": 1,
+              "netBps": 831.7557868943564
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1700697600000,
+              "exit": 1700956800000,
+              "direction": 1,
+              "entryNotional": 1023.5584103078313,
+              "scale": 1,
+              "netBps": 263.59100936951717
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1701820800000,
+              "exit": 1702080000000,
+              "direction": 1,
+              "entryNotional": 1026.2564182530484,
+              "scale": 1,
+              "netBps": 46.66190486567168
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1702425600000,
+              "exit": 1702684800000,
+              "direction": 1,
+              "entryNotional": 1026.7352890466116,
+              "scale": 1,
+              "netBps": -558.518764143467
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1703203200000,
+              "exit": 1703462400000,
+              "direction": 1,
+              "entryNotional": 1021.0007797992035,
+              "scale": 1,
+              "netBps": 659.595292990508
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.773525288415546,
+          "realizedDDPct": 0.5585187641434564,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 277.3525288415528,
+          "path": [
+            {
+              "t": 1689379200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1689638400000,
+              "equity": 10013.47932824233,
+              "settlementPnl": 13.479328242331459,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1693440000000,
+              "equity": 10013.47932824233,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1693699200000,
+              "equity": 10103.004728981827,
+              "settlementPnl": 89.52540073949544,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696464000000,
+              "equity": 10103.004728981827,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1696723200000,
+              "equity": 10085.980291878488,
+              "settlementPnl": -17.024437103337814,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696982400000,
+              "equity": 10085.980291878488,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1697241600000,
+              "equity": 10068.757068675719,
+              "settlementPnl": -17.22322320276858,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698192000000,
+              "equity": 10068.757068675719,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698451200000,
+              "equity": 10080.343352832988,
+              "settlementPnl": 11.586284157268421,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698537600000,
+              "equity": 10080.343352832988,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698796800000,
+              "equity": 10062.827037743406,
+              "settlementPnl": -17.516315089581624,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698969600000,
+              "equity": 10062.827037743406,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699228800000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 66.56505774489534,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699401600000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699488000000,
+              "equity": 10129.392095488301,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699660800000,
+              "equity": 10151.332298146868,
+              "settlementPnl": 21.940202658566413,
+              "grossPct": 9.978386873748018,
+              "netPct": 9.978386873748018,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699747200000,
+              "equity": 10235.584103078312,
+              "settlementPnl": 84.25180493144346,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1700697600000,
+              "equity": 10235.584103078312,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1700956800000,
+              "equity": 10262.564182530483,
+              "settlementPnl": 26.980079452169967,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1701820800000,
+              "equity": 10262.564182530483,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702080000000,
+              "equity": 10267.352890466114,
+              "settlementPnl": 4.788707935630871,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1702425600000,
+              "equity": 10267.352890466114,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702684800000,
+              "equity": 10210.007797992035,
+              "settlementPnl": -57.34509247407989,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1703203200000,
+              "equity": 10210.007797992035,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1703462400000,
+              "equity": 10277.352528841555,
+              "settlementPnl": 67.34473084951928,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1689379200000,
+              "exit": 1689638400000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 134.7932824233146
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1693440000000,
+              "exit": 1693699200000,
+              "direction": -1,
+              "entryNotional": 1001.3479328242331,
+              "scale": 1,
+              "netBps": 894.0488895502604
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1696464000000,
+              "exit": 1696723200000,
+              "direction": 1,
+              "entryNotional": 1010.3004728981828,
+              "scale": 1,
+              "netBps": -168.5086522279944
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1696982400000,
+              "exit": 1697241600000,
+              "direction": 1,
+              "entryNotional": 1008.5980291878489,
+              "scale": 1,
+              "netBps": -170.76399818703985
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698192000000,
+              "exit": 1698451200000,
+              "direction": 1,
+              "entryNotional": 1006.8757068675719,
+              "scale": 1,
+              "netBps": 115.07164268878614
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698537600000,
+              "exit": 1698796800000,
+              "direction": 1,
+              "entryNotional": 1008.0343352832988,
+              "scale": 1,
+              "netBps": -173.7670481696323
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1698969600000,
+              "exit": 1699228800000,
+              "direction": 1,
+              "entryNotional": 1006.2827037743406,
+              "scale": 1,
+              "netBps": 661.4946028111658
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1699401600000,
+              "exit": 1699660800000,
+              "direction": 1,
+              "entryNotional": 1012.9392095488301,
+              "scale": 1,
+              "netBps": 216.59940154097427
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1699488000000,
+              "exit": 1699747200000,
+              "direction": 1,
+              "entryNotional": 1012.9392095488301,
+              "scale": 1,
+              "netBps": 831.7557868943564
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1700697600000,
+              "exit": 1700956800000,
+              "direction": 1,
+              "entryNotional": 1023.5584103078313,
+              "scale": 1,
+              "netBps": 263.59100936951717
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1701820800000,
+              "exit": 1702080000000,
+              "direction": 1,
+              "entryNotional": 1026.2564182530484,
+              "scale": 1,
+              "netBps": 46.66190486567168
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1702425600000,
+              "exit": 1702684800000,
+              "direction": 1,
+              "entryNotional": 1026.7352890466116,
+              "scale": 1,
+              "netBps": -558.518764143467
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1703203200000,
+              "exit": 1703462400000,
+              "direction": 1,
+              "entryNotional": 1021.0007797992035,
+              "scale": 1,
+              "netBps": 659.595292990508
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 0.9197389986075111,
+          "realizedDDPct": 0.18617292138116692,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 13,
+          "funded": 13,
+          "totalPnl": 91.97389986075575,
+          "path": [
+            {
+              "t": 1689379200000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1689638400000,
+              "equity": 10004.49310941411,
+              "settlementPnl": 4.493109414110486,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1693440000000,
+              "equity": 10004.49310941411,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1693699200000,
+              "equity": 10034.30812926406,
+              "settlementPnl": 29.81501984994972,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696464000000,
+              "equity": 10034.30812926406,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1696723200000,
+              "equity": 10028.671903467717,
+              "settlementPnl": -5.636225796342315,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1696982400000,
+              "equity": 10028.671903467717,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1697241600000,
+              "equity": 10022.963449765242,
+              "settlementPnl": -5.708453702473929,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698192000000,
+              "equity": 10022.963449765242,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698451200000,
+              "equity": 10026.807979327823,
+              "settlementPnl": 3.8445295625804974,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698537600000,
+              "equity": 10026.807979327823,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333334,
+              "netPct": 3.333333333333334,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1698796800000,
+              "equity": 10021.000216577384,
+              "settlementPnl": -5.80776275043837,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1698969600000,
+              "equity": 10021.000216577384,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699228800000,
+              "equity": 10043.096341770835,
+              "settlementPnl": 22.096125193451545,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699401600000,
+              "equity": 10043.096341770835,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699488000000,
+              "equity": 10043.096341770835,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": 6.666666666666666,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1699660800000,
+              "equity": 10050.347437294988,
+              "settlementPnl": 7.251095524153036,
+              "grossPct": 3.3309284096663014,
+              "netPct": 3.3309284096663014,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1699747200000,
+              "equity": 10078.19211563034,
+              "settlementPnl": 27.844678335351446,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1700697600000,
+              "equity": 10078.19211563034,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1700956800000,
+              "equity": 10087.047185071602,
+              "settlementPnl": 8.855069441263035,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1701820800000,
+              "equity": 10087.047185071602,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702080000000,
+              "equity": 10088.61612119202,
+              "settlementPnl": 1.5689361204178414,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1702425600000,
+              "equity": 10088.61612119202,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1702684800000,
+              "equity": 10069.833849832266,
+              "settlementPnl": -18.78227135975342,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1703203200000,
+              "equity": 10069.833849832266,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333334,
+              "netPct": 3.333333333333334,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1703462400000,
+              "equity": 10091.973899860752,
+              "settlementPnl": 22.140050028486165,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1689379200000,
+              "exit": 1689638400000,
+              "direction": 1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 134.7932824233146
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1693440000000,
+              "exit": 1693699200000,
+              "direction": -1,
+              "entryNotional": 333.483103647137,
+              "scale": 1,
+              "netBps": 894.0488895502604
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1696464000000,
+              "exit": 1696723200000,
+              "direction": 1,
+              "entryNotional": 334.47693764213534,
+              "scale": 1,
+              "netBps": -168.5086522279944
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1696982400000,
+              "exit": 1697241600000,
+              "direction": 1,
+              "entryNotional": 334.2890634489239,
+              "scale": 1,
+              "netBps": -170.76399818703985
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698192000000,
+              "exit": 1698451200000,
+              "direction": 1,
+              "entryNotional": 334.0987816588414,
+              "scale": 1,
+              "netBps": 115.07164268878614
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1698537600000,
+              "exit": 1698796800000,
+              "direction": 1,
+              "entryNotional": 334.2269326442608,
+              "scale": 1,
+              "netBps": -173.7670481696323
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1698969600000,
+              "exit": 1699228800000,
+              "direction": 1,
+              "entryNotional": 334.0333405525795,
+              "scale": 1,
+              "netBps": 661.4946028111658
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1699401600000,
+              "exit": 1699660800000,
+              "direction": 1,
+              "entryNotional": 334.76987805902786,
+              "scale": 1,
+              "netBps": 216.59940154097427
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1699488000000,
+              "exit": 1699747200000,
+              "direction": 1,
+              "entryNotional": 334.76987805902786,
+              "scale": 1,
+              "netBps": 831.7557868943564
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1700697600000,
+              "exit": 1700956800000,
+              "direction": 1,
+              "entryNotional": 335.93973718767796,
+              "scale": 1,
+              "netBps": 263.59100936951717
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1701820800000,
+              "exit": 1702080000000,
+              "direction": 1,
+              "entryNotional": 336.2349061690534,
+              "scale": 1,
+              "netBps": 46.66190486567168
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1702425600000,
+              "exit": 1702684800000,
+              "direction": 1,
+              "entryNotional": 336.28720403973404,
+              "scale": 1,
+              "netBps": -558.518764143467
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1703203200000,
+              "exit": 1703462400000,
+              "direction": 1,
+              "entryNotional": 335.66112832774223,
+              "scale": 1,
+              "netBps": 659.595292990508
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2024-H1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 6.334186397447894,
+          "realizedDDPct": 0.2383377294760125,
+          "maxGrossPct": 30.000000000000004,
+          "maxAbsNetPct": 30.000000000000004,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 633.4186397447867,
+          "path": [
+            {
+              "t": 1708905600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709164800000,
+              "equity": 10043.208530434373,
+              "settlementPnl": 43.20853043437235,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709424000000,
+              "equity": 10257.410300650867,
+              "settlementPnl": 214.2017702164936,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709510400000,
+              "equity": 10257.410300650867,
+              "settlementPnl": 0,
+              "grossPct": 30,
+              "netPct": 30,
+              "concurrent": 3,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1709683200000,
+              "equity": 10323.88628139717,
+              "settlementPnl": 66.47598074630402,
+              "grossPct": 29.87121907596738,
+              "netPct": 29.87121907596738,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709769600000,
+              "equity": 10521.969934660676,
+              "settlementPnl": 198.08365326350568,
+              "grossPct": 9.811742806248672,
+              "netPct": 9.811742806248672,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1709856000000,
+              "equity": 10521.969934660676,
+              "settlementPnl": 0,
+              "grossPct": 19.811742806248674,
+              "netPct": 19.811742806248674,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709942400000,
+              "equity": 10590.804281342482,
+              "settlementPnl": 68.83434668180561,
+              "grossPct": 9.935005553069214,
+              "netPct": 9.935005553069214,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1710115200000,
+              "equity": 10658.822635603361,
+              "settlementPnl": 68.01835426087844,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1719446400000,
+              "equity": 10658.822635603361,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": -10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1719705600000,
+              "equity": 10633.418639744788,
+              "settlementPnl": -25.40399585857312,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1708905600000,
+              "exit": 1709164800000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 432.08530434372346
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709164800000,
+              "exit": 1709424000000,
+              "direction": 1,
+              "entryNotional": 1004.3208530434373,
+              "scale": 1,
+              "netBps": 2132.802177385729
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709424000000,
+              "exit": 1709683200000,
+              "direction": 1,
+              "entryNotional": 1025.7410300650868,
+              "scale": 1,
+              "netBps": 648.077621912871
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 1025.7410300650868,
+              "scale": 1,
+              "netBps": -1238.378380029612
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 1025.7410300650868,
+              "scale": 1,
+              "netBps": 3169.5057061046605
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709683200000,
+              "exit": 1709942400000,
+              "direction": 1,
+              "entryNotional": 1032.388628139717,
+              "scale": 1,
+              "netBps": 666.7484008017377
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709856000000,
+              "exit": 1710115200000,
+              "direction": 1,
+              "entryNotional": 1052.1969934660676,
+              "scale": 1,
+              "netBps": 646.4412527621613
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1719446400000,
+              "exit": 1719705600000,
+              "direction": -1,
+              "entryNotional": 1065.8822635603362,
+              "scale": 1,
+              "netBps": -238.33772947601992
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 5.8369639281225405,
+          "realizedDDPct": 0.2383377294760125,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 2,
+          "capBreaches": 0,
+          "minScale": 0.7499999999999999,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 583.696392812254,
+          "path": [
+            {
+              "t": 1708905600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709164800000,
+              "equity": 10043.208530434373,
+              "settlementPnl": 43.20853043437235,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709424000000,
+              "equity": 10257.410300650867,
+              "settlementPnl": 214.2017702164936,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709510400000,
+              "equity": 10257.410300650867,
+              "settlementPnl": 0,
+              "grossPct": 25,
+              "netPct": 25,
+              "concurrent": 3,
+              "entries": 2,
+              "scale": 0.7499999999999999
+            },
+            {
+              "t": 1709683200000,
+              "equity": 10323.88628139717,
+              "settlementPnl": 66.47598074630402,
+              "grossPct": 24.903414306975527,
+              "netPct": 24.903414306975527,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709769600000,
+              "equity": 10472.449021344799,
+              "settlementPnl": 148.56273994762927,
+              "grossPct": 9.858139447950684,
+              "netPct": 9.858139447950684,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1709856000000,
+              "equity": 10472.449021344799,
+              "settlementPnl": 0,
+              "grossPct": 19.858139447950684,
+              "netPct": 19.858139447950684,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709942400000,
+              "equity": 10541.283368026605,
+              "settlementPnl": 68.83434668180561,
+              "grossPct": 9.934700221710582,
+              "netPct": 9.934700221710582,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1710115200000,
+              "equity": 10608.981598675065,
+              "settlementPnl": 67.69823064846001,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1719446400000,
+              "equity": 10608.981598675065,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1719705600000,
+              "equity": 10583.696392812255,
+              "settlementPnl": -25.285205862810912,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1708905600000,
+              "exit": 1709164800000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 432.08530434372346
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709164800000,
+              "exit": 1709424000000,
+              "direction": 1,
+              "entryNotional": 1004.3208530434373,
+              "scale": 1,
+              "netBps": 2132.802177385729
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709424000000,
+              "exit": 1709683200000,
+              "direction": 1,
+              "entryNotional": 1025.7410300650868,
+              "scale": 1,
+              "netBps": 648.077621912871
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 769.305772548815,
+              "scale": 0.7499999999999999,
+              "netBps": -1238.378380029612
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 769.305772548815,
+              "scale": 0.7499999999999999,
+              "netBps": 3169.5057061046605
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709683200000,
+              "exit": 1709942400000,
+              "direction": 1,
+              "entryNotional": 1032.388628139717,
+              "scale": 1,
+              "netBps": 666.7484008017377
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709856000000,
+              "exit": 1710115200000,
+              "direction": 1,
+              "entryNotional": 1047.2449021344798,
+              "scale": 1,
+              "netBps": 646.4412527621613
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1719446400000,
+              "exit": 1719705600000,
+              "direction": -1,
+              "entryNotional": 1060.8981598675066,
+              "scale": 1,
+              "netBps": -238.33772947601992
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 2.0857426446644123,
+          "realizedDDPct": 0.0794459098253486,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 8,
+          "funded": 8,
+          "totalPnl": 208.57426446643967,
+          "path": [
+            {
+              "t": 1708905600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709164800000,
+              "equity": 10014.402843478125,
+              "settlementPnl": 14.402843478124113,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709424000000,
+              "equity": 10085.59864411075,
+              "settlementPnl": 71.1958006326266,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709510400000,
+              "equity": 10085.59864411075,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 3,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1709683200000,
+              "equity": 10107.386146726894,
+              "settlementPnl": 21.78750261614324,
+              "grossPct": 9.985629319456843,
+              "netPct": 9.985629319456843,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709769600000,
+              "equity": 10172.30806386512,
+              "settlementPnl": 64.92191713822575,
+              "grossPct": 3.3120592636628046,
+              "netPct": 3.3120592636628046,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1709856000000,
+              "equity": 10172.30806386512,
+              "settlementPnl": 0,
+              "grossPct": 6.645392596996137,
+              "netPct": 6.645392596996137,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1709942400000,
+              "equity": 10194.771675697173,
+              "settlementPnl": 22.46361183205265,
+              "grossPct": 3.3259885189040563,
+              "netPct": 3.3259885189040563,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1710115200000,
+              "equity": 10216.691007591466,
+              "settlementPnl": 21.919331894292014,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1719446400000,
+              "equity": 10216.691007591466,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": -3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1719705600000,
+              "equity": 10208.57426446644,
+              "settlementPnl": -8.116743125024733,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1708905600000,
+              "exit": 1709164800000,
+              "direction": 1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 432.08530434372346
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709164800000,
+              "exit": 1709424000000,
+              "direction": 1,
+              "entryNotional": 333.8134281159375,
+              "scale": 1,
+              "netBps": 2132.802177385729
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709424000000,
+              "exit": 1709683200000,
+              "direction": 1,
+              "entryNotional": 336.1866214703584,
+              "scale": 1,
+              "netBps": 648.077621912871
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 336.1866214703584,
+              "scale": 1,
+              "netBps": -1238.378380029612
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709510400000,
+              "exit": 1709769600000,
+              "direction": 1,
+              "entryNotional": 336.1866214703584,
+              "scale": 1,
+              "netBps": 3169.5057061046605
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1709683200000,
+              "exit": 1709942400000,
+              "direction": 1,
+              "entryNotional": 336.91287155756316,
+              "scale": 1,
+              "netBps": 666.7484008017377
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1709856000000,
+              "exit": 1710115200000,
+              "direction": 1,
+              "entryNotional": 339.0769354621707,
+              "scale": 1,
+              "netBps": 646.4412527621613
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1719446400000,
+              "exit": 1719705600000,
+              "direction": -1,
+              "entryNotional": 340.5563669197155,
+              "scale": 1,
+              "netBps": -238.33772947601992
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2024-H2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 6.854784257550484,
+          "realizedDDPct": 0.5652149508388882,
+          "maxGrossPct": 20.000000000000004,
+          "maxAbsNetPct": 20.000000000000004,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 685.4784257550474,
+          "path": [
+            {
+              "t": 1720224000000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1720483200000,
+              "equity": 9943.478504916111,
+              "settlementPnl": -56.521495083888865,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1727827200000,
+              "equity": 9943.478504916111,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1728086400000,
+              "equity": 9960.28327752792,
+              "settlementPnl": 16.804772611808726,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731024000000,
+              "equity": 9960.28327752792,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1731283200000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 537.9541045361202,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731369600000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731456000000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 0,
+              "grossPct": 20.000000000000004,
+              "netPct": 20.000000000000004,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731628800000,
+              "equity": 10522.847759542492,
+              "settlementPnl": 24.610377478452136,
+              "grossPct": 9.976612436062156,
+              "netPct": 9.976612436062156,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731715200000,
+              "equity": 10559.699183867986,
+              "settlementPnl": 36.85142432549316,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1733875200000,
+              "equity": 10559.699183867986,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1734134400000,
+              "equity": 10685.478425755047,
+              "settlementPnl": 125.77924188706194,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -314.33309709443586
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -250.8818537444528
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1727827200000,
+              "exit": 1728086400000,
+              "direction": 1,
+              "entryNotional": 994.3478504916111,
+              "scale": 1,
+              "netBps": 169.0029560932862
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 996.028327752792,
+              "scale": 1,
+              "netBps": 4301.5544941986545
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 996.028327752792,
+              "scale": 1,
+              "netBps": 1099.4375212577272
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731369600000,
+              "exit": 1731628800000,
+              "direction": 1,
+              "entryNotional": 1049.8237382064042,
+              "scale": 1,
+              "netBps": 234.42389977291148
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731456000000,
+              "exit": 1731715200000,
+              "direction": 1,
+              "entryNotional": 1049.8237382064042,
+              "scale": 1,
+              "netBps": 351.024871931862
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 1055.9699183867986,
+              "scale": 1,
+              "netBps": 452.3245686845724
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 1055.9699183867986,
+              "scale": 1,
+              "netBps": 738.8006679056368
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 6.854784257550484,
+          "realizedDDPct": 0.5652149508388882,
+          "maxGrossPct": 20.000000000000004,
+          "maxAbsNetPct": 20.000000000000004,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 685.4784257550474,
+          "path": [
+            {
+              "t": 1720224000000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1720483200000,
+              "equity": 9943.478504916111,
+              "settlementPnl": -56.521495083888865,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1727827200000,
+              "equity": 9943.478504916111,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1728086400000,
+              "equity": 9960.28327752792,
+              "settlementPnl": 16.804772611808726,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731024000000,
+              "equity": 9960.28327752792,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1731283200000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 537.9541045361202,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731369600000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731456000000,
+              "equity": 10498.23738206404,
+              "settlementPnl": 0,
+              "grossPct": 20.000000000000004,
+              "netPct": 20.000000000000004,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731628800000,
+              "equity": 10522.847759542492,
+              "settlementPnl": 24.610377478452136,
+              "grossPct": 9.976612436062156,
+              "netPct": 9.976612436062156,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731715200000,
+              "equity": 10559.699183867986,
+              "settlementPnl": 36.85142432549316,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1733875200000,
+              "equity": 10559.699183867986,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1734134400000,
+              "equity": 10685.478425755047,
+              "settlementPnl": 125.77924188706194,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -314.33309709443586
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -250.8818537444528
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1727827200000,
+              "exit": 1728086400000,
+              "direction": 1,
+              "entryNotional": 994.3478504916111,
+              "scale": 1,
+              "netBps": 169.0029560932862
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 996.028327752792,
+              "scale": 1,
+              "netBps": 4301.5544941986545
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 996.028327752792,
+              "scale": 1,
+              "netBps": 1099.4375212577272
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731369600000,
+              "exit": 1731628800000,
+              "direction": 1,
+              "entryNotional": 1049.8237382064042,
+              "scale": 1,
+              "netBps": 234.42389977291148
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731456000000,
+              "exit": 1731715200000,
+              "direction": 1,
+              "entryNotional": 1049.8237382064042,
+              "scale": 1,
+              "netBps": 351.024871931862
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 1055.9699183867986,
+              "scale": 1,
+              "netBps": 452.3245686845724
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 1055.9699183867986,
+              "scale": 1,
+              "netBps": 738.8006679056368
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 2.268617889811786,
+          "realizedDDPct": 0.18840498361296643,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 226.8617889811792,
+          "path": [
+            {
+              "t": 1720224000000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": -6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1720483200000,
+              "equity": 9981.159501638704,
+              "settlementPnl": -18.840498361296287,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1727827200000,
+              "equity": 9981.159501638704,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1728086400000,
+              "equity": 9986.782319842088,
+              "settlementPnl": 5.6228182033851075,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731024000000,
+              "equity": 9986.782319842088,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666667,
+              "netPct": 6.666666666666667,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1731283200000,
+              "equity": 10166.577425073981,
+              "settlementPnl": 179.79510523189361,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731369600000,
+              "equity": 10166.577425073981,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731456000000,
+              "equity": 10166.577425073981,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666667,
+              "netPct": 6.666666666666667,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1731628800000,
+              "equity": 10174.521720831744,
+              "settlementPnl": 7.944295757763625,
+              "grossPct": 3.3307306571008977,
+              "netPct": 3.3307306571008977,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1731715200000,
+              "equity": 10186.417459293818,
+              "settlementPnl": 11.895738462073178,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1733875200000,
+              "equity": 10186.417459293818,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": 6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1734134400000,
+              "equity": 10226.861788981178,
+              "settlementPnl": 40.444329687359954,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -314.33309709443586
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1720224000000,
+              "exit": 1720483200000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -250.8818537444528
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1727827200000,
+              "exit": 1728086400000,
+              "direction": 1,
+              "entryNotional": 332.7053167212901,
+              "scale": 1,
+              "netBps": 169.0029560932862
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 332.8927439947363,
+              "scale": 1,
+              "netBps": 4301.5544941986545
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731024000000,
+              "exit": 1731283200000,
+              "direction": 1,
+              "entryNotional": 332.8927439947363,
+              "scale": 1,
+              "netBps": 1099.4375212577272
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1731369600000,
+              "exit": 1731628800000,
+              "direction": 1,
+              "entryNotional": 338.8859141691327,
+              "scale": 1,
+              "netBps": 234.42389977291148
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1731456000000,
+              "exit": 1731715200000,
+              "direction": 1,
+              "entryNotional": 338.8859141691327,
+              "scale": 1,
+              "netBps": 351.024871931862
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 339.54724864312726,
+              "scale": 1,
+              "netBps": 452.3245686845724
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1733875200000,
+              "exit": 1734134400000,
+              "direction": 1,
+              "entryNotional": 339.54724864312726,
+              "scale": 1,
+              "netBps": 738.8006679056368
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2025-H1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.1692111517505497,
+          "realizedDDPct": 0.6334306752697416,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 216.92111517505504,
+          "path": [
+            {
+              "t": 1741132800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741305600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741392000000,
+              "equity": 9947.855978998885,
+              "settlementPnl": -52.14402100111454,
+              "grossPct": 10.05241734612081,
+              "netPct": -10.05241734612081,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1741564800000,
+              "equity": 10038.532977363253,
+              "settlementPnl": 90.67699836436779,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1744329600000,
+              "equity": 10038.532977363253,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1744588800000,
+              "equity": 9974.945830137565,
+              "settlementPnl": -63.587147225687744,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1746835200000,
+              "equity": 9974.945830137565,
+              "settlementPnl": 0,
+              "grossPct": 20.000000000000004,
+              "netPct": 20.000000000000004,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1747094400000,
+              "equity": 10185.258954352232,
+              "settlementPnl": 210.31312421466703,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1750809600000,
+              "equity": 10185.258954352232,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1751068800000,
+              "equity": 10216.921115175055,
+              "settlementPnl": 31.662160822822496,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -521.4402100111454
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 906.7699836436778
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "direction": -1,
+              "entryNotional": 1003.8532977363253,
+              "scale": 1,
+              "netBps": -633.4306752697415
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 997.4945830137566,
+              "scale": 1,
+              "netBps": 1189.9630593051018
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 997.4945830137566,
+              "scale": 1,
+              "netBps": 918.450638333661
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "direction": -1,
+              "entryNotional": 1018.5258954352232,
+              "scale": 1,
+              "netBps": 310.8626002021582
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.1692111517505497,
+          "realizedDDPct": 0.6334306752697416,
+          "maxGrossPct": 20,
+          "maxAbsNetPct": 20,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 216.92111517505504,
+          "path": [
+            {
+              "t": 1741132800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741305600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741392000000,
+              "equity": 9947.855978998885,
+              "settlementPnl": -52.14402100111454,
+              "grossPct": 10.05241734612081,
+              "netPct": -10.05241734612081,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1741564800000,
+              "equity": 10038.532977363253,
+              "settlementPnl": 90.67699836436779,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1744329600000,
+              "equity": 10038.532977363253,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1744588800000,
+              "equity": 9974.945830137565,
+              "settlementPnl": -63.587147225687744,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1746835200000,
+              "equity": 9974.945830137565,
+              "settlementPnl": 0,
+              "grossPct": 20.000000000000004,
+              "netPct": 20.000000000000004,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1747094400000,
+              "equity": 10185.258954352232,
+              "settlementPnl": 210.31312421466703,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1750809600000,
+              "equity": 10185.258954352232,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1751068800000,
+              "equity": 10216.921115175055,
+              "settlementPnl": 31.662160822822496,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -521.4402100111454
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 906.7699836436778
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "direction": -1,
+              "entryNotional": 1003.8532977363253,
+              "scale": 1,
+              "netBps": -633.4306752697415
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 997.4945830137566,
+              "scale": 1,
+              "netBps": 1189.9630593051018
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 997.4945830137566,
+              "scale": 1,
+              "netBps": 918.450638333661
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "direction": -1,
+              "entryNotional": 1018.5258954352232,
+              "scale": 1,
+              "netBps": 310.8626002021582
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 0.7235124770639922,
+          "realizedDDPct": 0.2111435584232435,
+          "maxGrossPct": 6.666666666666667,
+          "maxAbsNetPct": 6.666666666666667,
+          "maxConcurrent": 2,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 6,
+          "funded": 6,
+          "totalPnl": 72.3512477063994,
+          "path": [
+            {
+              "t": 1741132800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": -3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741305600000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": -6.666666666666666,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1741392000000,
+              "equity": 9982.618659666296,
+              "settlementPnl": -17.381340333704845,
+              "grossPct": 3.339137201345084,
+              "netPct": -3.339137201345084,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1741564800000,
+              "equity": 10012.844325787752,
+              "settlementPnl": 30.225666121455927,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1744329600000,
+              "equity": 10012.844325787752,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1744588800000,
+              "equity": 9991.702849978903,
+              "settlementPnl": -21.14147580884845,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1746835200000,
+              "equity": 9991.702849978903,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": 6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1747094400000,
+              "equity": 10061.924993817676,
+              "settlementPnl": 70.22214383877261,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1750809600000,
+              "equity": 10061.924993817676,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1751068800000,
+              "equity": 10072.3512477064,
+              "settlementPnl": 10.426253888724158,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -521.4402100111454
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 906.7699836436778
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "direction": -1,
+              "entryNotional": 333.7614775262584,
+              "scale": 1,
+              "netBps": -633.4306752697415
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 333.05676166596345,
+              "scale": 1,
+              "netBps": 1189.9630593051018
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "direction": 1,
+              "entryNotional": 333.05676166596345,
+              "scale": 1,
+              "netBps": 918.450638333661
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "direction": -1,
+              "entryNotional": 335.3974997939225,
+              "scale": 1,
+              "netBps": 310.8626002021582
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2025-H2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 3.788578742539217,
+          "realizedDDPct": 1.5034878458732415,
+          "maxGrossPct": 30.000000000000004,
+          "maxAbsNetPct": 30.000000000000004,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 378.85787425392033,
+          "path": [
+            {
+              "t": 1753142400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1753401600000,
+              "equity": 9849.651215412676,
+              "settlementPnl": -150.34878458732487,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1753574400000,
+              "equity": 9849.651215412676,
+              "settlementPnl": 0,
+              "grossPct": 30,
+              "netPct": 30,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1753660800000,
+              "equity": 9963.306363179072,
+              "settlementPnl": 113.65514776639576,
+              "grossPct": 9.885926274247245,
+              "netPct": 9.885926274247245,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1753833600000,
+              "equity": 9965.70163306563,
+              "settlementPnl": 2.3952698865575286,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1760227200000,
+              "equity": 9965.70163306563,
+              "settlementPnl": 0,
+              "grossPct": 30.000000000000004,
+              "netPct": 30.000000000000004,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 1
+            },
+            {
+              "t": 1760486400000,
+              "equity": 10200.094496811334,
+              "settlementPnl": 234.39286374570548,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1762646400000,
+              "equity": 10200.094496811334,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1762905600000,
+              "equity": 10329.260402817741,
+              "settlementPnl": 129.16590600640575,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1763856000000,
+              "equity": 10329.260402817741,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1764115200000,
+              "equity": 10378.857874253921,
+              "settlementPnl": 49.59747143618068,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -1503.4878458732487
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 984.9651215412676,
+              "scale": 1,
+              "netBps": 307.8378383737413
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 984.9651215412676,
+              "scale": 1,
+              "netBps": 846.0623889617085
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "direction": 1,
+              "entryNotional": 984.9651215412676,
+              "scale": 1,
+              "netBps": 24.31832187935167
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 996.570163306563,
+              "scale": 1,
+              "netBps": 716.1703732814481
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 996.570163306563,
+              "scale": 1,
+              "netBps": 981.2648983894965
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 996.570163306563,
+              "scale": 1,
+              "netBps": 654.560326591834
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "direction": -1,
+              "entryNotional": 1020.0094496811334,
+              "scale": 1,
+              "netBps": 1266.320680134723
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "direction": -1,
+              "entryNotional": 1032.9260402817742,
+              "scale": 1,
+              "netBps": 480.16478917165136
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 3.378652394549908,
+          "realizedDDPct": 1.5034878458732415,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 4,
+          "capBreaches": 0,
+          "minScale": 0.49999999999999983,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 337.8652394549925,
+          "path": [
+            {
+              "t": 1753142400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1753401600000,
+              "equity": 9849.651215412676,
+              "settlementPnl": -150.34878458732487,
+              "grossPct": 20,
+              "netPct": 20,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1753574400000,
+              "equity": 9849.651215412676,
+              "settlementPnl": 0,
+              "grossPct": 25,
+              "netPct": 25,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 0.49999999999999983
+            },
+            {
+              "t": 1753660800000,
+              "equity": 9963.306363179072,
+              "settlementPnl": 113.65514776639576,
+              "grossPct": 4.942963137123622,
+              "netPct": 4.942963137123622,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1753833600000,
+              "equity": 9964.50399812235,
+              "settlementPnl": 1.197634943278764,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1760227200000,
+              "equity": 9964.50399812235,
+              "settlementPnl": 0,
+              "grossPct": 25,
+              "netPct": 25,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 0.8333333333333333
+            },
+            {
+              "t": 1760486400000,
+              "equity": 10159.807910976147,
+              "settlementPnl": 195.30391285379687,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1762646400000,
+              "equity": 10159.807910976147,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1762905600000,
+              "equity": 10288.463659614801,
+              "settlementPnl": 128.65574863865456,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1763856000000,
+              "equity": 10288.463659614801,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1764115200000,
+              "equity": 10337.865239454992,
+              "settlementPnl": 49.40157984019138,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -1503.4878458732487
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 984.9651215412676,
+              "scale": 1,
+              "netBps": 307.8378383737413
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 984.9651215412676,
+              "scale": 1,
+              "netBps": 846.0623889617085
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "direction": 1,
+              "entryNotional": 492.48256077063365,
+              "scale": 0.49999999999999983,
+              "netBps": 24.31832187935167
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 830.3753331768626,
+              "scale": 0.8333333333333333,
+              "netBps": 716.1703732814481
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 830.3753331768626,
+              "scale": 0.8333333333333333,
+              "netBps": 981.2648983894965
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 830.3753331768626,
+              "scale": 0.8333333333333333,
+              "netBps": 654.560326591834
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "direction": -1,
+              "entryNotional": 1015.9807910976148,
+              "scale": 1,
+              "netBps": 1266.320680134723
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "direction": -1,
+              "entryNotional": 1028.8463659614802,
+              "scale": 1,
+              "netBps": 480.16478917165136
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 1.2595001199963818,
+          "realizedDDPct": 0.5011626152910842,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 9,
+          "funded": 9,
+          "totalPnl": 125.95001199963644,
+          "path": [
+            {
+              "t": 1753142400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1753401600000,
+              "equity": 9949.883738470891,
+              "settlementPnl": -50.116261529108286,
+              "grossPct": 6.666666666666666,
+              "netPct": 6.666666666666666,
+              "concurrent": 2,
+              "entries": 2,
+              "scale": 1
+            },
+            {
+              "t": 1753574400000,
+              "equity": 9949.883738470891,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1753660800000,
+              "equity": 9988.154315496835,
+              "settlementPnl": 38.27057702594286,
+              "grossPct": 3.3205613450302938,
+              "netPct": 3.3205613450302938,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1753833600000,
+              "equity": 9988.960863748216,
+              "settlementPnl": 0.8065482513808736,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1760227200000,
+              "equity": 9988.960863748216,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 1
+            },
+            {
+              "t": 1760486400000,
+              "equity": 10067.2741703574,
+              "settlementPnl": 78.31330660918323,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1762646400000,
+              "equity": 10067.2741703574,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1762905600000,
+              "equity": 10109.768828605766,
+              "settlementPnl": 42.4946582483657,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1763856000000,
+              "equity": 10109.768828605766,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": -3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1764115200000,
+              "equity": 10125.950011999637,
+              "settlementPnl": 16.181183393872068,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "direction": 1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -1503.4878458732487
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 331.66279128236306,
+              "scale": 1,
+              "netBps": 307.8378383737413
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "direction": 1,
+              "entryNotional": 331.66279128236306,
+              "scale": 1,
+              "netBps": 846.0623889617085
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "direction": 1,
+              "entryNotional": 331.66279128236306,
+              "scale": 1,
+              "netBps": 24.31832187935167
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 332.96536212494055,
+              "scale": 1,
+              "netBps": 716.1703732814481
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 332.96536212494055,
+              "scale": 1,
+              "netBps": 981.2648983894965
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "direction": 1,
+              "entryNotional": 332.96536212494055,
+              "scale": 1,
+              "netBps": 654.560326591834
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "direction": -1,
+              "entryNotional": 335.57580567857997,
+              "scale": 1,
+              "netBps": 1266.320680134723
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "direction": -1,
+              "entryNotional": 336.99229428685885,
+              "scale": 1,
+              "netBps": 480.16478917165136
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2026-W1",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 1.3854203180994507,
+          "realizedDDPct": 1.2681521315809574,
+          "maxGrossPct": 30,
+          "maxAbsNetPct": 30,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 138.5420318099425,
+          "path": [
+            {
+              "t": 1770422400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 30,
+              "netPct": -30,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 1
+            },
+            {
+              "t": 1770681600000,
+              "equity": 10043.903842807422,
+              "settlementPnl": 43.90384280742185,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1771977600000,
+              "equity": 10043.903842807422,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772150400000,
+              "equity": 10043.903842807422,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772236800000,
+              "equity": 10086.118655402064,
+              "settlementPnl": 42.2148125946415,
+              "grossPct": 9.958145631598303,
+              "netPct": -9.958145631598303,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772409600000,
+              "equity": 10060.231396091343,
+              "settlementPnl": -25.88725931072142,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772582400000,
+              "equity": 10060.231396091343,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772841600000,
+              "equity": 10151.91512174967,
+              "settlementPnl": 91.68372565832529,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1778198400000,
+              "equity": 10151.91512174967,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1778457600000,
+              "equity": 10211.42096297468,
+              "settlementPnl": 59.505841225010236,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780617600000,
+              "equity": 10211.42096297468,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780704000000,
+              "equity": 10211.42096297468,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780790400000,
+              "equity": 10211.42096297468,
+              "settlementPnl": 0,
+              "grossPct": 29.999999999999996,
+              "netPct": -29.999999999999996,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780876800000,
+              "equity": 10268.765601674635,
+              "settlementPnl": 57.34463869995428,
+              "grossPct": 19.88831249845531,
+              "netPct": -19.88831249845531,
+              "concurrent": 2,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780963200000,
+              "equity": 10179.877720001987,
+              "settlementPnl": -88.88788167264812,
+              "grossPct": 10.030985876098212,
+              "netPct": -10.030985876098212,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1781049600000,
+              "equity": 10138.542031809946,
+              "settlementPnl": -41.33568819204113,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": -232.47930079893123
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 190.77876820857432
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 480.7389606645754
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1771977600000,
+              "exit": 1772236800000,
+              "direction": -1,
+              "entryNotional": 1004.3903842807422,
+              "scale": 1,
+              "netBps": 420.30283498653876
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772150400000,
+              "exit": 1772409600000,
+              "direction": -1,
+              "entryNotional": 1004.3903842807422,
+              "scale": 1,
+              "netBps": -257.7410110239122
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772582400000,
+              "exit": 1772841600000,
+              "direction": -1,
+              "entryNotional": 1006.0231396091344,
+              "scale": 1,
+              "netBps": 911.3480798657051
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1778198400000,
+              "exit": 1778457600000,
+              "direction": 1,
+              "entryNotional": 1015.191512174967,
+              "scale": 1,
+              "netBps": 586.1538489178629
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1780617600000,
+              "exit": 1780876800000,
+              "direction": -1,
+              "entryNotional": 1021.142096297468,
+              "scale": 1,
+              "netBps": 561.5735450323582
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1780704000000,
+              "exit": 1780963200000,
+              "direction": -1,
+              "entryNotional": 1021.142096297468,
+              "scale": 1,
+              "netBps": -870.4751473369312
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1780790400000,
+              "exit": 1781049600000,
+              "direction": -1,
+              "entryNotional": 1021.142096297468,
+              "scale": 1,
+              "netBps": -404.7985911257513
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 1.5180856461604941,
+          "realizedDDPct": 1.066883109599881,
+          "maxGrossPct": 25,
+          "maxAbsNetPct": 25,
+          "maxConcurrent": 3,
+          "scaled": 4,
+          "capBreaches": 0,
+          "minScale": 0.4999999999999998,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 151.8085646160508,
+          "path": [
+            {
+              "t": 1770422400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 25,
+              "netPct": -25,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 0.8333333333333334
+            },
+            {
+              "t": 1770681600000,
+              "equity": 10036.586535672852,
+              "settlementPnl": 36.58653567285155,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1771977600000,
+              "equity": 10036.586535672852,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772150400000,
+              "equity": 10036.586535672852,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772236800000,
+              "equity": 10078.770593418161,
+              "settlementPnl": 42.184057745310234,
+              "grossPct": 9.958145631598306,
+              "netPct": -9.958145631598306,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772409600000,
+              "equity": 10052.902193808828,
+              "settlementPnl": -25.868399609333057,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772582400000,
+              "equity": 10052.902193808828,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772841600000,
+              "equity": 10144.519124922883,
+              "settlementPnl": 91.6169311140541,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1778198400000,
+              "equity": 10144.519124922883,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1778457600000,
+              "equity": 10203.981614227827,
+              "settlementPnl": 59.462489304944185,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780617600000,
+              "equity": 10203.981614227827,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780704000000,
+              "equity": 10203.981614227827,
+              "settlementPnl": 0,
+              "grossPct": 20,
+              "netPct": -20,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780790400000,
+              "equity": 10203.981614227827,
+              "settlementPnl": 0,
+              "grossPct": 25,
+              "netPct": -25,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 0.4999999999999998
+            },
+            {
+              "t": 1780876800000,
+              "equity": 10261.284475513296,
+              "settlementPnl": 57.30286128546926,
+              "grossPct": 14.916234373841483,
+              "netPct": -14.916234373841483,
+              "concurrent": 2,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780963200000,
+              "equity": 10172.461351522612,
+              "settlementPnl": -88.82312399068304,
+              "grossPct": 5.015492938049105,
+              "netPct": -5.015492938049105,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1781049600000,
+              "equity": 10151.808564616049,
+              "settlementPnl": -20.65278690656246,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 833.3333333333334,
+              "scale": 0.8333333333333334,
+              "netBps": -232.47930079893123
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 833.3333333333334,
+              "scale": 0.8333333333333334,
+              "netBps": 190.77876820857432
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 833.3333333333334,
+              "scale": 0.8333333333333334,
+              "netBps": 480.7389606645754
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1771977600000,
+              "exit": 1772236800000,
+              "direction": -1,
+              "entryNotional": 1003.6586535672852,
+              "scale": 1,
+              "netBps": 420.30283498653876
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772150400000,
+              "exit": 1772409600000,
+              "direction": -1,
+              "entryNotional": 1003.6586535672852,
+              "scale": 1,
+              "netBps": -257.7410110239122
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772582400000,
+              "exit": 1772841600000,
+              "direction": -1,
+              "entryNotional": 1005.2902193808828,
+              "scale": 1,
+              "netBps": 911.3480798657051
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1778198400000,
+              "exit": 1778457600000,
+              "direction": 1,
+              "entryNotional": 1014.4519124922883,
+              "scale": 1,
+              "netBps": 586.1538489178629
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1780617600000,
+              "exit": 1780876800000,
+              "direction": -1,
+              "entryNotional": 1020.3981614227828,
+              "scale": 1,
+              "netBps": 561.5735450323582
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1780704000000,
+              "exit": 1780963200000,
+              "direction": -1,
+              "entryNotional": 1020.3981614227828,
+              "scale": 1,
+              "netBps": -870.4751473369312
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1780790400000,
+              "exit": 1781049600000,
+              "direction": -1,
+              "entryNotional": 510.19908071139116,
+              "scale": 0.4999999999999998,
+              "netBps": -404.7985911257513
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 0.46180751760587224,
+          "realizedDDPct": 0.4242969995868706,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 3,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 10,
+          "funded": 10,
+          "totalPnl": 46.18075176058663,
+          "path": [
+            {
+              "t": 1770422400000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 3,
+              "entries": 3,
+              "scale": 1
+            },
+            {
+              "t": 1770681600000,
+              "equity": 10014.63461426914,
+              "settlementPnl": 14.634614269140616,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1771977600000,
+              "equity": 10014.63461426914,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": -3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772150400000,
+              "equity": 10014.63461426914,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666666,
+              "netPct": -6.666666666666666,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772236800000,
+              "equity": 10028.665212001579,
+              "settlementPnl": 14.030597732438805,
+              "grossPct": 3.3286698354381037,
+              "netPct": -3.3286698354381037,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772409600000,
+              "equity": 10020.061271833189,
+              "settlementPnl": -8.603940168389316,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1772582400000,
+              "equity": 10020.061271833189,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1772841600000,
+              "equity": 10050.500483833928,
+              "settlementPnl": 30.439212000739637,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1778198400000,
+              "equity": 10050.500483833928,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1778457600000,
+              "equity": 10070.137615641095,
+              "settlementPnl": 19.637131807167,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780617600000,
+              "equity": 10070.137615641095,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": -3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780704000000,
+              "equity": 10070.137615641095,
+              "settlementPnl": 0,
+              "grossPct": 6.666666666666667,
+              "netPct": -6.666666666666667,
+              "concurrent": 2,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780790400000,
+              "equity": 10070.137615641095,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": -10,
+              "concurrent": 3,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1780876800000,
+              "equity": 10088.98802524036,
+              "settlementPnl": 18.850409599264232,
+              "grossPct": 6.654210571267005,
+              "netPct": -6.654210571267005,
+              "concurrent": 2,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1780963200000,
+              "equity": 10059.768676824766,
+              "settlementPnl": -29.219348415594517,
+              "grossPct": 3.336769111083113,
+              "netPct": -3.336769111083113,
+              "concurrent": 1,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1781049600000,
+              "equity": 10046.180751760587,
+              "settlementPnl": -13.587925064179824,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "BCHUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": -232.47930079893123
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 190.77876820857432
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1770422400000,
+              "exit": 1770681600000,
+              "direction": -1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 480.7389606645754
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1771977600000,
+              "exit": 1772236800000,
+              "direction": -1,
+              "entryNotional": 333.8211538089713,
+              "scale": 1,
+              "netBps": 420.30283498653876
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772150400000,
+              "exit": 1772409600000,
+              "direction": -1,
+              "entryNotional": 333.8211538089713,
+              "scale": 1,
+              "netBps": -257.7410110239122
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1772582400000,
+              "exit": 1772841600000,
+              "direction": -1,
+              "entryNotional": 334.0020423944396,
+              "scale": 1,
+              "netBps": 911.3480798657051
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1778198400000,
+              "exit": 1778457600000,
+              "direction": 1,
+              "entryNotional": 335.01668279446426,
+              "scale": 1,
+              "netBps": 586.1538489178629
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1780617600000,
+              "exit": 1780876800000,
+              "direction": -1,
+              "entryNotional": 335.6712538547032,
+              "scale": 1,
+              "netBps": 561.5735450323582
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1780704000000,
+              "exit": 1780963200000,
+              "direction": -1,
+              "entryNotional": 335.6712538547032,
+              "scale": 1,
+              "netBps": -870.4751473369312
+            },
+            {
+              "symbol": "DOGEUSDT",
+              "t": 1780790400000,
+              "exit": 1781049600000,
+              "direction": -1,
+              "entryNotional": 335.6712538547032,
+              "scale": 1,
+              "netBps": -404.7985911257513
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": "2026-W2",
+      "conditional": false,
+      "results": [
+        {
+          "policy": "uncapped",
+          "netPct": 2.0767569517222473,
+          "realizedDDPct": 0.10572527986314473,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 207.6756951722268,
+          "path": [
+            {
+              "t": 1788652800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1788912000000,
+              "equity": 10052.123585115276,
+              "settlementPnl": 52.12358511527664,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1789776000000,
+              "equity": 10052.123585115276,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790035200000,
+              "equity": 10180.991857044128,
+              "settlementPnl": 128.86827192885247,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1790208000000,
+              "equity": 10180.991857044128,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790467200000,
+              "equity": 10170.227974910424,
+              "settlementPnl": -10.763882133703657,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1791590400000,
+              "equity": 10170.227974910424,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1791849600000,
+              "equity": 10207.675695172225,
+              "settlementPnl": 37.44772026180132,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1788652800000,
+              "exit": 1788912000000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 521.2358511527664
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1789776000000,
+              "exit": 1790035200000,
+              "direction": 1,
+              "entryNotional": 1005.2123585115277,
+              "scale": 1,
+              "netBps": 1282.000473210205
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1790208000000,
+              "exit": 1790467200000,
+              "direction": 1,
+              "entryNotional": 1018.0991857044128,
+              "scale": 1,
+              "netBps": -105.72527986314255
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1791590400000,
+              "exit": 1791849600000,
+              "direction": 1,
+              "entryNotional": 1017.0227974910424,
+              "scale": 1,
+              "netBps": 368.2092511021725
+            }
+          ]
+        },
+        {
+          "policy": "capped",
+          "netPct": 2.0767569517222473,
+          "realizedDDPct": 0.10572527986314473,
+          "maxGrossPct": 10,
+          "maxAbsNetPct": 10,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 207.6756951722268,
+          "path": [
+            {
+              "t": 1788652800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1788912000000,
+              "equity": 10052.123585115276,
+              "settlementPnl": 52.12358511527664,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1789776000000,
+              "equity": 10052.123585115276,
+              "settlementPnl": 0,
+              "grossPct": 10.000000000000002,
+              "netPct": 10.000000000000002,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790035200000,
+              "equity": 10180.991857044128,
+              "settlementPnl": 128.86827192885247,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1790208000000,
+              "equity": 10180.991857044128,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790467200000,
+              "equity": 10170.227974910424,
+              "settlementPnl": -10.763882133703657,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1791590400000,
+              "equity": 10170.227974910424,
+              "settlementPnl": 0,
+              "grossPct": 10,
+              "netPct": 10,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1791849600000,
+              "equity": 10207.675695172225,
+              "settlementPnl": 37.44772026180132,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1788652800000,
+              "exit": 1788912000000,
+              "direction": 1,
+              "entryNotional": 1000,
+              "scale": 1,
+              "netBps": 521.2358511527664
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1789776000000,
+              "exit": 1790035200000,
+              "direction": 1,
+              "entryNotional": 1005.2123585115277,
+              "scale": 1,
+              "netBps": 1282.000473210205
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1790208000000,
+              "exit": 1790467200000,
+              "direction": 1,
+              "entryNotional": 1018.0991857044128,
+              "scale": 1,
+              "netBps": -105.72527986314255
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1791590400000,
+              "exit": 1791849600000,
+              "direction": 1,
+              "entryNotional": 1017.0227974910424,
+              "scale": 1,
+              "netBps": 368.2092511021725
+            }
+          ]
+        },
+        {
+          "policy": "low",
+          "netPct": 0.6897989503016566,
+          "realizedDDPct": 0.03524175995438528,
+          "maxGrossPct": 3.3333333333333335,
+          "maxAbsNetPct": 3.3333333333333335,
+          "maxConcurrent": 1,
+          "scaled": 0,
+          "capBreaches": 0,
+          "minScale": 1,
+          "events": 4,
+          "funded": 4,
+          "totalPnl": 68.97989503016571,
+          "path": [
+            {
+              "t": 1788652800000,
+              "equity": 10000,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1788912000000,
+              "equity": 10017.374528371758,
+              "settlementPnl": 17.374528371758878,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1789776000000,
+              "equity": 10017.374528371758,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790035200000,
+              "equity": 10060.182124657413,
+              "settlementPnl": 42.807596285654824,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1790208000000,
+              "equity": 10060.182124657413,
+              "settlementPnl": 0,
+              "grossPct": 3.3333333333333335,
+              "netPct": 3.3333333333333335,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1790467200000,
+              "equity": 10056.636739422067,
+              "settlementPnl": -3.5453852353452966,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            },
+            {
+              "t": 1791590400000,
+              "equity": 10056.636739422067,
+              "settlementPnl": 0,
+              "grossPct": 3.333333333333333,
+              "netPct": 3.333333333333333,
+              "concurrent": 1,
+              "entries": 1,
+              "scale": 1
+            },
+            {
+              "t": 1791849600000,
+              "equity": 10068.979895030165,
+              "settlementPnl": 12.343155608097309,
+              "grossPct": 0,
+              "netPct": 0,
+              "concurrent": 0,
+              "entries": 0,
+              "scale": 1
+            }
+          ],
+          "fills": [
+            {
+              "symbol": "NEARUSDT",
+              "t": 1788652800000,
+              "exit": 1788912000000,
+              "direction": 1,
+              "entryNotional": 333.3333333333333,
+              "scale": 1,
+              "netBps": 521.2358511527664
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1789776000000,
+              "exit": 1790035200000,
+              "direction": 1,
+              "entryNotional": 333.9124842790586,
+              "scale": 1,
+              "netBps": 1282.000473210205
+            },
+            {
+              "symbol": "BCHUSDT",
+              "t": 1790208000000,
+              "exit": 1790467200000,
+              "direction": 1,
+              "entryNotional": 335.3394041552471,
+              "scale": 1,
+              "netBps": -105.72527986314255
+            },
+            {
+              "symbol": "NEARUSDT",
+              "t": 1791590400000,
+              "exit": 1791849600000,
+              "direction": 1,
+              "entryNotional": 335.2212246474022,
+              "scale": 1,
+              "netBps": 368.2092511021725
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Entry notionals and settled equity only; no true marked exposure or intraday drawdown",
+    "Normalized archived cash flows assumed linear in size; no fill or liquidity validation",
+    "2023 conditional and 2024–2026 exploratory, not independent evidence",
+    "No new market requests, no native Node run, no policy selected for deployment"
+  ]
+}
