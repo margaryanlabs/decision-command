@@ -89,3 +89,11 @@ Historical QA claims in PR bodies are not current QA evidence.
 - Responsive 6/3-column lifecycle, 3/2-column product grid, compact disclosure controls. Existing cinematic geometry and motion safeguards retained.
 - 9/9 source-only assertions across V249 and V241 passed via isolated JavaScript adapter at 5d6a0983f7bd18d0adeb7e73532ed105dcabc197; five protected route/access/API/control files verified byte-identical. Updated real browser script for six stages, WAIT, separate execution and module count; not executed.
 - Guest V3 still requires native typecheck, build, RU/EN and dark/light browser/device visual verification. No production deployment or new paid resources.
+
+## Guest Experience V3 — editorial polish
+- Added five in-page navigation shortcuts and direct access terms from hero; corrected section numbering to 08 / PRIVATE ACCESS.
+- Stable demo content/controls layout with atomic live announcement of stage output only, accessible focus, more visible selected stage, compact mobile navigation, single-column tools at <=360px.
+- Clarified market regimes vs volatility as distinct characteristics in the illustrative architecture; connected visual branches and reduced repeated research navigation.
+- Guest-only light editorial canvas and surfaces with explicit dark cinematic hero, theatre, layer art and membership. Existing motion/reduced-motion contracts retained; visual contrast not yet browser-verified.
+- Extended guest browser script for navigation targets, module disclosure, six-stage lifecycle, and 20 RU/EN × light/dark × portrait/landscape viewport cases. Prepared only, not executed.
+- 10/10 source-only tests across V249 and V241 passed with isolated JS adapter at 58ba49863d8f25b10eccb1d6f9aa194718bbb8d1. No change to member access, trading logic or billing. Build/physical QA remains pending.
