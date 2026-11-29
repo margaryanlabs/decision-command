@@ -1,0 +1,101 @@
+{
+  "classification": "PARTIAL_NATIVE_ACCEPTANCE_REST_DIAGNOSTIC_ONLY",
+  "baseline": "76dfebcd2581a25a46457b0fe27a7861ba40f06e",
+  "testCommit": "923d6b67f8d68a02dcff4d2a1f54f038458253b7",
+  "node": "v22.16.0",
+  "nativeTests": {
+    "q019a": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "exit": 0,
+      "sourceBlob": "27d0cc0c01bb8999d126b769f0f4b88a89e69c3e",
+      "testBlob": "c806dd461c69d48d86cca37dc5ae6dcfa052a21a",
+      "tapSHA256": "05194d9d5db11bbf349ba8eff65bea52231ac840a5cd0cbbcab2380510867e19",
+      "scope": "new synthetic tests; not historical replay"
+    },
+    "q018d": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "exit": 0,
+      "sourceBlob": "01e42148ffb7ed04a1fba92728fcfc2652625ee2",
+      "testBlob": "05167b017252c81053457769d70409c1d7088f04",
+      "tapSHA256": "f97aae35fb780396efdd21ebc6146d2c4adee1275f765ce07a94c7261d8e21d2",
+      "scope": "recheck of previously passed tests, not new distinct tests"
+    }
+  },
+  "restDiagnostic": {
+    "symbol": "BTCUSDT",
+    "venue": "Binance USD-M",
+    "requests": 2,
+    "connectorElapsedMs": 1247,
+    "book": {
+      "lastUpdateId": 12272784611893,
+      "E": 1795943145193,
+      "T": 1795943145190,
+      "bids": [
+        [
+          "58694.90",
+          "7.056"
+        ],
+        [
+          "58694.80",
+          "0.003"
+        ],
+        [
+          "58694.70",
+          "0.002"
+        ],
+        [
+          "58694.60",
+          "0.001"
+        ],
+        [
+          "58694.40",
+          "0.004"
+        ]
+      ],
+      "asks": [
+        [
+          "58695.00",
+          "1.526"
+        ],
+        [
+          "58695.10",
+          "0.106"
+        ],
+        [
+          "58695.20",
+          "0.001"
+        ],
+        [
+          "58695.30",
+          "0.002"
+        ],
+        [
+          "58695.40",
+          "0.003"
+        ]
+      ]
+    },
+    "trades": {
+      "count": 10,
+      "firstId": 8354480544,
+      "lastId": 8354480553,
+      "firstTime": 1795943145027,
+      "lastTime": 1795943145211
+    },
+    "classification": "two REST responses, not synchronized stream; no sequence continuity, fill or clock latency inference"
+  },
+  "blockers": [
+    "Direct fapi.binance.com DNS resolution failed in native container",
+    "Deno and psql not present on PATH",
+    "full repository tests, current manifest, database/RLS, synchronized WebSocket capture and native historical replay not executed"
+  ],
+  "rejectedConfigurations": 18,
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "next": "Use existing authorized network-capable runtime for actual synchronized capture and sequence-validated replay; no speculative strategy promotion. No billing, production, CI, keys, trading or risk gate changes."
+}
