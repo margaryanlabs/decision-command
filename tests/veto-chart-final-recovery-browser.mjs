@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+
+/** Real Chromium interactions on the exact locally built review bundle.
+ * Existing workstation harness provides controlled closed OHLCV and a
+ * separate real-market transport; no account, trade, or production writes. */
+export async function runFinalRecoveryQA({open,output,fixtureReceipt}){
+ const profiles=[["cover",320,700],["mobile360",360,800],["mobile375",375,812],["mobile390",390,844],["mobile393",393,852],["mobile414",414,896],["mobile430",430,932],["tablet600",600,960],["tablet700",700,1000],["foldOpen",820,700],["foldLandscape",844,390],["desktop1024",1024,768],["desktop1280",1280,800],["desktop1440",1440,900],["desktop1920",1920,1080],["desktop2560",2560,1440]];
+ const query="?professional=1&lang=en";
+ const rootSelector='[data-vcd-review="true"]';
+ const plotSelector='.vcd-workspace-primary svg[data-vcd-plot="true"]';
+ const record=async(name,fn,metadata={})=>{
+  try{const evidence=await fn();const row={name,status:"PASS",...metadata,...evidence};fixtureReceipt.push(row);console.log("FINAL_QA "+JSON.stringify(row));}
+  catch(error){const row={name,status:"FAIL",...metadata,error:String(error)};fixtureReceipt.push(row);console.error("FINAL_QA "+JSON.stringify(row));}
+ };
+ const safeCapture=async(page,name)=>{await page.screenshot({path:output+name+".png"});};
+ const rootOf=page=>page.locator(rootSelector).first();
+ const plotOf=page=>page.locator(plotSelector).first();
+ const ready=async(page)=>{await rootOf(page).waitFor({state:"visible"});await plotOf(page).waitFor({state:"visible"});await page.locator('[data-v137-source="READY"]').first().waitFor({state:"attached"});};
+ const state=async(plot)=>plot.evaluate(node=>({bars:Number(node.getAttribute("data-bars")),end:Number(node.getAttribute("data-end")),low:Number(node.getAttribute("data-vcd-price-low")),high:Number(node.getAttribute("data-vcd-price-high")),scale:node.getAttribute("data-vcd-price-scale")}));
+ const drag=async(page,plot,dx,dy)=>{await plot.scrollIntoViewIfNeeded();const b=await plot.boundingBox();assert.ok(b);const x=b.x+b.width*.48,y=b.y+b.height*.43;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:10});await page.mouse.up();};
+ // Targeted interaction journey first, so an early visual-matrix failure
+ // cannot conceal a functional gesture regression.
+ let desktop;
+ try{
+  desktop=await open(1440,900,false,true,null,query);
+  const {page,errors}=desktop;await ready(page);
+  const plot=plotOf(page);
+  const reset=()=>page.getByRole("button",{name:"Reset viewport",exact:true}).first().click();
+  await record("vertical free pan and AutoScale",async()=>{
+   await reset();const before=await state(plot);await drag(page,plot,0,48);
+   await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute("data-vcd-price-scale")==="manual",plotSelector);
+   const after=await state(plot);assert.equal(after.bars,before.bars);assert.equal(after.end,before.end);assert.ok(after.low!==before.low&&after.high!==before.high);
+   await reset();assert.equal((await state(plot)).scale,"auto");return {before,after};
+  },{source:"fixture",physicalDevice:false});
+  await record("horizontal free pan",async()=>{
+   await reset();const before=await state(plot);await drag(page,plot,75,0);
+   await page.waitForFunction(({selector,end})=>Number(document.querySelector(selector)?.getAttribute("data-end"))!==end,{selector:plotSelector,end:before.end});
+   const after=await state(plot);assert.ok(after.end<before.end);assert.equal(after.scale,"auto");await reset();return {before,after};
+  },{source:"fixture",physicalDevice:false});
+  await record("highlight modes preserve observed candles",async()=>{
+   await reset();const before=await state(plot);const control=page.locator("[data-vcd-highlight-mode]").first();
+   for(const mode of ["off","subtle","smart","pro"]){await control.selectOption(mode);assert.equal(await plot.getAttribute("data-vcd-perf-highlight"),mode);const after=await state(plot);assert.equal(after.bars,before.bars);assert.equal(after.end,before.end);}
+   return {modes:["off","subtle","smart","pro"]};
+  },{source:"fixture",physicalDevice:false});
+  await record("Clean Smart Pro and market search",async()=>{
+   const trigger=page.locator("[data-v60-mode-trigger]:visible").first();for(const mode of ["clean","smart","pro"]){
+    if(await trigger.count()){await trigger.click();await page.locator('[data-v60-option="'+mode+'"]').click();assert.equal(await trigger.getAttribute("data-v60-active-mode"),mode);}
+    else{const button=page.locator('[data-vcp-mode="'+mode+'"]:visible').first();await button.click();assert.equal(await button.getAttribute("aria-pressed"),"true");}
+   }
+   await page.locator(".v43-market-picker>summary").first().click();
+   const picker=page.locator(".v43-market-picker[open] .v43-market-popover");await picker.waitFor({state:"visible"});await picker.getByRole("textbox").first().fill("ETH");
+   await picker.locator('[data-market-coin="ETH"]:not(:disabled)').waitFor({state:"visible"});
+   await page.keyboard.press("Escape");await picker.waitFor({state:"hidden"});
+   return {search:"ETH",modes:["clean","smart","pro"]};
+  },{source:"fixture",physicalDevice:false});
+  await record("Multi-Chart 1/2/4 and secondary plot",async()=>{
+   const control=page.locator("[data-vcd-layout-selector]").first();
+   for(const count of [2,4]){await control.selectOption(String(count));await page.waitForFunction(n=>document.querySelectorAll('[data-vcd-secondary-renderer="svg"]').length===n-1,count);assert.equal(await page.locator('[data-chart-comparison-pane]').count(),count-1);}
+   await control.selectOption("1");await page.waitForFunction(()=>document.querySelectorAll('[data-chart-comparison-pane]').length===0);
+   return {layouts:[1,2,4,1]};
+  },{source:"fixture",physicalDevice:false});
+  await record("desktop unhandled runtime errors",async()=>{assert.deepEqual(errors,[]);return {pageErrors:errors};},{source:"fixture",physicalDevice:false});
+ }catch(error){await record("desktop startup",()=>{throw error;},{source:"fixture",physicalDevice:false});}finally{await desktop?.context.close();}
+ // Chromium CDP supplies real browser touch events, not fabricated DOM pointer
+ // events. This is emulation only, never a physical Fold receipt.
+ let mobile;
+ try{
+  mobile=await open(390,844,true,true,null,query);
+  const {page}=mobile;await ready(page);const plot=plotOf(page);
+  await record("independent vertical touch pinch",async()=>{
+   await page.getByRole("button",{name:"Reset viewport",exact:true}).first().click();await plot.scrollIntoViewIfNeeded();const b=await plot.boundingBox();assert.ok(b);
+   const before=await state(plot);const c=await mobile.context.newCDPSession(page);
+   const x=b.x+b.width*.48,y=b.y+b.height*.43;
+   const send=(type,points)=>c.send("Input.dispatchTouchEvent",{type,touchPoints:points});
+   try{await send("touchStart",[{x,y:y-28,id:1},{x,y:y+28,id:2}]);await send("touchMove",[{x,y:y-56,id:1},{x,y:y+56,id:2}]);await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute("data-vcd-price-scale")==="manual",plotSelector);await send("touchEnd",[]);}finally{await c.detach();}
+   const after=await state(plot);assert.equal(after.bars,before.bars);assert.equal(after.end,before.end);assert.ok(after.high-after.low<before.high-before.low);return {before,after};
+  },{source:"fixture",physicalDevice:false});
+ }catch(error){await record("mobile startup",()=>{throw error;},{source:"fixture",physicalDevice:false});}finally{await mobile?.context.close();}
+ for(const [device,width,height] of profiles){
+  let opened;
+  try{
+   opened=await open(width,height,width<=900,true,null,query);
+   const {page,errors}=opened;
+   for(const lang of ["en","ru"]){
+    if(lang==="ru"){await page.goto("http://127.0.0.1:4310/veto-charts?professional=1&lang=ru",{waitUntil:"load"});}
+    for(const theme of ["dark","light"]){
+     await record("responsive theme/language",async()=>{
+      await ready(page);const root=rootOf(page);
+      if(await root.getAttribute("data-theme")!==theme){
+       await page.locator(".v43-theme-toggle:visible").first().click();
+       await page.waitForFunction(({selector,theme})=>document.querySelector(selector)?.getAttribute("data-theme")===theme,{selector:rootSelector,theme});
+      }
+      const geometry=await plotOf(page).evaluate(node=>({innerWidth,scrollWidth:document.documentElement.scrollWidth,plotWidth:node.getBoundingClientRect().width,bars:Number(node.getAttribute("data-bars")),theme:getComputedStyle(node).getPropertyValue("--v19-ink-bull").trim().toUpperCase()}));
+      assert.ok(geometry.scrollWidth<=geometry.innerWidth+1,JSON.stringify(geometry));assert.ok(geometry.plotWidth>=Math.min(240,width*.65));assert.ok(geometry.bars>0);assert.equal(geometry.theme,theme==="dark"?"#00B894":"#087E63");
+      const control=page.locator("[data-vcd-highlight-mode]").first();assert.equal(await control.getAttribute("aria-label"),lang==="ru"?"Режим подсветки":"Highlight mode");
+      assert.deepEqual(errors,[]);
+      if(["cover","foldOpen","desktop1440"].includes(device))await safeCapture(page,device+"-"+lang+"-"+theme);
+      return geometry;
+     },{device,width,height,lang,theme,source:"fixture",physicalDevice:false});
+    }
+   }
+  }catch(error){await record("responsive startup",()=>{throw error;},{device,width,height,source:"fixture",physicalDevice:false});}
+  finally{await opened?.context.close();}
+ }
+ // Separate read-only real-source smoke; network failure is explicit.
+ let real;
+ try{
+  real=await open(1440,900,false,false,null,query);await ready(real.page);
+  await record("real market startup",async()=>{const visible=await state(plotOf(real.page));assert.ok(visible.end>0&&visible.bars>0);assert.deepEqual(real.errors,[]);return visible;},{source:"Hyperliquid REST",physicalDevice:false});
+ }catch(error){await record("real market startup",()=>{throw error;},{source:"Hyperliquid REST",physicalDevice:false});}finally{await real?.context.close();}
+}
