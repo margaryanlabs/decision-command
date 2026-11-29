@@ -323,15 +323,16 @@ export function VetoChartsExperience() {
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
-  // The dedicated owner review has one canonical workspace, including after
-  // language navigation drops optional QA parameters. Production stays gated.
+  // Enable the accepted SVG professional shell in the commercial Charts app.
+  // Keep QA, native renderer experiments, and diagnostic query flags separate.
+  const productionProfessional = !standaloneReview && import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true";
   const reviewOptions = professionalReviewOptions(standaloneReview && typeof window !== "undefined",
     typeof window === "undefined" ? "" : window.location.hostname,
     typeof window === "undefined" ? "" : window.location.search);
-  const professionalPreview = reviewOptions.professional;
+  const professionalPreview = productionProfessional || reviewOptions.professional;
   // Owner visual review is separate from the technical renderer candidate.
   const designQuery = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-  const designRecovery = professionalPreview && designQuery.get("design") !== "legacy";
+  const designRecovery = professionalPreview && (productionProfessional || designQuery.get("design") !== "legacy");
   const nativePreview = reviewOptions.native && (!designRecovery || designQuery.get("nativeCanvas") === "1");
   const [designSection,setDesignSection]=useState<"chart"|"intelligence"|"decisions"|"live"|"more">("chart");
   const [designSize,setDesignSize]=useState<"peek"|"half"|"full">("half");
@@ -2344,6 +2345,7 @@ export function VetoChartsExperience() {
       ref={workspaceRef}
       className={`v10-workspace layout-${researchActive||(professionalPreview && layout === "rail" && professionalDockSpace === "stacked") ? "dock" : layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-professional-preview={professionalPreview ? "true" : undefined}
+      data-professional-product={productionProfessional ? "true" : undefined}
       data-vcd-review={designActive?"true":undefined}
       data-vcd-section={designActive?designSection:undefined}
       data-vcd-size={designActive?designSize:undefined}
