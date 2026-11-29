@@ -521,3 +521,77 @@ def council_history(request: CouncilHistoryRequest, actor: Actor):
             return {"runs": council_memory.history(conn, actor)}
     except ValueError:
         raise HTTPException(409, "ARCHIVE_INTEGRITY_ERROR") from None
+
+# AI-045: opt-in durable dialogue, still behind the existing operator gateway.
+class DialogueId(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    conversation_id: UUID
+
+
+class DialogueAsk(DialogueId):
+    request_id: UUID
+    symbol: Literal["BTCUSDT","ETHUSDT","SOLUSDT"]
+    locale: Literal["ru","en"]
+    question: Annotated[str,Field(min_length=3,max_length=1600)]
+    include_previous: Annotated[bool,Field(strict=True)]=False
+    consent_to_store: Literal[True]
+
+
+class DialogueList(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+
+
+def dialogue_enabled():
+    if os.getenv("VETO_AI_DIALOGUE_STORAGE_ENABLED")!="true" or not contextual_agent.enabled():
+        raise HTTPException(503,"DIALOGUE_NOT_CONFIGURED")
+
+
+@app.post("/v1/dialogue/list")
+def dialogue_list(request:DialogueList,actor:Actor):
+    from . import dialogue
+    dialogue_enabled()
+    return dialogue.list_conversations(actor)
+
+
+@app.post("/v1/dialogue/read")
+def dialogue_read(request:DialogueId,actor:Actor):
+    from . import dialogue
+    dialogue_enabled()
+    return dialogue.read_conversation(actor,request.conversation_id)
+
+
+@app.post("/v1/dialogue/delete")
+def dialogue_delete(request:DialogueId,actor:Actor):
+    from . import dialogue
+    # Deletion remains available if storage is disabled, provided DB exists.
+    return dialogue.delete_conversation(actor,request.conversation_id)
+
+
+@app.post("/v1/dialogue/ask")
+def dialogue_ask(request:DialogueAsk,actor:Actor):
+    from . import dialogue
+    dialogue_enabled()
+    if contextual_agent.SENSITIVE.search(request.question) or contextual_agent.PRIVATE_PLANNER_TEXT.search(request.question):
+        raise HTTPException(400,"SENSITIVE_INPUT")
+    try:
+        combined,existing=dialogue.reserve(actor,request)
+    except dialogue.Conflict:
+        raise HTTPException(409,"DIALOGUE_CONFLICT") from None
+    except ValueError:
+        raise HTTPException(400,"DIALOGUE_INPUT") from None
+    if existing is not None:
+        return dialogue.validate_reply(existing)
+    try:
+        if contextual_agent.SENSITIVE.search(combined) or contextual_agent.PRIVATE_PLANNER_TEXT.search(combined):
+            raise HTTPException(400,"SENSITIVE_INPUT")
+        result=contextual_ask(ContextualQuestion(symbol=request.symbol,locale=request.locale,
+            question=combined,external_planner=False),actor)
+        if not dialogue.finish(actor,request,result):
+            raise HTTPException(409,"DIALOGUE_REMOVED")
+        return result
+    except Exception:
+        try:
+            dialogue.finish(actor,request,None)
+        except Exception:
+            pass
+        raise
