@@ -1,0 +1,78 @@
+/* HELIX Design master: operational shell only. Approved Discover and V249 artwork stay intact. */
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero {
+  grid-template-columns:minmax(0,1fr); padding:14px 18px; border-radius:12px; margin-bottom:10px;
+}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero > div:first-child {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
+}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vhx-eyebrow {
+  flex-basis:100%; margin:0; font-size:10px; letter-spacing:.12em;
+}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero h1 {font-size:clamp(23px,2.2vw,34px);margin:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero p,
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vi-product-art {display:none;}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vi-actions {margin:0 0 0 auto;gap:8px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode .vi-action {min-height:44px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode-status {max-width:65ch;line-height:1.5;}
+[data-veto-helix-workspace][data-helix-command-shell] .vhx-member-onboarding[data-helix-member-journey="member"] + .vhx-entry {display:none;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-mobile-nav {display:none;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-analysis {
+  padding:18px; border:1px solid var(--hx-line); border-radius:12px; background:var(--hx-panel); color:var(--hx-text);
+}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-analysis h3 {font-size:18px;line-height:1.35;margin:8px 0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-analysis p {color:var(--hx-muted);font-size:13px;line-height:1.65;max-width:72ch;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-label {color:var(--hx-muted);font-size:10px;font-weight:700;letter-spacing:.09em;}
+@media(max-width:900px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-side {display:none;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-mobile-nav {
+    position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+    border:1px solid var(--hx-line);background:var(--hx-panel);border-radius:12px;padding:5px;min-width:0;z-index:2;
+  }
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-mobile-nav > a,
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more > summary {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    min-height:54px;min-width:0;padding:5px 1px;border:1px solid transparent;border-radius:8px;
+    color:var(--hx-muted);text-decoration:none;font-size:clamp(10px,2.5vw,12px);line-height:1.2;text-align:center;
+    cursor:pointer;overflow-wrap:anywhere;list-style:none;
+  }
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more > summary::-webkit-details-marker {display:none;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-mobile-nav > a[aria-current="page"],
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more:is([open],[data-current="true"]) > summary {
+    color:var(--hx-text);border-color:var(--hx-brand);background:var(--hx-rise);
+  }
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel {
+    position:absolute;inset-inline:5px;top:calc(100% + 5px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+    background:var(--hx-panel);border:1px solid var(--hx-line);border-radius:10px;padding:8px;box-shadow:0 8px 22px #0003;
+  }
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more:not([open]) .vh-master-more-panel {display:none;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel a {
+    display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:8px;border-radius:7px;
+    color:var(--hx-text);text-decoration:none;font-size:12px;line-height:1.35;overflow-wrap:anywhere;
+  }
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel a svg {flex:none;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel a[aria-current="page"] {background:var(--hx-rise);outline:1px solid var(--hx-brand);}
+}
+@media(max-width:620px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero {padding:11px 12px;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vi-actions {margin:0;width:100%;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode {width:100%;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode .vi-action {flex:1;white-space:normal;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-analysis {padding:14px;}
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) {
+  --hx-bg:#F5F5F6;--hx-panel:#FFFFFF;--hx-rise:#EBEBEE;--hx-line:#C9C9CF;--hx-text:#18181B;--hx-muted:#53535C;--hx-brand-light:#45454D;
+  background:var(--hx-bg);color:var(--hx-text);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero,
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-operational:has([data-active-mode="paper"]) {
+  background:var(--hx-panel);border-color:var(--hx-line);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vi-side a:is(:hover,[aria-current="page"]) {
+  background:var(--hx-rise);color:var(--hx-text);
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode .vi-action[aria-pressed="true"] {
+  background:#681A2B;color:#F5F5F6;border-color:#681A2B;
+}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vi-side a,.vh-master-mobile-nav a,.vh-master-more summary,.vi-helix-mode button):focus-visible {
+  outline:2px solid #681A2B;outline-offset:2px;
+}
