@@ -26,7 +26,7 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         self.assertEqual(conn.calls[-1][1], (ACTOR, KEY, "a"*64))
     def test_replay_does_not_spend(self):
-        conn = Conn({"scope_hash":"a"*64,"status":"finished","report":REPORT})
+        conn = Conn({"scope_hash":"a"*64,"status":"finished","report":REPORT,"run_id":UUID(RUN),"report_hash":report_digest(REPORT)[0]})
         self.assertEqual(reserve(conn, ACTOR, KEY, "a"*64, 3, lambda *_: self.fail()), ("REPLAY", REPORT))
         with self.assertRaises(ValueError): reserve(conn, ACTOR, KEY, "b"*64, 3, lambda *_: self.fail())
         conn.row["status"]="pending"
@@ -52,3 +52,30 @@ class MemoryTest(unittest.TestCase):
         conn.row=[]
         self.assertEqual(history(conn, ACTOR), [])
         self.assertEqual(conn.calls[-1][1], (ACTOR,))
+
+class ArchiveBoundaryTest(unittest.TestCase):
+    def test_rehashed_invalid_report_is_rejected(self):
+        for change in ({"decision":"BUY"}, {"authorizes_trade":True}, {"run_id":str(KEY)}, {"run_id":"bad"}):
+            with self.subTest(change=change):
+                report = {**REPORT, **change}
+                conn = Conn({"report":report,"report_hash":report_digest(report)[0]})
+                with self.assertRaises(ValueError): read(conn, ACTOR, RUN)
+    def test_replay_bound_to_index_and_hash(self):
+        for change in ({"run_id":KEY}, {"report_hash":"f"*64}, {"report":{**REPORT,"decision":"BUY"}}):
+            with self.subTest(change=change):
+                conn = Conn({"scope_hash":"a"*64,"status":"finished","report":REPORT,
+                             "run_id":UUID(RUN),"report_hash":report_digest(REPORT)[0],**change})
+                with self.assertRaises(ValueError): reserve(conn, ACTOR, KEY, "a"*64, 3, lambda *_: self.fail())
+    def test_actor_and_run_query_parameters(self):
+        conn = Conn({"report":REPORT,"report_hash":report_digest(REPORT)[0]})
+        self.assertEqual(read(conn, ACTOR, UUID(RUN)), REPORT)
+        sql, params = conn.calls[-1]
+        self.assertIn("actor=%s and run_id=%s", sql)
+        self.assertEqual(params,(ACTOR,UUID(RUN)))
+    def test_malformed_report_is_value_error(self):
+        for report in ([], None, {"decision":"WAIT","authorizes_trade":False}):
+            with self.subTest(report=report):
+                conn = Conn({"report":report,"report_hash":report_digest(report)[0]})
+                with self.assertRaises(ValueError): read(conn, ACTOR, RUN)
+                with self.assertRaises(ValueError): finish(conn, ACTOR, KEY, report)
+                self.assertEqual(len(conn.calls),1)

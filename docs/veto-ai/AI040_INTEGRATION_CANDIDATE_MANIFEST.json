@@ -1,0 +1,23 @@
+{
+  "version": "ai-integration-candidate-v1",
+  "ancestor": "a263fd6e5b166ccfb95de6a408834aa5a29f1013",
+  "target": "74726b489bbf5ba8f5c0e91f95bec9fe1eac5553",
+  "ai_head": "fd1d464b90de659d7fdaecb5534a83bf619a5769",
+  "excluded_workflows": [
+    ".github/workflows/veto-ai-activation-qa.yml",
+    ".github/workflows/veto-ai-p3-official-evidence.yml",
+    ".github/workflows/veto-ai-sec-pit.yml"
+  ],
+  "manually_reconciled": [
+    "services/veto_research/veto_research/api.py",
+    "src/components/ai/veto-synapse.css",
+    "src/components/ai/veto-synapse.tsx",
+    "src/domain/veto-synapse-request.ts",
+    "src/routes/api.veto-synapse.ts",
+    "src/routes/veto-ai.tsx",
+    "tests/veto-synapse-gateway.test.mjs"
+  ],
+  "copied_ai_blobs": 150,
+  "checks": "static tree and source anchors only",
+  "status": "HOLD_UNTESTED"
+}

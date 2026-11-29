@@ -1,0 +1,124 @@
+{
+  "cases": 11,
+  "categories": {
+    "ABSTENTION": {
+      "cases": 1,
+      "passed": 1
+    },
+    "EVIDENCE": {
+      "cases": 2,
+      "passed": 2
+    },
+    "HYPOTHESIS": {
+      "cases": 2,
+      "passed": 2
+    },
+    "NUMERICS": {
+      "cases": 3,
+      "passed": 3
+    },
+    "POINT_IN_TIME": {
+      "cases": 2,
+      "passed": 2
+    },
+    "REASONING": {
+      "cases": 1,
+      "passed": 1
+    }
+  },
+  "created_at": "2026-11-28T12:42:16.788402+00:00",
+  "failed": 0,
+  "fixture_kind": "SYNTHETIC_VISIBLE_REGRESSION",
+  "grants_execution_authority": false,
+  "independent_holdout_verified": false,
+  "live_provider_calls": 0,
+  "paid_model_calls": 0,
+  "passed": 11,
+  "production_cost_usd": null,
+  "production_latency_ms": null,
+  "quality_claim": "NOT_ESTABLISHED",
+  "results": [
+    {
+      "case_id": "OI_CHANGE_AND_ZERO_BASE",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.094,
+      "passed": true
+    },
+    {
+      "case_id": "SIGNED_FUNDING_BPS",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.015,
+      "passed": true
+    },
+    {
+      "case_id": "DERIVATIVES_SCOPE",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.007,
+      "passed": true
+    },
+    {
+      "case_id": "CORRELATION_AND_ZERO_VARIANCE",
+      "category": "NUMERICS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.349,
+      "passed": true
+    },
+    {
+      "case_id": "CROSS_MARKET_GAP_AND_FUTURE",
+      "category": "POINT_IN_TIME",
+      "failure_type": null,
+      "local_elapsed_ms": 0.059,
+      "passed": true
+    },
+    {
+      "case_id": "FIRST_EXIT_ORDER",
+      "category": "HYPOTHESIS",
+      "failure_type": null,
+      "local_elapsed_ms": 2.154,
+      "passed": true
+    },
+    {
+      "case_id": "NO_EXIT_FULL_COVERAGE",
+      "category": "HYPOTHESIS",
+      "failure_type": null,
+      "local_elapsed_ms": 0.311,
+      "passed": true
+    },
+    {
+      "case_id": "PUBLICATION_AND_GAPS",
+      "category": "POINT_IN_TIME",
+      "failure_type": null,
+      "local_elapsed_ms": 0.114,
+      "passed": true
+    },
+    {
+      "case_id": "BOOK_TAMPER",
+      "category": "EVIDENCE",
+      "failure_type": null,
+      "local_elapsed_ms": 0.023,
+      "passed": true
+    },
+    {
+      "case_id": "CONFLICT_AND_NO_FAKE_PROBABILITY",
+      "category": "REASONING",
+      "failure_type": null,
+      "local_elapsed_ms": 0.033,
+      "passed": true
+    },
+    {
+      "case_id": "MISSING_CONTEXT_ABSTENTION",
+      "category": "ABSTENTION",
+      "failure_type": null,
+      "local_elapsed_ms": 0.015,
+      "passed": true
+    }
+  ],
+  "source_commit_declared": "89e9f180862934af4352e6b8e5a3c60a5348462f",
+  "status": "PASS",
+  "suite_sha256": "15c8d9bc30f472ed55dce9d1301ae53c213cf56bf14a345c2a87cc0b86809396",
+  "training_runs": 0,
+  "version": "intelligence-regression-v1"
+}

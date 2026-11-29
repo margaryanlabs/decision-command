@@ -29,9 +29,10 @@ class FilesystemObjects:
             os.unlink(handle.name)
         return checksum
 
-    def get(self, checksum: str) -> bytes:
+    def get(self, checksum: str, *, max_bytes: int | None = None) -> bytes:
         _valid(checksum)
-        return _verify(checksum, (self.root / checksum).read_bytes())
+        with (self.root / checksum).open("rb") as stream:
+            return _verify(checksum, _read(stream, max_bytes))
 
 
 class S3Objects:
@@ -49,11 +50,30 @@ class S3Objects:
                 raise
         return checksum
 
-    def get(self, checksum: str) -> bytes:
+    def get(self, checksum: str, *, max_bytes: int | None = None) -> bytes:
         _valid(checksum)
+        _limit(max_bytes)
         response = self.client.get_object(Bucket=self.bucket, Key=f"research/v1/{checksum}")
         with response["Body"] as stream:
-            return _verify(checksum, stream.read())
+            length = response.get("ContentLength")
+            if max_bytes is not None and isinstance(length,int) and length>max_bytes:
+                raise ValueError("artifact exceeds read limit")
+            return _verify(checksum, _read(stream, max_bytes))
+
+
+def _limit(max_bytes):
+    if max_bytes is not None and (type(max_bytes) is not int or max_bytes<=0):
+        raise ValueError("invalid artifact read limit")
+
+
+def _read(stream,max_bytes):
+    _limit(max_bytes)
+    if max_bytes is None:
+        return stream.read()
+    data=stream.read(max_bytes+1)
+    if len(data)>max_bytes:
+        raise ValueError("artifact exceeds read limit")
+    return data
 
 
 def _valid(checksum):

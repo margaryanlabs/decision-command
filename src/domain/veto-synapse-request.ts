@@ -4,6 +4,11 @@ const ACTIONS = {
   queue: "/v1/research/jobs",
   council: "/v1/global-council",
   council_history: "/v1/council-history",
+  sentinel_create: "/v1/sentinel/create",
+  sentinel_cancel: "/v1/sentinel/cancel",
+  contextual_ask: "/v1/contextual-agent",
+  chart_intelligence: "/v1/chart-intelligence",
+  microstructure_refresh: "/v1/microstructure/refresh",
 } as const;
 type Action = keyof typeof ACTIONS;
 type Envelope = {action:Action;path:typeof ACTIONS[Action];fields:Record<string,unknown>};

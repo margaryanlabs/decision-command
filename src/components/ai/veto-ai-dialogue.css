@@ -1,0 +1,25 @@
+.vai{--vai-bg:#0a0a0c;--vai-panel:#121216;--vai-text:#f5f5f6;--vai-muted:#b0aeb5;--vai-border:#303037;--vai-accent:#681a2b;min-height:100dvh;background:var(--vai-bg);color:var(--vai-text);font-family:inherit;color-scheme:dark}
+.vai[data-theme=light]{--vai-bg:#faf9fa;--vai-panel:#fff;--vai-text:#18151a;--vai-muted:#625d66;--vai-border:#ded9df;color-scheme:light}
+.vai *{box-sizing:border-box;min-width:0}
+.vai button,.vai select,.vai textarea{font:inherit;color:inherit;background:var(--vai-panel);border:1px solid var(--vai-border);border-radius:10px;padding:10px 12px}
+.vai button{cursor:pointer}.vai button:disabled{cursor:not-allowed;opacity:.55}
+.vai :focus-visible{outline:2px solid #b34b65;outline-offset:3px}
+.vai-header,.vai-context,.vai-controls,.vai-input,.vai-range-values{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vai-header{justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--vai-border)}
+.vai-header strong{font-size:22px;letter-spacing:.04em}.vai-header span{display:block;color:var(--vai-muted);font-size:12px}
+.vai-layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100dvh - 75px)}
+.vai-side{padding:20px 14px;border-right:1px solid var(--vai-border);background:var(--vai-panel)}
+.vai-side button{width:100%}.vai-side p,.vai small{color:var(--vai-muted);font-size:12px}.vai-history{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--vai-border)}.vai-history span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vai-chat{display:flex;flex-direction:column;min-height:0}.vai-context{padding:12px 20px;border-bottom:1px solid var(--vai-border);font-size:12px;color:var(--vai-muted)}.vai-context select{margin-left:5px;color:var(--vai-text)}
+.vai-messages{flex:1;width:min(100%,900px);margin:0 auto;padding:24px clamp(12px,3vw,40px);overflow-wrap:anywhere}
+.vai-welcome{max-width:620px;margin:clamp(24px,10vh,110px) auto;text-align:center}.vai-welcome h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 20px;letter-spacing:-.04em}.vai-welcome p{color:var(--vai-muted);line-height:1.6}
+.vai-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:24px}.vai-prompts button{text-align:left}
+.vai-turn{display:grid;gap:16px;margin:0 0 28px}.vai-user{max-width:85%;justify-self:end;background:var(--vai-panel);border:1px solid var(--vai-border);border-radius:16px;padding:12px 16px}.vai-user p{margin:5px 0;white-space:pre-wrap}
+.vai-response{line-height:1.65}.vai-response>strong,.vai-response>small{display:block}.vai-answer{white-space:pre-wrap}
+.vai-evidence,.vai-range{border:1px solid var(--vai-border);background:var(--vai-panel);border-radius:12px;padding:14px;margin:14px 0}.vai-evidence section{padding:12px 0;border-top:1px solid var(--vai-border)}.vai-evidence pre{max-height:240px;overflow:auto;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.vai-evidence code{font-size:11px;overflow-wrap:anywhere}
+.vai-range-track{position:relative;height:6px;background:var(--vai-border);border-radius:6px;margin:24px 8px 12px}.vai-range-track span{position:absolute;top:-5px;transform:translateX(-50%);width:16px;height:16px;background:#a5445c;border:2px solid var(--vai-panel);border-radius:50%}.vai-range-values{justify-content:space-between;font-size:12px}
+.vai-composer{position:sticky;bottom:0;width:min(100%,900px);margin:0 auto;padding:12px clamp(12px,3vw,40px) max(16px,env(safe-area-inset-bottom));background:var(--vai-bg)}.vai-input{flex-wrap:nowrap;align-items:end}.vai-input textarea{flex:1;min-height:64px;max-height:180px;resize:vertical}.vai-input button{background:var(--vai-accent);color:#fff}.vai-follow{display:block;font-size:12px;margin-bottom:8px}.vai-composer>small{display:block;text-align:center;margin-top:8px}.vai-private{padding:16px}
+@media(max-width:760px){.vai-layout{grid-template-columns:minmax(0,1fr)}.vai-side{display:none}.vai-header{padding:10px 12px}.vai-context{padding:8px 12px;gap:8px}.vai-messages{padding:18px 12px}.vai-prompts{grid-template-columns:1fr}.vai-composer{padding:8px 12px max(12px,env(safe-area-inset-bottom))}.vai-user{max-width:96%}}
+@media(prefers-reduced-motion:reduce){.vai *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.vai .vai-mobile-new{display:none}@media(max-width:760px){.vai .vai-mobile-new{display:inline-block}}
