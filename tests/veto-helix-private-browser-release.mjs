@@ -81,6 +81,16 @@ try{
           if(id==="decide")assert.equal((await guest.locator("[data-helix-demo-result] strong").innerText()).trim(),"WAIT");
         }
         assert.equal(await guest.locator("[data-helix-guest-tools] article").count(),6);
+        assert.equal(await guest.locator("[data-helix-guest-navigation] a").count(),5);
+        for(const shortcut of await guest.locator("[data-helix-guest-navigation] a").all()){
+          const target=await shortcut.getAttribute("href");
+          assert.ok(target?.startsWith("#"));
+          assert.equal(await guest.locator(target).count(),1,"Guest shortcut target missing");
+        }
+        const modulePreview=guest.locator(".vh3-module-example").first();
+        await modulePreview.locator("summary").click();
+        assert.ok(await modulePreview.locator("p").isVisible());
+        await modulePreview.locator("summary").click();
         await guest.locator(".vh3-execution summary").click();
         assert.ok(await guest.locator('.vh3-execution [data-helix-visual-story="execute"]').isVisible());
         await guest.locator(".vh3-execution summary").click();
@@ -177,6 +187,37 @@ try{
     assert.ok(widths.scrollWidth-widths.viewport<=8,
       "Paper document overflow at "+width+"px: "+(widths.scrollWidth-widths.viewport));
     console.log("PASS HELIX V246 Paper "+width+"px: no research duplication, genuine Paper ledger, mesh and no overflow");
+  }
+  // Guest appearance/language coverage uses local display preferences only.
+  if(findings.some(item=>item.guestVisible)){
+    for(const language of ["en","ru"]){
+      for(const appearance of ["dark","light"]){
+        await page.evaluate(({language,appearance})=>{
+          localStorage.setItem("veto-locale",language);
+          localStorage.setItem("veto-intelligence-appearance",appearance);
+        },{language,appearance});
+        for(const [width,height] of [[320,740],[390,844],[820,1180],[844,390],[1440,900]]){
+          await page.setViewportSize({width,height});
+          await page.goto(url,{waitUntil:"domcontentloaded"});
+          const guest=page.locator("[data-helix-guest-v3]");
+          await guest.waitFor({state:"visible"});
+          await page.waitForFunction(({appearance,language})=>document.documentElement.dataset.vetoAppearance===appearance&&document.documentElement.lang.toLowerCase().startsWith(language),{appearance,language});
+          const metrics=await guest.evaluate(el=>{
+            const card=el.querySelector(".vh3-modules article");
+            const nav=el.querySelector(".vh3-section-nav a");
+            return {overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth,
+              background:card?getComputedStyle(card).backgroundColor:"",
+              navHeight:nav?.getBoundingClientRect().height??0};
+          });
+          assert.ok(metrics.overflow<=8,"Guest overflow "+language+" "+appearance+" "+width);
+          assert.ok(metrics.navHeight>=43,"Guest navigation touch target too small");
+          if(appearance==="light")assert.match(metrics.background,/rgb\(255, 255, 255\)/,"Guest module did not switch to light");
+          assert.equal(await guest.locator('[data-helix-live-terminal]').count(),0);
+          await page.screenshot({path:"qa-artifact/helix-guest-v3-"+language+"-"+appearance+"-"+width+"x"+height+".png",fullPage:true});
+        }
+      }
+    }
+    await page.evaluate(()=>{localStorage.setItem("veto-locale","en");localStorage.setItem("veto-intelligence-appearance","dark");});
   }
   await page.setViewportSize({width:390,height:844});
   // Independent mobile routes, no private account or synthetic data needed.
