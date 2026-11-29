@@ -3,7 +3,7 @@ import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLi
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
 import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
-import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
+import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
@@ -330,6 +330,9 @@ export function VetoChartsCanvas({
     view: ChartViewport;
     distance: number;
     pinchStartFraction: number;
+    pinchStartPriceFraction:number;
+    pinchX:number;
+    pinchY:number;
     moved: boolean;
     multiTouch: boolean;
     pointerId: number;
@@ -1268,6 +1271,9 @@ export function VetoChartsCanvas({
         midpoint && g.right > g.left
           ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
           : 0.5,
+      pinchStartPriceFraction:midpoint&&g.bottom>g.top?Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top))):.5,
+      pinchX:points.length===2?Math.abs(points[0]!.x-points[1]!.x):0,
+      pinchY:points.length===2?Math.abs(points[0]!.y-points[1]!.y):0,
       distance:
         points.length === 2
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
@@ -1356,11 +1362,20 @@ export function VetoChartsCanvas({
       if(midpoint&&g.right>g.left){
         const targetFraction=Math.max(0,Math.min(1,
           (midpoint.x-g.left)/(g.right-g.left)));
-        const next=v84PrecisionPinchTarget(
-          result.rows,drag.view,gestureFrames.latest(viewport),
-          drag.distance,distance,drag.pinchStartFraction,targetFraction,
-        );
-        if(next)gestureFrames.schedule(next);
+        const axes=recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false};
+        if(axes.x){
+          const next=v84PrecisionPinchTarget(
+            result.rows,drag.view,gestureFrames.latest(viewport),
+            recoveryLayout?drag.pinchX:drag.distance,recoveryLayout?Math.abs(points[0]!.x-points[1]!.x):distance,drag.pinchStartFraction,targetFraction,
+          );
+          if(next)gestureFrames.schedule(next);
+        }
+        if(axes.y&&g.bottom>g.top){
+          const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
+          const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
+          // Invalid/no-op samples never switch off AutoScale.
+          if(next!==drag.priceRange||manualPriceRef.current)updatePriceRange(next);
+        }
       }
     } else if (
       !drag.multiTouch &&
