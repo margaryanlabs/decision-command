@@ -1374,7 +1374,7 @@ export function VetoChartsCanvas({
           const fraction=Math.max(0,Math.min(1,(midpoint.y-g.top)/(g.bottom-g.top)));
           const next=pinchPriceViewport(drag.priceRange,drag.pinchY,Math.abs(points[0]!.y-points[1]!.y),drag.pinchStartPriceFraction,fraction);
           // Invalid/no-op samples never switch off AutoScale.
-          if(next!==drag.priceRange||manualPriceRef.current)updatePriceRange(next);
+          if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next);
         }
       }
     } else if (
