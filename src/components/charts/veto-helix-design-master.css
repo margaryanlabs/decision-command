@@ -91,3 +91,38 @@
 @media(max-width:360px) {
   [data-veto-helix-workspace][data-helix-command-shell] .vh-master-more-panel {grid-template-columns:minmax(0,1fr);}
 }
+
+/* Overview, Exchange Command, Paper risk: presentation only. */
+[data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse {
+  --vhp-panel:var(--hx-panel);--vhp-raised:var(--hx-rise);--vhp-line:var(--hx-line);
+  --vhp-text:var(--hx-text);--vhp-muted:var(--hx-muted);
+}
+[data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse header button {min-height:44px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-source {display:grid;gap:4px;padding:10px 12px;background:var(--hx-rise);border-radius:8px;font-size:12px;color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-source small {font-size:11px;line-height:1.5;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-source time {font-variant-numeric:tabular-nums;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states {display:grid;gap:8px;padding:12px;border:1px solid var(--hx-line);border-radius:9px;color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states > strong {font-size:13px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states > span,[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states p {font-size:11px;line-height:1.5;color:var(--hx-muted);margin:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states ul {list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states li {display:flex;gap:8px;align-items:center;min-width:0;max-width:100%;padding:7px 9px;border-radius:6px;border:1px solid var(--hx-line);background:var(--hx-rise);font-size:11px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-runtime-states code {font-size:10px;overflow-wrap:anywhere;color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-exchange-help {margin-top:10px;border:1px solid var(--hx-line);border-radius:10px;background:var(--hx-panel);color:var(--hx-text);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-exchange-help > summary {cursor:pointer;padding:12px;min-height:44px;line-height:1.5;font-size:13px;font-weight:650;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-exchange-help[open] > summary {border-bottom:1px solid var(--hx-line);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-exchange-help .vhx-exchange-guide {border:0;border-radius:0 0 10px 10px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-risk-boundary {display:grid;gap:6px;border:1px solid var(--hx-line);border-inline-start:3px solid var(--hx-brand);border-radius:9px;background:var(--hx-rise);color:var(--hx-text);padding:12px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-risk-boundary strong {font-size:13px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-risk-boundary p,[data-veto-helix-workspace][data-helix-command-shell] .vh-master-risk-illustration {font-size:12px;line-height:1.55;margin:0;color:var(--hx-muted);}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-risk-boundary a {display:inline-flex;align-items:center;min-height:44px;width:fit-content;max-width:100%;color:var(--hx-text);text-decoration:underline;text-underline-offset:3px;font-size:12px;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vhx-operator-passport,.vhx-exchange-guide,.vhx-live-mandate-editor) {--hlx-ink:var(--hx-text);--hlx-sub:var(--hx-muted);--hlx-line:var(--hx-line);--hlx-surface:var(--hx-panel);--hlx-rise:var(--hx-rise);background:var(--hx-panel);color:var(--hx-text);border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vhx-operator-identity > div,.vhx-operator-limits > div,.vhx-exchange-guide-steps article,.vhx-operator-passport nav a,.vhx-exchange-guide-head a,.vhx-live-mandate-editor fieldset) {background:var(--hx-rise);border-color:var(--hx-line);color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vhx-operator-identity span,.vhx-exchange-guide-steps article span,.vhx-live-mandate-editor legend) {color:var(--hx-muted);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vhx-operator-state:not([data-run-state="EMERGENCY"]) {background:var(--hx-rise);border-color:var(--hx-line);color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] .vhx-live-mandate-editor :is(input,select) {background:var(--hx-panel)!important;color:var(--hx-text)!important;border-color:var(--hx-line)!important;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell] :is(.vh-master-exchange-help summary,.vh-master-risk-boundary a,.vhp-pulse button,.vhp-pulse summary,.vhx-live-mandate-editor summary,.vhx-operator-passport nav a,.vhx-exchange-guide-head a):focus-visible {outline:2px solid var(--hx-brand);outline-offset:2px;}
+@media(max-width:620px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  [data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse-grid > div:last-child {grid-column:1/-1;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vhp-pulse-grid > div {padding:10px;}
+}
