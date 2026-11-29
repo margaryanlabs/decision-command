@@ -119,3 +119,30 @@ test("Paper draft boundary precedes inputs and links separately to Live mandate"
   assert.match(risk,/status:"DRAFT",server_enforced:false/);
   assert.match(risk,/vc_helix_has_paper_access/);
 });
+
+test("Master portfolio is owner-scoped read-only and reuses existing evidence", () => {
+  const portfolio=readFileSync("src/components/charts/veto-helix-portfolio-master.tsx","utf8");
+  const workspace=readFileSync("src/components/charts/veto-execution-workspace.tsx","utf8");
+  assert.match(workspace,/helix && positionsOnly && <VetoHelixPortfolio ru=\{ru\}\/>/);
+  assert.match(portfolio,/method:"GET"/);
+  assert.match(portfolio,/before\.data\.session\?\.user\.id!==identity\.owner/);
+  assert.match(portfolio,/after\.data\.session\?\.access_token!==identity\.token/);
+  assert.match(portfolio,/raw\.every\(isAccount\)/);
+  assert.match(portfolio,/view:"futures-position",accountId:account\.id,base/);
+  assert.match(portfolio,/<VetoHelixExecutionEvidence key=\{account\.id\+/);
+  assert.match(portfolio,/No verified aggregate/);
+  assert.match(portfolio,/key=\{generation\}/);
+  assert.doesNotMatch(portfolio,/method:"POST"|bot-start|execute-mainnet-pilot|placeOrder/);
+});
+
+test("Paper context and decision evidence are limited to verified loaded journal", () => {
+  const paper=readFileSync("src/components/charts/veto-helix-command-center.tsx","utf8");
+  assert.match(paper,/phase==="LOADED"&&run&&state/);
+  assert.match(paper,/data-helix-paper-context/);
+  assert.match(paper,/Cash balance is not marked-to-market equity/);
+  assert.match(paper,/data-helix-paper-performance-limit/);
+  assert.match(paper,/up to 100 events and 20 funding records/);
+  assert.match(paper,/Journal hash is not independent proof of execution or performance/);
+  assert.match(paper,/\{e\.chain_hash\}/);
+  assert.match(paper,/ACCOUNT STATUS NOT CHECKED HERE/);
+});
