@@ -29,7 +29,7 @@ export function decodeMemoryCheckpoint(value:unknown,asset:string):MemoryCheckpo
     (direction!=="UP"&&direction!=="DOWN"&&direction!=="FLAT")||seen.has(id)||hours.has(originMs)||origins.has(originEvidence)||
     (originMs===observed?originEvidence!==p["evidence_id"]:originEvidence===p["evidence_id"]||previous===null||originMs>observed-(missing+1)*3600000))return null;
    seen.add(id);hours.add(originMs);origins.add(originEvidence);
-   const base={id,originEvidence,originMs,expiresMs,direction};
+   const base:Pick<Entry,"id"|"originEvidence"|"originMs"|"expiresMs"|"direction">={id,originEvidence,originMs,expiresMs,direction};
    if(isActive){
     const known=r["known_at_ms"],confirm=r["confirmation"],invalidate=r["invalidation"],close=r["origin_close"];
     if(direction==="FLAT"||expiresMs<=observed||!int(known)||known<originMs||known>=originMs+2*3600000||!positive(confirm)||!positive(invalidate)||!positive(close)||
