@@ -22,15 +22,15 @@ type Receipt = {symbol:PublicSymbol;status:"verified"|"insufficient"|"unavailabl
 const asRecord=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const asTime=(v:unknown):string|null=>typeof v==="string"&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
 function decodeReceipt(raw:unknown,symbol:PublicSymbol):Receipt{
-  const r=asRecord(raw),state=asRecord(r.marketState),risk=asRecord(r.marketSafety);
-  const checkedAt=asTime(r.checkedAt);
+  const r=asRecord(raw),state=asRecord(r["marketState"]),risk=asRecord(r["marketSafety"]);
+  const checkedAt=asTime(r["checkedAt"]);
   const base={symbol,checkedAt,observedAt:null,state:null,risk:null,quality:null};
-  if(r.kind!=="VETO_PUBLIC_READOUT_V1"||r.requestedSymbol!==symbol||r.authorizesTrade!==false||!checkedAt)return {...base,status:"unavailable"};
-  if(r.sourceVerified!==true||state.verified!==true||risk.verified!==true)return {...base,status:r.status==="UNAVAILABLE"?"unavailable":"insufficient"};
-  const observedAt=asTime(state.asOf), riskAt=asTime(risk.asOf);
-  const label=typeof state.label==="string"&&Object.hasOwn(stateLabels,state.label)?state.label:null;
-  const verdict=typeof risk.verdict==="string"&&Object.hasOwn(riskLabels,risk.verdict)?risk.verdict:null;
-  const quality=typeof state.qualityScore==="number"&&Number.isFinite(state.qualityScore)&&state.qualityScore>=0&&state.qualityScore<=100?state.qualityScore:null;
+  if(r["kind"]!=="VETO_PUBLIC_READOUT_V1"||r["requestedSymbol"]!==symbol||r["authorizesTrade"]!==false||!checkedAt)return {...base,status:"unavailable"};
+  if(r["sourceVerified"]!==true||state["verified"]!==true||risk["verified"]!==true)return {...base,status:r["status"]==="UNAVAILABLE"?"unavailable":"insufficient"};
+  const observedAt=asTime(state["asOf"]), riskAt=asTime(risk["asOf"]);
+  const label=typeof state["label"]==="string"&&Object.hasOwn(stateLabels,state["label"])?state["label"]:null;
+  const verdict=typeof risk["verdict"]==="string"&&Object.hasOwn(riskLabels,risk["verdict"])?risk["verdict"]:null;
+  const quality=typeof state["qualityScore"]==="number"&&Number.isFinite(state["qualityScore"])&&state["qualityScore"]>=0&&state["qualityScore"]<=100?state["qualityScore"]:null;
   if(!observedAt||!riskAt||!label||!verdict||quality===null)return {...base,status:"insufficient"};
   return {...base,status:"verified",observedAt,state:label,risk:verdict,quality};
 }
@@ -51,7 +51,7 @@ function PublicIntelligence({initialSymbol,ru}:{initialSymbol:PublicSymbol;ru:bo
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const [busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
-  useEffect(()=>()=>active.current?.abort(),[]);
+  useEffect(()=>()=>{const controller=active.current;active.current=null;controller?.abort();},[]);
   const tr=(en:string,rus:string)=>ru?rus:en;
   const href=(path:string)=>path+(ru?"?lang=ru":"");
   function select(next:PublicSymbol){
