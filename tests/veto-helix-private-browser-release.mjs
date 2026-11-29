@@ -178,6 +178,12 @@ try{
   await mobile.getByRole("link",{name:"Strategy",exact:true}).click();
   await page.locator('[data-helix-live-analysis="intelligence"]').waitFor({state:"visible"});
   assert.match(await page.locator('[data-helix-live-analysis]').innerText(),/UNVERIFIED DATA/);
+  const registry=page.locator("[data-helix-strategy-releases]");
+  await registry.waitFor({state:"visible"});
+  assert.equal(await registry.locator(".vh-master-release-rows article").count(),0,
+    "Anonymous visitor must not see owner release records");
+  assert.equal(await registry.locator("select").count(),0,"Anonymous visitor must not see account selector");
+
   await page.screenshot({path:"qa-artifact/helix-master-live-strategy-390.png",fullPage:true});
   console.log("PASS HELIX master mobile routes: Paper retained, Live analysis distinct and unverified");
   await page.goto(url+"?view=positions&mode=live",{waitUntil:"domcontentloaded"});
