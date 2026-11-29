@@ -275,6 +275,12 @@ function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,
   const canEdit=state==="DRAFT"||state==="STOPPED";
   const eligible=releases.filter(r=>r.strategy===run?.strategy&&Date.parse(r.expiresAt)>Date.now());
   const reported=states[run?.executionStatus??state]??states["DRAFT"]!;
+  // HELIX presentation only: distinguish registered configuration from effective execution.
+  const helixReported=run?.executionStatus==="RUNNING"||(!run?.executionStatus&&state==="RUNNING")
+    ?label(ru,"Запуск зарегистрирован","Run registered")
+    :run?.executionStatus==="ARMED"||(!run?.executionStatus&&state==="ARMED")
+      ?label(ru,"Мандат сохранён","Mandate registered")
+      :Object.hasOwn(states,run?.executionStatus??state)?reported[ru?0:1]:label(ru,"Состояние не подтверждено","State unverified");
   async function act(action:string, extra:object={}, concurrent=false) {
     if(lock.current&&!concurrent)return;
     if(!concurrent){lock.current=true;setBusy(true);}
@@ -322,9 +328,12 @@ function BotForm({owner,accountId,account,market,run,ru,helix,enabled,onChanged,
     </form>
   );
   return <>
-    <p role="status"><strong>{reported[ru?0:1]}</strong>{" · "}{enabled
+    <p role="status"><strong>{helix?helixReported:reported[ru?0:1]}</strong>{" · "}{enabled
       ?label(ru,"Допуск проверяется при отправке","Authorization checked at dispatch")
       :label(ru,"Реальное исполнение выключено","Live execution disabled")}</p>
+    {helix&&<p className="vh-master-run-boundary" data-helix-run-state={run?.state??"UNKNOWN"}>
+      {label(ru,"Состояние записи","Recorded state")}: {run?.state??"—"} · {label(ru,"Статус исполнения","Execution status")}: {run?.executionStatus??"—"}. {label(ru,"Запись RUNNING не доказывает исполнение ордера. Остановка бота не закрывает позицию.","A RUNNING record does not prove an order fill. Stopping a bot does not close a position.")}
+    </p>}
     {helix?<details className="vhx-live-mandate-editor" open={mandateExpanded}
       onToggle={event=>setMandateExpanded(event.currentTarget.open)}>
       <summary>{label(ru,"Параметры реального торгового мандата","Live mandate configuration")}</summary>

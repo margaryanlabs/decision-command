@@ -118,12 +118,13 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
        data.hostDispatch?.spot ? "SPOT" :
        data.hostDispatch?.futures ? "FUTURES" : "INACTIVE") : "UNVERIFIED";
   const time=data?.checkedAt
-    ? new Date(data.checkedAt).toLocaleTimeString(ru?"ru-RU":"en-GB",{
-      hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC" : null;
-  return <section className="vhp-pulse" aria-labelledby="vhp-pulse-title" data-helix-runtime-pulse>
+    ? new Date(data.checkedAt).toLocaleString(ru?"ru-RU":"en-GB",{
+      year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"UTC"})+" UTC" : null;
+  const recordedStates=data?.botAvailable ? Array.from(new Set(helixRuns.map(run=>run.state))).map(state=>({state,count:helixRuns.filter(run=>run.state===state).length})) : [];
+  return <section className="vhp-pulse" aria-labelledby="vhp-pulse-title" data-helix-runtime-pulse aria-busy={phase==="loading"}>
     <header>
       <div><span className="vhp-pulse-kicker"><Activity size={13} aria-hidden="true"/> HELIX / LIVE OPERATIONS</span>
-        <h3 id="vhp-pulse-title">{ru?"Обзор реальной торговли":"Live trading overview"}</h3>
+        <h3 id="vhp-pulse-title">{ru?"Операционный статус":"Operational status"}</h3>
       </div>
       <button type="button" disabled={phase==="loading"} onClick={()=>setRefresh(v=>v+1)}>
         <RefreshCw size={14} aria-hidden="true"/>{ru?"Обновить":"Refresh"}
@@ -133,6 +134,10 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
     {phase==="signed-out"&&<p role="status">{ru?"Сессия завершена. Войдите заново в кабинет.":"Your session ended. Sign in again from Account."}</p>}
     {phase==="error"&&<p role="alert">{ru?"Не удалось подтвердить текущие данные. Состояние торговли не определено.":"Current runtime state is unavailable. No trading status is inferred."}</p>}
     {phase==="ready"&&data&&<>
+      <div className="vh-master-runtime-source" data-helix-read-time>
+        <span>{ru?"Последнее получение ответа":"Last response received"} · <time dateTime={new Date(data.checkedAt).toISOString()}>{time}</time></span>
+        <small>{ru?"Время получения в браузере, не время биржевой синхронизации или рыночного наблюдения.":"Browser receipt time, not exchange sync or market observation time."}</small>
+      </div>
       {totalMainnet===0 && <div className="vhp-pulse-start">
         <div>
           <strong>{ru?"Подключите торговый счёт":"Connect a trading account"}</strong>
@@ -153,10 +158,16 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
             ? (helixRuns.length?helixRuns.map(r=>r.state).slice(0,3).join(" / "):(ru?"Запусков нет":"No runs recorded"))
             : (ru?"Состояние недоступно":"Status unavailable")}</span>
         </div>
-        <div><small>{ru?"Доступные рынки исполнения":"Execution markets"}</small>
+        <div><small>{ru?"Маршруты хоста":"Host dispatch routes"}</small>
           <strong className="vhp-pulse-text">{host}</strong>
           <span>{ru?"Допуск счёта проверяется отдельно":"Per-account permission checked separately"}</span>
         </div>
+      </div>
+      <div className="vh-master-runtime-states" aria-label={ru?"Зарегистрированные состояния HELIX":"Recorded HELIX run states"}>
+        <strong>{ru?"Состояния конфигураций":"Recorded run states"}</strong>
+        {!data.botAvailable ? <span>{ru?"Недоступно":"Unavailable"}</span> : recordedStates.length===0 ? <span>{ru?"Запусков не найдено":"No runs returned"}</span> :
+          <ul>{recordedStates.map(({state,count})=><li key={state}><code>{state}</code><span>{count}</span></li>)}</ul>}
+        <p>{ru?"ARMED не означает RUNNING. Запись RUNNING не подтверждает исполнение ордера. Остановка бота не закрывает позицию.":"ARMED is not RUNNING. A RUNNING record does not confirm an order fill. Stopping a bot does not close a position."}</p>
       </div>
       <details className="vhp-pulse-collapse">
         <summary>{ru?"Подробности по счетам":"Account diagnostics"}
@@ -213,7 +224,7 @@ export function VetoHelixRuntimePulse({ru}:{ru:boolean}) {
           : "Ledger records do not prove net trading performance. Spot orders are shown separately in Exchange Hub."}</p>
       </section>
       <div className="vhp-pulse-foot"><ShieldCheck size={14} aria-hidden="true"/>
-        <span>{ru?"Получено с сервера Charts":"Read from Charts server"} · {time} ·
+        <span>{ru?"Источник: сервер Charts":"Source: Charts server"} ·
           {ru?"Статус конфигурации не означает исполненную сделку.":"A configured run is not an executed order."}</span>
       </div>
     </>}

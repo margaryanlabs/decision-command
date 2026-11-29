@@ -54,7 +54,7 @@ try{
     return route.abort("blockedbyclient");
   });
 
-  for(const width of [320,344,360,375,390,430,600,700,733,768,820,1024,1440]){
+  for(const width of [320,344,360,375,390,393,414,430,600,700,733,768,820,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:width<=430?840:900});
     const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:25000});
     assert.ok(response?.ok(),"HELIX request failed at "+width+": "+response?.status());
@@ -65,11 +65,38 @@ try{
     await page.locator('[data-helix-guest-v249], [data-helix-live-terminal]').first().waitFor({state:"visible",timeout:16000});
     const guestVisible=await page.locator('[data-helix-guest-v249]').isVisible();
     if(guestVisible){
-      assert.equal(await page.locator('.vh249-chapter').count(),5,
+      assert.equal(await page.locator('.vh249-chapter').count(),6,
         "HELIX decision explainer stages are missing for visitor");
       assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,
         "Anonymous visitor must not see the full live terminal");
       assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0);
+      assert.equal(await page.locator("[data-helix-guest-v3]").count(),1);
+      if(width===390||width===1440){
+        const guest=page.locator("[data-helix-guest-v3]");
+        for(const [index,id] of ["observe","research","challenge","decide","control","remember"].entries()){
+          await guest.locator(".vh249-chapter").nth(index).click();
+          assert.equal(await guest.getAttribute("data-active-stage"),id);
+          assert.equal(await guest.locator(".vh249-theatre [data-helix-visual-story]").getAttribute("data-helix-visual-story"),id);
+          assert.equal(await guest.locator(".vh249-chapter[aria-pressed=true]").count(),1);
+          if(id==="decide")assert.equal((await guest.locator("[data-helix-demo-result] strong").innerText()).trim(),"WAIT");
+        }
+        assert.equal(await guest.locator("[data-helix-guest-tools] article").count(),6);
+        assert.equal(await guest.locator("[data-helix-guest-navigation] a").count(),5);
+        for(const shortcut of await guest.locator("[data-helix-guest-navigation] a").all()){
+          const target=await shortcut.getAttribute("href");
+          assert.ok(target?.startsWith("#"));
+          assert.equal(await guest.locator(target).count(),1,"Guest shortcut target missing");
+        }
+        const modulePreview=guest.locator(".vh3-module-example").first();
+        await modulePreview.locator("summary").click();
+        assert.ok(await modulePreview.locator("p").isVisible());
+        await modulePreview.locator("summary").click();
+        await guest.locator(".vh3-execution summary").click();
+        assert.ok(await guest.locator('.vh3-execution [data-helix-visual-story="execute"]').isVisible());
+        await guest.locator(".vh3-execution summary").click();
+        await guest.locator(".vh249-chapter").nth(0).click();
+        await page.screenshot({path:"qa-artifact/helix-guest-v3-"+width+".png",fullPage:true});
+      }
       const dims=await page.evaluate(()=>({
         viewport:document.documentElement.clientWidth,
         scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
@@ -85,14 +112,24 @@ try{
     await page.locator('[data-helix-live-terminal]').waitFor({state:"visible",timeout:16000});
     assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0,
       "Private account execution evidence must not appear without an authenticated selected account");
-    const nav=page.locator('nav.vi-side');
+    const nav=page.locator(width<=900?'nav.vh-master-mobile-nav':'nav.vi-side');
     await nav.waitFor({state:"visible"});
     const labels=await nav.innerText();
     assert.match(labels,/Overview|Readiness/);
-    assert.match(labels,/Exchanges/);
-    assert.match(labels,/Risk Mandate/);
-    assert.match(labels,/Positions/);
-    assert.match(labels,/Markets/);
+    if(width<=900){
+      for(const name of ["Strategy","Risk","Portfolio","More"]) assert.ok(labels.includes(name),name+" missing at "+width);
+      await nav.locator("summary").click();
+      const more=nav.locator(".vh-master-more-panel");
+      await more.waitFor({state:"visible"});
+      const moreLabels=await more.innerText();
+      for(const name of ["Exchanges","Markets","Performance","Settings","Discover HELIX"]) assert.ok(moreLabels.includes(name),name+" not reachable");
+      await nav.locator("summary").click();
+    }else{
+      assert.match(labels,/Exchanges/);
+      assert.match(labels,/Risk Mandate/);
+      assert.match(labels,/Positions/);
+      assert.match(labels,/Markets/);
+    }
     assert.equal(await page.locator("#vhp-explorer-title").count(),0,
       "The paid-only Research Explorer displaced the original cockpit at "+width);
     assert.equal(await page.locator('button[data-mode="preview"][aria-pressed="true"]').count(),1,
@@ -104,7 +141,7 @@ try{
     const overflow=widths.scrollWidth-widths.viewport;
     assert.ok(overflow<=8,"Horizontal document overflow "+overflow+"px at "+width);
     findings.push({width,overflow,cockpitVisible:true});
-    console.log("PASS HELIX restored cockpit "+width+"px: original side navigation, Live selected, no paid gate, overflow "+overflow+"px");
+    console.log("PASS HELIX restored cockpit "+width+"px: responsive navigation, Live selected, no paid gate, overflow "+overflow+"px");
   }
 
   // V246 approved Explore mockup: one research/data-scale section, not duplicated in Paper.
@@ -151,7 +188,77 @@ try{
       "Paper document overflow at "+width+"px: "+(widths.scrollWidth-widths.viewport));
     console.log("PASS HELIX V246 Paper "+width+"px: no research duplication, genuine Paper ledger, mesh and no overflow");
   }
+  // Guest appearance/language coverage uses local display preferences only.
+  if(findings.some(item=>item.guestVisible)){
+    for(const language of ["en","ru"]){
+      for(const appearance of ["dark","light"]){
+        await page.evaluate(({language,appearance})=>{
+          localStorage.setItem("veto-locale",language);
+          localStorage.setItem("veto-intelligence-appearance",appearance);
+        },{language,appearance});
+        for(const [width,height] of [[320,740],[390,844],[820,1180],[844,390],[1440,900]]){
+          await page.setViewportSize({width,height});
+          await page.goto(url,{waitUntil:"domcontentloaded"});
+          const guest=page.locator("[data-helix-guest-v3]");
+          await guest.waitFor({state:"visible"});
+          await page.waitForFunction(({appearance,language})=>document.documentElement.dataset.vetoAppearance===appearance&&document.documentElement.lang.toLowerCase().startsWith(language),{appearance,language});
+          const metrics=await guest.evaluate(el=>{
+            const card=el.querySelector(".vh3-modules article");
+            const nav=el.querySelector(".vh3-section-nav a");
+            return {overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth,
+              background:card?getComputedStyle(card).backgroundColor:"",
+              navHeight:nav?.getBoundingClientRect().height??0};
+          });
+          assert.ok(metrics.overflow<=8,"Guest overflow "+language+" "+appearance+" "+width);
+          assert.ok(metrics.navHeight>=43,"Guest navigation touch target too small");
+          if(appearance==="light")assert.match(metrics.background,/rgb\(255, 255, 255\)/,"Guest module did not switch to light");
+          assert.equal(await guest.locator('[data-helix-live-terminal]').count(),0);
+          await page.screenshot({path:"qa-artifact/helix-guest-v3-"+language+"-"+appearance+"-"+width+"x"+height+".png",fullPage:true});
+        }
+      }
+    }
+    await page.evaluate(()=>{localStorage.setItem("veto-locale","en");localStorage.setItem("veto-intelligence-appearance","dark");});
+  }
   await page.setViewportSize({width:390,height:844});
+  // Independent mobile routes, no private account or synthetic data needed.
+  await page.goto(url+"?view=intelligence&mode=paper",{waitUntil:"domcontentloaded"});
+  const mobile=page.locator("nav.vh-master-mobile-nav");
+  await mobile.waitFor({state:"visible"});
+  assert.equal(await mobile.getByRole("link",{name:"Strategy",exact:true}).getAttribute("aria-current"),"page");
+  await mobile.locator("summary").click();
+  await mobile.locator(".vh-master-more-panel").getByRole("link",{name:"Performance",exact:true}).focus();
+  await page.keyboard.press("Escape");
+  assert.equal(await mobile.locator("details").getAttribute("open"),null,"More must close on Escape");
+  await mobile.locator("summary").click();
+  await mobile.locator(".vh-master-more-panel").getByRole("link",{name:"Performance",exact:true}).click();
+  await page.waitForURL(/view=performance/);
+  assert.equal(new URL(page.url()).searchParams.get("mode"),"paper","More navigation lost Paper mode");
+  await page.locator('[data-helix-command-center]').waitFor({state:"visible"});
+  await page.locator('button[data-mode="preview"]').click();
+  await page.locator('[data-helix-live-analysis="performance"]').waitFor({state:"visible"});
+  assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,"Live performance aliased to Overview");
+  await mobile.getByRole("link",{name:"Strategy",exact:true}).click();
+  await page.locator('[data-helix-live-analysis="intelligence"]').waitFor({state:"visible"});
+  assert.match(await page.locator('[data-helix-live-analysis]').innerText(),/UNVERIFIED DATA/);
+  const registry=page.locator("[data-helix-strategy-releases]");
+  await registry.waitFor({state:"visible"});
+  assert.equal(await registry.locator(".vh-master-release-rows article").count(),0,
+    "Anonymous visitor must not see owner release records");
+  assert.equal(await registry.locator("select").count(),0,"Anonymous visitor must not see account selector");
+
+  await page.screenshot({path:"qa-artifact/helix-master-live-strategy-390.png",fullPage:true});
+  console.log("PASS HELIX master mobile routes: Paper retained, Live analysis distinct and unverified");
+  await page.goto(url+"?view=positions&mode=live",{waitUntil:"domcontentloaded"});
+  const portfolio=page.locator("[data-helix-portfolio]");
+  await portfolio.waitFor({state:"visible"});
+  assert.equal(await portfolio.locator(".vh-master-portfolio-metrics strong").count(),4);
+  for(const metric of await portfolio.locator(".vh-master-portfolio-metrics strong").allTextContents())
+    assert.equal(metric.trim(),"—","Unknown aggregate must not be displayed as zero");
+  assert.equal(await portfolio.locator('[data-helix-execution-evidence]').count(),0,
+    "Anonymous visitor must not see account position evidence");
+  assert.match(await page.locator("nav.vh-master-mobile-nav").getByRole("link",{name:"Portfolio",exact:true}).getAttribute("aria-current"),/page/);
+  await page.screenshot({path:"qa-artifact/helix-master-portfolio-390.png",fullPage:true});
+  console.log("PASS HELIX master anonymous portfolio: aggregates unavailable, no account evidence");
   const risk=await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
   assert.ok(risk?.ok(),"HELIX Paper risk route unavailable");
   await page.locator(".vhr-root").waitFor({state:"visible",timeout:15000});
@@ -160,6 +267,37 @@ try{
   const accent=await page.locator(".vhr-slider input").first().evaluate(el=>getComputedStyle(el).accentColor);
   assert.ok(/104, 26, 43|#681a2b/i.test(accent),"Risk slider does not use VETO Burgundy: "+accent);
   console.log("PASS HELIX V246 Paper Risk: selected profile and Burgundy slider");
+  // Local preference only; no account mutation, no simulated financial data.
+  for(const language of ["en","ru"]){
+    for(const appearance of ["dark","light"]){
+      await page.evaluate(({language,appearance})=>{
+        localStorage.setItem("veto-locale",language);
+        localStorage.setItem("veto-intelligence-appearance",appearance);
+      },{language,appearance});
+      for(const [width,height] of [[320,740],[393,852],[820,1180],[844,390],[1440,900]]){
+        await page.setViewportSize({width,height});
+        await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
+        await page.locator(".vhr-root").waitFor({state:"visible"});
+        await page.waitForFunction(({appearance,language})=>
+          document.documentElement.dataset.vetoAppearance===appearance&&
+          document.documentElement.lang.toLowerCase().startsWith(language),{appearance,language});
+        const layout=await page.evaluate(()=>{
+          const root=document.querySelector(".vhr-root");
+          const input=root?.querySelector(".vhr-inputs input");
+          return {overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth,
+            rootBg:root?getComputedStyle(root).backgroundColor:"",
+            inputHeight:input?.getBoundingClientRect().height??0};
+        });
+        assert.ok(layout.overflow<=8,"Risk overflow "+language+" "+appearance+" "+width+"px");
+        assert.ok(layout.inputHeight>=40,"Risk input touch target too small");
+        if(appearance==="light")assert.match(layout.rootBg,/rgb\(255, 255, 255\)/,"Paper risk surface did not switch to light");
+        await page.screenshot({path:"qa-artifact/helix-master-risk-"+language+"-"+appearance+"-"+width+"x"+height+".png",fullPage:true});
+        console.log("PASS HELIX risk matrix "+language+" "+appearance+" "+width+"x"+height);
+      }
+    }
+  }
+  await page.evaluate(()=>{localStorage.setItem("veto-locale","en");localStorage.setItem("veto-intelligence-appearance","dark");});
+  await page.setViewportSize({width:390,height:844});
 
   const market=await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
   assert.ok(market?.ok(),"Restored markets route failed");

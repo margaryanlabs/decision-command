@@ -1,11 +1,11 @@
 /**
- * V250 • Five distinct visual explanations for the guest-only HELIX journey.
+ * V250 • Distinct visual explanations for the guest-only HELIX journey.
  * Deliberately schematic: no synthetic market ticks, exchange balances,
  * live positions, performance figures, or implied order execution.
  */
 import type {ReactNode} from "react";
 
-type DecisionStage = "observe" | "research" | "challenge" | "control" | "execute";
+type DecisionStage = "observe" | "research" | "challenge" | "decide" | "control" | "remember" | "execute";
 
 function Grid() {
  return <g className="vh250-grid" stroke="currentColor" fill="none" strokeWidth=".65">
@@ -26,6 +26,8 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
    observe:ru?"Схема: рыночные источники формируют общий контекст":"Schematic: market sources establish a unified context",
    research:ru?"Схема: данные и условия формируют проверяемую гипотезу":"Schematic: evidence and conditions form a testable hypothesis",
    challenge:ru?"Схема: три возможных сценария, не торговые сигналы":"Schematic: three possible scenarios, not trading signals",
+   decide:ru?"Схема: решение ждать при недостатке доказательств":"Schematic: wait when evidence is insufficient",
+   remember:ru?"Схема: запись гипотезы и причины ожидания":"Schematic: retain hypothesis and reasons to wait",
    control:ru?"Схема: проверка риска и разрешения перед торговым действием":"Schematic: risk and authorization checks before any trade",
    execute:ru?"Схема: разрешённый путь от решения к подключённой бирже":"Schematic: permission-gated route from decision to connected venue"
  };
@@ -134,6 +136,30 @@ export function HelixDecisionGraphic({stage,ru}:{stage:DecisionStage;ru:boolean}
     <Caption value={ru?"Проверка":"Verification"} sub={ru?"До исполнения":"Before execution"}/>
     <Caption value="WAIT" sub={ru?"Если условия не выполнены":"If conditions fail"}/>
    </div>
+  </>}
+  {stage==="decide" && <>
+   <VisualShell>
+    <path className="vh250-wire" pathLength="1" d="M160 110H214M310 110H365"/>
+    <rect x="20" y="75" width="140" height="70" rx="10" className="vh250-soft-panel"/>
+    <text x="90" y="103" textAnchor="middle" className="vh250-svg-strong">{ru?"ДАННЫЕ":"EVIDENCE"}</text>
+    <text x="90" y="125" textAnchor="middle" className="vh250-svg-label">{ru?"НЕДОСТАТОЧНО":"INSUFFICIENT"}</text>
+    <circle cx="262" cy="110" r="47" fill="#25191F" stroke="#681A2B" strokeWidth="1.8"/>
+    <path d="M252 90V130M272 90V130" stroke="#F5F5F6" strokeWidth="5" strokeLinecap="round"/>
+    <rect x="365" y="75" width="135" height="70" rx="10" fill="#21191E" stroke="#681A2B"/>
+    <text x="432" y="103" textAnchor="middle" className="vh250-svg-strong">WAIT</text>
+    <text x="432" y="125" textAnchor="middle" className="vh250-svg-label">{ru?"НЕ ВХОДИМ":"NO ENTRY"}</text>
+   </VisualShell>
+   <div className="vh250-legend"><Caption value={ru?"Преимущество":"Edge"} sub={ru?"Не доказано":"Not established"}/><Caption value="WAIT" sub={ru?"Осознанное решение":"Intentional decision"}/><Caption value={ru?"Действие":"Action"} sub={ru?"Ждать данных":"Await evidence"}/></div>
+  </>}
+  {stage==="remember" && <>
+   <VisualShell>
+    <path className="vh250-wire" pathLength="1" d="M62 47H195V110H247M62 110H247M62 173H195V110"/>
+    {[47,110,173].map((y,i)=><g key={y}><circle cx="62" cy={y} r="12" className="vh250-node"/><text x="83" y={y+4} className="vh250-svg-label">{["IDEA","WAIT","REVIEW"][i]}</text></g>)}
+    <rect x="247" y="41" width="235" height="138" rx="12" fill="#21191E" stroke="#681A2B" strokeWidth="1.5"/>
+    <text x="364" y="70" className="vh250-svg-strong" textAnchor="middle">{ru?"ПАМЯТЬ РЕШЕНИЙ":"DECISION MEMORY"}</text>
+    {[91,119,147].map(y=><g key={y}><circle cx="269" cy={y} r="3" fill="#B6B6BF"/><path d={`M281 ${y}H459`} stroke="#777780" strokeWidth="1.3"/></g>)}
+   </VisualShell>
+   <div className="vh250-legend"><Caption value={ru?"Гипотеза":"Hypothesis"} sub={ru?"Условия проверки":"Test conditions"}/><Caption value="WAIT" sub={ru?"Причина ожидания":"Reason to wait"}/><Caption value={ru?"Следующий шаг":"Next step"} sub={ru?"Новое наблюдение":"New observation"}/></div>
   </>}
   {stage==="execute" && <>
    <VisualShell>
