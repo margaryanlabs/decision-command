@@ -1,0 +1,289 @@
+{
+  "classification": "Q021C_LOCKED_RETROSPECTIVE_REPLICATION",
+  "protocolCommit": "69c9538f3d5d86dc12d7de76b3bfad6caf278ad0",
+  "sourceBlob": "08830444c9ae30c3857ef9090e0912da853bc134",
+  "baseline": "a4e799054c9d18f70793c64c370f5d716d067df3",
+  "receipts": [
+    {
+      "path": "research/helix/q021c/data/BTC-context.json",
+      "blob": "7f11f331faeaa3cfd2b8407c0638cffc3336dd78",
+      "klines": 398
+    },
+    {
+      "path": "research/helix/q021c/data/BCHUSDT-2023-H1.json",
+      "blob": "b39347a7069261c9ce902400b39ab8cdae43c346",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021c/data/DOGEUSDT-2023-H1.json",
+      "blob": "280f15af01d1b41967b481c08be0798fc310e312",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021c/data/NEARUSDT-2023-H1.json",
+      "blob": "f9d5e6b8efcb6c9aadfada531cb4afd5b173ef71",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021c/data/BCHUSDT-2023-H2.json",
+      "blob": "93e22ee03a30125ce1c11632027d1acd3087c324",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q021c/data/DOGEUSDT-2023-H2.json",
+      "blob": "e51aeb8491f0175d4ebea556d7b91a2f7798a8f4",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q021c/data/NEARUSDT-2023-H2.json",
+      "blob": "a9cf5e11beef23bfe8fb0f6dbdffad96180a3c9e",
+      "klines": 216,
+      "funding": 552
+    }
+  ],
+  "errors": [
+    {
+      "id": "H1",
+      "symbol": "BCHUSDT",
+      "error": "Error: FUNDING"
+    },
+    {
+      "id": "H1",
+      "symbol": "DOGEUSDT",
+      "error": "Error: FUNDING"
+    },
+    {
+      "id": "H1",
+      "symbol": "NEARUSDT",
+      "error": "Error: FUNDING"
+    },
+    {
+      "id": "H2",
+      "symbol": "BCHUSDT",
+      "error": "Error: FUNDING"
+    },
+    {
+      "id": "H2",
+      "symbol": "DOGEUSDT",
+      "error": "Error: FUNDING"
+    },
+    {
+      "id": "H2",
+      "symbol": "NEARUSDT",
+      "error": "Error: FUNDING"
+    }
+  ],
+  "totalSelected": 0,
+  "summary": [
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 10,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 25,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 10,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 25,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 10,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 25,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 10,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 25,
+      "opportunities": 0,
+      "n": 0,
+      "wait": 0,
+      "netPct": null,
+      "continuationPct": null,
+      "recoveryPct": null,
+      "meanNetBps": null,
+      "withoutTopBps": null,
+      "worstSleeveDDPct": null,
+      "portfolioCloseDDPct": null,
+      "gates": {
+        "complete": false,
+        "positive": false,
+        "meanPositive": false,
+        "beatsBoth": false,
+        "dd": false,
+        "minimum": false,
+        "withoutTop": false
+      }
+    }
+  ],
+  "clears": false,
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "runtime": "Exact frozen source checked against GitHub; connector JS isolate, no native Node",
+  "limitations": [
+    "No certification of unseen history or independent validation",
+    "Daily close and entry/exit marks, not intraday execution or liquidation",
+    "Fixed funding clock convention and cost proxy; no actual fills",
+    "Prior samples excluded from admission",
+    "No statistical independence or prospective proof"
+  ],
+  "runs": []
+}
