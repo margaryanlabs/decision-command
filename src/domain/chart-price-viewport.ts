@@ -20,3 +20,26 @@ export function zoomPriceViewport(origin:PriceViewport,factor:number,anchorFract
 export function resolvePriceViewport(auto:PriceViewport,manual:PriceViewport|null):PriceViewport{
  return validPriceViewport(manual)?manual:auto;
 }
+
+
+/** Lock the intended axes when the second finger arrives. Near-horizontal
+ * or near-vertical pinches do not unintentionally rescale the other axis.
+ * Diagonal pinches may operate on both axes independently. CSS pixels. */
+export function priceChartPinchAxes(dx:number,dy:number):{x:boolean;y:boolean}{
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return {x:false,y:false};
+ const x=Math.abs(dx),y=Math.abs(dy),max=Math.max(x,y);
+ return {x:x>=12&&x>=max*.4,y:y>=12&&y>=max*.4};
+}
+
+/** Anchor the price under the initial midpoint at the current midpoint.
+ * The original bounds are immutable throughout a gesture. Invalid/no-op
+ * samples cannot detach AutoScale or silently create invalid price bounds. */
+export function pinchPriceViewport(origin:PriceViewport,initialDistance:number,currentDistance:number,initialFraction:number,currentFraction:number):PriceViewport{
+ if(!validPriceViewport(origin)||![initialDistance,currentDistance,initialFraction,currentFraction].every(Number.isFinite)||initialDistance<12||currentDistance<12||initialFraction<0||initialFraction>1||currentFraction<0||currentFraction>1)return origin;
+ if(initialDistance===currentDistance&&initialFraction===currentFraction)return origin;
+ const oldSpan=origin.high-origin.low;
+ const span=oldSpan*Math.max(.05,Math.min(20,initialDistance/currentDistance));
+ const anchor=origin.high-oldSpan*initialFraction;
+ const next={low:anchor-span*(1-currentFraction),high:anchor+span*currentFraction};
+ return validPriceViewport(next)?next:origin;
+}
