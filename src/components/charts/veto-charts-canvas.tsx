@@ -1,7 +1,8 @@
 import { workspaceBarAt } from "@/domain/chart-workspace";
 import {chartVisualPriority,chartVisualOpacity,evidenceGeometryInView,evidenceLifecycleLabel,type EvidenceGeometry} from "@/domain/chart-visual-priority";
 import {analysisRevealStage,canRevealAnalysis,ANALYSIS_REVEAL_DURATION_MS} from "@/domain/chart-analysis-reveal";
-import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,parseHighlightMode,HIGHLIGHT_STORAGE_KEY,type HighlightMode,type HighlightTier} from "@/domain/chart-smart-highlight";
+import {chartHighlightTiers,chartHighlightStyle,highlightNearObservedBoundary,highlightGeometricOverlap,type HighlightTier} from "@/domain/chart-smart-highlight";
+import {useChartHighlightPreference} from "./veto-chart-highlight-preference";
 import {premiumPriceTicks,premiumTimeTickIndices,premiumPriceTickLabels,premiumTimeTickLabels} from "@/domain/chart-premium-axis";
 import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from "@/domain/chart-price-viewport";
 import type { ChartPlanLevel, ChartPlanPrices } from "./veto-chart-position-plan";
@@ -285,7 +286,8 @@ export function VetoChartsCanvas({
   const longPressTimer = useRef<number | null>(null);
   const [priceZoom, setPriceZoom] = useState(1);
   const [manualPriceRange,setManualPriceRange]=useState<PriceViewport|null>(null);
-  const [highlightMode,setHighlightMode]=useState<HighlightMode>("off");
+  const {mode:highlightMode}=useChartHighlightPreference();
+  const analysisMenu=useRef<HTMLDetailsElement>(null);
   const [revealActive,setRevealActive]=useState(false);
   const [reducedMotion,setReducedMotion]=useState(true);
   useEffect(()=>{
@@ -302,19 +304,10 @@ export function VetoChartsCanvas({
   },[revealActive]);
   useEffect(()=>{
     if(!recoveryLayout)return;
-    const sync=()=>{try{setHighlightMode(parseHighlightMode(window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY)));}catch{/* retain current mode */}};
-    const onStorage=(event:StorageEvent)=>{if(event.key===HIGHLIGHT_STORAGE_KEY||event.key===null)sync();};
-    const onLocal=(event:Event)=>setHighlightMode(parseHighlightMode((event as CustomEvent).detail));
-    sync();
-    window.addEventListener("storage",onStorage);
-    window.addEventListener(HIGHLIGHT_STORAGE_KEY,onLocal);
-    return ()=>{window.removeEventListener("storage",onStorage);window.removeEventListener(HIGHLIGHT_STORAGE_KEY,onLocal);};
+    const outside=(event:globalThis.PointerEvent)=>{if(analysisMenu.current?.open&&!analysisMenu.current.contains(event.target as Node))analysisMenu.current.open=false;};
+    document.addEventListener("pointerdown",outside,true);
+    return()=>document.removeEventListener("pointerdown",outside,true);
   },[recoveryLayout]);
-  const changeHighlightMode=(value:string)=>{
-    const mode=parseHighlightMode(value);setHighlightMode(mode);
-    try{window.localStorage.setItem(HIGHLIGHT_STORAGE_KEY,mode);}catch{/* preference remains usable in memory */}
-    window.dispatchEvent(new CustomEvent(HIGHLIGHT_STORAGE_KEY,{detail:mode}));
-  };
   const manualPriceRef=useRef<PriceViewport|null>(null);
   const updatePriceRange=useCallback((next:PriceViewport|null)=>{manualPriceRef.current=next;setManualPriceRange(old=>old?.low===next?.low&&old?.high===next?.high?old:next);},[]);
   useEffect(()=>{updatePriceRange(null);setPriceZoom(1);},[replaying,interval,updatePriceRange]);
@@ -1867,17 +1860,70 @@ export function VetoChartsCanvas({
     priceLabelPositions, selectedId, drawingTool, mobile, ru,recoveryLayout,recoveryEvidencePriority,evidenceDensity,
     result.fibonacci, choose,highlightTiers,highlightMode,dynamicHighlight,
   ]);
+  const candleRibbon=pinnedVisible&&candle&&pinned?(<div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
+            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
+            <div className="v21-ribbon-identity">
+              <Crosshair size={14} aria-hidden="true"/>
+              <span>{time(candle.closeTime,ru)} UTC</span>
+              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+              </strong>
+            </div>
+            {(!recoveryLayout||!candleDetailsOpen)&&<div className="v21-ribbon-metrics">
+              <span>VOL <b>{f(candle.volume)}</b></span>
+              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
+            </div>}
+            <div className="v21-ribbon-actions">
+              <button type="button" className="v24-pin-a" data-v24-pin-a
+                aria-pressed={comparisonAnchorTime != null}
+                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
+                onClick={() => setComparisonAnchorTime((current) =>
+                  current == null ? candle.closeTime : null)}>
+                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
+                  (ru ? "A · Сбросить" : "A · Clear")}
+              </button>
+              <button type="button" disabled={pinnedIndex <= g!.start}
+                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
+                <ChevronLeft size={16}/>
+              </button>
+              <button type="button" disabled={pinnedIndex >= g!.end}
+                aria-label={ru ? "Следующая свеча" : "Next candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
+                <ChevronRight size={16}/>
+              </button>
+              <button type="button" className="v21-ribbon-expand"
+                aria-expanded={candleDetailsOpen} aria-controls={"v21-candle-details-"+clip}
+                onClick={() => setCandleDetailsOpen((value) => !value)}>
+                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
+                <ChevronDown size={15} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v21-ribbon-dismiss"
+                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
+                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
+            </div>
+          </div>):null;
   return (
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"} data-vcd-evidence-density={recoveryLayout?evidenceDensity:undefined}>
-      {recoveryLayout?<details className="vcd-ohlcv" hidden={pinnedVisible}>
+      {recoveryLayout?<div className="vcd-plot-context">
+        <details className="vcd-ohlcv" hidden={pinnedVisible}>
         <summary><span>{ru?"Свеча":"Bar"} · {hovered?time(hovered.closeTime,ru)+" UTC":"—"}</span>
           <b>C {hovered?f(hovered.close):"—"}</b><ChevronDown size={13}/></summary>
         <div className="vcd-ohlcv-detail">
           {hovered&&<><span>O {f(hovered.open)}</span><span>H {f(hovered.high)}</span><span>L {f(hovered.low)}</span><span>C {f(hovered.close)}</span><span>V {f(hovered.volume)}</span><span>RVOL20 {inspection.relativeVolume20==null?"—":inspection.relativeVolume20.toFixed(2)+"×"}</span></>}
           {g?.forming&&<div data-forming-ohlcv={g.forming.source}>{ru?"Текущая свеча":"Forming bar"} · {g.forming.source==="stream"?"WS":"REST"} · O {f(g.forming.row.open)} · H {f(g.forming.row.high)} · L {f(g.forming.row.low)} · C {f(g.forming.row.close)} · V {f(g.forming.row.volume)}</div>}
         </div>
-      </details>:<><div className="v10-ohlcv" aria-live="off">
+      </details>
+        {candleRibbon}
+        <details className="vcd-autoanalysis-menu" ref={analysisMenu} onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}>
+          <summary aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"} title={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>AutoAnalysis <ChevronDown size={12}/></summary>
+          <div className="vcd-autoanalysis-actions" role="group" aria-label={ru?"Действия AutoAnalysis":"AutoAnalysis actions"}>
+            <button type="button" data-vcd-reveal-action disabled={!revealAvailable||revealActive} onClick={()=>{if(!revealAvailable)return;if(analysisMenu.current)analysisMenu.current.open=false;setRevealActive(true);}}>{ru?"Обзор анализа":"Analysis reveal"}</button>
+            {!revealAvailable&&<small>{ru?"Доступно для готового видимого анализа без режима Replay и при разрешённой анимации.":"Available for ready visible analysis outside Replay when motion is allowed."}</small>}
+          </div>
+        </details>
+      </div>:<><div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" :
           (ru ? "Последнее закрытие · OHLCV" : "Last closed bar · OHLCV")}</span>
         {hovered && (
@@ -2661,49 +2707,7 @@ export function VetoChartsCanvas({
       )}
       {pinnedVisible && candle && pinned && (
         <>
-          <div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
-            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
-            <div className="v21-ribbon-identity">
-              <Crosshair size={14} aria-hidden="true"/>
-              <span>{time(candle.closeTime,ru)} UTC</span>
-              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
-                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
-              </strong>
-            </div>
-            {(!recoveryLayout||!candleDetailsOpen)&&<div className="v21-ribbon-metrics">
-              <span>VOL <b>{f(candle.volume)}</b></span>
-              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
-            </div>}
-            <div className="v21-ribbon-actions">
-              <button type="button" className="v24-pin-a" data-v24-pin-a
-                aria-pressed={comparisonAnchorTime != null}
-                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
-                onClick={() => setComparisonAnchorTime((current) =>
-                  current == null ? candle.closeTime : null)}>
-                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
-                  (ru ? "A · Сбросить" : "A · Clear")}
-              </button>
-              <button type="button" disabled={pinnedIndex <= g!.start}
-                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
-                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
-                <ChevronLeft size={16}/>
-              </button>
-              <button type="button" disabled={pinnedIndex >= g!.end}
-                aria-label={ru ? "Следующая свеча" : "Next candle"}
-                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
-                <ChevronRight size={16}/>
-              </button>
-              <button type="button" className="v21-ribbon-expand"
-                aria-expanded={candleDetailsOpen} aria-controls={"v21-candle-details-"+clip}
-                onClick={() => setCandleDetailsOpen((value) => !value)}>
-                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
-                <ChevronDown size={15} aria-hidden="true"/>
-              </button>
-              <button type="button" className="v21-ribbon-dismiss"
-                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
-                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
-            </div>
-          </div>
+          {!recoveryLayout&&candleRibbon}
           {comparisonAnchor && (
             <section className="v24-candle-compare" data-v24-candle-comparison
               data-v24-compare-state={candleComparison ? "ready" : "choose-b"}
@@ -2948,7 +2952,7 @@ export function VetoChartsCanvas({
             onClick={onShowDrawings}
           ><List size={17}/><span>{ru?"Линии":"Lines"}</span></button>
         </div>}
-        <span>
+        {(!recoveryLayout||drawingTool!=="cursor")&&<span>
           {drawingTool !== "cursor" && DRAWING_TOOLS[drawingTool].anchors === 2
             ? draft
               ? ru
@@ -2963,8 +2967,8 @@ export function VetoChartsCanvas({
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
                 : ru ? "Сдвиг: перетащите · Удерживайте для осмотра · Оси для масштаба"
                      : "Pan: drag · Touch: hold to inspect · Drag axes to scale"}
-        </span>
-        {g && drawingTool === "cursor" && (
+        </span>}
+        {!recoveryLayout&&g && drawingTool === "cursor" && (
           <span className="v25-chart-shortcuts" aria-hidden="true">
             {ru ? "SHIFT + ←/→ · A: ЗАКРЕПИТЬ" : "SHIFT + ←/→ · A: PIN"}
           </span>
@@ -2984,8 +2988,6 @@ export function VetoChartsCanvas({
               : `${outsideHistory} drawings outside history`}
           </span>
         )}
-        {revealAvailable&&<button type="button" data-vcd-reveal-action disabled={revealActive} title={ru?"Кратко выделить готовый анализ":"Briefly emphasize available analysis"} onClick={()=>setRevealActive(true)}>{ru?"Обзор":"Reveal"}</button>}
-        {recoveryLayout&&<select data-vcd-highlight-mode value={highlightMode} aria-label={ru?"Режим подсветки":"Highlight mode"} onChange={event=>changeHighlightMode(event.target.value)}><option value="off">{ru?"Подсветка: выкл.":"Highlight: Off"}</option><option value="subtle">{ru?"Мягкая":"Subtle"}</option><option value="smart">Smart</option><option value="pro">Pro</option></select>}
         <div data-v85-zoom-controls="true" role="group" aria-label={ru?"Масштаб и положение графика":"Chart zoom and position"}>
           {recoveryLayout&&<button type="button" data-vcd-autoscale aria-pressed={!manualPriceRange} disabled={!g} title={ru?"Автоматическая шкала цен":"Automatic price scale"} aria-label={ru?"Автоматическая шкала цен":"AutoScale"} onClick={()=>{if(g){updatePriceRange(manualPriceRef.current?null:{low:g.low,high:g.high});setPriceZoom(1);}}}>{ru?"Авто":"Auto"}</button>}
           <button
