@@ -100,3 +100,20 @@ test("Guest V3 product and research presentation stays honest and separate from 
  assert.ok(css.includes("repeat(6,minmax(0,1fr))"));
  assert.ok(css.includes("repeat(3,minmax(0,1fr))"));
 });
+
+test("Guest V3 editorial navigation and accessible responsive polish",()=>{
+ const details=read("src/components/charts/veto-helix-guest-v3-details.tsx");
+ for(const [id,source] of [["vh249-process",guest],["vh3-adaptive",details],["vh3-tools",details],["vh3-research",details],["vh249-access",guest]]) {
+  assert.ok(guest.includes('"#'+id+'"'),"Missing section shortcut "+id);
+  assert.ok(source.includes('id="'+id+'"'),"Missing section target "+id);
+ }
+ assert.ok(guest.includes("data-helix-guest-navigation"));
+ assert.ok(guest.includes('aria-atomic="true"'));
+ assert.ok(guest.includes('disabled={stage===0}'));
+ assert.ok(guest.includes("08 / PRIVATE ACCESS"));
+ assert.ok(details.includes("No branch represents a trading signal."));
+ assert.ok(css.includes('html[data-veto-appearance="light"] [data-veto-helix-workspace] .vh249[data-helix-guest-v3]'));
+ assert.ok(css.includes(".vh3-section-nav a:focus-visible"));
+ assert.ok(css.includes(".vh3-module-example summary"));
+ assert.ok(css.includes("@media(max-width:360px)"));
+});
