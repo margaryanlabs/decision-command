@@ -1,0 +1,2728 @@
+{
+  "classification": "Q021A_ADDITIONAL_RETROSPECTIVE_SHOCK_REPLICATION",
+  "protocolCommit": "61f1b4908f2f7027e0c095f92f9d162def3aec2d",
+  "baseline": "3ab3d737cea96c354b4b9a1f63539d64f0bfd5f2",
+  "sourceBlob": "d32ebc613b2560a8527aabf6d52f37368d88c8f4",
+  "receipts": [
+    {
+      "path": "research/helix/q021a/data/BCHUSDT-2025-H1.json",
+      "blob": "482bfda5252db159c18d73e26be2a2152d2f6b70",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021a/data/DOGEUSDT-2025-H1.json",
+      "blob": "24a8bbb6a6a5cc0ae660fffa900ab84280b91c14",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021a/data/NEARUSDT-2025-H1.json",
+      "blob": "f3a6e02c209656db526b70f83e6ea06deb17e165",
+      "klines": 213,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q021a/data/BCHUSDT-2025-H2.json",
+      "blob": "68aa1ffa70456820eed74489c72ee16873a1b5d2",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q021a/data/DOGEUSDT-2025-H2.json",
+      "blob": "bc59212b70183701617a97924472a5f66464b30a",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q021a/data/NEARUSDT-2025-H2.json",
+      "blob": "92fc197329e6c4f01ce64b345f565225b8026191",
+      "klines": 216,
+      "funding": 552
+    }
+  ],
+  "errors": [],
+  "totalEpisodes": 18,
+  "originalGate": false,
+  "robustGate": false,
+  "summary": [
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 10,
+      "n": 7,
+      "netPct": 0.6344342457739774,
+      "recoveryPct": -0.7344318917674175,
+      "meanNetBps": 273.2562593296962,
+      "withoutTopBps": 115.15882058974437,
+      "withoutTop3Bps": -320.61035063200205,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": 372.55444230500376
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": 25.91675093078438
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": 458.30791610920136
+        }
+      ],
+      "maxDDPct": 1.2271903426395392,
+      "gates": {
+        "complete": true,
+        "positive": true,
+        "beatsRecovery": true,
+        "meanPositive": true,
+        "drawdown": true,
+        "minimumEpisodes": false,
+        "withoutTop": true
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 2,
+          "netPct": 0.04005854707131995,
+          "ddPct": 0.9839524372194264
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 2,
+          "netPct": 1.790069098713154,
+          "ddPct": 0.9544089393256239
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 3,
+          "netPct": 0.07317509153745849,
+          "ddPct": 1.2271903426395392
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 25,
+      "n": 7,
+      "netPct": 0.5637796053119796,
+      "recoveryPct": -0.8046400123230028,
+      "meanNetBps": 243.05579815627067,
+      "withoutTopBps": 85.23792129813215,
+      "withoutTop3Bps": -350.5171625743086,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": 341.67547509825977
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -3.8116276718477593
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": 428.36548426393233
+        }
+      ],
+      "maxDDPct": 1.2583017451530343,
+      "gates": {
+        "complete": true,
+        "positive": true,
+        "beatsRecovery": true,
+        "meanPositive": true,
+        "drawdown": true,
+        "minimumEpisodes": false,
+        "withoutTop": true
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 2,
+          "netPct": -0.016957466385536524,
+          "ddPct": 1.0256906531167176
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 2,
+          "netPct": 1.7267613089152034,
+          "ddPct": 0.9710664299884209
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 3,
+          "netPct": -0.018465026593728062,
+          "ddPct": 1.2583017451530343
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 10,
+      "n": 7,
+      "netPct": 0.635595438989478,
+      "recoveryPct": -0.7355879210711458,
+      "meanNetBps": 273.75297495202483,
+      "withoutTopBps": 115.57163709479323,
+      "withoutTop3Bps": -320.24112587442886,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": 373.2498441762639
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": 26.336192746157487
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": 458.65286617906014
+        }
+      ],
+      "maxDDPct": 1.2261904653892763,
+      "gates": {
+        "complete": true,
+        "positive": true,
+        "beatsRecovery": true,
+        "meanPositive": true,
+        "drawdown": true,
+        "minimumEpisodes": false,
+        "withoutTop": true
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 2,
+          "netPct": 0.04005854707131995,
+          "ddPct": 0.9839524372194264
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 2,
+          "netPct": 1.7914591563080506,
+          "ddPct": 0.9543995994933829
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 3,
+          "netPct": 0.07526861358906345,
+          "ddPct": 1.2261904653892763
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 25,
+      "n": 7,
+      "netPct": 0.5649402277383605,
+      "recoveryPct": -0.8057954702770523,
+      "meanNetBps": 243.5525137785994,
+      "withoutTopBps": 85.65073780318097,
+      "withoutTop3Bps": -350.1479378167354,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": 342.3708769695199
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -3.3921858564746117
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": 428.710434333791
+        }
+      ],
+      "maxDDPct": 1.2573018714382767,
+      "gates": {
+        "complete": true,
+        "positive": true,
+        "beatsRecovery": true,
+        "meanPositive": true,
+        "drawdown": true,
+        "minimumEpisodes": false,
+        "withoutTop": true
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 2,
+          "netPct": -0.016957466385536524,
+          "ddPct": 1.0256906531167176
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 2,
+          "netPct": 1.7281509366040781,
+          "ddPct": 0.9710569257512347
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 3,
+          "netPct": -0.016372787003460232,
+          "ddPct": 1.2573018714382767
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 10,
+      "n": 11,
+      "netPct": -2.5443416042618128,
+      "recoveryPct": 2.4436114364227546,
+      "meanNetBps": -700.5526006971213,
+      "withoutTopBps": -776.0523782276941,
+      "withoutTop3Bps": -921.8388438173693,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": -802.9198392117307
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -599.5526574018263
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": -698.7295404047021
+        }
+      ],
+      "maxDDPct": 3.4693484699759525,
+      "gates": {
+        "complete": true,
+        "positive": false,
+        "beatsRecovery": false,
+        "meanPositive": false,
+        "drawdown": true,
+        "minimumEpisodes": true,
+        "withoutTop": false
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 3,
+          "netPct": -1.279120159202607,
+          "ddPct": 1.8032885032608026
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 3,
+          "netPct": -2.884556183606879,
+          "ddPct": 3.3748192474806094
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 5,
+          "netPct": -3.4693484699759525,
+          "ddPct": 3.4693484699759525
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 25,
+      "n": 11,
+      "netPct": -2.6520881681333335,
+      "recoveryPct": 2.3315004341360726,
+      "meanNetBps": -730.5594932246637,
+      "withoutTopBps": -806.0472747350653,
+      "withoutTop3Bps": -951.7650625712902,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": -832.8690005889805
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -629.5716250519529
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": -728.7973076358558
+        }
+      ],
+      "maxDDPct": 3.6147550853198096,
+      "gates": {
+        "complete": true,
+        "positive": false,
+        "beatsRecovery": false,
+        "meanPositive": false,
+        "drawdown": true,
+        "minimumEpisodes": true,
+        "withoutTop": false
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 3,
+          "netPct": -1.3688054225045154,
+          "ddPct": 1.8778574007280668
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 3,
+          "netPct": -2.9727039965756763,
+          "ddPct": 3.4464466181728493
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 5,
+          "netPct": -3.6147550853198096,
+          "ddPct": 3.6147550853198096
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 10,
+      "n": 11,
+      "netPct": -2.5428274877241903,
+      "recoveryPct": 2.4420477734350112,
+      "meanNetBps": -700.1327935604262,
+      "withoutTopBps": -775.5897413550217,
+      "withoutTop3Bps": -921.4319228610552,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": -802.6448726920853
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -599.2842990374827
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": -697.9146807488054
+        }
+      ],
+      "maxDDPct": 3.46963054576247,
+      "gates": {
+        "complete": true,
+        "positive": false,
+        "beatsRecovery": false,
+        "meanPositive": false,
+        "drawdown": true,
+        "minimumEpisodes": true,
+        "withoutTop": false
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 3,
+          "netPct": -1.2767141647343827,
+          "ddPct": 1.8018720611239214
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 3,
+          "netPct": -2.8821377526757175,
+          "ddPct": 3.3726674067884543
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 5,
+          "netPct": -3.46963054576247,
+          "ddPct": 3.46963054576247
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 25,
+      "n": 11,
+      "netPct": -2.650574867886679,
+      "recoveryPct": 2.329937606147392,
+      "meanNetBps": -730.1396860879687,
+      "withoutTopBps": -805.5846378623928,
+      "withoutTop3Bps": -951.3581416149764,
+      "leaveSymbolOut": [
+        {
+          "symbol": "BCHUSDT",
+          "meanNetBps": -832.5940340693353
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "meanNetBps": -629.3032666876092
+        },
+        {
+          "symbol": "NEARUSDT",
+          "meanNetBps": -727.9824479799594
+        }
+      ],
+      "maxDDPct": 3.615036740089872,
+      "gates": {
+        "complete": true,
+        "positive": false,
+        "beatsRecovery": false,
+        "meanPositive": false,
+        "drawdown": true,
+        "minimumEpisodes": true,
+        "withoutTop": false
+      },
+      "sleeves": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 3,
+          "netPct": -1.3664008611468437,
+          "ddPct": 1.8764414310827426
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 3,
+          "netPct": -2.970287002423322,
+          "ddPct": 3.44429588984565
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 5,
+          "netPct": -3.615036740089872,
+          "ddPct": 3.615036740089872
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "H1",
+      "symbol": "BCHUSDT",
+      "ops": [
+        {
+          "i": 66,
+          "t": 1738627200000,
+          "exit": 1738886400000,
+          "shock": -0.11343273094845181,
+          "z": -2.690202458443891,
+          "volumeRatio": 1.8102935125881139,
+          "side": 1
+        },
+        {
+          "i": 97,
+          "t": 1741305600000,
+          "exit": 1741564800000,
+          "shock": 0.20132542120223024,
+          "z": 5.675632071590296,
+          "volumeRatio": 5.936167382988877,
+          "side": -1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -0.10939993520129904,
+          "fundingPct": 0.01124289951465224,
+          "costPct": 0.03780337541037161,
+          "netPct": -0.13596041109700252,
+          "turnoverMultiple": 0.37803375410371615,
+          "dailyMarkedDDPct": 1.0712753422039922,
+          "meanNetBps": -63.01639667826612,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": -1046.8741143796406,
+              "fundingBps": 4.445759913223034,
+              "costBps": 18.95312588562036,
+              "netBps": -1061.381480352038
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": 947.5310987813831,
+              "fundingBps": 6.870057115341044,
+              "costBps": 19.052468901218614,
+              "netBps": 935.3486869955057
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 0.08964526951913043,
+          "fundingPct": -0.011386130361328945,
+          "costPct": 0.03820059208647601,
+          "netPct": 0.04005854707131995,
+          "turnoverMultiple": 0.3820059208647601,
+          "dailyMarkedDDPct": 0.9839524372194264,
+          "meanNetBps": 25.01080189142715,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": 1046.8741143796406,
+              "fundingBps": -4.445759913223034,
+              "costBps": 18.95312588562036,
+              "netBps": 1023.4752285807972
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": -947.5310987813833,
+              "fundingBps": -6.870057115341043,
+              "costBps": 19.052468901218617,
+              "netBps": -973.4536247979429
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -0.10966931534423509,
+          "fundingPct": 0.011240946378792013,
+          "costPct": 0.09449489713187216,
+          "netPct": -0.19292326609731125,
+          "turnoverMultiple": 0.3779795885274886,
+          "dailyMarkedDDPct": 1.1145387163881804,
+          "meanNetBps": -91.52059276839526,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": -1046.8741143796406,
+              "fundingBps": 4.445759913223034,
+              "costBps": 47.3828147140509,
+              "netBps": -1089.8111691804684
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": 947.5310987813834,
+              "fundingBps": 6.870057115341045,
+              "costBps": 47.63117225304654,
+              "netBps": 906.7699836436778
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 0.0899146496620665,
+          "fundingPct": -0.01138417722546872,
+          "costPct": 0.09548793882213313,
+          "netPct": -0.016957466385536524,
+          "turnoverMultiple": 0.3819517552885326,
+          "dailyMarkedDDPct": 1.0256906531167176,
+          "meanNetBps": -3.4933941987021626,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": 1046.8741143796406,
+              "fundingBps": -4.445759913223034,
+              "costBps": 47.3828147140509,
+              "netBps": 995.0455397523666
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": -947.5310987813833,
+              "fundingBps": -6.870057115341044,
+              "costBps": 47.631172253046536,
+              "netBps": -1002.0323281497709
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -0.10939993520129904,
+          "fundingPct": 0.01124289951465224,
+          "costPct": 0.03780337541037161,
+          "netPct": -0.13596041109700252,
+          "turnoverMultiple": 0.37803375410371615,
+          "dailyMarkedDDPct": 1.0712753422039922,
+          "meanNetBps": -63.01639667826612,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": -1046.8741143796406,
+              "fundingBps": 4.445759913223034,
+              "costBps": 18.95312588562036,
+              "netBps": -1061.381480352038
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": 947.5310987813831,
+              "fundingBps": 6.870057115341044,
+              "costBps": 19.052468901218614,
+              "netBps": 935.3486869955057
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 0.08964526951913043,
+          "fundingPct": -0.011386130361328945,
+          "costPct": 0.03820059208647601,
+          "netPct": 0.04005854707131995,
+          "turnoverMultiple": 0.3820059208647601,
+          "dailyMarkedDDPct": 0.9839524372194264,
+          "meanNetBps": 25.01080189142715,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": 1046.8741143796406,
+              "fundingBps": -4.445759913223034,
+              "costBps": 18.95312588562036,
+              "netBps": 1023.4752285807972
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": -947.5310987813833,
+              "fundingBps": -6.870057115341043,
+              "costBps": 19.052468901218617,
+              "netBps": -973.4536247979429
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -0.10966931534423509,
+          "fundingPct": 0.011240946378792013,
+          "costPct": 0.09449489713187216,
+          "netPct": -0.19292326609731125,
+          "turnoverMultiple": 0.3779795885274886,
+          "dailyMarkedDDPct": 1.1145387163881804,
+          "meanNetBps": -91.52059276839526,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": -1046.8741143796406,
+              "fundingBps": 4.445759913223034,
+              "costBps": 47.3828147140509,
+              "netBps": -1089.8111691804684
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": 947.5310987813834,
+              "fundingBps": 6.870057115341045,
+              "costBps": 47.63117225304654,
+              "netBps": 906.7699836436778
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 0.0899146496620665,
+          "fundingPct": -0.01138417722546872,
+          "costPct": 0.09548793882213313,
+          "netPct": -0.016957466385536524,
+          "turnoverMultiple": 0.3819517552885326,
+          "dailyMarkedDDPct": 1.0256906531167176,
+          "meanNetBps": -3.4933941987021626,
+          "events": [
+            {
+              "t": 1738627200000,
+              "exit": 1738886400000,
+              "grossBps": 1046.8741143796406,
+              "fundingBps": -4.445759913223034,
+              "costBps": 47.3828147140509,
+              "netBps": 995.0455397523666
+            },
+            {
+              "t": 1741305600000,
+              "exit": 1741564800000,
+              "grossBps": -947.5310987813833,
+              "fundingBps": -6.870057115341044,
+              "costBps": 47.631172253046536,
+              "netBps": -1002.0323281497709
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "symbol": "DOGEUSDT",
+      "ops": [
+        {
+          "i": 132,
+          "t": 1744329600000,
+          "exit": 1744588800000,
+          "shock": 0.1196877683988033,
+          "z": 2.5936084423123926,
+          "volumeRatio": 1.8284016786317663,
+          "side": -1
+        },
+        {
+          "i": 161,
+          "t": 1746835200000,
+          "exit": 1747094400000,
+          "shock": 0.14153308633741693,
+          "z": 3.493930102434841,
+          "volumeRatio": 1.7495066563198574,
+          "side": -1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -1.8333469162661182,
+          "fundingPct": 0.015786185876619153,
+          "costPct": 0.04171283748175947,
+          "netPct": -1.8592735678712558,
+          "turnoverMultiple": 0.4171283748175947,
+          "dailyMarkedDDPct": 2.8064076723547493,
+          "meanNetBps": -933.445920460854,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": -589.0018243419333,
+              "fundingBps": 7.043653633046652,
+              "costBps": 20.589001824341935,
+              "netBps": -602.5471725332286
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -1251.8883095365718,
+              "fundingBps": 8.795529457628769,
+              "costBps": 21.25188830953657,
+              "netBps": -1264.3446683884795
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 1.847917848877113,
+          "fundingPct": -0.015888558481290706,
+          "costPct": 0.041960191682654024,
+          "netPct": 1.790069098713154,
+          "turnoverMultiple": 0.41960191682654024,
+          "dailyMarkedDDPct": 0.9544089393256239,
+          "meanNetBps": 891.6050303269756,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": 589.0018243419333,
+              "fundingBps": -7.043653633046652,
+              "costBps": 20.589001824341935,
+              "netBps": 561.3691688845447
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 1251.8883095365718,
+              "fundingBps": -8.79552945762877,
+              "costBps": 21.25188830953657,
+              "netBps": 1221.8408917694064
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -1.8329602893057848,
+          "fundingPct": 0.015783469509038413,
+          "costPct": 0.10426568538562961,
+          "netPct": -1.9214425051823691,
+          "turnoverMultiple": 0.4170627415425183,
+          "dailyMarkedDDPct": 2.851511405198548,
+          "meanNetBps": -964.826588061263,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": -589.0018243419333,
+              "fundingBps": 7.043653633046652,
+              "costBps": 51.47250456085484,
+              "netBps": -633.4306752697415
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -1251.8883095365716,
+              "fundingBps": 8.795529457628769,
+              "costBps": 53.129720773841434,
+              "netBps": -1296.2225008527844
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 1.8475312219167797,
+          "fundingPct": -0.015885842113709973,
+          "costPct": 0.10488407088786596,
+          "netPct": 1.7267613089152034,
+          "turnoverMultiple": 0.41953628355146383,
+          "dailyMarkedDDPct": 0.9710664299884209,
+          "meanNetBps": 860.2243627265668,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": 589.0018243419333,
+              "fundingBps": -7.043653633046652,
+              "costBps": 51.47250456085484,
+              "netBps": 530.4856661480318
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 1251.8883095365718,
+              "fundingBps": -8.79552945762877,
+              "costBps": 53.12972077384143,
+              "netBps": 1189.9630593051018
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -1.833342162971979,
+          "fundingPct": 0.014412382135252793,
+          "costPct": 0.04171275679047465,
+          "netPct": -1.8606425376272107,
+          "turnoverMultiple": 0.4171275679047465,
+          "dailyMarkedDDPct": 2.807773024137661,
+          "meanNetBps": -934.1358206005714,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": -589.0018243419333,
+              "fundingBps": 6.663963679619494,
+              "costBps": 20.589001824341935,
+              "netBps": -602.9268624866558
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -1251.8883095365718,
+              "fundingBps": 7.795419131621267,
+              "costBps": 21.25188830953657,
+              "netBps": -1265.344778714487
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 1.847922602171253,
+          "fundingPct": -0.014503173489254279,
+          "costPct": 0.04196027237393885,
+          "netPct": 1.7914591563080506,
+          "turnoverMultiple": 0.4196027237393884,
+          "dailyMarkedDDPct": 0.9543995994933829,
+          "meanNetBps": 892.2949304666929,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": 589.0018243419333,
+              "fundingBps": -6.663963679619494,
+              "costBps": 20.589001824341935,
+              "netBps": 561.7488588379719
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 1251.8883095365718,
+              "fundingBps": -7.795419131621266,
+              "costBps": 21.25188830953657,
+              "netBps": 1222.841002095414
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 2,
+          "grossPct": -1.8329555360116452,
+          "fundingPct": 0.014409974636771955,
+          "costPct": 0.10426548365741754,
+          "netPct": -1.922811045032291,
+          "turnoverMultiple": 0.4170619346296701,
+          "dailyMarkedDDPct": 2.852876391158843,
+          "meanNetBps": -965.5164882009803,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": -589.0018243419333,
+              "fundingBps": 6.663963679619494,
+              "costBps": 51.47250456085484,
+              "netBps": -633.8103652231686
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -1251.8883095365718,
+              "fundingBps": 7.795419131621267,
+              "costBps": 53.12972077384143,
+              "netBps": -1297.222611178792
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 2,
+          "grossPct": 1.847535975210919,
+          "fundingPct": -0.014500765990773443,
+          "costPct": 0.10488427261607804,
+          "netPct": 1.7281509366040781,
+          "turnoverMultiple": 0.41953709046431215,
+          "dailyMarkedDDPct": 0.9710569257512347,
+          "meanNetBps": 860.9142628662842,
+          "events": [
+            {
+              "t": 1744329600000,
+              "exit": 1744588800000,
+              "grossBps": 589.0018243419333,
+              "fundingBps": -6.663963679619494,
+              "costBps": 51.47250456085484,
+              "netBps": 530.865356101459
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 1251.8883095365718,
+              "fundingBps": -7.795419131621267,
+              "costBps": 53.129720773841434,
+              "netBps": 1190.9631696311092
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H1",
+      "symbol": "NEARUSDT",
+      "ops": [
+        {
+          "i": 95,
+          "t": 1741132800000,
+          "exit": 1741392000000,
+          "shock": -0.17956712125726734,
+          "z": -3.105433039950208,
+          "volumeRatio": 1.567048681063734,
+          "side": 1
+        },
+        {
+          "i": 161,
+          "t": 1746835200000,
+          "exit": 1747094400000,
+          "shock": 0.17983744650799416,
+          "z": 3.9312297308610646,
+          "volumeRatio": 1.6393784921477434,
+          "side": -1
+        },
+        {
+          "i": 207,
+          "t": 1750809600000,
+          "exit": 1751068800000,
+          "shock": 0.11266883704815572,
+          "z": 3.0191788759453764,
+          "volumeRatio": 1.5226213643141735,
+          "side": -1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": -0.1629662621154094,
+          "fundingPct": 0.01598057208201291,
+          "costPct": 0.06107600630058936,
+          "netPct": -0.2080616963339943,
+          "turnoverMultiple": 0.6107600630058936,
+          "dailyMarkedDDPct": 1.9521082556186897,
+          "meanNetBps": -67.24671732720105,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": 466.19217081850445,
+              "fundingBps": 4.082558765594661,
+              "costBps": 20.466192170818502,
+              "netBps": 449.8085374132807
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -978.9727680110316,
+              "fundingBps": 8.074697757342987,
+              "costBps": 20.97897276801103,
+              "netBps": -991.8770430216997
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": 356.16438356164315,
+              "fundingBps": 3.8078056816109593,
+              "costBps": 19.643835616438356,
+              "netBps": 340.3283536268158
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": 0.1501931676339251,
+          "fundingPct": -0.015942743464750653,
+          "costPct": 0.06107533263171912,
+          "netPct": 0.07317509153745849,
+          "turnoverMultiple": 0.6107533263171911,
+          "dailyMarkedDDPct": 1.2271903426395392,
+          "meanNetBps": 26.52071695702252,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": -466.19217081850445,
+              "fundingBps": -4.082558765594661,
+              "costBps": 20.466192170818502,
+              "netBps": -490.7409217549177
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 978.9727680110316,
+              "fundingBps": -8.074697757342985,
+              "costBps": 20.978972768011033,
+              "netBps": 949.9190974856776
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": -356.16438356164315,
+              "fundingBps": -3.80780568161096,
+              "costBps": 19.643835616438352,
+              "netBps": -379.6160248596924
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": -0.1628865290353806,
+          "fundingPct": 0.015975732552983006,
+          "costPct": 0.15264346920692592,
+          "netPct": -0.29955426568932797,
+          "turnoverMultiple": 0.6105738768277038,
+          "dailyMarkedDDPct": 1.9824306195789787,
+          "meanNetBps": -97.79121760483504,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": 466.19217081850445,
+              "fundingBps": 4.082558765594661,
+              "costBps": 51.165480427046255,
+              "netBps": 419.10924915705294
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -978.9727680110316,
+              "fundingBps": 8.074697757342985,
+              "costBps": 52.44743192002758,
+              "netBps": -1023.3455021737162
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": 356.16438356164315,
+              "fundingBps": 3.8078056816109584,
+              "costBps": 49.109589041095894,
+              "netBps": 310.8626002021582
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": 0.15011450354985179,
+          "fundingPct": -0.015937892506928147,
+          "costPct": 0.15264163763665414,
+          "netPct": -0.018465026593728062,
+          "turnoverMultiple": 0.6105665505466166,
+          "dailyMarkedDDPct": 1.2583017451530343,
+          "meanNetBps": -4.023783320611453,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": -466.19217081850445,
+              "fundingBps": -4.082558765594661,
+              "costBps": 51.165480427046255,
+              "netBps": -521.4402100111454
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 978.9727680110316,
+              "fundingBps": -8.074697757342987,
+              "costBps": 52.44743192002759,
+              "netBps": 918.450638333661
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": -356.1643835616432,
+              "fundingBps": -3.8078056816109584,
+              "costBps": 49.109589041095894,
+              "netBps": -409.08177828435
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": -0.16296983977982307,
+          "fundingPct": 0.013884834269233846,
+          "costPct": 0.0610758089786367,
+          "netPct": -0.2101608144892242,
+          "turnoverMultiple": 0.6107580897863669,
+          "dailyMarkedDDPct": 1.9531041489370904,
+          "meanNetBps": -67.94578701948966,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": 466.19217081850445,
+              "fundingBps": 4.082558765594661,
+              "costBps": 20.466192170818502,
+              "netBps": 449.8085374132807
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -978.9727680110316,
+              "fundingBps": 7.074697757342987,
+              "costBps": 20.97897276801103,
+              "netBps": -992.8770430216996
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": 356.16438356164315,
+              "fundingBps": 2.7105966047452053,
+              "costBps": 19.643835616438356,
+              "netBps": 339.23114454995
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": 0.1501896234685332,
+          "fundingPct": -0.013845481773381572,
+          "costPct": 0.061075528106071884,
+          "netPct": 0.07526861358906345,
+          "turnoverMultiple": 0.6107552810607187,
+          "dailyMarkedDDPct": 1.2261904653892763,
+          "meanNetBps": 27.2197866493111,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": -466.19217081850445,
+              "fundingBps": -4.082558765594661,
+              "costBps": 20.466192170818502,
+              "netBps": -490.7409217549177
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 978.9727680110316,
+              "fundingBps": -7.074697757342987,
+              "costBps": 20.978972768011033,
+              "netBps": 950.9190974856776
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": -356.16438356164315,
+              "fundingBps": -2.710596604745206,
+              "costBps": 19.643835616438356,
+              "netBps": -378.51881578282666
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": -0.16289010560639489,
+          "fundingPct": 0.013880981957661093,
+          "costPct": 0.15264297605280722,
+          "netPct": -0.3016520997015548,
+          "turnoverMultiple": 0.610571904211229,
+          "dailyMarkedDDPct": 1.9834263566153476,
+          "meanNetBps": -98.49028729712357,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": 466.19217081850445,
+              "fundingBps": 4.082558765594661,
+              "costBps": 51.165480427046255,
+              "netBps": 419.10924915705294
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": -978.9727680110316,
+              "fundingBps": 7.074697757342985,
+              "costBps": 52.44743192002758,
+              "netBps": -1024.345502173716
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": 356.16438356164315,
+              "fundingBps": 2.710596604745206,
+              "costBps": 49.109589041095894,
+              "netBps": 309.7653911252924
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1735689600000,
+          "end": 1751328000000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": 0.15011096047785927,
+          "fundingPct": -0.013841621309549721,
+          "costPct": 0.1526421261717731,
+          "netPct": -0.016372787003460232,
+          "turnoverMultiple": 0.6105685046870926,
+          "dailyMarkedDDPct": 1.2573018714382767,
+          "meanNetBps": -3.324713628322892,
+          "events": [
+            {
+              "t": 1741132800000,
+              "exit": 1741392000000,
+              "grossBps": -466.19217081850445,
+              "fundingBps": -4.082558765594661,
+              "costBps": 51.165480427046255,
+              "netBps": -521.4402100111454
+            },
+            {
+              "t": 1746835200000,
+              "exit": 1747094400000,
+              "grossBps": 978.9727680110316,
+              "fundingBps": -7.074697757342986,
+              "costBps": 52.44743192002759,
+              "netBps": 919.450638333661
+            },
+            {
+              "t": 1750809600000,
+              "exit": 1751068800000,
+              "grossBps": -356.1643835616432,
+              "fundingBps": -2.7105966047452066,
+              "costBps": 49.109589041095894,
+              "netBps": -407.9845692074843
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "symbol": "BCHUSDT",
+      "ops": [
+        {
+          "i": 58,
+          "t": 1753574400000,
+          "exit": 1753833600000,
+          "shock": 0.08282010252741456,
+          "z": 2.936979054441512,
+          "volumeRatio": 1.9448705134326998,
+          "side": -1
+        },
+        {
+          "i": 135,
+          "t": 1760227200000,
+          "exit": 1760486400000,
+          "shock": -0.12203457640614263,
+          "z": -5.382324674545913,
+          "volumeRatio": 3.8511244300386327,
+          "side": 1
+        },
+        {
+          "i": 177,
+          "t": 1763856000000,
+          "exit": 1764115200000,
+          "shock": 0.10493768575307887,
+          "z": 2.5545084035696535,
+          "volumeRatio": 2.1869547066387454,
+          "side": -1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 1.2079073432302458,
+          "fundingPct": 0.017212218003733112,
+          "costPct": 0.06042900655761641,
+          "netPct": 1.164690554676362,
+          "turnoverMultiple": 0.6042900655761642,
+          "dailyMarkedDDPct": 0.553794193378454,
+          "meanNetBps": 387.35884164262126,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": -84.56848617046037,
+              "fundingBps": 10.03874307568254,
+              "costBps": 20.08456848617046,
+              "netBps": -94.61431158094828
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 763.4412906841754,
+              "fundingBps": 4.63768582398305,
+              "costBps": 20.763441290684177,
+              "netBps": 747.3155352174745
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": 526.3252535424006,
+              "fundingBps": 2.523722495394807,
+              "costBps": 19.473674746457597,
+              "netBps": 509.3753012913378
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -1.2017461363510302,
+          "fundingPct": -0.01718413140372237,
+          "costPct": 0.060189891447862125,
+          "netPct": -1.279120159202607,
+          "turnoverMultiple": 0.6018989144786214,
+          "dailyMarkedDDPct": 1.8032885032608026,
+          "meanNetBps": -427.5732979914962,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": 84.56848617046037,
+              "fundingBps": -10.03874307568254,
+              "costBps": 20.08456848617046,
+              "netBps": 54.44517460860735
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -763.4412906841756,
+              "fundingBps": -4.63768582398305,
+              "costBps": 20.763441290684174,
+              "netBps": -788.8424177988429
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": -526.3252535424006,
+              "fundingBps": -2.5237224953948068,
+              "costBps": 19.473674746457597,
+              "netBps": -548.3226507842529
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 1.207353871809532,
+          "fundingPct": 0.017209269777848993,
+          "costPct": 0.15102695748882242,
+          "netPct": 1.073536184098578,
+          "turnoverMultiple": 0.6041078299552897,
+          "dailyMarkedDDPct": 0.5687941933784524,
+          "meanNetBps": 357.1979993809652,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": -84.56848617046037,
+              "fundingBps": 10.03874307568254,
+              "costBps": 50.21142121542616,
+              "netBps": -124.74116431020398
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 763.4412906841756,
+              "fundingBps": 4.63768582398305,
+              "costBps": 51.90860322671044,
+              "netBps": 716.1703732814481
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": 526.3252535424006,
+              "fundingBps": 2.523722495394807,
+              "costBps": 48.684186866144,
+              "netBps": 480.16478917165136
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -1.2011948563972263,
+          "fundingPct": -0.017181193685892538,
+          "costPct": 0.15042937242138238,
+          "netPct": -1.3688054225045154,
+          "turnoverMultiple": 0.6017174896855295,
+          "dailyMarkedDDPct": 1.8778574007280668,
+          "meanNetBps": -457.73414025315225,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": 84.56848617046037,
+              "fundingBps": -10.03874307568254,
+              "costBps": 50.21142121542616,
+              "netBps": 24.31832187935167
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -763.4412906841756,
+              "fundingBps": -4.637685823983049,
+              "costBps": 51.90860322671045,
+              "netBps": -819.9875797348691
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": -526.3252535424006,
+              "fundingBps": -2.5237224953948068,
+              "costBps": 48.684186866144,
+              "netBps": -577.5331629039393
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 1.2078952954042022,
+          "fundingPct": 0.014795457231395122,
+          "costPct": 0.06042856016093062,
+          "netPct": 1.1622621924746612,
+          "turnoverMultiple": 0.6042856016093063,
+          "dailyMarkedDDPct": 0.5547942037310682,
+          "meanNetBps": 386.5527928604604,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": -84.56848617046037,
+              "fundingBps": 10.047233298760972,
+              "costBps": 20.08456848617046,
+              "netBps": -94.60582135786986
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 763.4412906841756,
+              "fundingBps": 2.325583808115122,
+              "costBps": 20.763441290684174,
+              "netBps": 745.0034332016066
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": 526.3252535424006,
+              "fundingBps": 2.4091879417013584,
+              "costBps": 19.4736747464576,
+              "netBps": 509.26076673764436
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -1.2017582030007705,
+          "fundingPct": -0.014765623192601808,
+          "costPct": 0.060190338541011836,
+          "netPct": -1.2767141647343827,
+          "turnoverMultiple": 0.6019033854101183,
+          "dailyMarkedDDPct": 1.8018720611239214,
+          "meanNetBps": -426.76724920933515,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": 84.56848617046037,
+              "fundingBps": -10.047233298760972,
+              "costBps": 20.08456848617046,
+              "netBps": 54.43668438552892
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -763.4412906841756,
+              "fundingBps": -2.3255838081151214,
+              "costBps": 20.76344129068417,
+              "netBps": -786.5303157829748
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": -526.3252535424006,
+              "fundingBps": -2.4091879417013597,
+              "costBps": 19.4736747464576,
+              "netBps": -548.2081162305595
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 1.2073418276357608,
+          "fundingPct": 0.014793275976795126,
+          "costPct": 0.1510258418349369,
+          "netPct": 1.0711092617776252,
+          "turnoverMultiple": 0.6041033673397477,
+          "dailyMarkedDDPct": 0.5697942037310666,
+          "meanNetBps": 356.3919505988042,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": -84.56848617046037,
+              "fundingBps": 10.047233298760972,
+              "costBps": 50.21142121542616,
+              "netBps": -124.73267408712555
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 763.4412906841756,
+              "fundingBps": 2.32558380811512,
+              "costBps": 51.90860322671044,
+              "netBps": 713.8582712655802
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": 526.3252535424006,
+              "fundingBps": 2.4091879417013597,
+              "costBps": 48.68418686614399,
+              "netBps": 480.05025461795793
+            }
+          ]
+        },
+        {
+          "symbol": "BCHUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -1.2012069193946942,
+          "fundingPct": -0.014763451935731538,
+          "costPct": 0.15043048981642765,
+          "netPct": -1.3664008611468437,
+          "turnoverMultiple": 0.6017219592657106,
+          "dailyMarkedDDPct": 1.8764414310827426,
+          "meanNetBps": -456.9280914709913,
+          "events": [
+            {
+              "t": 1753574400000,
+              "exit": 1753833600000,
+              "grossBps": 84.56848617046037,
+              "fundingBps": -10.047233298760972,
+              "costBps": 50.21142121542616,
+              "netBps": 24.30983165627324
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -763.4412906841758,
+              "fundingBps": -2.325583808115121,
+              "costBps": 51.90860322671044,
+              "netBps": -817.6754777190013
+            },
+            {
+              "t": 1763856000000,
+              "exit": 1764115200000,
+              "grossBps": -526.3252535424006,
+              "fundingBps": -2.40918794170136,
+              "costBps": 48.684186866144,
+              "netBps": -577.4186283502459
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "symbol": "DOGEUSDT",
+      "ops": [
+        {
+          "i": 53,
+          "t": 1753142400000,
+          "exit": 1753401600000,
+          "shock": 0.12607179432706545,
+          "z": 2.87443735736695,
+          "volumeRatio": 3.2538294336571907,
+          "side": -1
+        },
+        {
+          "i": 56,
+          "t": 1753401600000,
+          "exit": 1753660800000,
+          "shock": -0.11874265778656831,
+          "z": -3.3596408221572527,
+          "volumeRatio": 2.1133445576904175,
+          "side": 1
+        },
+        {
+          "i": 135,
+          "t": 1760227200000,
+          "exit": 1760486400000,
+          "shock": -0.251849358364497,
+          "z": -5.949633097886884,
+          "volumeRatio": 2.4718574768073083,
+          "side": 1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 2.870606669565854,
+          "fundingPct": 0.0026833627778949233,
+          "costPct": 0.06061711309494386,
+          "netPct": 2.8126729192488042,
+          "turnoverMultiple": 0.6061711309494385,
+          "dailyMarkedDDPct": 0.5136809300781864,
+          "meanNetBps": 929.9195265503722,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": 1448.7840825350027,
+              "fundingBps": 8.32572354458364,
+              "costBps": 18.551215917464997,
+              "netBps": 1438.5585901621212
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 366.6839021027228,
+              "fundingBps": -7.929353973724579,
+              "costBps": 20.36668390210272,
+              "netBps": 338.38786422689543
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 1031.4845817357025,
+              "fundingBps": 2.359028108133067,
+              "costBps": 21.031484581735704,
+              "netBps": 1012.8121252620999
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -2.8224674688424183,
+          "fundingPct": -0.0028287852070326834,
+          "costPct": 0.0592599295574168,
+          "netPct": -2.884556183606879,
+          "turnoverMultiple": 0.5925992955741681,
+          "dailyMarkedDDPct": 3.3748192474806094,
+          "meanNetBps": -969.8857828179079,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": -1448.7840825350027,
+              "fundingBps": -8.32572354458364,
+              "costBps": 18.551215917464997,
+              "netBps": -1475.6610219970512
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -366.68390210272275,
+              "fundingBps": 7.929353973724578,
+              "costBps": 20.36668390210272,
+              "netBps": -379.1212320311009
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -1031.4845817357027,
+              "fundingBps": -2.3590281081330677,
+              "costBps": 21.031484581735697,
+              "netBps": -1054.8750944255714
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 2.86989706812422,
+          "fundingPct": 0.0026841797507300247,
+          "costPct": 0.1514976443261956,
+          "netPct": 2.7210836035487462,
+          "turnoverMultiple": 0.6059905773047826,
+          "dailyMarkedDDPct": 0.5300564042546863,
+          "meanNetBps": 899.9448343497205,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": 1448.7840825350027,
+              "fundingBps": 8.32572354458364,
+              "costBps": 46.37803979366249,
+              "netBps": 1410.7317662859236
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 366.68390210272275,
+              "fundingBps": -7.929353973724576,
+              "costBps": 50.916709755256804,
+              "netBps": 307.8378383737413
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 1031.4845817357027,
+              "fundingBps": 2.359028108133067,
+              "costBps": 52.57871145433926,
+              "netBps": 981.2648983894965
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -2.82176911011688,
+          "fundingPct": -0.002829627892208764,
+          "costPct": 0.148105258566587,
+          "netPct": -2.9727039965756763,
+          "turnoverMultiple": 0.592421034266348,
+          "dailyMarkedDDPct": 3.4464466181728493,
+          "meanNetBps": -999.8604750185596,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": -1448.7840825350027,
+              "fundingBps": -8.32572354458364,
+              "costBps": 46.37803979366249,
+              "netBps": -1503.4878458732487
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -366.68390210272275,
+              "fundingBps": 7.929353973724578,
+              "costBps": 50.916709755256804,
+              "netBps": -409.67125788425494
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -1031.4845817357025,
+              "fundingBps": -2.3590281081330664,
+              "costBps": 52.57871145433926,
+              "netBps": -1086.422321298175
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 2.870595823115948,
+          "fundingPct": 0.00017187090284168774,
+          "costPct": 0.060616891940941164,
+          "netPct": 2.8101508020778487,
+          "turnoverMultiple": 0.6061689194094116,
+          "dailyMarkedDDPct": 0.5139492286178271,
+          "meanNetBps": 929.09585602074,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": 1448.7840825350027,
+              "fundingBps": 8.32572354458364,
+              "costBps": 18.551215917464997,
+              "netBps": 1438.5585901621212
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 366.6839021027228,
+              "fundingBps": -8.96597927534471,
+              "costBps": 20.36668390210272,
+              "netBps": 337.35123892527537
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 1031.4845817357025,
+              "fundingBps": 0.9246418208565105,
+              "costBps": 21.031484581735697,
+              "netBps": 1011.3777389748234
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -2.822478003685599,
+          "fundingPct": -0.00039960463221917097,
+          "costPct": 0.05926014435790522,
+          "netPct": -2.8821377526757175,
+          "turnoverMultiple": 0.5926014435790521,
+          "dailyMarkedDDPct": 3.3726674067884543,
+          "meanNetBps": -969.0621122882754,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": -1448.7840825350027,
+              "fundingBps": -8.32572354458364,
+              "costBps": 18.551215917464997,
+              "netBps": -1475.6610219970512
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -366.68390210272275,
+              "fundingBps": 8.965979275344708,
+              "costBps": 20.36668390210272,
+              "netBps": -378.0846067294808
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -1031.4845817357027,
+              "fundingBps": -0.9246418208565099,
+              "costBps": 21.031484581735707,
+              "netBps": -1053.4407081382947
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 3,
+          "grossPct": 2.869886224649733,
+          "fundingPct": 0.00017382122032627914,
+          "costPct": 0.15149709159285737,
+          "netPct": 2.718562954277215,
+          "turnoverMultiple": 0.6059883663714296,
+          "dailyMarkedDDPct": 0.5303249308381663,
+          "meanNetBps": 899.1211638200883,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": 1448.7840825350027,
+              "fundingBps": 8.32572354458364,
+              "costBps": 46.37803979366249,
+              "netBps": 1410.7317662859236
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 366.68390210272275,
+              "fundingBps": -8.965979275344708,
+              "costBps": 50.916709755256804,
+              "netBps": 306.8012130721212
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 1031.4845817357027,
+              "fundingBps": 0.9246418208565097,
+              "costBps": 52.57871145433926,
+              "netBps": 979.8305121022199
+            }
+          ]
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 3,
+          "grossPct": -2.821779641984642,
+          "fundingPct": -0.0004015650225475752,
+          "costPct": 0.1481057954161395,
+          "netPct": -2.970287002423322,
+          "turnoverMultiple": 0.592423181664558,
+          "dailyMarkedDDPct": 3.44429588984565,
+          "meanNetBps": -999.0368044889274,
+          "events": [
+            {
+              "t": 1753142400000,
+              "exit": 1753401600000,
+              "grossBps": -1448.7840825350027,
+              "fundingBps": -8.32572354458364,
+              "costBps": 46.37803979366249,
+              "netBps": -1503.4878458732487
+            },
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -366.68390210272275,
+              "fundingBps": 8.965979275344708,
+              "costBps": 50.916709755256804,
+              "netBps": -408.6346325826348
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -1031.4845817357027,
+              "fundingBps": -0.9246418208565105,
+              "costBps": 52.57871145433925,
+              "netBps": -1084.9879350108984
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "symbol": "NEARUSDT",
+      "ops": [
+        {
+          "i": 56,
+          "t": 1753401600000,
+          "exit": 1753660800000,
+          "shock": -0.09656467800456899,
+          "z": -2.8804646924332893,
+          "volumeRatio": 1.731042963202046,
+          "side": 1
+        },
+        {
+          "i": 113,
+          "t": 1758326400000,
+          "exit": 1758585600000,
+          "shock": 0.1175074830733027,
+          "z": 2.8468750727220997,
+          "volumeRatio": 3.003552815050781,
+          "side": -1
+        },
+        {
+          "i": 120,
+          "t": 1758931200000,
+          "exit": 1759190400000,
+          "shock": -0.10238579854108347,
+          "z": -3.120547056199733,
+          "volumeRatio": 2.2117564985217646,
+          "side": 1
+        },
+        {
+          "i": 135,
+          "t": 1760227200000,
+          "exit": 1760486400000,
+          "shock": -0.19083581019658602,
+          "z": -4.581516198248159,
+          "volumeRatio": 4.270688347640345,
+          "side": 1
+        },
+        {
+          "i": 163,
+          "t": 1762646400000,
+          "exit": 1762905600000,
+          "shock": 0.27832612079422137,
+          "z": 4.95479444848354,
+          "volumeRatio": 4.034556726074867,
+          "side": -1
+        }
+      ],
+      "results": [
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 5,
+          "grossPct": 3.4592282026894434,
+          "fundingPct": -0.0048757479091713525,
+          "costPct": 0.10088161943716836,
+          "netPct": 3.3534708353430975,
+          "turnoverMultiple": 1.0088161943716834,
+          "dailyMarkedDDPct": 1.1835732217978179,
+          "meanNetBps": 662.8284825370796,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 905.7437407952873,
+              "fundingBps": -7.416992481590575,
+              "costBps": 20.905743740795288,
+              "netBps": 877.4210045729016
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": 506.57261942930535,
+              "fundingBps": 2.973726671098749,
+              "costBps": 19.493427380570694,
+              "netBps": 490.0529187198335
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": -7.207207207206413,
+              "fundingBps": -6.093785878699459,
+              "costBps": 19.992792792792795,
+              "netBps": -33.29378587869867
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 700.609225413403,
+              "fundingBps": 5.702624241964316,
+              "costBps": 20.7006092254134,
+              "netBps": 685.611240429954
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": 1313.0968622100947,
+              "fundingBps": -0.05892423089699921,
+              "costBps": 18.686903137789905,
+              "netBps": 1294.3510348414077
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 5,
+          "grossPct": -3.3756559088624183,
+          "fundingPct": 0.004914140598239325,
+          "costPct": 0.09860670171176208,
+          "netPct": -3.4693484699759525,
+          "turnoverMultiple": 0.9860670171176209,
+          "dailyMarkedDDPct": 3.4693484699759525,
+          "meanNetBps": -702.7402730480244,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -905.7437407952873,
+              "fundingBps": 7.416992481590575,
+              "costBps": 20.905743740795288,
+              "netBps": -919.232492054492
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": -506.5726194293054,
+              "fundingBps": -2.9737266710987496,
+              "costBps": 19.493427380570694,
+              "netBps": -529.0397734809749
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": 7.207207207206415,
+              "fundingBps": 6.093785878699459,
+              "costBps": 19.99279279279279,
+              "netBps": -6.6917997068869175
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -700.609225413403,
+              "fundingBps": -5.702624241964318,
+              "costBps": 20.7006092254134,
+              "netBps": -727.0124588807809
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": -1313.0968622100947,
+              "fundingBps": 0.0589242308969982,
+              "costBps": 18.686903137789905,
+              "netBps": -1331.7248411169874
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 5,
+          "grossPct": 3.4568129503339136,
+          "fundingPct": -0.00487810052194883,
+          "costPct": 0.25205333505107796,
+          "netPct": 3.199881514760894,
+          "turnoverMultiple": 1.008213340204312,
+          "dailyMarkedDDPct": 1.214324182454507,
+          "meanNetBps": 632.894639653871,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 905.7437407952873,
+              "fundingBps": -7.416992481590575,
+              "costBps": 52.26435935198822,
+              "netBps": 846.0623889617085
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": 506.57261942930535,
+              "fundingBps": 2.9737266710987496,
+              "costBps": 48.73356845142673,
+              "netBps": 460.8127776489774
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": -7.207207207206415,
+              "fundingBps": -6.093785878699459,
+              "costBps": 49.98198198198199,
+              "netBps": -63.28297506788786
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 700.6092254134031,
+              "fundingBps": 5.702624241964316,
+              "costBps": 51.75152306353351,
+              "netBps": 654.560326591834
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": 1313.0968622100947,
+              "fundingBps": -0.05892423089699863,
+              "costBps": 46.717257844474766,
+              "netBps": 1266.320680134723
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "t",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 5,
+          "grossPct": -3.3733024253762984,
+          "fundingPct": 0.004916451563322521,
+          "costPct": 0.24636911150683083,
+          "netPct": -3.6147550853198096,
+          "turnoverMultiple": 0.9854764460273232,
+          "dailyMarkedDDPct": 3.6147550853198096,
+          "meanNetBps": -732.6741159312332,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -905.7437407952873,
+              "fundingBps": 7.416992481590575,
+              "costBps": 52.26435935198822,
+              "netBps": -950.591107665685
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": -506.5726194293054,
+              "fundingBps": -2.9737266710987496,
+              "costBps": 48.733568451426734,
+              "netBps": -558.279914551831
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": 7.207207207206413,
+              "fundingBps": 6.09378587869946,
+              "costBps": 49.98198198198198,
+              "netBps": -36.68098889607611
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -700.609225413403,
+              "fundingBps": -5.702624241964316,
+              "costBps": 51.75152306353351,
+              "netBps": -758.063372718901
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": -1313.096862210095,
+              "fundingBps": 0.05892423089699848,
+              "costBps": 46.71725784447476,
+              "netBps": -1359.755195823673
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "recovery",
+          "completed": 5,
+          "grossPct": 3.459176238227352,
+          "fundingPct": -0.004565540764760023,
+          "costPct": 0.10088037171006511,
+          "netPct": 3.353730325752524,
+          "turnoverMultiple": 1.0088037171006514,
+          "dailyMarkedDDPct": 1.1816350104234319,
+          "meanNetBps": 662.8827384234264,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 905.7437407952873,
+              "fundingBps": -8.507772091310752,
+              "costBps": 20.905743740795288,
+              "netBps": 876.3302249631812
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": 506.5726194293054,
+              "fundingBps": 2.9737266710987496,
+              "costBps": 19.493427380570694,
+              "netBps": 490.0529187198334
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": -7.207207207206413,
+              "fundingBps": -6.428161653291894,
+              "costBps": 19.992792792792795,
+              "netBps": -33.6281616532911
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 700.609225413403,
+              "fundingBps": 4.387649280319408,
+              "costBps": 20.7006092254134,
+              "netBps": 684.2962654683091
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": 1313.0968622100947,
+              "fundingBps": 2.9524855467946796,
+              "costBps": 18.686903137789905,
+              "netBps": 1297.3624446190995
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 10,
+          "method": "continuation",
+          "completed": 5,
+          "grossPct": -3.3757067216482786,
+          "fundingPct": 0.0046841045305019615,
+          "costPct": 0.098607928644682,
+          "netPct": -3.46963054576247,
+          "turnoverMultiple": 0.9860792864468203,
+          "dailyMarkedDDPct": 3.46963054576247,
+          "meanNetBps": -702.7945289343713,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -905.7437407952873,
+              "fundingBps": 8.507772091310752,
+              "costBps": 20.905743740795288,
+              "netBps": -918.1417124447717
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": -506.57261942930535,
+              "fundingBps": -2.9737266710987496,
+              "costBps": 19.493427380570694,
+              "netBps": -529.0397734809749
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": 7.207207207206415,
+              "fundingBps": 6.428161653291893,
+              "costBps": 19.99279279279279,
+              "netBps": -6.357423932294485
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -700.609225413403,
+              "fundingBps": -4.387649280319407,
+              "costBps": 20.7006092254134,
+              "netBps": -725.6974839191358
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": -1313.096862210095,
+              "fundingBps": -2.9524855467946796,
+              "costBps": 18.686903137789905,
+              "netBps": -1334.7362508946794
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "recovery",
+          "completed": 5,
+          "grossPct": 3.456761024692274,
+          "fundingPct": -0.004570204801848769,
+          "costPct": 0.2520502175031028,
+          "netPct": 3.2001406023873358,
+          "turnoverMultiple": 1.0082008700124112,
+          "dailyMarkedDDPct": 1.2123864862769174,
+          "meanNetBps": 632.9488955402178,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": 905.7437407952873,
+              "fundingBps": -8.507772091310752,
+              "costBps": 52.26435935198822,
+              "netBps": 844.9716093519883
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": 506.5726194293054,
+              "fundingBps": 2.973726671098749,
+              "costBps": 48.733568451426734,
+              "netBps": 460.8127776489774
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": -7.207207207206412,
+              "fundingBps": -6.428161653291893,
+              "costBps": 49.98198198198198,
+              "netBps": -63.617350842480285
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": 700.6092254134031,
+              "fundingBps": 4.387649280319408,
+              "costBps": 51.75152306353351,
+              "netBps": 653.245351630189
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": 1313.096862210095,
+              "fundingBps": 2.952485546794679,
+              "costBps": 46.71725784447476,
+              "netBps": 1269.332089912415
+            }
+          ]
+        },
+        {
+          "symbol": "NEARUSDT",
+          "start": 1751328000000,
+          "end": 1767225600000,
+          "clock": "n",
+          "bps": 25,
+          "method": "continuation",
+          "completed": 5,
+          "grossPct": -3.3733531999923043,
+          "fundingPct": 0.004688636996548068,
+          "costPct": 0.24637217709412348,
+          "netPct": -3.615036740089872,
+          "turnoverMultiple": 0.9854887083764939,
+          "dailyMarkedDDPct": 3.615036740089872,
+          "meanNetBps": -732.7283718175798,
+          "events": [
+            {
+              "t": 1753401600000,
+              "exit": 1753660800000,
+              "grossBps": -905.7437407952873,
+              "fundingBps": 8.507772091310752,
+              "costBps": 52.26435935198822,
+              "netBps": -949.5003280559647
+            },
+            {
+              "t": 1758326400000,
+              "exit": 1758585600000,
+              "grossBps": -506.57261942930535,
+              "fundingBps": -2.973726671098749,
+              "costBps": 48.733568451426734,
+              "netBps": -558.279914551831
+            },
+            {
+              "t": 1758931200000,
+              "exit": 1759190400000,
+              "grossBps": 7.207207207206413,
+              "fundingBps": 6.428161653291893,
+              "costBps": 49.98198198198198,
+              "netBps": -36.34661312148368
+            },
+            {
+              "t": 1760227200000,
+              "exit": 1760486400000,
+              "grossBps": -700.609225413403,
+              "fundingBps": -4.387649280319407,
+              "costBps": 51.75152306353351,
+              "netBps": -756.748397757256
+            },
+            {
+              "t": 1762646400000,
+              "exit": 1762905600000,
+              "grossBps": -1313.096862210095,
+              "fundingBps": -2.95248554679468,
+              "costBps": 46.717257844474766,
+              "netBps": -1362.766605601364
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "runtime": "Exact frozen function compared to GitHub source and run in connector JS isolate; not native Node",
+  "limitations": [
+    "Historical extra replication, not independent or prospective validation",
+    "Existing prospective plan remains inactive",
+    "Costs and daily close risk modeled, not verified execution or intraday risk",
+    "Prior episodes not pooled for sample gate"
+  ]
+}
