@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readRegime,readScenario} from "../src/domain/veto-ai-research-visuals.ts";
+const obs=1800000000000,asset="BTCUSDT",id="a".repeat(64);
+const base={state:"OBSERVED",context:{instrument:asset,venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"},evidence_id:id,artifact_id:"b".repeat(64),observed_ms:obs,available_ms:obs+1000,decision:"WAIT"};
+const market={...base,facts:{close:100,range_low_24h:90,range_high_24h:110,return_24h_pct:1,realized_hourly_log_volatility_24h_pct:2},market_regime:{version:"closed-bar-regime-v1",evidence_id:id,observed_ms:obs,decision:"WAIT",grants_execution_authority:false,liquidity_status:"NOT_MEASURED",trend:"TREND_UP",structure:"HIGHER_HIGH_HIGHER_LOW",volatility_state:"EXPANDING",current_hourly_vol_pct:2,previous_hourly_vol_pct:1,efficiency_24h:.7,volatility_ratio:2}};
+const condition=(operator,threshold)=>({metric:"closed_price",operator,threshold});
+const challenge={...base,risk_authority:false,hypothesis:{kind:"DIRECTIONAL_CONTINUATION",direction:"UP",status:"UNPROVEN",confirmation:condition(">",110),invalidation:condition("<",90),expires_ms:obs+24*3600000},assessment:{version:"research-challenge-v1",evidence_id:id,decision:"WAIT",grants_execution_authority:false,risk_firewall_status:"NOT_EVALUATED",probability:null,expected_value:null,primary_direction:"UP",range_condition:{low:90,high:110,inclusive:true},alternatives:[{direction:"DOWN",condition:condition("<",90),status:"UNPROVEN"}]}};
+test("verified regime",()=>assert.equal(readRegime(market,asset)?.volatilityState,"EXPANDING"));
+test("regime rejects scope",()=>assert.equal(readRegime(market,"ETHUSDT"),null));
+test("regime rejects inconsistent volatility",()=>assert.equal(readRegime({...market,market_regime:{...market.market_regime,volatility_state:"CONTRACTING"}},asset),null));
+test("scenario matches market",()=>assert.equal(readScenario(challenge,market,asset)?.confirmation?.price,110));
+test("scenario rejects different observation",()=>assert.equal(readScenario(challenge,{...market,artifact_id:"c".repeat(64)},asset),null));
+test("scenario rejects threshold tamper",()=>assert.equal(readScenario({...challenge,hypothesis:{...challenge.hypothesis,confirmation:condition(">",120)}},market,asset),null));
+test("scenario rejects forecast claim",()=>assert.equal(readScenario({...challenge,assessment:{...challenge.assessment,probability:.9}},market,asset),null));
+test("scenario-only response",()=>assert.equal(readScenario(challenge,undefined,asset)?.alternatives.length,1));
