@@ -1,4 +1,5 @@
 import {parseSynapseEnvelope} from "../src/domain/veto-synapse-request.ts";
+import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -58,16 +59,17 @@ test("operator gateway requires authenticated allowlist before contacting Resear
   assert.equal((await route.POST({request:request("operator",{action:"send_order",payload:{}})})).status,400);
 });
 
-test("VETO AI ETH search normalization survives repeated router validation",async()=>{
+test("VETO AI BTC, ETH and SOL search normalization survives repeated router validation",async()=>{
   const {Route}=load("src/routes/veto-ai.tsx",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options,notFound:()=>new Error("not found")},
     "@/components/ai/veto-synapse":{
       SynapsePanel:()=>null,synapseContext:()=>({}),synapseUiEnabled:true,
     },
+    "@/components/ai/veto-ai-dialogue":{VetoAiDialogue:()=>null},
     "@/lib/i18n":{useI18n:()=>({locale:"en"})},
     "@/lib/veto-charts-public-seo":{chartsProductSite:true},
     "react":{useState:()=>["dark",()=>{}]},
-    "@/domain/veto-ai-workspace":{pilotSymbol:()=> "BTCUSDT"},
+    "@/domain/veto-ai-workspace":{pilotSymbol},
     "react/jsx-runtime":{jsx:()=>null,jsxs:()=>null},
   },{},()=>{});
   const initial=Route.validateSearch({symbol:"ETHUSDT",interval:"1h",mode:"paper"});
@@ -75,7 +77,14 @@ test("VETO AI ETH search normalization survives repeated router validation",asyn
   assert.deepEqual(revalidated,initial);
   assert.equal(revalidated.symbol,"ETH");
   assert.equal(revalidated.mode,"paper");
-  assert.equal(Route.validateSearch({symbol:"BTCUSDT"}).symbol,undefined);
+  for(const [raw,normalized,asset] of [["BTCUSDT","BTC","BTCUSDT"],["ETHUSDT","ETH","ETHUSDT"],["SOLUSDT","SOL","SOLUSDT"]]){
+    const value=Route.validateSearch({symbol:raw,interval:"4h",mode:"live"});
+    assert.deepEqual(value,{symbol:normalized,interval:"4h",mode:"live"});
+    assert.deepEqual(Route.validateSearch(value),value);
+    assert.equal(pilotSymbol(value.symbol),asset);
+  }
+  assert.equal(Route.validateSearch({symbol:"DOGEUSDT"}).symbol,undefined);
+  assert.equal(Route.validateSearch({}).symbol,undefined);
   const sol=Route.validateSearch({symbol:"SOLUSDT",interval:"1h"});
   assert.equal(sol.symbol,"SOL");
   assert.deepEqual(Route.validateSearch(sol),sol);
