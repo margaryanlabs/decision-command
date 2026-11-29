@@ -23,7 +23,7 @@ const sections = [
   { id: "intelligence", en: "Intelligence Engine", ru: "Аналитический движок", icon: BrainCircuit },
   { id: "exchanges", en: "Exchanges", ru: "Биржи", icon: Wallet },
   { id: "markets", en: "Markets", ru: "Рынки", icon: Compass },
-  { id: "risk", en: "Risk Mandate", ru: "Risk Mandate", icon: Shield },
+  { id: "risk", en: "Risk Mandate", ru: "Лимиты риска", icon: Shield },
   { id: "positions", en: "Positions & Orders", ru: "Позиции и ордера", icon: Activity },
   { id: "performance", en: "Performance", ru: "Результаты", icon: BarChart3 },
   { id: "settings", en: "Settings & Security", ru: "Настройки и безопасность", icon: Settings2 },
@@ -84,14 +84,14 @@ function HelixPrivatePage() {
       <div className="vi-helix-operational">
         <div className="vi-mode vi-mode-inline vi-helix-mode" data-active-mode={mode} role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
           <button type="button" className="vi-action" data-mode="preview" aria-pressed={live}
-            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>Live Trading</button>
+            onClick={() => void navigate({ search: { view: activeSection === "overview" ? undefined : activeSection, mode: "live" } })}>{ru ? "Контур Live" : "Live workspace"}</button>
           <button type="button" className="vi-action" aria-pressed={!live}
             onClick={() => void navigate({ search: { view: view === "overview" ? undefined : view, mode: "paper" } })}>{ru ? "Тестирование" : "Paper Trading"}</button>
         </div>
         <div className="vi-helix-mode-status" role="status">
-          <strong>{live ? (ru ? "Реальная торговля" : "Live trading workspace") :
+          <strong>{live ? (ru ? "Контур реальной торговли" : "Live trading workspace") :
             (ru ? "Исследовательский режим" : "Research workspace")}</strong>
-          <span>{live ? (ru ? "Доступ и статус биржи проверяются для вашего счёта" : "Exchange access and status are checked for your account") :
+          <span>{live ? (ru ? "Выбор режима не запускает бота. Допуск стратегии, биржи и риска проверяется отдельно." : "Selecting this workspace does not start the bot. Strategy, exchange and risk approval are checked separately.") :
             (ru ? "Виртуальный капитал. Ордера на биржу не отправляются" : "Virtual capital. No orders are sent to an exchange")}</span>
         </div>
       </div>
