@@ -168,6 +168,10 @@ try{
   await mobile.waitFor({state:"visible"});
   assert.equal(await mobile.getByRole("link",{name:"Strategy",exact:true}).getAttribute("aria-current"),"page");
   await mobile.locator("summary").click();
+  await mobile.locator(".vh-master-more-panel").getByRole("link",{name:"Performance",exact:true}).focus();
+  await page.keyboard.press("Escape");
+  assert.equal(await mobile.locator("details").getAttribute("open"),null,"More must close on Escape");
+  await mobile.locator("summary").click();
   await mobile.locator(".vh-master-more-panel").getByRole("link",{name:"Performance",exact:true}).click();
   await page.waitForURL(/view=performance/);
   assert.equal(new URL(page.url()).searchParams.get("mode"),"paper","More navigation lost Paper mode");
@@ -205,6 +209,37 @@ try{
   const accent=await page.locator(".vhr-slider input").first().evaluate(el=>getComputedStyle(el).accentColor);
   assert.ok(/104, 26, 43|#681a2b/i.test(accent),"Risk slider does not use VETO Burgundy: "+accent);
   console.log("PASS HELIX V246 Paper Risk: selected profile and Burgundy slider");
+  // Local preference only; no account mutation, no simulated financial data.
+  for(const language of ["en","ru"]){
+    for(const appearance of ["dark","light"]){
+      await page.evaluate(({language,appearance})=>{
+        localStorage.setItem("veto-locale",language);
+        localStorage.setItem("veto-intelligence-appearance",appearance);
+      },{language,appearance});
+      for(const [width,height] of [[320,740],[393,852],[820,1180],[844,390],[1440,900]]){
+        await page.setViewportSize({width,height});
+        await page.goto(url+"?view=risk&mode=paper",{waitUntil:"domcontentloaded"});
+        await page.locator(".vhr-root").waitFor({state:"visible"});
+        await page.waitForFunction(({appearance,language})=>
+          document.documentElement.dataset.vetoAppearance===appearance&&
+          document.documentElement.lang.toLowerCase().startsWith(language),{appearance,language});
+        const layout=await page.evaluate(()=>{
+          const root=document.querySelector(".vhr-root");
+          const input=root?.querySelector(".vhr-inputs input");
+          return {overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth,
+            rootBg:root?getComputedStyle(root).backgroundColor:"",
+            inputHeight:input?.getBoundingClientRect().height??0};
+        });
+        assert.ok(layout.overflow<=8,"Risk overflow "+language+" "+appearance+" "+width+"px");
+        assert.ok(layout.inputHeight>=40,"Risk input touch target too small");
+        if(appearance==="light")assert.match(layout.rootBg,/rgb\(255, 255, 255\)/,"Paper risk surface did not switch to light");
+        await page.screenshot({path:"qa-artifact/helix-master-risk-"+language+"-"+appearance+"-"+width+"x"+height+".png",fullPage:true});
+        console.log("PASS HELIX risk matrix "+language+" "+appearance+" "+width+"x"+height);
+      }
+    }
+  }
+  await page.evaluate(()=>{localStorage.setItem("veto-locale","en");localStorage.setItem("veto-intelligence-appearance","dark");});
+  await page.setViewportSize({width:390,height:844});
 
   const market=await page.goto(url+"?view=markets&mode=live",{waitUntil:"domcontentloaded"});
   assert.ok(market?.ok(),"Restored markets route failed");
