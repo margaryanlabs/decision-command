@@ -65,3 +65,10 @@ Historical QA claims in PR bodies are not current QA evidence.
 - Discover Membership explicitly displays the verified/pending/unavailable state and independent trading authorization boundary. Member masthead links to existing membership management instead of duplicate Command Center. No access-check logic, payment or entitlement changes.
 - Added scoped responsive styling and source/browser assertions for registry privacy, status copy and membership boundary. No browser, build, Node suite or authenticated release fetch executed.
 - Remaining: Logic contracts for regime, hypotheses, challenge and strategy evidence; current signed release/permission data on real accounts; full visual/physical acceptance, light/dark coverage and release candidate build.
+
+## Final acceptance increment — quality and execution blockers
+- Baseline 7aba13f49a917df503036e5eb229e9888418d457: six existing source-only suites (V240 13, V249 3, V246 7, V241 5, V27 3, V31 3) executed with an isolated JavaScript test/strict assertion/readFileSync adapter against exact GitHub source texts: 34/34 passed. This is not a native Node full suite, typecheck, or browser run.
+- Local environment has Node 22.16.0 and Chromium but no checkout; noninteractive git ls-remote failed with DNS resolution of github.com. PR baseline workflow 46231428224 is completed / startup_failure; no retry, billing change or new paid resource.
+- Scoped light-theme repairs for V244 account evidence and Paper risk surfaces, 44px action/input targets, compact narrow layout, More closes on Escape with summary focus restored. Strategy copy now distinguishes available release registry from missing research evidence.
+- Browser test expanded to language/appearance matrix: EN/RU, dark/light, 320x740, 393x852, 820x1180, 844x390, 1440x900; checks viewport overflow, risk input height, theme surface, screenshots. Prepared only, not executed.
+- Final release remains blocked on native typecheck, full test suite, build, actual browser QA/preview and physical device acceptance. No trading logic, payment, permission or infrastructure change.
