@@ -1,0 +1,162 @@
+{
+  "classification": "HISTORICAL_REPLICATION_POSITIVE_ECONOMICS_SAMPLE_GATE_FAILED",
+  "pinnedSource": "fa60ca0b04c2a428c70661f28584a984091d01ad",
+  "protocolCommit": "7fe24d93e3dba762384393f9eb2e9eb15d9ce86f",
+  "sourceBlob": "d32ebc613b2560a8527aabf6d52f37368d88c8f4",
+  "resultsBlob": "4765a8cb921310d1dc726267135a366c6ba9f325",
+  "discoveryBlob": "3c18f2b6df65f331ec815dc3d5f2323f78422bd9",
+  "dataReceipts": [
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H1.json",
+      "blobSha": "7913606abbac0a67c0d1aa21aa68c90ca20c3cfc",
+      "klines": 214,
+      "funding": 546
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H1.json",
+      "blobSha": "e4482ae5db24e98412946be2f8f0f6459b168757",
+      "klines": 214,
+      "funding": 546
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H1.json",
+      "blobSha": "4adaa6810f95341a20e642dfc65991c87f31687c",
+      "klines": 214,
+      "funding": 546
+    },
+    {
+      "path": "research/helix/q018c/data/BCHUSDT-2024-H2.json",
+      "blobSha": "51db39caefbc42e0ac464ab1dce606ac15ad2ecb",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q018c/data/DOGEUSDT-2024-H2.json",
+      "blobSha": "b43f9eddea823ea6c23581e16268966c0d00ffde",
+      "klines": 216,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q018c/data/NEARUSDT-2024-H2.json",
+      "blobSha": "cb5106c90a90fa6fe4e2ceb8c8fbbf4ab23a0f00",
+      "klines": 216,
+      "funding": 552
+    }
+  ],
+  "gateCases": [
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 10,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H1",
+      "clock": "t",
+      "bps": 25,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 10,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H1",
+      "clock": "n",
+      "bps": 25,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 10,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H2",
+      "clock": "t",
+      "bps": 25,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 10,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    },
+    {
+      "id": "H2",
+      "clock": "n",
+      "bps": 25,
+      "positiveNet": true,
+      "positiveMean": true,
+      "beatsRecovery": true,
+      "riskWithinLimit": true,
+      "windowCountPass": true
+    }
+  ],
+  "replication": {
+    "uniqueSymbolEpisodes": 25,
+    "minRequired": 30,
+    "windowCounts": [
+      11,
+      14
+    ],
+    "stressPositiveSymbolWindows": 3,
+    "stressSymbolWindows": 6,
+    "aggregateEconomicGatePassed": true,
+    "sampleGatePassed": false,
+    "screeningPassed": false
+  },
+  "discovery": {
+    "uniqueSymbolEpisodes": 24,
+    "selectedAfterObservation": true
+  },
+  "descriptiveTotalEpisodes": 49,
+  "pooledForAdmission": false,
+  "trackedPrimaryRejected": 17,
+  "eligible": 0,
+  "champion": null,
+  "candidateStatus": "REJECTED_SCREEN_INSUFFICIENT_SAMPLE_RETAIN_RESEARCH_MEMORY",
+  "independentValidation": false,
+  "prospectiveActivated": false,
+  "limitations": [
+    "2024 is a separate retrospective period, not independently certified unseen data or prospective validation.",
+    "Continuation chosen following Q018B results; do not pool discovery and replication to pass the frozen sample gate.",
+    "Three assets may be correlated and overlapping calendar exposures are not independent observations.",
+    "OHLCV price-volume proxy, not verified order-book liquidity or actual fills; modeled expenses and daily risk only.",
+    "Exact frozen function text matched in connector isolate; native historical replay and full runtime acceptance not executed."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
