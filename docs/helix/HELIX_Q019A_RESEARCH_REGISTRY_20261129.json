@@ -1,0 +1,194 @@
+{
+  "classification": "BREAKOUT_REJECTED_INSUFFICIENT_SAMPLE",
+  "pinnedSource": "d1e926c239b886ed0eba98a56e8c9747f133fdec",
+  "protocolCommit": "f96b0f8b969664c1e739330974b2f153b00874a9",
+  "sourceBlob": "27d0cc0c01bb8999d126b769f0f4b88a89e69c3e",
+  "resultsBlob": "9c65fa4217138d8a57bc14e6218e73124fee9d75",
+  "dataReceipts": [
+    {
+      "path": "research/helix/q019a/data/ETCUSDT-2025-H1.json",
+      "blobSha": "bf8f8d0954f916891c5508d8537b3a47340bfa79",
+      "id": "H1",
+      "symbol": "ETCUSDT",
+      "klines": 203,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q019a/data/FILUSDT-2025-H1.json",
+      "blobSha": "36f828925d6cba3df976677c585f52c033a98c69",
+      "id": "H1",
+      "symbol": "FILUSDT",
+      "klines": 203,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q019a/data/AAVEUSDT-2025-H1.json",
+      "blobSha": "446a21fb801bbcc921a3a87da52187b1747df82a",
+      "id": "H1",
+      "symbol": "AAVEUSDT",
+      "klines": 203,
+      "funding": 543
+    },
+    {
+      "path": "research/helix/q019a/data/ETCUSDT-2025-H2.json",
+      "blobSha": "995aaff7798091cdf946e8f2d0aa8126c0125cea",
+      "id": "H2",
+      "symbol": "ETCUSDT",
+      "klines": 206,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q019a/data/FILUSDT-2025-H2.json",
+      "blobSha": "57881e297741cf51376a4becf88aaa263066afc7",
+      "id": "H2",
+      "symbol": "FILUSDT",
+      "klines": 206,
+      "funding": 552
+    },
+    {
+      "path": "research/helix/q019a/data/AAVEUSDT-2025-H2.json",
+      "blobSha": "ff8fa245ddb679945e8bd0739eface29d16a660b",
+      "id": "H2",
+      "symbol": "AAVEUSDT",
+      "klines": 206,
+      "funding": 552
+    }
+  ],
+  "scenarioAccountingChecks": 48,
+  "concentration": [
+    {
+      "id": "H1",
+      "all": {
+        "n": 8,
+        "meanBps": 119.58742966004755,
+        "wins": 4
+      },
+      "withoutTop1": {
+        "n": 7,
+        "meanBps": -208.9762592011743,
+        "wins": 3
+      },
+      "withoutTop3": {
+        "n": 5,
+        "meanBps": -447.06378910916226,
+        "wins": 1
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "ETCUSDT",
+          "n": 6,
+          "meanBps": 161.71883052197657,
+          "wins": 3
+        },
+        {
+          "symbol": "FILUSDT",
+          "n": 6,
+          "meanBps": 215.40801078737252,
+          "wins": 3
+        },
+        {
+          "symbol": "AAVEUSDT",
+          "n": 4,
+          "meanBps": -87.34054332383367,
+          "wins": 2
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "all": {
+        "n": 1,
+        "meanBps": 11.10468104513191,
+        "wins": 1
+      },
+      "withoutTop1": {
+        "n": 0,
+        "meanBps": null,
+        "wins": 0
+      },
+      "withoutTop3": {
+        "n": 0,
+        "meanBps": null,
+        "wins": 0
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "ETCUSDT",
+          "n": 0,
+          "meanBps": null,
+          "wins": 0
+        },
+        {
+          "symbol": "FILUSDT",
+          "n": 1,
+          "meanBps": 11.10468104513191,
+          "wins": 1
+        },
+        {
+          "symbol": "AAVEUSDT",
+          "n": 1,
+          "meanBps": 11.10468104513191,
+          "wins": 1
+        }
+      ]
+    },
+    {
+      "id": "ALL",
+      "all": {
+        "n": 9,
+        "meanBps": 107.53379092505689,
+        "wins": 5
+      },
+      "withoutTop1": {
+        "n": 8,
+        "meanBps": -181.466141670386,
+        "wins": 4
+      },
+      "withoutTop3": {
+        "n": 6,
+        "meanBps": -370.7023774167799,
+        "wins": 2
+      },
+      "leaveSymbolOut": [
+        {
+          "symbol": "ETCUSDT",
+          "n": 6,
+          "meanBps": 161.71883052197657,
+          "wins": 3
+        },
+        {
+          "symbol": "FILUSDT",
+          "n": 7,
+          "meanBps": 186.2218208241953,
+          "wins": 4
+        },
+        {
+          "symbol": "AAVEUSDT",
+          "n": 5,
+          "meanBps": -67.65149845004056,
+          "wins": 3
+        }
+      ]
+    }
+  ],
+  "trackedRejected": 18,
+  "eligible": 0,
+  "champion": null,
+  "shockContinuation": "RESEARCH_MEMORY_NOT_ADMITTED",
+  "breakout": {
+    "opportunities": 153,
+    "episodes": 9,
+    "required": 30,
+    "windowEpisodes": [
+      8,
+      1
+    ],
+    "minPerWindow": 12,
+    "economicRiskGatesPassed": true,
+    "screeningPassed": false
+  },
+  "runtimeAcceptance": false,
+  "independentValidation": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
