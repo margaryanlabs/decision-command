@@ -188,7 +188,7 @@ function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
   if (placement==="hero") return <div className="vhx-member-bar" data-helix-member-journey={phase} aria-live="polite">
     {phase==="member" ? <>
       <span className="vhx-member-confirmed"><ShieldCheck size={14} aria-hidden="true"/>{t.member}</span>
-      <Link className="vhx-secondary" to="/helix-private" search={{view:undefined,mode:"live"}}>{t.open} <ArrowRight size={14} aria-hidden="true"/></Link>
+      <a className="vhx-secondary" href="/account?view=membership">{t.manage} <ArrowRight size={14} aria-hidden="true"/></a>
     </> : phase==="visitor" || phase==="nonmember" ? <>
       <a className="vhx-secondary" href="/billing?plan=HELIX">{t.plans} <ArrowRight size={14} aria-hidden="true"/></a>
       <span className="vhx-member-detail">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} {t.month}</span>
@@ -222,7 +222,10 @@ function VetoHelixMemberJourneyContent({ru, placement, phase, recheck}: {
         <Link className="vhx-secondary" to="/helix-private" search={{view:"markets",mode:"live"}}>{ru?"Исследовать рынки":"Explore markets"}</Link>
       </>}
     </div>
-    <small>{ru?"Private Intelligence · Рынки · Контроль риска":"Private Intelligence · Markets · Risk Controls"}</small>
+    <div className="vh-master-membership-boundary" data-helix-membership-boundary>
+      <strong>{t[phase]}</strong><p>{t[(phase+"Hint") as keyof typeof t]}</p>
+      <p>{ru?"Подписка не разрешает реальные сделки. Версия стратегии, счёт, Risk Firewall и согласие проверяются независимо.":"Membership is not live order authorization. Strategy release, account, Risk Firewall and consent are checked independently."}</p>
+    </div>
   </section>;
 
   return <section className="vhx-member-onboarding" data-helix-member-journey={phase} aria-live="polite">
