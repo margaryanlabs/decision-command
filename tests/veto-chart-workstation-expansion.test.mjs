@@ -1313,3 +1313,30 @@ test("extended intervals preserve research store and atomic coordinate undo",asy
   assert.equal(apply(locked,"BTC",interval,observed,{kind:"delete",id:original.id},true),locked);
  }
 });
+
+
+test("recovery pinch locks independent axes and preserves exact price anchor",async()=>{
+ const {priceChartPinchAxes:axes,pinchPriceViewport:pinch,resolvePriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ assert.deepEqual(axes(100,5),{x:true,y:false});
+ assert.deepEqual(axes(5,100),{x:false,y:true});
+ assert.deepEqual(axes(80,60),{x:true,y:true});
+ assert.deepEqual(axes(10,10),{x:false,y:false});
+ assert.deepEqual(axes(NaN,40),{x:false,y:false});
+ const origin={low:90,high:110};
+ assert.deepEqual(pinch(origin,80,160,.5,.5),{low:95,high:105});
+ assert.deepEqual(pinch(origin,80,40,.5,.5),{low:80,high:120});
+ assert.deepEqual(pinch(origin,80,80,.5,.75),{low:95,high:115});
+ assert.deepEqual(pinch(origin,80,160,.25,.75),{low:102.5,high:112.5});
+ assert.equal(pinch(origin,80,80,.5,.5),origin);
+ assert.equal(pinch(origin,80,0,.5,.5),null);
+ assert.equal(pinch(origin,80,160,-.1,.5),null);
+ assert.equal(pinch(origin,80,Infinity,.5,.5),null);
+ assert.equal(pinch({low:110,high:90},80,160,.5,.5),null);
+ const manual=pinch(origin,80,160,.5,.5);
+ assert.equal(resolvePriceViewport({low:1,high:1000},manual),manual);
+ assert.deepEqual(origin,{low:90,high:110});
+ const {readFileSync}=await import("node:fs");
+ const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
+ assert.ok(canvas.includes('recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false}'));
+ assert.ok(canvas.includes('if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next)'));
+});
