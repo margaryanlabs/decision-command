@@ -21,3 +21,5 @@
 .vai-composer{position:sticky;bottom:0;width:min(100%,900px);margin:0 auto;padding:12px clamp(12px,3vw,40px) max(16px,env(safe-area-inset-bottom));background:var(--vai-bg)}.vai-input{flex-wrap:nowrap;align-items:end}.vai-input textarea{flex:1;min-height:64px;max-height:180px;resize:vertical}.vai-input button{background:var(--vai-accent);color:#fff}.vai-follow{display:block;font-size:12px;margin-bottom:8px}.vai-composer>small{display:block;text-align:center;margin-top:8px}.vai-private{padding:16px}
 @media(max-width:760px){.vai-layout{grid-template-columns:minmax(0,1fr)}.vai-side{display:none}.vai-header{padding:10px 12px}.vai-context{padding:8px 12px;gap:8px}.vai-messages{padding:18px 12px}.vai-prompts{grid-template-columns:1fr}.vai-composer{padding:8px 12px max(12px,env(safe-area-inset-bottom))}.vai-user{max-width:96%}}
 @media(prefers-reduced-motion:reduce){.vai *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.vai .vai-mobile-new{display:none}@media(max-width:760px){.vai .vai-mobile-new{display:inline-block}}
