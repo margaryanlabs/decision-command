@@ -94,3 +94,28 @@ test("Master shell CSS stays route-scoped and supplies mobile and light contrast
   assert.match(master,/focus-visible/);
   assert.equal((master.match(/\{/g)||[]).length,(master.match(/\}/g)||[]).length);
 });
+
+test("Master operations shows account status before chart and keeps shared controls", () => {
+  const workspace=readFileSync("src/components/charts/veto-execution-workspace.tsx","utf8");
+  const pulse=readFileSync("src/components/charts/veto-helix-runtime-pulse.tsx","utf8");
+  assert.ok(workspace.indexOf("<VetoHelixRuntimePulse ru={ru}/>")<workspace.indexOf("<HelixMarketTerminal ru={ru}/>"));
+  assert.ok(workspace.indexOf("<VetoLiveBotControls ru={ru} helix={helix}/>")<workspace.indexOf("<HelixMarketTerminal ru={ru}/>"));
+  assert.ok(workspace.indexOf("<SharedExchangeHub ru={ru}")<workspace.indexOf("<VetoHelixExchangeGuide ru={ru}/>"));
+  assert.match(workspace,/VetoManagedFuturesLedger ru=\{ru\} helix=\{helix\}/);
+  assert.match(pulse,/data-helix-read-time/);
+  assert.match(pulse,/Browser receipt time, not exchange sync or market observation time/);
+  assert.match(pulse,/ARMED is not RUNNING/);
+  assert.match(pulse,/A RUNNING record does not confirm an order fill/);
+  assert.match(pulse,/Stopping a bot does not close a position/);
+  assert.match(pulse,/recordedStates.map/);
+  assert.doesNotMatch(pulse,/method:"POST"|bot-start|execute-mainnet-pilot/);
+});
+
+test("Paper draft boundary precedes inputs and links separately to Live mandate", () => {
+  const risk=readFileSync("src/components/charts/veto-helix-risk-mandate.tsx","utf8");
+  assert.ok(risk.indexOf("data-helix-paper-boundary")<risk.indexOf('className="vhr-presets"'));
+  assert.ok(risk.indexOf('className="vh-master-risk-illustration"')<risk.indexOf('className="vhr-inputs"'));
+  assert.match(risk,/href="\/helix-private\?view=risk&mode=live"/);
+  assert.match(risk,/status:"DRAFT",server_enforced:false/);
+  assert.match(risk,/vc_helix_has_paper_access/);
+});
