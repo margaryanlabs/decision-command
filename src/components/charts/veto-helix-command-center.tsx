@@ -328,12 +328,13 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
       number(state["balanceUsd"])!-number(state["initialUsd"])!:null):null;
   const sourceAge=last?.exchange_at?Date.now()-(stamp(last.exchange_at)??0):null;
   const fresh=sourceAge!==null&&sourceAge>=0&&sourceAge<180_000;
+  const currentTitle=view==="performance"?(ru?"Результаты Paper":"Paper performance"):view==="intelligence"?(ru?"Журнал решений Paper":"Paper decision ledger"):view==="positions"?(ru?"Виртуальный портфель":"Virtual portfolio"):t.title;
   const label=phase==="LOADING"?t.loading:phase==="SIGN_IN_REQUIRED"?t.signIn:
     phase==="LEDGER_NOT_READY"?t.unavailable:phase==="EMPTY"?t.empty:"";
-  return <section className="vhc-desk" aria-label={t.title} data-helix-command-center data-helix-paper-v246>
+  return <section className="vhc-desk" aria-label={currentTitle} data-helix-command-center data-helix-paper-v246>
     <header className="vhc-head">
       <div><span className="vhc-overline"><Radar size={13}/>{t.eyebrow}</span>
-        <h3>{t.title}</h3><p>{t.desc}</p></div>
+        <h3>{currentTitle}</h3><p>{t.desc}</p></div>
       <div className="vh246-paper-hero-art"><VetoHelixMeshArt compact/></div>
       <button className="vhc-refresh" type="button" onClick={reload}
         disabled={phase==="LOADING"}><RefreshCw size={15}/>{t.refresh}</button>
@@ -393,6 +394,13 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
       {runs.length>1?<div className="vhc-run-picker" aria-label="HELIX runs">{runs.map(r=>
         <button key={r["id"]} type="button" aria-pressed={run.id===r["id"]}
           onClick={()=>setSelected(r["id"])}>{r["symbol"]} · {r["status"]} · {r["id"].slice(0,8)}</button>)}</div>:null}
+      {!chartMarket&&<div className="vh-master-paper-context" data-helix-paper-context>
+        <div><small>{ru?"Эксперимент":"Experiment"}</small><strong>{run.symbol} · {run.id.slice(0,8)}</strong></div>
+        <div><small>{ru?"Статус записи":"Recorded run state"}</small><strong>{run.status}</strong></div>
+        <div><small>{ru?"Начальный виртуальный капитал":"Initial virtual capital"}</small><strong>{usd(number(state["initialUsd"]))}</strong></div>
+        <div><small>{ru?"Виртуальный денежный баланс":"Virtual cash balance"}</small><strong>{usd(number(state["balanceUsd"]))}</strong></div>
+        <p>{ru?"Статус журнала не доказывает работу worker в настоящий момент. Баланс не равен equity с учётом открытой позиции.":"A recorded run state does not confirm current worker activity. Cash balance is not marked-to-market equity."}</p>
+      </div>}
       {showMetrics&&<div className="vhc-stats">
         <SignalMetric label={t.last} value={dateText(run.last_exchange_at,ru)}
           note={fresh?"OBSERVED RECENTLY":"SOURCE MAY BE STALE"}/>
@@ -405,6 +413,10 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
           note={boundRisk?
             boundRisk.mode+" · DAY "+boundRisk.daily_stop_pct+"% · EXP "+boundRisk.gross_exposure_pct+"%"
             :t.riskNote}/>
+      </div>}
+      {view==="performance"&&!chartMarket&&<div className="vh-master-paper-limit" data-helix-paper-performance-limit>
+        <strong>{ru?"Ограничения статистики":"Performance limitations"}</strong>
+        <p>{ru?"Показатели относятся к одному выбранному эксперименту. Доступна ограниченная выборка журнала: до 100 событий и до 20 записей funding. Полная equity curve, drawdown, распределение доходности и benchmark не подтверждены.":"Metrics cover one selected experiment. The journal window includes up to 100 events and 20 funding records. A complete equity curve, drawdown, return distribution and benchmark are not verified."}</p>
       </div>}
       {(showTimeline||showPositions)&&<div className="vhc-panels" data-layout={view}>
         {showTimeline&&
@@ -438,6 +450,14 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
                     </details>:<p>{reason}</p>}
                     {fill?.["netPnlUsd"]!==undefined&&fill["netPnlUsd"]!==null?
                       <span className="vhc-net">{usd(number(fill["netPnlUsd"]))} PAPER NET</span>:null}
+                    {!chartMarket&&<details className="vh-master-decision-evidence">
+                      <summary>{ru?"Доказательства и источник":"Evidence & source"}</summary>
+                      <dl><div><dt>{ru?"Эксперимент":"Experiment"}</dt><dd>{run.symbol} · {run.id.slice(0,8)}</dd></div>
+                        <div><dt>{ru?"Решение":"Decision"}</dt><dd>{String(e.event_jsonb["action"]??"UNKNOWN")}</dd></div>
+                        <div><dt>{ru?"Симулированное исполнение":"Simulated fill"}</dt><dd>{typeof fill?.["kind"]==="string"?fill["kind"]:"—"}</dd></div>
+                        <div><dt>{ru?"Хеш записи":"Journal hash"}</dt><dd><code>{e.chain_hash}</code></dd></div></dl>
+                      <p>{ru?"Хеш записи не является независимым доказательством исполнения или доходности.":"Journal hash is not independent proof of execution or performance."}</p>
+                    </details>}
                     {marker && <button type="button" className="vi-action" onClick={() => onChartMarker?.(marker)}>
                       {ru ? "Показать на графике" : "Show on chart"}
                     </button>}
@@ -471,7 +491,7 @@ export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMa
             <span><Wallet size={17}/>{t.sources}</span><small>VENUE STATUS</small></div>
             <div className="vhc-venues">{HELIX_VENUES.map(v=>
               <div key={v.id}><span>{v.name}</span><small>
-                {v.publicReadOnly?"PUBLIC ADDRESS OBSERVER":"PAPER/LIVE NOT CONNECTED"}
+                {v.publicReadOnly?"PUBLIC ADDRESS OBSERVER":ru?"СТАТУС СЧЁТА НЕ ПРОВЕРЯЕТСЯ ЗДЕСЬ":"ACCOUNT STATUS NOT CHECKED HERE"}
               </small></div>)}</div>
             <p className="vhc-provenance"><Database size={14}/>{t.provenance}</p>
           </section>
