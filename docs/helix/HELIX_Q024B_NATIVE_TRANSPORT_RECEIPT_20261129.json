@@ -1,0 +1,43 @@
+{
+  "classification": "NATIVE_TRANSPORT_REGRESSION_ONLY",
+  "baseline": "7401ab785979f97708006b935f773d43f49c2c2d",
+  "testsCommit": "885d6a07ce84e7e2c233438b32ae8c9c52962ffc",
+  "node": "v22.16.0",
+  "suites": [
+    {
+      "suite": "existing capture completion",
+      "sourceBlob": "c8463996f625b8207549f98a4977580e5663e057",
+      "testBlob": "5cc255a226f74e27f2be59cfc0f207b47db4f18c",
+      "pass": 9,
+      "fail": 0,
+      "exitCode": 0,
+      "tapSHA256": "6360e2f22876e521590ddcfc22eae5713f0a03366fd0539feea73cd691ece823"
+    },
+    {
+      "suite": "new depth transport regression",
+      "sourceBlob": "636cd7b49db1c83afeca5496da4db3d7b516c850",
+      "testBlob": "3a9b245436ce86c4986f1c6d4db040d18048a7dd",
+      "pass": 8,
+      "fail": 0,
+      "exitCode": 0,
+      "tapSHA256": "fe8cdfa717ae4f3641f27cc07091735d50fc05525860bc6cf952d506b29413e0"
+    }
+  ],
+  "runtime": {
+    "node": true,
+    "denoOnPath": false,
+    "psqlOnPath": false,
+    "fullCheckout": false,
+    "websocketCapture": false
+  },
+  "limitations": [
+    "Git source reconstructed locally with exact blob match; synthetic tests only, no exchange traffic.",
+    "Nine existing tests rerun; not new distinct research evidence. Eight new regression cases.",
+    "No repeated network probe in restricted environment; real authorized runtime still required.",
+    "No synchronized WebSocket, actual market replay, execution evidence, full repository tests, Deno or PostgreSQL acceptance.",
+    "Existing capture universe BTC/ETH/SOL differs from adaptive strategy BCH/DOGE/NEAR; no applicability assumed."
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
