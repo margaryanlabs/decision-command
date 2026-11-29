@@ -8,6 +8,7 @@ import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
+import {VetoSmartHighlightSettings} from "./veto-chart-highlight-preference";
 import {VetoMarketPicker} from "./veto-market-picker";
 import {isTerminalTimeframe} from "@/domain/chart-timeframe-preferences";
 import {WORKSPACE_INTERVALS,type WorkspaceInterval} from "@/domain/chart-workspace";
@@ -2519,7 +2520,8 @@ export function VetoChartsExperience() {
             {designActive&&toolsExpanded&&<nav className="vcd-settings-tabs" role="group" aria-label={ru?"Категории настроек":"Settings categories"}>{settingsCategories.map(category=><button key={category} type="button" data-vcd-settings-tab={category} aria-pressed={settingsCategory===category} onClick={()=>chooseSettingsCategory(category)}><span>{settingsNames[category][ru?0:1]}</span><ChevronRight size={14}/></button>)}</nav>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="appearance">
               <strong>{ru?"Тема":"Theme"}</strong><div role="group" aria-label={ru?"Тема":"Theme"}>{(["dark","light"] as const).map(theme=><button key={theme} type="button" aria-pressed={terminalTheme===theme} onClick={()=>chooseTerminalTheme(theme)}>{theme==="dark"?(ru?"Тёмная":"Dark"):(ru?"Светлая":"Light")}</button>)}</div>
-              <strong>{ru?"Режим анализа":"Analysis mode"}</strong><div role="group" aria-label={ru?"Режим анализа":"Analysis mode"}>{(["clean","smart","pro"] as const).map(mode=><button key={mode} type="button" aria-pressed={v60VisualMode(view.mode)===mode} onClick={()=>selectV60Mode(mode)}>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</button>)}</div>
+              <strong>{ru?"Режим отображения графика":"Chart display mode"}</strong><div role="group" aria-label={ru?"Режим отображения графика":"Chart display mode"}>{(["clean","smart","pro"] as const).map(mode=><button key={mode} type="button" aria-pressed={v60VisualMode(view.mode)===mode} onClick={()=>selectV60Mode(mode)}>{mode==="clean"?"Clean":mode==="smart"?"Smart":"Pro"}</button>)}</div>
+              <VetoSmartHighlightSettings ru={ru}/>
             </div>}
             {designActive&&toolsExpanded&&<div className="vcd-settings-page" data-vcd-settings-page="scales">
               <label><input type="checkbox" checked={showPriceGrid} disabled={nativePrimaryActive} onChange={e=>setShowPriceGrid(e.currentTarget.checked)}/>{ru?"Горизонтальная сетка цен":"Horizontal price grid"}</label>
