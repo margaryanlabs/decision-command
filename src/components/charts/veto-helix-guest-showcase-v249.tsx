@@ -61,7 +61,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
      <a className="vh249-outline" href="#vh3-research">{ru?"Исследования и доказательства":"Research & evidence"} <ArrowRight size={17} aria-hidden="true"/></a>
     </div>
     <p className="vh3-hero-notice">{ru?"Исследовательский продукт · торговое преимущество ещё не подтверждено":"Research-stage product · trading edge not yet established"}</p>
-    <div className="vh249-hero-price"><span>{ru?"Частный доступ":"Private membership"}</span><strong>{"$"}{monthlyUsd}<small> / {ru?"месяц":"month"}</small></strong></div>
+    <div className="vh249-hero-price"><span>{ru?"Частный доступ":"Private membership"}</span><strong>{"$"}{monthlyUsd}<small> / {ru?"месяц":"month"}</small></strong><a className="vh3-hero-membership" href="#vh249-access">{ru?"Условия доступа":"Access details"} <ArrowRight size={14} aria-hidden="true"/></a></div>
    </div>
    <div className="vh249-hero-visual" aria-label={ru?"Абстрактная геометрическая иллюстрация HELIX; не рыночные данные":"Abstract HELIX geometry; not market data"}>
     <div className="vh249-orbit" aria-hidden="true"/>
@@ -77,6 +77,15 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
    <span className="vh249-index" aria-hidden="true">01 / PRIVATE INTELLIGENCE</span>
   </section>
 
+  <nav className="vh3-section-nav" aria-label={ru?"Разделы презентации HELIX":"HELIX experience sections"} data-helix-guest-navigation>
+   {[
+    ["#vh249-process",ru?"Демонстрация":"Experience"],
+    ["#vh3-adaptive",ru?"Архитектура":"Architecture"],
+    ["#vh3-tools",ru?"Инструменты":"Workspace"],
+    ["#vh3-research",ru?"Исследования":"Research"],
+    ["#vh249-access",ru?"Подписка":"Membership"],
+   ].map(([href,label])=><a key={href} href={href}>{label}</a>)}
+  </nav>
   <div className="vh249-capabilities">
    <p>{ru?"От наблюдения за рынком до дисциплинированного исполнения.":"From market observation to disciplined execution."}</p>
    <div role="list">
@@ -92,7 +101,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
     <span className="vh249-eyebrow">02 / DECISION INTELLIGENCE</span>
     <h2 id="vh249-process-title">{ru?"Решение — это процесс.":"A decision is a process."}</h2>
     <p>{ru?"Пройдите шесть этапов на одном условном сценарии BTC/USDT. Это модель целевого процесса, не текущая аналитика и не сигнал.":"Explore six stages of one hypothetical BTC/USDT case. This is a target workflow illustration, not current analysis or a signal."}</p>
-    <p data-helix-target-lifecycle>{ru?"Целевой цикл: наблюдать → исследовать → проверять → решать → защищать → сохранять опыт. Фактическая доступность этапов зависит от подтверждённых возможностей системы.":"Target lifecycle: Observe → Research → Challenge → Decide → Protect → Remember. Actual stage availability depends on verified system capabilities."}</p>
+    <p data-helix-target-lifecycle>{ru?"Модель цикла HELIX: доступность этапов зависит от подтверждённых возможностей системы.":"HELIX lifecycle model: stage availability depends on verified system capabilities."}</p>
    </div>
    <div className="vh3-case" data-helix-demo-case><span>BTC / USDT</span><span>{ru?"Условный сценарий · без рыночных данных":"Illustrative case · no market data"}</span></div>
    <div className="vh249-chapters" role="group" aria-label={ru?"Этапы решения":"Decision stages"}>
@@ -102,11 +111,13 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
     </button>)}
    </div>
    <div className="vh249-theatre" data-scene={current.id}>
-    <div className="vh249-theatre-text" aria-live="polite">
+    <div className="vh249-theatre-text">
+     <div className="vh3-stage-copy" aria-live="polite" aria-atomic="true">
      <span className="vh249-eyebrow">{ru?"ЭТАП":"STAGE"} 0{stage+1} / 06</span>
      <h3>{current.title}</h3>
      <p>{current.description}</p>
      <div className="vh3-output" data-helix-demo-result><small>{ru?"Результат этапа":"Stage output"}</small><strong>{current.result}</strong></div>
+     </div>
      <div className="vh3-stage-actions"><button type="button" className="vh249-outline" disabled={stage===0} onClick={()=>setStage(x=>Math.max(0,x-1))}>{ru?"Назад":"Back"}</button><button type="button" className="vh249-cta" onClick={()=>setStage(x=>(x+1)%storiesForLocale.length)}>{stage===storiesForLocale.length-1?(ru?"Начать заново":"Restart"):(ru?"Следующий этап":"Next stage")} <ArrowRight size={16} aria-hidden="true"/></button></div>
     </div>
     <div className="vh249-theatre-stage">
@@ -141,7 +152,7 @@ export function HelixGuestShowcase({ru,signedIn}:{ru:boolean;signedIn:boolean}){
   <HelixGuestV3Details ru={ru}/>
   <section id="vh249-access" className="vh249-access" aria-labelledby="vh249-access-title">
    <div>
-    <span className="vh249-eyebrow">04 / PRIVATE ACCESS</span>
+    <span className="vh249-eyebrow">08 / PRIVATE ACCESS</span>
     <h2 id="vh249-access-title">{ru?"HELIX Private.":"HELIX Private."}<br/><span>{ru?"Для решений с контролем.":"Built for controlled decisions."}</span></h2>
     <p>{ru?"Изучите условия членства. HELIX находится на исследовательском этапе; подтверждённое преимущество и готовность Live не заявлены. Подписка не разрешает реальные ордера.":"Explore membership terms. HELIX is in research; verified edge and Live readiness are not claimed. Membership does not authorize real orders."}</p>
    </div>
