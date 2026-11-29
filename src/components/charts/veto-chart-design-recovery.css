@@ -1289,3 +1289,34 @@
  [data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor :is(input,button){min-height:44px}
  [data-vcd-review="true"][data-theme] .vcd-pane-coordinate-editor input{font-size:16px}
 }
+
+
+/* CEO Fold UX: settings own highlight intensity, the plot header owns analysis
+   actions and candle identity; the footer retains only navigation/status. */
+[data-vcd-review="true"][data-theme] .vcd-highlight-settings{display:grid;gap:6px;min-width:0;border-top:1px solid var(--v19-line);padding-top:10px}
+[data-vcd-review="true"][data-theme] .vcd-highlight-settings>small{line-height:1.4;color:var(--v19-text);opacity:.85}
+[data-vcd-review="true"][data-theme] .vcd-highlight-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+[data-vcd-review="true"][data-theme] .vcd-highlight-choices button{min-width:0;min-height:36px;padding:6px 4px;text-align:center;white-space:normal;overflow-wrap:anywhere;background:var(--v19-control);color:var(--v19-text);border:1px solid var(--v19-line);border-radius:5px;font:inherit}
+[data-vcd-review="true"][data-theme] .vcd-highlight-choices button[aria-pressed=true]{background:#681A2B;color:#F5F5F6;border-color:#681A2B}
+[data-vcd-review="true"][data-theme] .vcd-plot-context{display:flex;align-items:center;gap:4px;min-width:0;position:relative;border-bottom:1px solid var(--v19-line)}
+[data-vcd-review="true"][data-theme] .vcd-plot-context>.vcd-ohlcv{flex:1;min-width:0;border:0}
+[data-vcd-review="true"][data-theme] .vcd-plot-context>.vcd-ohlcv summary>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-vcd-review="true"][data-theme] .vcd-plot-context>.v21-candle-ribbon{flex:1 1 0;min-width:0;margin:0}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-menu{flex:0 0 auto;position:relative;margin-inline-start:auto}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-menu>summary{display:flex;align-items:center;gap:3px;min-height:28px;padding:3px 6px;list-style:none;font-size:10px;cursor:pointer;color:var(--v19-text)}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-menu>summary::-webkit-details-marker{display:none}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-actions{position:absolute;z-index:45;inset:100% 0 auto auto;width:min(220px,calc(100vw - 20px));padding:6px;display:grid;gap:4px;background:var(--v19-panel);color:var(--v19-text);border:1px solid var(--v19-line);border-radius:5px;box-shadow:0 4px 12px #0003}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-menu:not([open]) .vcd-autoanalysis-actions{display:none}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-actions button{min-height:36px;text-align:start;border:1px solid var(--v19-line);border-radius:4px;background:var(--v19-control);color:var(--v19-text);font:inherit;padding:6px}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-actions button:disabled{opacity:.55;cursor:not-allowed}
+[data-vcd-review="true"][data-theme] .vcd-autoanalysis-actions small{font-size:11px;line-height:1.35}
+[data-vcd-review="true"][data-theme] :is(.vcd-highlight-choices button,.vcd-autoanalysis-menu summary,.vcd-autoanalysis-actions button):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-vcd-review="true"][data-theme] .v10-canvas-foot>[data-v85-zoom-controls]{margin-inline-start:auto}
+@media(max-width:900px),(pointer:coarse){
+ [data-vcd-review="true"][data-theme] :is(.vcd-highlight-choices button,.vcd-autoanalysis-menu>summary,.vcd-autoanalysis-actions button){min-height:44px}
+}
+@media(max-width:430px){
+ [data-vcd-review="true"][data-theme] .vcd-highlight-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-vcd-review="true"][data-theme] .vcd-plot-context:has(.v21-candle-ribbon){flex-wrap:wrap}
+ [data-vcd-review="true"][data-theme] .vcd-plot-context>.v21-candle-ribbon{flex-basis:100%}
+}
