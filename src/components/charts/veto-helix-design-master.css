@@ -9,7 +9,7 @@
   flex-basis:100%; margin:0; font-size:10px; letter-spacing:.12em;
 }
 [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero h1 {font-size:clamp(23px,2.2vw,34px);margin:0;}
-[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero p,
+[data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero > div:first-child > p,
 [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vi-product-art {display:none;}
 [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-hero .vi-actions {margin:0 0 0 auto;gap:8px;}
 [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode .vi-action {min-height:44px;}
@@ -170,4 +170,30 @@
 [data-veto-helix-workspace][data-helix-command-shell] .vh-master-membership-boundary p {font-size:12px;line-height:1.55;color:#ADAEB5;margin:0;}
 @media(max-width:460px) {
   [data-veto-helix-workspace][data-helix-command-shell] .vh-master-release-rows article {flex-direction:column;}
+}
+
+/* Operational light theme: existing evidence and risk controls, not public artwork. */
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence {--he-ink:var(--hx-text);--he-sub:var(--hx-muted);--he-line:var(--hx-line);background:var(--hx-panel);color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence :is(.vhx-evidence-scope>div,.vhx-evidence-metrics>div,.vhx-evidence-note,.vhx-evidence-receipt,.vhx-evidence-position,.vhx-evidence-details details,.vhx-evidence-orders>div,.vhx-evidence-disclosure,nav a) {background:var(--hx-rise);border-color:var(--hx-line);color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence :is(.vhx-evidence-note svg,.vhx-evidence-position-head,.vhx-evidence-details summary,.vhx-evidence-position-head strong) {color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence .vhx-evidence-refresh {background:#681A2B;color:#F5F5F6;min-height:44px;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence .vhx-evidence-refresh:hover:not(:disabled) {background:#7B263B;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence .vhx-evidence-receipt[data-freshness="stale"] {border-color:#681A2B;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhx-evidence footer {border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root {background:var(--hx-panel);color:var(--hx-text);border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root :is(.vhr-preset,.vhr-controls,.vhr-outcome,.vhr-draft-controls,.vhr-picker button,.vhr-inputs input,.vhr-meta span,.vhr-badge) {background:var(--hx-rise);color:var(--hx-text);border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root :is(.vhr-head p,.vhr-overline,.vhr-code,.vhr-preset small,.vhr-preset-foot,.vhr-section-label,.vhr-section-label svg,.vhr-slider>span>span,.vhr-slider small,.vhr-inputs label,.vhr-picker>span,.vhr-hero small,.vhr-facts dt,.vhr-warning,.vhr-warning svg,.vhr-draft-status,.vhr-draft-note,.vhr-foot p,.vhr-foot>span,.vhr-foot svg) {color:var(--hx-muted);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root :is(.vhr-slider strong,.vhr-hero strong,.vhr-facts dd,.vhr-foot strong) {color:var(--hx-text);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root :is(.vhr-preset.is-selected,.vhr-picker button[aria-pressed="true"]) {background:#F3E6E9;color:#481421;border-color:#681A2B;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root :is(.vhr-hero,.vhr-facts>div,.vhr-foot) {border-color:var(--hx-line);}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root .vhr-invalid {color:#681A2B;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) .vhr-root .vhr-save {background:#681A2B;color:#FFFFFF;border-color:#681A2B;min-height:44px;}
+:root[data-veto-appearance="light"] [data-veto-helix-workspace][data-helix-command-shell]:has(.vi-helix-operational) :is(.vhr-root,.vhx-evidence) :is(button,input,select,a,summary):focus-visible {outline:2px solid #681A2B;outline-offset:2px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vhr-root :is(.vhr-picker button,.vhr-save,.vhr-inputs input),[data-veto-helix-workspace][data-helix-command-shell] .vhx-evidence :is(nav a,.vhx-evidence-refresh) {min-height:44px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vhr-root .vhr-slider input {height:24px;}
+[data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio .vhx-evidence-head p {color:var(--he-sub);}
+@media(max-width:460px) {
+  [data-veto-helix-workspace][data-helix-command-shell] .vi-helix-mode-status {text-align:start;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio .vhx-evidence {padding:11px;gap:10px;}
+  [data-veto-helix-workspace][data-helix-command-shell] .vh-master-portfolio .vhx-evidence-receipt time {overflow-wrap:anywhere;}
 }
