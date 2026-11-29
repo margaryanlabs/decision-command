@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {ASSETS,decodeReply,marketRange,prepareQuestion,type Asset,type Reply} from "@/domain/veto-ai-dialogue";
+import {ASSETS,decodeReply,marketRange,prepareQuestion,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
-type Turn={id:number;asset:Asset;question:string;reply:Reply|null;error:boolean;pending:boolean};
+type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
 export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode}){
  const tr=(en:string,rus:string)=>ru?rus:en;
@@ -14,9 +14,15 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
  const [showSynapse,setShowSynapse]=useState(false),[retry,setRetry]=useState(0);
  const request=useRef<AbortController|null>(null),token=useRef<string|null>(null),actor=useRef<string|null>(null),serial=useRef(0);
  const bottom=useRef<HTMLDivElement|null>(null);
+ const [save,setSave]=useState(false),[conversation,setConversation]=useState<string|null>(null);
+ const [history,setHistory]=useState<SavedConversation[]>([]),[historyOpen,setHistoryOpen]=useState(false);
+ const [historyError,setHistoryError]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
+ const locale=ru?"ru":"en";
+ function clearHistory(){setSave(false);setConversation(null);setHistory([]);setHistoryOpen(false);setHistoryError(false);setConfirmDelete(false);}
+
  useEffect(()=>{
   const client=vetoChartsSupabase(); let alive=true; let check:AbortController|null=null; let revision=0;
-  function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setShowSynapse(false);}
+  function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setShowSynapse(false);clearHistory();}
   function authorize(session:{access_token:string;user:{id:string}}|null){
    if(!alive)return;
    const next=session?.user.id??null;
@@ -42,50 +48,92 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   return()=>{alive=false;check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
  },[retry]);
  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length,busy]);
- const previous=[...turns].reverse().find(t=>t.asset===asset&&t.reply!==null);
- function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);}
+ const previous=[...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null);
+ function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setConversation(null);setSave(false);setConfirmDelete(false);}
+ async function post(action:string,payload:object,controller:AbortController,accessToken:string){
+  const response=await fetch("/api/veto-synapse",{method:"POST",cache:"no-store",signal:controller.signal,
+   headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action,payload})});
+  if(request.current!==controller||controller.signal.aborted)throw Error("STALE");
+  if(response.status===401||response.status===403){reset();clearHistory();token.current=null;setAccess(response.status===401?"signed-out":"restricted");setShowSynapse(false);throw Error("AUTH");}
+  if(!response.ok)throw Error("UNAVAILABLE");
+  const raw:unknown=await response.json();
+  if(request.current!==controller||controller.signal.aborted)throw Error("STALE");
+  return raw;
+ }
+ async function manage(action:"list"|"read"|"delete",id?:string){
+  if(busy||request.current||access!=="authorized"||!token.current)return;
+  const controller=new AbortController(),accessToken=token.current;request.current=controller;setBusy(true);setHistoryError(false);
+  const timeout=setTimeout(()=>controller.abort(),70000);
+  try{
+   if(action==="read"&&id){
+    const data=decodeConversation(await post("dialogue_read",{conversation_id:id},controller,accessToken),id);
+    if(!data||!data.length)throw Error("INVALID_HISTORY");
+    setTurns(data);serial.current=data.length;setConversation(id);setSave(true);setDraft("");setFollow(false);setConfirmDelete(false);setHistoryOpen(false);
+    const last=data.at(-1);if(last)setAsset(last.asset);
+   }else if(action==="delete"&&id){
+    const data=await post("dialogue_delete",{conversation_id:id},controller,accessToken);
+    if(!data||typeof data!=="object"||!("deleted" in data)||data.deleted!==true||!("conversation_id" in data)||data.conversation_id!==id)throw Error("INVALID_DELETE");
+    if(conversation===id){setTurns([]);setDraft("");setConversation(null);setSave(false);setFollow(false);setConfirmDelete(false);}
+    setHistory(old=>old.filter(c=>c.id!==id));
+   }
+   if(action!=="read"){
+    const data=decodeConversationList(await post("dialogue_list",{},controller,accessToken));
+    if(!data)throw Error("INVALID_LIST");setHistory(data);
+   }
+  }catch{if(request.current===controller)setHistoryError(true);}
+  finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);}}
+ }
+
  async function ask(event:FormEvent){
   event.preventDefault();
   if(busy||request.current||access!=="authorized"||!token.current)return;
   const question=draft.trim(),combined=prepareQuestion(question,follow?previous?.question:undefined);
-  if(!combined)return;
+  if(!combined||(save&&turns.length>=20))return;
   const id=++serial.current,currentAsset=asset,controller=new AbortController(),accessToken=token.current;
+  const persistent=save,conversationId=persistent?(conversation??crypto.randomUUID()):null,requestId=persistent?crypto.randomUUID():null;
+  if(conversationId)setConversation(conversationId);
   request.current=controller;setBusy(true);setDraft("");setFollow(false);
-  setTurns(old=>[...old.slice(-19),{id,asset:currentAsset,question,reply:null,error:false,pending:true}]);
+  setTurns(old=>[...old.slice(-19),{id,asset:currentAsset,locale,question,reply:null,error:false,pending:true,archived:false}]);
   const timeout=setTimeout(()=>controller.abort(),70000);
   try{
-   const response=await fetch("/api/veto-synapse",{method:"POST",cache:"no-store",signal:controller.signal,
-    headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},
-    body:JSON.stringify({action:"contextual_ask",payload:{symbol:currentAsset,locale:ru?"ru":"en",question:combined,external_planner:false}})});
-   if(request.current!==controller)return;
-   if(response.status===401||response.status===403){reset();token.current=null;setAccess(response.status===401?"signed-out":"restricted");setShowSynapse(false);return;}
-   if(!response.ok)throw Error("UNAVAILABLE");
-   const reply=decodeReply(await response.json(),currentAsset);
+   const raw=await post(persistent?"dialogue_ask":"contextual_ask",persistent?
+    {conversation_id:conversationId,request_id:requestId,symbol:currentAsset,locale,question,include_previous:follow,consent_to_store:true}:
+    {symbol:currentAsset,locale,question:combined,external_planner:false},controller,accessToken);
+   const reply=decodeReply(raw,currentAsset);
    if(!reply)throw Error("INVALID");
    if(request.current===controller&&!controller.signal.aborted)setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false}:t));
-  }catch{if(request.current===controller)setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false}:t));}
+  }catch{if(request.current===controller){if(persistent)setHistoryError(true);setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false}:t));}}
   finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);setTurns(old=>old.map(t=>t.id===id&&t.pending?{...t,pending:false,error:true}:t));}}
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
  const format=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(value);
  return <main className="vai" data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
-   <div className="vai-controls">{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
+   <div className="vai-controls">{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
   {access==="authorized"&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{restrictedWorkspace}</section>:
   <div className="vai-layout">
-   <aside className="vai-side"><button type="button" onClick={reset} disabled={access!=="authorized"}>＋ {tr("New conversation","Новый диалог")}</button>
-    <p>{tr("Current session","Текущая сессия")}</p><p>{tr("History is kept only until sign-out or reload.","История хранится до выхода или перезагрузки.")}</p>
+   <aside className="vai-side"><button type="button" onClick={reset} disabled={busy||access!=="authorized"}>＋ {tr("New conversation","Новый диалог")}</button>
+    <p>{save?tr("Saved conversation","Сохранённый диалог"):tr("Current session","Текущая сессия")}</p><p>{tr("Session-only unless you opt in to storage.","Без сохранения — только текущая сессия.")}</p>
     {turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
     <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    {access==="authorized"&&<section className="vai-history-tools">
+     <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
+     <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>
+     {conversation&&<button type="button" disabled={busy} onClick={()=>setConfirmDelete(v=>!v)}>{tr("Delete saved chat","Удалить диалог")}</button>}
+     {confirmDelete&&conversation&&<div role="group"><span>{tr("Permanently delete this saved conversation?","Удалить сохранённый диалог без восстановления?")}</span> <button type="button" disabled={busy} onClick={()=>void manage("delete",conversation)}>{tr("Delete","Удалить")}</button> <button type="button" onClick={()=>setConfirmDelete(false)}>{tr("Cancel","Отмена")}</button></div>}
+     {historyError&&<p role="status">{tr("Storage unavailable or request not confirmed. Refresh saved history before retrying. No automatic fallback.","Хранилище недоступно или запрос не подтверждён. Обновите историю перед повтором. Автоматического обхода нет.")}</p>}
+     {historyOpen&&<div className="vai-saved-list"><button type="button" disabled={busy} onClick={()=>void manage("list")}>{tr("Refresh","Обновить")}</button>{history.map(c=><button type="button" key={c.id} disabled={busy} aria-pressed={conversation===c.id} onClick={()=>void manage("read",c.id)}>{new Date(c.updatedAt).toLocaleString(ru?"ru":"en")} · {c.count}</button>)}{!busy&&!historyError&&history.length===0&&<small>{tr("No saved conversations","Нет сохранённых диалогов")}</small>}</div>}
+     {save&&<small>{tr("Questions and answers are stored in your account. Do not enter credentials or personal financial data. Limit: 20 turns per chat.","Вопросы и ответы сохраняются в аккаунте. Не вводите пароли и личные финансовые данные. До 20 запросов в диалоге.")}</small>}
+    </section>}
     <div className="vai-messages" aria-live="polite">
      {access!=="authorized"?<div className="vai-welcome"><h1>VETO AI</h1><p>{access==="checking"?tr("Checking access…","Проверяем доступ…"):access==="signed-out"?tr("Sign in to your authorized research account.","Войдите в авторизованный исследовательский аккаунт."):access==="restricted"?tr("This pilot requires operator access. Public dialogue is not enabled.","Пилот требует операторского доступа. Публичный диалог не включён."):tr("The financial intelligence service is unavailable.","Финансовый интеллект недоступен.")}</p>
      {access!=="checking"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>{tr("Check access again","Проверить доступ снова")}</button>}</div>:
      turns.length===0?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("Ask a financial question. VETO uses verified research evidence, not invented market data.","Задайте финансовый вопрос. VETO использует проверенные исследовательские данные, а не выдуманные котировки.")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div></div>:
-     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><strong>VETO AI</strong>
+     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><strong>VETO AI</strong>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
       {t.pending?<p role="status">{tr("Checking evidence…","Проверяем доказательства…")}</p>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
        <p className="vai-answer">{t.reply.answer}</p>
@@ -96,7 +144,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     </div>
     {access==="authorized"&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
      {previous&&<label className="vai-follow"><input type="checkbox" checked={follow} disabled={busy} onChange={e=>setFollow(e.target.checked)}/>{tr("Include previous question for this asset","Добавить предыдущий вопрос по этому активу")}</label>}
-     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={busy||!prepareQuestion(draft,follow?previous?.question:undefined)}>{tr("Send","Отправить")} ↑</button></div>
+     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={busy||(save&&(turns.length>=20||historyError))||!prepareQuestion(draft,follow?previous?.question:undefined)}>{tr("Send","Отправить")} ↑</button></div>
      <small>{tr("Research pilot · external model calls disabled · no trade signals","Исследовательский пилот · внешние модели отключены · без торговых сигналов")}</small>
     </form>}
    </section>

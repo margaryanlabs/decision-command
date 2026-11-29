@@ -45,3 +45,36 @@ export function prepareQuestion(question:string,previous?:string):string|null{
  const combined="Previous question / Предыдущий вопрос: "+previous.trim()+"\nCurrent question / Текущий вопрос: "+current;
  return combined.length<=1600?combined:null;
 }
+
+export type SavedConversation={id:string;updatedAt:string;count:number};
+export type SavedTurn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
+const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const date=(v:unknown):v is string=>typeof v==="string"&&v.length<=40&&Number.isFinite(Date.parse(v));
+export function decodeConversationList(input:unknown):SavedConversation[]|null{
+ const r=record(input);
+ if(!r||r["version"]!=="ai-dialogue-v1"||!Array.isArray(r["conversations"])||r["conversations"].length>40)return null;
+ const out:SavedConversation[]=[],seen=new Set<string>();
+ for(const raw of r["conversations"]){
+  const x=record(raw);if(!x)return null;
+  const id=x["conversation_id"],updatedAt=x["updated_at"],count=x["turns"];
+  if(!uuid(id)||seen.has(id)||!date(updatedAt)||typeof count!=="number"||!Number.isInteger(count)||count<1||count>20)return null;
+  seen.add(id);out.push({id,updatedAt,count});
+ }
+ return out;
+}
+export function decodeConversation(input:unknown,id:string):SavedTurn[]|null{
+ const r=record(input);
+ if(!r||!uuid(id)||r["version"]!=="ai-dialogue-v1"||r["conversation_id"]!==id||!Array.isArray(r["turns"])||r["turns"].length>20)return null;
+ const out:SavedTurn[]=[],seen=new Set<string>();
+ for(const raw of r["turns"]){
+  const x=record(raw);if(!x)return null;
+  const request=x["request_id"],ordinal=x["ordinal"],asset=x["symbol"],locale=x["locale"],question=x["question"],state=x["state"];
+  if(!uuid(request)||seen.has(request)||ordinal!==out.length+1||typeof asset!=="string"||!ASSETS.includes(asset as Asset)||
+    (locale!=="ru"&&locale!=="en")||typeof question!=="string"||question.trim().length<3||question.length>1600||!date(x["created_at"])||
+    !["pending","complete","failed"].includes(String(state)))return null;
+  const reply=state==="complete"?decodeReply(x["reply"],asset as Asset):null;
+  if((state==="complete"&&!reply)||(state!=="complete"&&x["reply"]!==null))return null;
+  seen.add(request);out.push({id:out.length+1,asset:asset as Asset,locale,question,reply,error:state!=="complete",pending:false,archived:true});
+ }
+ return out;
+}

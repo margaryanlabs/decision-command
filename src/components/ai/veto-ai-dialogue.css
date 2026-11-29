@@ -23,3 +23,5 @@
 @media(prefers-reduced-motion:reduce){.vai *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .vai .vai-mobile-new{display:none}@media(max-width:760px){.vai .vai-mobile-new{display:inline-block}}
+
+.vai-history-tools{padding:10px 20px;border-bottom:1px solid var(--vai-border);display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--vai-muted)}.vai-history-tools>label{display:flex;align-items:center;gap:6px}.vai-history-tools>small,.vai-history-tools>p,.vai-history-tools>div{flex-basis:100%}.vai-saved-list{display:grid;gap:6px;max-height:220px;overflow:auto}.vai-saved-list button{text-align:left}.vai-saved-list button[aria-pressed=true]{border-color:#a5445c}.vai-history-tools>p{margin:4px 0}.vai-history-tools button{padding:7px 10px}@media(max-width:760px){.vai-history-tools{padding:8px 12px}}
