@@ -42,3 +42,11 @@ Historical QA claims in PR bodies are not current QA evidence.
 - Repeated onboarding quick links hidden only for verified member when the existing three-step membership onboarding is present.
 - Extended registered V240 source tests and existing read-only Playwright acceptance for both nav layouts, mode continuity, live analysis status and screenshots. Added widths 393/414/1280/1920. Tests prepared, not executed.
 - Pending: actual full app build, runtime navigation and theme QA, browser screenshots, verified existing QA preview, authenticated owner sessions, Fold/iPhone physical tests; independent Logic contracts for meaningful Strategy and Performance views. Production hold remains.
+
+## Phase 04/06/07 operational hierarchy increment
+- Live Overview places existing owner-scoped runtime pulse and controls before market terminal; original Futures ledger, shared exchange management and protective actions remain available.
+- Runtime pulse groups recorded HELIX configuration states without conflating ARMED and RUNNING, and displays UTC browser response receipt date/time, explicitly not exchange sync or observation time. Existing read-only requests and account filtering unchanged.
+- Exchange Command keeps existing shared hub first and moves the instruction guide into native disclosure. Hyperliquid account route remains an entry, not certified execution.
+- Paper Risk displays draft/activation boundary and illustrative capital disclosure before inputs; existing validation, presets, storage and authorization logic unchanged. Separate Live risk link retains independent server controls.
+- Scoped light-theme and compact layout rules added for operational pulse, account passport, exchange guide and mandate editor. Existing dark presentation and approved public artwork retained. Visual QA still required.
+- New source assertions in registered V240 suite. No full Node test, TypeScript, build or browser execution performed by this increment. Source gaps: true exchange sync timestamps, account-level permission matrix, actual strategy/regime and complete reconciled portfolio/performance contracts remain to verify. No new APIs or fabricated data.
