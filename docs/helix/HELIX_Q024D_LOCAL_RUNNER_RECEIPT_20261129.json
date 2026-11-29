@@ -1,0 +1,57 @@
+{
+  "classification": "Q024D_LOCAL_RUNNER_PREFLIGHT_ONLY",
+  "baseline": "3cf12f0e0458ef977444ac530a54800f6a7bedcf",
+  "runnerCommit": "b07024dc5e814c211c26fced7d2efb1754339ec9",
+  "runnerBlob": "52ebf9e77792d60806257e9305c00d03e0757a32",
+  "packageBlob": "ce4561da6c8d99ef914aa2d92dbd309662835a10",
+  "packagerBlob": "35f9bb4686254f0fd8f7316de273db89dddf3bf5",
+  "nativeNode": "v22.16.0",
+  "syntaxCheckPassed": true,
+  "fixturePreflightChecks": [
+    {
+      "case": "clean fixture preflight",
+      "pass": true,
+      "logSHA256": "daf12db8e7add4295d111bc917ea5a3ae62730ae1583b961b8ccd49c4f7bf6a6"
+    },
+    {
+      "case": "wrong HEAD",
+      "pass": true,
+      "logSHA256": "bf17beac773898ad45562bab2a2fca38f05fb1c80042a0a42709298378343d7b"
+    },
+    {
+      "case": "dirty checkout",
+      "pass": true,
+      "logSHA256": "e38b7b955e984c05a320a5bfa01548072e4d102e76fe5ee66dd40a6fab3d36d4"
+    },
+    {
+      "case": "missing dependencies",
+      "pass": true,
+      "logSHA256": "c7c31812ad12830da19a12cfe10343c6bd7f83d4a70adfc9ac1826700c179ce8"
+    },
+    {
+      "case": "output inside checkout",
+      "pass": true,
+      "logSHA256": "2c788c1ef2877870bbb7135fc37f65f04d3dc2506a13619a542d0e951bbe54b2"
+    }
+  ],
+  "actualEnvironment": {
+    "preflightExitCode": 1,
+    "reason": "git rev-parse --show-toplevel failed",
+    "logSHA256": "e578d4b44365b37e05888174f6d76b043ed0e5b33e5920bce7dc61d0ebc78188",
+    "evidenceDirectoryCreated": false,
+    "fullCheckout": false,
+    "denoOnPath": false,
+    "psqlOnPath": false,
+    "dockerOnPath": false
+  },
+  "limitations": [
+    "Fixture preflight only; --run-local not executed, full test suite and double package not verified.",
+    "Runner checks presence, not provenance, of installed dependencies; use reviewed locked dependencies in an isolated clean environment without credential files or access to production.",
+    "Environment allowlist and npm offline setting are not a network sandbox; source scripts must be reviewed before use.",
+    "No automatic install, deploy, database or websocket commands; remaining Q016 gates explicitly separate.",
+    "No repeated restricted-environment network probes or trading permission."
+  ],
+  "eligible": 0,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
