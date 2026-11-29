@@ -1340,3 +1340,30 @@ test("recovery pinch locks independent axes and preserves exact price anchor",as
  assert.ok(canvas.includes('recoveryLayout?priceChartPinchAxes(drag.pinchX,drag.pinchY):{x:true,y:false}'));
  assert.ok(canvas.includes('if(next&&(next!==drag.priceRange||manualPriceRef.current))updatePriceRange(next)'));
 });
+
+
+test("Smart Highlight defaults only absent preference and keeps explicit choices",async()=>{
+ const {readHighlightPreference,parseHighlightMode,DEFAULT_HIGHLIGHT_MODE}=await import("../src/domain/chart-smart-highlight.ts");
+ assert.equal(DEFAULT_HIGHLIGHT_MODE,"smart");
+ assert.equal(readHighlightPreference(null),"smart");
+ assert.equal(readHighlightPreference(undefined),"smart");
+ for(const mode of ["off","subtle","smart","pro"])assert.equal(readHighlightPreference(mode),mode);
+ assert.equal(readHighlightPreference("invalid"),"off");
+ assert.equal(parseHighlightMode(null),"off","existing strict parser contract");
+ const {readFileSync}=await import("node:fs");
+ const read=name=>readFileSync("src/components/charts/"+name,"utf8");
+ const canvas=read("veto-charts-canvas.tsx"),shell=read("veto-charts-experience.tsx"),research=read("veto-extended-timeframe-research.tsx"),preference=read("veto-chart-highlight-preference.tsx");
+ assert.ok(shell.includes("<VetoSmartHighlightSettings ru={ru}/>"));
+ assert.ok(research.includes("<VetoSmartHighlightSettings ru={ru}/>"));
+ assert.ok(preference.includes('data-vcd-highlight-choice={id} aria-pressed={mode===id}'));
+ assert.ok(preference.includes('window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY)===next'));
+ assert.ok(preference.includes('sessionPreference=saved?undefined:next'));
+ assert.ok(canvas.includes('const {mode:highlightMode}=useChartHighlightPreference()'));
+ assert.ok(!canvas.includes('<select data-vcd-highlight-mode'));
+ const footer=canvas.slice(canvas.indexOf('className="v10-canvas-foot"'));
+ assert.ok(!footer.includes('data-vcd-reveal-action'));
+ assert.ok(canvas.includes('className="vcd-autoanalysis-menu"'));
+ assert.ok(canvas.includes('{!recoveryLayout&&candleRibbon}'));
+ assert.ok(canvas.includes('className="vcd-ohlcv" hidden={pinnedVisible}'));
+ assert.ok(canvas.includes('{(!recoveryLayout||drawingTool!=="cursor")&&<span>'));
+});
