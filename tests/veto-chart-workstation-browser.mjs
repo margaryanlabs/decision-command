@@ -222,6 +222,10 @@ async function waitAttribute(locator, attribute, previous) {
 }
 
 try {
+  if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
+    const {runFinalRecoveryQA}=await import("./veto-chart-final-recovery-browser.mjs");
+    await runFinalRecoveryQA({open,output,fixtureReceipt});
+  }else{
   for (const [width, height] of process.env.QA_INTERACTIONS_ONLY
     ? []
     : [
@@ -822,6 +826,7 @@ try {
       path: output + "workstation-hyperliquid-rest.png",
     });
     await market.context.close();
+  }
   }
 } finally {
   await writeFile(
