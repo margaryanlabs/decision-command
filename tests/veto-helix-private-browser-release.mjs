@@ -65,11 +65,28 @@ try{
     await page.locator('[data-helix-guest-v249], [data-helix-live-terminal]').first().waitFor({state:"visible",timeout:16000});
     const guestVisible=await page.locator('[data-helix-guest-v249]').isVisible();
     if(guestVisible){
-      assert.equal(await page.locator('.vh249-chapter').count(),5,
+      assert.equal(await page.locator('.vh249-chapter').count(),6,
         "HELIX decision explainer stages are missing for visitor");
       assert.equal(await page.locator('[data-helix-live-terminal]').count(),0,
         "Anonymous visitor must not see the full live terminal");
       assert.equal(await page.locator('[data-helix-execution-evidence]').count(),0);
+      assert.equal(await page.locator("[data-helix-guest-v3]").count(),1);
+      if(width===390||width===1440){
+        const guest=page.locator("[data-helix-guest-v3]");
+        for(const [index,id] of ["observe","research","challenge","decide","control","remember"].entries()){
+          await guest.locator(".vh249-chapter").nth(index).click();
+          assert.equal(await guest.getAttribute("data-active-stage"),id);
+          assert.equal(await guest.locator(".vh249-theatre [data-helix-visual-story]").getAttribute("data-helix-visual-story"),id);
+          assert.equal(await guest.locator(".vh249-chapter[aria-pressed=true]").count(),1);
+          if(id==="decide")assert.equal((await guest.locator("[data-helix-demo-result] strong").innerText()).trim(),"WAIT");
+        }
+        assert.equal(await guest.locator("[data-helix-guest-tools] article").count(),6);
+        await guest.locator(".vh3-execution summary").click();
+        assert.ok(await guest.locator('.vh3-execution [data-helix-visual-story="execute"]').isVisible());
+        await guest.locator(".vh3-execution summary").click();
+        await guest.locator(".vh249-chapter").nth(0).click();
+        await page.screenshot({path:"qa-artifact/helix-guest-v3-"+width+".png",fullPage:true});
+      }
       const dims=await page.evaluate(()=>({
         viewport:document.documentElement.clientWidth,
         scrollWidth:Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth??0),
