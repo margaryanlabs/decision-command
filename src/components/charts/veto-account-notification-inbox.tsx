@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
-import { chartAlertInterval } from "@/domain/chart-price-alert";
+import { chartAlertInterval, chartAlertMarket, validChartAlertPrice } from "@/domain/chart-price-alert";
 import { chartLinkForHistoricalCandle } from "@/domain/veto-charts-v74-market-links";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartAlertDeliveryLabels } from "./veto-chart-price-alerts";
@@ -19,6 +19,27 @@ type Notification = {
 };
 type Cursor = Pick<Notification, "close_ms" | "id">;
 const pageSize = 25;
+// SQL numeric values may arrive as strings; reject malformed envelopes rather than showing a false empty history.
+function notificationNumber(value:unknown):number {
+  return typeof value==="number" || (typeof value==="string" && /^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value)) ? Number(value) : NaN;
+}
+function decodeNotifications(value:unknown):Notification[] | null {
+  if(!Array.isArray(value)||value.length>pageSize+1)return null;
+  const rows:Notification[]=[];const ids=new Set<string>();
+  for(const raw of value){
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+    const r=raw as Record<string,unknown>;
+    const id=r.id,market=r.market,timeframe=r.timeframe,direction=r.direction,read_at=r.read_at,telegram_status=r.telegram_status;
+    const close_ms=notificationNumber(r.close_ms),price=notificationNumber(r.price),level=notificationNumber(r.level);
+    if(typeof id!=="string"||!id||ids.has(id)||!chartAlertMarket(market)||!chartAlertInterval(timeframe)||
+      (direction!=="ABOVE"&&direction!=="BELOW")||!Number.isSafeInteger(close_ms)||close_ms<=0||close_ms>=8640000000000000||
+      !validChartAlertPrice(price)||!validChartAlertPrice(level)||
+      (read_at!==null&&(typeof read_at!=="string"||!Number.isFinite(Date.parse(read_at))))||
+      (telegram_status!==null&&typeof telegram_status!=="string"))return null;
+    ids.add(id);rows.push({id,market,timeframe,direction,read_at,telegram_status,close_ms,price,level});
+  }
+  return rows;
+}
 
 export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; ownerId: string }) {
   const client = vetoChartsSupabase();
@@ -31,6 +52,7 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
   const [revision, setRevision] = useState(0);
   const cursor = cursors.at(-1);
   const generation=useRef(0);
+  const writeLock=useRef(false);
 
   useEffect(() => {
     if (!client) return;
@@ -53,11 +75,12 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
             p_before_close: cursor?.close_ms ?? null,
             p_before_id: cursor?.id ?? null,
           }).abortSignal(controller.signal);
-          if (error || !Array.isArray(data)) throw new Error("Notifications unavailable");
+          const decoded=error?null:decodeNotifications(data);
+          if(!decoded)throw new Error("Notifications unavailable");
           const after=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
           if(after.error||after.data.user?.id!==ownerId)throw Error("OWNER_CHANGED");
           if (current()) {
-            setPage(data as Notification[]);
+            setPage(decoded);
             setLoadFailed(false);
           }
         } catch {
@@ -72,13 +95,13 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
     const subscription=client.auth.onAuthStateChange((event,session)=>{
       if(event!=="SIGNED_OUT"&&session?.user.id===ownerId)return;
       generation.current++;cancelled=true;controller?.abort();clearTimeout(timer);
-      setPage(null);setCursors([]);setLoadFailed(true);setWriting(false);
+      writeLock.current=false;setPage(null);setCursors([]);setLoadFailed(true);setWriting(false);setWriteFailed(false);
     });
     return () => {
       cancelled = true;
       controller?.abort();
       clearTimeout(timer);subscription.data.subscription.unsubscribe();
-      generation.current++;
+      generation.current++;writeLock.current=false;
     };
   }, [client, cursor, unread, revision, ownerId]);
 
@@ -91,7 +114,8 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
     setWriteFailed(false);
   };
   async function toggleRead(row: Notification) {
-    if (!client || writing || loadFailed) return;
+    if (!client || writing || writeLock.current || loadFailed) return;
+    writeLock.current=true;
     const version=generation.current;
     setWriting(true);
     setWriteFailed(false);
@@ -111,7 +135,7 @@ export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; own
     } catch {
       if(version===generation.current)setWriteFailed(true);
     } finally {
-      if(version===generation.current)setWriting(false);
+      if(version===generation.current){writeLock.current=false;setWriting(false);}
     }
   }
 
