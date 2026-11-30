@@ -48,14 +48,20 @@ def main(role):
         VETO_CONTEXTUAL_AGENT_ENABLED="true",VETO_AI_DIALOGUE_STORAGE_ENABLED="true")
     print("GENESIS_QA_PREFLIGHT_PASS",role,os.environ["RENDER_GIT_COMMIT"],flush=True)
     if role == "api":
-        # One bounded, loopback-only smoke run; the long-running API is not
-        # gated on the probe result. Worker remains at its already verified SHA.
+        # Run the remaining direct DB acceptance separately from serving.
+        # Existing worker revision stays pinned; prior HTTP tests are receipts,
+        # not repeated synthetic traffic on every subsequent startup.
         from pathlib import Path
         from subprocess import Popen
         root = Path(__file__).resolve().parents[1]
-        env = {k: v for k, v in os.environ.items() if k in ("PATH", "PYTHONPATH", "PORT", "VETO_RESEARCH_GATEWAY_TOKEN", "RENDER_GIT_COMMIT")}
+        allowed = ("PATH", "HOME", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+                   "AWS_DEFAULT_REGION", "AWS_REGION", "VETO_RESEARCH_S3_ENDPOINT",
+                   "VETO_RESEARCH_S3_BUCKET", "VETO_ACCEPT_DB_HOST",
+                   "VETO_ACCEPT_API_PASSWORD", "RENDER_GIT_COMMIT")
+        env = {k: v for k,v in os.environ.items() if k in allowed}
+        env["PYTHONPATH"] = str(root / "deploy") + os.pathsep + str(root / "services/veto_research")
         env["VETO_AI_RUNTIME_QA_REVISION"] = "a9ddd0f1a50f255d3276fb8a2e5f0904dfa7e851"
-        Popen([sys.executable, str(root / "docs/veto-ai/hosted_api_gate.py")], env=env)
+        Popen([sys.executable,str(root / "docs/veto-ai/hosted_database_gate.py")],env=env)
     launch(role)
 
 if __name__=="__main__":
