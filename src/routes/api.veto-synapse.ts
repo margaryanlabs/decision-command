@@ -123,6 +123,21 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
+      // A local, consent-scoped read, not an action forwarded to the research worker.
+      // This branch is after the existing operator check and remains disabled by default.
+      if(input?.["action"]==="pcc_decision_context"){
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {preparePccAiDecisionContext}=await import("@/lib/veto-pcc-ai-context.server");
+        const result=await preparePccAiDecisionContext(request,input["payload"]);
+        if(result.status!=="READY")return reply(result.status,
+          result.status==="DISABLED"?404:result.status==="INVALID_SCOPE"?400:result.status==="AUTH_REQUIRED"?401:503);
+        const {symbol,asOf,review}=result.context;
+        return Response.json({code:"READY",symbol,asOf,state:review.state,
+          receipts:review.receiptCount,pending:review.pendingCount,
+          assessed:review.assessedCount,censored:review.censoredCount,
+          invalidated:review.invalidatedCount,fullHistory:false,executionAuthority:false},
+          {headers});
+      }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
