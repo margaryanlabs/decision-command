@@ -64,7 +64,7 @@ async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHea
     headers:{"Accept":"application/rss+xml, text/xml, application/xml","User-Agent":"VETO-Eye-Lite/1.0 RSS reader"}});
   if(!response.ok)throw Error("RSS_HTTP_"+response.status);
   const xml=await response.text();
-  if(xml.length>600_000||!/<(?:rss|rdf:RDF|feed)\\b/i.test(xml))throw Error("RSS_SCHEMA");
+  if(xml.length>600_000||!/<(?:rss|rdf:RDF|feed)\b/i.test(xml))throw Error("RSS_SCHEMA");
   return normalizeEyeRss(xml,source,now);
 }
 /** Independent adapter receipts preserve partial failures instead of hiding them in NEWS READY. */
