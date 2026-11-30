@@ -1,4 +1,4 @@
-import type {EyeHeadline,EyeLiveContext,EyeTopic} from "./eye-lite-context";
+import {readEyeSourceReceipts,EYE_SOURCE_REGISTRY,type EyeHeadline,type EyeLiveContext,type EyeTopic,type EyeSourceId} from "./eye-lite-context.ts";
 import type {EyeMarketLoadState,EyeMarketReport} from "./eye-lite-market";
 
 /**
@@ -16,6 +16,7 @@ export type EyeResearchEvidence={
   id:string;title:string;source:string;url:string;observedAt:number;
   clock:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
   topic:EyeTopic;
+  sourceAdapterId?:EyeSourceId;ingestedAt?:number;
   /** Heuristic association for the research lens; never independent fact-checking. */
   matchBasis:"TOPIC_CLASSIFICATION"|"HEADLINE_KEYWORD";
 };
@@ -183,7 +184,14 @@ export function buildEyeGlobalDesk(
     (market.status==="READY"||market.status==="PARTIAL")&&
     market.upstreamStatus!=="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&
     Number.isSafeInteger(market.observedAt)&&market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
-  const all=context.news.filter(article=>eligibleArticle(article,now,context.asOf));
+  const receipts=readEyeSourceReceipts(context.sourceReceipts,context.asOf);
+  const all=context.news.filter(article=>{
+    if(!eligibleArticle(article,now,context.asOf))return false;
+    if(context.sourceReceipts===undefined)return true; // legacy source-time-only evidence
+    const receipt=receipts.find(r=>r.id===article.sourceAdapterId&&r.status==="READY"&&r.checkedAt===article.ingestedAt);
+    return !!receipt&&EYE_SOURCE_REGISTRY[receipt.id].kind!=="SOCIAL"&&EYE_SOURCE_REGISTRY[receipt.id].kind!=="CRYPTO_INDEX"&&
+      typeof article.ingestedAt==="number"&&article.publishedAt<=article.ingestedAt+60000;
+  });
   const canonical=(url:string)=>{const u=new URL(url);u.hash="";return u.href;};
   const urlsById=new Map<string,Set<string>>();
   for(const item of all){
@@ -213,7 +221,9 @@ export function buildEyeGlobalDesk(
     const articles=stories.slice(0,4).map(({article,basis})=>({
       id:article.id,title:article.title,source:article.source,url:article.url,
       observedAt:article.publishedAt,clock:sourceClock(article),
-      topic:article.topic,matchBasis:basis
+      topic:article.topic,matchBasis:basis,
+      ...(context.sourceReceipts!==undefined&&article.sourceAdapterId!==undefined?{sourceAdapterId:article.sourceAdapterId}:{}),
+      ...(context.sourceReceipts!==undefined&&article.ingestedAt!==undefined?{ingestedAt:article.ingestedAt}:{})
     }));
     const tape=id==="DIGITAL_ASSETS"?selectedTape:null;
     const evidenceState:EyeEvidenceState=!stories.length?"NO_VERIFIED_SOURCE":
