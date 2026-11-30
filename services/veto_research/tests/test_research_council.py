@@ -1,7 +1,7 @@
 import json
 import unittest
 from threading import Lock
-from veto_research.research_council import run_council, council_roles
+from veto_research.research_council import run_council, council_roles, specialist_payload
 
 class Response:
     def __init__(self, role, status="completed"):
@@ -130,6 +130,43 @@ class CouncilTest(unittest.TestCase):
         self.assertIn("equities", {c[0] for c in client.calls[:3]})
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(council_roles(rows[-2:]), [])
+
+    def test_role_scoped_evidence_and_independent_challenge(self):
+        rows = self.rows + [{"id":"SEC_REVENUE","status":"OBSERVED","value":100},
+                            {"id":"CRYPTO_CLOSE","status":"OBSERVED","value":120},
+                            {"id":"RISK_DRAWDOWN20","status":"OBSERVED","value":-12},
+                            {"id":"ENERGY_SPOT","status":"OBSERVED","value":80},
+                            {"id":"EQUITY_CLOSE","status":"OBSERVED","value":90}]
+        geo = {"status":"OBSERVED","headlines":[{"id":"GEO_1","title":"Tariffs discussed"}]}
+        client = FakeClient()
+        result = run_council(client, "fixture", "fixture", "en", rows, geo)
+        calls = {role: payload for role, payload, _ in client.calls}
+        self.assertEqual(len(client.calls), 9)
+        expected = {"analyst": ["MACRO","RATES","FX"], "investment":["SEC_REVENUE"],
+                    "digital_assets":["CRYPTO_CLOSE"], "portfolio_risk":["CRYPTO_CLOSE","RISK_DRAWDOWN20"],
+                    "commodities":["ENERGY_SPOT"], "equities":["EQUITY_CLOSE"], "geopolitics":[]}
+        for role, ids in expected.items():
+            self.assertEqual([row["id"] for row in calls[role]["observations"]], ids)
+            self.assertEqual(calls[role]["geopolitics"], geo if role == "geopolitics" else {"status":"NOT_REQUESTED","headlines":[]})
+            self.assertNotIn("analyses", calls[role])
+        self.assertEqual(calls["challenger"]["observations"], rows)
+        self.assertEqual(calls["challenger"]["geopolitics"], geo)
+        self.assertEqual(len(calls["synthesizer"]["analyses"]), 8)
+        self.assertEqual(result["status"], "COMPLETED")
+
+    def test_empty_provider_response_id_blocks_synthesis(self):
+        class EmptyIdClient(FakeClient):
+            def post(self, url, headers, json):
+                response = super().post(url, headers, json)
+                if response.role == "challenger":
+                    original = response.json
+                    response.json = lambda: {**original(), "id": " "}
+                return response
+        client = EmptyIdClient()
+        result = run_council(client, "fixture", "fixture", "en", self.rows)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["stages"][-1]["status"], "BLOCKED")
+        self.assertEqual(len(client.calls), 2)
 
 if __name__ == "__main__":
     unittest.main()

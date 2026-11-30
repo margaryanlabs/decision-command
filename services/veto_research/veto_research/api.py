@@ -446,6 +446,8 @@ def global_council(request: CouncilRequest, actor: Actor):
     import re
     geo = request.geopolitics.model_dump()
     headlines = geo["headlines"]
+    if headlines and os.getenv("VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED") != "true":
+        raise HTTPException(403, "HEADLINE_MODEL_USE_NOT_APPROVED")
     if bool(headlines) != (geo["status"] == "OBSERVED"):
         raise HTTPException(400, "INVALID_GEOPOLITICAL_EVIDENCE")
     urls, titles, hosts_seen = set(), set(), {}

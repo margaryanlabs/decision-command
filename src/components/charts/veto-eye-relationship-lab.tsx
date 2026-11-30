@@ -138,6 +138,11 @@ export function VetoEyeRelationshipLab({
             ?(ru?"Крупное изменение выборочной корреляции. Это гипотеза для проверки режима, не доказанный структурный разрыв.":"Large sample-correlation change. Investigate a regime hypothesis; not proof of a structural break.")
             :(ru?"Наблюдаемое различие выборок не является прогнозом.":"Observed sample differences are not a forecast.")}</p>
         </div>:null}
+        <div className="vel-rel-shift">
+          <strong>{ru?"Опережение / запаздывание · исследование":"Lead / lag · exploratory research"}</strong>
+          {result.lagResearch?<div className="vel-rel-metrics">{result.lagResearch.points.map(point=><div className="vel-rel-coefficient" key={point.lagHours}><div className="vel-rel-coefficient-head"><span>{point.lagHours>0?"+":""}{point.lagHours}h</span><strong>{point.correlation!==null?point.correlation.toFixed(3):"—"}</strong></div><small>n={point.samples}</small></div>)}</div>:<p>{ru?"Недостаточно 50 последовательных парных часовых доходностей.":"At least 50 consecutive paired hourly returns are needed."}</p>}
+          <p>{ru?"Сдвиг относится ко второму инструменту относительно первого: −1 ч раньше, +1 ч позже. Фиксированные окна, одни и те же 48 базовых доходностей. Это не доказательство опережения и не прогноз.":"Offsets shift the peer relative to the base: −1h earlier, +1h later. Fixed offsets, same 48 base returns. Not evidence of predictive leadership or causality."}</p>
+        </div>
         <div className="vel-rel-method">
           <ShieldCheck size={15} aria-hidden="true"/>
           <p>{ru?"Pearson r по логарифмическим доходностям совпадающих последовательных закрытых свечей 1 ч. Размер выборки указан. Отсутствующая история и нулевая вариация не заменяются нулевой корреляцией.":"Pearson r on aligned consecutive closed 1h log returns; sample counts shown. Gaps and zero variance are not replaced with zero correlation."}</p>

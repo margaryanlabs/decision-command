@@ -1,4 +1,4 @@
-import type {EyeHeadline,EyeHeadlineTimeBasis,EyeLiveContext,EyeTopic} from "./eye-lite-context.ts";
+import type {EyeHeadline,EyeHeadlineTimeBasis,EyeLiveContext,EyeTopic,EyeSourceId,EyeSourceReceipt} from "./eye-lite-context.ts";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSnapshot} from "./eye-lite-market.ts";
 
 /**
@@ -9,6 +9,7 @@ import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSnapshot} from "./eye-l
 export type EyePulseEvidence = {
   id:string;title:string;url:string;source:string;publishedAt:number;
   topic:EyeTopic;timestampBasis:EyeHeadlineTimeBasis;
+  ingestedAt?:number;sourceAdapterId?:EyeSourceId;
   relation:"EXPLICIT_ASSET_MENTION"|"BROAD_MARKET_CONTEXT";
 };
 export type EyePulsePeer = {symbol:string;change24hPct:number;priceObservedAt:number};
@@ -26,6 +27,7 @@ export type EyePulse = {
   asOf:number|null;
   newsAsOf:number|null;
   evidence:EyePulseEvidence[];
+  sourceReceipts?:EyeSourceReceipt[];
   directCount:number;
   contextualCount:number;
   peers:EyePulsePeer[];
@@ -144,6 +146,7 @@ export function buildEyeMarketPulse(
   return {
     symbol,status,snapshot,asOf:snapshot?report.observedAt:null,
     newsAsOf:newsAvailable?context.asOf:null,evidence,
+    ...(context.sourceReceipts!==undefined?{sourceReceipts:context.sourceReceipts}:{}),
     directCount:evidence.filter(item=>item.relation==="EXPLICIT_ASSET_MENTION").length,
     contextualCount:evidence.filter(item=>item.relation==="BROAD_MARKET_CONTEXT").length,
     peers,paths,divergentPeers

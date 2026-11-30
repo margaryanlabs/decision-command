@@ -1,4 +1,4 @@
-import { eyeTopic, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
+import { eyeTopic, captureEyeSource, type EyeSourceReceipt, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
 import {normalizeEyeRss,type EyeRssSource} from "@/domain/eye-lite-rss";
 
 /** Bounded server-side public-source adapter. No client keys, user accounts or X scraping. */
@@ -26,7 +26,7 @@ function gdeltDate(value:unknown):number|null{
   const s=text(value,20);
   if(!/^\d{14}$/.test(s))return null;
   const at=Date.parse(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8)+"T"+s.slice(8,10)+":"+s.slice(10,12)+":"+s.slice(12,14)+"Z");
-  return Number.isFinite(at)?at:null;
+  return Number.isFinite(at)&&new Date(at).toISOString().slice(0,19).replace(/[-T:]/g,"")===s?at:null;
 }
 async function gdeltNews(now:number):Promise<EyeHeadline[]>{
   const q=new URL("https://api.gdeltproject.org/api/v2/doc/doc");
@@ -64,37 +64,34 @@ async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHea
     headers:{"Accept":"application/rss+xml, text/xml, application/xml","User-Agent":"VETO-Eye-Lite/1.0 RSS reader"}});
   if(!response.ok)throw Error("RSS_HTTP_"+response.status);
   const xml=await response.text();
+  if(xml.length>600_000||!/<(?:rss|rdf:RDF|feed)\b/i.test(xml))throw Error("RSS_SCHEMA");
   return normalizeEyeRss(xml,source,now);
 }
-async function rssNews(now:number):Promise<EyeHeadline[]>{
-  const results=await Promise.allSettled(rssFeeds.map(feed=>rssFeed(feed.url,feed.source,now)));
-  const items=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
-  if(results.every(r=>r.status==="rejected"))throw Error("RSS_ALL_UNAVAILABLE");
-  const seen=new Set<string>();
-  return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;})
-    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,60);
-}
-/** GDELT broad discovery + publisher RSS resilience, both labelled by original source. */
-async function newsItems(now:number):Promise<EyeHeadline[]>{
-  const [gdelt,rss]=await Promise.allSettled([gdeltNews(now),rssNews(now)]);
-  const items=[
-    ...(gdelt.status==="fulfilled"?gdelt.value:[]),
-    ...(rss.status==="fulfilled"?rss.value:[]),
-  ].sort((a,b)=>b.publishedAt-a.publishedAt);
-  if(!items.length&&gdelt.status==="rejected"&&rss.status==="rejected")throw Error("NEWS_ALL_UNAVAILABLE");
+/** Independent adapter receipts preserve partial failures instead of hiding them in NEWS READY. */
+async function newsItems(now:number):Promise<{news:EyeHeadline[];receipts:EyeSourceReceipt[];available:boolean}>{
+  const results=await Promise.all([
+    captureEyeSource("GDELT",()=>gdeltNews(now),items=>items.length),
+    ...rssFeeds.map(feed=>captureEyeSource(feed.source,()=>rssFeed(feed.url,feed.source,now),items=>items.length))
+  ]);
+  const receipts=results.map(result=>result.receipt);
+  const available=receipts.some(receipt=>receipt.status!=="UNAVAILABLE");
+  const items=results.flatMap(result=>(result.value??[]).map(item=>({...item,ingestedAt:result.receipt.checkedAt,sourceAdapterId:result.receipt.id})))
+    .sort((a,b)=>b.publishedAt-a.publishedAt);
   // Prefer the publisher's dated RSS record over GDELT's index-first-seen
   // time for the *same URL*, regardless of which happens to sort first.
   const byUrl=new Map<string,EyeHeadline>();
   for(const item of items){
-    const prior=byUrl.get(item.url);
+    const canonical=new URL(item.url);canonical.hash="";
+    const key=canonical.href;
+    const prior=byUrl.get(key);
     if(!prior||item.timestampBasis==="PUBLISHER_PUBLISHED"&&
-      prior.timestampBasis!=="PUBLISHER_PUBLISHED")byUrl.set(item.url,item);
+      prior.timestampBasis!=="PUBLISHER_PUBLISHED")byUrl.set(key,item);
   }
   const unique=[...byUrl.values()].sort((a,b)=>b.publishedAt-a.publishedAt);
   const russian=unique.filter(item=>item.language==="Russian").slice(0,9);
   const ruUrls=new Set(russian.map(x=>x.url));
-  return [...russian,...unique.filter(item=>!ruUrls.has(item.url)).slice(0,24-russian.length)]
-    .sort((a,b)=>b.publishedAt-a.publishedAt);
+  return {news:[...russian,...unique.filter(item=>!ruUrls.has(item.url)).slice(0,24-russian.length)]
+    .sort((a,b)=>b.publishedAt-a.publishedAt),receipts,available};
 }
 const blockedSocial=/\b(?:onlyfans|camgirls?|porn|xxx|memes?|stickers?|sex\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\s+signals?|join\s+(my|our)\s+telegram|buy\s+followers|adult\s+content)\b/i;
 async function socialItems(now:number):Promise<EyePost[]>{
@@ -128,15 +125,17 @@ async function sentiment(now:number):Promise<EyeSentiment>{
 }
 async function fetchFresh():Promise<EyeLiveContext>{
   const now=Date.now();
-  const [n,s,f]=await Promise.allSettled([newsItems(now),socialItems(now),sentiment(now)]);
-  const news=n.status==="fulfilled"?n.value:[];
-  const social=s.status==="fulfilled"?s.value:[];
-  const sentimentValue=f.status==="fulfilled"?f.value:null;
-  return {asOf:now,news,social,sentiment:sentimentValue,
+  const [n,s,f]=await Promise.all([
+    newsItems(now),
+    captureEyeSource("BLUESKY",()=>socialItems(now),items=>items.length),
+    captureEyeSource("ALTERNATIVE_ME",()=>sentiment(now),value=>value?1:0)
+  ]);
+  const news=n.news,social=s.value??[],sentimentValue=f.value;
+  return {asOf:Date.now(),collectionStartedAt:now,sourceReceipts:[...n.receipts,s.receipt,f.receipt],news,social,sentiment:sentimentValue,
     sources:{
-      news:n.status==="rejected"?"UNAVAILABLE":news.length?"READY":"EMPTY",
-      social:s.status==="rejected"?"UNAVAILABLE":social.length?"READY":"EMPTY",
-      sentiment:f.status==="rejected"?"UNAVAILABLE":sentimentValue?"READY":"EMPTY",
+      news:!n.available?"UNAVAILABLE":news.length?"READY":"EMPTY",
+      social:s.receipt.status,
+      sentiment:f.receipt.status,
       x:"NOT_CONNECTED"
     }};
 }

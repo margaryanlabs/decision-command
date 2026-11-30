@@ -19,7 +19,7 @@ export type EyeEvidencePassport={
   totalLinkedHeadlines:number;
   /** Each original URL and its timestamp interpretation. No paraphrased claims. */
   publicSources:Array<Pick<EyeResearchEvidence,
-    "id"|"title"|"url"|"source"|"observedAt"|"clock"|"topic"|"matchBasis">>;
+    "id"|"title"|"url"|"source"|"observedAt"|"clock"|"topic"|"matchBasis"|"sourceAdapterId"|"ingestedAt">>;
   workflow:Array<{id:string;state:string;description:string}>;
   constraints:readonly [
     "LINKED_HEADLINE_NOT_INDEPENDENT_FACT_CHECK",
@@ -51,7 +51,9 @@ export function buildEyeEvidencePassport(
   const publicSources=lens.publishedEvidence.map(item=>({
     id:item.id,title:item.title,source:item.source,url:item.url,
     observedAt:item.observedAt,clock:item.clock,topic:item.topic,
-    matchBasis:item.matchBasis
+    matchBasis:item.matchBasis,
+    ...(item.sourceAdapterId!==undefined?{sourceAdapterId:item.sourceAdapterId}:{}),
+    ...(item.ingestedAt!==undefined?{ingestedAt:item.ingestedAt}:{})
   }));
   return {
     schema:"veto-eye/evidence-passport/v1",product:"VETO EYE",
