@@ -1,0 +1,5 @@
+# EYE-011.1 — Early Warning / observed change detection
+
+Reuse existing bounded server capture buffer and version lineage. Compare adjacent captures only, each no more than 15 minutes apart, with matching successful source receipts. First capture is baseline; distinguish new-to-retained-feed, returned-to-feed and observation changes with field-level evidence. Absence, failed source, old captures and metadata-only changes never emit event alerts. No inferred new occurrence, risk severity, calibrated prediction or market impact. Returned-to-feed uses retained history only; after eviction earlier identity may be unknown. This is an internal on-demand projection, not continuous monitoring, notification delivery or a public UI. No additional infrastructure.
+
+Seven fixture tests added; execution and full build/live acceptance pending. Next: source-comparable headline narrative changes and evidence admission, then UI and measured alert quality.
