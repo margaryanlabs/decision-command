@@ -55,3 +55,24 @@ def inventory(brief, result):
                 seen.add(peer)
                 rows.append({"kind":"CROSS_MARKET","source":peer,"evidence_id":rid,"anchor_evidence_id":lid,"available_ms":max(la,ra),"correlation_24h":corr,"relative_return_pp_24h":rel})
     return rows
+
+
+def admit_cross_market(context, reasoning, anchor_available_ms):
+    """Admit only synchronized context bound to the exact verified anchor receipt."""
+    if (not isinstance(context, dict) or context.get("as_of_ms") != reasoning["as_of_ms"]
+            or context.get("anchor") != reasoning["scope"]["instrument"]
+            or context.get("observed_ms") != reasoning["observed_ms"]
+            or not identity(reasoning["evidence_id"])
+            or type(anchor_available_ms) is not int
+            or not reasoning["observed_ms"] <= anchor_available_ms <= reasoning["as_of_ms"]):
+        return []
+    pairs = context.get("pairs")
+    if not isinstance(pairs, list) or not 1 <= len(pairs) <= 2:
+        return []
+    if any(not isinstance(p,dict) or p.get("left_evidence_id") != reasoning["evidence_id"]
+           or p.get("left_available_ms") != anchor_available_ms for p in pairs):
+        return []
+    # Reuse the existing scope/time/window validation. Do not promote correlations
+    # or relative returns to independent votes on the anchor's direction.
+    rows = inventory({"cross_market_context":context}, reasoning)
+    return rows if len(rows) == len(pairs) else []
