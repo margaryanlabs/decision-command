@@ -8,7 +8,7 @@ const stamp=(n:number)=>Number.isSafeInteger(n)&&n>0;
 const hosts={USGS:"earthquake.usgs.gov","NASA EONET":"eonet.gsfc.nasa.gov"} as const;
 const prefixes={USGS:"usgs:","NASA EONET":"nasa:"} as const;
 const categories=new Set(["earthquake","storm","wildfire","volcano","flood","other"]);
-function valid(e:WorldEvent,at:number):boolean{
+export function validEyeEventObservation(e:WorldEvent,at:number):boolean{
   if(!e||!Object.hasOwn(hosts,e.source)||typeof e.id!=="string"||!e.id.startsWith(prefixes[e.source])||e.id.length<=prefixes[e.source].length||e.id.length>100||typeof e.title!=="string"||!e.title.trim()||e.title.length>190||!categories.has(e.category)||!stamp(e.observedAt)||e.observedAt>at||!Number.isFinite(e.latitude)||Math.abs(e.latitude)>90||!Number.isFinite(e.longitude)||Math.abs(e.longitude)>180)return false;
   if(e.source==="USGS"&&(e.category!=="earthquake"||typeof e.magnitude!=="number"||!Number.isFinite(e.magnitude)||e.magnitude<4.5))return false;
   if(e.source==="NASA EONET"&&e.magnitude!==null)return false;
@@ -31,10 +31,11 @@ export function buildEyeEventHistory(captures:readonly EyeEventCapture[],asOf:nu
   const seenTimes=new Set<number>();
   for(const {capturedAt,snapshot} of admitted){
     if(seenTimes.has(capturedAt)||!snapshot||!Array.isArray(snapshot.events)||snapshot.events.length>140||!Array.isArray(snapshot.feeds)||snapshot.feeds.length>2)return null;
+    if(snapshot.events.some(e=>!e||typeof e!=="object")||snapshot.feeds.some(f=>!f||typeof f!=="object"))return null;
     seenTimes.add(capturedAt);
     const seen=new Map<string,WorldEvent>();
     for(const e of snapshot.events){
-      if(!valid(e,capturedAt))continue;
+      if(!validEyeEventObservation(e,capturedAt))continue;
       const feeds=snapshot.feeds.filter(f=>f.source===e.source);
       if(feeds.length!==1)continue;
       const feed=feeds[0]!;
@@ -64,7 +65,7 @@ export function eyeCrossSourceReferences(history:readonly EyeEventHistory[],asOf
   if(!stamp(asOf))return [];
   const latest=new Map<string,EyeEventVersion>();
   for(const h of history){
-    const versions=h.versions.filter(v=>stamp(v.availableAt)&&v.availableAt<=asOf&&v.event.id===h.id&&valid(v.event,v.availableAt));
+    const versions=h.versions.filter(v=>stamp(v.availableAt)&&v.availableAt<=asOf&&v.event.id===h.id&&validEyeEventObservation(v.event,v.availableAt));
     const last=versions.sort((a,b)=>b.availableAt-a.availableAt)[0];
     if(last)latest.set(h.id,last);
   }
@@ -106,7 +107,7 @@ export function eyeEventRevisions(history:readonly EyeEventHistory[],asOf:number
     const versions=h.versions.filter(v=>v.availableAt<=asOf).sort((a,b)=>a.availableAt-b.availableAt);
     let previous:EyeEventVersion|undefined;
     for(const v of versions){
-      if(!stamp(v.availableAt)||v.event.id!==h.id||!valid(v.event,v.availableAt)||
+      if(!stamp(v.availableAt)||v.event.id!==h.id||!validEyeEventObservation(v.event,v.availableAt)||
          (previous&&(previous.availableAt>=v.availableAt||previous.event.source!==v.event.source)))return null;
       if(previous){
         const changes:EyeEventRevision["changes"]=[];
@@ -151,7 +152,7 @@ export function compareEyeHistoricalEvents(history:readonly EyeEventHistory[],an
     if(first.has(h.id))return null;
     const versions=h.versions.filter(v=>v.availableAt<=asOf).sort((a,b)=>a.availableAt-b.availableAt);
     if(!versions.length)continue;
-    if(versions.some((v,i)=>!stamp(v.availableAt)||v.event.id!==h.id||!valid(v.event,v.availableAt)||(i>0&&versions[i-1]!.availableAt>=v.availableAt)))return null;
+    if(versions.some((v,i)=>!stamp(v.availableAt)||v.event.id!==h.id||!validEyeEventObservation(v.event,v.availableAt)||(i>0&&versions[i-1]!.availableAt>=v.availableAt)))return null;
     first.set(h.id,versions[0]!);
   }
   const anchor=first.get(anchorId);

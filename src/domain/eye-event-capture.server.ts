@@ -1,7 +1,7 @@
 import {buildEyeEarlyWarning} from "./eye-early-warning.ts";
 import {selectEyeReplaySnapshot} from "./eye-event-replay.ts";
 import type {WorldEventsSnapshot} from "./world-event-sources.ts";
-import {buildEyeEventHistory,eyeCrossSourceReferences,eyeEventRevisions,compareEyeHistoricalEvents,type EyeHistoricalEventComparison,type EyeEventRevision,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
+import {validEyeEventObservation,buildEyeEventHistory,eyeCrossSourceReferences,eyeEventRevisions,compareEyeHistoricalEvents,type EyeHistoricalEventComparison,type EyeEventRevision,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
 
 const MAX_CAPTURES=256;
 const stamp=(n:number)=>Number.isSafeInteger(n)&&n>0;
@@ -19,6 +19,10 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
   function record(snapshot:WorldEventsSnapshot,completedAt:number):boolean{
     if(!stamp(completedAt)||completedAt<=(records.at(-1)?.capturedAt??0)||!snapshot||
        !Array.isArray(snapshot.events)||snapshot.events.length>140||!Array.isArray(snapshot.feeds)||snapshot.feeds.length!==2)return false;
+    // Validate every raw record before ID deduplication. An invalid duplicate
+    // must never hitchhike on the accepted version of the same provider ID.
+    if(snapshot.events.some(e=>!validEyeEventObservation(e,completedAt))||
+       snapshot.feeds.some(f=>!f||typeof f!=="object"))return false;
     const sources=["NASA EONET","USGS"] as const;
     for(const source of sources){
       const feeds=snapshot.feeds.filter(f=>f.source===source);

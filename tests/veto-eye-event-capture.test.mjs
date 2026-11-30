@@ -35,3 +35,18 @@ test("caller and reader mutations cannot rewrite captured data; valid empty read
  assert.equal(b.read(t).history[0].versions[0].event.magnitude,5);
  assert.equal(b.record(snapshot(t+1,[]),t+1),true);assert.equal(b.read(t+1).captures,2);
 });
+
+test("invalid duplicate cannot hide behind an admitted provider ID",()=>{
+ const b=createEyeEventCaptureBuffer();
+ assert.equal(b.record(snapshot(t,[quake,{...quake,magnitude:NaN}]),t),false);
+ assert.equal(b.record(snapshot(t,[quake,{...quake,sourceUrl:"https://example.com/abc"}]),t),false);
+ assert.equal(b.read(t).captures,0);
+ assert.equal(b.record(snapshot(t,[quake,{...quake}]),t),true);
+ assert.equal(b.read(t).history[0].versions.length,1);
+});
+test("malformed records or receipts reject safely without throwing",()=>{
+ const b=createEyeEventCaptureBuffer();
+ const s=snapshot(t);s.events.push(null);assert.equal(b.record(s,t),false);
+ const f=snapshot(t);f.feeds[0]=null;assert.equal(b.record(f,t),false);
+ assert.equal(b.read(t).captures,0);
+});
