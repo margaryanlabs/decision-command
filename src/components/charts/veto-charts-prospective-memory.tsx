@@ -4,6 +4,7 @@ import type { ChartContext } from "@/domain/chart-intelligence";
 import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
+import {withPccReadDeadline} from "@/domain/veto-pcc-read-deadline";
 import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
 const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
   .then(m=>({default:m.VetoChartsV122EvidencePassport})));
@@ -72,12 +73,14 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       } return; }
       if(signal?.aborted||request!==revision.current)return;
       observedOwner.current=verifiedOwner;
-      const response = await fetch("/api/charts-memory", {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
-      });
-      const data: unknown = await response.json();
+      const {response,data}=await withPccReadDeadline(async requestSignal=>{
+        const response = await fetch("/api/charts-memory", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store", signal:requestSignal,
+        });
+        const data:unknown=await response.json();
+        return {response,data};
+      },12000,signal);
       if(response.status===503 && data&&typeof data==="object"&&
          !Array.isArray(data) &&
          (data as Record<string,unknown>)["code"]==="MEMORY_NOT_READY"){

@@ -186,11 +186,15 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
   },[userId]);
   useEffect(()=>{
     void reload();let timer:number|undefined;
+    let observedOwner:string|null=userId;
     const subscription=api?.auth.onAuthStateChange((event,session)=>{
-      if(event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED"&&session?.user.id===userId)return;
+      if(event==="INITIAL_SESSION")return;
+      const next=event==="SIGNED_OUT"?null:session?.user.id??null;
+      if(next!==null&&next===observedOwner)return;
+      observedOwner=next;
       epoch.current++;setRuns([]);setSelected("");setError("");setBusy(true);
       window.clearTimeout(timer);
-      if(session?.user.id===userId)timer=window.setTimeout(()=>void reload(),0);
+      if(next===userId)timer=window.setTimeout(()=>void reload(),0);
       else {setBusy(false);setError("Sign in again / Войдите повторно");}
     });
     return()=>{epoch.current++;window.clearTimeout(timer);subscription?.data.subscription.unsubscribe();};
@@ -215,7 +219,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           · последний тик {time(run.last_observed_at)}</div>
         <div className="vc112-metrics">
           <Metric name="Виртуальный капитал" value={money(run.equity)}/>
-          <Metric name="Результат от старта" value={(100*(run.equity/run.initial-1)).toFixed(2)+"%"}
+          <Metric name="Результат от старта" value={run.initial>0&&Number.isFinite(100*(run.equity/run.initial-1))?(100*(run.equity/run.initial-1)).toFixed(2)+"%":"—"}
             negative={run.equity<run.initial} note="Наблюдение, не прогноз"/>
           <Metric name="Закрытий в последних записях" value={String(closed.length)}/>
           <Metric name="Реализованный P&L" value={plus(run.realized)} negative={run.realized<0}/>
