@@ -5,7 +5,7 @@ import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
 import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
-import {eyeTopicLabel,type EyeHeadline} from "@/domain/eye-lite-context";
+import {eyeTopicLabel,EYE_SOURCE_REGISTRY,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
 
 type GraphFilter="ALL"|"DIRECT"|"MEASURED";
@@ -67,7 +67,7 @@ export function VetoEyeImpactGraph({
       <div className="vel-impact-headline">
         <span className="vel-impact-kicker"><GitBranch size={15} aria-hidden="true"/> VETO / IMPACT GRAPH</span>
         <h3>{ru?"Как события связаны с рынками?":"How are events linked to markets?"}</h3>
-        <p>{ru?"От реальной публикации — к теме, экономическому механизму и проверке выбранного актива. Цвет и подпись показывают, что является фактом, а что — гипотезой.":"From a real source to event category, possible economic mechanism and the selected asset. Evidence labels distinguish facts, classifications, and hypotheses."}</p>
+        <p>{ru?"От реальной публикации — к теме, экономическому механизму и проверке выбранного актива. Цвет и подпись показывают, что является наблюдением, а что — гипотезой.":"From a real source to event category, possible economic mechanism and the selected asset. Evidence labels distinguish source text, observations, classifications, and hypotheses."}</p>
       </div>
       <button type="button" className="vel-impact-toggle" aria-expanded={open}
         onClick={()=>setOpen(v=>!v)}>
@@ -76,9 +76,9 @@ export function VetoEyeImpactGraph({
       </button>
     </header>
     <div className="vel-impact-summary" aria-label={ru?"Покрытие источников":"Evidence coverage"}>
-      <div><strong>{graph.paths.length}</strong><span>{ru?"Событий":"Events"}</span></div>
+      <div><strong>{graph.paths.length}</strong><span>{ru?"Публикаций":"Publications"}</span></div>
       <div><strong>{graph.directMentions}</strong><span>{ru?"Прямых упоминаний":"Direct mentions"}</span></div>
-      <div><strong>{graph.measuredEventWindows}</strong><span>{ru?"Измеренных окон":"Measured windows"}</span></div>
+      <div><strong>{graph.measuredEventWindows}</strong><span>{ru?"Публикаций с реакцией":"Publications with measured response"}</span></div>
       <div><strong>{graph.measuredPeerLinks}</strong><span>{ru?"Измеренных связей":"Measured pair links"}</span></div>
     </div>
     {open?<div className="vel-impact-body">
@@ -186,6 +186,12 @@ export function VetoEyeImpactGraph({
           <strong>{graph.selectedSymbol} / {active.topic}</strong>
         </div>
         <h4>{selectedNode.label}</h4>
+        <div className="vel-impact-source-clock">
+          <BookOpen size={13} aria-hidden="true"/>
+          {selectedNode.sourceAdapterId?EYE_SOURCE_REGISTRY[selectedNode.sourceAdapterId].name:(ru?"Адаптер не установлен":"Adapter not established")}
+          {selectedNode.ingestedAt!==undefined?" · "+(ru?"Получено: ":"Ingested: ")+stamp(selectedNode.ingestedAt,ru):""}
+        </div>
+        <p className="vel-impact-time-warning">{ru?"Идентификатор относится к публикации, не к подтверждённому мировому событию. Время события, независимые подтверждения и причинность не установлены.":"Identity refers to a publication, not a verified world event. Event occurrence time, independent confirmation and causality are not established."}</p>
         <div className="vel-impact-evidence">
           {activeEdges.map(edge=><div key={edge.id} className="vel-impact-evidence-item">
             <span data-kind={edge.status}>{evidenceKind(edge,ru)}</span>
