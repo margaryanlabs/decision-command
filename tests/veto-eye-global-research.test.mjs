@@ -256,3 +256,15 @@ test("Observatory suppresses stale publications and never invents a global risk 
   assert.equal(brief.sourceStatus,"STALE_OR_UNAVAILABLE");
   assert.equal(brief.riskStatus,"NOT_ASSESSED");
 });
+
+test("Evidence passport preserves validated adapter lineage and excludes unmatched records",()=>{
+  const at=now-60000;
+  const receipt={id:"FEDERAL_RESERVE",status:"READY",startedAt:at-1000,checkedAt:at,acceptedCount:1,licensing:"REVIEW_REQUIRED"};
+  const headline={...story("fed","MACRO","Fed interest rate decision"),sourceAdapterId:receipt.id,ingestedAt:at,publishedAt:at-1000};
+  const current={...context([headline]),sourceReceipts:[receipt]};
+  const desk=build(current);
+  const passport=buildEyeEvidencePassport(desk,"MACRO");
+  assert.equal(passport.publicSources[0].sourceAdapterId,receipt.id);
+  assert.equal(passport.publicSources[0].ingestedAt,at);
+  assert.equal(buildEyeEvidencePassport(build({...current,sourceReceipts:[]}),"MACRO").publicSources.length,0);
+});
