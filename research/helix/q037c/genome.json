@@ -1,0 +1,414 @@
+{
+  "schema": "helix-alpha-genome-v1",
+  "sourceCommit": "cf116f73cd5ec35fa026854a09f5e20c9cce9f6d",
+  "scope": "Selected Q017-Q024, Q034-Q036 receipts, 33 entries; not full inventory. Q003-Q016 prior autopsy referenced. Q025-Q033 missing exact source/receipts from inspected branch/PR; not evidence of absence. Q034A documented preflight referenced in Q034B. Unselected Q035 receipts remain.",
+  "priorAutopsy": {
+    "path": "docs/helix/HELIX_Q017A_FAILURE_AUTOPSY_20261129.json",
+    "blob": "d7dc6788e030782d1323f649ba52fc7d654b7440"
+  },
+  "entries": [
+    {
+      "id": "Q017A",
+      "family": "swing",
+      "path": "docs/helix/HELIX_Q017A_SWING_RESULTS_20261129.json",
+      "reason": "unstable_regime",
+      "evidence": "W1 net -2.3934%, W2 +0.25575% at 10 bps; different reset-window sleeves.",
+      "blob": "09be19e7fa3b61704c0973463b3eb8d66a8cb527",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q017B",
+      "family": "carry",
+      "path": "docs/helix/HELIX_Q017B_CARRY_RESULTS_20261129.json",
+      "reason": "sample_and_cost",
+      "evidence": "Conditional 0 episodes; fixed negative after execution/mismatch/capital costs.",
+      "blob": "906c66013cf2a4c8a5bfe0d5ed4361b02c45dd4c",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q017C",
+      "family": "cross_market_lead_lag",
+      "path": "docs/helix/HELIX_Q017C_CROSS_MARKET_RESULTS_20261129.json",
+      "reason": "sample",
+      "evidence": "Q1 no lead-lag opportunities; screen false.",
+      "blob": "707e6dcdfc7bf9b1e50b269bec7069a9eb8e5920",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q017D",
+      "family": "regime_filter",
+      "path": "docs/helix/HELIX_Q017D_REGIME_RESULTS_20261129.json",
+      "reason": "unstable_regime",
+      "evidence": "Filtered W1 gross -2.8442%, net -3.4411% at 10 bps.",
+      "blob": "c9e63de14a573068e7f3503a719e19b068c01daa",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q018B",
+      "family": "daily_shock_reversal",
+      "path": "docs/helix/HELIX_Q018B_SHOCK_AMENDED_RESULTS_20261129.json",
+      "reason": "direction",
+      "evidence": "W1 recovery gross -1.47145%, continuation gross +1.45409%; screen false.",
+      "blob": "3c18f2b6df65f331ec815dc3d5f2323f78422bd9",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q018C",
+      "family": "daily_shock_continuation",
+      "path": "docs/helix/HELIX_Q018C_CONTINUATION_REPLICATION_RESULTS_20261129.json",
+      "reason": "replication_gate",
+      "evidence": "H1 continuation positive; overall screen false.",
+      "blob": "4765a8cb921310d1dc726267135a366c6ba9f325",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q019A",
+      "family": "breakout",
+      "path": "docs/helix/HELIX_Q019A_BREAKOUT_RESULTS_20261129.json",
+      "reason": "replication_gate",
+      "evidence": "H1 breakout positive, 8 trades; overall screen false.",
+      "blob": "9c65fa4217138d8a57bc14e6218e73124fee9d75",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q020A",
+      "family": "flow_divergence",
+      "path": "docs/helix/HELIX_Q020A_FLOW_RESULTS_20261129.json",
+      "reason": "sample_and_net",
+      "evidence": "2/8 primary trades across windows; both negative at 10 bps.",
+      "blob": "9e85ae8a7b45dcb2341ec302729b094ea4cab4f8",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q020B",
+      "family": "relative_strength",
+      "path": "docs/helix/HELIX_Q020B_RELATIVE_RESULTS_20261129.json",
+      "reason": "net_and_robustness",
+      "evidence": "134/118 pairs, negative net both windows at both costs.",
+      "blob": "6e6aa9ce8d15d7c0d179e967d7ce40c345ec7e98",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q021A",
+      "family": "shock_continuation_replication",
+      "path": "docs/helix/HELIX_Q021A_SHOCK_REPLICATION_RESULTS_20261129.json",
+      "reason": "concentration_and_sample",
+      "evidence": "H1 n=7, +273.26 bps mean, -320.61 bps without top 3 at 10 bps actual clock.",
+      "blob": "ca117fc0b77d295818d05ef5ea9abb8b213c139a",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q021C",
+      "family": "adaptive_2023",
+      "path": "docs/helix/HELIX_Q021C_ADAPTIVE_2023_RESULTS_20261129.json",
+      "reason": "source",
+      "evidence": "Zero admitted opportunities; incomplete input. Not economic rejection.",
+      "blob": "82994d97ff4a3d082e54b233d9d20be9613c9be1",
+      "status": "BLOCKED",
+      "authorized": false
+    },
+    {
+      "id": "Q022B",
+      "family": "shared_capital",
+      "path": "docs/helix/HELIX_Q022B_SHARED_CAPITAL_RESULTS_20261129.json",
+      "reason": "portfolio_diagnostic",
+      "evidence": "Settlement-only portfolio diagnostic, eligible=0; not alpha discovery.",
+      "blob": "57ca35f6d2ffc8702749bed5fe98d83565570301",
+      "status": "DIAGNOSTIC_ONLY",
+      "authorized": false
+    },
+    {
+      "id": "Q036A",
+      "family": "sample_capacity",
+      "path": "research/helix/q036a/receipt.json",
+      "reason": "diagnostic",
+      "evidence": "67 historical events, 21 neutral, 19 clusters; upper-bound gate false.",
+      "blob": "4bf340387abb776e69849f9bed60ce51077c78a3",
+      "status": "DIAGNOSTIC_ONLY",
+      "authorized": false
+    },
+    {
+      "id": "Q036B",
+      "family": "neutral_shock",
+      "path": "research/helix/q036b/receipt.json",
+      "reason": "concentration_and_sample",
+      "evidence": "42 events, 13 neutral; fails neutral continuation and best-3 gates.",
+      "blob": "396f32b26b687149c431a02389925c0b42f4bb34",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036C",
+      "family": "neutral_posthoc",
+      "path": "research/helix/q036c/receipt.json",
+      "reason": "diagnostic",
+      "evidence": "13 neutral observations, 11 clusters; post-hoc volatility split.",
+      "blob": "a2abf2dd016f9d2407ba0eeb77bf2fb27dbc726c",
+      "status": "DIAGNOSTIC_ONLY",
+      "authorized": false
+    },
+    {
+      "id": "Q036D",
+      "family": "volatility_transition",
+      "path": "research/helix/q036d/receipt.json",
+      "reason": "concentration_and_sample",
+      "evidence": "Neutral challenger 490.76 vs neutralContinuation 720.81 bps; trimmed cluster delta -45.20 bps at actual/10.",
+      "blob": "ce8f4edd4e83cda92525cb86c5e1df5d578f643a",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036E",
+      "family": "funding_relative_reversal",
+      "path": "research/helix/q036e/receipt.json",
+      "reason": "replication_gate",
+      "evidence": "91 pairs; fails window and top-three gates.",
+      "blob": "34fcc4a01edf97a26e0c7d7000d151a7501e2905",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036F",
+      "family": "btc_underreaction",
+      "path": "research/helix/q036f/receipt.json",
+      "reason": "concentration_and_sample",
+      "evidence": "186 opportunities, 20 active, 15 groups; positive pooled net, window and robust gates false.",
+      "blob": "cf3c5bd3bf39f03c843e562dc309db007e6f47a5",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036G",
+      "family": "persistent_aggressive_flow",
+      "path": "research/helix/q036g/receipt.json",
+      "reason": "sample_and_cost",
+      "evidence": "Recovered immutable Git blob via blob API; 804 opportunities, 44 active, 33 groups. Positive gross, negative net at both costs; sample, window and robust cash gates failed.",
+      "blob": "9b214e0b06c70dd268c35d514c86548e792a8ce5",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036H",
+      "family": "oi_basis_source_preflight",
+      "path": "research/helix/q036h/receipt.json",
+      "reason": "diagnostic",
+      "evidence": "432 rows structural validation only; no causal availability verified.",
+      "blob": "712fdeb94956441aea8c61c50b75cdb1e3c48e04",
+      "status": "DIAGNOSTIC_ONLY",
+      "authorized": false
+    },
+    {
+      "id": "Q036I",
+      "family": "oi_price_persistence",
+      "path": "research/helix/q036i/receipt.json",
+      "reason": "cost_and_robustness",
+      "evidence": "49 active, positive gross but negative net at both costs.",
+      "blob": "a12fb76dfebd6ca88bdc32de2454d66968cd5ad6",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036J",
+      "family": "basis_dislocation",
+      "path": "research/helix/q036j/receipt.json",
+      "reason": "sample_and_net",
+      "evidence": "1 active, negative net; source precision amended.",
+      "blob": "c5bfce03188f27687a1cf6cd692635f9702dd0f2",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q036K",
+      "family": "cross_exchange",
+      "path": "research/helix/q036k/receipt.json",
+      "reason": "source",
+      "evidence": "Bybit 403, no historical replay; synthetic tests only.",
+      "blob": "28a2fb28d28e58d7078a71b35ae616b527524d4b",
+      "status": "BLOCKED",
+      "authorized": false
+    },
+    {
+      "id": "Q036L",
+      "family": "wick_rejection",
+      "path": "research/helix/q036l/receipt.json",
+      "reason": "sample_and_cost",
+      "evidence": "34 active, gross positive but negative net both costs.",
+      "blob": "1c42bc7a00563a874ce110c909f4e1a8b1b06953",
+      "status": "SCREEN_FAILED",
+      "authorized": false
+    },
+    {
+      "id": "Q035H",
+      "family": "forward_readiness",
+      "path": "research/helix/q035h/forward-readiness.json",
+      "reason": "source",
+      "evidence": "Funding ordering, durable custody, independent completeness and authorization not verified.",
+      "blob": "945fccc6364bc9034ce4e86f30ad389798c4f2ea",
+      "status": "BLOCKED",
+      "authorized": false
+    },
+    {
+      "id": "Q035N",
+      "family": "shadow_runtime",
+      "path": "research/helix/q035n/shadow-incident-receipt.json",
+      "reason": "source",
+      "evidence": "Acceptance 404 localized; exact caller-specific configuration cause unproven.",
+      "blob": "84becce3d4dbed4277f208b8ab574a376140539a",
+      "status": "BLOCKED",
+      "authorized": false
+    },
+    {
+      "id": "Q024A",
+      "family": "native_node_regression",
+      "path": "docs/helix/HELIX_Q024A_NATIVE_RUNTIME_RECEIPT_20261129.json",
+      "blob": "e22829fb10e8ae0ec407fb1cca73cefbea6ffb3d",
+      "status": "DIAGNOSTIC_ONLY",
+      "reason": "diagnostic",
+      "evidence": "20 isolated native Node cases passed (14 existing, 6 new); no full checkout, Deno, PostgreSQL or WS.",
+      "authorized": false
+    },
+    {
+      "id": "Q024B",
+      "family": "native_transport",
+      "path": "docs/helix/HELIX_Q024B_NATIVE_TRANSPORT_RECEIPT_20261129.json",
+      "blob": "14f2f182976027e5fcee906d8621893785e91cee",
+      "status": "DIAGNOSTIC_ONLY",
+      "reason": "diagnostic",
+      "evidence": "17 native synthetic transport cases passed; no actual exchange traffic.",
+      "authorized": false
+    },
+    {
+      "id": "Q024C",
+      "family": "runtime_scope",
+      "path": "docs/helix/HELIX_Q024C_RUNTIME_SCOPE_RECEIPT_20261129.json",
+      "blob": "29b0da2f673175ba0d57ed356d703fb610e72b25",
+      "status": "BLOCKED",
+      "reason": "source",
+      "evidence": "No shared universe between BTC/ETH/SOL microstructure and BCH/DOGE/NEAR adaptive; no full authorized network/runtime acceptance.",
+      "authorized": false
+    },
+    {
+      "id": "Q024D",
+      "family": "local_runner",
+      "path": "docs/helix/HELIX_Q024D_LOCAL_RUNNER_RECEIPT_20261129.json",
+      "blob": "9541ad9aedfe34fa53808a4ee49a2cf5b59b02dc",
+      "status": "BLOCKED",
+      "reason": "source",
+      "evidence": "Five fixture preflights; actual preflight fails no Git checkout; full run not executed.",
+      "authorized": false
+    },
+    {
+      "id": "Q024E",
+      "family": "package_manifest",
+      "path": "docs/helix/HELIX_Q024E_EXPECTED_PACKAGE_MANIFEST_20261129.json",
+      "blob": "553b76f8fb945bfff96711f3eb84b3b32dea5207",
+      "status": "DIAGNOSTIC_ONLY",
+      "reason": "diagnostic",
+      "evidence": "Expected manifest only; not native assembled package.",
+      "authorized": false
+    },
+    {
+      "id": "Q024F",
+      "family": "funding_boundary_native",
+      "path": "docs/helix/HELIX_Q024F_NATIVE_FUNDING_RECOVERY_RECEIPT_20261129.json",
+      "blob": "6d94326951b9868c612d27540bd7dd6a1d2ed025",
+      "status": "DIAGNOSTIC_ONLY",
+      "reason": "diagnostic",
+      "evidence": "27 existing native regression cases passed; no SQL transaction, RLS, real funding or package execution.",
+      "authorized": false
+    },
+    {
+      "id": "Q034B",
+      "family": "new_universe_source_recovery",
+      "path": "research/helix/q034b/recovery-receipt.json",
+      "blob": "290dfbc2bfddbd4f0f9901df664142eb77d60d1c",
+      "status": "BLOCKED",
+      "reason": "source",
+      "evidence": "Prior full tracked-tree name scan found no identified Q025-Q033 executable; search index unreliable; 6/9 candidate symbols known exposed, 3 unresolved; Q033 source not recovered.",
+      "authorized": false
+    }
+  ],
+  "economics": [
+    {
+      "id": "Q036F",
+      "denominator": "scheduled equal-notional asset opportunity incl WAIT; 3-day hold",
+      "n": 186,
+      "active": 20,
+      "groups": 15,
+      "gross": 24.564979393879486,
+      "funding": 0.24764850653507556,
+      "fee10": 2.135240258266245,
+      "fee25": 5.3381006456656115,
+      "net10": 22.677387642148318,
+      "net25": 19.47452725474895
+    },
+    {
+      "id": "Q036I",
+      "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+      "n": 174,
+      "active": 49,
+      "groups": 29,
+      "gross": 5.373767218113949,
+      "funding": 0,
+      "fee10": 5.631917762799054,
+      "fee25": 14.07979440699763,
+      "net10": -0.25815054468510495,
+      "net25": -8.706027188883684
+    },
+    {
+      "id": "Q036J",
+      "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+      "n": 174,
+      "active": 1,
+      "groups": 1,
+      "gross": -0.5920574245668874,
+      "funding": 0,
+      "fee10": 0.11435047131106531,
+      "fee25": 0.2858761782776632,
+      "net10": -0.7064078958779527,
+      "net25": -0.8779336028445507
+    },
+    {
+      "id": "Q036L",
+      "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+      "n": 684,
+      "active": 34,
+      "groups": 25,
+      "gross": 0.09532246344546204,
+      "funding": 0,
+      "fee10": 0.9933386463572694,
+      "fee25": 2.4833466158931725,
+      "net10": -0.8980161829118071,
+      "net25": -2.3880241524477124
+    },
+    {
+      "id": "Q036G",
+      "denominator": "scheduled equal-notional asset opportunity incl WAIT; 6h hold",
+      "n": 804,
+      "active": 44,
+      "groups": 33,
+      "gross": 0.8169211259098776,
+      "funding": 0,
+      "fee10": 1.0961821225131625,
+      "fee25": 2.7404553062829065,
+      "net10": -0.27926099660328474,
+      "net25": -1.9235341803730275
+    }
+  ],
+  "limitations": [
+    "Manual reviewed classifications, not inferred truth from model.",
+    "Different holding periods and windows; no cross-strategy leaderboard or pooling.",
+    "No independent validation or trade authority.",
+    "Q036G recovered by immutable blob API; no new replay. Q025-Q033 not resolved, no exhaustive branch search."
+  ]
+}
