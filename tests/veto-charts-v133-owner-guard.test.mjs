@@ -24,5 +24,6 @@ test("V133 profile reader rechecks real Supabase user AFTER reading owner rows",
  assert.match(src,/setMember\(previous=>previous\?\.user\.id===nextOwner\?previous:null\)/);
  assert.match(src,/if\(ownerChanged\|\|!nextOwner\)\{\s*setName\(""\);setSymbol\(""\);setSelectedBotRunId\(null\);setPaperStrategy\(null\);/);
  assert.match(src,/if\(!active\|\|latest!==authGenerationRef.current\)return/);
- assert.match(src,/authGenerationRef.current\+\+;\s*setMember\(null\)/);
+ // Private UI and owner-scoped forms must be withdrawn before network logout.
+ assert.match(src,/authGenerationRef\.current\+\+;\s*authOwnerRef\.current=null;\s*setMember\(null\);\s*setName\(""\);setSymbol\(""\);\s*setSelectedBotRunId\(null\);setPaperStrategy\(null\);setLegacyExchangeOpen\(false\);\s*const \{error:e\}=await client\.auth\.signOut\(\);/);
 });
