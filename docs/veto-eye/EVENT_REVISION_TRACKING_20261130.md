@@ -1,0 +1,5 @@
+# EYE-010.4 — Revision and correction tracking, first tranche
+
+Track adjacent captured versions of provider-scoped event records with field-level before/after evidence, separate source observation time and capture availability time. Retain USGS updated and NASA EONET closed metadata only when time-valid and source-compatible. These are provider metadata, not a verified correction, retraction, event end time or independent confirmation. No inference from absence in rolling feeds, reference removal, or failed collection. No reconstruction of evicted history. The server capture view exposes revisions internally.
+
+Seven fixture tests added. Test execution and full typecheck/server/live-source/browser acceptance remain pending. No new data provider, public endpoint, UI, migration, production change or additional paid resources. Explicit verified correction/retraction semantics require source-specific evidence that is not presently ingested. Next: historical event intelligence using retained captures, then point-in-time replay integration.

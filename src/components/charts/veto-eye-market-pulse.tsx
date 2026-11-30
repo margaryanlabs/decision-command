@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
+import {useEyeEvidenceClock} from "./use-eye-evidence-clock";
 import {ArrowUpRight,Activity,Clock3,ExternalLink,GitBranch,Globe2,Info,Link2,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
@@ -83,9 +84,10 @@ export function VetoEyeMarketPulse({
     return()=>{active=false;controller?.abort();window.clearInterval(timer);};
   },[selectedMarket]);
 
+  const evidenceNow=useEyeEvidenceClock();
   const pulse=useMemo(()=>buildEyeMarketPulse(
-    market,marketState,data,snapshotState,selectedMarket,Date.now()
-  ),[market,marketState,data,snapshotState,selectedMarket]);
+    market,marketState,data,snapshotState,selectedMarket,evidenceNow
+  ),[market,marketState,data,snapshotState,selectedMarket,evidenceNow]);
   const current=pulse.snapshot;
   const studyFromPulse=pulse.evidence.find(item=>item.id===studyEventId);
   const sourceFromGlobal=pulse.newsAsOf!==null

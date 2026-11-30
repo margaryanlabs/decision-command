@@ -22,7 +22,9 @@ test("billing snapshot helper recognizes only a verified active HELIX monthly te
   assert.equal(verifiedHelixDisplayAccess(paid(),NOW),"HELIX_MEMBER");
   assert.equal(verifiedHelixDisplayAccess(paid("HELIX","cancel_at_period_end"),NOW),"HELIX_MEMBER");
   assert.equal(verifiedHelixDisplayAccess(paid("PRO"),NOW),"OTHER_PLAN");
-  assert.equal(verifiedHelixDisplayAccess(paid("HELIX","revoked"),NOW),"OTHER_PLAN");
+  // The billing parser rejects contradictory snapshots (active=true with revoked status).
+  // A verified inactive account is represented by FREE and a null membership.
+  assert.equal(verifiedHelixDisplayAccess(paid("HELIX","revoked"),NOW),"UNVERIFIED");
   assert.equal(verifiedHelixDisplayAccess(paid("HELIX","active","2026-11-22T23:59:59Z"),NOW),"OTHER_PLAN");
 });
 

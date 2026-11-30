@@ -24,9 +24,9 @@ SENSITIVE=re.compile(r"(?i)(?:\bsk-[\w-]{15,}|\bapi[_ -]?key\s*[:=]|[\w.+-]+@[\w
 PRIVATE_PLANNER_TEXT=re.compile(r"(?i)(?:\b(?:password|passphrase|seed phrase|private key|access token|bearer|secret key)\b|\bmy\s+(?:account|balance|positions?|portfolio|wallet)\b|парол|приватн.{0,8}ключ|сид.фраз|мой\s+(?:баланс|кошел[её]к|сч[её]т|портфель)|мои\s+позици)")
 PATTERNS={
     "market":r"market|price|trend|volatil|рын|цен|тренд|волат|обзор|анализ",
-    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|рассужден|противореч|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
+    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|uncertain|confidence|рассужден|противореч|неопредел[её]н|уверенн|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
     "macro":r"macro|inflation|cpi|treasury|yield|sec\b|eur|global|макро|инфляц|доходност|глобальн|ставк",
-    "memory":r"memory|history|outcome|previous|памят|истори|результат|прошл|предыдущ",
+    "memory":r"memory|history|outcome|previous|autopsy|falsif|reject|памят|истори|результат|прошл|предыдущ|опроверж|опроверг|разбор|ошибк|самопровер|адаптац|self.review|adaptive review|mistakes?",
     "sentinel":r"sentinel|watch|alert|наблюден|слеж|уведомл|отслеж",
     "microstructure":r"order.?book|spread|depth|liquidit|funding|open interest|\boi\b|стакан|спред|глубин|ликвид|фандинг|открыт.{0,12}интерес",
 }
@@ -36,9 +36,12 @@ def enabled():
     return os.getenv("VETO_CONTEXTUAL_AGENT_ENABLED")=="true"
 
 
+CROSS_MARKET_QUESTION=re.compile(r"(?i)cross.market|correlat|relative performance|межрыноч|коррел|относительн.{0,12}доход")
+
+
 def local_plan(question):
     text=question.casefold()
-    hits=[name for name in TOOLS if re.search(PATTERNS[name],text)]
+    hits=[name for name in TOOLS if re.search(PATTERNS[name],text) or (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
     return hits or ["market","challenge"]
 
 
@@ -167,7 +170,7 @@ class RequestObservation:
         return self.value
 
 
-def project(section,observation,now_ms,objects):
+def project(section,observation,now_ms,objects, *, cross_context=None):
     if not observation:
         return {"state":"NO_VERIFIED_OBSERVATION"}
     b=observation["brief"]
@@ -190,6 +193,9 @@ def project(section,observation,now_ms,objects):
             core={k:b[k] for k in ("version","mode","decision","context","evidence","facts","timeframe_alignment","hypothesis","market_regime") if k in b}
             try:
                 result["reasoning"]=synthesize(core,now_ms)
+                if cross_context is not None:
+                    from .reasoning_context import admit_cross_market
+                    result["reasoning"]["supplemental_context"]=admit_cross_market(cross_context,result["reasoning"],observation["available_ms"])
             except (ValueError,KeyError,TypeError,ArithmeticError):
                 pass
         return result
@@ -197,10 +203,12 @@ def project(section,observation,now_ms,objects):
         m=b.get("financial_memory")
         if not m or m.get("current_evidence_id")!=e["id"]:
             return {"state":"NO_MEMORY"}
-        from .memory_presentation import project
+        from .memory_presentation import project, adaptive_review
+        checkpoint=project(m,e["id"],e["observation_time_ms"])
         return {**base,"active_count":len(m["active"]),"resolved_now":m["counts_now"],
                 "missing_hours":m["missing_hourly_observations"],"coverage_start_ms":m["coverage_start_ms"],
-                "checkpoint":project(m,e["id"],e["observation_time_ms"]),
+                "checkpoint":checkpoint,
+                "adaptive_review":adaptive_review(checkpoint,m["counts_now"],m["missing_hourly_observations"]),
                 "quality_claim":"NOT_ESTABLISHED"}
     if section=="macro":
         context=b.get("global_context",{})
@@ -299,9 +307,24 @@ def render(sections,evidence,ru):
                             "NO_DIRECTION":("Нет наблюдаемого направления.","No observed direction."),
                             "DIRECTIONAL_OBSERVATION_ONLY":("Наблюдаемое направление не является прогнозом.","Observed direction is not a forecast.")}[reasoning["conclusion"]]
                 out.append(conclusion[0 if ru else 1]+(" Один направленный источник; несколько таймфреймов не независимы." if ru else " One directional source; multiple timeframes are not independent.")+cite)
+                from .financial_reasoning import explain_uncertainty
+                out.extend(line+cite for line in explain_uncertainty(reasoning,ru))
+                if "supplemental_context" in reasoning:
+                    from .reasoning_context import render_cross_market
+                    out.extend(render_cross_market(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
+            if "checkpoint" in data:
+                checkpoint=data["checkpoint"]
+                if checkpoint["evidence_id"]!=data["evidence_id"] or checkpoint["observed_ms"]!=data["observed_ms"]:
+                    raise ValueError("checkpoint identity mismatch")
+                from .memory_presentation import explain_outcomes
+                out.extend(prefix+line for line in explain_outcomes(checkpoint,data["resolved_now"],ru))
+                if "adaptive_review" in data:
+                    from .memory_presentation import explain_adaptive_review
+                    out.extend(prefix+line+cite for line in explain_adaptive_review(
+                        data["adaptive_review"],checkpoint,data["resolved_now"],data["missing_hours"],ru))
         elif tool=="macro":
             for source,r in data["facts"].items():
                 values=r["values"]
@@ -384,14 +407,75 @@ def checked_result(name,result,scope):
     return result
 
 
+
+DEEP_RESEARCH_QUESTION=re.compile(r"(?i)\bdeep research\b|глубок\w*\s+исследован\w*|углубл[её]нн\w*\s+анализ\w*")
+
+
+def deep_research_requested(question,scope):
+    """Explicit, public, bounded research only; never expand private questions."""
+    return (isinstance(question,str) and bool(DEEP_RESEARCH_QUESTION.search(question))
+            and planner_allowed(question,scope))
+
+
+def deep_research_manifest(evidence,scope,cutoff):
+    """Structured receipt over reconciled evidence; not independent validation."""
+    from .agent_evidence import stamp
+    if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
+        raise ValueError("invalid research plan or cutoff")
+    states={item["tool"]:item["payload"]["state"] for item in evidence}
+    observed=sum(state=="OBSERVED" for state in states.values())
+    historical=sum(state=="HISTORICAL_STALE" for state in states.values())
+    unavailable=len(states)-observed-historical
+    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
+                                  "as_of_ms":cutoff,"evidence":evidence}))
+    return {"version":"deep-research-v1","symbol":scope["symbol"],"interval":scope["interval"],
+            "locale":scope["locale"],"as_of_ms":cutoff,"evidence_fingerprint":fingerprint,
+            "status":"COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE",
+            "sections":[{"tool":tool,"state":state} for tool,state in states.items()],
+            "observed":observed,"historical":historical,"unavailable":unavailable}
+
+
+def deep_research_report(evidence,scope,cutoff,*,manifest=None):
+    """Summarize reconciled evidence; section coverage is not source independence."""
+    manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
+    ru=scope["locale"]=="ru"
+    states={item["tool"]:item["state"] for item in manifest["sections"]}
+    observed,historical,unavailable=(manifest[k] for k in ("observed","historical","unavailable"))
+    challenge=next(item["payload"] for item in evidence if item["tool"]=="challenge")
+    reasoning=challenge.get("reasoning")
+    current_reasoning=(challenge["state"]=="OBSERVED" and reasoning is not None)
+    fingerprint,status=manifest["evidence_fingerprint"],manifest["status"]
+    labels={"market":"Рынок","challenge":"Проверка гипотез","macro":"Макро","memory":"Память"}
+    en_labels={"market":"Market","challenge":"Hypothesis challenge","macro":"Macro","memory":"Memory"}
+    display_states={"OBSERVED":"доступен","HISTORICAL_STALE":"исторический"}
+    lines=[
+        ("VETO DEEP RESEARCH — "+scope["symbol"]+" · 1h · "+_date(cutoff)),
+        ("План: рынок → проверка гипотез и альтернатив → макро → финансовая память." if ru else
+         "Plan: market → hypotheses and alternatives → macro → financial memory."),
+        (f"Покрытие разделов: {observed}/4 текущих, {historical} исторических, {unavailable} недоступных." if ru else
+         f"Section coverage: {observed}/4 current, {historical} historical, {unavailable} unavailable."),
+        "; ".join((labels[k]+": "+display_states.get(v,"недоступен")) if ru else
+                  en_labels[k]+": "+v for k,v in states.items()),
+        ("Проверка альтернатив: расчёт доступен, но не доказывает прогноз." if current_reasoning else
+         "Проверка альтернатив: актуальное рассуждение не подтверждено.") if ru else
+        ("Alternative assessment: calculation available, not a proven forecast." if current_reasoning else
+         "Alternative assessment: current reasoning unavailable."),
+        ("Покрытие разделов не является числом независимых источников; причинность, вероятность и торговое преимущество не установлены." if ru else
+         "Section coverage is not independent-source count; causality, probability and trading edge are not established."),
+        ("Отпечаток данных отчёта: " if ru else "Report evidence fingerprint: ")+fingerprint+" · "+status,
+    ]
+    return "\n\n".join(lines)
+
+
 def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     from .agent_evidence import check_common,reconcile_common
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
-    sections=local_plan(question)
+    deep=deep_research_requested(question,scope)
+    sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
     mode="RULE_BASED"
     calls=0
     # External routing is optional; known private inputs stay local.
-    if planner is not None and planner_allowed(question,scope):
+    if not deep and planner is not None and planner_allowed(question,scope):
         calls=1
         try:
             sections=checked_plan(planner(question,scope),PUBLIC_TOOLS)
@@ -407,6 +491,13 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
-    return {"version":VERSION,"mode":mode,"answer":render(sections,evidence,scope["locale"]=="ru"),
+    text=render(sections,evidence,scope["locale"]=="ru")
+    manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
+    if manifest is not None:
+        text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text
+    result={"version":VERSION,"mode":mode,"answer":text,
             "evidence":evidence,"llm_calls_attempted":calls,"decision":"WAIT",
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
+    if manifest is not None:
+        result["research"]=manifest
+    return result

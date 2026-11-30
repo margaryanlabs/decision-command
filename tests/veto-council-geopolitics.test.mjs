@@ -16,3 +16,11 @@ test("deduplicates titles and URLs and limits one host",()=>{
  const result=projectCouncilGeopolitics(ctx([article("Sanctions first","https://example.com/a"),article("Sanctions first","https://example.org/a"),article("Sanctions second","https://example.com/b"),article("Sanctions third","https://example.com/c")]),now);
  assert.equal(result.headlines.length,2);
 });
+
+test("Council headline projection requires matching receipt for new snapshots",()=>{
+  const checkedAt=now-1000,receipt={id:"GDELT",status:"READY",acceptedCount:1,startedAt:checkedAt-1000,checkedAt,licensing:"REVIEW_REQUIRED"};
+  const h={...article("Sanctions discussed","https://example.com/a"),sourceAdapterId:"GDELT",ingestedAt:checkedAt};
+  assert.equal(projectCouncilGeopolitics({...ctx([h]),sourceReceipts:[receipt]},now).status,"OBSERVED");
+  assert.equal(projectCouncilGeopolitics({...ctx([h]),sourceReceipts:[]},now).status,"EMPTY");
+  assert.equal(projectCouncilGeopolitics({...ctx([{...h,ingestedAt:checkedAt-1}]),sourceReceipts:[receipt]},now).status,"EMPTY");
+});

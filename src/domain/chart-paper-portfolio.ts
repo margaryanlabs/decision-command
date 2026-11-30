@@ -44,3 +44,18 @@ export function synchronizedPaperPortfolio(runs: readonly PaperDockRun[], asOf: 
     contributions: Array.from(contributions.values()).sort((a, b) => b.change - a.change),
   };
 }
+
+/** Observed matched-mark window only; not a lifetime drawdown or an execution return. */
+export function observedPaperWindow(history: readonly {slot:number;equity:number}[]) {
+  if(history.length<2)return null;
+  let peak=0,maxDrawdown=0,previous=-Infinity;
+  for(const point of history){
+    if(!Number.isSafeInteger(point.slot)||point.slot<=previous||!Number.isFinite(point.equity)||point.equity<0)return null;
+    previous=point.slot;peak=Math.max(peak,point.equity);
+    if(peak>0)maxDrawdown=Math.max(maxDrawdown,100*(peak-point.equity)/peak);
+  }
+  const first=history[0]!.equity,last=history[history.length-1]!.equity;
+  if(peak===0||!Number.isFinite(last-first))return null;
+  const changePct=first>0?100*(last-first)/first:null;
+  return {change:last-first,changePct:changePct!==null&&Number.isFinite(changePct)?changePct:null,maxDrawdown};
+}

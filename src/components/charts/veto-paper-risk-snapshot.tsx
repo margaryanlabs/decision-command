@@ -2,12 +2,14 @@ import { useState } from "react";
 import type { PaperDockRun } from "@/domain/veto-charts-v129-paper-dock";
 import { paperRiskScenario } from "@/domain/veto-paper-risk-scenario";
 import { accountHref } from "@/domain/veto-charts-account-route";
+import { paperRiskAttention } from "@/domain/veto-pcc-risk-attention";
 
 export function VetoPaperRiskSnapshot({ runs, now, ru }: {
   runs: readonly PaperDockRun[]; now: number; ru: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [shock, setShock] = useState("-5");
+  const attention=paperRiskAttention(runs,now);
   const run = runs.find(item => item.id === selected) ?? runs[0];
   if (!run) return null;
   const scenario = paperRiskScenario(run, shock.trim() ? Number(shock) : NaN, now);
@@ -20,6 +22,12 @@ export function VetoPaperRiskSnapshot({ runs, now, ru }: {
   const drawdown = scenario?.drawdown == null ? unavailable : scenario.drawdown.toFixed(2) + "%";
   const observedAt = scenario?.at == null ? null : new Date(scenario.at).toISOString();
   return <div className="vi-panel ve-asset-context" data-paper-risk-snapshot>
+    <div className="pcc-brief-metrics" data-pcc-paper-attention>
+      <div><small>{ru?"Остановлены по риску":"Risk halted"}</small><strong>{attention.halted}</strong></div>
+      <div><small>{ru?"Нет свежего наблюдения":"Running · stale"}</small><strong>{attention.stale}</strong></div>
+      <div><small>{ru?"Открытые позиции без цены":"Open positions without mark"}</small><strong>{attention.unpriced}</strong></div>
+    </div>
+    <p>{ru?"Только виртуальные запуски. Нулевые счётчики не подтверждают безопасность реального портфеля.":"Paper runs only. Zero counts do not establish real portfolio safety."}</p>
     <label>{ru ? "Paper-запуск" : "Paper run"}{" "}
       <select value={run.id} onChange={event => setSelected(event.target.value)}>
         {runs.map(item => <option value={item.id} key={item.id}>
@@ -32,6 +40,7 @@ export function VetoPaperRiskSnapshot({ runs, now, ru }: {
       {ru ? "Последняя оценка журнала" : "Last recorded ledger mark"}{" "}
       <time dateTime={observedAt}>{observedAt.slice(0, 16).replace("T", " ")} UTC</time>
     </p>}
+    {scenario?.at!=null&&now-scenario.at>=160000&&<p role="status">{ru?"Историческая оценка — не текущая экспозиция.":"Historical mark — not current exposure."}</p>}
     <dl>
       <div><dt>{ru ? "Виртуальный номинал" : "Simulated exposure"}</dt><dd>{position}</dd></div>
       <div><dt>{ru ? "Просадка от максимума" : "Drawdown from high water"}</dt><dd>{drawdown}</dd></div>

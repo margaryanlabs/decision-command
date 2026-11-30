@@ -83,7 +83,12 @@ test("V127 Watch Center reads validated device archive only; no phantom backgrou
   assert.match(watchLabels,/сохранены только в этом браузере/);
  assert.match(center,/copy\.warningLead/);
   assert.match(watchLabels,/Работает только при открытом терминале/);
- assert.doesNotMatch(center,/fetchCandles|setInterval\(|\.rpc\(|writeWatchArchive/);
+ // The sole timer advances the local display clock; it cannot evaluate a watch.
+ const displayClock='useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(timer);},[]);';
+ assert.equal(center.split(displayClock).length,2);
+ assert.doesNotMatch(center.replace(displayClock,""),/setInterval\(|setTimeout\(|requestAnimationFrame\(/);
+ assert.doesNotMatch(center,/fetchCandles|fetch\s*\(|\.rpc\(|writeWatchArchive|evaluateWatch|localStorage\.setItem/);
+ assert.match(center,/watchObservationOverdue\(w\.status,w\.lastEvaluatedAt,AUTO_CHART_INTERVALS\[w\.interval\],now\)/);
  assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
  assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
  assert.match(account,/readAccountTab\(window\.location\.search\)/);
@@ -134,7 +139,11 @@ test("V133 real Charts account revokes stale owner data after session switch",()
  const src=read("../src/components/charts/veto-charts-account.tsx");
  assert.match(src,/isCurrentChartsMember\(generation,authGenerationRef.current/);
  assert.match(src,/authGenerationRef.current\+\+/);
- assert.match(src,/setMember\(previous=>previous\?\.user.id===session\?\.user\?\.id\?previous:null\)/);
+ assert.match(src,/const nextOwner=session\?\.user\?\.id\?\?null;/);
+ assert.match(src,/const ownerChanged=authOwnerRef\.current!==nextOwner;/);
+ assert.match(src,/authOwnerRef\.current=nextOwner;/);
+ assert.match(src,/setMember\(previous=>previous\?\.user\.id===nextOwner\?previous:null\)/);
+ assert.match(src,/if\(ownerChanged\|\|!nextOwner\)\{\s*setName\(""\);setSymbol\(""\);setSelectedBotRunId\(null\);setPaperStrategy\(null\);/);
 });
 
 test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{

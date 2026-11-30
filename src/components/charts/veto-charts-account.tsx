@@ -31,11 +31,11 @@ import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
 import "./veto-responsive-account.css";
+import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
+import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
-import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
-  type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket,chartLinkForSavedWatch,readRequestedChartMarket,readRequestedChartInterval} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
@@ -52,6 +52,8 @@ const VetoChartsWatchCenter=lazy(()=>import("./veto-charts-v127-watch-center")
   .then(m=>({default:m.VetoChartsWatchCenter})));
 const VetoChartsPaperPulse=lazy(()=>import("./veto-charts-paper-pulse").then(m=>({default:m.VetoChartsPaperPulse})));
 const VetoAutoPaperLive=lazy(()=>import("./veto-auto-paper-live").then(m=>({default:m.VetoAutoPaperLive})));
+const VetoChartsProspectiveMemory=lazy(()=>import("./veto-charts-prospective-memory")
+  .then(x=>({default:x.VetoChartsProspectiveMemory})));
 const VetoChartsPaperJournal=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsPaperJournal})));
 const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
@@ -59,6 +61,7 @@ const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
 type Mode="register"|"login";
 const workspaceSections = [
   {id:"overview", en:"Overview", ru:"Обзор", Icon:LayoutDashboard},
+  {id:"workspaces", en:"My Workspaces", ru:"Мои рабочие пространства", Icon:Cloud},
   {id:"bots", en:"My Bots", ru:"Мои боты", Icon:Bot},
   {id:"portfolio", en:"Portfolio & Performance", ru:"Портфель и результаты", Icon:ChartCandlestick},
   {id:"asset", en:"Asset intelligence", ru:"Анализ рынка", Icon:Globe2},
@@ -73,8 +76,10 @@ const workspaceSections = [
   {id:"profile", en:"Settings", ru:"Настройки", Icon:Settings2},
 ] as const;
 
+const pccNavigationGroups = [{"key":"desk","en":"Command","ru":"Управление","ids":["overview","workspaces","asset","watchlist"]},{"key":"research","en":"Research & capital","ru":"Исследования и капитал","ids":["portfolio","journal","risk","watch","quant","bots","exchange"]},{"key":"account","en":"Account","ru":"Аккаунт","ids":["membership","cloud","profile"]}] as const;
+
 type AccountTab=ChartsAccountTab;
-type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;activeUntil:string|null;helix:boolean};
+type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;membershipVerified:boolean;activeUntil:string|null;helix:boolean};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
   user?:{id?:number;first_name?:string;username?:string};
@@ -143,6 +148,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   // Monotonic generation: every auth change revokes outstanding profile reads.
   // An old request must never repopulate another person's workspace.
   const authGenerationRef=useRef(0);
+  const authOwnerRef=useRef<string|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
@@ -193,23 +199,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       window.history.pushState(window.history.state,"",localizedPublicHref(accountHref("bots",null,next),locale));
   };
   const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
-  const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
-  useEffect(()=>{
-    const load=()=>{
-      try{
-        setRecentChart(captureLocalChartPreset(
-          window.localStorage.getItem(VETO_CLOUD_WORKSPACE_KEY),
-          window.localStorage.getItem(VETO_CLOUD_THEME_KEY),
-        ));
-      }catch{setRecentChart(null);}
-    };
-    load();
-    window.addEventListener("focus",load);
-    window.addEventListener("storage",load);
-    return()=>{window.removeEventListener("focus",load);window.removeEventListener("storage",load);};
-  },[member?.user.id]);
   useEffect(()=>{
     if(otpSeconds===0)return;
     const timer=window.setTimeout(()=>setOtpClock(Date.now()),1_000);
@@ -220,6 +211,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     if(!client)return;
     const generation=authGenerationRef.current;
     try {
+    const initial=await client.auth.getUser();
+    if(!isCurrentChartsMember(generation,authGenerationRef.current,user.id,
+       initial.error?null:initial.data.user?.id??null))return;
     // No trusted tier or telegram id is taken from editable user_metadata.
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
@@ -254,18 +248,20 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
-    const stars=server?.membership?.cycle==="stars"?server.membership:null;
     const plan=billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data);
-    const effectivePlan=stars?.tier==="PLUS"||stars?.tier==="PRO"?stars.tier:plan;
+    // Prefer the authoritative server readout (including Stars); owner-scoped
+    // DB fallback remains informational, never a grant to a paid endpoint.
+    const effectivePlan=server?.tier??plan;
     const activeMembership=plan!=="FREE"&&billing.data?.user_id===user.id?billing.data:null;
-    const activeUntil=effectivePlan==="FREE"?null:stars?.activeUntil??activeMembership?.active_until??entitlement.data?.active_until??null;
+    const activeUntil=effectivePlan==="FREE"?null:server?.membership?.activeUntil??activeMembership?.active_until??entitlement.data?.active_until??null;
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
       // Informational badge, using the same policy as server feature gates.
       plan:effectivePlan,
+      membershipVerified:server!==null||(!billing.error&&!entitlement.error),
       activeUntil:activeUntil&&Number.isFinite(Date.parse(activeUntil))?activeUntil:null,
-      helix:activeMembership?.plan_code==="HELIX",
+      helix:server?.membership?.tier==="HELIX"||activeMembership?.plan_code==="HELIX",
     });
     setName(displayName);
     } catch {
@@ -278,7 +274,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(!isCurrentChartsMember(generation,authGenerationRef.current,
           user.id,owner?.id??null)||!owner)return;
       setMember({user:owner,displayName:"",locale:"ru",favorites:[],
-        plan:"FREE",activeUntil:null,helix:false});
+        plan:"FREE",membershipVerified:false,activeUntil:null,helix:false});
       setName("");
       setNotice(translateDocument("accountAuthFallback"));
     }
@@ -298,15 +294,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
       const latest=++authGenerationRef.current;
-      // Reset the prior owner's details synchronously on logout or A/B switch.
-      setMember(previous=>previous?.user.id===session?.user?.id?previous:null);
-      if(!session?.user){
-        setName("");
-        setSelectedBotRunId(null);
-        return;
+      const nextOwner=session?.user?.id??null;
+      const ownerChanged=authOwnerRef.current!==nextOwner;
+      authOwnerRef.current=nextOwner;
+      if(pending!==null){window.clearTimeout(pending);pending=null;}
+      // Reset all owner-specific form state on logout or A/B switch.
+      setMember(previous=>previous?.user.id===nextOwner?previous:null);
+      if(ownerChanged||!nextOwner){
+        setName("");setSymbol("");setSelectedBotRunId(null);setPaperStrategy(null);
+        setLegacyExchangeOpen(false);setNotice("");setError("");
       }
+      if(!session?.user)return;
       // Never await Supabase Auth reads under the Auth callback's lock.
-      if(pending!==null)window.clearTimeout(pending);
       pending=window.setTimeout(()=>{
         pending=null;
         if(!active||latest!==authGenerationRef.current)return;
@@ -465,19 +464,31 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
+  // Every private mutation must verify the same owner before and after I/O.
+  // A session transition invalidates a stale closure even if the request succeeded.
+  const verifyMutationOwner=async(generation:number,ownerId:string)=>{
+    if(!client||generation!==authGenerationRef.current)return false;
+    const verified=await client.auth.getUser().catch(()=>null);
+    return isCurrentChartsMember(generation,authGenerationRef.current,ownerId,
+      verified?.error?null:verified?.data.user?.id??null);
+  };
   const saveName=async()=>{
     if(!client||!member)return;
+    const generation=authGenerationRef.current;
+    const ownerId=member.user.id;
     setBusy(true);setError("");setNotice("");
     try{
+      if(!await verifyMutationOwner(generation,ownerId))return;
       const displayName=name.trim();
       if(displayName.length>48)throw Error(translateDocument("accountNameLimit"));
       const {error:e}=await client.from("vc_profiles").update({
         display_name:displayName,
       }).eq("user_id",member.user.id);
       if(e)throw e;
-      setMember({...member,displayName});
+      if(!await verifyMutationOwner(generation,ownerId))return;
+      setMember(current=>current?.user.id===ownerId?{...current,displayName}:current);
       setNotice(translateDocument("accountProfileSaved"));
-    }catch(e){setError(message(e));}
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
   const changeLocale=async(next:Locale)=>{
@@ -491,17 +502,21 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }
     if(!client||!member)return;
     if(member.locale===next){setLocale(next);return;}
+    const generation=authGenerationRef.current;
+    const ownerId=member.user.id;
     setBusy(true);setError("");setNotice("");
     try{
+      if(!await verifyMutationOwner(generation,ownerId))return;
       // Only the verified Charts user can change their own profile under RLS.
       const {error:e}=await client.from("vc_profiles").update({locale:next})
         .eq("user_id",member.user.id);
       if(e)throw e;
-      setMember(current=>current?.user.id===member.user.id?{...current,locale:next}:current);
+      if(!await verifyMutationOwner(generation,ownerId))return;
+      setMember(current=>current?.user.id===ownerId?{...current,locale:next}:current);
       setLocale(next);
       try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
       setNotice(next==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
-    }catch(e){setError(message(e));}
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
 
@@ -518,15 +533,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     });
     const result=await response.json() as TelegramResult;
     if(!response.ok||!result.ok)throw Error(telegramError(result.error??"Не удалось сохранить избранное."));
-    setTelegram(previous=>previous?{...previous,favorites:result.favorites??[]}:null);
+    setTelegram(previous=>previous?.token===telegram.token?{...previous,favorites:result.favorites??[]}:previous);
   };
   const modifyWatch=async(value:string,op:"add"|"remove")=>{
     const next=normalizeMarketSymbol(value);
     if(!next||(!member&&!telegram))return;
+    const generation=authGenerationRef.current;
     setBusy(true);setError("");setNotice("");
     try{
       if(telegram&&!member){await mutateTelegramWatch(next,op);}
       else if(member&&client){
+        const ownerId=member.user.id;
+        if(!await verifyMutationOwner(generation,ownerId))return;
         if(op==="add"){
           const check=watchlistPrecheck(next,member.favorites);
           if(check==="UNSUPPORTED_SYMBOL")
@@ -550,21 +568,24 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           }finally{window.clearTimeout(timeout);}
           // The member role intentionally has INSERT/SELECT/DELETE, not UPDATE.
           // An upsert would require UPDATE and fail on the real Supabase RLS setup.
+          if(!await verifyMutationOwner(generation,ownerId))return;
           const {error:e}=await client.from("vc_watchlist").insert({
             user_id:member.user.id,symbol:next,
           });
           // Re-adding an already saved market should be an idempotent action.
           if(e&&e.code!=="23505")throw e;
-          setMember({...member,favorites:[next,...member.favorites.filter(s=>s!==next)]});
+          if(!await verifyMutationOwner(generation,ownerId))return;
+          setMember(current=>current?.user.id===ownerId?{...current,favorites:[next,...current.favorites.filter(s=>s!==next)]}:current);
         }else{
           const {error:e}=await client.from("vc_watchlist").delete()
             .eq("user_id",member.user.id).eq("symbol",next);
           if(e)throw e;
-          setMember({...member,favorites:member.favorites.filter(s=>s!==next)});
+          if(!await verifyMutationOwner(generation,ownerId))return;
+          setMember(current=>current?.user.id===ownerId?{...current,favorites:current.favorites.filter(s=>s!==next)}:current);
         }
       }
-      setSymbol("");
-    }catch(e){setError(message(e));}
+      if(generation===authGenerationRef.current)setSymbol("");
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
   const logout=async()=>{
@@ -589,9 +610,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(member&&client){
         // Withdraw private UI immediately, before network sign-out completes.
         authGenerationRef.current++;
+        authOwnerRef.current=null;
         setMember(null);
-        setName("");
-        setSelectedBotRunId(null);
+        setName("");setSymbol("");
+        setSelectedBotRunId(null);setPaperStrategy(null);setLegacyExchangeOpen(false);
         const {error:e}=await client.auth.signOut();
         if(e)throw e;
       }
@@ -727,17 +749,25 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             {emailPublicReady ? auth.emailTrust : auth.spamHint}</p>
           <p className="vc73-policy">{ru?"Продолжая, вы принимаете":"By continuing, you accept the"} <Link to="/terms">{ru?"условия":"terms"}</Link> {ru?"и":"and"} <Link to="/privacy">{ru?"политику конфиденциальности":"privacy policy"}</Link>.</p>
         </div>:<>
-          <div className="vc73-member vc111-shell" data-v111-member-shell>
+          <div className="vc73-member vc111-shell" data-v111-member-shell data-pcc-premium>
             <aside className="vc111-sidebar" aria-label="VETO Command Center">
-              <div className="vc111-side-caption">VETO COMMAND CENTER</div>
+              <div className="vc111-side-caption"><img src="/veto-mark.svg" alt="" width={24} height={24}/><span>VETO COMMAND CENTER</span></div>
               <nav className="vc111-side-nav" aria-label={shell.sectionsLabel}>
-                {workspaceSections.map(({id, Icon}) => <button type="button" key={id}
-                  data-active={tab===id} aria-current={tab===id?"page":undefined}
-                  onClick={()=>setTab(id)}><Icon size={17}/>{shell.sections[id]}</button>)}
+                {pccNavigationGroups.map(group=><div className="pcc-nav-group" key={group.key} role="group" aria-label={ru?group.ru:group.en}>
+                  <span className="pcc-nav-group-label" aria-hidden="true">{ru?group.ru:group.en}</span>
+                  {group.ids.map(sectionId=>{
+                    const section=workspaceSections.find(item=>item.id===sectionId);
+                    if(!section)return null;
+                    const {id,Icon}=section;
+                    return <button type="button" key={id}
+                      data-pcc-nav={id} data-active={tab===id} aria-current={tab===id?"page":undefined}
+                      onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/><span>{shell.sections[id]}</span></button>;
+                  })}
+                </div>)}
                 <a className="vc-help-account-link" href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={17}/>{shell.myRequests}</a>
               </nav>
             </aside>
-            <div className="vc111-content">
+            <div className="vc111-content" data-pcc-section={tab}>
               <details className="vi-member-select" onKeyDown={event=>{
                 if(event.key==="Escape"&&event.currentTarget.open){
                   event.stopPropagation();
@@ -746,7 +776,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 }
               }}>
                 <summary>
-                  <span>{workspaceSections.find(item=>item.id===tab) ? shell.sections[workspaceSections.find(item=>item.id===tab)!.id] : undefined}</span>
+                  <span className="pcc-section-label"><small>{shell.sectionsLabel}</small><strong>{shell.sections[tab]}</strong></span>
                   <ChevronDown size={17} aria-hidden="true"/>
                 </summary>
                 <nav aria-label={shell.sectionsLabel}>
@@ -755,7 +785,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                       const picker=event.currentTarget.closest("details");
                       if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
                       setTab(id);
-                    }}><Icon size={16} aria-hidden="true"/>{shell.sections[id]}</button>)}
+                    }}><Icon size={16} aria-hidden="true"/><span>{shell.sections[id]}</span></button>)}
                   <a href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={16} aria-hidden="true"/>{shell.myRequests}</a>
                 </nav>
               </details>
@@ -763,12 +793,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoChartsMemberCommand
                 ru={ru}
                 displayName={member?.displayName??telegram?.displayName??""}
-                plan={member?.plan??null}
+                plan={member?.membershipVerified?member.plan:null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
-                lastSymbol={recentChart?.symbol??null}
-                lastInterval={recentChart?.interval??null}
+                lastSymbol={null}
+                lastInterval={null}
                 favoriteSymbols={favoriteItems}
+                decisionBrief={member?<Suspense fallback={<p role="status">{ru?"Загрузка памяти решений…":"Loading decision memory…"}</p>}><VetoChartsProspectiveMemory key={member.user.id} ownerId={member.user.id} ru={ru} onOpenJournal={()=>setTab("journal")}/></Suspense>:<p className="vc111-empty-hint">{ru?"Личная память решений доступна после входа по email.":"Sign in by email to access private decision memory."}</p>}
                 onSection={setTab}
               >
                 {member?<Suspense fallback={<section className="vc125-pulse ve-paper" role="status">
@@ -781,7 +812,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                        window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
                 </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
               </VetoChartsMemberCommand>
-            </div>:tab==="asset"?<div className="vi-workspace">
+            </div>:tab==="workspaces"?<VetoPersonalWorkspaces key={member?.user.id??"telegram"}
+              ru={ru} title={shell.sections.workspaces} emailMember={Boolean(member)} helix={member?.helix===true}
+              onSection={setTab}/>:tab==="asset"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Анализ рынка":"Asset intelligence"}</h2></header>
               {assetSymbol && assetInterval ? <Suspense fallback={<p role="status">{ru?"Загрузка…":"Loading…"}</p>}>
                 <VetoAccountAssetContext key={assetSymbol + ":" + assetInterval} symbol={assetSymbol} interval={assetInterval} ru={ru}/>
@@ -791,29 +824,32 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>}
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
-                <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
+                <p>{ru?"Реальный, виртуальный и ручной капитал не суммируются.":"Real, virtual and manually reported capital are not combined."}</p></header>
               {member?<Suspense fallback={<p role="status">{ru?"Загрузка портфеля…":"Loading portfolio…"}</p>}>
                 <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
                   portfolio onOpenBots={()=>setTab("bots")}/>
               </Suspense>:<div className="vi-panel">{ru?"Нужен вход по email.":"Sign in with email to review your ledger."}</div>}
-              <div className="vi-panel vi-portfolio-live">
+              <div className="vi-panel vi-portfolio-live" data-pcc-capital-source="live">
                 <h3>{ru?"Реальный капитал":"Real capital"}</h3>
                 <p>{ru?"Подтверждённый Live-портфель недоступен.":"A verified Live portfolio is unavailable."}</p>
-                <div className="vi-actions"><a className="vi-action" href={accountHref("bots",null,"live")}>Live Trading <ArrowRight size={15}/></a></div>
+                <p>{ru?"Реальные позиции, P&L и экспозиция не подтверждены. Live Trading закрыт.":"Real positions, P&L and exposure are unverified. Live Trading is closed."}</p>
               </div>
+              <div className="vi-panel" data-pcc-capital-source="manual" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
+              <button type="button" className="vi-action" onClick={()=>setTab("journal")}>{ru?"Журнал и статистика исполнений":"Journal & execution statistics"}<ArrowRight size={15}/></button>
             </div>:tab==="risk"?<section className="vi-workspace">
-              <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
+              <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2><p>{ru?"Paper, локальные расчёты и реальные лимиты имеют разные полномочия.":"Paper, local calculations and real limits have separate authority."}</p></header>
+              <div className="vi-panel" data-pcc-risk-authority><h3>{ru?"Личный бюджет риска":"Personal Risk Budget"}</h3><p>{ru?"Единый серверный лимит реального капитала не настроен. Risk Check — расчёт сценария, не установленный лимит исполнения.":"No verified server-wide real-capital limit is configured. Risk Check is a scenario calculation, not an enforced execution limit."}</p><button type="button" className="vi-action" onClick={()=>setTab("watch")}>{ru?"Наблюдения и уведомления":"Watch & notifications"}<ArrowRight size={15}/></button></div>
               {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
                 <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
                   risk onOpenBots={()=>setTab("bots")}/>
               </Suspense>}
-              <div className="vi-panel"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
+              <div className="vi-panel" data-pcc-risk-tool="position"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
                 <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
                   "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>
                 <div className="vi-actions"><Link className="vi-action vi-action--primary" to="/risk-check">Risk Check <ArrowRight size={15}/></Link>
-                  <a className="vi-action" href="/helix-private?view=risk">HELIX Risk Mandate <ArrowRight size={15}/></a></div>
+                  {member?.helix&&<a className="vi-action" href="/helix-private?view=risk&mode=paper">HELIX Paper Risk <ArrowRight size={15}/></a>}</div>
               </div>
-              <div className="vi-panel"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
+              <div className="vi-panel" data-pcc-risk-tool="live"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
                 <p>{ru?"Профиль Live, дневной лимит, просадка, плечо и экспозиция ожидают подключения контроля исполнения.":
                   "Live profile, daily loss limit, drawdown, leverage and exposure await execution controls."}</p>
               </div>
@@ -851,11 +887,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p className="vc111-empty-hint">{ru?"Подписка доступна после входа по email.":"Sign in with email to view your membership."}</p>}
               <Link className="vc172-pricing-link" to="/pricing">{ru?"Сравнить тарифы":"Compare plans"} <ArrowRight size={16}/></Link>
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Читаем локальные наблюдения…":"Loading saved market observations…"}</p>}>
-              {chartsWorkstationCloudReady && member && <VetoAccountNotificationInbox key={member.user.id} ru={ru}/>}
+              <section className="vi-panel" data-pcc-watch-authority><h3>{ru?"Источники наблюдений":"Watch sources"}</h3><p>{ru?"Серверные уведомления привязаны к аккаунту. Сценарии Charts ниже хранятся в этом браузере и не являются приватной историей аккаунта.":"Server notifications belong to your account. Chart scenarios below are stored in this browser, not in private account history."}</p>{(!chartsWorkstationCloudReady||!member)&&<p role="status">{ru?"Серверные уведомления недоступны в текущей сессии или сборке.":"Server notifications unavailable in this session or build."}</p>}<button type="button" className="vi-action" onClick={()=>setTab("risk")}>{ru?"Контроль риска":"Risk Center"}<ArrowRight size={15}/></button></section>
+              {chartsWorkstationCloudReady && member && <VetoAccountNotificationInbox key={member.user.id} ownerId={member.user.id} ru={ru}/>}
               {chartsWorkstationCloudReady && <VetoChartPriceAlerts key={member?.user.id ?? "guest"} signedIn={Boolean(member)} ru={ru}/>}
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>
-              {member?<VetoChartsPaperJournal userId={member.user.id}/>:
+              {member?<div className="vi-workspace" key={member.user.id} data-pcc-private-memory>
+                <VetoChartsProspectiveMemory ownerId={member.user.id} ru={ru}/>
+                <VetoChartsPaperJournal userId={member.user.id}/>
+              </div>:
                 <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>
               <VetoChartsQuantLab/>

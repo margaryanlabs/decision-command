@@ -42,7 +42,10 @@ test("V201 mode Escape and outside dismissal return keyboard to trigger",()=>{
 });
 test("V201 workspace closes Lens, inspector, history and other menu on Mode open",()=>{
   const s=src("src/components/charts/veto-charts-experience.tsx");
-  assert.match(s,/\[chartModeOpen,setChartModeOpen\]/);
+  assert.match(s,/const \{[^}]*chartMode:chartModeOpen[^}]*\}=overlays/);
+  assert.match(s,/const \{[^}]*chartMode:setChartModeOpen[^}]*\}=overlaySetters/);
+  assert.match(s,/chartMode:setter\("chartMode"\)/);
+  assert.match(s,/return \{asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false,\[key\]:true\}/);
   assert.match(s,/modeMenuOpen=\{chartModeOpen\}/);
   assert.match(s,/onModeMenuOpenChange=\{open=>\{[\s\S]*?setChartModeOpen\(open\);/);
   const modePart=s.split("onModeMenuOpenChange={open=>{")[1]?.split("secondaryOpen={chartMoreOpen}")[0]??"";
@@ -65,7 +68,9 @@ test("V201 Lens object inspection and trigger close Time Machine before opening"
   const s=src("src/components/charts/veto-charts-experience.tsx");
   assert.match(s,/if \(!openEvidence\) \{\s*setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\)/);
   assert.match(s,/if\(timelineOpen && window\.matchMedia\("\(max-width:700px\)"\)\.matches\)/);
-  assert.match(s,/setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\);\s*setPanelOpen\(false\);\s*setMoreOpen\(false\);\s*setLensExpanded\(false\);\s*setLensOpen\(true\)/);
+  // The redesigned Lens lives in the context panel; do not close its host.
+  assert.match(s,/setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\);\s*if\(!designActive\)setPanelOpen\(false\);\s*setMoreOpen\(false\);\s*setLensExpanded\(false\);\s*setLensOpen\(true\)/);
+  assert.match(s,/if\(designRecovery&&!researchOnlySelected&&window\.matchMedia\("\(max-width:900px\)"\)\.matches\)\{[\s\S]*?openTab\("context"\);setLensOpen\(true\);setLensExpanded\(false\);return;/);
 });
 test("V201 preserves V195 MID and V200 safe UTC, V194 Paper, V196 risk",()=>{
   const quote=src("src/components/charts/veto-live-mid-quote.tsx");

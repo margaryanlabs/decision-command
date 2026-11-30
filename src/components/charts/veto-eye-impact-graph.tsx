@@ -4,8 +4,11 @@ import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
+import {buildEyeScenarioResearch} from "@/domain/eye-scenario-intelligence";
+import {buildEyeRiskTransmission} from "@/domain/eye-risk-transmission";
+import {buildEyeOpportunityRadar} from "@/domain/eye-opportunity-radar";
 import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
-import {eyeTopicLabel,type EyeHeadline} from "@/domain/eye-lite-context";
+import {eyeTopicLabel,EYE_SOURCE_REGISTRY,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
 
 type GraphFilter="ALL"|"DIRECT"|"MEASURED";
@@ -50,24 +53,27 @@ export function VetoEyeImpactGraph({
   const [selectedEvent,setSelectedEvent]=useState<string|null>(null);
   const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
     [pulse,marketSymbols,studies,relations,headlines]);
-  const timeline=[...graph.paths].sort((a,b)=>a.sourceAt-b.sourceAt);
+  const opportunities=buildEyeOpportunityRadar(graph,Date.now());
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
+  const timeline=[...shown].sort((a,b)=>a.sourceAt-b.sourceAt);
   const active=shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
   const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
+  const scenario=active?buildEyeScenarioResearch(graph,active,Date.now()):null;
+  const transmission=active?buildEyeRiskTransmission(graph,active,Date.now()):null;
   const activeEdges=active?graph.edges.filter(edge=>
     edge.from===active.eventNodeId||
     edge.from===active.topicId&&edge.to===active.channelId||
     edge.from===active.channelId&&edge.to===active.selectedAssetId):[];
   const measuredPeer=graph.edges.filter(edge=>edge.kind==="MEASURED_RETURN_CORRELATION");
-  return <section className="vel-impact-root" aria-label={ru?"Граф глобальных событий и рыночных гипотез":"Global event and market evidence graph"}>
+  return <section id="veto-eye-impact-research" className="vel-impact-root" aria-label={ru?"Граф глобальных событий и рыночных гипотез":"Global event and market evidence graph"}>
     <header className="vel-impact-header">
       <div className="vel-impact-headline">
         <span className="vel-impact-kicker"><GitBranch size={15} aria-hidden="true"/> VETO / IMPACT GRAPH</span>
         <h3>{ru?"Как события связаны с рынками?":"How are events linked to markets?"}</h3>
-        <p>{ru?"От реальной публикации — к теме, экономическому механизму и проверке выбранного актива. Цвет и подпись показывают, что является фактом, а что — гипотезой.":"From a real source to event category, possible economic mechanism and the selected asset. Evidence labels distinguish facts, classifications, and hypotheses."}</p>
+        <p>{ru?"От реальной публикации — к теме, экономическому механизму и проверке выбранного актива. Цвет и подпись показывают, что является наблюдением, а что — гипотезой.":"From a real source to event category, possible economic mechanism and the selected asset. Evidence labels distinguish source text, observations, classifications, and hypotheses."}</p>
       </div>
       <button type="button" className="vel-impact-toggle" aria-expanded={open}
         onClick={()=>setOpen(v=>!v)}>
@@ -76,9 +82,9 @@ export function VetoEyeImpactGraph({
       </button>
     </header>
     <div className="vel-impact-summary" aria-label={ru?"Покрытие источников":"Evidence coverage"}>
-      <div><strong>{graph.paths.length}</strong><span>{ru?"Событий":"Events"}</span></div>
+      <div><strong>{graph.paths.length}</strong><span>{ru?"Публикаций":"Publications"}</span></div>
       <div><strong>{graph.directMentions}</strong><span>{ru?"Прямых упоминаний":"Direct mentions"}</span></div>
-      <div><strong>{graph.measuredEventWindows}</strong><span>{ru?"Измеренных окон":"Measured windows"}</span></div>
+      <div><strong>{graph.measuredEventWindows}</strong><span>{ru?"Публикаций с реакцией":"Publications with measured response"}</span></div>
       <div><strong>{graph.measuredPeerLinks}</strong><span>{ru?"Измеренных связей":"Measured pair links"}</span></div>
     </div>
     {open?<div className="vel-impact-body">
@@ -106,15 +112,15 @@ export function VetoEyeImpactGraph({
       {timeline.length>0?<div className="vel-impact-timeline"
         aria-label={ru?"Временная шкала публикаций":"Source event timeline"}>
         <div className="vel-impact-timeline-top">
-          <strong><Clock3 size={14} aria-hidden="true"/>{ru?"Последовательность событий":"Event timeline"}</strong>
-          <small>{ru?"Хронологический порядок, не масштаб расстояний по времени":"Chronological order, not to time scale"}</small>
+          <strong><Clock3 size={14} aria-hidden="true"/>{ru?"Выберите публикацию":"Select a publication"} <span className="vel-impact-count">{shown.length}/{graph.paths.length}</span></strong>
+          <small>{ru?"По времени источника · выбранное событие раскрыто ниже":"By source time · selected event expanded below"}</small>
         </div>
         <div className="vel-impact-timeline-track">
           {timeline.map(path=>{
             const node=graph.nodes.find(item=>item.id===path.eventNodeId);
             const focused=active?.eventId===path.eventId;
             return <button type="button" key={path.eventNodeId}
-              onClick={()=>{setFilter("ALL");setSelectedEvent(path.eventId);}}
+              onClick={()=>setSelectedEvent(path.eventId)}
               aria-pressed={focused} className="vel-impact-timeline-marker">
               <time dateTime={new Date(path.sourceAt).toISOString()}>
                 {stamp(path.sourceAt,ru)}
@@ -128,8 +134,17 @@ export function VetoEyeImpactGraph({
           })}
         </div>
       </div>:null}
-      <div className="vel-impact-path-list">
-        {shown.map(path=>{
+      <details className="vel-impact-scenario">
+        <summary>Opportunity Radar · {ru?"Кандидаты для исследования":"Research candidates"} ({opportunities?.eligibleCount??0})</summary>
+        <p>{ru?"Порядок по времени публикации, не по прибыльности. Все кандидаты — WAIT.":"Ordered by source time, not profitability. Every candidate is WAIT."}</p>
+        {opportunities?.candidates.length?opportunities.candidates.map(candidate=><section key={candidate.publicationId}>
+          <strong>{graph.nodes.find(n=>n.id===candidate.publicationId)?.label??candidate.eventId}</strong>
+          <p>{candidate.symbol} · {candidate.reason==="SOURCE_MENTION_AND_OBSERVED_RETURN"?(ru?"Упоминание и измеренная доходность":"Mention and observed return"):candidate.reason==="SOURCE_MENTION"?(ru?"Прямое упоминание":"Direct mention"):(ru?"Измеренная доходность":"Observed return")}</p>
+          <button type="button" className="vel-impact-inspect" onClick={()=>{setFilter("ALL");setSelectedEvent(candidate.eventId);}}>{ru?"Исследовать доказательства":"Inspect evidence"}</button>
+        </section>):<p>{ru?"Нет кандидатов с достаточными данными.":"No candidates with sufficient evidence."}</p>}
+      </details>
+      <div className="vel-impact-path-list" aria-label={ru?"Связи выбранной публикации":"Selected publication relationships"}>
+        {(active?[active]:[]).map(path=>{
           const eventNode=graph.nodes.find(node=>node.id===path.eventNodeId);
           const channel=path.channelId?graph.nodes.find(node=>node.id===path.channelId):null;
           const focused=active?.eventId===path.eventId;
@@ -168,10 +183,7 @@ export function VetoEyeImpactGraph({
                 (ru?"После 15 мин":"After 15m")+" "+signed(path.window15mPct):
                 (ru?"Реакция не измерена":"No measured reaction")}</span>
             </div>
-            <button type="button" className="vel-impact-inspect"
-              onClick={()=>setSelectedEvent(path.eventId)} aria-pressed={focused}>
-              {ru?"Разобрать":"Inspect"}<ArrowUpRight size={13} aria-hidden="true"/>
-            </button>
+            <div className="vel-impact-path-active-label"><ShieldCheck size={14} aria-hidden="true"/>{ru?"Исследование · WAIT":"Research · WAIT"}</div>
           </div>;
         })}
         {shown.length===0?<div className="vel-impact-empty" role="status">
@@ -186,6 +198,12 @@ export function VetoEyeImpactGraph({
           <strong>{graph.selectedSymbol} / {active.topic}</strong>
         </div>
         <h4>{selectedNode.label}</h4>
+        <div className="vel-impact-source-clock">
+          <BookOpen size={13} aria-hidden="true"/>
+          {selectedNode.sourceAdapterId?EYE_SOURCE_REGISTRY[selectedNode.sourceAdapterId].name:(ru?"Адаптер не установлен":"Adapter not established")}
+          {selectedNode.ingestedAt!==undefined?" · "+(ru?"Получено: ":"Ingested: ")+stamp(selectedNode.ingestedAt,ru):""}
+        </div>
+        <p className="vel-impact-time-warning">{ru?"Идентификатор относится к публикации, не к подтверждённому мировому событию. Время события, независимые подтверждения и причинность не установлены.":"Identity refers to a publication, not a verified world event. Event occurrence time, independent confirmation and causality are not established."}</p>
         <div className="vel-impact-evidence">
           {activeEdges.map(edge=><div key={edge.id} className="vel-impact-evidence-item">
             <span data-kind={edge.status}>{evidenceKind(edge,ru)}</span>
@@ -193,12 +211,12 @@ export function VetoEyeImpactGraph({
             <p>{ru?edge.noteRu:edge.noteEn}</p>
           </div>)}
         </div>
-        {causalReview?<div className="vel-impact-causal-gate">
-          <div className="vel-impact-causal-title">
+        {causalReview?<details className="vel-impact-causal-gate vel-impact-causal-collapsible">
+          <summary className="vel-impact-causal-title">
             <strong><ShieldCheck size={15} aria-hidden="true"/>
               {ru?"Проверка причинности":"Causal identification gate"}</strong>
             <span>{ru?"НЕ ДОКАЗАНА":"NOT IDENTIFIED"}</span>
-          </div>
+          </summary>
           <p>{ru?"Измеренная реакция и корреляция не равны причинному эффекту. Перед выводом необходимо пройти все этапы проверки.":"An observed response or correlation does not establish a causal effect. Required identification conditions must be tested first."}</p>
           <div className="vel-impact-causal-checks">
             {causalReview.criteria.map(check=><div key={check.id}>
@@ -215,7 +233,22 @@ export function VetoEyeImpactGraph({
             <ol>{causalReview.nextMethods.map((step,i)=>
               <li key={i}>{ru?step.ru:step.en}</li>)}</ol>
           </details>
-        </div>:null}
+        </details>:null}
+        {scenario?<details className="vel-impact-scenario">
+          <summary>{ru?"Scenario Intelligence · проверка гипотез":"Scenario Intelligence · hypothesis review"}</summary>
+          <p>{ru?"Исследовательский сценарий, не прогноз.":"Research scenario, not a forecast."} · {scenario.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Открытое исследование":"Open research")} · WAIT</p>
+          <strong>{ru?"Предложенный механизм":"Proposed mechanism"}</strong><p>{scenario.mechanism}</p>
+          <p>{ru?"Перепроверить до":"Review before"}: {stamp(scenario.reviewUntil,ru)}. {ru?"Это срок актуальности источников, не срок сделки.":"Source-review deadline, not a trade expiry."}</p>
+          {([["alternatives",ru?"Альтернативные объяснения":"Alternative explanations"],["confirmation",ru?"Что подтвердить":"Confirmation checks"],["invalidation",ru?"Что опровергает гипотезу":"Invalidation checks"]] as const).map(([key,label])=><section key={key}><h5>{label}</h5><ul>{scenario[key].map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul></section>)}
+          <p>{ru?"Вероятность не рассчитана. Причинность не установлена.":"Probability not estimated. Causality not established."}</p>
+        </details>:null}
+        {transmission?<details className="vel-impact-scenario">
+          <summary>{ru?"Risk Transmission · проверка канала":"Risk Transmission · channel review"}</summary>
+          <p>{transmission.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Требуется исследование":"Research required")} · WAIT</p>
+          <strong>{ru?"Необходимые доказательства":"Required evidence"}</strong>
+          <p>{ru?transmission.requiredEvidence.ru:transmission.requiredEvidence.en}</p>
+          <p>{ru?"Передача риска, страновая и секторальная экспозиция не подтверждены. Измеренная доходность не является причинным эффектом.":"Risk transmission, country and sector exposure are not established. Observed returns are not causal effects."}</p>
+        </details>:null}
         <div className="vel-impact-actions">
           {selectedNode.sourceUrl?<a href={selectedNode.sourceUrl} target="_blank"
             rel="noopener noreferrer"><Link2 size={13} aria-hidden="true"/>

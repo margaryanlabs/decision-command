@@ -1,4 +1,3 @@
-import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
@@ -13,6 +12,7 @@ import { VetoEyeMarketPulse } from "./veto-eye-market-pulse";
 import {VetoEyeGlobalResearch} from "./veto-eye-global-research";
 import {VetoEyeWorldBrief,VetoEyeResearchTools} from "./veto-eye-world-brief";
 import {buildEyeGlobalDesk} from "@/domain/eye-global-research";
+import {useEyeEvidenceClock} from "./use-eye-evidence-clock";
 import {EyeCouncilEntry} from "@/components/ai/veto-synapse";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
@@ -51,7 +51,8 @@ export function VetoEyeLitePage() {
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
-  const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,Date.now(),selectedMarket),[liveContext,liveState,marketReport,marketState,selectedMarket]);
+  const evidenceNow=useEyeEvidenceClock();
+  const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket),[liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket]);
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
@@ -70,7 +71,7 @@ export function VetoEyeLitePage() {
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
-      <div className="vel-intro vi-product-masthead vi-customer-compact">
+      <div className="vel-intro vi-product-masthead vi-customer-compact vel-observatory-masthead">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
           <h1>VETO EYE</h1>
@@ -80,19 +81,26 @@ export function VetoEyeLitePage() {
             <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{eye.back}</Link>
           </div>
         </div>
-        <VetoProductArt kind="eye"/>
       </div>
-      <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
-        <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>
-        <a href="#eye-global">{eye.map}</a>
-        <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
-        <a href="#eye-research-tools">{ru?"Исследования":"Research"}</a>
-        <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
-        <a href="#eye-pulse">{ru?"Движение рынка":"Market Pulse"}</a>
-        <a href="#eye-impact">{eye.impact}</a>
-        <a href="#eye-lite-context">{eye.news}</a>
-        <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
-        <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
+      <nav className="vi-eye-index vel-command-nav" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
+        <div className="vel-command-nav__primary">
+          <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>
+          <a href="#eye-global">{eye.map}</a>
+          <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
+          <a href="#eye-pulse">{ru?"Движение рынка":"Market Pulse"}</a>
+          <a href="#veto-eye-impact-research">{ru?"Связи":"Impact Graph"}</a>
+          <a href="#eye-lite-context">{eye.news}</a>
+        </div>
+        <details className="vel-command-nav__more">
+          <summary>{ru?"Инструменты":"Tools"}</summary>
+          <div>
+            <a href="#eye-research-tools">{ru?"Исследования":"Research"}</a>
+            <a href="#eye-market">{eye.market} · Hyperliquid</a>
+            <a href="#eye-impact">{eye.impact}</a>
+            <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
+            <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
+          </div>
+        </details>
       </nav>
       <div className="vi-eye-section">
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import {eyeTopic,eyeTopicLabel,eyeSentimentLabel} from "../src/domain/eye-lite-context.ts";
+import {eyeTopic,eyeTopicLabel,eyeSentimentLabel,captureEyeSource,readEyeSourceReceipts,EYE_SOURCE_REGISTRY} from "../src/domain/eye-lite-context.ts";
 import {normalizeEyeRss} from "../src/domain/eye-lite-rss.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -76,4 +76,28 @@ test("social feed does not expose unmoderated adult promotion as financial conte
   assert.match(code,/www\.coindesk\.com\/arc\/outboundfeeds\/rss/);
   assert.match(code,/feeds\.bbci\.co\.uk\/news\/business\/rss/);
   assert.match(code,/www\.federalreserve\.gov\/feeds\/press_all/);
+});
+
+test("Source registry captures independent success, empty and failed adapters",async()=>{
+  let tick=1000;const clock=()=>++tick;
+  const ready=await captureEyeSource("GDELT",async()=>[1,2],x=>x.length,clock);
+  const empty=await captureEyeSource("BLS_CPI",async()=>[],x=>x.length,clock);
+  const fail=await captureEyeSource("BBC_BUSINESS",async()=>{throw Error("private details");},x=>x.length,clock);
+  assert.equal(Object.keys(EYE_SOURCE_REGISTRY).length,13);
+  assert.deepEqual([ready.receipt.status,empty.receipt.status,fail.receipt.status],["READY","EMPTY","UNAVAILABLE"]);
+  assert.equal(ready.receipt.acceptedCount,2);
+  assert.equal(fail.receipt.acceptedCount,null);
+  assert.equal(fail.value,null);
+  assert.ok(!JSON.stringify(fail).includes("private details"));
+  const receipts=[ready.receipt,empty.receipt,fail.receipt];
+  assert.deepEqual(readEyeSourceReceipts(receipts,tick),receipts);
+  assert.equal(readEyeSourceReceipts([...receipts,ready.receipt],tick).length,0);
+  assert.equal(readEyeSourceReceipts([{...ready.receipt,checkedAt:tick+1}],tick).length,0);
+  assert.equal(readEyeSourceReceipts([{...ready.receipt,licensing:"APPROVED"}],tick).length,0);
+  assert.equal(readEyeSourceReceipts([{...ready.receipt,acceptedCount:0}],tick).length,0);
+});
+test("Atom updated-only records never masquerade as original publications",()=>{
+  const now=Date.parse("2026-11-23T12:00:00Z");
+  const xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>CPI revision</title><link href="https://www.bls.gov/news.release/cpi.htm"/><updated>2026-11-23T11:00:00Z</updated></entry></feed>';
+  assert.deepEqual(normalizeEyeRss(xml,"BLS_CPI",now),[]);
 });

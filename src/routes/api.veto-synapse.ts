@@ -63,6 +63,8 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
       return councilEnergyResearch(energy);
     })(),
     (async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
+      // Public access is not permission to send third-party content to a model.
+      if(process.env["VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED"]!=="true")return {status:"UNAVAILABLE",headlines:[]};
       const [{readEyeLiteContext},{projectCouncilGeopolitics}]=await Promise.all([import("@/lib/eye-lite-context.server"),import("@/domain/veto-council-geopolitics")]);
       return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
     })(),
@@ -82,21 +84,27 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
 async function gateway(request: Request, readOnly: boolean) {
   const endpoint = process.env["VETO_RESEARCH_PRIVATE_ORIGIN"];
   const token = process.env["VETO_RESEARCH_GATEWAY_TOKEN"];
-  if (process.env["VETO_SYNAPSE_OPERATOR_ENABLED"] !== "true" || !endpoint ||
+  const operatorEnabled = process.env["VETO_SYNAPSE_OPERATOR_ENABLED"] === "true";
+  // Explicit free research entitlement for verified accounts. Fail closed by default.
+  const publicEnabled = process.env["VETO_AI_PUBLIC_DIALOGUE_ENABLED"] === "true";
+  if ((!operatorEnabled && !publicEnabled) || !endpoint ||
       !token || !/^[A-Za-z0-9_-]{48,256}$/.test(token)) return reply("UNAVAILABLE", 404);
   try {
     const user = await verifyVetoChartsUser(request);
     if (!user) return reply("AUTH_REQUIRED", 401);
     const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
-    if (!operators.includes(user.id.toLowerCase())) return reply("OPERATOR_REQUIRED", 403);
+    const isOperator = operatorEnabled && operators.includes(user.id.toLowerCase());
+    if (!isOperator && !publicEnabled) return reply("OPERATOR_REQUIRED", 403);
     const params = new URL(request.url).searchParams;
     // Reject ambiguous routes instead of silently falling through to workspace or a write action.
     if (!readOnly && [...params.keys()].length) return reply("INVALID_REQUEST",400);
     if (readOnly && params.has("access")) {
       if (params.getAll("access").length!==1 || params.get("access")!=="1" ||
           [...params.keys()].some(k=>k!=="access")) return reply("INVALID_REQUEST",400);
-      return reply("AUTHORIZED",200);
+      return Response.json({code:"AUTHORIZED",scope:isOperator?"operator":"dialogue"}, {status:200,headers});
     }
+    // Public entitlement never grants workspace, model lab, sentinel or other GET tools.
+    if (readOnly && !isOperator) return reply("OPERATOR_REQUIRED",403);
     const view=params.get("view");
     if (readOnly && (params.getAll("view").length>1 ||
         (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome"].includes(view)) ||
@@ -123,9 +131,33 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
+      // A local, consent-scoped read, not an action forwarded to the research worker.
+      // This branch is after the existing operator check and remains disabled by default.
+      if(input?.["action"]==="pcc_decision_context"){
+        if(!isOperator)return reply("OPERATOR_REQUIRED",403);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const {preparePccAiDecisionContext}=await import("@/lib/veto-pcc-ai-context.server");
+        const result=await preparePccAiDecisionContext(request,input["payload"]);
+        if(result.status!=="READY")return reply(result.status,
+          result.status==="DISABLED"?404:result.status==="INVALID_SCOPE"?400:result.status==="AUTH_REQUIRED"?401:503);
+        const {symbol,asOf,review}=result.context;
+        return Response.json({code:"READY",symbol,asOf,state:review.state,
+          receipts:review.receiptCount,pending:review.pendingCount,
+          assessed:review.assessedCount,censored:review.censoredCount,
+          invalidated:review.invalidatedCount,fullHistory:false,executionAuthority:false},
+          {headers});
+      }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
+      if (!isOperator) {
+        if (!["contextual_ask","dialogue_ask","dialogue_list","dialogue_read","dialogue_delete"].includes(action))
+          return reply("OPERATOR_REQUIRED",403);
+        // No external planner/provider requests or extra public contextual inputs.
+        if (action==="contextual_ask" && (fields["external_planner"]!==false ||
+            Object.keys(fields).some(k=>!["symbol","locale","question","external_planner"].includes(k))))
+          return reply("INVALID_REQUEST",400);
+      }
       path=envelope.path;
       if (action==="ask") {
         const context=fields["context"] as Record<string,unknown>|undefined;
@@ -139,7 +171,7 @@ async function gateway(request: Request, readOnly: boolean) {
         body=projected;
       } else if(action==="council_history"){
         if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
-        if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
+        if(Object.keys(fields).some(k=>k!=="run_id"&&k!=="compare_run_id"))return reply("INVALID_REQUEST",400);
         body=JSON.stringify(fields);
       } else body=JSON.stringify(fields);
     }

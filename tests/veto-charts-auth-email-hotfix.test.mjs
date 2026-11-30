@@ -11,7 +11,7 @@ test("Charts OTP registration retains same-origin redirect and server-backed ide
  assert.match(source,/token:code\.trim\(\),type:"email"/);
  assert.match(source,/const verified=await client\.auth\.getUser\(\)\.catch\(\(\)=>null\)/);
  assert.match(source,/isCurrentChartsMember\(generation,authGenerationRef\.current,/);
- assert.match(source,/plan:"FREE",activeUntil:null,helix:false/);
+ assert.match(source,/plan:"FREE",membershipVerified:false,activeUntil:null,helix:false/);
  assert.match(source,/checkConfirmedEmail/);
  assert.match(source,/setCodeSent\(false\);setCode\(""\)/);
 });

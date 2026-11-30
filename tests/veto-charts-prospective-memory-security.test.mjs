@@ -74,7 +74,18 @@ test("market memory stays read-only until the explicit server rollout gate is en
   assert.match(client, /disabled=\{!writeEnabled \|\| busy/);
 });
 test("client never receives privileged database credentials", () => {
-  assert.match(client, /vetoChartsSupabase\(\)\?\.auth\.getSession\(\)/);
+  // The shared client instance binds a verified owner to the session before
+  // reading or mutating memory. Do not require the retired inline call.
+  assert.match(client, /const client\s*=\s*vetoChartsSupabase\(\);/);
+  assert.match(client, /const before\s*=\s*await client\?\.auth\.getUser\(\);/);
+  assert.match(client, /const session\s*=\s*await client\?\.auth\.getSession\(\);/);
+  assert.match(client, /session\?\.data\.session\?\.user\.id\s*!==\s*verifiedOwner/);
+  assert.match(client, /ownerId !== undefined && verifiedOwner !== ownerId/);
+  assert.match(client, /after\?\.data\.user\?\.id !== verifiedOwner/);
+  assert.match(client, /const before=await client\.auth\.getUser\(\);/);
+  assert.match(client, /const session=await client\.auth\.getSession\(\);/);
+  assert.match(client, /session\.data\.session\?\.user\.id!==owner/);
+  assert.match(client, /mutationCurrent\(epoch,owner\)/);
   assert.match(client, /\/api\/charts-memory-assess/);
   assert.doesNotMatch(client, /SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
 });

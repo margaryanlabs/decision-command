@@ -28,6 +28,7 @@ function gateway(transport,extra={}){
   const auth={verifyVetoChartsUser:async request=>{
     if(request.headers.get("authorization")==="Bearer operator")return {id:owner};
     if(request.headers.get("authorization")==="Bearer visitor")return {id:run};
+    if(request.headers.get("authorization")==="Bearer visitorB")return {id:"33333333-3333-4333-8333-333333333333"};
     return null;
   }};
   const {Route}=load("src/routes/api.veto-synapse.ts",{
@@ -307,4 +308,65 @@ test("hypothesis archive remains operator-scoped in combined gateway",async()=>{
   assert.equal((await route.GET({request:request("visitor",null,path)})).status,403);
   assert.equal((await route.GET({request:request("operator",null,path)})).status,200);
   assert.equal(calls,1);
+});
+
+
+test("public dialogue entitlement is explicit, actor-bound and never grants operator or external planner access",async()=>{
+  const calls=[];
+  const route=gateway((url,init)=>{
+    calls.push({path:url.pathname,actor:init.headers["X-Veto-Actor"],body:JSON.parse(init.body)});
+    assert.equal(init.headers.Authorization,"Bearer "+secret);
+    return Response.json({fixture:true});
+  },{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+  const access="/api/veto-synapse?access=1";
+  assert.equal((await route.GET({request:request(null,null,access)})).status,401);
+  assert.deepEqual(await (await route.GET({request:request("visitor",null,access)})).json(),{code:"AUTHORIZED",scope:"dialogue"});
+  assert.deepEqual(await (await route.GET({request:request("operator",null,access)})).json(),{code:"AUTHORIZED",scope:"operator"});
+  for(const view of ["","?view=model_lab","?view=observatory","?view=sentinel&symbol=BTCUSDT","?view=market_brief&symbol=BTCUSDT","?view=hypothesis_outcome&symbol=BTCUSDT"])
+    assert.equal((await route.GET({request:request("visitor",null,"/api/veto-synapse"+view)})).status,403);
+  for(const action of ["ask","queue","council","council_history","sentinel_create","sentinel_cancel","chart_intelligence","microstructure_refresh","pcc_decision_context"])
+    assert.equal((await route.POST({request:request("visitor",{action,payload:{}})})).status,403,action);
+  const payload={symbol:"BTCUSDT",locale:"en",question:"What changed?",external_planner:false};
+  for(const bad of [{...payload,external_planner:true},{...payload,external_planner:0},{...payload,actor:owner}]){
+    assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload:bad})})).status,400);
+  }
+  assert.equal(calls.length,0);
+  assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload})})).status,200);
+  assert.deepEqual(calls[0],{path:"/v1/contextual-agent",actor:run,body:payload});
+  for(const action of ["dialogue_list","dialogue_read","dialogue_delete","dialogue_ask"]){
+    const data=action==="dialogue_list"?{}:{conversation_id:owner};
+    assert.equal((await route.POST({request:request("visitor",{action,payload:data})})).status,200);
+    assert.equal(calls.at(-1).actor,run);
+    assert.equal(calls.at(-1).path,"/v1/dialogue/"+action.slice(9));
+  }
+  const closed=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"false"});
+  assert.equal((await closed.GET({request:request("visitor",null,access)})).status,403);
+  const publicOnly=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_SYNAPSE_OPERATOR_ENABLED:"false"});
+  assert.deepEqual(await (await publicOnly.GET({request:request("operator",null,access)})).json(),{code:"AUTHORIZED",scope:"dialogue"});
+  assert.equal((await publicOnly.GET({request:request("operator",null,"/api/veto-synapse?view=model_lab")})).status,403);
+});
+
+test("CORE-07B two public actor identities remain distinct for identical conversation IDs",async()=>{
+  const calls=[];
+  const route=gateway((url,init)=>{
+    calls.push({path:url.pathname,actor:init.headers["X-Veto-Actor"],body:JSON.parse(init.body)});
+    return Response.json({fixture:true});
+  },{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_PCC_AI_CONTEXT_ENABLED:"true"});
+  for(const auth of ["visitor","visitorB"]){
+    assert.equal((await route.POST({request:request(auth,{action:"pcc_decision_context",payload:{}})})).status,403);
+    for(const action of ["dialogue_read","dialogue_delete"]){
+      assert.equal((await route.POST({request:request(auth,{action,payload:{conversation_id:owner}})})).status,200);
+    }
+  }
+  assert.deepEqual(calls.map(c=>c.actor),[run,run,"33333333-3333-4333-8333-333333333333","33333333-3333-4333-8333-333333333333"]);
+  assert.deepEqual(calls.map(c=>c.path),["/v1/dialogue/read","/v1/dialogue/delete","/v1/dialogue/read","/v1/dialogue/delete"]);
+  assert.ok(calls.every(c=>c.body.conversation_id===owner));
+});
+
+test("CORE-07B upstream failure does not fabricate financial evidence",async()=>{
+  const route=gateway(()=>Response.json({fixture:true},{status:500}),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+  const r=await route.POST({request:request("visitor",{action:"contextual_ask",payload:{symbol:"BTCUSDT",locale:"en",question:"market",external_planner:false}})});
+  assert.equal(r.status,503);
+  assert.deepEqual(await r.json(),{code:"RESEARCH_UNAVAILABLE"});
+  assert.match(r.headers.get("cache-control"),/no-store/);
 });

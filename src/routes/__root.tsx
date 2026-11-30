@@ -194,7 +194,6 @@ function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const urlLocale = useUrlLocale();
   const router = useRouter();
-  const aiPreview = import.meta.env.VITE_DEPLOY_ENV === "ai-operator-preview";
   const publicSurface = chartsProductSite && publicPage(pathname);
   const landing = pathname === "/";
   const telegramSurface = /^\/telegram\/?$/.test(pathname);
@@ -222,9 +221,9 @@ function RootComponent() {
             <PublicNav />
           </div>
         ) : null}
-        {chartsProductSite&&!aiPreview?<VetoChartsGlobalNav/>:null}
+        {chartsProductSite?<VetoChartsGlobalNav/>:null}
         <Outlet />
-        {!aiPreview && publicSurface && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
+        {publicSurface && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
         {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>

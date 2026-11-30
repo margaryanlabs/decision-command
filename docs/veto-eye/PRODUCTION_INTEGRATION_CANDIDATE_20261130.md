@@ -1,0 +1,7 @@
+# VETO EYE — production integration candidate (NOT RELEASED)
+
+Production owner authorized production deployment. Existing live service is veto-charts-live, no new infrastructure.
+
+Base production 56ac273633005820c287166a9e2e0c7b3d66f128; EYE 7d728037cf125b0b116bfc636dfac0cbeaaf7381; common ancestor 532e6702b924685afef4624a06d245dc5c4999f9. Compared complete blob trees: 98 EYE changes, 93 with no conflicting production edit, five manually reconciled shared paths. Kept production actor and operator boundaries, archive validation and report-hash replay safeguards, PCC consent branch, AI Model Lab/dialogue and other production additions. Applied only EYE-specific comparison additions and headline-model-use permission check in the five shared paths. No automatic conflict resolution or force push.
+
+Known production failure: deploy dep-dc6nkd0u01pc73cuq01g at 13:29 UTC on November 30 failed veto-charts-responsive-hardening.test.mjs:23, account CSS import order expected veto-responsive-account.css last but found veto-pcc-premium.css. Last live deploy 41b02bcce555714b8ee6d46e09bd39a122a3f38a. This cross-team failure is not fixed here. Existing 89 EYE fixture passes refer to prior targeted baseline, latest changes and candidate not fully tested. New build, full tests, live-source acceptance and browser checks required. Do not deploy candidate until gate passes and production head is rechecked. No production ref or settings changed, no billing changes, no new services.

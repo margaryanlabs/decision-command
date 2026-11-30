@@ -44,6 +44,58 @@ def compare_memory(previous, current, previous_available):
             and expected["missing_hourly_observations"] == 0, "MEMORY_OR_EVOLUTION_MISMATCH")
 
 
+
+def verify_chain(rows, symbol, revisions, cutoff, verify, compare, bootstrap):
+    """Replay an explicitly pinned, bounded history, including approved revision transitions.
+
+    A historical cutoff is never a claim about current market freshness.
+    Verify each artifact exactly once and compare every adjacent pair.
+    """
+    require(symbol in SYMBOLS and type(cutoff) is int, "CHAIN_SCOPE")
+    require(isinstance(revisions, dict) and 2 <= len(revisions) <= 25, "CHAIN_BOUND")
+    hours = sorted(revisions)
+    require(all(type(h) is int and h % STEP == 0 for h in hours)
+            and all(b-a == STEP for a,b in zip(hours,hours[1:])), "CHAIN_WINDOW")
+    require(all(isinstance(v,str) and re.fullmatch(r"[a-f0-9]{40}",v)
+                for v in revisions.values()), "CHAIN_REVISION")
+    require(len(rows) == len(hours) and 0 <= cutoff-hours[-1] < 2*STEP, "CHAIN_COVERAGE")
+    seen = {k:set() for k in ("artifact_id","evidence_id","raw_sha256")}
+    previous = None
+    result = []
+    for row,hour in zip(rows,hours):
+        require(row["symbol"] == symbol and row["observed_ms"] == hour
+                and row["source_commit"] == revisions[hour], "CHAIN_INDEX")
+        available = row["available_ms"]
+        require(type(available) is int and hour <= available < hour+STEP
+                and available <= cutoff, "CHAIN_PUBLICATION")
+        for key, identities in seen.items():
+            identity = row[key]
+            require(isinstance(identity,str) and re.fullmatch(r"[a-f0-9]{64}",identity)
+                    and identity not in identities, "CHAIN_REUSED_OR_INVALID_RECEIPT")
+            identities.add(identity)
+        verified = verify(row,symbol,cutoff)
+        brief = verified["brief"]
+        require(verified["artifact_id"] == row["artifact_id"]
+                and verified["available_ms"] == available
+                and brief["evidence"]["id"] == row["evidence_id"], "CHAIN_VERIFIED_ROW")
+        if previous is None:
+            bootstrap(brief)
+        else:
+            compare(previous["brief"],brief,previous["available_ms"])
+        previous = verified
+        result.append({"observed_ms":hour,"available_ms":available,
+                       "source_commit":revisions[hour],"evidence_id":row["evidence_id"],
+                       "artifact_id":row["artifact_id"],"raw_sha256":row["raw_sha256"]})
+    return result
+
+
+def verify_bootstrap(brief):
+    from veto_research import financial_memory, market_brief
+    require(brief.get("financial_memory") == financial_memory.advance(brief,None)
+            and brief.get("evolution") == market_brief.compare(brief,None),
+            "CHAIN_BOOTSTRAP_MISMATCH")
+
+
 def main():
     import json
     import os

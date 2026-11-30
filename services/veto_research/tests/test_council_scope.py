@@ -38,6 +38,21 @@ class CouncilScopeTest(unittest.TestCase):
         client.return_value.__enter__.return_value.post.assert_not_called()
         session.assert_not_called()
 
+    def test_headline_model_use_requires_explicit_approval_before_provider(self):
+        request = api.CouncilRequest(locale="en", observations=[unavailable(id) for id in IDS[:3]],
+            geopolitics={"status":"OBSERVED","headlines":[{"id":"GEO_1","title":"Tariffs discussed",
+            "source":"example.com","url":"https://example.com/a","observedAt":"2026-11-24T12:00:00Z","clock":"PUBLISHER_PUBLISHED"}]})
+        with patch.dict(os.environ, {"VETO_GLOBAL_COUNCIL_ENABLED":"true",
+                                      "VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED":"false"}), \
+             patch.object(copilot, "active_provider", return_value="fixture-only"), \
+             patch.object(api.httpx, "Client") as client, \
+             patch.object(api.db, "session") as session:
+            with self.assertRaises(api.HTTPException) as error:
+                api.global_council(request, ACTOR)
+        self.assertEqual(error.exception.status_code, 403)
+        client.assert_not_called()
+        session.assert_not_called()
+
     def test_more_than_full_scope_rejected_and_budget_bounded(self):
         with self.assertRaises(ValidationError):
             api.CouncilRequest(locale="en", observations=[unavailable(id) for id in (*IDS,"MACRO")])

@@ -1,4 +1,4 @@
-import type {EyeHeadline,EyeLiveContext,EyeTopic} from "./eye-lite-context";
+import {readEyeSourceReceipts,EYE_SOURCE_REGISTRY,type EyeHeadline,type EyeLiveContext,type EyeTopic,type EyeSourceId} from "./eye-lite-context.ts";
 import type {EyeMarketLoadState,EyeMarketReport} from "./eye-lite-market";
 
 /**
@@ -16,6 +16,7 @@ export type EyeResearchEvidence={
   id:string;title:string;source:string;url:string;observedAt:number;
   clock:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
   topic:EyeTopic;
+  sourceAdapterId?:EyeSourceId;ingestedAt?:number;
   /** Heuristic association for the research lens; never independent fact-checking. */
   matchBasis:"TOPIC_CLASSIFICATION"|"HEADLINE_KEYWORD";
 };
@@ -115,13 +116,18 @@ function verifiedLink(raw:string):boolean{
       !["localhost","127.0.0.1"].includes(uri.hostname);
   }catch{return false;}
 }
-function eligibleArticle(item:EyeHeadline,now:number):boolean{
-  return typeof item.id==="string"&&item.id.length>0&&
+function eligibleArticle(item:EyeHeadline,now:number,snapshotAt:number):boolean{
+  // A source timestamp is evidence only when its meaning is known and it
+  // could have been observed when the snapshot was assembled.
+  return !!item&&typeof item==="object"&&
+    (item.timestampBasis==="PUBLISHER_PUBLISHED"||item.timestampBasis==="INDEX_FIRST_SEEN")&&
+    Number.isSafeInteger(snapshotAt)&&snapshotAt>0&&snapshotAt<=now+60000&&
+    typeof item.id==="string"&&item.id.length>0&&
     typeof item.title==="string"&&item.title.trim().length>5&&
     typeof item.source==="string"&&item.source.trim().length>0&&
     typeof item.url==="string"&&verifiedLink(item.url)&&
     Number.isSafeInteger(item.publishedAt)&&item.publishedAt>0&&
-    item.publishedAt<=now+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
+    item.publishedAt<=Math.min(now,snapshotAt)+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
 }
 function storyMatchBasis(
   item:EyeHeadline,id:EyeGlobalLensId
@@ -172,15 +178,33 @@ export function buildEyeGlobalDesk(
 ):EyeGlobalDesk{
   const contextAge=now-context.asOf;
   const sourceIsFresh=contextState==="ready"&&context.sources.news==="READY"&&
-    context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
+    Number.isSafeInteger(context.asOf)&&context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
   const marketAge=now-market.observedAt;
   const marketIsFresh=marketState==="ready"&&market.source==="Hyperliquid"&&
     (market.status==="READY"||market.status==="PARTIAL")&&
     market.upstreamStatus!=="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&
-    market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
-  const all=context.news.filter(article=>eligibleArticle(article,now));
+    Number.isSafeInteger(market.observedAt)&&market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
+  const receipts=readEyeSourceReceipts(context.sourceReceipts,context.asOf);
+  const all=context.news.filter(article=>{
+    if(!eligibleArticle(article,now,context.asOf))return false;
+    if(context.sourceReceipts===undefined)return true; // legacy source-time-only evidence
+    const receipt=receipts.find(r=>r.id===article.sourceAdapterId&&r.status==="READY"&&r.checkedAt===article.ingestedAt);
+    return !!receipt&&EYE_SOURCE_REGISTRY[receipt.id].kind!=="SOCIAL"&&EYE_SOURCE_REGISTRY[receipt.id].kind!=="CRYPTO_INDEX"&&
+      typeof article.ingestedAt==="number"&&article.publishedAt<=article.ingestedAt+60000;
+  });
+  const canonical=(url:string)=>{const u=new URL(url);u.hash="";return u.href;};
+  const urlsById=new Map<string,Set<string>>();
+  for(const item of all){
+    const urls=urlsById.get(item.id)??new Set<string>();
+    urls.add(canonical(item.url));urlsById.set(item.id,urls);
+  }
   const unique=new Map<string,EyeHeadline>();
-  for(const item of all)if(!unique.has(item.url))unique.set(item.url,item);
+  for(const item of all){
+    // Ambiguous IDs cannot safely open the matching Evidence Inspector.
+    if(urlsById.get(item.id)?.size!==1)continue;
+    const key=canonical(item.url);
+    if(!unique.has(key))unique.set(key,item);
+  }
   const deduplicated=[...unique.values()];
   const selectedTape=marketIsFresh
     ?market.markets.find(item=>item.symbol===selectedSymbol&&Number.isFinite(item.markPx)&&
@@ -197,7 +221,9 @@ export function buildEyeGlobalDesk(
     const articles=stories.slice(0,4).map(({article,basis})=>({
       id:article.id,title:article.title,source:article.source,url:article.url,
       observedAt:article.publishedAt,clock:sourceClock(article),
-      topic:article.topic,matchBasis:basis
+      topic:article.topic,matchBasis:basis,
+      ...(context.sourceReceipts!==undefined&&article.sourceAdapterId!==undefined?{sourceAdapterId:article.sourceAdapterId}:{}),
+      ...(context.sourceReceipts!==undefined&&article.ingestedAt!==undefined?{ingestedAt:article.ingestedAt}:{})
     }));
     const tape=id==="DIGITAL_ASSETS"?selectedTape:null;
     const evidenceState:EyeEvidenceState=!stories.length?"NO_VERIFIED_SOURCE":
@@ -217,4 +243,34 @@ export function buildEyeGlobalDesk(
   return {asOf:now,sourceObservedAt:context.asOf||null,
     marketObservedAt:market.observedAt||null,lanes,sourceIsFresh,marketIsFresh,
     policy:"HEADLINES_NOT_QUOTES_OR_CAUSAL_EFFECTS"};
+}
+
+/** Briefing projection of the existing evidence desk, not a new event or risk engine.
+ * Counts refer only to displayed research samples; publication is not independent fact verification.
+ */
+export function buildEyeObservatoryBrief(desk:EyeGlobalDesk){
+  const unique=new Map<string,EyeResearchEvidence>();
+  if(desk.sourceIsFresh){
+    for(const lane of desk.lanes)for(const item of lane.publishedEvidence){
+      if(item.clock==="UNSPECIFIED")continue;
+      try{
+        const u=new URL(item.url);u.hash="";
+        if(!unique.has(u.href))unique.set(u.href,item);
+      }catch{continue;}
+    }
+  }
+  const records=[...unique.values()].sort((a,b)=>b.observedAt-a.observedAt||a.id.localeCompare(b.id));
+  return {
+    records:records.slice(0,5),
+    sampleCount:records.length,
+    publisherCount:records.filter(x=>x.clock==="PUBLISHER_PUBLISHED").length,
+    indexedCount:records.filter(x=>x.clock==="INDEX_FIRST_SEEN").length,
+    coveredLenses:desk.sourceIsFresh?desk.lanes.filter(x=>x.evidenceState==="CURRENT").length:0,
+    totalLenses:desk.lanes.length,
+    researchGaps:desk.lanes.filter(x=>!desk.sourceIsFresh||x.evidenceState!=="CURRENT").map(x=>({id:x.id,titleRu:x.titleRu,titleEn:x.titleEn})),
+    sourceStatus:desk.sourceIsFresh?"CURRENT":desk.sourceObservedAt?"STALE_OR_UNAVAILABLE":"UNAVAILABLE",
+    marketStatus:desk.marketIsFresh?"CURRENT":"UNAVAILABLE",
+    riskStatus:"NOT_ASSESSED",
+    causalStatus:"NOT_ESTABLISHED"
+  } as const;
 }

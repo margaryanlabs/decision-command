@@ -141,6 +141,12 @@ try{
     const briefing=page.locator("#eye-world-brief");
     const research=page.locator("#eye-research-tools");
     assert.equal(await briefing.locator(":scope > .vel-world-brief-metrics article").count(),4);
+    assert.equal(await briefing.locator(".vel-observatory-integrity article").count(),4);
+    assert.ok(await briefing.locator(".vel-observatory-research").isVisible());
+    assert.match(await briefing.locator(".vel-observatory-integrity article").nth(3).innerText(),/Not assessed/);
+    const briefingSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    assert.ok(briefingSize.scroll-briefingSize.width<=5,"Observatory briefing overflows at "+width+"px");
+
     assert.equal(await research.locator(".vel-world-energy-metrics article").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
@@ -161,7 +167,9 @@ try{
       await relation.locator("select").nth(1).selectOption("BRENT");
       await relation.locator("button[type=submit]").click();
       await relation.locator(".vel-daily-result").waitFor({state:"visible",timeout:25000});
-      assert.ok(await relation.locator(".vel-daily-chart svg").isVisible(),"Matched observation chart must render");
+      assert.ok(await relation.locator(".vel-daily-chart svg").first().isVisible(),"Matched observation chart must render");
+      assert.ok(await relation.locator(".vel-daily-diagnostics").isVisible(),"Cross-asset diagnostics must be visible");
+      assert.ok(await relation.locator(".vel-daily-diagnostics svg").isVisible(),"Rolling correlation chart must render");
       await research.screenshot({path:root+"dist/eye-browser-evidence/research-"+width+".png",animations:"disabled"});
     }
     const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
@@ -230,6 +238,33 @@ try{
     if(width===390||width===1440)
       await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
         animations:"disabled",fullPage:false});
+    if(width===390||width===1440){
+      const warning=page.locator(".veto-eye-warning");
+      if(!await warning.isVisible()){
+        const loadMap=page.locator("#eye-global .vel-world-placeholder button");
+        if(await loadMap.isVisible())await loadMap.click();
+      }
+      await warning.waitFor({state:"visible",timeout:25000});
+      const refresh=warning.getByRole("button",{name:"Check retained data",exact:true});
+      let evidence=null;
+      for(let attempt=0;attempt<6;attempt++){
+        await refresh.click();
+        await page.waitForFunction(()=>["READY","ERROR"].includes(document.querySelector(".veto-eye-warning")?.getAttribute("data-read-state")),null,{timeout:15000});
+        evidence=await warning.evaluate(el=>({state:el.getAttribute("data-read-state"),
+          world:el.getAttribute("data-world-state"),worldAt:Number(el.getAttribute("data-world-captured-at")),
+          narrative:el.getAttribute("data-narrative-state"),narrativeAt:Number(el.getAttribute("data-narrative-captured-at")),
+          divergence:el.getAttribute("data-divergence-state"),width:el.clientWidth,scroll:el.scrollWidth}));
+        if(evidence.state==="READY"&&evidence.worldAt>0&&evidence.narrativeAt>0)break;
+        await page.waitForTimeout(2000);
+      }
+      assert.ok(evidence?.state==="READY"&&evidence.worldAt>0&&evidence.narrativeAt>0,"Missing retained-source capture: "+JSON.stringify(evidence));
+      assert.ok(["OBSERVED","NO_COMPARABLE_SOURCE"].includes(evidence.world));
+      assert.ok(["OBSERVED","NO_BASELINE","NO_COMPARABLE_SOURCE"].includes(evidence.narrative));
+      assert.ok(["OBSERVED","NO_COMPARABLE_PAIR"].includes(evidence.divergence));
+      assert.ok(evidence.scroll<=evidence.width+5,"Warning center overflow at "+width);
+      assert.equal(await page.locator("#veto-eye-impact-research").count(),1);
+      console.log("VETO_EYE_RETAINED_SOURCE_ACCEPTANCE",JSON.stringify({width,...evidence}));
+    }
     const pageOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
     assert.ok(pageOverflow<=5,"Whole EYE page overflows at "+width+"px: "+pageOverflow);
     assert.equal(errors.length,0,"Unhandled browser error after interactions at "+width+": "+errors.join("; "));

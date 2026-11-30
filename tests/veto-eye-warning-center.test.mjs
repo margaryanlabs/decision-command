@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buildEyeWarningCenter as run} from "../src/domain/eye-warning-center.ts";
+const t=1800000000000;
+const w={asOf:t,capturedAt:t-100,state:"OBSERVED",comparableSources:["USGS"],items:[],predictiveEvidence:false,marketImpactVerified:false};
+const n={asOf:t,baselineAt:t-240000,currentAt:t-50,state:"OBSERVED",sources:[],sampling:"BOUNDED_ADAPTER_OUTPUT",statisticalSignificanceEstablished:false,publicOpinionMeasured:false,marketImpactVerified:false};
+const d={asOf:t,snapshotAt:t-50,state:"OBSERVED",pairs:[],method:"EDITORIAL_SAMPLE_TOTAL_VARIATION",misinformationEstablished:false,independenceEstablished:false,publicOpinionMeasured:false};
+test("separate collection clocks preserved, no combined verdict",()=>{const r=run(t,w,n,d);assert.equal(r.world.capturedAt,t-100);assert.equal(r.narrative.currentAt,t-50);assert.equal(r.crossDomainJoin,false);assert.equal(r.decision,"WAIT");assert.equal(r.authorizesTrade,false);});
+test("missing data is null rather than observed zero",()=>{const r=run(t,null,n,null);assert.equal(r.world,null);assert.equal(r.divergence,null);assert.equal(r.narrative.state,"OBSERVED");});
+test("mismatched report cutoffs not joined",()=>{const r=run(t,{...w,asOf:t+1},n,{...d,asOf:t-1});assert.equal(r.world,null);assert.equal(r.divergence,null);});
+test("nonobserved reports suppress stray results",()=>{const r=run(t,{...w,state:"STALE",items:[{}]},{...n,state:"NO_BASELINE",sources:[{}]},{...d,state:"NO_COMPARABLE_PAIR",pairs:[{}]});assert.deepEqual(r.world.items,[]);assert.deepEqual(r.narrative.sources,[]);assert.deepEqual(r.divergence.pairs,[]);});
+test("projection is isolated from caller mutation and rejects invalid cutoff",()=>{const r=run(t,w,n,d);r.world.comparableSources.length=0;assert.equal(w.comparableSources.length,1);assert.equal(run(NaN,w,n,d),null);});

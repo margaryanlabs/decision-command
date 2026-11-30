@@ -1,0 +1,5 @@
+# EYE-011.2 — Narrative Tracker, aggregate capture
+
+Reuse the existing headline adapter receipts and deterministic topic classifier. Aggregate per-adapter normalized output before global URL deduplication, language balancing and 24-item presentation cap. Count unique URLs within each adapter only; no cross-adapter sum interpreted as unique stories. Distinguish unavailable, empty and inconsistent samples, validate clock and receipt count, reject conflicting topic assignments for the same canonical URL. Store aggregate counts only, not text, links, user data or bodies. Existing source licensing remains REVIEW_REQUIRED; no grant of rights is asserted.
+
+Fresh server requests record a bounded 256-snapshot process-local aggregate buffer. Cache hits do not create new observations. Samples reflect capped source output, not publication volumes or public opinion. No trend, sentiment, market impact or alerts asserted. Internal read only; no UI or deployment. Six fixture tests added; execution and full integration acceptance pending. Next: comparable per-source topic share evolution with overlap/freshness constraints.

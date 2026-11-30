@@ -26,7 +26,17 @@ test("all six VETO product surfaces import scoped hardening AFTER their legacy s
     const cssImport='import "./veto-responsive-'+surface+'.css";';
     assert.equal(source.split(cssImport).length-1,1,component);
     const cssImports=source.split("\n").filter(line=>/^import "\.\/.*\.css";$/.test(line));
-    assert.equal(cssImports.at(-1),cssImport,component);
+    // PCC-09 adds one deliberately scoped member-only theme layer after
+    // responsive account rules. Keep the complete ordered suffix explicit;
+    // all other product surfaces still require responsive hardening last.
+    if(surface==="account"){
+      const premiumImport='import "./veto-pcc-premium.css";';
+      assert.equal(source.split(premiumImport).length-1,1,component);
+      assert.deepEqual(cssImports.slice(-2),[cssImport,premiumImport],component);
+      const premium=read(root+"veto-pcc-premium.css");
+      assert.match(premium,/\[data-pcc-premium\]/);
+      assert.doesNotMatch(premium,/^:root\s*\{/m);
+    }else assert.equal(cssImports.at(-1),cssImport,component);
   }
 });
 test("Fold-width global menu preserves language control and keyboard reachable scroll",()=>{

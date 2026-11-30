@@ -53,6 +53,16 @@ async function load():Promise<WorldEventsSnapshot>{
     };
     // Distinguish feed failure from valid but empty results.
     // Never cache an all-failed read as a healthy source state.
+    // Record only fresh server collections, never cache hits or client fallback.
+    // A rejected capture does not change the public observation response.
+    try {
+      const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
+      // Failed or rejected collections interrupt adjacent-snapshot comparisons.
+      // They are not stored as successful archive snapshots.
+      if(!eyeEventCaptureBuffer.record(snapshot,when))eyeEventCaptureBuffer.noteRejectedCapture(when);
+    } catch {
+      // Archive is best-effort until durable storage is approved.
+    }
     cached={
       value:snapshot,
       expires:when+(snapshot.feeds.every(f=>f.state==="error")?30_000:FRESH_MS),
@@ -66,3 +76,24 @@ async function load():Promise<WorldEventsSnapshot>{
 export const getPublicWorldObservations=createServerFn({method:"GET"}).handler(
   async():Promise<WorldEventsSnapshot>=>load()
 );
+
+/** Read only the bounded public-official snapshot buffer. Never trigger fresh
+ * upstream calls or accept a client-supplied observation. */
+export const getPublicWorldReplay=createServerFn({method:"GET"})
+  .inputValidator((raw:{asOf:number})=>({asOf:typeof raw?.asOf==="number"&&Number.isSafeInteger(raw.asOf)&&raw.asOf>0?raw.asOf:0}))
+  .handler(async({data})=>{
+    if(!data.asOf||data.asOf>Date.now())return null;
+    const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
+    return eyeEventCaptureBuffer.replay(data.asOf);
+  });
+
+// Read existing in-process collectors only. Do not refresh upstream or merge
+// source identities. Separate failure handling preserves partial evidence.
+export const getPublicEyeWarningCenter=createServerFn({method:"GET"}).handler(async()=>{
+  const asOf=Date.now();
+  const {buildEyeWarningCenter}=await import("@/domain/eye-warning-center");
+  const world=async()=>{try{const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");return eyeEventCaptureBuffer.warning(asOf);}catch{return null;}};
+  const news=async()=>{try{const m=await import("@/lib/eye-lite-context.server");return {n:m.readEyeNarrativeEvolution(asOf),d:m.readEyeInformationDivergence(asOf)};}catch{return {n:null,d:null};}};
+  const [w,x]=await Promise.all([world(),news()]);
+  return buildEyeWarningCenter(asOf,w,x.n,x.d);
+});
