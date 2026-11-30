@@ -33,3 +33,13 @@ test("valid incomplete research may be displayed, never as completed synthesis",
   assert.ok(readEyeCouncilReport(incomplete));assert.equal(summarizeEyeCouncil(incomplete.status,incomplete.stages).synthesis,null);
   assert.equal(readEyeCouncilReport({...incomplete,status:"COMPLETED"}),null);
 });
+
+test("Provider response IDs are unique, status-bound and counted separately from completed stages",()=>{
+  const stages=valid.map((s,i)=>({...s,response_id:"resp_"+i}));
+  const report=readEyeCouncilReport({...envelope,stages});
+  assert.ok(report);
+  assert.equal(summarizeEyeCouncil(report.status,report.stages).providerReceipts,3);
+  assert.equal(summarizeEyeCouncil(envelope.status,envelope.stages).providerReceipts,0);
+  assert.equal(readEyeCouncilReport({...envelope,stages:stages.map(s=>({...s,response_id:"same"}))}),null);
+  assert.equal(readEyeCouncilReport({...envelope,stages:[{...stages[0],response_id:null},...stages.slice(1)]}),null);
+});
