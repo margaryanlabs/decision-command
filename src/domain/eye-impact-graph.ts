@@ -26,6 +26,7 @@ export type EyeImpactEdge={
   status:"SOURCE_TEXT"|"CLASSIFICATION"|"HYPOTHESIS"|"MEASUREMENT";
   evidenceId?:string;sourceUrl?:string;observedAt?:number;
   measure?:number;
+  windowMinutes?:15|60;
   noteEn:string;noteRu:string;
 };
 export type EyeImpactPath={
@@ -187,16 +188,19 @@ export function buildEyeImpactGraph(
       ?measured.afterPct:null;
     const return60=oneHour?.afterPct!=null&&Number.isFinite(oneHour.afterPct)
       ?oneHour.afterPct:null;
-    const observedReturn=return15??return60;
-    if(matchedStudy&&observedReturn!==null){
+    if(matchedStudy&&(return15!==null||return60!==null)){
       observedEvents++;
-      addEdge({id:nodeId+"::observed-window::"+pulse.symbol,
-        from:nodeId,to:selectedId,kind:"EVENT_WINDOW_OBSERVATION",
-        status:"MEASUREMENT",evidenceId:event.id,sourceUrl:event.url,
-        observedAt:matchedStudy.observedAt,
-        measure:observedReturn,
-        noteEn:"Closed-candle return around source timestamp; NOT causal impact.",
-        noteRu:"Доходность закрытых свечей вокруг времени источника; НЕ причинное влияние."});
+      const windows:ReadonlyArray<readonly [15|60,number|null]>=[[15,return15],[60,return60]];
+      for(const [minutes,value] of windows){
+        if(value===null)continue;
+        addEdge({id:nodeId+"::observed-window::"+pulse.symbol+"::"+minutes,
+          from:nodeId,to:selectedId,kind:"EVENT_WINDOW_OBSERVATION",
+          status:"MEASUREMENT",evidenceId:event.id,sourceUrl:event.url,
+          observedAt:matchedStudy.observedAt,
+          measure:value,windowMinutes:minutes,
+          noteEn:`Closed-candle ${minutes}m return around source timestamp; NOT causal impact.`,
+          noteRu:`Доходность закрытых свечей за ${minutes} мин вокруг времени источника; НЕ причинное влияние.`});
+      }
     }
     paths.push({eventId:event.id,eventNodeId:nodeId,topicId,channelId,
       selectedAssetId:selectedId,topic:event.topic,sourceAt:event.publishedAt,

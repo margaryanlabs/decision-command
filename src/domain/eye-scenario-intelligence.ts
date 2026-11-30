@@ -42,8 +42,19 @@ export function buildEyeScenarioResearch(graph:EyeImpactGraph,path:EyeImpactPath
   if(!graph.edges.some(e=>e.from===path.topicId&&e.to===path.channelId&&e.kind==="POTENTIAL_TRANSMISSION"&&e.status==="HYPOTHESIS")||
      !graph.edges.some(e=>e.from===path.channelId&&e.to===path.selectedAssetId&&e.kind==="HYPOTHETICAL_EXPOSURE"&&e.status==="HYPOTHESIS"))return null;
   if([path.window15mPct,path.window60mPct].some(v=>v!==null&&!Number.isFinite(v)))return null;
-  const measured=path.window15mPct!==null||path.window60mPct!==null;
-  if(measured&&!graph.edges.some(e=>e.from===path.eventNodeId&&e.to===path.selectedAssetId&&e.kind==="EVENT_WINDOW_OBSERVATION"&&e.status==="MEASUREMENT"&&Number.isFinite(e.measure)&&e.measure===(path.window15mPct??path.window60mPct)))return null;
+  // Each horizon needs its own unambiguous, source-bound measurement.
+  const windows:ReadonlyArray<readonly [15|60,number|null]>=[[15,path.window15mPct],[60,path.window60mPct]];
+  const measuredEdges=graph.edges.filter(e=>e.from===path.eventNodeId&&e.to===path.selectedAssetId&&e.kind==="EVENT_WINDOW_OBSERVATION");
+  if(measuredEdges.some(e=>e.windowMinutes!==15&&e.windowMinutes!==60))return null;
+  for(const [minutes,value] of windows){
+    const matches=measuredEdges.filter(e=>e.windowMinutes===minutes);
+    if(value===null){if(matches.length!==0)return null;continue;}
+    if(matches.length!==1)return null;
+    const edge=matches[0];
+    if(edge.status!=="MEASUREMENT"||edge.evidenceId!==path.eventId||edge.sourceUrl!==node.sourceUrl||
+       edge.measure!==value||typeof edge.observedAt!=="number"||!Number.isSafeInteger(edge.observedAt)||
+       edge.observedAt<path.sourceAt||edge.observedAt>now+MINUTE)return null;
+  }
   const review=reviewEyeCausalIdentification(graph,path);
   const reviewUntil=Math.min(snapshot+15*MINUTE,path.sourceAt+48*HOUR);
   return {schema:"veto-eye/scenario-research/v1",publicationId:path.eventNodeId,symbol:graph.selectedSymbol,

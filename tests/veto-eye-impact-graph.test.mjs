@@ -71,6 +71,10 @@ test("Verified source-time study adds observed return edge, never causal-impact 
   assert.equal(edge?.measure,-.4);
   assert.match(edge?.noteEn??"",/NOT causal impact/);
   assert.equal(graph.paths[0].window60mPct,-1.7);
+  const windows=graph.edges.filter(e=>e.kind==="EVENT_WINDOW_OBSERVATION");
+  assert.deepEqual(windows.map(e=>[e.windowMinutes,e.measure]),[[15,-.4],[60,-1.7]]);
+  assert.equal(new Set(windows.map(e=>e.id)).size,2);
+  assert.ok(windows.every(e=>e.evidenceId==="btc"&&e.sourceUrl===inputs[0].url&&e.observedAt===study.observedAt));
 });
 
 test("Different source timestamp or instrument refuses to attach measured return",()=>{

@@ -27,8 +27,28 @@ test("No source, unknown clock, wrong instrument or missing hypothesis edge fail
 test("Forged measured returns without graph evidence are not accepted",()=>{
  const p={...path,window15mPct:1.2};
  assert.equal(buildEyeScenarioResearch({...graph,paths:[p]},p,now),null);
- const verified={...graph,paths:[p],edges:[...graph.edges,{from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",measure:1.2}]};
+ const verified={...graph,paths:[p],edges:[...graph.edges,{from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",measure:1.2,windowMinutes:15,evidenceId:p.eventId,sourceUrl:graph.nodes[0].sourceUrl,observedAt:now}]};
  const s=buildEyeScenarioResearch(verified,p,now);
  assert.equal(s.observations.window15mPct,1.2);
  assert.equal(s.probability,null);
+});
+
+test("Each scenario horizon requires independent exact source-bound evidence",()=>{
+ const p={...path,window15mPct:1.2,window60mPct:3.4};
+ const edge={from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",evidenceId:p.eventId,sourceUrl:graph.nodes[0].sourceUrl,observedAt:now};
+ const short={...edge,measure:1.2,windowMinutes:15},long={...edge,measure:3.4,windowMinutes:60};
+ const build=(edges)=>buildEyeScenarioResearch({...graph,paths:[p],edges:[...graph.edges,...edges]},p,now);
+ assert.equal(build([short]),null);
+ assert.equal(build([short,{...long,measure:1.2}]),null);
+ assert.equal(build([short,{...long,evidenceId:"other"}]),null);
+ assert.equal(build([short,{...long,sourceUrl:"https://example.org/other"}]),null);
+ assert.equal(build([short,{...long,observedAt:now+120000}]),null);
+ assert.equal(build([short,long,long]),null);
+ assert.equal(build([short,{...long,windowMinutes:undefined}]),null);
+ assert.deepEqual(build([short,long]).observations,{window15mPct:1.2,window60mPct:3.4});
+});
+test("A matching value cannot be borrowed across horizons",()=>{
+ const p={...path,window15mPct:2,window60mPct:2};
+ const edge={from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",evidenceId:p.eventId,sourceUrl:graph.nodes[0].sourceUrl,observedAt:now,measure:2,windowMinutes:15};
+ assert.equal(buildEyeScenarioResearch({...graph,paths:[p],edges:[...graph.edges,edge]},p,now),null);
 });
