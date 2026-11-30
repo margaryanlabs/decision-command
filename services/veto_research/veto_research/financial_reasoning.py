@@ -61,3 +61,35 @@ def synthesize(brief, as_of_ms):
             "missing":["VALIDATED_EDGE","CALIBRATED_PROBABILITY","EXECUTION_COSTS","RISK_MANDATE","CAUSAL_EVIDENCE"],
             "evidence_sufficiency":"DESCRIPTIVE_ONLY","probability":None,"expected_value":None,
             "decision":"WAIT","grants_execution_authority":False}
+
+
+def explain_uncertainty(result, ru=False):
+    """Explain verified descriptive disagreement, not a calibrated prediction."""
+    f = result["facts"]
+    d1, d4, d24 = (f[k] for k in ("direction_1h", "direction_4h", "direction_24h"))
+    if any(d not in ("UP", "DOWN", "FLAT") for d in (d1, d4, d24)):
+        raise ValueError("invalid reasoning directions")
+    pairs = []
+    if d4 != d24:
+        pairs.append(("FOUR_HOUR_VS_DAILY", "4h", d4, d24))
+    if d1 != d24:
+        pairs.append(("HOURLY_VS_DAILY", "1h", d1, d24))
+    trend = f.get("regime")
+    if (trend == "TREND_UP" and d24 == "DOWN") or (trend == "TREND_DOWN" and d24 == "UP"):
+        pairs.append(("REGIME_VS_DAILY", "Regime", trend.removeprefix("TREND_"), d24))
+    expected = "DIRECTION_CONFLICT" if pairs else "NO_DIRECTION" if d24 == "FLAT" else "DIRECTIONAL_OBSERVATION_ONLY"
+    if result["contradictions"] != [p[0] for p in pairs] or result["conclusion"] != expected:
+        raise ValueError("inconsistent reasoning conflicts")
+    lines = []
+    for _, label, left, right in pairs:
+        opposing = {left, right} == {"UP", "DOWN"}
+        kind = ("Противоположные направления" if opposing else "Различие направления и нейтрального состояния") if ru else ("Opposing directions" if opposing else "Directional versus neutral observation")
+        lines.append(f"{kind}: {label} {left} / 24h {right}.")
+    if not pairs:
+        lines.append("Расхождение по проверенным правилам не выявлено; это не подтверждение прогноза." if ru else
+                     "No disagreement under the checked rules; this does not confirm a forecast.")
+    lines.append("Неопределённость не откалибрована: нет проверенного преимущества, вероятности, оценки издержек, риск-мандата и причинного доказательства." if ru else
+                 "Uncertainty is uncalibrated: validated edge, probability, execution costs, risk mandate and causal evidence are missing.")
+    lines.append("Для пересмотра нужны новые закрытые наблюдения и проверка условий сценария; согласие таймфреймов не доказывает преимущество." if ru else
+                 "Reassessment requires new closed observations and scenario-condition verification; timeframe agreement does not establish an edge.")
+    return lines
