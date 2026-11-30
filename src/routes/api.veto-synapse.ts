@@ -63,6 +63,8 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
       return councilEnergyResearch(energy);
     })(),
     (async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
+      // Public access is not permission to send third-party content to a model.
+      if(process.env["VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED"]!=="true")return {status:"UNAVAILABLE",headlines:[]};
       const [{readEyeLiteContext},{projectCouncilGeopolitics}]=await Promise.all([import("@/lib/eye-lite-context.server"),import("@/domain/veto-council-geopolitics")]);
       return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
     })(),
