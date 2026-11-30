@@ -47,6 +47,15 @@ def main(role):
         VETO_MARKET_BRIEF_SOURCE_APPROVED="true",VETO_AI_OBSERVATORY_ENABLED="true",
         VETO_CONTEXTUAL_AGENT_ENABLED="true",VETO_AI_DIALOGUE_STORAGE_ENABLED="true")
     print("GENESIS_QA_PREFLIGHT_PASS",role,os.environ["RENDER_GIT_COMMIT"],flush=True)
+    if role == "api":
+        # One bounded, loopback-only smoke run; the long-running API is not
+        # gated on the probe result. Worker remains at its already verified SHA.
+        from pathlib import Path
+        from subprocess import Popen
+        root = Path(__file__).resolve().parents[1]
+        env = {k: v for k, v in os.environ.items() if k in ("PATH", "PYTHONPATH", "PORT", "VETO_RESEARCH_GATEWAY_TOKEN", "RENDER_GIT_COMMIT")}
+        env["VETO_AI_RUNTIME_QA_REVISION"] = "a9ddd0f1a50f255d3276fb8a2e5f0904dfa7e851"
+        Popen([sys.executable, str(root / "docs/veto-ai/hosted_api_gate.py")], env=env)
     launch(role)
 
 if __name__=="__main__":
