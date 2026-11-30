@@ -11,7 +11,8 @@ test("financial brief uses verified memory, paper and existing markets, no dupli
  assert.match(memory,/state==="ready" && review/);
  assert.match(memory,/JSON.stringify\(derived\)!==JSON.stringify\(payload.review\)/);
  assert.match(memory,/Latest 20 receipts · conditional hypotheses, not trades/);
- assert.match(memory,/AbortSignal.timeout\(12000\)/);
+ assert.match(memory,/withPccReadDeadline\(async requestSignal=>\{[\s\S]*?signal:requestSignal,[\s\S]*?await response\.json\(\)[\s\S]*?\},12000,signal\)/);
+ assert.doesNotMatch(memory,/AbortSignal\.(?:any|timeout)\(/);
  assert.match(account,/ownerId=\{member.user.id\} ru=\{ru\} onOpenJournal/);
  assert.match(command,/data-pcc-financial-brief/);
  assert.match(command,/\{decisionBrief\}/);
