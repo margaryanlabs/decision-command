@@ -38,9 +38,14 @@ const outcomeLabels: Record<string, [string, string]> = {
 const explainOutcome = (result: string, ru: boolean) =>
   outcomeLabels[result]?.[ru ? 0 : 1] ?? result;
 
-export function VetoChartsProspectiveMemory({ context, ru }: {
-  context: ChartContext; ru: boolean;
-}) {
+type ProspectiveMemoryProps = { ru: boolean } & (
+  { context: ChartContext; ownerId?: never } |
+  { context?: never; ownerId: string }
+);
+
+export function VetoChartsProspectiveMemory({ context, ru, ownerId }: ProspectiveMemoryProps) {
+  // The account reuses the same owner-scoped history, without chart writes.
+  const readOnly = context === undefined;
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
   const revision=useRef(0);
@@ -49,12 +54,18 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   const [busy, setBusy] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState(false);
   const [message, setMessage] = useState("");
-  const captureSupported = isSupportedProspectiveCaptureSymbol(context.symbol);
+  const captureSupported = context ? isSupportedProspectiveCaptureSymbol(context.symbol) : false;
   const load = useCallback(async (signal?: AbortSignal) => {
     const request=++revision.current;
     try {
-      const token = await getToken();
-      if (!token) { if (!signal?.aborted && request===revision.current) {
+      const client = vetoChartsSupabase();
+      const before = await client?.auth.getUser();
+      const verifiedOwner = before?.data.user?.id;
+      const session = await client?.auth.getSession();
+      const token = session?.data.session?.access_token;
+      if (!token || before?.error || session?.error || !verifiedOwner ||
+          session?.data.session?.user.id !== verifiedOwner ||
+          (ownerId !== undefined && verifiedOwner !== ownerId)) { if (!signal?.aborted && request===revision.current) {
         setRecords([]);setReview(null);setWriteEnabled(false);setState("auth");
       } return; }
       const response = await fetch("/api/charts-memory", {
@@ -82,34 +93,41 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       if(derived.state==="WITHHELD"||!payload.review||
           JSON.stringify(derived)!==JSON.stringify(payload.review))
         throw Error("MEMORY_REVIEW_INTEGRITY_FAILED");
+      const after = await client?.auth.getUser();
       if (signal?.aborted||request!==revision.current) return;
+      if (after?.error || after?.data.user?.id !== verifiedOwner) {
+        setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth");
+        return;
+      }
       setRecords(payload.receipts as RecordItem[]);
       setReview(derived);
       setWriteEnabled((data as {writeEnabled?: unknown}).writeEnabled === true);
       setState("ready");
     } catch {
       if (!signal?.aborted&&request===revision.current) {
-        setRecords([]);setReview(null);setWriteEnabled(false);
+        setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);
         setState("unavailable");
       }
     }
-  }, []);
+  }, [ownerId]);
   useEffect(() => {
     const controller = new AbortController();
+    let reloadTimer: number | undefined;
     const subscription=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
       if(event==="INITIAL_SESSION")return;
       revision.current++;
       controller.abort();
       setRecords([]);setReview(null);setWriteEnabled(false);
       setSelectedPassport(null);setState("auth");
-      // A fresh authenticated GET is always required after a session change.
-      void load();
+      // Do not call Supabase auth methods inside its auth-state callback.
+      window.clearTimeout(reloadTimer);
+      reloadTimer = window.setTimeout(() => { void load(); }, 0);
     });
     void load(controller.signal);
-    return () => {revision.current++;controller.abort();subscription?.data.subscription.unsubscribe();};
+    return () => {revision.current++;controller.abort();window.clearTimeout(reloadTimer);subscription?.data.subscription.unsubscribe();};
   }, [load]);
   async function capture() {
-    if (!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
+    if (!context || !captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
     setBusy(true); setMessage("");
     try {
       const token = await getToken();
@@ -152,7 +170,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
     }
   }
   async function assess(receiptId: string) {
-    if (!writeEnabled || busy) return;
+    if (readOnly || !writeEnabled || busy) return;
     setBusy(true); setMessage("");
     try {
       const token = await getToken();
@@ -192,7 +210,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       <header className="v11-prospective-memory-head">
         <div>
           <span className="v11-prospective-eyebrow">{ru?"ЖУРНАЛ ГИПОТЕЗ":"PROSPECTIVE MEMORY"}</span>
-          <h3>{ru ? "Рыночная память VETO" : "VETO Market Memory"}</h3>
+          <h3>{readOnly ? (ru ? "Личная память решений" : "Private Decision Memory") : (ru ? "Рыночная память VETO" : "VETO Market Memory")}</h3>
         </div>
         <span className="v11-prospective-state" data-state={state}>
           {state === "ready" ? (ru ? "Сервер" : "Server")
@@ -208,18 +226,18 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
           : "Each hypothesis is reconstructed from exchange data on the server and timestamped when issued. Historical Replay is not a past-issued prediction."}
       </p>
       <div className="v11-prospective-actions">
-        <button type="button" disabled={!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
+        {context && <button type="button" disabled={!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
           onClick={() => void capture()}>
           {busy ? (ru ? "Проверяем…" : "Verifying…") : (ru ? "Зафиксировать гипотезу" : "Record hypothesis")}
-        </button>
+        </button>}
         <button type="button" disabled={busy} onClick={() => { setState("loading"); void load(); }}>
           {ru ? "Обновить" : "Refresh"}
         </button>
       </div>
-      {state === "ready" && !captureSupported && <p role="status">{ru
+      {context && state === "ready" && !captureSupported && <p role="status">{ru
         ? "Серверная фиксация гипотез пока поддерживает только BTC, ETH и SOL. Другие рынки можно сохранять локально."
         : "Server hypothesis capture currently supports BTC, ETH and SOL only. Other markets can be saved as local observations."}</p>}
-      {state === "ready" && !writeEnabled && <p role="status">{ru
+      {!readOnly && state === "ready" && !writeEnabled && <p role="status">{ru
         ? "Серверная история доступна только для чтения. Фиксация и проверка исходов будут включены после технической приёмки."
         : "History is read-only. Capture and outcome verification will be enabled after technical acceptance."}</p>}
       {state === "auth" && <p role="status">{ru ? "Войдите в VETO для серверной памяти." : "Sign in to VETO to use server memory."}</p>}
@@ -227,7 +245,8 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
          ? "Серверная память ещё не подготовлена. Требуется настройка базы и проверка миграции; история не подменяется демоданными."
          : "Server memory setup is incomplete. Database provisioning and migration verification are required; no demo records are substituted."}</p>}
        {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
-      {context.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
+      {context?.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
+      {readOnly && <p>{ru ? "История только для чтения. Новые гипотезы фиксируются в Charts." : "Read-only history. Record new hypotheses in Charts."} <a href="/veto-charts">{ru ? "Открыть Charts" : "Open Charts"}</a></p>}
       {message && <p role="status">{message}</p>}
 
       {state==="ready"&&review&&<section className="v120-memory-review" data-v120-memory-review
@@ -299,9 +318,9 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
             <>
               <small>{ru ? "Итог не оценён. Статистика точности недоступна."
                 : "Outcome not assessed. No performance statistics."}</small>
-              <button type="button" disabled={!writeEnabled || busy} onClick={() => void assess(r.receipt_id)}>
+              {!readOnly && <button type="button" disabled={!writeEnabled || busy} onClick={() => void assess(r.receipt_id)}>
                 {ru ? "Проверить исход" : "Check outcome"}
-              </button>
+              </button>}
             </>
           )}
         </article>

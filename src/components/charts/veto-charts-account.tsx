@@ -52,6 +52,8 @@ const VetoChartsWatchCenter=lazy(()=>import("./veto-charts-v127-watch-center")
   .then(m=>({default:m.VetoChartsWatchCenter})));
 const VetoChartsPaperPulse=lazy(()=>import("./veto-charts-paper-pulse").then(m=>({default:m.VetoChartsPaperPulse})));
 const VetoAutoPaperLive=lazy(()=>import("./veto-auto-paper-live").then(m=>({default:m.VetoAutoPaperLive})));
+const VetoChartsProspectiveMemory=lazy(()=>import("./veto-charts-prospective-memory")
+  .then(x=>({default:x.VetoChartsProspectiveMemory})));
 const VetoChartsPaperJournal=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsPaperJournal})));
 const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
@@ -855,7 +857,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {chartsWorkstationCloudReady && <VetoChartPriceAlerts key={member?.user.id ?? "guest"} signedIn={Boolean(member)} ru={ru}/>}
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>
-              {member?<VetoChartsPaperJournal userId={member.user.id}/>:
+              {member?<div className="vi-workspace" key={member.user.id} data-pcc-private-memory>
+                <VetoChartsProspectiveMemory ownerId={member.user.id} ru={ru}/>
+                <VetoChartsPaperJournal userId={member.user.id}/>
+              </div>:
                 <div className="vc111-empty-hint">{ru?"Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.":"Sign in with email to access your private Paper Bot journal. Telegram sessions are not supported here yet."}</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем Quant Lab…":"Loading Quant Lab…"}</p>}>
               <VetoChartsQuantLab/>
