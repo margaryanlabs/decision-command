@@ -6,6 +6,7 @@ import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relatio
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
 import {buildEyeScenarioResearch} from "@/domain/eye-scenario-intelligence";
 import {buildEyeRiskTransmission} from "@/domain/eye-risk-transmission";
+import {buildEyeOpportunityRadar} from "@/domain/eye-opportunity-radar";
 import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
 import {eyeTopicLabel,EYE_SOURCE_REGISTRY,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
@@ -52,6 +53,7 @@ export function VetoEyeImpactGraph({
   const [selectedEvent,setSelectedEvent]=useState<string|null>(null);
   const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
     [pulse,marketSymbols,studies,relations,headlines]);
+  const opportunities=buildEyeOpportunityRadar(graph,Date.now());
   const timeline=[...graph.paths].sort((a,b)=>a.sourceAt-b.sourceAt);
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
@@ -132,6 +134,15 @@ export function VetoEyeImpactGraph({
           })}
         </div>
       </div>:null}
+      <details className="vel-impact-scenario">
+        <summary>Opportunity Radar · {ru?"Кандидаты для исследования":"Research candidates"} ({opportunities?.eligibleCount??0})</summary>
+        <p>{ru?"Порядок по времени публикации, не по прибыльности. Все кандидаты — WAIT.":"Ordered by source time, not profitability. Every candidate is WAIT."}</p>
+        {opportunities?.candidates.length?opportunities.candidates.map(candidate=><section key={candidate.publicationId}>
+          <strong>{graph.nodes.find(n=>n.id===candidate.publicationId)?.label??candidate.eventId}</strong>
+          <p>{candidate.symbol} · {candidate.reason==="SOURCE_MENTION_AND_OBSERVED_RETURN"?(ru?"Упоминание и измеренная доходность":"Mention and observed return"):candidate.reason==="SOURCE_MENTION"?(ru?"Прямое упоминание":"Direct mention"):(ru?"Измеренная доходность":"Observed return")}</p>
+          <button type="button" className="vel-impact-inspect" onClick={()=>{setFilter("ALL");setSelectedEvent(candidate.eventId);}}>{ru?"Исследовать доказательства":"Inspect evidence"}</button>
+        </section>):<p>{ru?"Нет кандидатов с достаточными данными.":"No candidates with sufficient evidence."}</p>}
+      </details>
       <div className="vel-impact-path-list">
         {shown.map(path=>{
           const eventNode=graph.nodes.find(node=>node.id===path.eventNodeId);
