@@ -1,0 +1,287 @@
+{
+  "classification": "Q042C_EXTENDED_CAPACITY_FAILED_NO_ECONOMIC_REPLAY",
+  "protocolCommit": "b542755025b024e2938742a6eb91da7281ded60d",
+  "rawCompleteCommit": "e9dbe4ad6202f933bb13d13474ed7326411a7c9e",
+  "preflightCommit": "fca627fe8f8b35652b4ae198db5622092113b7b4",
+  "windowBlobs": [
+    {
+      "path": "q042b/window-20.json",
+      "sha": "8f50e8eaf90d675e2c9e497f94bc51aeea394c5d"
+    },
+    {
+      "path": "q042b/window-30.json",
+      "sha": "4805d5f55e2564fbcda480ba3ebf89d6b62aa4dc"
+    },
+    {
+      "path": "q042c/window-21.json",
+      "sha": "1b551cdfffe870f3614b8026fc2dc5c59627249c"
+    },
+    {
+      "path": "q042c/window-29.json",
+      "sha": "d3b313858583daa41ebe937a4d594625f6f1ff89"
+    }
+  ],
+  "sourceBlobs": [
+    {
+      "path": "research/helix/q042b/raw-20-BTCUSDT-spot.json",
+      "sha": "81b37d083baf6f1a0e59ed8b40e8ca4b3245c4d1"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-BTCUSDT.json",
+      "sha": "d5098a6acb90a1d5241f0cc3ead0078ec9ce4cdd"
+    },
+    {
+      "path": "research/helix/q042b/raw-20-ETHUSDT-spot.json",
+      "sha": "d13173d1146b018ed8e7aa0217950860c0e02aa5"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-ETHUSDT.json",
+      "sha": "603d614255a258577ee04bf3ea3b4b7ba496d456"
+    },
+    {
+      "path": "research/helix/q042b/raw-20-SOLUSDT-spot.json",
+      "sha": "edbae7854c76f8319bd7e504049f29e218194860"
+    },
+    {
+      "path": "research/helix/q041c/raw-20-SOLUSDT.json",
+      "sha": "65ae7a43ee83e09dcd0c52a1f5f56b1a1bb50328"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-BTCUSDT-spot.json",
+      "sha": "c192c749f274adbe9ffa4e55a442a3007182b4ad"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-BTCUSDT.json",
+      "sha": "67450943c8e2306fbd6ef277beac2a603a64c38b"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-ETHUSDT-spot.json",
+      "sha": "7be85b5cb5f1cf23532037b7ffb524afeab95093"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-ETHUSDT.json",
+      "sha": "8618f771deb3b06aef3bd595a5eaf89243e13ccf"
+    },
+    {
+      "path": "research/helix/q042b/raw-30-SOLUSDT-spot.json",
+      "sha": "6db7b6137839a5d04a41896eb7e7d45c6cb08d79"
+    },
+    {
+      "path": "research/helix/q041c/raw-30-SOLUSDT.json",
+      "sha": "7b9f063fe26390d717defa1f1b63e78f9be678ec"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-BTCUSDT-spot.json",
+      "sha": "e9210ec5a34163a2fc544df34e564826e3c57c08"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-BTCUSDT-perp.json",
+      "sha": "79702e58a9812c855924f6ee4955eec3e07da9fb"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-ETHUSDT-spot.json",
+      "sha": "ab3c626b255cc3ee8671203017df2be4447202cc"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-ETHUSDT-perp.json",
+      "sha": "dd9b588ece25d90c806e0fdba614dea18dd91fc4"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-SOLUSDT-spot.json",
+      "sha": "cff2b10d846853b51e44660564b9d5e1a3318762"
+    },
+    {
+      "path": "research/helix/q042c/raw-21-SOLUSDT-perp.json",
+      "sha": "1fab08d7a03cff7bdc00f12b0d28f15941e58b5b"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-BTCUSDT-spot.json",
+      "sha": "37559a27a2aa6fd3b6880f86814a1404f2f9acdb"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-BTCUSDT-perp.json",
+      "sha": "d34af1c4c013476b72b6ffcd84602c9a25d97491"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-ETHUSDT-spot.json",
+      "sha": "56b8150a4a1b4d86cef1bf4201297e32fd68813b"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-ETHUSDT-perp.json",
+      "sha": "94ab6f5e1e19480c36e1c060b3b995eb40e8957a"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-SOLUSDT-spot.json",
+      "sha": "b2d554f5259633f85771ab0e6f09a507545db662"
+    },
+    {
+      "path": "research/helix/q042c/raw-29-SOLUSDT-perp.json",
+      "sha": "7660fb7da6cb59ada25a145278db509aaffd4c4d"
+    }
+  ],
+  "prior": {
+    "scheduled": 282,
+    "opposite": 94,
+    "zero": 0,
+    "agreement": 188,
+    "flags": 28,
+    "groups": 20,
+    "correlation": 0.39628104386935087,
+    "spotPositivePerpNegative": 20,
+    "spotNegativePerpPositive": 8
+  },
+  "extended": {
+    "scheduled": 282,
+    "opposite": 88,
+    "zero": 0,
+    "agreement": 194,
+    "flags": 26,
+    "groups": 25,
+    "correlation": 0.5291981566888386,
+    "spotPositivePerpNegative": 11,
+    "spotNegativePerpPositive": 15
+  },
+  "overall": {
+    "scheduled": 564,
+    "opposite": 182,
+    "zero": 0,
+    "agreement": 382,
+    "flags": 54,
+    "groups": 45,
+    "correlation": 0.4667890434623689,
+    "spotPositivePerpNegative": 31,
+    "spotNegativePerpPositive": 23
+  },
+  "windows": [
+    {
+      "day": 20,
+      "scheduled": 141,
+      "opposite": 47,
+      "zero": 0,
+      "agreement": 94,
+      "flags": 13,
+      "groups": 10,
+      "correlation": 0.44889170118815674,
+      "spotPositivePerpNegative": 8,
+      "spotNegativePerpPositive": 5
+    },
+    {
+      "day": 21,
+      "scheduled": 141,
+      "opposite": 44,
+      "zero": 0,
+      "agreement": 97,
+      "flags": 12,
+      "groups": 12,
+      "correlation": 0.442139568869331,
+      "spotPositivePerpNegative": 5,
+      "spotNegativePerpPositive": 7
+    },
+    {
+      "day": 29,
+      "scheduled": 141,
+      "opposite": 44,
+      "zero": 0,
+      "agreement": 97,
+      "flags": 14,
+      "groups": 13,
+      "correlation": 0.5556466535169889,
+      "spotPositivePerpNegative": 6,
+      "spotNegativePerpPositive": 8
+    },
+    {
+      "day": 30,
+      "scheduled": 141,
+      "opposite": 47,
+      "zero": 0,
+      "agreement": 94,
+      "flags": 15,
+      "groups": 10,
+      "correlation": 0.3528105706603886,
+      "spotPositivePerpNegative": 12,
+      "spotNegativePerpPositive": 3
+    }
+  ],
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "scheduled": 188,
+      "opposite": 57,
+      "zero": 0,
+      "agreement": 131,
+      "flags": 17,
+      "groups": 17,
+      "correlation": 0.5497265442493023,
+      "spotPositivePerpNegative": 11,
+      "spotNegativePerpPositive": 6
+    },
+    {
+      "symbol": "ETHUSDT",
+      "scheduled": 188,
+      "opposite": 62,
+      "zero": 0,
+      "agreement": 126,
+      "flags": 16,
+      "groups": 16,
+      "correlation": 0.4230422203445208,
+      "spotPositivePerpNegative": 8,
+      "spotNegativePerpPositive": 8
+    },
+    {
+      "symbol": "SOLUSDT",
+      "scheduled": 188,
+      "opposite": 63,
+      "zero": 0,
+      "agreement": 125,
+      "flags": 21,
+      "groups": 21,
+      "correlation": 0.42958647872555883,
+      "spotPositivePerpNegative": 12,
+      "spotNegativePerpPositive": 9
+    }
+  ],
+  "gates": {
+    "newEach": false,
+    "newFlags": false,
+    "newGroups": false,
+    "allFlags": false,
+    "allGroups": false
+  },
+  "tests": [
+    {
+      "name": "all scheduled",
+      "pass": true
+    },
+    {
+      "name": "unique asset-time keys",
+      "pass": true
+    },
+    {
+      "name": "prior replay unchanged",
+      "pass": true
+    },
+    {
+      "name": "sum flags",
+      "pass": true
+    },
+    {
+      "name": "unchanged frozen rule",
+      "pass": true
+    },
+    {
+      "name": "no overlapping date groups",
+      "pass": true
+    }
+  ],
+  "decision": "STOP_THIS_FIXED_FEATURE_SCREEN; preserve original and extension failures, no further threshold/date tuning or outcome replay under this protocol",
+  "limitations": [
+    "Same exchange; source independence and publication timing unverified",
+    "Fixed adjacent dates selected by researcher after original screen; not independent holdout",
+    "Capacity gate not statistical power calculation; no outcome labels, cost, funding or execution evidence",
+    "JS isolate checks only; native Node/full CI not run"
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}
