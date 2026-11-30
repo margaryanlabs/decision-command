@@ -1,0 +1,5320 @@
+{
+  "classification": "Q035B_RETROSPECTIVE_ATTRIBUTION_ONLY",
+  "uniqueOpportunities": 67,
+  "scenarioCount": 4,
+  "reports": [
+    {
+      "clock": "t",
+      "bps": 10,
+      "all": {
+        "n": 67,
+        "waitN": 21,
+        "recoveryN": 17,
+        "totals": {
+          "baseline": 11925.799989954652,
+          "wait": -5793.609516469624,
+          "direction": 17673.427679753666,
+          "adaptive": 23805.618153238695,
+          "combined": 11879.818163284042
+        },
+        "perOpportunity": {
+          "baseline": 177.99701477544258,
+          "wait": -86.47178382790484,
+          "direction": 263.78250268289054,
+          "adaptive": 355.3077336304283,
+          "combined": 177.3107188549857
+        },
+        "waitAvoidedLosses": 10,
+        "waitMissedWinners": 11
+      },
+      "years": [
+        {
+          "year": 2024,
+          "n": 25,
+          "waitN": 8,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 7304.594793381044,
+            "wait": 3576.9557190013147,
+            "direction": 2652.2022257529975,
+            "adaptive": 13533.752738135354,
+            "combined": 6229.157944754312
+          },
+          "perOpportunity": {
+            "baseline": 292.18379173524175,
+            "wait": 143.07822876005258,
+            "direction": 106.0880890301199,
+            "adaptive": 541.3501095254142,
+            "combined": 249.16631779017246
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 2
+        },
+        {
+          "year": 2025,
+          "n": 18,
+          "waitN": 3,
+          "recoveryN": 10,
+          "totals": {
+            "baseline": -5793.284792360461,
+            "wait": -487.7436553929354,
+            "direction": 12679.235641796284,
+            "adaptive": 6398.207194042886,
+            "combined": 12191.491986403347
+          },
+          "perOpportunity": {
+            "baseline": -321.84915513113674,
+            "wait": -27.09686974405197,
+            "direction": 704.4019800997935,
+            "adaptive": 355.4559552246048,
+            "combined": 677.3051103557415
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 1
+        },
+        {
+          "year": 2026,
+          "n": 24,
+          "waitN": 10,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": 10414.489988934069,
+            "wait": -8882.821580078002,
+            "direction": 2341.989812204385,
+            "adaptive": 3873.6582210604506,
+            "combined": -6540.8317678736175
+          },
+          "perOpportunity": {
+            "baseline": 433.93708287225286,
+            "wait": -370.1175658365834,
+            "direction": 97.58290884184937,
+            "adaptive": 161.40242587751877,
+            "combined": -272.53465699473406
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 8
+        }
+      ],
+      "symbols": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 19,
+          "waitN": 7,
+          "recoveryN": 5,
+          "totals": {
+            "baseline": 257.4855347295542,
+            "wait": -3601.9463524138846,
+            "direction": 5134.140093165568,
+            "adaptive": 1789.6792754812377,
+            "combined": 1532.1937407516834
+          },
+          "perOpportunity": {
+            "baseline": 13.551870248923906,
+            "wait": -189.57612381125708,
+            "direction": 270.21789964029307,
+            "adaptive": 94.19364607795988,
+            "combined": 80.64177582903596
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 5
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 21,
+          "waitN": 7,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 5783.20526669087,
+            "wait": 622.4394185418023,
+            "direction": 2060.4049053491703,
+            "adaptive": 8466.049590581844,
+            "combined": 2682.844323890972
+          },
+          "perOpportunity": {
+            "baseline": 275.3907269852795,
+            "wait": 29.639972311514395,
+            "direction": 98.11451930234145,
+            "adaptive": 403.14521859913543,
+            "combined": 127.75449161385582
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 27,
+          "waitN": 7,
+          "recoveryN": 8,
+          "totals": {
+            "baseline": 5885.109188534226,
+            "wait": -2814.102582597541,
+            "direction": 10478.882681238927,
+            "adaptive": 13549.889287175612,
+            "combined": 7664.780098641385
+          },
+          "perOpportunity": {
+            "baseline": 217.9670069827491,
+            "wait": -104.22602157768671,
+            "direction": 388.10676597181214,
+            "adaptive": 501.84775137687456,
+            "combined": 283.8807443941254
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        }
+      ],
+      "leaveOneSymbolOut": [
+        {
+          "removed": "BCHUSDT",
+          "n": 48,
+          "waitN": 14,
+          "recoveryN": 12,
+          "totals": {
+            "baseline": 11668.314455225096,
+            "wait": -2191.66316405574,
+            "direction": 12539.287586588096,
+            "adaptive": 22015.938877757464,
+            "combined": 10347.624422532357
+          },
+          "perOpportunity": {
+            "baseline": 243.08988448385617,
+            "wait": -45.65964925116125,
+            "direction": 261.23515805391867,
+            "adaptive": 458.66539328661383,
+            "combined": 215.57550880275744
+          },
+          "waitAvoidedLosses": 8,
+          "waitMissedWinners": 6
+        },
+        {
+          "removed": "DOGEUSDT",
+          "n": 46,
+          "waitN": 14,
+          "recoveryN": 13,
+          "totals": {
+            "baseline": 6142.59472326378,
+            "wait": -6416.048935011426,
+            "direction": 15613.022774404493,
+            "adaptive": 15339.568562656848,
+            "combined": 9196.973839393071
+          },
+          "perOpportunity": {
+            "baseline": 133.5346678970387,
+            "wait": -139.47932467416143,
+            "direction": 339.4135385740107,
+            "adaptive": 333.468881796888,
+            "combined": 199.93421389984937
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        },
+        {
+          "removed": "NEARUSDT",
+          "n": 40,
+          "waitN": 14,
+          "recoveryN": 9,
+          "totals": {
+            "baseline": 6040.690801420426,
+            "wait": -2979.506933872082,
+            "direction": 7194.544998514738,
+            "adaptive": 10255.728866063082,
+            "combined": 4215.038064642656
+          },
+          "perOpportunity": {
+            "baseline": 151.01727003551065,
+            "wait": -74.48767334680204,
+            "direction": 179.86362496286844,
+            "adaptive": 256.39322165157705,
+            "combined": 105.37595161606639
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        }
+      ],
+      "clusterCount": 45,
+      "clusterStats": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -781.076545975667,
+            "wait": 781.076545975667,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 781.076545975667
+          },
+          "perOpportunity": {
+            "baseline": -781.076545975667,
+            "wait": 781.076545975667,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 781.076545975667
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -387.8574575940138,
+            "wait": 387.8574575940138,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 387.8574575940138
+          },
+          "perOpportunity": {
+            "baseline": -387.8574575940138,
+            "wait": 387.8574575940138,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 387.8574575940138
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 462.8700939877364,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 462.8700939877364,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 462.8700939877364,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 462.8700939877364,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2166.1922782738898,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2166.1922782738898,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2166.1922782738898,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2166.1922782738898,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 4049.0289357659617,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 4049.0289357659617,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 809.8057871531923,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 809.8057871531923,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -100.35084268696595,
+            "wait": 100.35084268696595,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 100.35084268696595
+          },
+          "perOpportunity": {
+            "baseline": -100.35084268696595,
+            "wait": 100.35084268696595,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 100.35084268696595
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 167.6772106977455,
+            "wait": 0,
+            "direction": -375.7318606973621,
+            "adaptive": -208.0546499996166,
+            "combined": -375.7318606973621
+          },
+          "perOpportunity": {
+            "baseline": 167.6772106977455,
+            "wait": 0,
+            "direction": -375.7318606973621,
+            "adaptive": -208.0546499996166,
+            "combined": -375.7318606973621
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -504.5392737953951,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -504.5392737953951,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -252.26963689769755,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -252.26963689769755,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1058.6859813948486,
+            "wait": 1058.6859813948486,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1058.6859813948486
+          },
+          "perOpportunity": {
+            "baseline": -1058.6859813948486,
+            "wait": 1058.6859813948486,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1058.6859813948486
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 171.55968754522303,
+            "wait": -171.55968754522303,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -171.55968754522303
+          },
+          "perOpportunity": {
+            "baseline": 171.55968754522303,
+            "wait": -171.55968754522303,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -171.55968754522303
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -782.2152097787717,
+            "wait": 782.2152097787717,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 782.2152097787717
+          },
+          "perOpportunity": {
+            "baseline": -782.2152097787717,
+            "wait": 782.2152097787717,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 782.2152097787717
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -239.78626913757876,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 199.33866168369732,
+            "combined": 439.12493082127605
+          },
+          "perOpportunity": {
+            "baseline": -239.78626913757876,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 199.33866168369732,
+            "combined": 439.12493082127605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 341.0304531855591,
+            "wait": -341.0304531855591,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -341.0304531855591
+          },
+          "perOpportunity": {
+            "baseline": 341.0304531855591,
+            "wait": -341.0304531855591,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -341.0304531855591
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -979.3598223018297,
+            "wait": 979.3598223018297,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 979.3598223018297
+          },
+          "perOpportunity": {
+            "baseline": -979.3598223018297,
+            "wait": 979.3598223018297,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 979.3598223018297
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5469.298614823235,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 5469.298614823235,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2734.6493074116174,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2734.6493074116174,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 646.5252360710394,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 646.5252360710394,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 323.2626180355197,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 323.2626180355197,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1335.7163143042744,
+            "wait": 0,
+            "direction": 2588.8091556290838,
+            "adaptive": 1253.092841324809,
+            "combined": 2588.8091556290838
+          },
+          "perOpportunity": {
+            "baseline": -667.8581571521372,
+            "wait": 0,
+            "direction": 1294.4045778145419,
+            "adaptive": 626.5464206624044,
+            "combined": 1294.4045778145419
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1738627200000,
+          "end": 1738886400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1023.4752285807972,
+            "wait": -1023.4752285807972,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1023.4752285807972
+          },
+          "perOpportunity": {
+            "baseline": 1023.4752285807972,
+            "wait": -1023.4752285807972,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1023.4752285807972
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1741132800000,
+          "end": 1741564800000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1464.1945465528606,
+            "wait": 0,
+            "direction": 1908.8023117934486,
+            "adaptive": 444.607765240588,
+            "combined": 1908.8023117934486
+          },
+          "perOpportunity": {
+            "baseline": -732.0972732764303,
+            "wait": 0,
+            "direction": 954.4011558967243,
+            "adaptive": 222.303882620294,
+            "combined": 954.4011558967243
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1744329600000,
+          "end": 1744588800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 561.3691688845447,
+            "wait": 0,
+            "direction": -1163.9163414177733,
+            "adaptive": -602.5471725332286,
+            "combined": -1163.9163414177733
+          },
+          "perOpportunity": {
+            "baseline": 561.3691688845447,
+            "wait": 0,
+            "direction": -1163.9163414177733,
+            "adaptive": -602.5471725332286,
+            "combined": -1163.9163414177733
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1746835200000,
+          "end": 1747094400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2171.7599892550843,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2171.7599892550843,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1085.8799946275421,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1085.8799946275421,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1750809600000,
+          "end": 1751068800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -379.6160248596924,
+            "wait": 0,
+            "direction": 719.9443784865082,
+            "adaptive": 340.3283536268158,
+            "combined": 719.9443784865082
+          },
+          "perOpportunity": {
+            "baseline": -379.6160248596924,
+            "wait": 0,
+            "direction": 719.9443784865082,
+            "adaptive": 340.3283536268158,
+            "combined": 719.9443784865082
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753142400000,
+          "end": 1753401600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1475.6610219970512,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1475.6610219970512,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -1475.6610219970512,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1475.6610219970512,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753401600000,
+          "end": 1753833600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1243.9085494769854,
+            "wait": 0,
+            "direction": 2514.16259288539,
+            "adaptive": 1270.2540434084044,
+            "combined": 2514.16259288539
+          },
+          "perOpportunity": {
+            "baseline": -414.63618315899515,
+            "wait": 0,
+            "direction": 838.0541976284634,
+            "adaptive": 423.4180144694681,
+            "combined": 838.0541976284634
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758326400000,
+          "end": 1758585600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -529.0397734809749,
+            "wait": 529.0397734809749,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 529.0397734809749
+          },
+          "perOpportunity": {
+            "baseline": -529.0397734809749,
+            "wait": 529.0397734809749,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 529.0397734809749
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758931200000,
+          "end": 1759190400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -6.6917997068869175,
+            "wait": 6.6917997068869175,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 6.6917997068869175
+          },
+          "perOpportunity": {
+            "baseline": -6.6917997068869175,
+            "wait": 6.6917997068869175,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 6.6917997068869175
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1760227200000,
+          "end": 1760486400000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": -2570.729971105195,
+            "wait": 0,
+            "direction": 5016.468872014723,
+            "adaptive": 2445.7389009095286,
+            "combined": 5016.468872014723
+          },
+          "perOpportunity": {
+            "baseline": -856.9099903683983,
+            "wait": 0,
+            "direction": 1672.1562906715744,
+            "adaptive": 815.2463003031762,
+            "combined": 1672.1562906715744
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1762646400000,
+          "end": 1762905600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1331.7248411169874,
+            "wait": 0,
+            "direction": 2626.075875958395,
+            "adaptive": 1294.3510348414077,
+            "combined": 2626.075875958395
+          },
+          "perOpportunity": {
+            "baseline": -1331.7248411169874,
+            "wait": 0,
+            "direction": 2626.075875958395,
+            "adaptive": 1294.3510348414077,
+            "combined": 2626.075875958395
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1763856000000,
+          "end": 1764115200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -548.3226507842529,
+            "wait": 0,
+            "direction": 1057.6979520755908,
+            "adaptive": 509.3753012913378,
+            "combined": 1057.6979520755908
+          },
+          "perOpportunity": {
+            "baseline": -548.3226507842529,
+            "wait": 0,
+            "direction": 1057.6979520755908,
+            "adaptive": 509.3753012913378,
+            "combined": 1057.6979520755908
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 491.41718632674906,
+            "wait": -491.41718632674906,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -491.41718632674906
+          },
+          "perOpportunity": {
+            "baseline": 491.41718632674906,
+            "wait": -491.41718632674906,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -491.41718632674906
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -293.75728771702023,
+            "wait": 293.75728771702023,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 293.75728771702023
+          },
+          "perOpportunity": {
+            "baseline": -293.75728771702023,
+            "wait": 293.75728771702023,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 293.75728771702023
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 19.14876546868783,
+            "wait": -19.14876546868783,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -19.14876546868783
+          },
+          "perOpportunity": {
+            "baseline": 19.14876546868783,
+            "wait": -19.14876546868783,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -19.14876546868783
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 528.1703686541571,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 528.1703686541571,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 176.0567895513857,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 176.0567895513857,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 636.6158203899263,
+            "wait": 0,
+            "direction": -414.4616138845592,
+            "adaptive": 222.15420650536709,
+            "combined": -414.4616138845592
+          },
+          "perOpportunity": {
+            "baseline": 318.30791019496314,
+            "wait": 0,
+            "direction": -207.2308069422796,
+            "adaptive": 111.07710325268354,
+            "combined": -207.2308069422796
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -977.9926226385664,
+            "wait": 0,
+            "direction": 1917.9026494069262,
+            "adaptive": 939.9100267683599,
+            "combined": 1917.9026494069262
+          },
+          "perOpportunity": {
+            "baseline": -977.9926226385664,
+            "wait": 0,
+            "direction": 1917.9026494069262,
+            "adaptive": 939.9100267683599,
+            "combined": 1917.9026494069262
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 617.1136855414164,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 617.1136855414164,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 617.1136855414164,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 617.1136855414164,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 228.44442838193473,
+            "wait": -228.44442838193473,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -228.44442838193473
+          },
+          "perOpportunity": {
+            "baseline": 228.44442838193473,
+            "wait": -228.44442838193473,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -228.44442838193473
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3145.0512031934077,
+            "wait": -3145.0512031934077,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3145.0512031934077
+          },
+          "perOpportunity": {
+            "baseline": 3145.0512031934077,
+            "wait": -3145.0512031934077,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3145.0512031934077
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 239.48310478374327,
+            "wait": -239.48310478374327,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -239.48310478374327
+          },
+          "perOpportunity": {
+            "baseline": 239.48310478374327,
+            "wait": -239.48310478374327,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -239.48310478374327
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -622.867008751571,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -622.867008751571,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -207.62233625052366,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -207.62233625052366,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "waitN": 3,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5226.530150293131,
+            "wait": -5226.530150293131,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -5226.530150293131
+          },
+          "perOpportunity": {
+            "baseline": 1742.1767167643768,
+            "wait": -1742.1767167643768,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1742.1767167643768
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 3
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 552.105317150028,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 552.105317150028,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 552.105317150028,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 552.105317150028,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1314.0174809168223,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1314.0174809168223,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1314.0174809168223,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1314.0174809168223,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -249.29015982223413,
+            "wait": 173.4959706526304,
+            "direction": 0,
+            "adaptive": -75.79418916960373,
+            "combined": 173.4959706526304
+          },
+          "perOpportunity": {
+            "baseline": -124.64507991111707,
+            "wait": 86.7479853263152,
+            "direction": 0,
+            "adaptive": -37.89709458480186,
+            "combined": 86.7479853263152
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -439.70044323654355,
+            "wait": 0,
+            "direction": 838.5487766820179,
+            "adaptive": 398.8483334454744,
+            "combined": 838.5487766820179
+          },
+          "perOpportunity": {
+            "baseline": -439.70044323654355,
+            "wait": 0,
+            "direction": 838.5487766820179,
+            "adaptive": 398.8483334454744,
+            "combined": 838.5487766820179
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        }
+      ],
+      "stress": [
+        {
+          "removedClusters": 1,
+          "removedEvents": 3,
+          "remaining": {
+            "n": 64,
+            "waitN": 21,
+            "recoveryN": 14,
+            "totals": {
+              "baseline": 14496.529961059845,
+              "wait": -5793.609516469624,
+              "direction": 12656.958807738942,
+              "adaptive": 21359.87925232917,
+              "combined": 6863.349291269318
+            },
+            "perOpportunity": {
+              "baseline": 226.50828064156008,
+              "wait": -90.52514869483788,
+              "direction": 197.76498137092096,
+              "adaptive": 333.7481133176433,
+              "combined": 107.2398326760831
+            },
+            "waitAvoidedLosses": 10,
+            "waitMissedWinners": 11
+          }
+        },
+        {
+          "removedClusters": 3,
+          "removedEvents": 6,
+          "remaining": {
+            "n": 61,
+            "waitN": 21,
+            "recoveryN": 11,
+            "totals": {
+              "baseline": 17163.971116481105,
+              "wait": -5793.609516469624,
+              "direction": 7442.073776151462,
+              "adaptive": 18812.435376162946,
+              "combined": 1648.4642596818403
+            },
+            "perOpportunity": {
+              "baseline": 281.3765756800181,
+              "wait": -94.97720518802663,
+              "direction": 122.00120944510593,
+              "adaptive": 308.40057993709746,
+              "combined": 27.024004257079348
+            },
+            "waitAvoidedLosses": 10,
+            "waitMissedWinners": 11
+          }
+        }
+      ]
+    },
+    {
+      "clock": "t",
+      "bps": 25,
+      "all": {
+        "n": 67,
+        "waitN": 21,
+        "recoveryN": 17,
+        "totals": {
+          "baseline": 9878.053529132632,
+          "wait": -5155.673375968782,
+          "direction": 17673.427679753666,
+          "adaptive": 22395.807832917515,
+          "combined": 12517.754303784883
+        },
+        "perOpportunity": {
+          "baseline": 147.43363476317361,
+          "wait": -76.95034889505645,
+          "direction": 263.78250268289054,
+          "adaptive": 334.2657885510077,
+          "combined": 186.83215378783407
+        },
+        "waitAvoidedLosses": 11,
+        "waitMissedWinners": 10
+      },
+      "years": [
+        {
+          "year": 2024,
+          "n": 25,
+          "waitN": 8,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 6532.875896284419,
+            "wait": 3815.2202607735953,
+            "direction": 2652.202225752998,
+            "adaptive": 13000.298382811012,
+            "combined": 6467.422486526592
+          },
+          "perOpportunity": {
+            "baseline": 261.31503585137676,
+            "wait": 152.6088104309438,
+            "direction": 106.08808903011992,
+            "adaptive": 520.0119353124405,
+            "combined": 258.6968994610637
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 2
+        },
+        {
+          "year": 2025,
+          "n": 18,
+          "waitN": 3,
+          "recoveryN": 10,
+          "totals": {
+            "baseline": -6334.763838377406,
+            "wait": -400.08463630445954,
+            "direction": 12679.235641796284,
+            "adaptive": 5944.387167114418,
+            "combined": 12279.151005491822
+          },
+          "perOpportunity": {
+            "baseline": -351.93132435430033,
+            "wait": -22.22692423913664,
+            "direction": 704.4019800997935,
+            "adaptive": 330.24373150635654,
+            "combined": 682.1750558606568
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 1
+        },
+        {
+          "year": 2026,
+          "n": 24,
+          "waitN": 10,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": 9679.941471225624,
+            "wait": -8570.80900043792,
+            "direction": 2341.989812204385,
+            "adaptive": 3451.1222829920903,
+            "combined": -6228.819188233532
+          },
+          "perOpportunity": {
+            "baseline": 403.330894634401,
+            "wait": -357.1170416849133,
+            "direction": 97.58290884184937,
+            "adaptive": 143.7967617913371,
+            "combined": -259.53413284306384
+          },
+          "waitAvoidedLosses": 3,
+          "waitMissedWinners": 7
+        }
+      ],
+      "symbols": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 19,
+          "waitN": 7,
+          "recoveryN": 5,
+          "totals": {
+            "baseline": -310.99077083437123,
+            "wait": -3390.7786929137387,
+            "direction": 5134.140093165568,
+            "adaptive": 1432.370629417457,
+            "combined": 1743.3614002518293
+          },
+          "perOpportunity": {
+            "baseline": -16.36793530707217,
+            "wait": -178.46203646914415,
+            "direction": 270.21789964029307,
+            "adaptive": 75.38792786407669,
+            "combined": 91.75586317114892
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 5
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 21,
+          "waitN": 7,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 5137.78656814122,
+            "wait": 831.6636749385177,
+            "direction": 2060.40490534917,
+            "adaptive": 8029.855148428911,
+            "combined": 2892.0685802876887
+          },
+          "perOpportunity": {
+            "baseline": 244.65650324482002,
+            "wait": 39.60303213992942,
+            "direction": 98.11451930234142,
+            "adaptive": 382.374054687091,
+            "combined": 137.7175514422709
+          },
+          "waitAvoidedLosses": 5,
+          "waitMissedWinners": 2
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 27,
+          "waitN": 7,
+          "recoveryN": 8,
+          "totals": {
+            "baseline": 5051.257731825787,
+            "wait": -2596.558357993561,
+            "direction": 10478.882681238929,
+            "adaptive": 12933.582055071152,
+            "combined": 7882.324323245366
+          },
+          "perOpportunity": {
+            "baseline": 187.08361969725138,
+            "wait": -96.1688280738356,
+            "direction": 388.1067659718122,
+            "adaptive": 479.0215575952279,
+            "combined": 291.9379378979765
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        }
+      ],
+      "leaveOneSymbolOut": [
+        {
+          "removed": "BCHUSDT",
+          "n": 48,
+          "waitN": 14,
+          "recoveryN": 12,
+          "totals": {
+            "baseline": 10189.04429996701,
+            "wait": -1764.8946830550435,
+            "direction": 12539.287586588098,
+            "adaptive": 20963.43720350006,
+            "combined": 10774.392903533055
+          },
+          "perOpportunity": {
+            "baseline": 212.27175624931272,
+            "wait": -36.768639230313404,
+            "direction": 261.2351580539187,
+            "adaptive": 436.73827507291793,
+            "combined": 224.4665188236053
+          },
+          "waitAvoidedLosses": 9,
+          "waitMissedWinners": 5
+        },
+        {
+          "removed": "DOGEUSDT",
+          "n": 46,
+          "waitN": 14,
+          "recoveryN": 13,
+          "totals": {
+            "baseline": 4740.2669609914155,
+            "wait": -5987.337050907299,
+            "direction": 15613.022774404497,
+            "adaptive": 14365.952684488611,
+            "combined": 9625.685723497198
+          },
+          "perOpportunity": {
+            "baseline": 103.04928176068294,
+            "wait": -130.1595011066804,
+            "direction": 339.41353857401083,
+            "adaptive": 312.30331922801327,
+            "combined": 209.2540374673304
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        },
+        {
+          "removed": "NEARUSDT",
+          "n": 40,
+          "waitN": 14,
+          "recoveryN": 9,
+          "totals": {
+            "baseline": 4826.79579730685,
+            "wait": -2559.1150179752212,
+            "direction": 7194.544998514738,
+            "adaptive": 9462.225777846366,
+            "combined": 4635.429980539517
+          },
+          "perOpportunity": {
+            "baseline": 120.66989493267124,
+            "wait": -63.977875449380534,
+            "direction": 179.86362496286844,
+            "adaptive": 236.55564444615916,
+            "combined": 115.88574951348792
+          },
+          "waitAvoidedLosses": 7,
+          "waitMissedWinners": 7
+        }
+      ],
+      "clusterCount": 45,
+      "clusterStats": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -809.9464570659804,
+            "wait": 809.9464570659804,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 809.9464570659804
+          },
+          "perOpportunity": {
+            "baseline": -809.9464570659804,
+            "wait": 809.9464570659804,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 809.9464570659804
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -417.31780844618527,
+            "wait": 417.31780844618527,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 417.31780844618527
+          },
+          "perOpportunity": {
+            "baseline": -417.31780844618527,
+            "wait": 417.31780844618527,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 417.31780844618527
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 432.08530434372346,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 432.08530434372346,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 432.08530434372346,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 432.08530434372346,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2132.802177385729,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2132.802177385729,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2132.802177385729,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2132.802177385729,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3892.3946015518186,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 3892.3946015518186,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 778.4789203103637,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 778.4789203103637,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -130.47123782999947,
+            "wait": 130.47123782999947,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 130.47123782999947
+          },
+          "perOpportunity": {
+            "baseline": -130.47123782999947,
+            "wait": 130.47123782999947,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 130.47123782999947
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 137.39413122134212,
+            "wait": 0,
+            "direction": -375.73186069736204,
+            "adaptive": -238.33772947601992,
+            "combined": -375.73186069736204
+          },
+          "perOpportunity": {
+            "baseline": 137.39413122134212,
+            "wait": 0,
+            "direction": -375.73186069736204,
+            "adaptive": -238.33772947601992,
+            "combined": -375.73186069736204
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -565.2149508388886,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -565.2149508388886,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -282.6074754194443,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -282.6074754194443,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1090.2247569050526,
+            "wait": 1090.2247569050526,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1090.2247569050526
+          },
+          "perOpportunity": {
+            "baseline": -1090.2247569050526,
+            "wait": 1090.2247569050526,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1090.2247569050526
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 141.25940690911452,
+            "wait": -141.25940690911452,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -141.25940690911452
+          },
+          "perOpportunity": {
+            "baseline": 141.25940690911452,
+            "wait": -141.25940690911452,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -141.25940690911452
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -811.0829509304685,
+            "wait": 811.0829509304685,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 811.0829509304685
+          },
+          "perOpportunity": {
+            "baseline": -811.0829509304685,
+            "wait": 811.0829509304685,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 811.0829509304685
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -270.1219747279898,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 169.0029560932862,
+            "combined": 439.12493082127605
+          },
+          "perOpportunity": {
+            "baseline": -270.1219747279898,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 169.0029560932862,
+            "combined": 439.12493082127605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 310.4955254692727,
+            "wait": -310.4955254692727,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -310.4955254692727
+          },
+          "perOpportunity": {
+            "baseline": 310.4955254692727,
+            "wait": -310.4955254692727,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -310.4955254692727
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1007.9319819742966,
+            "wait": 1007.9319819742966,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1007.9319819742966
+          },
+          "perOpportunity": {
+            "baseline": -1007.9319819742966,
+            "wait": 1007.9319819742966,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1007.9319819742966
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5400.9920154563815,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 5400.9920154563815,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2700.4960077281908,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2700.4960077281908,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 585.4487717047734,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 585.4487717047734,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 292.7243858523867,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 292.7243858523867,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1397.6839190388741,
+            "wait": 0,
+            "direction": 2588.8091556290838,
+            "adaptive": 1191.1252365902092,
+            "combined": 2588.8091556290838
+          },
+          "perOpportunity": {
+            "baseline": -698.8419595194371,
+            "wait": 0,
+            "direction": 1294.4045778145419,
+            "adaptive": 595.5626182951046,
+            "combined": 1294.4045778145419
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1738627200000,
+          "end": 1738886400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 995.0455397523666,
+            "wait": -995.0455397523666,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -995.0455397523666
+          },
+          "perOpportunity": {
+            "baseline": 995.0455397523666,
+            "wait": -995.0455397523666,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -995.0455397523666
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1741132800000,
+          "end": 1741564800000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1523.4725381609164,
+            "wait": 0,
+            "direction": 1908.8023117934488,
+            "adaptive": 385.32977363253246,
+            "combined": 1908.8023117934488
+          },
+          "perOpportunity": {
+            "baseline": -761.7362690804582,
+            "wait": 0,
+            "direction": 954.4011558967244,
+            "adaptive": 192.66488681626623,
+            "combined": 954.4011558967244
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1744329600000,
+          "end": 1744588800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 530.4856661480318,
+            "wait": 0,
+            "direction": -1163.9163414177733,
+            "adaptive": -633.4306752697415,
+            "combined": -1163.9163414177733
+          },
+          "perOpportunity": {
+            "baseline": 530.4856661480318,
+            "wait": 0,
+            "direction": -1163.9163414177733,
+            "adaptive": -633.4306752697415,
+            "combined": -1163.9163414177733
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1746835200000,
+          "end": 1747094400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2108.4136976387626,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2108.4136976387626,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1054.2068488193813,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1054.2068488193813,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1750809600000,
+          "end": 1751068800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -409.08177828435,
+            "wait": 0,
+            "direction": 719.9443784865082,
+            "adaptive": 310.8626002021582,
+            "combined": 719.9443784865082
+          },
+          "perOpportunity": {
+            "baseline": -409.08177828435,
+            "wait": 0,
+            "direction": 719.9443784865082,
+            "adaptive": 310.8626002021582,
+            "combined": 719.9443784865082
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753142400000,
+          "end": 1753401600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1503.4878458732487,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1503.4878458732487,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -1503.4878458732487,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1503.4878458732487,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753401600000,
+          "end": 1753833600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1335.9440436705881,
+            "wait": 0,
+            "direction": 2514.1625928853896,
+            "adaptive": 1178.2185492148017,
+            "combined": 2514.1625928853896
+          },
+          "perOpportunity": {
+            "baseline": -445.31468122352936,
+            "wait": 0,
+            "direction": 838.0541976284632,
+            "adaptive": 392.7395164049339,
+            "combined": 838.0541976284632
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758326400000,
+          "end": 1758585600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -558.279914551831,
+            "wait": 558.279914551831,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 558.279914551831
+          },
+          "perOpportunity": {
+            "baseline": -558.279914551831,
+            "wait": 558.279914551831,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 558.279914551831
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758931200000,
+          "end": 1759190400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -36.68098889607611,
+            "wait": 36.68098889607611,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 36.68098889607611
+          },
+          "perOpportunity": {
+            "baseline": -36.68098889607611,
+            "wait": 36.68098889607611,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 36.68098889607611
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1760227200000,
+          "end": 1760486400000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": -2664.473273751945,
+            "wait": 0,
+            "direction": 5016.468872014723,
+            "adaptive": 2351.9955982627785,
+            "combined": 5016.468872014723
+          },
+          "perOpportunity": {
+            "baseline": -888.1577579173149,
+            "wait": 0,
+            "direction": 1672.1562906715744,
+            "adaptive": 783.9985327542595,
+            "combined": 1672.1562906715744
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1762646400000,
+          "end": 1762905600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1359.755195823673,
+            "wait": 0,
+            "direction": 2626.075875958396,
+            "adaptive": 1266.320680134723,
+            "combined": 2626.075875958396
+          },
+          "perOpportunity": {
+            "baseline": -1359.755195823673,
+            "wait": 0,
+            "direction": 2626.075875958396,
+            "adaptive": 1266.320680134723,
+            "combined": 2626.075875958396
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1763856000000,
+          "end": 1764115200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -577.5331629039393,
+            "wait": 0,
+            "direction": 1057.6979520755908,
+            "adaptive": 480.16478917165136,
+            "combined": 1057.6979520755908
+          },
+          "perOpportunity": {
+            "baseline": -577.5331629039393,
+            "wait": 0,
+            "direction": 1057.6979520755908,
+            "adaptive": 480.16478917165136,
+            "combined": 1057.6979520755908
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 460.64029389647015,
+            "wait": -460.64029389647015,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -460.64029389647015
+          },
+          "perOpportunity": {
+            "baseline": 460.64029389647015,
+            "wait": -460.64029389647015,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -460.64029389647015
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -323.3487274057362,
+            "wait": 323.3487274057362,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 323.3487274057362
+          },
+          "perOpportunity": {
+            "baseline": -323.3487274057362,
+            "wait": 323.3487274057362,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 323.3487274057362
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -10.787900878111891,
+            "wait": 10.787900878111891,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 10.787900878111891
+          },
+          "perOpportunity": {
+            "baseline": -10.787900878111891,
+            "wait": 10.787900878111891,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 10.787900878111891
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 439.0384280742185,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 439.0384280742185,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 146.34614269140616,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 146.34614269140616,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 577.0234378471857,
+            "wait": 0,
+            "direction": -414.46161388455914,
+            "adaptive": 162.56182396262653,
+            "combined": -414.46161388455914
+          },
+          "perOpportunity": {
+            "baseline": 288.51171892359287,
+            "wait": 0,
+            "direction": -207.23080694227957,
+            "adaptive": 81.28091198131327,
+            "combined": -207.23080694227957
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1006.5545695412213,
+            "wait": 0,
+            "direction": 1917.9026494069265,
+            "adaptive": 911.3480798657051,
+            "combined": 1917.9026494069265
+          },
+          "perOpportunity": {
+            "baseline": -1006.5545695412213,
+            "wait": 0,
+            "direction": 1917.9026494069265,
+            "adaptive": 911.3480798657051,
+            "combined": 1917.9026494069265
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 586.1538489178629,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 586.1538489178629,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 586.1538489178629,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 586.1538489178629,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 198.83327522196288,
+            "wait": -198.83327522196288,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -198.83327522196288
+          },
+          "perOpportunity": {
+            "baseline": 198.83327522196288,
+            "wait": -198.83327522196288,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -198.83327522196288
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3110.291450576852,
+            "wait": -3110.291450576852,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3110.291450576852
+          },
+          "perOpportunity": {
+            "baseline": 3110.291450576852,
+            "wait": -3110.291450576852,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3110.291450576852
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 209.91369114933605,
+            "wait": -209.91369114933605,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -209.91369114933605
+          },
+          "perOpportunity": {
+            "baseline": 209.91369114933605,
+            "wait": -209.91369114933605,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -209.91369114933605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -713.7001934303242,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -713.7001934303242,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -237.90006447677476,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -237.90006447677476,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "waitN": 3,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5128.541772991926,
+            "wait": -5128.541772991926,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -5128.541772991926
+          },
+          "perOpportunity": {
+            "baseline": 1709.513924330642,
+            "wait": -1709.513924330642,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1709.513924330642
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 3
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 521.2358511527664,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 521.2358511527664,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 521.2358511527664,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 521.2358511527664,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1282.000473210205,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1282.000473210205,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1282.000473210205,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1282.000473210205,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -309.0001349779243,
+            "wait": 203.27485511478176,
+            "direction": 0,
+            "adaptive": -105.72527986314255,
+            "combined": 203.27485511478176
+          },
+          "perOpportunity": {
+            "baseline": -154.50006748896215,
+            "wait": 101.63742755739088,
+            "direction": 0,
+            "adaptive": -52.86263993157127,
+            "combined": 101.63742755739088
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -470.3395255798456,
+            "wait": 0,
+            "direction": 838.5487766820181,
+            "adaptive": 368.2092511021725,
+            "combined": 838.5487766820181
+          },
+          "perOpportunity": {
+            "baseline": -470.3395255798456,
+            "wait": 0,
+            "direction": 838.5487766820181,
+            "adaptive": 368.2092511021725,
+            "combined": 838.5487766820181
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        }
+      ],
+      "stress": [
+        {
+          "removedClusters": 1,
+          "removedEvents": 3,
+          "remaining": {
+            "n": 64,
+            "waitN": 21,
+            "recoveryN": 14,
+            "totals": {
+              "baseline": 12542.526802884577,
+              "wait": -5155.673375968782,
+              "direction": 12656.958807738945,
+              "adaptive": 20043.81223465474,
+              "combined": 7501.285431770162
+            },
+            "perOpportunity": {
+              "baseline": 195.9769812950715,
+              "wait": -80.55739649951222,
+              "direction": 197.76498137092102,
+              "adaptive": 313.1845661664803,
+              "combined": 117.20758487140878
+            },
+            "waitAvoidedLosses": 11,
+            "waitMissedWinners": 10
+          }
+        },
+        {
+          "removedClusters": 3,
+          "removedEvents": 6,
+          "remaining": {
+            "n": 61,
+            "waitN": 21,
+            "recoveryN": 11,
+            "totals": {
+              "baseline": 15299.965917747128,
+              "wait": -5155.673375968782,
+              "direction": 7442.073776151463,
+              "adaptive": 17586.366317929813,
+              "combined": 2286.4004001826816
+            },
+            "perOpportunity": {
+              "baseline": 250.81911340569062,
+              "wait": -84.51923567161938,
+              "direction": 122.00120944510594,
+              "adaptive": 288.3010871791773,
+              "combined": 37.48197377348658
+            },
+            "waitAvoidedLosses": 11,
+            "waitMissedWinners": 10
+          }
+        }
+      ]
+    },
+    {
+      "clock": "n",
+      "bps": 10,
+      "all": {
+        "n": 67,
+        "waitN": 21,
+        "recoveryN": 17,
+        "totals": {
+          "baseline": 11926.462176582598,
+          "wait": -5793.074699316279,
+          "direction": 17673.38742323177,
+          "adaptive": 23806.774900498083,
+          "combined": 11880.312723915487
+        },
+        "perOpportunity": {
+          "baseline": 178.00689815794922,
+          "wait": -86.46380148233253,
+          "direction": 263.7819018392801,
+          "adaptive": 355.3249985148968,
+          "combined": 177.31810035694758
+        },
+        "waitAvoidedLosses": 10,
+        "waitMissedWinners": 11
+      },
+      "years": [
+        {
+          "year": 2024,
+          "n": 25,
+          "waitN": 8,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 7300.771904405354,
+            "wait": 3576.9557190013147,
+            "direction": 2652.202225752998,
+            "adaptive": 13529.929849159664,
+            "combined": 6229.157944754312
+          },
+          "perOpportunity": {
+            "baseline": 292.0308761762142,
+            "wait": 143.07822876005258,
+            "direction": 106.08808903011992,
+            "adaptive": 541.1971939663865,
+            "combined": 249.16631779017246
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 2
+        },
+        {
+          "year": 2025,
+          "n": 18,
+          "waitN": 3,
+          "recoveryN": 10,
+          "totals": {
+            "baseline": -5785.189904500514,
+            "wait": -488.07803116752785,
+            "direction": 12667.697857831434,
+            "adaptive": 6394.429922163391,
+            "combined": 12179.619826663904
+          },
+          "perOpportunity": {
+            "baseline": -321.39943913891744,
+            "wait": -27.11544617597377,
+            "direction": 703.7609921017463,
+            "adaptive": 355.2461067868551,
+            "combined": 676.6455459257725
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 1
+        },
+        {
+          "year": 2026,
+          "n": 24,
+          "waitN": 10,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": 10410.880176677758,
+            "wait": -8881.952387150066,
+            "direction": 2353.487339647334,
+            "adaptive": 3882.415129175026,
+            "combined": -6528.465047502734
+          },
+          "perOpportunity": {
+            "baseline": 433.78667402823993,
+            "wait": -370.0813494645861,
+            "direction": 98.06197248530559,
+            "adaptive": 161.76729704895942,
+            "combined": -272.0193769792806
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 8
+        }
+      ],
+      "symbols": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 19,
+          "waitN": 7,
+          "recoveryN": 5,
+          "totals": {
+            "baseline": 261.96071948048393,
+            "wait": -3602.3658701477016,
+            "direction": 5129.286820026445,
+            "adaptive": 1788.8816693592275,
+            "combined": 1526.9209498787427
+          },
+          "perOpportunity": {
+            "baseline": 13.787406288446522,
+            "wait": -189.59820369198428,
+            "direction": 269.96246421191813,
+            "adaptive": 94.1516668083804,
+            "combined": 80.36426051993382
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 5
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 21,
+          "waitN": 7,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 5785.92535236031,
+            "wait": 623.2772557798521,
+            "direction": 2054.7035022645227,
+            "adaptive": 8463.906110404685,
+            "combined": 2677.9807580443753
+          },
+          "perOpportunity": {
+            "baseline": 275.52025487430046,
+            "wait": 29.679869322850102,
+            "direction": 97.84302391735822,
+            "adaptive": 403.0431481145088,
+            "combined": 127.52289324020835
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 27,
+          "waitN": 7,
+          "recoveryN": 8,
+          "totals": {
+            "baseline": 5878.576104741803,
+            "wait": -2813.98608494843,
+            "direction": 10489.397100940796,
+            "adaptive": 13553.987120734171,
+            "combined": 7675.411015992368
+          },
+          "perOpportunity": {
+            "baseline": 217.72504091636307,
+            "wait": -104.22170684994184,
+            "direction": 388.4961889237332,
+            "adaptive": 501.9995229901545,
+            "combined": 284.27448207379143
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        }
+      ],
+      "leaveOneSymbolOut": [
+        {
+          "removed": "BCHUSDT",
+          "n": 48,
+          "waitN": 14,
+          "recoveryN": 12,
+          "totals": {
+            "baseline": 11664.501457102111,
+            "wait": -2190.7088291685777,
+            "direction": 12544.10060320532,
+            "adaptive": 22017.893231138856,
+            "combined": 10353.391774036741
+          },
+          "perOpportunity": {
+            "baseline": 243.01044702296065,
+            "wait": -45.63976727434537,
+            "direction": 261.33542923344413,
+            "adaptive": 458.7061089820595,
+            "combined": 215.69566195909877
+          },
+          "waitAvoidedLosses": 8,
+          "waitMissedWinners": 6
+        },
+        {
+          "removed": "DOGEUSDT",
+          "n": 46,
+          "waitN": 14,
+          "recoveryN": 13,
+          "totals": {
+            "baseline": 6140.536824222287,
+            "wait": -6416.351955096132,
+            "direction": 15618.68392096724,
+            "adaptive": 15342.868790093398,
+            "combined": 9202.331965871112
+          },
+          "perOpportunity": {
+            "baseline": 133.48993096135405,
+            "wait": -139.48591206730723,
+            "direction": 339.5366069775487,
+            "adaptive": 333.54062587159564,
+            "combined": 200.05069491024156
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        },
+        {
+          "removed": "NEARUSDT",
+          "n": 40,
+          "waitN": 14,
+          "recoveryN": 9,
+          "totals": {
+            "baseline": 6047.886071840795,
+            "wait": -2979.0886143678495,
+            "direction": 7183.990322290968,
+            "adaptive": 10252.787779763916,
+            "combined": 4204.901707923119
+          },
+          "perOpportunity": {
+            "baseline": 151.19715179601988,
+            "wait": -74.47721535919624,
+            "direction": 179.5997580572742,
+            "adaptive": 256.3196944940979,
+            "combined": 105.12254269807798
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        }
+      ],
+      "clusterCount": 45,
+      "clusterStats": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -781.076545975667,
+            "wait": 781.076545975667,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 781.076545975667
+          },
+          "perOpportunity": {
+            "baseline": -781.076545975667,
+            "wait": 781.076545975667,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 781.076545975667
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -387.8574575940138,
+            "wait": 387.8574575940138,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 387.8574575940138
+          },
+          "perOpportunity": {
+            "baseline": -387.8574575940138,
+            "wait": 387.8574575940138,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 387.8574575940138
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 462.8700939877364,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 462.8700939877364,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 462.8700939877364,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 462.8700939877364,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2166.1922782738898,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2166.1922782738898,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2166.1922782738898,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2166.1922782738898,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 4049.0289357659617,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 4049.0289357659617,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 809.8057871531923,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 809.8057871531923,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -100.35084268696595,
+            "wait": 100.35084268696595,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 100.35084268696595
+          },
+          "perOpportunity": {
+            "baseline": -100.35084268696595,
+            "wait": 100.35084268696595,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 100.35084268696595
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 167.6772106977455,
+            "wait": 0,
+            "direction": -375.7318606973621,
+            "adaptive": -208.0546499996166,
+            "combined": -375.7318606973621
+          },
+          "perOpportunity": {
+            "baseline": 167.6772106977455,
+            "wait": 0,
+            "direction": -375.7318606973621,
+            "adaptive": -208.0546499996166,
+            "combined": -375.7318606973621
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -504.5392737953951,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -504.5392737953951,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -252.26963689769755,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -252.26963689769755,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1058.6859813948486,
+            "wait": 1058.6859813948486,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1058.6859813948486
+          },
+          "perOpportunity": {
+            "baseline": -1058.6859813948486,
+            "wait": 1058.6859813948486,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1058.6859813948486
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 171.55968754522303,
+            "wait": -171.55968754522303,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -171.55968754522303
+          },
+          "perOpportunity": {
+            "baseline": 171.55968754522303,
+            "wait": -171.55968754522303,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -171.55968754522303
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -782.2152097787717,
+            "wait": 782.2152097787717,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 782.2152097787717
+          },
+          "perOpportunity": {
+            "baseline": -782.2152097787717,
+            "wait": 782.2152097787717,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 782.2152097787717
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -239.78626913757876,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 199.33866168369732,
+            "combined": 439.12493082127605
+          },
+          "perOpportunity": {
+            "baseline": -239.78626913757876,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 199.33866168369732,
+            "combined": 439.12493082127605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 341.0304531855591,
+            "wait": -341.0304531855591,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -341.0304531855591
+          },
+          "perOpportunity": {
+            "baseline": 341.0304531855591,
+            "wait": -341.0304531855591,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -341.0304531855591
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -979.3598223018297,
+            "wait": 979.3598223018297,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 979.3598223018297
+          },
+          "perOpportunity": {
+            "baseline": -979.3598223018297,
+            "wait": 979.3598223018297,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 979.3598223018297
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5463.880313134636,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 5463.880313134636,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2731.940156567318,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2731.940156567318,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 648.120648783949,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 648.120648783949,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 324.0603243919745,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 324.0603243919745,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1335.7163143042749,
+            "wait": 0,
+            "direction": 2588.8091556290838,
+            "adaptive": 1253.092841324809,
+            "combined": 2588.8091556290838
+          },
+          "perOpportunity": {
+            "baseline": -667.8581571521374,
+            "wait": 0,
+            "direction": 1294.4045778145419,
+            "adaptive": 626.5464206624044,
+            "combined": 1294.4045778145419
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1738627200000,
+          "end": 1738886400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1023.4752285807972,
+            "wait": -1023.4752285807972,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1023.4752285807972
+          },
+          "perOpportunity": {
+            "baseline": 1023.4752285807972,
+            "wait": -1023.4752285807972,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1023.4752285807972
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1741132800000,
+          "end": 1741564800000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1464.1945465528606,
+            "wait": 0,
+            "direction": 1908.8023117934486,
+            "adaptive": 444.607765240588,
+            "combined": 1908.8023117934486
+          },
+          "perOpportunity": {
+            "baseline": -732.0972732764303,
+            "wait": 0,
+            "direction": 954.4011558967243,
+            "adaptive": 222.303882620294,
+            "combined": 954.4011558967243
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1744329600000,
+          "end": 1744588800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 561.7488588379719,
+            "wait": 0,
+            "direction": -1164.6757213246276,
+            "adaptive": -602.9268624866558,
+            "combined": -1164.6757213246276
+          },
+          "perOpportunity": {
+            "baseline": 561.7488588379719,
+            "wait": 0,
+            "direction": -1164.6757213246276,
+            "adaptive": -602.9268624866558,
+            "combined": -1164.6757213246276
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1746835200000,
+          "end": 1747094400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2173.7600995810917,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2173.7600995810917,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1086.8800497905459,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1086.8800497905459,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1750809600000,
+          "end": 1751068800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -378.51881578282666,
+            "wait": 0,
+            "direction": 717.7499603327767,
+            "adaptive": 339.23114454995,
+            "combined": 717.7499603327767
+          },
+          "perOpportunity": {
+            "baseline": -378.51881578282666,
+            "wait": 0,
+            "direction": 717.7499603327767,
+            "adaptive": 339.23114454995,
+            "combined": 717.7499603327767
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753142400000,
+          "end": 1753401600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1475.6610219970512,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1475.6610219970512,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -1475.6610219970512,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1475.6610219970512,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753401600000,
+          "end": 1753833600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1241.7896347887236,
+            "wait": 0,
+            "direction": 2509.907783062709,
+            "adaptive": 1268.1181482739855,
+            "combined": 2509.907783062709
+          },
+          "perOpportunity": {
+            "baseline": -413.92987826290783,
+            "wait": 0,
+            "direction": 836.6359276875696,
+            "adaptive": 422.70604942466184,
+            "combined": 836.6359276875696
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758326400000,
+          "end": 1758585600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -529.0397734809749,
+            "wait": 529.0397734809749,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 529.0397734809749
+          },
+          "perOpportunity": {
+            "baseline": -529.0397734809749,
+            "wait": 529.0397734809749,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 529.0397734809749
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758931200000,
+          "end": 1759190400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -6.357423932294485,
+            "wait": 6.357423932294485,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 6.357423932294485
+          },
+          "perOpportunity": {
+            "baseline": -6.357423932294485,
+            "wait": 6.357423932294485,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 6.357423932294485
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1760227200000,
+          "end": 1760486400000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": -2565.6685078404053,
+            "wait": 0,
+            "direction": 5006.3459454851445,
+            "adaptive": 2440.6774376447393,
+            "combined": 5006.3459454851445
+          },
+          "perOpportunity": {
+            "baseline": -855.2228359468018,
+            "wait": 0,
+            "direction": 1668.7819818283815,
+            "adaptive": 813.5591458815798,
+            "combined": 1668.7819818283815
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1762646400000,
+          "end": 1762905600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1334.7362508946794,
+            "wait": 0,
+            "direction": 2632.0986955137787,
+            "adaptive": 1297.3624446190995,
+            "combined": 2632.0986955137787
+          },
+          "perOpportunity": {
+            "baseline": -1334.7362508946794,
+            "wait": 0,
+            "direction": 2632.0986955137787,
+            "adaptive": 1297.3624446190995,
+            "combined": 2632.0986955137787
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1763856000000,
+          "end": 1764115200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -548.2081162305595,
+            "wait": 0,
+            "direction": 1057.4688829682038,
+            "adaptive": 509.26076673764436,
+            "combined": 1057.4688829682038
+          },
+          "perOpportunity": {
+            "baseline": -548.2081162305595,
+            "wait": 0,
+            "direction": 1057.4688829682038,
+            "adaptive": 509.26076673764436,
+            "combined": 1057.4688829682038
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 490.59599709770043,
+            "wait": -490.59599709770043,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -490.59599709770043
+          },
+          "perOpportunity": {
+            "baseline": 490.59599709770043,
+            "wait": -490.59599709770043,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -490.59599709770043
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -294.73058405943266,
+            "wait": 294.73058405943266,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 294.73058405943266
+          },
+          "perOpportunity": {
+            "baseline": -294.73058405943266,
+            "wait": 294.73058405943266,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 294.73058405943266
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 19.293266744956906,
+            "wait": -19.293266744956906,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -19.293266744956906
+          },
+          "perOpportunity": {
+            "baseline": 19.293266744956906,
+            "wait": -19.293266744956906,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -19.293266744956906
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 526.3129401658648,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 526.3129401658648,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 175.43764672195493,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 175.43764672195493,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 634.9082668730641,
+            "wait": 0,
+            "direction": -408.1617562093151,
+            "adaptive": 226.74651066374895,
+            "combined": -408.1617562093151
+          },
+          "perOpportunity": {
+            "baseline": 317.45413343653206,
+            "wait": 0,
+            "direction": -204.08087810465756,
+            "adaptive": 113.37325533187447,
+            "combined": -204.08087810465756
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -980.0283780433687,
+            "wait": 0,
+            "direction": 1921.974160216531,
+            "adaptive": 941.9457821731623,
+            "combined": 1921.974160216531
+          },
+          "perOpportunity": {
+            "baseline": -980.0283780433687,
+            "wait": 0,
+            "direction": 1921.974160216531,
+            "adaptive": 941.9457821731623,
+            "combined": 1921.974160216531
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 618.1143662766102,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 618.1143662766102,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 618.1143662766102,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 618.1143662766102,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 229.093260324627,
+            "wait": -229.093260324627,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -229.093260324627
+          },
+          "perOpportunity": {
+            "baseline": 229.093260324627,
+            "wait": -229.093260324627,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -229.093260324627
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3146.0514933075838,
+            "wait": -3146.0514933075838,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3146.0514933075838
+          },
+          "perOpportunity": {
+            "baseline": 3146.0514933075838,
+            "wait": -3146.0514933075838,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3146.0514933075838
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 239.48310478374324,
+            "wait": -239.48310478374324,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -239.48310478374324
+          },
+          "perOpportunity": {
+            "baseline": 239.48310478374324,
+            "wait": -239.48310478374324,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -239.48310478374324
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -621.4418187630051,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -621.4418187630051,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -207.1472729210017,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -207.1472729210017,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "waitN": 3,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5225.661819603518,
+            "wait": -5225.661819603518,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -5225.661819603518
+          },
+          "perOpportunity": {
+            "baseline": 1741.8872732011725,
+            "wait": -1741.8872732011725,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1741.8872732011725
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 3
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 552.1024606461484,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 552.1024606461484,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 552.1024606461484,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 552.1024606461484,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1314.0174809168223,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1314.0174809168223,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1314.0174809168223,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1314.0174809168223,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -248.28997648148135,
+            "wait": 173.4959706526304,
+            "direction": 0,
+            "adaptive": -74.79400582885093,
+            "combined": 173.4959706526304
+          },
+          "perOpportunity": {
+            "baseline": -124.14498824074067,
+            "wait": 86.7479853263152,
+            "direction": 0,
+            "adaptive": -37.397002914425464,
+            "combined": 86.7479853263152
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -440.26352271559364,
+            "wait": 0,
+            "direction": 839.6749356401181,
+            "adaptive": 399.41141292452437,
+            "combined": 839.6749356401181
+          },
+          "perOpportunity": {
+            "baseline": -440.26352271559364,
+            "wait": 0,
+            "direction": 839.6749356401181,
+            "adaptive": 399.41141292452437,
+            "combined": 839.6749356401181
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        }
+      ],
+      "stress": [
+        {
+          "removedClusters": 1,
+          "removedEvents": 3,
+          "remaining": {
+            "n": 64,
+            "waitN": 21,
+            "recoveryN": 14,
+            "totals": {
+              "baseline": 14492.130684423,
+              "wait": -5793.074699316279,
+              "direction": 12667.041477746621,
+              "adaptive": 21366.097462853344,
+              "combined": 6873.96677843034
+            },
+            "perOpportunity": {
+              "baseline": 226.43954194410938,
+              "wait": -90.51679217681686,
+              "direction": 197.92252308979096,
+              "adaptive": 333.8452728570835,
+              "combined": 107.40573091297406
+            },
+            "waitAvoidedLosses": 10,
+            "waitMissedWinners": 11
+          }
+        },
+        {
+          "removedClusters": 3,
+          "removedEvents": 6,
+          "remaining": {
+            "n": 61,
+            "waitN": 21,
+            "recoveryN": 11,
+            "totals": {
+              "baseline": 17162.583249621955,
+              "wait": -5793.074699316279,
+              "direction": 7446.133626603758,
+              "adaptive": 18815.642176909438,
+              "combined": 1653.0589272874804
+            },
+            "perOpportunity": {
+              "baseline": 281.35382376429436,
+              "wait": -94.96843769370949,
+              "direction": 122.0677643705534,
+              "adaptive": 308.45315044113835,
+              "combined": 27.09932667684394
+            },
+            "waitAvoidedLosses": 10,
+            "waitMissedWinners": 11
+          }
+        }
+      ]
+    },
+    {
+      "clock": "n",
+      "bps": 25,
+      "all": {
+        "n": 67,
+        "waitN": 21,
+        "recoveryN": 17,
+        "totals": {
+          "baseline": 9878.715715760582,
+          "wait": -5155.138558815439,
+          "direction": 17673.38742323177,
+          "adaptive": 22396.96458017691,
+          "combined": 12518.248864416324
+        },
+        "perOpportunity": {
+          "baseline": 147.44351814568032,
+          "wait": -76.94236654948416,
+          "direction": 263.7819018392801,
+          "adaptive": 334.2830534354763,
+          "combined": 186.8395352897959
+        },
+        "waitAvoidedLosses": 11,
+        "waitMissedWinners": 10
+      },
+      "years": [
+        {
+          "year": 2024,
+          "n": 25,
+          "waitN": 8,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 6529.05300730873,
+            "wait": 3815.2202607735953,
+            "direction": 2652.2022257529975,
+            "adaptive": 12996.475493835322,
+            "combined": 6467.422486526592
+          },
+          "perOpportunity": {
+            "baseline": 261.1621202923492,
+            "wait": 152.6088104309438,
+            "direction": 106.0880890301199,
+            "adaptive": 519.8590197534129,
+            "combined": 258.6968994610637
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 2
+        },
+        {
+          "year": 2025,
+          "n": 18,
+          "waitN": 3,
+          "recoveryN": 10,
+          "totals": {
+            "baseline": -6326.66895051746,
+            "wait": -400.4190120790519,
+            "direction": 12667.697857831436,
+            "adaptive": 5940.609895234922,
+            "combined": 12267.278845752384
+          },
+          "perOpportunity": {
+            "baseline": -351.4816083620811,
+            "wait": -22.24550067105844,
+            "direction": 703.7609921017464,
+            "adaptive": 330.03388306860677,
+            "combined": 681.515491430688
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 1
+        },
+        {
+          "year": 2026,
+          "n": 24,
+          "waitN": 10,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": 9676.331658969315,
+            "wait": -8569.939807509983,
+            "direction": 2353.4873396473336,
+            "adaptive": 3459.8791911066655,
+            "combined": -6216.452467862649
+          },
+          "perOpportunity": {
+            "baseline": 403.1804857903881,
+            "wait": -357.080825312916,
+            "direction": 98.06197248530556,
+            "adaptive": 144.16163296277773,
+            "combined": -259.0188528276104
+          },
+          "waitAvoidedLosses": 3,
+          "waitMissedWinners": 7
+        }
+      ],
+      "symbols": [
+        {
+          "symbol": "BCHUSDT",
+          "n": 19,
+          "waitN": 7,
+          "recoveryN": 5,
+          "totals": {
+            "baseline": -306.5155860834425,
+            "wait": -3391.1982106475557,
+            "direction": 5129.286820026446,
+            "adaptive": 1431.5730232954468,
+            "combined": 1738.0886093788904
+          },
+          "perOpportunity": {
+            "baseline": -16.132399267549605,
+            "wait": -178.48411634987136,
+            "direction": 269.9624642119182,
+            "adaptive": 75.3459485944972,
+            "combined": 91.47834786204686
+          },
+          "waitAvoidedLosses": 2,
+          "waitMissedWinners": 5
+        },
+        {
+          "symbol": "DOGEUSDT",
+          "n": 21,
+          "waitN": 7,
+          "recoveryN": 4,
+          "totals": {
+            "baseline": 5140.50665381066,
+            "wait": 832.5015121765673,
+            "direction": 2054.7035022645223,
+            "adaptive": 8027.711668251752,
+            "combined": 2887.205014441091
+          },
+          "perOpportunity": {
+            "baseline": 244.78603113384096,
+            "wait": 39.64292915126511,
+            "direction": 97.84302391735821,
+            "adaptive": 382.27198420246435,
+            "combined": 137.4859530686234
+          },
+          "waitAvoidedLosses": 5,
+          "waitMissedWinners": 2
+        },
+        {
+          "symbol": "NEARUSDT",
+          "n": 27,
+          "waitN": 7,
+          "recoveryN": 8,
+          "totals": {
+            "baseline": 5044.724648033367,
+            "wait": -2596.4418603444506,
+            "direction": 10489.397100940798,
+            "adaptive": 12937.679888629717,
+            "combined": 7892.955240596346
+          },
+          "perOpportunity": {
+            "baseline": 186.84165363086544,
+            "wait": -96.16451334609076,
+            "direction": 388.49618892373326,
+            "adaptive": 479.173329208508,
+            "combined": 292.33167557764244
+          },
+          "waitAvoidedLosses": 4,
+          "waitMissedWinners": 3
+        }
+      ],
+      "leaveOneSymbolOut": [
+        {
+          "removed": "BCHUSDT",
+          "n": 48,
+          "waitN": 14,
+          "recoveryN": 12,
+          "totals": {
+            "baseline": 10185.231301844024,
+            "wait": -1763.9403481678835,
+            "direction": 12544.10060320532,
+            "adaptive": 20965.391556881463,
+            "combined": 10780.160255037437
+          },
+          "perOpportunity": {
+            "baseline": 212.19231878841717,
+            "wait": -36.74875725349757,
+            "direction": 261.33542923344413,
+            "adaptive": 436.7789907683638,
+            "combined": 224.5866719799466
+          },
+          "waitAvoidedLosses": 9,
+          "waitMissedWinners": 5
+        },
+        {
+          "removed": "DOGEUSDT",
+          "n": 46,
+          "waitN": 14,
+          "recoveryN": 13,
+          "totals": {
+            "baseline": 4738.209061949924,
+            "wait": -5987.640070992005,
+            "direction": 15618.683920967243,
+            "adaptive": 14369.252911925161,
+            "combined": 9631.043849975238
+          },
+          "perOpportunity": {
+            "baseline": 103.00454482499835,
+            "wait": -130.1660884998262,
+            "direction": 339.5366069775488,
+            "adaptive": 312.3750633027209,
+            "combined": 209.37051847772256
+          },
+          "waitAvoidedLosses": 6,
+          "waitMissedWinners": 8
+        },
+        {
+          "removed": "NEARUSDT",
+          "n": 40,
+          "waitN": 14,
+          "recoveryN": 9,
+          "totals": {
+            "baseline": 4833.991067727219,
+            "wait": -2558.6966984709884,
+            "direction": 7183.990322290968,
+            "adaptive": 9459.2846915472,
+            "combined": 4625.293623819978
+          },
+          "perOpportunity": {
+            "baseline": 120.84977669318047,
+            "wait": -63.96741746177471,
+            "direction": 179.5997580572742,
+            "adaptive": 236.48211728868,
+            "combined": 115.63234059549946
+          },
+          "waitAvoidedLosses": 7,
+          "waitMissedWinners": 7
+        }
+      ],
+      "clusterCount": 45,
+      "clusterStats": [
+        {
+          "start": 1705881600000,
+          "end": 1706140800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -809.9464570659804,
+            "wait": 809.9464570659804,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 809.9464570659804
+          },
+          "perOpportunity": {
+            "baseline": -809.9464570659804,
+            "wait": 809.9464570659804,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 809.9464570659804
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1707782400000,
+          "end": 1708041600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -417.31780844618527,
+            "wait": 417.31780844618527,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 417.31780844618527
+          },
+          "perOpportunity": {
+            "baseline": -417.31780844618527,
+            "wait": 417.31780844618527,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 417.31780844618527
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1708905600000,
+          "end": 1709164800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 432.08530434372346,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 432.08530434372346,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 432.08530434372346,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 432.08530434372346,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709164800000,
+          "end": 1709424000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2132.802177385729,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2132.802177385729,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2132.802177385729,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2132.802177385729,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1709424000000,
+          "end": 1710115200000,
+          "n": 5,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3892.3946015518186,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 3892.3946015518186,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 778.4789203103637,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 778.4789203103637,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1718841600000,
+          "end": 1719100800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -130.47123782999947,
+            "wait": 130.47123782999947,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 130.47123782999947
+          },
+          "perOpportunity": {
+            "baseline": -130.47123782999947,
+            "wait": 130.47123782999947,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 130.47123782999947
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1719446400000,
+          "end": 1719705600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 137.39413122134212,
+            "wait": 0,
+            "direction": -375.73186069736204,
+            "adaptive": -238.33772947601992,
+            "combined": -375.73186069736204
+          },
+          "perOpportunity": {
+            "baseline": 137.39413122134212,
+            "wait": 0,
+            "direction": -375.73186069736204,
+            "adaptive": -238.33772947601992,
+            "combined": -375.73186069736204
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1720224000000,
+          "end": 1720483200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -565.2149508388886,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -565.2149508388886,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -282.6074754194443,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -282.6074754194443,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1722988800000,
+          "end": 1723248000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1090.2247569050526,
+            "wait": 1090.2247569050526,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1090.2247569050526
+          },
+          "perOpportunity": {
+            "baseline": -1090.2247569050526,
+            "wait": 1090.2247569050526,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1090.2247569050526
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727222400000,
+          "end": 1727481600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 141.25940690911452,
+            "wait": -141.25940690911452,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -141.25940690911452
+          },
+          "perOpportunity": {
+            "baseline": 141.25940690911452,
+            "wait": -141.25940690911452,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -141.25940690911452
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1727481600000,
+          "end": 1727740800000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -811.0829509304685,
+            "wait": 811.0829509304685,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 811.0829509304685
+          },
+          "perOpportunity": {
+            "baseline": -811.0829509304685,
+            "wait": 811.0829509304685,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 811.0829509304685
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1727827200000,
+          "end": 1728086400000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -270.1219747279898,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 169.0029560932862,
+            "combined": 439.12493082127605
+          },
+          "perOpportunity": {
+            "baseline": -270.1219747279898,
+            "wait": 0,
+            "direction": 439.12493082127605,
+            "adaptive": 169.0029560932862,
+            "combined": 439.12493082127605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1729036800000,
+          "end": 1729296000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 310.4955254692727,
+            "wait": -310.4955254692727,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -310.4955254692727
+          },
+          "perOpportunity": {
+            "baseline": 310.4955254692727,
+            "wait": -310.4955254692727,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -310.4955254692727
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1730246400000,
+          "end": 1730505600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1007.9319819742966,
+            "wait": 1007.9319819742966,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1007.9319819742966
+          },
+          "perOpportunity": {
+            "baseline": -1007.9319819742966,
+            "wait": 1007.9319819742966,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 1007.9319819742966
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731024000000,
+          "end": 1731283200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5395.5737137677825,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 5395.5737137677825,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 2697.7868568838912,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2697.7868568838912,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1731369600000,
+          "end": 1731715200000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 587.0441844176831,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 587.0441844176831,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 293.52209220884157,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 293.52209220884157,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1733875200000,
+          "end": 1734134400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1397.6839190388741,
+            "wait": 0,
+            "direction": 2588.8091556290833,
+            "adaptive": 1191.125236590209,
+            "combined": 2588.8091556290833
+          },
+          "perOpportunity": {
+            "baseline": -698.8419595194371,
+            "wait": 0,
+            "direction": 1294.4045778145417,
+            "adaptive": 595.5626182951045,
+            "combined": 1294.4045778145417
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1738627200000,
+          "end": 1738886400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 995.0455397523666,
+            "wait": -995.0455397523666,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -995.0455397523666
+          },
+          "perOpportunity": {
+            "baseline": 995.0455397523666,
+            "wait": -995.0455397523666,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -995.0455397523666
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1741132800000,
+          "end": 1741564800000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1523.4725381609164,
+            "wait": 0,
+            "direction": 1908.8023117934488,
+            "adaptive": 385.32977363253246,
+            "combined": 1908.8023117934488
+          },
+          "perOpportunity": {
+            "baseline": -761.7362690804582,
+            "wait": 0,
+            "direction": 954.4011558967244,
+            "adaptive": 192.66488681626623,
+            "combined": 954.4011558967244
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1744329600000,
+          "end": 1744588800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 530.865356101459,
+            "wait": 0,
+            "direction": -1164.6757213246276,
+            "adaptive": -633.8103652231686,
+            "combined": -1164.6757213246276
+          },
+          "perOpportunity": {
+            "baseline": 530.865356101459,
+            "wait": 0,
+            "direction": -1164.6757213246276,
+            "adaptive": -633.8103652231686,
+            "combined": -1164.6757213246276
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1746835200000,
+          "end": 1747094400000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 2110.41380796477,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 2110.41380796477,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1055.206903982385,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1055.206903982385,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1750809600000,
+          "end": 1751068800000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -407.9845692074843,
+            "wait": 0,
+            "direction": 717.7499603327767,
+            "adaptive": 309.7653911252924,
+            "combined": 717.7499603327767
+          },
+          "perOpportunity": {
+            "baseline": -407.9845692074843,
+            "wait": 0,
+            "direction": 717.7499603327767,
+            "adaptive": 309.7653911252924,
+            "combined": 717.7499603327767
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753142400000,
+          "end": 1753401600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -1503.4878458732487,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1503.4878458732487,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -1503.4878458732487,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -1503.4878458732487,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1753401600000,
+          "end": 1753833600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 2,
+          "totals": {
+            "baseline": -1333.8251289823263,
+            "wait": 0,
+            "direction": 2509.907783062709,
+            "adaptive": 1176.0826540803828,
+            "combined": 2509.907783062709
+          },
+          "perOpportunity": {
+            "baseline": -444.6083763274421,
+            "wait": 0,
+            "direction": 836.6359276875696,
+            "adaptive": 392.0275513601276,
+            "combined": 836.6359276875696
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758326400000,
+          "end": 1758585600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -558.279914551831,
+            "wait": 558.279914551831,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 558.279914551831
+          },
+          "perOpportunity": {
+            "baseline": -558.279914551831,
+            "wait": 558.279914551831,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 558.279914551831
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1758931200000,
+          "end": 1759190400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -36.34661312148368,
+            "wait": 36.34661312148368,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 36.34661312148368
+          },
+          "perOpportunity": {
+            "baseline": -36.34661312148368,
+            "wait": 36.34661312148368,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 36.34661312148368
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1760227200000,
+          "end": 1760486400000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 3,
+          "totals": {
+            "baseline": -2659.411810487156,
+            "wait": 0,
+            "direction": 5006.3459454851445,
+            "adaptive": 2346.934134997989,
+            "combined": 5006.3459454851445
+          },
+          "perOpportunity": {
+            "baseline": -886.4706034957186,
+            "wait": 0,
+            "direction": 1668.7819818283815,
+            "adaptive": 782.311378332663,
+            "combined": 1668.7819818283815
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1762646400000,
+          "end": 1762905600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1362.766605601364,
+            "wait": 0,
+            "direction": 2632.098695513779,
+            "adaptive": 1269.332089912415,
+            "combined": 2632.098695513779
+          },
+          "perOpportunity": {
+            "baseline": -1362.766605601364,
+            "wait": 0,
+            "direction": 2632.098695513779,
+            "adaptive": 1269.332089912415,
+            "combined": 2632.098695513779
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1763856000000,
+          "end": 1764115200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -577.4186283502459,
+            "wait": 0,
+            "direction": 1057.4688829682038,
+            "adaptive": 480.05025461795793,
+            "combined": 1057.4688829682038
+          },
+          "perOpportunity": {
+            "baseline": -577.4186283502459,
+            "wait": 0,
+            "direction": 1057.4688829682038,
+            "adaptive": 480.05025461795793,
+            "combined": 1057.4688829682038
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1767484800000,
+          "end": 1767744000000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 459.8191046674215,
+            "wait": -459.8191046674215,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -459.8191046674215
+          },
+          "perOpportunity": {
+            "baseline": 459.8191046674215,
+            "wait": -459.8191046674215,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -459.8191046674215
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1768435200000,
+          "end": 1768694400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -324.3220237481487,
+            "wait": 324.3220237481487,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 324.3220237481487
+          },
+          "perOpportunity": {
+            "baseline": -324.3220237481487,
+            "wait": 324.3220237481487,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 324.3220237481487
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1769990400000,
+          "end": 1770249600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -10.64339960184282,
+            "wait": 10.64339960184282,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 10.64339960184282
+          },
+          "perOpportunity": {
+            "baseline": -10.64339960184282,
+            "wait": 10.64339960184282,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": 10.64339960184282
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1770422400000,
+          "end": 1770681600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 437.18099958592614,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 437.18099958592614,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 145.72699986197537,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 145.72699986197537,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1771977600000,
+          "end": 1772409600000,
+          "n": 2,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": 575.3158843303233,
+            "wait": 0,
+            "direction": -408.16175620931523,
+            "adaptive": 167.15412812100814,
+            "combined": -408.16175620931523
+          },
+          "perOpportunity": {
+            "baseline": 287.65794216516167,
+            "wait": 0,
+            "direction": -204.08087810465761,
+            "adaptive": 83.57706406050407,
+            "combined": -204.08087810465761
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1772582400000,
+          "end": 1772841600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -1008.5903249460234,
+            "wait": 0,
+            "direction": 1921.974160216531,
+            "adaptive": 913.3838352705073,
+            "combined": 1921.974160216531
+          },
+          "perOpportunity": {
+            "baseline": -1008.5903249460234,
+            "wait": 0,
+            "direction": 1921.974160216531,
+            "adaptive": 913.3838352705073,
+            "combined": 1921.974160216531
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1778198400000,
+          "end": 1778457600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 587.1545296530569,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 587.1545296530569,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 587.1545296530569,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 587.1545296530569,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1779235200000,
+          "end": 1779494400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 199.4821071646551,
+            "wait": -199.4821071646551,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -199.4821071646551
+          },
+          "perOpportunity": {
+            "baseline": 199.4821071646551,
+            "wait": -199.4821071646551,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -199.4821071646551
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1779494400000,
+          "end": 1779753600000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 3111.291740691029,
+            "wait": -3111.291740691029,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3111.291740691029
+          },
+          "perOpportunity": {
+            "baseline": 3111.291740691029,
+            "wait": -3111.291740691029,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -3111.291740691029
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780099200000,
+          "end": 1780358400000,
+          "n": 1,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 209.91369114933605,
+            "wait": -209.91369114933605,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -209.91369114933605
+          },
+          "perOpportunity": {
+            "baseline": 209.91369114933605,
+            "wait": -209.91369114933605,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -209.91369114933605
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 1
+        },
+        {
+          "start": 1780617600000,
+          "end": 1781049600000,
+          "n": 3,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -712.2750034417583,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -712.2750034417583,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": -237.42500114725274,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": -237.42500114725274,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1787270400000,
+          "end": 1787529600000,
+          "n": 3,
+          "waitN": 3,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 5127.673442302314,
+            "wait": -5127.673442302314,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -5127.673442302314
+          },
+          "perOpportunity": {
+            "baseline": 1709.2244807674379,
+            "wait": -1709.2244807674379,
+            "direction": 0,
+            "adaptive": 0,
+            "combined": -1709.2244807674379
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 3
+        },
+        {
+          "start": 1788652800000,
+          "end": 1788912000000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 521.2329946488869,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 521.2329946488869,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 521.2329946488869,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 521.2329946488869,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1789776000000,
+          "end": 1790035200000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": 1282.0004732102052,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1282.0004732102052,
+            "combined": 0
+          },
+          "perOpportunity": {
+            "baseline": 1282.0004732102052,
+            "wait": 0,
+            "direction": 0,
+            "adaptive": 1282.0004732102052,
+            "combined": 0
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1790121600000,
+          "end": 1790467200000,
+          "n": 2,
+          "waitN": 1,
+          "recoveryN": 0,
+          "totals": {
+            "baseline": -307.99995163717153,
+            "wait": 203.2748551147818,
+            "direction": 0,
+            "adaptive": -104.72509652238975,
+            "combined": 203.2748551147818
+          },
+          "perOpportunity": {
+            "baseline": -153.99997581858577,
+            "wait": 101.6374275573909,
+            "direction": 0,
+            "adaptive": -52.362548261194874,
+            "combined": 101.6374275573909
+          },
+          "waitAvoidedLosses": 1,
+          "waitMissedWinners": 0
+        },
+        {
+          "start": 1791590400000,
+          "end": 1791849600000,
+          "n": 1,
+          "waitN": 0,
+          "recoveryN": 1,
+          "totals": {
+            "baseline": -470.9026050588955,
+            "wait": 0,
+            "direction": 839.674935640118,
+            "adaptive": 368.77233058122243,
+            "combined": 839.674935640118
+          },
+          "perOpportunity": {
+            "baseline": -470.9026050588955,
+            "wait": 0,
+            "direction": 839.674935640118,
+            "adaptive": 368.77233058122243,
+            "combined": 839.674935640118
+          },
+          "waitAvoidedLosses": 0,
+          "waitMissedWinners": 0
+        }
+      ],
+      "stress": [
+        {
+          "removedClusters": 1,
+          "removedEvents": 3,
+          "remaining": {
+            "n": 64,
+            "waitN": 21,
+            "recoveryN": 14,
+            "totals": {
+              "baseline": 12538.127526247737,
+              "wait": -5155.138558815439,
+              "direction": 12667.04147774662,
+              "adaptive": 20050.03044517892,
+              "combined": 7511.9029189311805
+            },
+            "perOpportunity": {
+              "baseline": 195.9082425976209,
+              "wait": -80.54903998149123,
+              "direction": 197.92252308979093,
+              "adaptive": 313.2817257059206,
+              "combined": 117.3734831082997
+            },
+            "waitAvoidedLosses": 11,
+            "waitMissedWinners": 10
+          }
+        },
+        {
+          "removedClusters": 3,
+          "removedEvents": 6,
+          "remaining": {
+            "n": 61,
+            "waitN": 21,
+            "recoveryN": 11,
+            "totals": {
+              "baseline": 15298.578050887978,
+              "wait": -5155.138558815439,
+              "direction": 7446.133626603758,
+              "adaptive": 17589.5731186763,
+              "combined": 2290.995067788323
+            },
+            "perOpportunity": {
+              "baseline": 250.79636148996684,
+              "wait": -84.51046817730227,
+              "direction": 122.0677643705534,
+              "adaptive": 288.35365768321805,
+              "combined": 37.5572961932512
+            },
+            "waitAvoidedLosses": 11,
+            "waitMissedWinners": 10
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Already observed archived opportunities; no independent alpha claim.",
+    "Equal nominal event attribution, not portfolio P&L, no capital compounding or execution model.",
+    "Overlap clusters are connected half-open holding intervals, not independent observations or confidence intervals.",
+    "WAIT contribution is relative to always-continuation only; this is not causal or a parameter optimization.",
+    "2023 excluded due to missing exact funding marks; Q033 remains unrecovered."
+  ],
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "sourcePath": "docs/helix/HELIX_Q021B_REGIME_ATTRIBUTION_RESULTS_20261129.json",
+  "sourceBlob": "126c04c59ee16a6f7b3aaa973b1e6fa8675188c0",
+  "parent": "2ee7b11215e9779d16c14f7f2ce9885166f57afc",
+  "sourceCodeCommit": "c1689c3a1daf494744b63757d9fdf4ce1dea1d16",
+  "tests": [
+    {
+      "name": "duplicate",
+      "passed": true
+    },
+    {
+      "name": "wrong timing",
+      "passed": true
+    },
+    {
+      "name": "wrong choice",
+      "passed": true
+    },
+    {
+      "name": "bad net",
+      "passed": true
+    },
+    {
+      "name": "missing window",
+      "passed": true
+    }
+  ],
+  "execution": "JavaScript isolate, 5 negative tests, native Node and full CI not run",
+  "decision": "Preserve rule; no thresholds changed; do not promote candidate based on reused observations."
+}
