@@ -29,8 +29,8 @@ function decodeNotifications(value:unknown):Notification[] | null {
   for(const raw of value){
     if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
     const r=raw as Record<string,unknown>;
-    const id=r.id,market=r.market,timeframe=r.timeframe,direction=r.direction,read_at=r.read_at,telegram_status=r.telegram_status;
-    const close_ms=notificationNumber(r.close_ms),price=notificationNumber(r.price),level=notificationNumber(r.level);
+    const id=r["id"],market=r["market"],timeframe=r["timeframe"],direction=r["direction"],read_at=r["read_at"],telegram_status=r["telegram_status"];
+    const close_ms=notificationNumber(r["close_ms"]),price=notificationNumber(r["price"]),level=notificationNumber(r["level"]);
     if(typeof id!=="string"||!id||ids.has(id)||!chartAlertMarket(market)||!chartAlertInterval(timeframe)||
       (direction!=="ABOVE"&&direction!=="BELOW")||!Number.isSafeInteger(close_ms)||close_ms<=0||close_ms>=8640000000000000||
       !validChartAlertPrice(price)||!validChartAlertPrice(level)||
