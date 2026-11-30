@@ -1,0 +1,1917 @@
+{
+  "classification": "Q036F_DEVELOPMENT_SCREEN_REJECTED",
+  "parent": "495d9af1eb142c7d2240f852803f90ebd2d11c2f",
+  "protocolCommit": "915d9f4462bbef7c4f998e6230e2be6c05046175",
+  "replayCommit": "b943e146296bdac7bc5e7c99c94df3c8eb4896e4",
+  "codeBlob": "840d53053909ac8b70dc6502210dc4b7b3c40eb6",
+  "yearReceipts": [
+    {
+      "year": 2025,
+      "blob": "01bce4f713b39408d135e7f1aed0b654c5d69924"
+    },
+    {
+      "year": 2026,
+      "blob": "b9b3d2bdb05fb7abe8085fe4834923ed36015cbb"
+    }
+  ],
+  "windows": [
+    {
+      "window": "2025/H1",
+      "counts": {
+        "days": 170,
+        "reserved": 42,
+        "noImpulse": 107,
+        "impulses": 21,
+        "admitted": 5
+      },
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 63,
+          "active": 5,
+          "groups": 21,
+          "activeGroups": 4,
+          "positive": 2,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 7.772760986323049,
+              "funding": 0.35136231322844563,
+              "fee": 1.5986057442243695,
+              "net": 6.525517555327119
+            },
+            "followBTC": {
+              "gross": -44.91403384005297,
+              "funding": -0.021364166876443595,
+              "fee": 20.153132179153,
+              "net": -65.08853018608245
+            },
+            "reverseAdmitted": {
+              "gross": -7.772760986323049,
+              "funding": -0.35136231322844563,
+              "fee": 1.5986057442243695,
+              "net": -9.722729043775862
+            },
+            "ownMomentum": {
+              "gross": -30.64070254403276,
+              "funding": -0.32942627702856947,
+              "fee": 20.153132179153,
+              "net": -51.1232610002144
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 71.61404774140955,
+              "withoutTop1Group": 3.1281211305653764,
+              "withoutTop3Groups": -89.17361116547215
+            },
+            "reverseAdmitted": {
+              "delta": 16.248246599102984,
+              "withoutTop1Group": -20.674726003324086,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 57.648778555541504,
+              "withoutTop1Group": -11.535411514596088,
+              "withoutTop3Groups": -105.46642521565155
+            },
+            "cash": {
+              "delta": 6.525517555327119,
+              "withoutTop1Group": -11.66383563904597,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 63,
+          "active": 5,
+          "groups": 21,
+          "activeGroups": 4,
+          "positive": 2,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 7.772760986323049,
+              "funding": 0.35136231322844563,
+              "fee": 3.9965143605609237,
+              "net": 4.127608938990567
+            },
+            "followBTC": {
+              "gross": -44.91403384005297,
+              "funding": -0.021364166876443595,
+              "fee": 50.382830447882476,
+              "net": -95.31822845481193
+            },
+            "reverseAdmitted": {
+              "gross": -7.772760986323049,
+              "funding": -0.35136231322844563,
+              "fee": 3.9965143605609237,
+              "net": -12.120637660112415
+            },
+            "ownMomentum": {
+              "gross": -30.64070254403276,
+              "funding": -0.32942627702856947,
+              "fee": 50.382830447882476,
+              "net": -81.35295926894389
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 99.44583739380252,
+              "withoutTop1Group": 30.957963665114416,
+              "withoutTop3Groups": -61.595429457488
+            },
+            "reverseAdmitted": {
+              "delta": 16.248246599102984,
+              "withoutTop1Group": -20.674726003324086,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 85.48056820793445,
+              "withoutTop1Group": 16.294431019952956,
+              "withoutTop3Groups": -77.88824350766743
+            },
+            "cash": {
+              "delta": 4.127608938990567,
+              "withoutTop1Group": -13.65354459512186,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 63,
+          "active": 5,
+          "groups": 21,
+          "activeGroups": 4,
+          "positive": 2,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 7.772760986323049,
+              "funding": 0.3089658562573609,
+              "fee": 1.5986057442243695,
+              "net": 6.48312109835604
+            },
+            "followBTC": {
+              "gross": -44.91403384005297,
+              "funding": 0.11109020184175546,
+              "fee": 20.153132179153,
+              "net": -64.95607581736422
+            },
+            "reverseAdmitted": {
+              "gross": -7.772760986323049,
+              "funding": -0.3089658562573609,
+              "fee": 1.5986057442243695,
+              "net": -9.680332586804782
+            },
+            "ownMomentum": {
+              "gross": -30.64070254403276,
+              "funding": -0.17405444799291028,
+              "fee": 20.153132179153,
+              "net": -50.96788917117871
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 71.43919691572027,
+              "withoutTop1Group": 2.944527763591631,
+              "withoutTop3Groups": -89.37760379544298
+            },
+            "reverseAdmitted": {
+              "delta": 16.163453685160828,
+              "withoutTop1Group": -20.703076003324078,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 57.451010269534734,
+              "withoutTop1Group": -11.743068214903182,
+              "withoutTop3Groups": -105.69715488265943
+            },
+            "cash": {
+              "delta": 6.48312109835604,
+              "withoutTop1Group": -11.678010639045967,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 63,
+          "active": 5,
+          "groups": 21,
+          "activeGroups": 4,
+          "positive": 2,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 7.772760986323049,
+              "funding": 0.3089658562573609,
+              "fee": 3.9965143605609237,
+              "net": 4.085212482019487
+            },
+            "followBTC": {
+              "gross": -44.91403384005297,
+              "funding": 0.11109020184175546,
+              "fee": 50.382830447882476,
+              "net": -95.18577408609374
+            },
+            "reverseAdmitted": {
+              "gross": -7.772760986323049,
+              "funding": -0.3089658562573609,
+              "fee": 3.9965143605609237,
+              "net": -12.078241203141337
+            },
+            "ownMomentum": {
+              "gross": -30.64070254403276,
+              "funding": -0.17405444799291028,
+              "fee": 50.382830447882476,
+              "net": -81.19758743990823
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 99.27098656811323,
+              "withoutTop1Group": 30.77437029814066,
+              "withoutTop3Groups": -61.79942208745885
+            },
+            "reverseAdmitted": {
+              "delta": 16.163453685160828,
+              "withoutTop1Group": -20.703076003324078,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 85.28279992192769,
+              "withoutTop1Group": 16.086774319645862,
+              "withoutTop3Groups": -78.1189731746753
+            },
+            "cash": {
+              "delta": 4.085212482019487,
+              "withoutTop1Group": -13.667719595121856,
+              "withoutTop3Groups": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "window": "2025/H2",
+      "counts": {
+        "days": 173,
+        "reserved": 30,
+        "noImpulse": 128,
+        "impulses": 15,
+        "admitted": 4
+      },
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 45,
+          "active": 4,
+          "groups": 15,
+          "activeGroups": 3,
+          "positive": 0,
+          "negative": 4,
+          "means": {
+            "candidate": {
+              "gross": -39.40489306382941,
+              "funding": 0.41660468120314287,
+              "fee": 1.751464878680464,
+              "net": -40.73975326130673
+            },
+            "followBTC": {
+              "gross": -311.777883281732,
+              "funding": 1.2700710816496985,
+              "fee": 20.112625371500382,
+              "net": -330.62043757158295
+            },
+            "reverseAdmitted": {
+              "gross": 39.40489306382941,
+              "funding": -0.41660468120314287,
+              "fee": 1.751464878680464,
+              "net": 37.23682350394581
+            },
+            "ownMomentum": {
+              "gross": -311.777883281732,
+              "funding": 1.2700710816496985,
+              "fee": 20.112625371500382,
+              "net": -330.62043757158295
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 289.8806843102762,
+              "withoutTop1Group": 146.14634761240666,
+              "withoutTop3Groups": 39.10435153812273
+            },
+            "reverseAdmitted": {
+              "delta": -77.97657676525255,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 289.8806843102762,
+              "withoutTop1Group": 146.14634761240666,
+              "withoutTop3Groups": 39.10435153812273
+            },
+            "cash": {
+              "delta": -40.73975326130673,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 45,
+          "active": 4,
+          "groups": 15,
+          "activeGroups": 3,
+          "positive": 0,
+          "negative": 4,
+          "means": {
+            "candidate": {
+              "gross": -39.40489306382941,
+              "funding": 0.41660468120314287,
+              "fee": 4.3786621967011605,
+              "net": -43.36695057932742
+            },
+            "followBTC": {
+              "gross": -311.777883281732,
+              "funding": 1.2700710816496985,
+              "fee": 50.28156342875096,
+              "net": -360.7893756288334
+            },
+            "reverseAdmitted": {
+              "gross": 39.40489306382941,
+              "funding": -0.41660468120314287,
+              "fee": 4.3786621967011605,
+              "net": 34.60962618592511
+            },
+            "ownMomentum": {
+              "gross": -311.777883281732,
+              "funding": 1.2700710816496985,
+              "fee": 50.28156342875096,
+              "net": -360.7893756288334
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 317.42242504950605,
+              "withoutTop1Group": 173.26913016552555,
+              "withoutTop3Groups": 65.73090871624079
+            },
+            "reverseAdmitted": {
+              "delta": -77.97657676525255,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 317.42242504950605,
+              "withoutTop1Group": 173.26913016552555,
+              "withoutTop3Groups": 65.73090871624079
+            },
+            "cash": {
+              "delta": -43.36695057932742,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 45,
+          "active": 4,
+          "groups": 15,
+          "activeGroups": 3,
+          "positive": 0,
+          "negative": 4,
+          "means": {
+            "candidate": {
+              "gross": -39.40489306382941,
+              "funding": 0.47277321139917744,
+              "fee": 1.751464878680464,
+              "net": -40.6835847311107
+            },
+            "followBTC": {
+              "gross": -311.777883281732,
+              "funding": 1.4055346325927267,
+              "fee": 20.112625371500382,
+              "net": -330.48497402063975
+            },
+            "reverseAdmitted": {
+              "gross": 39.40489306382941,
+              "funding": -0.47277321139917744,
+              "fee": 1.751464878680464,
+              "net": 37.180654973749775
+            },
+            "ownMomentum": {
+              "gross": -311.777883281732,
+              "funding": 1.4055346325927267,
+              "fee": 20.112625371500382,
+              "net": -330.48497402063975
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 289.8013892895291,
+              "withoutTop1Group": 146.07430789153534,
+              "withoutTop3Groups": 39.18485958570722
+            },
+            "reverseAdmitted": {
+              "delta": -77.86423970486047,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 289.8013892895291,
+              "withoutTop1Group": 146.07430789153534,
+              "withoutTop3Groups": 39.18485958570722
+            },
+            "cash": {
+              "delta": -40.6835847311107,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 45,
+          "active": 4,
+          "groups": 15,
+          "activeGroups": 3,
+          "positive": 0,
+          "negative": 4,
+          "means": {
+            "candidate": {
+              "gross": -39.40489306382941,
+              "funding": 0.47277321139917744,
+              "fee": 4.3786621967011605,
+              "net": -43.3107820491314
+            },
+            "followBTC": {
+              "gross": -311.777883281732,
+              "funding": 1.4055346325927267,
+              "fee": 50.28156342875096,
+              "net": -360.6539120778903
+            },
+            "reverseAdmitted": {
+              "gross": 39.40489306382941,
+              "funding": -0.47277321139917744,
+              "fee": 4.3786621967011605,
+              "net": 34.55345765572907
+            },
+            "ownMomentum": {
+              "gross": -311.777883281732,
+              "funding": 1.4055346325927267,
+              "fee": 50.28156342875096,
+              "net": -360.6539120778903
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 317.343130028759,
+              "withoutTop1Group": 173.1970904446541,
+              "withoutTop3Groups": 65.8114167638253
+            },
+            "reverseAdmitted": {
+              "delta": -77.86423970486047,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 317.343130028759,
+              "withoutTop1Group": 173.1970904446541,
+              "withoutTop3Groups": 65.8114167638253
+            },
+            "cash": {
+              "delta": -43.3107820491314,
+              "withoutTop1Group": null,
+              "withoutTop3Groups": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "window": "2026/W1",
+      "counts": {
+        "days": 170,
+        "reserved": 36,
+        "noImpulse": 116,
+        "impulses": 18,
+        "admitted": 9
+      },
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 54,
+          "active": 9,
+          "groups": 18,
+          "activeGroups": 6,
+          "positive": 7,
+          "negative": 2,
+          "means": {
+            "candidate": {
+              "gross": 88.91703125254038,
+              "funding": 0.13813294557696235,
+              "fee": 3.269916738618648,
+              "net": 85.78524745949872
+            },
+            "followBTC": {
+              "gross": 88.1262338557409,
+              "funding": -0.7131476585672195,
+              "fee": 19.87096552684437,
+              "net": 67.54212067032935
+            },
+            "reverseAdmitted": {
+              "gross": -88.91703125254038,
+              "funding": -0.13813294557696235,
+              "fee": 3.269916738618648,
+              "net": -92.32508093673601
+            },
+            "ownMomentum": {
+              "gross": -47.914767575761054,
+              "funding": -1.1151892238285581,
+              "fee": 19.87096552684437,
+              "net": -68.90092232643396
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 18.243126789169377,
+              "withoutTop1Group": -11.066152852530381,
+              "withoutTop3Groups": -74.05293966545977
+            },
+            "reverseAdmitted": {
+              "delta": 178.1103283962347,
+              "withoutTop1Group": 42.32316918163336,
+              "withoutTop3Groups": 3.4640532319166355
+            },
+            "ownMomentum": {
+              "delta": 154.68616978593266,
+              "withoutTop1Group": 59.9440448599018,
+              "withoutTop3Groups": 2.152199822864511
+            },
+            "cash": {
+              "delta": 85.78524745949872,
+              "withoutTop1Group": 18.410570604356348,
+              "withoutTop3Groups": -0.05406406149066798
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 54,
+          "active": 9,
+          "groups": 18,
+          "activeGroups": 6,
+          "positive": 7,
+          "negative": 2,
+          "means": {
+            "candidate": {
+              "gross": 88.91703125254038,
+              "funding": 0.13813294557696235,
+              "fee": 8.174791846546619,
+              "net": 80.88037235157073
+            },
+            "followBTC": {
+              "gross": 88.1262338557409,
+              "funding": -0.7131476585672195,
+              "fee": 49.67741381711093,
+              "net": 37.7356723800628
+            },
+            "reverseAdmitted": {
+              "gross": -88.91703125254038,
+              "funding": -0.13813294557696235,
+              "fee": 8.174791846546619,
+              "net": -97.22995604466396
+            },
+            "ownMomentum": {
+              "gross": -47.914767575761054,
+              "funding": -1.1151892238285581,
+              "fee": 49.67741381711093,
+              "net": -98.70737061670049
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 43.14469997150792,
+              "withoutTop1Group": 13.579434282629729,
+              "withoutTop3Groups": -50.119511703057206
+            },
+            "reverseAdmitted": {
+              "delta": 178.1103283962347,
+              "withoutTop1Group": 42.32316918163336,
+              "withoutTop3Groups": 3.4640532319166355
+            },
+            "ownMomentum": {
+              "delta": 179.58774296827121,
+              "withoutTop1Group": 85.78649851920443,
+              "withoutTop3Groups": 27.53501416104014
+            },
+            "cash": {
+              "delta": 80.88037235157073,
+              "withoutTop1Group": 14.284049624665846,
+              "withoutTop3Groups": -2.7332000776641476
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 54,
+          "active": 9,
+          "groups": 18,
+          "activeGroups": 6,
+          "positive": 7,
+          "negative": 2,
+          "means": {
+            "candidate": {
+              "gross": 88.91703125254038,
+              "funding": 0.11191909201443886,
+              "fee": 3.269916738618648,
+              "net": 85.75903360593618
+            },
+            "followBTC": {
+              "gross": 88.1262338557409,
+              "funding": -0.6274102589903272,
+              "fee": 19.87096552684437,
+              "net": 67.62785806990622
+            },
+            "reverseAdmitted": {
+              "gross": -88.91703125254038,
+              "funding": -0.11191909201443886,
+              "fee": 3.269916738618648,
+              "net": -92.29886708317346
+            },
+            "ownMomentum": {
+              "gross": -47.914767575761054,
+              "funding": -1.057649828518988,
+              "fee": 19.87096552684437,
+              "net": -68.84338293112435
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 18.13117553602994,
+              "withoutTop1Group": -11.125867755733585,
+              "withoutTop3Groups": -74.06612289987366
+            },
+            "reverseAdmitted": {
+              "delta": 178.05790068910963,
+              "withoutTop1Group": 42.25156637324681,
+              "withoutTop3Groups": 3.444272547319725
+            },
+            "ownMomentum": {
+              "delta": 154.60241653706055,
+              "withoutTop1Group": 59.88132834748292,
+              "withoutTop3Groups": 2.180906012400596
+            },
+            "cash": {
+              "delta": 85.75903360593618,
+              "withoutTop1Group": 18.374769200163072,
+              "withoutTop3Groups": -0.06395440378912363
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 54,
+          "active": 9,
+          "groups": 18,
+          "activeGroups": 6,
+          "positive": 7,
+          "negative": 2,
+          "means": {
+            "candidate": {
+              "gross": 88.91703125254038,
+              "funding": 0.11191909201443886,
+              "fee": 8.174791846546619,
+              "net": 80.8541584980082
+            },
+            "followBTC": {
+              "gross": 88.1262338557409,
+              "funding": -0.6274102589903272,
+              "fee": 49.67741381711093,
+              "net": 37.82140977963966
+            },
+            "reverseAdmitted": {
+              "gross": -88.91703125254038,
+              "funding": -0.11191909201443886,
+              "fee": 8.174791846546619,
+              "net": -97.20374219110144
+            },
+            "ownMomentum": {
+              "gross": -47.914767575761054,
+              "funding": -1.057649828518988,
+              "fee": 49.67741381711093,
+              "net": -98.64983122139091
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 43.03274871836853,
+              "withoutTop1Group": 13.519719379426569,
+              "withoutTop3Groups": -50.13269493747107
+            },
+            "reverseAdmitted": {
+              "delta": 178.05790068910963,
+              "withoutTop1Group": 42.25156637324681,
+              "withoutTop3Groups": 3.444272547319725
+            },
+            "ownMomentum": {
+              "delta": 179.5039897193991,
+              "withoutTop1Group": 85.72378200678564,
+              "withoutTop3Groups": 27.563720350576244
+            },
+            "cash": {
+              "delta": 80.8541584980082,
+              "withoutTop1Group": 14.24824822047257,
+              "withoutTop3Groups": -2.7430904199626025
+            }
+          }
+        }
+      ]
+    },
+    {
+      "window": "2026/W2",
+      "counts": {
+        "days": 112,
+        "reserved": 16,
+        "noImpulse": 88,
+        "impulses": 8,
+        "admitted": 2
+      },
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 24,
+          "active": 2,
+          "groups": 8,
+          "activeGroups": 2,
+          "positive": 1,
+          "negative": 1,
+          "means": {
+            "candidate": {
+              "gross": 43.7959468899323,
+              "funding": -0.09498305138189227,
+              "fee": 1.710462613556599,
+              "net": 41.99050122499381
+            },
+            "followBTC": {
+              "gross": 383.3534317376062,
+              "funding": -2.0556778605423065,
+              "fee": 20.813705163954108,
+              "net": 360.48404871310964
+            },
+            "reverseAdmitted": {
+              "gross": -43.7959468899323,
+              "funding": 0.09498305138189227,
+              "fee": 1.710462613556599,
+              "net": -45.41142645210701
+            },
+            "ownMomentum": {
+              "gross": 383.3534317376062,
+              "funding": -2.0556778605423065,
+              "fee": 20.813705163954108,
+              "net": 360.48404871310964
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -318.4935474881159,
+              "withoutTop1Group": -655.0891636014138,
+              "withoutTop3Groups": -995.8736007308729
+            },
+            "reverseAdmitted": {
+              "delta": 87.40192767710083,
+              "withoutTop1Group": -12.328547168967868,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": -318.4935474881159,
+              "withoutTop1Group": -655.0891636014138,
+              "withoutTop3Groups": -995.8736007308729
+            },
+            "cash": {
+              "delta": 41.99050122499381,
+              "withoutTop1Group": -7.1101843254619395,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 24,
+          "active": 2,
+          "groups": 8,
+          "activeGroups": 2,
+          "positive": 1,
+          "negative": 1,
+          "means": {
+            "candidate": {
+              "gross": 43.7959468899323,
+              "funding": -0.09498305138189227,
+              "fee": 4.2761565338914975,
+              "net": 39.424807304658906
+            },
+            "followBTC": {
+              "gross": 383.3534317376062,
+              "funding": -2.0556778605423065,
+              "fee": 52.034262909885264,
+              "net": 329.2634909671786
+            },
+            "reverseAdmitted": {
+              "gross": -43.7959468899323,
+              "funding": 0.09498305138189227,
+              "fee": 4.2761565338914975,
+              "net": -47.97712037244191
+            },
+            "ownMomentum": {
+              "gross": 383.3534317376062,
+              "funding": -2.0556778605423065,
+              "fee": 52.034262909885264,
+              "net": 329.2634909671786
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -289.8386836625197,
+              "withoutTop1Group": -627.0601622164204,
+              "withoutTop3Groups": -964.5246743565826
+            },
+            "reverseAdmitted": {
+              "delta": 87.40192767710083,
+              "withoutTop1Group": -12.328547168967868,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": -289.8386836625197,
+              "withoutTop1Group": -627.0601622164204,
+              "withoutTop3Groups": -964.5246743565826
+            },
+            "cash": {
+              "delta": 39.424807304658906,
+              "withoutTop1Group": -8.529050436928948,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 24,
+          "active": 2,
+          "groups": 8,
+          "activeGroups": 2,
+          "positive": 1,
+          "negative": 1,
+          "means": {
+            "candidate": {
+              "gross": 43.7959468899323,
+              "funding": -0.12214176557942198,
+              "fee": 1.710462613556599,
+              "net": 41.96334251079628
+            },
+            "followBTC": {
+              "gross": 383.3534317376062,
+              "funding": -2.1433481126797775,
+              "fee": 20.813705163954108,
+              "net": 360.39637846097224
+            },
+            "reverseAdmitted": {
+              "gross": -43.7959468899323,
+              "funding": 0.12214176557942198,
+              "fee": 1.710462613556599,
+              "net": -45.38426773790948
+            },
+            "ownMomentum": {
+              "gross": 383.3534317376062,
+              "funding": -2.1433481126797775,
+              "fee": 20.813705163954108,
+              "net": 360.39637846097224
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -318.4330359501759,
+              "withoutTop1Group": -655.0200075580539,
+              "withoutTop3Groups": -995.850843102482
+            },
+            "reverseAdmitted": {
+              "delta": 87.34761024870575,
+              "withoutTop1Group": -12.390624229990792,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": -318.4330359501759,
+              "withoutTop1Group": -655.0200075580539,
+              "withoutTop3Groups": -995.850843102482
+            },
+            "cash": {
+              "delta": 41.96334251079628,
+              "withoutTop1Group": -7.141222855973402,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 24,
+          "active": 2,
+          "groups": 8,
+          "activeGroups": 2,
+          "positive": 1,
+          "negative": 1,
+          "means": {
+            "candidate": {
+              "gross": 43.7959468899323,
+              "funding": -0.12214176557942198,
+              "fee": 4.2761565338914975,
+              "net": 39.39764859046138
+            },
+            "followBTC": {
+              "gross": 383.3534317376062,
+              "funding": -2.1433481126797775,
+              "fee": 52.034262909885264,
+              "net": 329.1758207150411
+            },
+            "reverseAdmitted": {
+              "gross": -43.7959468899323,
+              "funding": 0.12214176557942198,
+              "fee": 4.2761565338914975,
+              "net": -47.949961658244376
+            },
+            "ownMomentum": {
+              "gross": 383.3534317376062,
+              "funding": -2.1433481126797775,
+              "fee": 52.034262909885264,
+              "net": 329.1758207150411
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -289.7781721245797,
+              "withoutTop1Group": -626.9910061730604,
+              "withoutTop3Groups": -964.5019167281918
+            },
+            "reverseAdmitted": {
+              "delta": 87.34761024870575,
+              "withoutTop1Group": -12.390624229990792,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": -289.7781721245797,
+              "withoutTop1Group": -626.9910061730604,
+              "withoutTop3Groups": -964.5019167281918
+            },
+            "cash": {
+              "delta": 39.39764859046138,
+              "withoutTop1Group": -8.56008896744041,
+              "withoutTop3Groups": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "n": 186,
+      "active": 20,
+      "groups": 62,
+      "activeGroups": 15,
+      "positive": 10,
+      "negative": 10,
+      "means": {
+        "candidate": {
+          "gross": 24.564979393879486,
+          "funding": 0.24764850653507556,
+          "fee": 2.135240258266245,
+          "net": 22.677387642148318
+        },
+        "followBTC": {
+          "gross": -15.592956396175914,
+          "funding": -0.17225261319690696,
+          "fee": 20.14664801821856,
+          "net": -35.91185702759139
+        },
+        "reverseAdmitted": {
+          "gross": -24.564979393879486,
+          "funding": -0.24764850653507556,
+          "fee": 2.135240258266245,
+          "net": -26.94786815868081
+        },
+        "ownMomentum": {
+          "gross": -50.25421556634704,
+          "funding": -0.3933179759049513,
+          "fee": 20.14664801821856,
+          "net": -70.79418156047058
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "paired": {
+        "followBTC": {
+          "delta": 58.58924466973975,
+          "withoutTop1Group": 21.80937330235107,
+          "withoutTop3Groups": -36.41756904779401
+        },
+        "reverseAdmitted": {
+          "delta": 49.62525580082913,
+          "withoutTop1Group": 9.676620075523742,
+          "withoutTop3Groups": -16.10083263797081
+        },
+        "ownMomentum": {
+          "delta": 93.47156920261898,
+          "withoutTop1Group": 57.26353922101519,
+          "withoutTop3Groups": -5.252579090703384
+        },
+        "cash": {
+          "delta": 22.677387642148318,
+          "withoutTop1Group": 2.8662832756766705,
+          "withoutTop3Groups": -9.850247486520274
+        }
+      }
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "n": 186,
+      "active": 20,
+      "groups": 62,
+      "activeGroups": 15,
+      "positive": 10,
+      "negative": 10,
+      "means": {
+        "candidate": {
+          "gross": 24.564979393879486,
+          "funding": 0.24764850653507556,
+          "fee": 5.3381006456656115,
+          "net": 19.47452725474895
+        },
+        "followBTC": {
+          "gross": -15.592956396175914,
+          "funding": -0.17225261319690696,
+          "fee": 50.36662004554633,
+          "net": -66.1318290549193
+        },
+        "reverseAdmitted": {
+          "gross": -24.564979393879486,
+          "funding": -0.24764850653507556,
+          "fee": 5.3381006456656115,
+          "net": -30.150728546080177
+        },
+        "ownMomentum": {
+          "gross": -50.25421556634704,
+          "funding": -0.3933179759049513,
+          "fee": 50.36662004554633,
+          "net": -101.01415358779849
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "paired": {
+        "followBTC": {
+          "delta": 85.60635630966823,
+          "withoutTop1Group": 48.721730127445916,
+          "withoutTop3Groups": -9.62524475268056
+        },
+        "reverseAdmitted": {
+          "delta": 49.62525580082913,
+          "withoutTop1Group": 9.676620075523742,
+          "withoutTop3Groups": -16.10083263797081
+        },
+        "ownMomentum": {
+          "delta": 120.48868084254742,
+          "withoutTop1Group": 84.17589604610997,
+          "withoutTop3Groups": 21.861171084669785
+        },
+        "cash": {
+          "delta": 19.47452725474895,
+          "withoutTop1Group": -0.09175686745113096,
+          "withoutTop3Groups": -12.549994237822572
+        }
+      }
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "n": 186,
+      "active": 20,
+      "groups": 62,
+      "activeGroups": 15,
+      "positive": 10,
+      "negative": 10,
+      "means": {
+        "candidate": {
+          "gross": 24.564979393879486,
+          "funding": 0.23576275296801238,
+          "fee": 2.135240258266245,
+          "net": 22.665501888581254
+        },
+        "followBTC": {
+          "gross": -15.592956396175914,
+          "funding": -0.0810363844467153,
+          "fee": 20.14664801821856,
+          "net": -35.82064079884123
+        },
+        "reverseAdmitted": {
+          "gross": -24.564979393879486,
+          "funding": -0.23576275296801238,
+          "fee": 2.135240258266245,
+          "net": -26.935982405113748
+        },
+        "ownMomentum": {
+          "gross": -50.25421556634704,
+          "funding": -0.3025258989312938,
+          "fee": 20.14664801821856,
+          "net": -70.70338948349686
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "paired": {
+        "followBTC": {
+          "delta": 58.48614268742244,
+          "withoutTop1Group": 21.707546192766383,
+          "withoutTop3Groups": -36.52284792380526
+        },
+        "reverseAdmitted": {
+          "delta": 49.601484293695,
+          "withoutTop1Group": 9.647974461480526,
+          "withoutTop3Groups": -16.10987893057845
+        },
+        "ownMomentum": {
+          "delta": 93.36889137207821,
+          "withoutTop1Group": 57.16214321651489,
+          "withoutTop3Groups": -5.3499312687702
+        },
+        "cash": {
+          "delta": 22.665501888581254,
+          "withoutTop1Group": 2.8519604686550633,
+          "withoutTop3Groups": -9.854770632824087
+        }
+      }
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "n": 186,
+      "active": 20,
+      "groups": 62,
+      "activeGroups": 15,
+      "positive": 10,
+      "negative": 10,
+      "means": {
+        "candidate": {
+          "gross": 24.564979393879486,
+          "funding": 0.23576275296801238,
+          "fee": 5.3381006456656115,
+          "net": 19.46264150118189
+        },
+        "followBTC": {
+          "gross": -15.592956396175914,
+          "funding": -0.0810363844467153,
+          "fee": 50.36662004554633,
+          "net": -66.04061282616911
+        },
+        "reverseAdmitted": {
+          "gross": -24.564979393879486,
+          "funding": -0.23576275296801238,
+          "fee": 5.3381006456656115,
+          "net": -30.13884279251311
+        },
+        "ownMomentum": {
+          "gross": -50.25421556634704,
+          "funding": -0.3025258989312938,
+          "fee": 50.36662004554633,
+          "net": -100.92336151082482
+        },
+        "cash": {
+          "gross": 0,
+          "funding": 0,
+          "fee": 0,
+          "net": 0
+        }
+      },
+      "paired": {
+        "followBTC": {
+          "delta": 85.503254327351,
+          "withoutTop1Group": 48.61990301786122,
+          "withoutTop3Groups": -9.73052362869182
+        },
+        "reverseAdmitted": {
+          "delta": 49.601484293695,
+          "withoutTop1Group": 9.647974461480526,
+          "withoutTop3Groups": -16.10987893057845
+        },
+        "ownMomentum": {
+          "delta": 120.38600301200671,
+          "withoutTop1Group": 84.07450004160968,
+          "withoutTop3Groups": 21.763818906603
+        },
+        "cash": {
+          "delta": 19.46264150118189,
+          "withoutTop1Group": -0.10607967447273572,
+          "withoutTop3Groups": -12.554517384126388
+        }
+      }
+    }
+  ],
+  "yearSummary": [
+    {
+      "year": 2025,
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 108,
+          "active": 9,
+          "groups": 36,
+          "activeGroups": 7,
+          "positive": 2,
+          "negative": 7,
+          "means": {
+            "candidate": {
+              "gross": -11.884594867907143,
+              "funding": 0.37854663321790283,
+              "fee": 1.6622970502477425,
+              "net": -13.168345284936985
+            },
+            "followBTC": {
+              "gross": -156.10730444075256,
+              "funding": 0.5167338533427822,
+              "fee": 20.136254342631076,
+              "net": -175.7268249300409
+            },
+            "reverseAdmitted": {
+              "gross": 11.884594867907143,
+              "funding": -0.37854663321790283,
+              "fee": 1.6622970502477425,
+              "net": 9.843751184441498
+            },
+            "ownMomentum": {
+              "gross": -147.78119451807413,
+              "funding": 0.3370309557540421,
+              "fee": 20.136254342631076,
+              "net": -167.5804179049512
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 162.55847964510392,
+              "withoutTop1Group": 101.42696768980844,
+              "withoutTop3Groups": 36.703988882044314
+            },
+            "reverseAdmitted": {
+              "delta": -23.01209646937848,
+              "withoutTop1Group": -45.232662044150565,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 154.41207262001427,
+              "withoutTop1Group": 93.04780617828762,
+              "withoutTop3Groups": 27.81699940012827
+            },
+            "cash": {
+              "delta": -13.168345284936985,
+              "withoutTop1Group": -24.12494319144344,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 108,
+          "active": 9,
+          "groups": 36,
+          "activeGroups": 7,
+          "positive": 2,
+          "negative": 7,
+          "means": {
+            "candidate": {
+              "gross": -11.884594867907143,
+              "funding": 0.37854663321790283,
+              "fee": 4.1557426256193555,
+              "net": -15.661790860308598
+            },
+            "followBTC": {
+              "gross": -156.10730444075256,
+              "funding": 0.5167338533427822,
+              "fee": 50.34063585657768,
+              "net": -205.93120644398758
+            },
+            "reverseAdmitted": {
+              "gross": 11.884594867907143,
+              "funding": -0.37854663321790283,
+              "fee": 4.1557426256193555,
+              "net": 7.350305609069886
+            },
+            "ownMomentum": {
+              "gross": -147.78119451807413,
+              "funding": 0.3370309557540421,
+              "fee": 50.34063585657768,
+              "net": -197.78479941889788
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 190.26941558367895,
+              "withoutTop1Group": 128.97515450249173,
+              "withoutTop3Groups": 64.12808123290979
+            },
+            "reverseAdmitted": {
+              "delta": -23.01209646937848,
+              "withoutTop1Group": -45.232662044150565,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 182.12300855858925,
+              "withoutTop1Group": 120.59599299097088,
+              "withoutTop3Groups": 55.24109175099375
+            },
+            "cash": {
+              "delta": -15.661790860308598,
+              "withoutTop1Group": -26.387861445495673,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 108,
+          "active": 9,
+          "groups": 36,
+          "activeGroups": 7,
+          "positive": 2,
+          "negative": 7,
+          "means": {
+            "candidate": {
+              "gross": -11.884594867907143,
+              "funding": 0.3772189208997844,
+              "fee": 1.6622970502477425,
+              "net": -13.1696729972551
+            },
+            "followBTC": {
+              "gross": -156.10730444075256,
+              "funding": 0.6504420479879934,
+              "fee": 20.136254342631076,
+              "net": -175.59311673539565
+            },
+            "reverseAdmitted": {
+              "gross": 11.884594867907143,
+              "funding": -0.3772189208997844,
+              "fee": 1.6622970502477425,
+              "net": 9.845078896759615
+            },
+            "ownMomentum": {
+              "gross": -147.78119451807413,
+              "funding": 0.48410766891777185,
+              "fee": 20.136254342631076,
+              "net": -167.43334119178743
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 162.42344373814055,
+              "withoutTop1Group": 101.29324130604626,
+              "withoutTop3Groups": 36.56215786896325
+            },
+            "reverseAdmitted": {
+              "delta": -23.014751894014715,
+              "withoutTop1Group": -45.200717589696815,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 154.26366819453236,
+              "withoutTop1Group": 92.90032931833498,
+              "withoutTop3Groups": 27.66058454866338
+            },
+            "cash": {
+              "delta": -13.1696729972551,
+              "withoutTop1Group": -24.108970964216567,
+              "withoutTop3Groups": null
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 108,
+          "active": 9,
+          "groups": 36,
+          "activeGroups": 7,
+          "positive": 2,
+          "negative": 7,
+          "means": {
+            "candidate": {
+              "gross": -11.884594867907143,
+              "funding": 0.3772189208997844,
+              "fee": 4.1557426256193555,
+              "net": -15.663118572626715
+            },
+            "followBTC": {
+              "gross": -156.10730444075256,
+              "funding": 0.6504420479879934,
+              "fee": 50.34063585657768,
+              "net": -205.79749824934242
+            },
+            "reverseAdmitted": {
+              "gross": 11.884594867907143,
+              "funding": -0.3772189208997844,
+              "fee": 4.1557426256193555,
+              "net": 7.351633321388
+            },
+            "ownMomentum": {
+              "gross": -147.78119451807413,
+              "funding": 0.48410766891777185,
+              "fee": 50.34063585657768,
+              "net": -197.6377227057342
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": 190.13437967671567,
+              "withoutTop1Group": 128.8414281187296,
+              "withoutTop3Groups": 63.98625021982874
+            },
+            "reverseAdmitted": {
+              "delta": -23.014751894014715,
+              "withoutTop1Group": -45.200717589696815,
+              "withoutTop3Groups": null
+            },
+            "ownMomentum": {
+              "delta": 181.97460413310745,
+              "withoutTop1Group": 120.44851613101827,
+              "withoutTop3Groups": 55.08467689952886
+            },
+            "cash": {
+              "delta": -15.663118572626715,
+              "withoutTop1Group": -26.371889218268798,
+              "withoutTop3Groups": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "scenarios": [
+        {
+          "clock": "actual",
+          "cost": 10,
+          "n": 78,
+          "active": 11,
+          "groups": 26,
+          "activeGroups": 8,
+          "positive": 8,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 75.03362067943021,
+              "funding": 0.06640494651269939,
+              "fee": 2.7900847001380176,
+              "net": 72.30994092580491
+            },
+            "followBTC": {
+              "gross": 178.9653716655456,
+              "funding": -1.1262338745595535,
+              "fee": 20.16103926133967,
+              "net": 157.67809852964643
+            },
+            "reverseAdmitted": {
+              "gross": -75.03362067943021,
+              "funding": -0.06640494651269939,
+              "fee": 2.7900847001380176,
+              "net": -77.89011032608093
+            },
+            "ownMomentum": {
+              "gross": 84.78313990527501,
+              "funding": -1.4045703428174037,
+              "fee": 20.16103926133967,
+              "net": 63.21753030111793
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -85.36815760384145,
+              "withoutTop1Group": -170.2899145201939,
+              "withoutTop3Groups": -228.0005925339222
+            },
+            "reverseAdmitted": {
+              "delta": 150.2000512518858,
+              "withoutTop1Group": 56.74837190018295,
+              "withoutTop3Groups": 12.006775550266125
+            },
+            "ownMomentum": {
+              "delta": 9.092410624686957,
+              "withoutTop1Group": -72.05092356252432,
+              "withoutTop3Groups": -177.52505492563614
+            },
+            "cash": {
+              "delta": 72.30994092580491,
+              "withoutTop1Group": 25.956148402960334,
+              "withoutTop3Groups": 3.9642056514088475
+            }
+          }
+        },
+        {
+          "clock": "actual",
+          "cost": 25,
+          "n": 78,
+          "active": 11,
+          "groups": 26,
+          "activeGroups": 8,
+          "positive": 8,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 75.03362067943021,
+              "funding": 0.06640494651269939,
+              "fee": 6.975211750345043,
+              "net": 68.12481387559787
+            },
+            "followBTC": {
+              "gross": 178.9653716655456,
+              "funding": -1.1262338745595535,
+              "fee": 50.402598153349196,
+              "net": 127.4365396376369
+            },
+            "reverseAdmitted": {
+              "gross": -75.03362067943021,
+              "funding": -0.06640494651269939,
+              "fee": 6.975211750345043,
+              "net": -82.07523737628794
+            },
+            "ownMomentum": {
+              "gross": 84.78313990527501,
+              "funding": -1.4045703428174037,
+              "fee": 50.402598153349196,
+              "net": 32.975971409108446
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -59.31172576203902,
+              "withoutTop1Group": -144.512661441112,
+              "withoutTop3Groups": -202.52877384515972
+            },
+            "reverseAdmitted": {
+              "delta": 150.2000512518858,
+              "withoutTop1Group": 56.74837190018295,
+              "withoutTop3Groups": 12.006775550266125
+            },
+            "ownMomentum": {
+              "delta": 35.14884246648941,
+              "withoutTop1Group": -46.27367048344243,
+              "withoutTop3Groups": -151.1654294509089
+            },
+            "cash": {
+              "delta": 68.12481387559787,
+              "withoutTop1Group": 22.329092082263628,
+              "withoutTop3Groups": 0.9054324658225248
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 10,
+          "n": 78,
+          "active": 11,
+          "groups": 26,
+          "activeGroups": 8,
+          "positive": 8,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 75.03362067943021,
+              "funding": 0.03990036660094322,
+              "fee": 2.7900847001380176,
+              "net": 72.28343634589314
+            },
+            "followBTC": {
+              "gross": 178.9653716655456,
+              "funding": -1.0938526755101579,
+              "fee": 20.16103926133967,
+              "net": 157.71047972869582
+            },
+            "reverseAdmitted": {
+              "gross": -75.03362067943021,
+              "funding": -0.03990036660094322,
+              "fee": 2.7900847001380176,
+              "net": -77.86360574616917
+            },
+            "ownMomentum": {
+              "gross": 84.78313990527501,
+              "funding": -1.39171083903,
+              "fee": 20.16103926133967,
+              "net": 63.23038980490536
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -85.42704338280264,
+              "withoutTop1Group": -170.35115573031354,
+              "withoutTop3Groups": -228.0020819556104
+            },
+            "reverseAdmitted": {
+              "delta": 150.1470420920623,
+              "withoutTop1Group": 56.682300413393676,
+              "withoutTop3Groups": 11.92846569474546
+            },
+            "ownMomentum": {
+              "delta": 9.053046540987799,
+              "withoutTop1Group": -72.09186220957143,
+              "withoutTop3Groups": -177.50688619544246
+            },
+            "cash": {
+              "delta": 72.28343634589314,
+              "withoutTop1Group": 25.9231126595657,
+              "withoutTop3Groups": 3.9250507236485137
+            }
+          }
+        },
+        {
+          "clock": "nominal",
+          "cost": 25,
+          "n": 78,
+          "active": 11,
+          "groups": 26,
+          "activeGroups": 8,
+          "positive": 8,
+          "negative": 3,
+          "means": {
+            "candidate": {
+              "gross": 75.03362067943021,
+              "funding": 0.03990036660094322,
+              "fee": 6.975211750345043,
+              "net": 68.09830929568611
+            },
+            "followBTC": {
+              "gross": 178.9653716655456,
+              "funding": -1.0938526755101579,
+              "fee": 50.402598153349196,
+              "net": 127.46892083668624
+            },
+            "reverseAdmitted": {
+              "gross": -75.03362067943021,
+              "funding": -0.03990036660094322,
+              "fee": 6.975211750345043,
+              "net": -82.0487327963762
+            },
+            "ownMomentum": {
+              "gross": 84.78313990527501,
+              "funding": -1.39171083903,
+              "fee": 50.402598153349196,
+              "net": 32.98883091289586
+            },
+            "cash": {
+              "gross": 0,
+              "funding": 0,
+              "fee": 0,
+              "net": 0
+            }
+          },
+          "paired": {
+            "followBTC": {
+              "delta": -59.370611541000144,
+              "withoutTop1Group": -144.57390265123158,
+              "withoutTop3Groups": -202.5302632668479
+            },
+            "reverseAdmitted": {
+              "delta": 150.1470420920623,
+              "withoutTop1Group": 56.682300413393676,
+              "withoutTop3Groups": 11.92846569474546
+            },
+            "ownMomentum": {
+              "delta": 35.10947838279024,
+              "withoutTop1Group": -46.31460913048956,
+              "withoutTop3Groups": -151.14726072071517
+            },
+            "cash": {
+              "delta": 68.09830929568611,
+              "withoutTop1Group": 22.29605633886899,
+              "withoutTop3Groups": 0.8662775380621921
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "clock": "actual",
+      "cost": 10,
+      "activeTotal": false,
+      "activeGroups": false,
+      "eachWindow": false,
+      "robustAgainstBTC": false,
+      "robustAgainstCash": false
+    },
+    {
+      "clock": "actual",
+      "cost": 25,
+      "activeTotal": false,
+      "activeGroups": false,
+      "eachWindow": false,
+      "robustAgainstBTC": false,
+      "robustAgainstCash": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 10,
+      "activeTotal": false,
+      "activeGroups": false,
+      "eachWindow": false,
+      "robustAgainstBTC": false,
+      "robustAgainstCash": false
+    },
+    {
+      "clock": "nominal",
+      "cost": 25,
+      "activeTotal": false,
+      "activeGroups": false,
+      "eachWindow": false,
+      "robustAgainstBTC": false,
+      "robustAgainstCash": false
+    }
+  ],
+  "decision": "Reject fixed underreaction hypothesis at development screen. Do not relax threshold or select favorable subgroup on exposed outcomes.",
+  "limitations": [
+    "Previously exposed data, not independent validation. Funding grid structural assumption, actual fills and shared portfolio risk unverified. Directional altcoin positions not beta hedged. Equal notional per original opportunity including WAIT, not account returns. JS isolate, not native Node or full CI. Reconciliation checked per-window summary equality and unique event identities. No new market queries, resources, deployment or trading permission."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false
+}
