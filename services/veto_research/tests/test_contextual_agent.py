@@ -18,6 +18,12 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
 
+    def test_core04_cross_market_questions_route_to_challenge(self):
+        for question in ("correlation BTC and ETH","межрыночные связи","корреляция BTC и SOL","relative performance"):
+            self.assertIn("challenge",a.local_plan(question))
+            self.assertIsNotNone(a.CROSS_MARKET_QUESTION.search(question))
+        self.assertIsNone(a.CROSS_MARKET_QUESTION.search("what is the price?"))
+
     def test_core03_local_questions_route_to_existing_tools(self):
         self.assertEqual(a.local_plan("uncertainty and confidence"),["challenge"])
         self.assertEqual(a.local_plan("неопределённость и уверенность"),["challenge"])
