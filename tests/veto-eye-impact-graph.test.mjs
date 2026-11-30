@@ -6,7 +6,7 @@ import {buildEyeImpactGraph} from "../src/domain/eye-impact-graph.ts";
 const now=Date.parse("2026-11-23T10:30:00Z");
 const evidence=(id,title,topic,basis="PUBLISHER_PUBLISHED")=>({
   id,url:"https://example.org/"+id,source:"Publisher",title,topic,
-  publishedAt:now-450000,timestampBasis:basis,
+  publishedAt:now-2*3600000,timestampBasis:basis,
   relation:title.includes("Bitcoin")?"EXPLICIT_ASSET_MENTION":"BROAD_MARKET_CONTEXT"
 });
 const inputs=[
@@ -19,19 +19,23 @@ const pulse=(feed=inputs)=>({
   snapshot:{symbol:"BTC",change24hPct:-1.2},peers:[],paths:[],
   status:"OBSERVED",directCount:1,contextualCount:2,divergentPeers:[]
 });
+const anchor=Math.floor(inputs[0].publishedAt/60000)*60000-1;
 const study={
   source:"Hyperliquid",instrumentType:"PERPETUAL",
   symbol:"BTC",eventId:"btc",eventAt:inputs[0].publishedAt,
   timestampBasis:"PUBLISHER_PUBLISHED",status:"OBSERVED",observedAt:now-5000,
+  methodology:"1m closed candles before/after source-record timestamp; descriptive, not causal",
   windows:[
-    {minutes:15,status:"COMPLETE",afterPct:-.4},
-    {minutes:60,status:"COMPLETE",afterPct:-1.7}
+    {minutes:15,status:"COMPLETE",beforePct:.1,afterPct:-.4,beforeCloseAt:anchor-15*60000,anchorCloseAt:anchor,afterCloseAt:anchor+15*60000},
+    {minutes:60,status:"COMPLETE",beforePct:.2,afterPct:-1.7,beforeCloseAt:anchor-60*60000,anchorCloseAt:anchor,afterCloseAt:anchor+60*60000}
   ]
 };
 const relation={
   source:"Hyperliquid",instrumentType:"PERPETUAL",base:"BTC",peer:"ETH",
-  status:"OBSERVED",observedAt:now-4000,
-  windows:{recent24h:{hours:24,status:"MEASURED",correlation:.78}},
+  status:"OBSERVED",observedAt:now-4000,lastAlignedCloseAt:Math.floor(now/3600000)*3600000-1,
+  methodology:"pearson correlation of aligned consecutive closed 1h log returns; non-causal",
+  windows:{recent24h:{hours:24,status:"MEASURED",samples:24,correlation:.78},previous24h:{hours:24,status:"MEASURED",samples:24,correlation:.5},sevenDays:{hours:168,status:"INSUFFICIENT_HISTORY",samples:48,correlation:null}},
+  difference24h:.28
 };
 
 test("Impact graph builds sourced events, topics, hypothetical channels and literal mentions",()=>{
@@ -172,4 +176,41 @@ test("Graph component renders source links, research filters and detailed eviden
   assert.match(ui,/MEASUREMENT|Measurement/);
   assert.match(css,/@media\(max-width:720px\)/);
   assert.doesNotMatch(ui+css,/tradeExecute|sendOrder|placeOrder|privateKey/);
+});
+
+test("Graph identities persist across reordered publications and deduplicate fragments",()=>{
+  const first=buildEyeImpactGraph(pulse(),["BTC","ETH"],[],[],now);
+  const second=buildEyeImpactGraph(pulse([...inputs].reverse()),["BTC","ETH"],[],[],now);
+  for(const p of first.paths)assert.equal(second.paths.find(x=>x.eventId===p.eventId)?.eventNodeId,p.eventNodeId);
+  const duplicate={...inputs[0],id:"same-url",url:inputs[0].url+"#section"};
+  const conflict={...inputs[1],url:"https://example.org/other"};
+  const graph=buildEyeImpactGraph(pulse([...inputs,duplicate,conflict]),["BTC","ETH"],[],[],now);
+  assert.equal(graph.paths.length,2);
+  assert.ok(!graph.paths.some(p=>p.eventId==="oil"));
+});
+test("Graph rejects stale snapshot, unknown clocks and missing or failed adapter receipts",()=>{
+  const old=buildEyeImpactGraph({...pulse(),newsAsOf:now-16*60000},["BTC"],[],[],now);
+  assert.equal(old.paths.length,0);
+  const unknown=buildEyeImpactGraph(pulse([{...inputs[0],timestampBasis:"UNSPECIFIED"}]),["BTC"],[],[],now);
+  assert.equal(unknown.paths.length,0);
+  const checkedAt=now-65000;
+  const receipt={id:"FEDERAL_RESERVE",status:"READY",acceptedCount:1,startedAt:checkedAt-1000,checkedAt,licensing:"REVIEW_REQUIRED"};
+  const item={...inputs[0],sourceAdapterId:receipt.id,ingestedAt:checkedAt};
+  const build=(feed,sourceReceipts)=>buildEyeImpactGraph({...pulse(feed),sourceReceipts},["BTC"],[],[],now);
+  const accepted=build([item],[receipt]);
+  assert.equal(accepted.paths.length,1);
+  assert.equal(accepted.nodes.find(n=>n.kind==="EVENT").sourceAdapterId,receipt.id);
+  assert.equal(build([item],[]).paths.length,0);
+  assert.equal(build([item],[{...receipt,status:"UNAVAILABLE",acceptedCount:null}]).paths.length,0);
+  assert.equal(build([{...item,sourceAdapterId:"BLS_CPI"}],[receipt]).paths.length,0);
+});
+test("Graph revalidates complete measurement receipts and does not count duplicate peer links",()=>{
+  const badStudy={...study,windows:study.windows.map(w=>({...w,afterCloseAt:w.afterCloseAt-60000}))};
+  const badRelation={...relation,windows:{...relation.windows,recent24h:{...relation.windows.recent24h,samples:1}}};
+  const rejected=buildEyeImpactGraph(pulse(),["BTC","ETH"],[badStudy],[badRelation],now);
+  assert.equal(rejected.measuredEventWindows,0);
+  assert.equal(rejected.measuredPeerLinks,0);
+  const accepted=buildEyeImpactGraph(pulse(),["BTC","ETH"],[study],[relation,relation],now);
+  assert.equal(accepted.measuredEventWindows,1);
+  assert.equal(accepted.measuredPeerLinks,1);
 });
