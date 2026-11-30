@@ -283,6 +283,7 @@ def global_council(request: CouncilRequest, actor: Actor):
 class CouncilHistoryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run_id: UUID | None = None
+    compare_run_id: UUID | None = None
 
 
 @app.post("/v1/council-history")
@@ -292,6 +293,13 @@ def council_history(request: CouncilHistoryRequest, actor: Actor):
         raise HTTPException(503, "ARCHIVE_NOT_CONFIGURED")
     try:
         with db.session(actor) as conn:
+            if request.compare_run_id:
+                if not request.run_id:
+                    raise HTTPException(400, "TWO_RUNS_REQUIRED")
+                comparison = council_memory.compare(conn, actor, request.compare_run_id, request.run_id)
+                if comparison is None:
+                    raise HTTPException(404, "REPORT_NOT_FOUND")
+                return comparison
             if request.run_id:
                 report = council_memory.read(conn, actor, request.run_id)
                 if report is None:
