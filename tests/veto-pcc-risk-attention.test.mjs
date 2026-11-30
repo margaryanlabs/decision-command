@@ -43,7 +43,7 @@ test("notification decoder rejects malformed or duplicate receipts rather than s
   ...[{id:""},{market:12},{timeframe:"invalid"},{direction:"SIDEWAYS"},{price:null},{price:""},{level:Infinity},{close_ms:8640000000000000},{close_ms:1.2},{read_at:"invalid"},{telegram_status:42}].map(change=>[{...row,...change}])])
   assert.equal(decode(bad),null);
  assert.match(source,/const decoded=error\?null:decodeNotifications\(data\)/);
- assert.match(source,/if \(!decoded\)throw new Error/);
+ assert.match(source,/if\s*\(!decoded\)\s*throw new Error/);
  assert.doesNotMatch(source,/setPage\(data as Notification\[\]\)/);
  assert.match(source,/writing \|\| writeLock.current \|\| loadFailed/);
  assert.match(source,/writeLock.current=true;[\s\S]*?await withPaperReadDeadline/);
