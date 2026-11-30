@@ -125,7 +125,11 @@ test("Replay, bad provider state, wrong slice and clock uncertainty cannot claim
 
 
 test("Evidence dialog traps Tab even without focusable children, and nested Escape takes priority",()=>{
- assert.match(panel,/aria-modal=\{\(mobile \|\| fullscreen\) && open \? true : undefined\}/);
+ // Embedded recovery layout is non-modal; only the standalone sheet or fullscreen owns focus.
+ assert.match(panel,/role=\{\(\(mobile&&!recoveryLayout\) \|\| fullscreen\) && open \? "dialog" : undefined\}/);
+ assert.match(panel,/aria-modal=\{\(\(mobile&&!recoveryLayout\) \|\| fullscreen\) && open \? true : undefined\}/);
+ assert.match(panel,/if \(!open \|\| \(!mobile && !fullscreen\) \|\| \(recoveryLayout && !fullscreen\)\) return;/);
+ assert.match(panel,/\}, \[open, mobile, fullscreen,recoveryLayout\]\);/);
  assert.match(panel,/tabIndex=\{-1\}/);
  assert.match(panel,/if \(event\.key === "Escape" && !event\.defaultPrevented\)/);
  assert.match(panel,/if \(!first \|\| !last\) \{\s*event\.preventDefault\(\)/);
