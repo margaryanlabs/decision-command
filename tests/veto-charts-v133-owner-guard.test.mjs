@@ -18,7 +18,11 @@ test("V133 profile reader rechecks real Supabase user AFTER reading owner rows",
  assert.ok(verify>0&&commit>verify);
  assert.match(src,/isCurrentChartsMember\(generation,authGenerationRef.current/);
  assert.match(src,/const latest=\+\+authGenerationRef.current/);
- assert.match(src,/setMember\(previous=>previous\?\.user.id===session\?\.user\?\.id\?previous:null\)/);
+ assert.match(src,/const nextOwner=session\?\.user\?\.id\?\?null;/);
+ assert.match(src,/const ownerChanged=authOwnerRef\.current!==nextOwner;/);
+ assert.match(src,/authOwnerRef\.current=nextOwner;/);
+ assert.match(src,/setMember\(previous=>previous\?\.user\.id===nextOwner\?previous:null\)/);
+ assert.match(src,/if\(ownerChanged\|\|!nextOwner\)\{\s*setName\(""\);setSymbol\(""\);setSelectedBotRunId\(null\);setPaperStrategy\(null\);/);
  assert.match(src,/if\(!active\|\|latest!==authGenerationRef.current\)return/);
  assert.match(src,/authGenerationRef.current\+\+;\s*setMember\(null\)/);
 });
