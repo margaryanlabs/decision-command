@@ -30,7 +30,7 @@ test("overview, portfolio and risk share the same verified private Paper widget"
 
 test("account shows verified status and preserves exact chart routing",()=>{
  assert.match(account,/displayName=\{member\?\.displayName\?\?telegram\?\.displayName\?\?""\}/);
- assert.match(account,/plan=\{member\?\.plan\?\?null\}/);
+ assert.match(account,/plan=\{member\?\.membershipVerified\?member\.plan:null\}/);
  assert.match(account,/activeUntil=\{member\?\.activeUntil/);
  assert.doesNotMatch(command,/user\.email|telegramId|Execution disabled/);
  assert.match(command,/Welcome back/);

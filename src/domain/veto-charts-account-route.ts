@@ -10,11 +10,11 @@ export const PAPER_STRATEGIES=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAK
 export type PaperStrategy=(typeof PAPER_STRATEGIES)[number];
 export type ChartsBotMode="paper"|"live";
 export type ChartsAccountTab="overview"|"bots"|"watch"|"profile"|
-  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk"|"asset";
+  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk"|"asset"|"workspaces";
 
 const ACCOUNT_VIEWS:ReadonlyArray<ChartsAccountTab>=[
  "overview","bots","watch","profile","watchlist","cloud","journal",
- "exchange","quant","membership","portfolio","risk","asset",
+ "exchange","quant","membership","portfolio","risk","asset","workspaces",
 ];
 const RUN_ID=/^[A-Za-z0-9_-]{1,128}$/;
 // Static Render and SSR routers can normalize the same account page with a

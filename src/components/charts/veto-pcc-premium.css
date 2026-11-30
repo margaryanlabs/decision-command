@@ -1,0 +1,85 @@
+/* PCC-09. Strictly personal account shell; preserve global chart/product CSS.
+ * Loaded after legacy account styles; semantic tokens follow existing appearance.
+ * No opacity/blur/animation for market values or loading-state authority. */
+.vc73-auth.vc111-auth.vc110-member-mode {
+  --vc172-bg:var(--vi-bg);--vc172-panel:var(--vi-surface);--vc172-panel-alt:var(--vi-raised);
+  --vc172-edge:var(--vi-line);--vc172-edge-hover:var(--vi-muted);
+  --vc172-text:var(--vi-text);--vc172-muted:var(--vi-muted);--vc172-red:var(--vi-accent);--vc172-red-ink:var(--vi-accent-ink);
+  --vc-auth-focus:var(--vi-accent-ink);--vc-auth-link:var(--vi-accent-ink);
+  background:var(--vi-bg)!important;color:var(--vi-text);
+}
+.vc73-auth.vc111-auth.vc110-member-mode .vc73-frame{max-width:1500px;min-width:0}
+.vc73-auth.vc111-auth [data-pcc-premium] {font-family:Inter,system-ui,sans-serif;color:var(--vi-text)}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc111-sidebar{
+ background:var(--vi-surface);border-color:var(--vi-line);padding:12px 8px;scrollbar-color:var(--vi-muted) transparent
+}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc111-side-caption{
+ display:flex;align-items:center;gap:8px;color:var(--vi-muted);padding:6px 8px 10px;line-height:1.35;font-size:10px;letter-spacing:.08em;
+}
+[data-pcc-premium] .vc111-side-caption img{flex:none;object-fit:contain}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) :is(button,a){
+ min-height:44px;min-width:0;max-width:100%;font-size:12px;line-height:1.35;white-space:normal;text-align:start;color:var(--vi-muted);overflow-wrap:anywhere;
+}
+[data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) :is(button,a)>svg{flex:none}
+[data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) button>span{min-width:0;overflow-wrap:anywhere}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) :is(button,a):hover{background:var(--vi-raised);color:var(--vi-text)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) button[aria-current="page"]{
+ background:var(--vi-raised);color:var(--vi-text);box-shadow:inset 3px 0 var(--vi-accent);font-weight:700;border-radius:8px
+}
+[data-pcc-premium] .pcc-section-label{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+[data-pcc-premium] .pcc-section-label small{font-size:10px;color:var(--vi-muted);font-weight:600}
+[data-pcc-premium] .pcc-section-label strong{font-size:14px;font-weight:700}
+.vc73-auth.vc111-auth [data-pcc-premium] .vi-member-select:not([open])>nav{display:none}
+.vc73-auth.vc111-auth [data-pcc-premium] .vi-member-select summary{min-height:48px;box-sizing:border-box}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vi-action,.ve-account-link,.vc112-toolbar button,.vc112-chips button,.vc115-header button,.vc115-more,.vc127-chart-link,.v11-prospective-actions button,.v11-prospective-receipt button,.vc-paid-actions button,.vc-paid-actions a){
+ min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box
+}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:max(16px,1em);max-width:100%;min-width:0;color:var(--vi-text);background:var(--vi-surface);border-color:var(--vi-line)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc127-watch,.vc112-root,.vc115-root,.v11-prospective-memory,.vc73-profile,.vc111-cloud-page,.vc172-membership){color:var(--vi-text);min-width:0}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc127-watch-metrics>div,.vc127-watch-empty,.vc127-watch-rows article,.vc112-metric,.vc112-empty,.vc112-scroll,.vc112-model,.vc112-pipeline,.vc112-standards,.vc112-connect,.vc115-root,.vc115-metrics>div,.vc115-chart,.vc115-table,.vc115-empty,.vc115-done,.v11-prospective-memory,.v11-prospective-receipt,.v120-memory-review,.v120-memory-review-grid>div,.vc172-membership .vc-paid,.vc-paid-period>div,.vc73-profile-language,.vc73-profile-language>div,.vc111-cloud-page,.vc111-cloud-steps>div,.vc111-panel-heading>span){
+ background:var(--vi-surface);border-color:var(--vi-line);color:var(--vi-text);box-shadow:none
+}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-heading h3,.vc112-root h4,.vc112-empty strong,.vc112-model-title,.vc112-metric strong,.vc115-header h4,.vc115-metrics strong,.vc115-section-heading,.vc127-watch-metrics strong,.v120-memory-review-head h4,.v120-memory-review-grid strong,.vc-paid-period strong){color:var(--vi-text)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-heading p,.vc112-note,.vc112-emptyline,.vc112-metric small,.vc112-metric>span,.vc112-model>p,.vc112-model>small,.vc112-toolbar>span,.vc112-pipeline p,.vc112-standards ol,.vc115-header p,.vc115-metrics small,.vc115-detail,.vc115-loading,.vc115-chart-labels,.vc115-section-heading small,.vc127-watch-head p,.vc127-watch-metrics span,.vc127-watch-empty p,.vc127-watch-row-title span,.vc127-watch-receipt,.vc127-watch-footnote,.v11-prospective-memory p,.v11-prospective-receipt small,.v11-prospective-receipt-head time,.v120-memory-review-grid small,.v120-memory-review>p,.vc-paid-message,.vc-paid-period small,.vc-paid-inactive,.vc73-profile-language p){color:var(--vi-muted)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-heading>span,.vc115-header>div>span,.vc127-watch-head small,.v11-prospective-eyebrow,.v120-memory-review-head span,.v120-memory-review-detail summary,.v120-memory-review-detail>div strong,.vc127-chart-link,.vc172-pricing-link,.vc73-profile-language>span,.vc111-panel-heading small){color:var(--vi-accent-ink)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-toolbar button,.vc112-chips button,.vc115-header>button,.vc115-more,.vc127-open-chart,.vc127-watch-empty a,.vc127-watch-status,.v11-prospective-state,.v11-prospective-actions button,.v11-prospective-receipt button,.vc-paid-top>strong,.vc-paid-actions :is(a,button),.vc73-profile-language button){background:var(--vi-raised);color:var(--vi-text)!important;border-color:var(--vi-line)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-chips button,.vc73-profile-language button)[aria-pressed="true"]{background:var(--vi-accent);color:#f5f5f6!important;border-color:var(--vi-accent)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-scroll,.vc115-table){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-scroll,.vc115-table) :is(th,td){color:var(--vi-text);border-color:var(--vi-line)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-scroll,.vc115-table) th,
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-scroll,.vc115-table) tr:hover td{background:var(--vi-raised)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-metric,.vc115-metrics>div,.pcc-brief-metrics>div){min-width:0;overflow-wrap:anywhere}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-error,.vc115-error,.vc115-warning,.vc115-sample,.vc112-warning,.vc112-disclaimer,.vc127-warning,.vc127-info,.vc112-status,.vc115-status){background:var(--vi-raised);border-color:var(--vi-line);color:var(--vi-text)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc127-warning strong,.vc115-status strong){color:var(--vi-text)}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc115-status small{color:var(--vi-muted)}
+.vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-metric strong,.vc115-metrics strong,.vc112-scroll td,.vc115-table td)[data-negative="true"]{color:#e39890}
+:root[data-veto-appearance="light"] .vc73-auth.vc111-auth [data-pcc-premium] :is(.vc112-metric strong,.vc115-metrics strong,.vc112-scroll td,.vc115-table td)[data-negative="true"]{color:#9e3044}
+[data-pcc-premium] :is(.v11-prospective-memory-head,.v11-prospective-receipt-head,.v120-memory-review-head,.vc112-toolbar,.vc115-header){flex-wrap:wrap}
+[data-pcc-premium] :is(.v120-memory-review-head>span,.v11-prospective-state){white-space:normal;overflow-wrap:anywhere}
+[data-pcc-premium] .pcc-brief-risk>div{min-width:0}
+[data-pcc-premium] .pcc-brief-empty .vi-action{margin-block-start:8px}
+[data-pcc-premium] .pcc-financial-brief>header{display:grid;gap:5px}
+@media(max-width:700px){
+ .vc73-auth.vc111-auth.vc110-member-mode{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));padding-block-end:max(24px,env(safe-area-inset-bottom))}
+ .vc73-auth.vc111-auth [data-pcc-premium] .vi-member-select{margin-bottom:8px}
+ .vc73-auth.vc111-auth [data-pcc-premium] .vi-member-select nav{max-height:min(58dvh,420px)}
+ [data-pcc-premium] .ve-resume{width:100%}
+ [data-pcc-premium] .ve-resume .vi-action{justify-content:center;width:100%}
+}
+@media(min-width:480px) and (max-width:700px){
+ .vc73-auth.vc111-auth [data-pcc-premium] .vi-member-select nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+ [data-pcc-premium] .pcc-brief-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-pcc-premium] .pcc-brief-metrics strong{font-size:1.05rem}
+ [data-pcc-premium] .ve-welcome{padding:12px;gap:12px}
+ [data-pcc-premium] .ve-welcome-identity{gap:8px}
+ [data-pcc-premium] .ve-mark-frame img{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:no-preference){
+ [data-pcc-premium] :is(.vi-action,.ve-account-link,.vc111-side-nav button,.vi-member-select button){transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-pcc-premium] :is(.vi-action,.ve-account-link,.vc111-side-nav button,.vi-member-select button,.ve-mark){transition:none!important;animation:none!important}
+}

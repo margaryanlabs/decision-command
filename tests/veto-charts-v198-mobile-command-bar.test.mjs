@@ -48,7 +48,11 @@ test("V198 overflow exposes native buttons with labels and independent dismissal
 
 test("V198 controlled overflow participates in V197 collision policy",()=>{
   const experience=src("src/components/charts/veto-charts-experience.tsx");
-  assert.match(experience,/\[chartMoreOpen,setChartMoreOpen\]/);
+  assert.match(experience,/const \{[^}]*chartMore:chartMoreOpen[^}]*\}=overlays/);
+  assert.match(experience,/const \{[^}]*chartMore:setChartMoreOpen[^}]*\}=overlaySetters/);
+  assert.match(experience,/chartMore:setter\("chartMore"\)/);
+  assert.match(experience,/return \{asset:false,panel:false,more:false,quick:false,tools:false,chartMore:false,chartMode:false,timeframe:false,\[key\]:true\}/);
+  assert.match(experience,/onSecondaryOpenChange=\{open=>\{\s*setChartMoreOpen\(open\);\s*if\(open\)\{setChartModeOpen\(false\);setLensOpen\(false\);/);
   assert.match(experience,/secondaryOpen=\{chartMoreOpen\}/);
   assert.match(experience,/onSecondaryOpenChange=\{open=>/);
   assert.match(experience,/moreOpen:moreOpen\|\|chartMoreOpen/);

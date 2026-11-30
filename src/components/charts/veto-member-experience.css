@@ -376,3 +376,28 @@
   border: 1px solid var(--vc-line, #55515b);
   border-radius: .4rem;
 }
+
+/* PCC-04: bounded owner memory, market snapshot and Paper ledger. */
+.pcc-financial-brief,.pcc-brief-decisions{display:grid;gap:12px;min-width:0}
+.pcc-financial-brief>header,.pcc-brief-decisions,.pcc-brief-risk,.pcc-brief-empty{padding:clamp(12px,2vw,20px);border:1px solid var(--vi-line);border-radius:var(--vi-radius);background:var(--vi-surface);color:var(--vi-text)}
+.pcc-financial-brief :is(h2,h3,p){margin:0;overflow-wrap:anywhere}
+.pcc-financial-brief h2{font-size:clamp(1.15rem,2vw,1.5rem)}
+.pcc-financial-brief h3{font-size:1rem}
+.pcc-financial-brief :is(p,small,time){font-size:.8125rem;color:var(--vi-muted)}
+.pcc-brief-decisions>header,.pcc-brief-latest,.pcc-brief-risk,.pcc-brief-risk>div:last-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.pcc-brief-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px}
+.pcc-brief-metrics>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--vi-line);border-radius:var(--vi-radius)}
+.pcc-brief-metrics strong{font-variant-numeric:tabular-nums;font-size:1.25rem}
+.pcc-financial-brief .vi-action{min-height:44px;max-width:100%;white-space:normal}
+.pcc-financial-brief button:focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
+
+.pcc-ai-handoff{min-width:0;border:1px solid var(--vi-line);border-radius:var(--vi-radius);padding:10px;color:var(--vi-text);background:var(--vi-surface);overflow-wrap:anywhere}
+.pcc-ai-handoff summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;font-size:.875rem}
+.pcc-ai-handoff p{margin:4px 0 10px;font-size:.8125rem;color:var(--vi-muted)}
+.pcc-ai-private-status{display:flex;align-items:flex-start;gap:7px}.pcc-ai-private-status svg{flex:none}
+.pcc-ai-handoff :is(summary,a):focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
+.pcc-ai-handoff .vi-action{min-height:44px;max-width:100%;white-space:normal}
+
+[data-pcc-paper-attention]{margin-block:8px 12px}
+[data-pcc-watch-overdue]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+[data-pcc-watch-authority],[data-pcc-risk-authority]{min-width:0;overflow-wrap:anywhere}

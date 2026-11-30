@@ -48,10 +48,20 @@ test("VETO Charts has separate accessible Terms, Privacy, Risk, Billing, Refund 
 
 test("isolated review serves the actual legal pages instead of chart on those paths", () => {
   const review = source("review/charts/main.tsx");
-  assert.match(review, /<I18nProvider><Suspense[\s\S]*<Outlet \/><\/Suspense><\/I18nProvider>/);
+  assert.match(review, /function ReviewLanguageShell\(\)/);
+  assert.match(review, /<I18nProvider urlLocale=\{urlLocale\} onLocaleChange=\{[\s\S]*?\}\}><Suspense[\s\S]*?<Outlet \/><\/Suspense><\/I18nProvider>/);
+  assert.match(review, /const root = createRootRoute\(\{[\s\S]*?component:\s*ReviewLanguageShell/);
   assert.match(review, /component: VetoChartsExperience/);
-  for (const path of ["/terms", "/privacy", "/risk-disclosure", "/billing-policy", "/refund-policy", "/support"]) {
-    assert.ok(review.includes('path: "' + path + '"'), path);
+  const registered = review.match(/routeTree:\s*root\.addChildren\(\[([^\]]+)\]\)/)?.[1]?.split(",").map(x => x.trim()) ?? [];
+  for (const [id, path, kind] of [
+    ["terms", "terms", "terms"], ["privacy", "privacy", "privacy"],
+    ["risk", "risk-disclosure", "risk"], ["billingPolicy", "billing-policy", "billing"],
+    ["refundPolicy", "refund-policy", "refund"], ["support", "support", "support"],
+  ]) {
+    const declaration = review.match(new RegExp('const ' + id + '\\s*=\\s*createRoute\\([\\s\\S]*?\\}\\);'))?.[0] ?? "";
+    assert.ok(declaration.includes('path: "/' + path + '"'), path);
+    assert.ok(declaration.includes('<VetoChartsLegalPage kind="' + kind + '"'), kind);
+    assert.ok(registered.includes(id), id + " must be registered");
   }
   const shared = source("src/components/charts/veto-charts-legal.tsx");
   assert.match(review, /VetoChartsLegalPage/);

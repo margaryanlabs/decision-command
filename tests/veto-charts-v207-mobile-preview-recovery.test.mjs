@@ -59,5 +59,6 @@ test("Render Charts review opens the real Risk Check CTA rather than an absent r
  assert.match(source,/export function RiskCheck\(\)/);
  assert.match(entry,/const RiskCheckPage = lazy\(\(\) => import\("@\/routes\/risk-check"\)/);
  assert.match(entry,/path:"\/risk-check",component:RiskCheckPage/);
- assert.match(entry,/routeTree: root\.addChildren\(\[index, charts, eye, community, moderation, pricing, billing, riskCheck,/);
+ assert.match(entry,/const engineComparison = createRoute\(\{getParentRoute:\(\)=>root,path:"\/veto-chart-engine-comparison",component:EngineComparison\}\)/);
+ assert.match(entry,/routeTree: root\.addChildren\(\[index, charts, engineComparison, eye, community, moderation, pricing, billing, riskCheck,/);
 });

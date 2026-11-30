@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import { chartAlertInterval } from "@/domain/chart-price-alert";
 import { chartLinkForHistoricalCandle } from "@/domain/veto-charts-v74-market-links";
@@ -19,7 +20,7 @@ type Notification = {
 type Cursor = Pick<Notification, "close_ms" | "id">;
 const pageSize = 25;
 
-export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
+export function VetoAccountNotificationInbox({ ru, ownerId }: { ru: boolean; ownerId: string }) {
   const client = vetoChartsSupabase();
   const [unread, setUnread] = useState(false);
   const [cursors, setCursors] = useState<Cursor[]>([]);
@@ -29,10 +30,13 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
   const [writing, setWriting] = useState(false);
   const [revision, setRevision] = useState(0);
   const cursor = cursors.at(-1);
+  const generation=useRef(0);
 
   useEffect(() => {
     if (!client) return;
     let cancelled = false;
+    const version=++generation.current;
+    const current=()=>!cancelled&&version===generation.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
     async function read(polling = false) {
@@ -41,18 +45,23 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
         controller = new AbortController();
         const timeout = setTimeout(() => controller?.abort(), 8_000);
         try {
+          const before=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
+          if(!current())return;
+          if(before.error||before.data.user?.id!==ownerId)throw Error("OWNER_CHANGED");
           const { data, error } = await client.rpc("vc_chart_notifications", {
             p_unread: unread,
             p_before_close: cursor?.close_ms ?? null,
             p_before_id: cursor?.id ?? null,
           }).abortSignal(controller.signal);
           if (error || !Array.isArray(data)) throw new Error("Notifications unavailable");
-          if (!cancelled) {
+          const after=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
+          if(after.error||after.data.user?.id!==ownerId)throw Error("OWNER_CHANGED");
+          if (current()) {
             setPage(data as Notification[]);
             setLoadFailed(false);
           }
         } catch {
-          if (!cancelled) setLoadFailed(true);
+          if (current()) {setPage(null);setLoadFailed(true);}
         } finally {
           clearTimeout(timeout);
         }
@@ -60,12 +69,18 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
       if (!cancelled && !cursor) timer = setTimeout(() => void read(true), 30_000);
     }
     void read();
+    const subscription=client.auth.onAuthStateChange((event,session)=>{
+      if(event!=="SIGNED_OUT"&&session?.user.id===ownerId)return;
+      generation.current++;cancelled=true;controller?.abort();clearTimeout(timer);
+      setPage(null);setCursors([]);setLoadFailed(true);setWriting(false);
+    });
     return () => {
       cancelled = true;
       controller?.abort();
-      clearTimeout(timer);
+      clearTimeout(timer);subscription.data.subscription.unsubscribe();
+      generation.current++;
     };
-  }, [client, cursor, unread, revision]);
+  }, [client, cursor, unread, revision, ownerId]);
 
   const setFilter = (value: boolean) => {
     if (unread === value && !cursors.length) return;
@@ -77,19 +92,26 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
   };
   async function toggleRead(row: Notification) {
     if (!client || writing || loadFailed) return;
+    const version=generation.current;
     setWriting(true);
     setWriteFailed(false);
     try {
+      const before=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
+      if(version!==generation.current)return;
+      if(before.error||before.data.user?.id!==ownerId)throw Error("OWNER_CHANGED");
       const { error, data } = await client.rpc("vc_chart_notification_read", {
         p_id: row.id,
         p_read: row.read_at === null,
       }).abortSignal(AbortSignal.timeout(8_000));
       if (error || data !== true) throw new Error("Notification unavailable");
+      const after=await withPaperReadDeadline(()=>client.auth.getUser(),8000);
+      if(version!==generation.current)return;
+      if(after.error||after.data.user?.id!==ownerId)throw Error("OWNER_CHANGED");
       setRevision(value => value + 1);
     } catch {
-      setWriteFailed(true);
+      if(version===generation.current)setWriteFailed(true);
     } finally {
-      setWriting(false);
+      if(version===generation.current)setWriting(false);
     }
   }
 
@@ -117,7 +139,7 @@ export function VetoAccountNotificationInbox({ ru }: { ru: boolean }) {
     {!unavailable && rows?.length === 0 && <p>{unread
       ? (ru ? "Непрочитанных уведомлений нет." : "No unread notifications.")
       : (ru ? "Уведомлений пока нет." : "No notifications yet.")}</p>}
-    {rows?.length ? <ul aria-busy={writing}>{rows.map(row => {
+    {!unavailable && rows?.length ? <ul aria-busy={writing}>{rows.map(row => {
       const close = Number(row.close_ms);
       const href = chartAlertInterval(row.timeframe) ? chartLinkForHistoricalCandle(row.market, row.timeframe, close) : null;
       const name = row.market + " · " + row.timeframe.toUpperCase();

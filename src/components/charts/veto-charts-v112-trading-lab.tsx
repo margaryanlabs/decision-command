@@ -12,6 +12,8 @@ import {fetchHyperliquidAccount,isHyperliquidAddress,
 import {buildJournalAnalytics} from "@/domain/journal";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
+import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "@/domain/veto-charts-paper-transport";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {VetoProductArt} from "./veto-product-art";
 import "./veto-charts-v112-trading-lab.css";
 
@@ -38,7 +40,7 @@ function Metric({name,value,negative=false,note}:{name:string;value:string;negat
   return <div className="vc112-metric"><small>{name}</small><strong data-negative={negative}>{value}</strong>{note&&<span>{note}</span>}</div>;
 }
 type Fill={id:string;action:"BUY"|"CLOSE";recorded_at:string;modeled_price:number;
-  notional_usd:number;fee_usd:number;pnl_usd:number;reason:string};
+  notional_usd:number;fee_usd:number;pnl_usd:number|null;reason:string};
 type Run={id:string;public_observer:boolean;symbol:string;strategy:string;status:string;
   created_at:string;last_observed_at:string|null;initial:number;equity:number;realized:number;
   fees:number;fills:Fill[]};
@@ -56,11 +58,20 @@ function parseRuns(v:unknown,publicOnly:boolean):Run[]{
       !number(x.equity)||!number(x.realized)||!number(x.fees)||!Array.isArray(x.fills))return [];
     const fills=x.fills.filter((f):f is Fill=>!!f&&typeof f.id==="string"&&
       (f.action==="BUY"||f.action==="CLOSE")&&typeof f.recorded_at==="string"&&
-      number(f.modeled_price)&&number(f.pnl_usd)&&number(f.fee_usd)&&
+      number(f.modeled_price)&&(f.pnl_usd===null||number(f.pnl_usd))&&number(f.fee_usd)&&
       number(f.notional_usd)).slice(0,60);
     return [{id:x.id,public_observer:x.public_observer,created_at:x.created_at,
       symbol:x.symbol,strategy:x.strategy,status:x.status,initial:x.initial,equity:x.equity,
       realized:x.realized,fees:x.fees,last_observed_at:x.last_observed_at??null,fills}];
+  });
+}
+/** Strict private journal: preserve nullable P&L and normalize validated SQL numerics. */
+function parsePrivateJournal(v:unknown):Run[]{
+  if(!isPaperRunsEnvelope(v,"private")||!hasUniquePaperRunIds(v.runs)||!v.runs.every(row=>isPaperTransportRun(row)&&(row as Record<string,unknown>)["public_observer"]===false))throw Error("PAPER_UNVERIFIED_DASHBOARD");
+  return v.runs.map(row=>{
+    const r=row as Record<string,unknown>;
+    const fills=(r["fills"] as Record<string,unknown>[]).map(f=>({id:f["id"] as string,action:f["action"] as Fill["action"],recorded_at:f["recorded_at"] as string,modeled_price:Number(f["modeled_price"]),notional_usd:Number(f["notional_usd"]),fee_usd:Number(f["fee_usd"]),pnl_usd:f["pnl_usd"]===null?null:Number(f["pnl_usd"]),reason:f["reason"] as string})).sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at)).slice(0,60);
+    return {id:r["id"] as string,public_observer:false,symbol:r["symbol"] as string,strategy:r["strategy"] as string,status:r["status"] as string,created_at:r["created_at"] as string,last_observed_at:r["last_observed_at"] as string|null,initial:Number(r["initial"]),equity:Number(r["equity"]),realized:Number(r["realized"]),fees:Number(r["fees"]),fills};
   });
 }
 const models=[
@@ -163,15 +174,27 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
       const auth=await api.auth.getUser();
       if(auth.error||!auth.data.user||auth.data.user.id!==userId)
         throw Error("Сессия истекла. Выполните вход повторно.");
-      const response=await api.rpc("veto_chart_paper_dashboard");
+      const response=await withPaperReadDeadline(signal=>api.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000);
       if(response.error)throw response.error;
+      const verified=await api.auth.getUser();
       if(request!==epoch.current)return;
-      const mine=parseRuns(response.data,false);
+      if(verified.error||verified.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
+      const mine=parsePrivateJournal(response.data);
       setRuns(mine);setSelected(previous=>mine.some(x=>x.id===previous)?previous:mine[0]?.id??"");
-    }catch(e){if(request===epoch.current){setRuns([]);setError(errorText(e));}}
+    }catch{if(request===epoch.current){setRuns([]);setSelected("");setError("Paper ledger unavailable / Журнал недоступен");}}
     finally{if(request===epoch.current)setBusy(false);}
   },[userId]);
-  useEffect(()=>{void reload();return()=>{epoch.current++;};},[reload]);
+  useEffect(()=>{
+    void reload();let timer:number|undefined;
+    const subscription=api?.auth.onAuthStateChange((event,session)=>{
+      if(event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED"&&session?.user.id===userId)return;
+      epoch.current++;setRuns([]);setSelected("");setError("");setBusy(true);
+      window.clearTimeout(timer);
+      if(session?.user.id===userId)timer=window.setTimeout(()=>void reload(),0);
+      else {setBusy(false);setError("Sign in again / Войдите повторно");}
+    });
+    return()=>{epoch.current++;window.clearTimeout(timer);subscription?.data.subscription.unsubscribe();};
+  },[reload,userId]);
   const run=runs.find(x=>x.id===selected)??runs[0];
   const fills=run?[...run.fills].sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at)):[];
   const closed=fills.filter(x=>x.action==="CLOSE");
@@ -181,7 +204,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
     <div className="vc112-toolbar"><span><History size={16}/> Мои Paper-боты: {runs.length}</span>
       <button type="button" disabled={busy} onClick={()=>void reload()}><RefreshCw size={15}/>Обновить</button></div>
     {error&&<p className="vc112-error" role="alert"><CircleAlert size={16}/>{error}</p>}
-    {!runs.length?<div className="vc112-empty"><BookOpen size={24}/><strong>{busy?"Загрузка журнала…":"Нет виртуальных сделок"}</strong>
+    {!runs.length&&!error?<div className="vc112-empty"><BookOpen size={24}/><strong>{busy?"Загрузка журнала…":"Нет виртуальных сделок"}</strong>
       <p>Запусти своего Paper-бота в терминале. После настоящих серверных исполнений записи появятся здесь.</p>
       <Link to="/veto-charts" className="vc112-link">Перейти в Paper Bot <ArrowRight size={16}/></Link>
     </div>:<>
@@ -194,7 +217,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           <Metric name="Виртуальный капитал" value={money(run.equity)}/>
           <Metric name="Результат от старта" value={(100*(run.equity/run.initial-1)).toFixed(2)+"%"}
             negative={run.equity<run.initial} note="Наблюдение, не прогноз"/>
-          <Metric name="Закрытых исполнений" value={String(closed.length)}/>
+          <Metric name="Закрытий в последних записях" value={String(closed.length)}/>
           <Metric name="Реализованный P&L" value={plus(run.realized)} negative={run.realized<0}/>
         </div>
         <h4>Последние исполнения · {run.strategy} (до 60 записей)</h4>
@@ -202,7 +225,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           <th>Цена</th><th>Объём</th><th>P&L</th><th>Причина</th></tr></thead><tbody>
           {fills.map(f=><tr key={f.id}><td>{time(f.recorded_at)}</td><td>{f.action}</td>
             <td>{money(f.modeled_price)}</td><td>{money(f.notional_usd)}</td>
-            <td data-negative={f.pnl_usd<0}>{plus(f.pnl_usd)}</td><td>{f.reason}</td>
+            <td data-negative={f.pnl_usd!==null&&f.pnl_usd<0}>{f.pnl_usd===null?"—":plus(f.pnl_usd)}</td><td>{f.reason}</td>
           </tr>)}</tbody></table></div>:<p className="vc112-emptyline">Наблюдения есть, но виртуальных исполнений пока нет.</p>}
         <p className="vc112-note">Выше показана только быстрая сводка недавних событий. Полная история
           и статистика по всем сохранённым событиям — в разделе ниже.</p>
