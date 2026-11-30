@@ -1,0 +1,91 @@
+{
+  "classification": "Q035C_SYNTHETIC_ONLY_INACTIVE",
+  "protocolCommit": "b89ffa3ea22b1e70fcfd74efa0dac8ff1815ab7a",
+  "sourceCommit": "f49676dcb25d87743b2f2f9a62ecec4e8ba3a2b6",
+  "runnerCommit": "4b06d2e8c33a49002cbac52afd43123a78097c80",
+  "tests": [
+    {
+      "name": "neutral aligned long",
+      "passed": true
+    },
+    {
+      "name": "neutral aligned short",
+      "passed": true
+    },
+    {
+      "name": "neutral opposite relative trend",
+      "passed": true
+    },
+    {
+      "name": "zero relative trend",
+      "passed": true
+    },
+    {
+      "name": "nonneutral continuation unchanged",
+      "passed": true
+    },
+    {
+      "name": "nonneutral recovery unchanged",
+      "passed": true
+    },
+    {
+      "name": "volume reject",
+      "passed": true
+    },
+    {
+      "name": "small shock reject",
+      "passed": true
+    },
+    {
+      "name": "future bar reject",
+      "passed": true
+    },
+    {
+      "name": "missing bar reject",
+      "passed": true
+    },
+    {
+      "name": "bad close time reject",
+      "passed": true
+    },
+    {
+      "name": "bad OHLC reject",
+      "passed": true
+    },
+    {
+      "name": "invalid volume reject",
+      "passed": true
+    },
+    {
+      "name": "unknown instrument reject",
+      "passed": true
+    },
+    {
+      "name": "wrong context reject",
+      "passed": true
+    },
+    {
+      "name": "off-grid timestamp reject",
+      "passed": true
+    },
+    {
+      "name": "fixed horizon and controls",
+      "passed": true
+    },
+    {
+      "name": "exact volume threshold",
+      "passed": true
+    }
+  ],
+  "execution": "JavaScript isolate; native Node not run",
+  "marketObservations": 0,
+  "backtests": 0,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "limitations": [
+    "Single-decision pure signal only; reservation scheduling, verified funding ledger, execution-cost evaluation and append-only holdout runtime not implemented in this module.",
+    "Thresholds and prospective gates researcher-selected; no profitability claim.",
+    "Q033 not reproduced."
+  ]
+}
