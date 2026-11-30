@@ -48,3 +48,20 @@ export function readEyeCouncilReport(raw:unknown):EyeCouncilReport|null{
   }
   return x as unknown as EyeCouncilReport;
 }
+
+export type EyeMemoryComparison={schema:"veto-eye/memory-comparison/v1";before_run_id:string;after_run_id:string;before_finished_at:string;after_finished_at:string;same_evidence_hash:boolean;rows:{id:string;state:"UNAVAILABLE"|"INCOMPARABLE"|"OLDER_PERIOD_RETURNED"|"UNCHANGED"|"SAME_PERIOD_VALUE_CHANGED"|"NEW_PERIOD";delta:number|null;unit:string|null;before_period:string|null;after_period:string|null}[];decision:"WAIT";authorizes_trade:false};
+export function readEyeMemoryComparison(raw:unknown,before:string,after:string):EyeMemoryComparison|null{
+  const x=record(raw);
+  if(before===after||x["schema"]!=="veto-eye/memory-comparison/v1"||x["before_run_id"]!==before||x["after_run_id"]!==after||x["decision"]!=="WAIT"||x["authorizes_trade"]!==false||typeof x["same_evidence_hash"]!=="boolean"||!string(x["before_finished_at"],64)||!string(x["after_finished_at"],64)||!Number.isFinite(Date.parse(x["before_finished_at"]))||!Number.isFinite(Date.parse(x["after_finished_at"]))||Date.parse(x["before_finished_at"])>Date.parse(x["after_finished_at"])||!Array.isArray(x["rows"])||x["rows"].length<1||x["rows"].length>38)return null;
+  const rows=x["rows"].map(record);
+  if(!unique(rows,"id"))return null;
+  for(const row of rows){
+    const state=row["state"],delta=row["delta"],a=row["before_period"],b=row["after_period"];
+    if(!string(row["id"],64)||!nullable(a,64)||!nullable(b,64)||!nullable(row["unit"],64))return null;
+    if(state==="UNCHANGED"||state==="SAME_PERIOD_VALUE_CHANGED"||state==="NEW_PERIOD"){
+      if(typeof delta!=="number"||!Number.isFinite(delta)||!string(a,64)||!string(b,64)||!string(row["unit"],64))return null;
+      if(state==="UNCHANGED"&&(delta!==0||a!==b)||state==="SAME_PERIOD_VALUE_CHANGED"&&(delta===0||a!==b)||state==="NEW_PERIOD"&&a>=b)return null;
+    }else if(!["UNAVAILABLE","INCOMPARABLE","OLDER_PERIOD_RETURNED"].includes(String(state))||delta!==null||row["unit"]!==null)return null;
+  }
+  return x as unknown as EyeMemoryComparison;
+}
