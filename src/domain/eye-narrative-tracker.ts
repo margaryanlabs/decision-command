@@ -43,10 +43,13 @@ export function createEyeNarrativeTracker(limit=256){
   if(!Number.isSafeInteger(limit)||limit<1||limit>256)throw Error("Invalid narrative retention");
   const records:EyeNarrativeSnapshot[]=[];
   function record(items:readonly EyeHeadline[],receipts:readonly EyeSourceReceipt[],asOf:number):boolean{
-    if(asOf<=(records.at(-1)?.asOf??0))return false;
+    if(!Number.isSafeInteger(asOf)||asOf<=0||asOf<=(records.at(-1)?.asOf??0))return false;
+    // Retain unavailable attempts as barriers, not as successful samples.
+    // Otherwise adjacent-history consumers silently bridge a collection gap.
     const snapshot=buildEyeNarrativeSnapshot(items,receipts,asOf);
-    if(!snapshot||!snapshot.sources.some(s=>s.topics!==null))return false;
-    records.push(snapshot);if(records.length>limit)records.shift();return true;
+    const entry:EyeNarrativeSnapshot=snapshot??{asOf,sampling:"BOUNDED_ADAPTER_OUTPUT",sources:[],publicOpinionMeasured:false};
+    records.push(entry);if(records.length>limit)records.shift();
+    return entry.sources.some(s=>s.topics!==null);
   }
   function read(asOf:number):EyeNarrativeSnapshot[]{
     if(!Number.isSafeInteger(asOf)||asOf<=0)return [];

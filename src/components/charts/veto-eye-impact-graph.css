@@ -180,3 +180,17 @@
 .vel-impact-scenario p,.vel-impact-scenario li{font-size:11px;line-height:1.6;color:var(--eye-muted,#b5b5b8);overflow-wrap:anywhere}
 .vel-impact-scenario h5{font-size:12px;margin:12px 0 4px}
 .vel-impact-scenario ul{padding-left:18px;margin:0}
+
+/* Compact mobile evidence flow: preserve all four stages without a vertical
+   tower of nested panels; arrows are decorative and redundant with labels. */
+@media(max-width:720px){
+ .vel-impact-root .vel-impact-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+ .vel-impact-root .vel-impact-path .vel-impact-link-arrow{display:none}
+ .vel-impact-root .vel-impact-path-event{grid-column:1/-1}
+ .vel-impact-root .vel-impact-path-asset{grid-column:1/-1}
+ .vel-impact-root .vel-impact-path-stage{padding:9px;min-inline-size:0}
+ .vel-impact-root .vel-impact-path-stage strong{font-size:12px}
+ .vel-impact-root .vel-impact-path-stage small,.vel-impact-root .vel-impact-path-stage>span{font-size:11px}
+ .vel-impact-root .vel-impact-inspect{grid-column:1/-1;min-height:44px}
+ .vel-impact-root .vel-impact-filters button{min-height:44px;font-size:12px}
+}

@@ -1,4 +1,5 @@
 import {useRef,useState} from "react";
+import {History} from "lucide-react";
 import {getPublicWorldReplay} from "./world-feed.functions";
 import {parseEyeReplayUtc,type EyeReplaySnapshot} from "@/domain/eye-event-replay";
 
@@ -25,10 +26,10 @@ export function EyeEventTimeMachine({ru}:{ru:boolean}){
     finally{if(token===revision.current)setPending(false);}
   }
   return <section className="veto-eye-tm" aria-label="Global Time Machine">
-    <header><strong>GLOBAL TIME MACHINE</strong><p>{tr("Отдельный архив серверных снимков NASA / USGS. Не смешивается с текущей картой.","Separate NASA / USGS server snapshots. Never mixed with the current globe.")}</p></header>
+    <header className="veto-eye-tool-heading"><span className="veto-eye-tool-icon"><History size={19} aria-hidden="true"/></span><div><strong>{tr("Машина времени","Time Machine")}</strong><p>{tr("Исторические снимки NASA / USGS отдельно от карты.","Historical NASA / USGS snapshots, separate from the globe.")}</p></div></header>
     <div className="veto-eye-tm__controls">
       <label>{tr("Дата и время (UTC)","Date and time (UTC)")}<input type="datetime-local" value={value} onChange={e=>{revision.current++;setValue(e.target.value);setResult(null);setPending(false);setError(false);}}/></label>
-      <button type="button" disabled={pending||!value} onClick={()=>void open()}>{pending?tr("Загрузка…","Loading…"):tr("Открыть снимок","Open snapshot")}</button>
+      <button className="veto-eye-tool-primary" type="button" disabled={pending||!value} onClick={()=>void open()}>{pending?tr("Загрузка…","Loading…"):tr("Открыть снимок","Open snapshot")}</button>
       <button type="button" onClick={()=>{revision.current++;setValue("");setResult(null);setError(false);setPending(false);}}>{tr("Закрыть","Clear")}</button>
     </div>
     <p className="veto-eye-tm__note">{tr("История хранится в памяти одного сервера, до 256 снимков. Перезапуск очищает её. Это не полный архив мира и не непрерывная запись.","History is process-local, up to 256 captures. A restart clears it. Not a complete world archive or continuous recording.")}</p>
