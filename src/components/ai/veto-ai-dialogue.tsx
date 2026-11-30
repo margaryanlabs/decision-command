@@ -164,7 +164,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     {access==="authorized"&&turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
-    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
     {access==="authorized"&&<section className="vai-history-tools">
      <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
      <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>
@@ -178,7 +178,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      {access!=="authorized"?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("VETO AI · Your financial intelligence","VETO AI · Твой финансовый интеллект")}</p><p role="status">{access==="checking"?tr("Checking access…","Проверяем доступ…"):access==="signed-out"?tr("Sign in to your authorized VETO account to start research.","Войди в авторизованный аккаунт VETO, чтобы начать исследование."):access==="restricted"?tr("Closed research pilot. Public dialogue is not enabled yet.","Закрытый исследовательский пилот. Публичный диалог пока не открыт."):tr("The financial intelligence service is unavailable.","Финансовый интеллект недоступен.")}</p>
      {!operatorPreview&&access==="signed-out"&&<a className="vai-login-link" href="/login">{tr("Sign in with VETO ID","Войти с VETO ID")}</a>}
      {!operatorPreview&&<nav aria-label={tr("Public research navigation","Открытая исследовательская навигация")} className="vai-public-nav"><a href="/veto-charts">{tr("Open Chart","Открыть график")}</a><a href="/eye-lite">VETO Eye</a><a href="/invest">VETO Invest</a></nav>}
-     {!operatorPreview&&(access==="signed-out"||access==="restricted")&&<p>{tr("Market analysis · Global context · Hypothesis challenge · Financial research","Анализ рынка · Глобальный контекст · Проверка гипотез · Финансовое исследование")}</p>}
+     {!operatorPreview&&<div className="vai-public-capabilities"><p>{tr("Explore the financial intelligence workspace","Исследуй пространство финансового интеллекта")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div><small>{tr("Questions are not submitted until dialogue access is granted. No simulated answers.","Вопросы не отправляются до получения доступа к диалогу. Без имитации ответов.")}</small></div>}
      {operatorPreview&&access==="signed-out"&&<form className="vai-login" onSubmit={e=>void previewLogin(e)}>
       <label>{tr("Account email","Почта аккаунта")}<input type="email" required maxLength={254} autoComplete="email" value={loginEmail} disabled={loginBusy||loginSent} onChange={e=>setLoginEmail(e.target.value)}/></label>
       {loginSent&&<label>{tr("Email code","Код из письма")}<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={loginCode} disabled={loginBusy} onChange={e=>setLoginCode(e.target.value)}/></label>}
@@ -201,10 +201,10 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
       </>}</div></article>)}
      <div ref={bottom}/>
     </div>
-    {access==="authorized"&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
+    {(access==="authorized"||!operatorPreview)&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
      {previous&&<label className="vai-follow"><input type="checkbox" checked={follow} disabled={busy} onChange={e=>setFollow(e.target.checked)}/>{tr("Include previous question for this asset","Добавить предыдущий вопрос по этому активу")}</label>}
-     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={busy||(save&&(turns.length>=20||historyError))||!prepareQuestion(draft,follow?previous?.question:undefined)}>{tr("Send","Отправить")} ↑</button></div>
-     <small>{tr("Research pilot · external model calls disabled · no trade signals","Исследовательский пилот · внешние модели отключены · без торговых сигналов")}</small>
+     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError))||!prepareQuestion(draft,follow?previous?.question:undefined)}>{tr("Send","Отправить")} ↑</button></div>
+     <small>{access==="authorized"?tr("Research pilot · external model calls disabled · no trade signals","Исследовательский пилот · внешние модели отключены · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
     </form>}
    </section>
   </div>}
