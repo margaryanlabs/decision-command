@@ -304,6 +304,16 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             with db.session(actor) as conn:
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
         observation,objects=cached.get()
+        if (name=="challenge" and observation and observation["fresh"]
+                and contextual_agent.CROSS_MARKET_QUESTION.search(request.question)):
+            from .cross_market_context import configured as cross_market
+            cross_context={}
+            try:
+                cross_context=cross_market(db.session,actor,request.symbol,
+                    observation["brief"]["evidence"]["observation_time_ms"],cutoff)
+            except Exception:
+                pass  # Optional context failure never suppresses the verified base.
+            return contextual_agent.project(name,observation,cutoff,objects,cross_context=cross_context)
         return contextual_agent.project(name,observation,cutoff,objects)
     key=copilot.active_provider() if request.external_planner and os.getenv("VETO_CONTEXTUAL_EXTERNAL_PLANNER_APPROVED")=="true" else None
     if not key:

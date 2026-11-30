@@ -1,0 +1,7 @@
+# AI-CORE-06A — Adaptive research review
+
+Reuses Financial Memory checkpoint presentation, validated outcome counts and existing contextual agent. No new engine, DB writes, training, provider calls, parameter updates or execution authority. Prioritizes observation coverage before invalidation review, unresolved horizons, confirmation controls and next verified close. Output binds to the checkpoint evidence ID; forged review is rejected by recomputation. Historical evidence retains stale label. RU/EN.
+
+Verification: native Python 3.13.5, three isolated regression methods passed (five terminal-state subcases plus priority, invalid hours, empty checkpoint, forged counts/review and bilingual labels). Local full memory_presentation.py Git blob matched 09f25157db0049242f3f7eb40a81d4683654e1c2. Only the existing TERMINAL constant was copied as a dependency stub; synthetic checkpoint fixtures, not live market data. Contextual-agent integration regression authored but not executed. Full repository and hosted two-user acceptance remain outstanding. No production deploy.
+
+Next: use existing hypothesis_archive and immutable observation receipts for bounded independent origin/path replay; distinguish archive resolution from checkpoint-only status, record incomplete coverage and avoid performance claims from selected cases. Then run matched control comparisons before any model adaptation or parameter change.
