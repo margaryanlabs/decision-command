@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { synchronizedPaperPortfolio } from "@/domain/chart-paper-portfolio";
+import { synchronizedPaperPortfolio, observedPaperWindow } from "@/domain/chart-paper-portfolio";
 import type { PaperDockRun } from "@/domain/veto-charts-v129-paper-dock";
 
 const STRATEGIES: Record<string, string> = {
@@ -11,6 +11,7 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
   runs: readonly PaperDockRun[]; asOf: number; ru: boolean;
 }) {
   const portfolio = useMemo(() => synchronizedPaperPortfolio(runs, asOf), [runs, asOf]);
+  const window = portfolio ? observedPaperWindow(portfolio.history) : null;
   const locale = ru ? "ru-RU" : "en-US";
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
   const utc = (ms: number) => new Intl.DateTimeFormat(locale, {
@@ -28,6 +29,11 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
         ru ? "совпавших минут" : "matched minutes"}</p>
       {portfolio.history.length > 1 && <>
         <EquityPath history={portfolio.history} ru={ru} />
+        {window && <div className="pcc-brief-metrics" data-pcc-paper-window>
+          <div><small>{ru?"Изменение оценок":"Change in marks"}</small><strong>{currency.format(window.change)}</strong><small>{window.changePct===null?"—":window.changePct.toFixed(2)+"%"}</small></div>
+          <div><small>{ru?"Макс. наблюдаемая просадка":"Max observed drawdown"}</small><strong>{window.maxDrawdown.toFixed(2)}%</strong></div>
+        </div>}
+        <p>{ru?"Только совпавшие минуты доступного окна. Пропуски могут скрывать более глубокую просадку. Это не полная история и не доходность сделок.":"Matched minutes in the available window only. Gaps can hide deeper drawdowns. Not lifetime history or trade returns."}</p>
         <p>{utc(portfolio.first.slot)} → {utc(portfolio.last.slot)} · {portfolio.missing} {
           ru ? "минут без общей оценки" : "unmatched minutes"}</p>
         <h4>{ru ? "Вклад стратегий за этот период" : "Strategy contribution in this window"}</h4>

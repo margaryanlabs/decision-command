@@ -49,7 +49,7 @@ function decode(raw:unknown,expectedId:string,publicOnly:boolean):Evidence{
    x.independent_performance_proof!==false||
    typeof x.strategy!=="string"||typeof x.status!=="string"||
    !number(x.initial_usd)||!number(x.equity_usd)||
-   !number(x.full_fill_count)||!number(x.full_closed_count)||
+   !number(x.full_fill_count)||!number(x.full_closed_count)||!Number.isSafeInteger(x.full_closed_count)||x.full_closed_count<0||!number(x.closed_pnl_usd)||
    !number(x.tick_count)||!number(x.max_observed_drawdown_pct)||
    !Array.isArray(x.equity_samples)||!Array.isArray(x.fills)||
    typeof x.has_more!=="boolean"||
@@ -163,6 +163,7 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
     <div><small>Результат с начала</small>
      <strong data-negative={(profitPct??0)<0}>{ratio(profitPct)}</strong></div>
     <div><small>Все закрытия</small><strong>{data.full_closed_count}</strong></div>
+    <div><small>Среднее P&L / закрытие · Paper</small><strong>{data.full_closed_count>0?money(data.closed_pnl_usd/data.full_closed_count):"—"}</strong></div>
     <div><small>Win rate закрытий</small><strong>{ratio(data.closed_win_rate_pct)}</strong></div>
     <div><small>Max DD по наблюдениям</small><strong>{ratio(data.max_observed_drawdown_pct)}</strong></div>
     <div><small>Наблюдаемый период</small><strong>{data.observed_days.toFixed(2)} д.</strong></div>
@@ -184,7 +185,7 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
     Это исследовательский фильтр, не сертификат прибыльности.
     Наибольший пропуск: {data.largest_gap_minutes.toFixed(1)} мин.
     Profit Factor закрытий: {data.closed_profit_factor===null?"—":data.closed_profit_factor.toFixed(2)}.
-    Все закрытия и комиссии рассчитаны по имеющимся записям в БД.</p>
+    Все закрытия и комиссии рассчитаны по имеющимся записям в БД. Среднее P&L — описательная статистика сохранённых закрытий, не прогноз математического ожидания будущих сделок.</p>
    <div className="vc115-section-heading"><ChartNoAxesCombined size={18}/><strong>История виртуального капитала</strong></div>
    <EquityGraph samples={data.equity_samples} baseline={data.initial_usd}/>
    <div className="vc115-section-heading"><BookOpen size={18}/>

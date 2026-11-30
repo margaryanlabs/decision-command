@@ -19,12 +19,13 @@ type Props = {
   favoriteSymbols: readonly string[];
   onSection: (section: ChartsAccountTab) => void;
   children: ReactNode;
+  decisionBrief?: ReactNode;
 };
 
 export function VetoChartsMemberCommand({
-  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteSymbols, onSection, children,
+  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteSymbols, onSection, children, decisionBrief,
 }: Props) {
-  const [marketBriefOpen, setMarketBriefOpen] = useState(false);
+  const [marketBriefOpen, setMarketBriefOpen] = useState(true);
   const favoriteCount = favoriteSymbols.length;
   const marketHref = lastSymbol ? chartLinkForMarketContext(lastSymbol, null) : null;
   const exactHref = lastSymbol && lastInterval ? chartLinkForMarketContext(lastSymbol, lastInterval) : null;
@@ -55,7 +56,22 @@ export function VetoChartsMemberCommand({
         </a>
       </div>
     </header>
+    <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
+      <header><small>VETO / PERSONAL INTELLIGENCE</small><h2>{ru?"Персональный финансовый обзор":"Personal Financial Brief"}</h2><p>{ru?"Рынки, решения и виртуальный капитал — отдельные источники.":"Markets, decisions and virtual capital — separate sources."}</p></header>
+    {favoriteCount > 0 && <details className="ve-market-brief" open={marketBriefOpen} onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
+      <summary>
+        <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
+        <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
+      </summary>
+      {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
+        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
+      </Suspense>}
+    </details>}
+    {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
+    {decisionBrief}
     {children}
+    <div className="pcc-brief-risk"><div><h3>{ru?"Риск и наблюдения":"Risk & watch"}</h3><p>{ru?"Совокупный риск реального капитала не подтверждён. Проверьте доступные данные в центре риска.":"Combined real-capital risk is not verified. Review available data in Risk Center."}</p></div><div><button type="button" className="vi-action" onClick={()=>onSection("risk")}>{ru?"Риск":"Risk Center"}</button><button type="button" className="vi-action" onClick={()=>onSection("watch")}>{ru?"Наблюдения":"Watch Center"}</button></div></div>
+    </section>
     <div className="ve-account-links" role="group" aria-label={ru ? "Доступ и сохранённые рынки" : "Access and saved markets"}>
       <button className="ve-account-link" type="button" onClick={() => onSection("membership")}>
         <CreditCard size={17} aria-hidden="true"/>
@@ -66,14 +82,14 @@ export function VetoChartsMemberCommand({
         </span>
         <ArrowUpRight size={15} aria-hidden="true"/>
       </button>
-      <a className="ve-account-link" href="/helix-private">
+      <button className="ve-account-link" type="button" onClick={() => onSection("workspaces")}>
         <ShieldCheck size={17} aria-hidden="true"/>
         <span>
-          <span>HELIX Private</span>
-          <strong>{helix ? (ru ? "Доступ подтверждён" : "Verified access") : (ru ? "Отдельная подписка" : "Separate membership")}</strong>
+          <span>{ru ? "Мои рабочие пространства" : "My Workspaces"}</span>
+          <strong>{helix ? "Charts · AI · HELIX" : "Charts · AI"}</strong>
         </span>
         <ArrowUpRight size={15} aria-hidden="true"/>
-      </a>
+      </button>
       <button className="ve-account-link" type="button" onClick={() => onSection("watchlist")}>
         <Bookmark size={17} aria-hidden="true"/>
         <span>
@@ -83,14 +99,6 @@ export function VetoChartsMemberCommand({
         <ArrowUpRight size={15} aria-hidden="true"/>
       </button>
     </div>
-    {favoriteCount > 0 && <details className="ve-market-brief" onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
-      <summary>
-        <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
-        <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
-      </summary>
-      {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
-        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
-      </Suspense>}
-    </details>}
+
   </section>;
 }

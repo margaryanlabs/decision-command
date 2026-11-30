@@ -107,6 +107,7 @@ export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=fa
    ...(includePortfolio?{portfolio:{
     cash:Number(r["cash"]),qty:Number(r["qty"]),realized:Number(r["realized"]),
     fees:Number(r["fees"]),highWater:Number(r["high_water"]),
+    lastPrice:r["last_price"]===null?null:Number(r["last_price"]),
     ticks:(r["ticks"] as {slot:string;observed_at:string;equity_usd:number|string}[]).map(tick=>({
      slot:tick.slot,observed_at:tick.observed_at,equity_usd:Number(tick.equity_usd),
     })),

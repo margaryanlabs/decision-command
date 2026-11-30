@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+test("financial brief uses verified memory, paper and existing markets, no duplicate endpoints",()=>{
+ const memory=read("src/components/charts/veto-charts-prospective-memory.tsx");
+ const command=read("src/components/charts/veto-charts-member-command.tsx");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ const market=read("src/components/charts/veto-account-market-brief.tsx");
+ assert.match(memory,/if \(readOnly && onOpenJournal\)/);
+ assert.match(memory,/state==="ready" && review/);
+ assert.match(memory,/JSON.stringify\(derived\)!==JSON.stringify\(payload.review\)/);
+ assert.match(memory,/Latest 20 receipts · conditional hypotheses, not trades/);
+ assert.match(memory,/AbortSignal.timeout\(12000\)/);
+ assert.match(account,/ownerId=\{member.user.id\} ru=\{ru\} onOpenJournal/);
+ assert.match(command,/data-pcc-financial-brief/);
+ assert.match(command,/\{decisionBrief\}/);
+ assert.match(command,/Combined real-capital risk is not verified/);
+ assert.match(command,/onSection\("risk"\)/);
+ assert.match(command,/onSection\("watch"\)/);
+ assert.match(market,/setInterval\(\(\)=>setNow\(Date.now\(\)\),15000\)/);
+ assert.doesNotMatch(command,/fetch\(|\.rpc\(|Math.random/);
+});
