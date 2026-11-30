@@ -28,6 +28,7 @@ function gateway(transport,extra={}){
   const auth={verifyVetoChartsUser:async request=>{
     if(request.headers.get("authorization")==="Bearer operator")return {id:owner};
     if(request.headers.get("authorization")==="Bearer visitor")return {id:run};
+    if(request.headers.get("authorization")==="Bearer visitorB")return {id:"33333333-3333-4333-8333-333333333333"};
     return null;
   }};
   const {Route}=load("src/routes/api.veto-synapse.ts",{
@@ -343,4 +344,29 @@ test("public dialogue entitlement is explicit, actor-bound and never grants oper
   const publicOnly=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_SYNAPSE_OPERATOR_ENABLED:"false"});
   assert.deepEqual(await (await publicOnly.GET({request:request("operator",null,access)})).json(),{code:"AUTHORIZED",scope:"dialogue"});
   assert.equal((await publicOnly.GET({request:request("operator",null,"/api/veto-synapse?view=model_lab")})).status,403);
+});
+
+test("CORE-07B two public actor identities remain distinct for identical conversation IDs",async()=>{
+  const calls=[];
+  const route=gateway((url,init)=>{
+    calls.push({path:url.pathname,actor:init.headers["X-Veto-Actor"],body:JSON.parse(init.body)});
+    return Response.json({fixture:true});
+  },{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_PCC_AI_CONTEXT_ENABLED:"true"});
+  for(const auth of ["visitor","visitorB"]){
+    assert.equal((await route.POST({request:request(auth,{action:"pcc_decision_context",payload:{}})})).status,403);
+    for(const action of ["dialogue_read","dialogue_delete"]){
+      assert.equal((await route.POST({request:request(auth,{action,payload:{conversation_id:owner}})})).status,200);
+    }
+  }
+  assert.deepEqual(calls.map(c=>c.actor),[run,run,"33333333-3333-4333-8333-333333333333","33333333-3333-4333-8333-333333333333"]);
+  assert.deepEqual(calls.map(c=>c.path),["/v1/dialogue/read","/v1/dialogue/delete","/v1/dialogue/read","/v1/dialogue/delete"]);
+  assert.ok(calls.every(c=>c.body.conversation_id===owner));
+});
+
+test("CORE-07B upstream failure does not fabricate financial evidence",async()=>{
+  const route=gateway(()=>Response.json({fixture:true},{status:500}),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+  const r=await route.POST({request:request("visitor",{action:"contextual_ask",payload:{symbol:"BTCUSDT",locale:"en",question:"market",external_planner:false}})});
+  assert.equal(r.status,503);
+  assert.deepEqual(await r.json(),{code:"RESEARCH_UNAVAILABLE"});
+  assert.match(r.headers.get("cache-control"),/no-store/);
 });
