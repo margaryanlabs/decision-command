@@ -15,9 +15,18 @@ export type EyeCaptureView={
 export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
   if(!Number.isSafeInteger(limit)||limit<1||limit>MAX_CAPTURES)throw Error("Invalid capture limit");
   const records:EyeEventCapture[]=[];
+  // Record collection attempts separately from admitted snapshots. A failed
+  // collection must not disappear from the evidence-comparison timeline.
+  const attempts:{at:number;accepted:boolean}[]=[];
+  function noteAttempt(at:number,accepted:boolean):boolean{
+    if(!stamp(at)||at<=(attempts.at(-1)?.at??0))return false;
+    attempts.push({at,accepted});
+    if(attempts.length>MAX_CAPTURES)attempts.shift();
+    return true;
+  }
   let discarded=0;
   function record(snapshot:WorldEventsSnapshot,completedAt:number):boolean{
-    if(!stamp(completedAt)||completedAt<=(records.at(-1)?.capturedAt??0)||!snapshot||
+    if(!stamp(completedAt)||completedAt<=(records.at(-1)?.capturedAt??0)||completedAt<=(attempts.at(-1)?.at??0)||!snapshot||
        !Array.isArray(snapshot.events)||snapshot.events.length>140||!Array.isArray(snapshot.feeds)||snapshot.feeds.length!==2)return false;
     // Validate every raw record before ID deduplication. An invalid duplicate
     // must never hitchhike on the accepted version of the same provider ID.
@@ -37,6 +46,7 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
     const capture={capturedAt:completedAt,snapshot:structuredClone(snapshot)};
     const validated=buildEyeEventHistory([capture],completedAt);
     if(!validated||validated.length!==new Set(snapshot.events.map(e=>e.id)).size)return false;
+    if(!noteAttempt(completedAt,true))return false;
     records.push(capture);
     if(records.length>limit){records.shift();discarded++;}
     return true;
@@ -58,7 +68,18 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
     if(!view||view.state!=="AVAILABLE"||view.discardedCaptures>0||view.history===null)return null;
     return compareEyeHistoricalEvents(view.history,anchorId,asOf,limit);
   }
-  return {record,read,compare,warning:(asOf:number)=>buildEyeEarlyWarning(records,asOf),replay:(asOf:number)=>selectEyeReplaySnapshot(records,asOf,discarded)};
+  function warning(asOf:number){
+    const report=buildEyeEarlyWarning(records,asOf);
+    if(!report||report.state!=="OBSERVED")return report;
+    const visible=records.filter(r=>r.capturedAt<=asOf);
+    const lastTwo=attempts.filter(a=>a.at<=asOf).slice(-2);
+    if(lastTwo.length!==2||lastTwo.some(a=>!a.accepted)||
+      lastTwo[0]!.at!==visible.at(-2)?.capturedAt||lastTwo[1]!.at!==visible.at(-1)?.capturedAt){
+      return {...report,state:"NO_COMPARABLE_SOURCE" as const,comparableSources:[],items:[]};
+    }
+    return report;
+  }
+  return {record,read,compare,warning,noteRejectedCapture:(at:number)=>noteAttempt(at,false),replay:(asOf:number)=>selectEyeReplaySnapshot(records,asOf,discarded)};
 }
 // Only the existing trusted server ingestion path calls record().
 export const eyeEventCaptureBuffer=createEyeEventCaptureBuffer();

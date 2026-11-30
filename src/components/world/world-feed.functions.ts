@@ -57,7 +57,9 @@ async function load():Promise<WorldEventsSnapshot>{
     // A rejected capture does not change the public observation response.
     try {
       const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
-      eyeEventCaptureBuffer.record(snapshot,when);
+      // Failed or rejected collections interrupt adjacent-snapshot comparisons.
+      // They are not stored as successful archive snapshots.
+      if(!eyeEventCaptureBuffer.record(snapshot,when))eyeEventCaptureBuffer.noteRejectedCapture(when);
     } catch {
       // Archive is best-effort until durable storage is approved.
     }

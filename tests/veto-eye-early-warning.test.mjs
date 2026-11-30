@@ -38,3 +38,26 @@ test("existing server buffer exposes change detection without new collectors",()
  const b=createEyeEventCaptureBuffer();b.record(snap(t,[]),t);b.record(snap(t+1,[quake]),t+1);
  assert.equal(b.warning(t+1).items[0].kind,"NEW_TO_FEED");
 });
+
+test("rejected collection interrupts warning comparisons without becoming a snapshot",()=>{
+ const b=createEyeEventCaptureBuffer();
+ assert.equal(b.record(snap(t,[]),t),true);
+ assert.equal(b.noteRejectedCapture(t+1),true);
+ assert.equal(b.read(t+1).captures,1);
+ assert.equal(b.record(snap(t+2,[quake]),t+2),true);
+ assert.equal(b.warning(t+2).state,"NO_COMPARABLE_SOURCE");
+ assert.deepEqual(b.warning(t+2).items,[]);
+ assert.equal(b.record(snap(t+3,[{...quake,magnitude:6}]),t+3),true);
+ assert.equal(b.warning(t+3).items[0].kind,"OBSERVATION_CHANGED");
+ assert.equal(b.warning(t+2).state,"NO_COMPARABLE_SOURCE");
+});
+test("failed latest collection suppresses old warnings, but does not rewrite prior cutoff",()=>{
+ const b=createEyeEventCaptureBuffer();
+ b.record(snap(t,[]),t);b.record(snap(t+1,[quake]),t+1);
+ assert.equal(b.warning(t+1).items[0].kind,"NEW_TO_FEED");
+ assert.equal(b.noteRejectedCapture(t+2),true);
+ assert.equal(b.warning(t+2).state,"NO_COMPARABLE_SOURCE");
+ assert.deepEqual(b.warning(t+2).items,[]);
+ assert.equal(b.warning(t+1).items[0].kind,"NEW_TO_FEED");
+ assert.equal(b.noteRejectedCapture(t+2),false);
+});
