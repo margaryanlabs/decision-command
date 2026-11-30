@@ -54,10 +54,10 @@ export function VetoEyeImpactGraph({
   const graph=useMemo(()=>buildEyeImpactGraph(pulse,marketSymbols,studies,relations,Date.now(),headlines),
     [pulse,marketSymbols,studies,relations,headlines]);
   const opportunities=buildEyeOpportunityRadar(graph,Date.now());
-  const timeline=[...graph.paths].sort((a,b)=>a.sourceAt-b.sourceAt);
   const shown=graph.paths.filter(path=>
     filter==="ALL"||(filter==="DIRECT"&&path.explicitSelectedMention)||
     (filter==="MEASURED"&&(path.window15mPct!==null||path.window60mPct!==null)));
+  const timeline=[...shown].sort((a,b)=>a.sourceAt-b.sourceAt);
   const active=shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
   const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
@@ -112,15 +112,15 @@ export function VetoEyeImpactGraph({
       {timeline.length>0?<div className="vel-impact-timeline"
         aria-label={ru?"Временная шкала публикаций":"Source event timeline"}>
         <div className="vel-impact-timeline-top">
-          <strong><Clock3 size={14} aria-hidden="true"/>{ru?"Последовательность событий":"Event timeline"}</strong>
-          <small>{ru?"Хронологический порядок, не масштаб расстояний по времени":"Chronological order, not to time scale"}</small>
+          <strong><Clock3 size={14} aria-hidden="true"/>{ru?"Выберите публикацию":"Select a publication"} <span className="vel-impact-count">{shown.length}/{graph.paths.length}</span></strong>
+          <small>{ru?"По времени источника · выбранное событие раскрыто ниже":"By source time · selected event expanded below"}</small>
         </div>
         <div className="vel-impact-timeline-track">
           {timeline.map(path=>{
             const node=graph.nodes.find(item=>item.id===path.eventNodeId);
             const focused=active?.eventId===path.eventId;
             return <button type="button" key={path.eventNodeId}
-              onClick={()=>{setFilter("ALL");setSelectedEvent(path.eventId);}}
+              onClick={()=>setSelectedEvent(path.eventId)}
               aria-pressed={focused} className="vel-impact-timeline-marker">
               <time dateTime={new Date(path.sourceAt).toISOString()}>
                 {stamp(path.sourceAt,ru)}
@@ -143,8 +143,8 @@ export function VetoEyeImpactGraph({
           <button type="button" className="vel-impact-inspect" onClick={()=>{setFilter("ALL");setSelectedEvent(candidate.eventId);}}>{ru?"Исследовать доказательства":"Inspect evidence"}</button>
         </section>):<p>{ru?"Нет кандидатов с достаточными данными.":"No candidates with sufficient evidence."}</p>}
       </details>
-      <div className="vel-impact-path-list">
-        {shown.map(path=>{
+      <div className="vel-impact-path-list" aria-label={ru?"Связи выбранной публикации":"Selected publication relationships"}>
+        {(active?[active]:[]).map(path=>{
           const eventNode=graph.nodes.find(node=>node.id===path.eventNodeId);
           const channel=path.channelId?graph.nodes.find(node=>node.id===path.channelId):null;
           const focused=active?.eventId===path.eventId;
@@ -183,10 +183,7 @@ export function VetoEyeImpactGraph({
                 (ru?"После 15 мин":"After 15m")+" "+signed(path.window15mPct):
                 (ru?"Реакция не измерена":"No measured reaction")}</span>
             </div>
-            <button type="button" className="vel-impact-inspect"
-              onClick={()=>setSelectedEvent(path.eventId)} aria-pressed={focused}>
-              {ru?"Разобрать":"Inspect"}<ArrowUpRight size={13} aria-hidden="true"/>
-            </button>
+            <div className="vel-impact-path-active-label"><ShieldCheck size={14} aria-hidden="true"/>{ru?"Исследование · WAIT":"Research · WAIT"}</div>
           </div>;
         })}
         {shown.length===0?<div className="vel-impact-empty" role="status">
@@ -214,12 +211,12 @@ export function VetoEyeImpactGraph({
             <p>{ru?edge.noteRu:edge.noteEn}</p>
           </div>)}
         </div>
-        {causalReview?<div className="vel-impact-causal-gate">
-          <div className="vel-impact-causal-title">
+        {causalReview?<details className="vel-impact-causal-gate vel-impact-causal-collapsible">
+          <summary className="vel-impact-causal-title">
             <strong><ShieldCheck size={15} aria-hidden="true"/>
               {ru?"Проверка причинности":"Causal identification gate"}</strong>
             <span>{ru?"НЕ ДОКАЗАНА":"NOT IDENTIFIED"}</span>
-          </div>
+          </summary>
           <p>{ru?"Измеренная реакция и корреляция не равны причинному эффекту. Перед выводом необходимо пройти все этапы проверки.":"An observed response or correlation does not establish a causal effect. Required identification conditions must be tested first."}</p>
           <div className="vel-impact-causal-checks">
             {causalReview.criteria.map(check=><div key={check.id}>
@@ -236,7 +233,7 @@ export function VetoEyeImpactGraph({
             <ol>{causalReview.nextMethods.map((step,i)=>
               <li key={i}>{ru?step.ru:step.en}</li>)}</ol>
           </details>
-        </div>:null}
+        </details>:null}
         {scenario?<details className="vel-impact-scenario">
           <summary>{ru?"Scenario Intelligence · проверка гипотез":"Scenario Intelligence · hypothesis review"}</summary>
           <p>{ru?"Исследовательский сценарий, не прогноз.":"Research scenario, not a forecast."} · {scenario.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Открытое исследование":"Open research")} · WAIT</p>
