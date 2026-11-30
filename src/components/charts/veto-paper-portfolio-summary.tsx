@@ -12,6 +12,7 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
 }) {
   const portfolio = useMemo(() => synchronizedPaperPortfolio(runs, asOf), [runs, asOf]);
   const window = portfolio ? observedPaperWindow(portfolio.history) : null;
+  const contributionMagnitude = portfolio?.contributions.reduce((max, row) => Math.max(max, Math.abs(row.change)), 0) ?? 0;
   const locale = ru ? "ru-RU" : "en-US";
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
   const utc = (ms: number) => new Intl.DateTimeFormat(locale, {
@@ -19,8 +20,8 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
   }).format(ms) + " UTC";
   return <section className="vi-panel" data-synchronized-paper-portfolio aria-label={ru ? "Сводный портфель Paper" : "Combined Paper portfolio"}>
     <h3>{ru ? "Сводный капитал Paper" : "Combined Paper equity"}</h3>
-    {!portfolio ? <p role="status">{ru ? "В журнале пока нет общей минуты оценки для всех запусков." :
-      "Ledger marks do not yet share an observed minute across all runs."}</p> : <>
+    {!portfolio ? <div className="pcc-equity-empty" role="status"><strong>{ru?"Нет сопоставимой оценки":"No matched valuation"}</strong><p>{ru ? "В журнале пока нет общей минуты оценки для всех запусков." :
+      "Ledger marks do not yet share an observed minute across all runs."}</p></div> : <>
       <div className="ve-equity-reading">
         <strong>{currency.format(portfolio.last.equity)}</strong>
         <time dateTime={new Date(portfolio.last.observedAt).toISOString()}>{utc(portfolio.last.observedAt)}</time>
@@ -37,10 +38,14 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
         <p>{utc(portfolio.first.slot)} → {utc(portfolio.last.slot)} · {portfolio.missing} {
           ru ? "минут без общей оценки" : "unmatched minutes"}</p>
         <h4>{ru ? "Вклад стратегий за этот период" : "Strategy contribution in this window"}</h4>
-        <dl>{portfolio.contributions.map(row => <div className="ve-equity-reading" key={row.strategy}>
-          <dt>{STRATEGIES[row.strategy] ?? row.strategy} · {row.runs}</dt>
-          <dd>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</dd>
-        </div>)}</dl>
+        <dl className="pcc-contribution-list">{portfolio.contributions.map(row => {
+          const width=contributionMagnitude>0?Math.min(100,Math.abs(row.change)/contributionMagnitude*100):0;
+          const direction=row.change>0?"positive":row.change<0?"negative":"flat";
+          return <div className="pcc-contribution-row" key={row.strategy} data-direction={direction}>
+            <dt>{STRATEGIES[row.strategy] ?? row.strategy} · {row.runs}</dt>
+            <dd><strong>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</strong><span className="pcc-contribution-track" aria-hidden="true"><span style={{width:width+"%"}}/></span></dd>
+          </div>;
+        })}</dl>
       </>}
       <small>{ru ? "Виртуальный капитал. Суммируются оценки из одной минуты. Пробелы сохраняются." :
         "Virtual equity. Marks are summed within matching minutes. Gaps are preserved."}</small>
@@ -57,11 +62,25 @@ function EquityPath({ history, ru }: {
   const pad = Math.max(0.01, (high - low) * .15);
   const x = (t: number) => 12 + 456 * (t - startAt) / (stopAt - startAt);
   const y = (v: number) => 112 - 100 * (v - low + pad) / (high - low + pad * 2);
-  return <svg viewBox="0 0 480 126" className="v75-equity-svg" role="img"
-    aria-label={ru ? "Динамика синхронных оценок Paper" : "Matched Paper equity timeline"}>
-    {[25, 65, 105].map(p => <line key={p} x1="10" x2="470" y1={p} y2={p} stroke="currentColor" opacity=".16" />)}
-    <path d={history.map((row, i) => (row.slot - (history[i - 1]?.slot ?? -1) === 60_000 ? "L" : "M") +
-      x(row.slot) + " " + y(row.equity)).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.5" />
-    {history.map(row => <circle key={row.slot} cx={x(row.slot)} cy={y(row.equity)} r="2" fill="currentColor" />)}
-  </svg>;
+  const axisFormat=new Intl.NumberFormat(ru?"ru-RU":"en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2});
+  const axisTime=new Intl.DateTimeFormat(ru?"ru-RU":"en-GB",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
+  const ticks=[high+pad,low+(high-low)/2,low-pad];
+  return <figure className="pcc-equity-figure">
+    <figcaption><span>{ru?"Синхронные оценки Paper":"Matched Paper marks"}</span><small>USD · UTC</small></figcaption>
+    <svg viewBox="0 0 480 126" className="v75-equity-svg" role="img"
+      aria-label={ru ? "Динамика синхронных оценок Paper" : "Matched Paper equity timeline"}>
+      {ticks.map((value,i)=><line key={i} x1="12" x2="468" y1={y(value)} y2={y(value)} stroke="currentColor" opacity=".16"/>)}
+      <path d={history.map((row, i) => (row.slot - (history[i - 1]?.slot ?? -1) === 60_000 ? "L" : "M") +
+        x(row.slot) + " " + y(row.equity)).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>
+      {history.map(row => <circle key={row.slot} cx={x(row.slot)} cy={y(row.equity)} r="2" fill="currentColor"/>)}
+    </svg>
+    <div className="pcc-equity-scale" aria-label={ru?"Диапазон наблюдаемых оценок":"Observed valuation range"}>
+      <span>{ru?"Мин.":"Low"} <strong>{axisFormat.format(low)}</strong></span>
+      <span>{ru?"Макс.":"High"} <strong>{axisFormat.format(high)}</strong></span>
+    </div>
+    <div className="pcc-equity-time">
+      <time dateTime={new Date(startAt).toISOString()}>{axisTime.format(startAt)}</time>
+      <time dateTime={new Date(stopAt).toISOString()}>{axisTime.format(stopAt)}</time>
+    </div>
+  </figure>;
 }

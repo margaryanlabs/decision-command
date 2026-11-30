@@ -28,23 +28,23 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
       <p>{ru?"Один кабинет, отдельные инструменты и права доступа.":"One account hub, separate tools and access permissions."}</p>
     </header>
     <div className="pcc-workspaces-grid">
-      <article className="pcc-workspace-card">
-        <ChartCandlestick size={23} aria-hidden="true"/>
+      <article className="pcc-workspace-card" data-pcc-product="charts">
+        <div className="pcc-product-emblem" aria-hidden="true"><ChartCandlestick size={30}/><span className="pcc-product-orbit"/></div>
         <h3>VETO Charts</h3>
         <p>{ru?"Графики, сценарии, анализ и сохранённые решения.":"Charts, scenarios, analysis and saved decisions."}</p>
         <span className="pcc-workspace-status">{ru?"Аналитический терминал":"Analysis terminal"}</span>
         <a className="vi-action vi-action--primary" href={href("/veto-charts")}>{ru?"Открыть Charts":"Open Charts"}<ArrowUpRight size={16} aria-hidden="true"/></a>
       </article>
-      <article className="pcc-workspace-card">
-        <BrainCircuit size={23} aria-hidden="true"/>
+      <article className="pcc-workspace-card" data-pcc-product="ai">
+        <div className="pcc-product-emblem" aria-hidden="true"><BrainCircuit size={30}/><span className="pcc-product-orbit"/></div>
         <h3>VETO AI</h3>
         <p>{ru?"Открытый интерфейс финансового интеллекта. Диалог доступен после отдельной проверки доступа. Передача личной памяти пока не подключена.":"Public financial intelligence interface. Dialogue requires separate access verification. Personal memory sharing is not connected yet."}</p>
         <span className="pcc-workspace-status">{aiEntry?(ru?"Обзор · диалог ограничен":"Overview · dialogue restricted"):(ru?"Недоступно на этом стенде":"Unavailable on this host")}</span>
         {aiEntry&&<a className="vi-action" href={href("/veto-ai")} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
         {aiEntry&&emailMember&&<button type="button" className="vi-action" onClick={()=>onSection("journal")}>{ru?"Выбрать актив из личной памяти":"Choose an asset from decision memory"}</button>}
       </article>
-      <article className="pcc-workspace-card">
-        <ShieldCheck size={23} aria-hidden="true"/>
+      <article className="pcc-workspace-card" data-pcc-product="helix">
+        <div className="pcc-product-emblem" aria-hidden="true"><ShieldCheck size={30}/><span className="pcc-product-orbit"/></div>
         <h3>HELIX Private</h3>
         <p>{ru?"Отдельное пространство стратегий и виртуального тестирования.":"Separate strategy and virtual testing workspace."}</p>
         <span className="pcc-workspace-status">{helixEntry?(ru?"Доступ проверяется в HELIX":"Access checked in HELIX"):(ru?"Закрытый доступ":"Restricted access")}</span>
