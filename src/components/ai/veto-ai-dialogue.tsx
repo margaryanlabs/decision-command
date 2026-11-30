@@ -4,6 +4,7 @@ import {ASSETS,decodeReply,marketRange,prepareQuestion,decodeConversationList,de
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
+import {VetoPersonalReview} from "./veto-personal-review";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
@@ -165,6 +166,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
     <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    {access==="authorized"&&actor.current&&<VetoPersonalReview key={actor.current+":"+asset} ownerId={actor.current} asset={asset} ru={ru}/>}
     {access==="authorized"&&<section className="vai-history-tools">
      <label><input type="checkbox" checked={save} disabled={busy||turns.length>0||conversation!==null} onChange={e=>setSave(e.target.checked)}/>{tr("Save this conversation on the server","Сохранять этот диалог на сервере")}</label>
      <button type="button" disabled={busy} aria-expanded={historyOpen} onClick={()=>{setHistoryOpen(v=>!v);if(!historyOpen)void manage("list");}}>{tr("Saved conversations","Сохранённые диалоги")}</button>

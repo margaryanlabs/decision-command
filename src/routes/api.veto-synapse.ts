@@ -2,6 +2,9 @@ import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
+import {parsePersonalReviewRequest,personalMemoryProjection,decodePersonalReview,type PersonalProjection} from "@/domain/veto-pcc-personal-review";
+import {listProspectiveChartReceipts} from "@/lib/chart-prospective-memory.server";
+import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
@@ -120,6 +123,7 @@ async function gateway(request: Request, readOnly: boolean) {
       path = (view === "sentinel" ? "/v1/sentinel?" : view === "hypothesis_outcome" ? "/v1/hypothesis-outcome?" : "/v1/market-brief?") + new URLSearchParams({symbol}).toString();
     }
     let body: string | undefined;
+    let personal:PersonalProjection|null=null;
     if (!readOnly) {
       let input: Record<string, unknown> | null;
       try { input = await boundedInput(request); } catch { input = null; }
@@ -127,7 +131,19 @@ async function gateway(request: Request, readOnly: boolean) {
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
       path=envelope.path;
-      if (action==="ask") {
+      if(action==="personal_memory_review"){
+        if(process.env["VETO_PCC_PERSONAL_REVIEW_ENABLED"]!=="true")return reply("PERSONAL_REVIEW_DISABLED",403);
+        const input=parsePersonalReviewRequest(fields);
+        if(!input)return reply("INVALID_REQUEST",400);
+        const entitlement=await checkChartsPaidCapability(user.id,"SERVER_RESEARCH");
+        if(entitlement.status!=="GRANTED")return reply(entitlement.status,entitlement.status==="UNAVAILABLE"?503:403);
+        const archive=await listProspectiveChartReceipts(user.id);
+        if(archive.status!=="OK")return reply("MEMORY_UNAVAILABLE",503);
+        personal=personalMemoryProjection(archive.receipts,input.symbol,Date.now());
+        if(!personal)return reply("MEMORY_INTEGRITY_FAILED",503);
+        // Public fixed question only. No archive, identity fields or private text in the body.
+        body=JSON.stringify({symbol:input.symbol,locale:input.locale,question:"Market brief and challenge",external_planner:false});
+      } else if (action==="ask") {
         const context=fields["context"] as Record<string,unknown>|undefined;
         const receipts=context?.["mode"]==="paper"
           ?await readHelixPaperEvidence(request,user.id,context["symbol"],context["interval"],fields["paperRunId"]):[];
@@ -153,6 +169,17 @@ async function gateway(request: Request, readOnly: boolean) {
     if (!response.headers.get("content-type")?.includes("application/json")) return reply("INVALID_RESEARCH_RESPONSE",503);
     if (response.status === 422) return reply("INVALID_REQUEST",400);
     if (response.status >= 500) return reply("RESEARCH_UNAVAILABLE",503);
+    if(personal){
+      if(!response.ok)return reply("RESEARCH_UNAVAILABLE",response.status===429?429:503);
+      const market:unknown=await response.json();
+      const verified=await verifyVetoChartsUser(request);
+      if(verified?.id!==user.id)return reply("AUTH_REQUIRED",401);
+      const entitlement=await checkChartsPaidCapability(user.id,"SERVER_RESEARCH");
+      if(entitlement.status!=="GRANTED"||process.env["VETO_PCC_PERSONAL_REVIEW_ENABLED"]!=="true")return reply("PERSONAL_REVIEW_UNAVAILABLE",403);
+      const payload={version:"pcc-personal-review-v1",stored:false,grants_execution_authority:false,memory:personal,market};
+      if(!decodePersonalReview(payload,personal.asset))return reply("INVALID_RESEARCH_RESPONSE",503);
+      return Response.json(payload,{headers});
+    }
     return new Response(response.body,{status:response.status,headers:{...headers,"Content-Type":"application/json"}});
   } catch {
     return reply("RESEARCH_UNAVAILABLE",503);

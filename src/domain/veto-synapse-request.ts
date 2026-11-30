@@ -7,6 +7,7 @@ const ACTIONS = {
   sentinel_create: "/v1/sentinel/create",
   sentinel_cancel: "/v1/sentinel/cancel",
   contextual_ask: "/v1/contextual-agent",
+  personal_memory_review: "/v1/contextual-agent",
   dialogue_list: "/v1/dialogue/list",
   dialogue_read: "/v1/dialogue/read",
   dialogue_ask: "/v1/dialogue/ask",
