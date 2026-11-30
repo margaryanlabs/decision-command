@@ -103,6 +103,28 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("research",a.answer("market",SCOPE,read,as_of_ms=NOW))
         self.assertNotIn("research",a.answer("deep research funding",SCOPE,read,as_of_ms=NOW))
 
+    def test_core06_adaptive_review_routing_and_render(self):
+        from veto_research.financial_memory import TERMINAL
+        from veto_research.memory_presentation import adaptive_review
+        for question in ("review mistakes","adaptive review","разбор ошибок","самопроверка"):
+            self.assertIn("memory",a.local_plan(question))
+        counts={status:0 for status in TERMINAL}
+        checkpoint={"scope":"CHECKPOINT_ONLY","historical_origins_independently_replayed":False,
+                    "evidence_id":"a"*64,"observed_ms":NOW-1000,"resolved":[]}
+        data={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+              "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW,
+              "active_count":0,"resolved_now":counts,"missing_hours":1,"checkpoint":checkpoint,
+              "quality_claim":"NOT_ESTABLISHED",
+              "adaptive_review":adaptive_review(checkpoint,counts,1)}
+        for locale,expected in (("en","Restore observation coverage"),("ru","Восстановить покрытие")):
+            result=a.answer("adaptive review",{**SCOPE,"locale":locale},
+                            lambda name:data,as_of_ms=NOW)
+            self.assertIn(expected,result["answer"])
+            self.assertEqual(result["decision"],"WAIT")
+        data["adaptive_review"]["training_performed"]=True
+        result=a.answer("adaptive review",SCOPE,lambda name:data,as_of_ms=NOW)
+        self.assertEqual(result["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+
     def test_local_route(self):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
