@@ -36,8 +36,6 @@ import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
-import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
-  type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket,chartLinkForSavedWatch,readRequestedChartMarket,readRequestedChartInterval} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
@@ -199,23 +197,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       window.history.pushState(window.history.state,"",localizedPublicHref(accountHref("bots",null,next),locale));
   };
   const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
-  const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
-  useEffect(()=>{
-    const load=()=>{
-      try{
-        setRecentChart(captureLocalChartPreset(
-          window.localStorage.getItem(VETO_CLOUD_WORKSPACE_KEY),
-          window.localStorage.getItem(VETO_CLOUD_THEME_KEY),
-        ));
-      }catch{setRecentChart(null);}
-    };
-    load();
-    window.addEventListener("focus",load);
-    window.addEventListener("storage",load);
-    return()=>{window.removeEventListener("focus",load);window.removeEventListener("storage",load);};
-  },[member?.user.id]);
   useEffect(()=>{
     if(otpSeconds===0)return;
     const timer=window.setTimeout(()=>setOtpClock(Date.now()),1_000);
@@ -803,8 +786,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 plan={member?.membershipVerified?member.plan:null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
-                lastSymbol={recentChart?.symbol??null}
-                lastInterval={recentChart?.interval??null}
+                lastSymbol={null}
+                lastInterval={null}
                 favoriteSymbols={favoriteItems}
                 decisionBrief={member?<Suspense fallback={<p role="status">{ru?"Загрузка памяти решений…":"Loading decision memory…"}</p>}><VetoChartsProspectiveMemory key={member.user.id} ownerId={member.user.id} ru={ru} onOpenJournal={()=>setTab("journal")}/></Suspense>:<p className="vc111-empty-hint">{ru?"Личная память решений доступна после входа по email.":"Sign in by email to access private decision memory."}</p>}
                 onSection={setTab}

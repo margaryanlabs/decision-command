@@ -50,6 +50,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
   const revision=useRef(0);
+  const observedOwner=useRef<string|null>(null);
   const [review, setReview] = useState<MemoryReviewResult|null>(null);
   const [state, setState] = useState<MemoryState>("loading");
   const [busy, setBusy] = useState(false);
@@ -67,8 +68,10 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       if (!token || before?.error || session?.error || !verifiedOwner ||
           session?.data.session?.user.id !== verifiedOwner ||
           (ownerId !== undefined && verifiedOwner !== ownerId)) { if (!signal?.aborted && request===revision.current) {
-        setRecords([]);setReview(null);setWriteEnabled(false);setState("auth");
+        setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth");
       } return; }
+      if(signal?.aborted||request!==revision.current)return;
+      observedOwner.current=verifiedOwner;
       const response = await fetch("/api/charts-memory", {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
@@ -114,19 +117,22 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   useEffect(() => {
     const controller = new AbortController();
     let reloadTimer: number | undefined;
-    const subscription=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
+    const subscription=vetoChartsSupabase()?.auth.onAuthStateChange((event,session)=>{
       if(event==="INITIAL_SESSION")return;
+      const next=event==="SIGNED_OUT"?null:session?.user.id??null;
+      if(next!==null&&next===observedOwner.current)return;
+      observedOwner.current=next;
       revision.current++;
       controller.abort();
       setRecords([]);setReview(null);setWriteEnabled(false);
-      setSelectedPassport(null);setState("auth");
+      setSelectedPassport(null);setState("auth");setMessage("");setBusy(false);
       // Do not call Supabase auth methods inside its auth-state callback.
       window.clearTimeout(reloadTimer);
-      reloadTimer = window.setTimeout(() => { void load(); }, 0);
+      if(next&&(ownerId===undefined||next===ownerId))reloadTimer = window.setTimeout(() => { void load(); }, 0);
     });
     void load(controller.signal);
     return () => {revision.current++;controller.abort();window.clearTimeout(reloadTimer);subscription?.data.subscription.unsubscribe();};
-  }, [load]);
+  }, [load,ownerId]);
   async function capture() {
     if (!context || !captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
     setBusy(true); setMessage("");
