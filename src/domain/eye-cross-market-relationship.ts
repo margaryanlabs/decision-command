@@ -6,6 +6,8 @@ export type EyeRelationWindow={
   samples:number;
   correlation:number|null;
 };
+export type EyeHourlyLagPoint={lagHours:-1|0|1;samples:48;correlation:number|null};
+export type EyeHourlyLagResearch={method:"FIXED_48_BASE_RETURNS_PEER_OFFSET_NOT_CAUSAL";points:EyeHourlyLagPoint[]};
 export type EyeCrossMarketRelationship={
   source:"Hyperliquid";instrumentType:"PERPETUAL";
   base:string;peer:string;
@@ -13,6 +15,7 @@ export type EyeCrossMarketRelationship={
   observedAt:number;lastAlignedCloseAt:number|null;
   windows:Record<EyeRelationWindowId,EyeRelationWindow>;
   difference24h:number|null;
+  lagResearch?:EyeHourlyLagResearch;
   methodology:"pearson correlation of aligned consecutive closed 1h log returns; non-causal";
 };
 const HOUR=3600000;
@@ -103,6 +106,14 @@ export function buildEyeCrossMarketRelationship(
     if(!Number.isFinite(retA)||!Number.isFinite(retB))return fail();
     pairs.push([retA,retB]);
   }
+  // Same 48 base returns for each predeclared offset, using only already closed observations.
+  // No optimization over lags and no selection of a "winning" predictor.
+  const lagTail=pairs.slice(-50);
+  const lagResearch:EyeHourlyLagResearch|undefined=lagTail.length===50?{
+    method:"FIXED_48_BASE_RETURNS_PEER_OFFSET_NOT_CAUSAL",
+    points:([-1,0,1] as const).map(lagHours=>({lagHours,samples:48 as const,
+      correlation:pearson(lagTail.slice(1,49).map((p,i)=>[p[0],lagTail[i+1+lagHours]![1]] as [number,number]))}))
+  }:undefined;
   const recent24h=windowFor(pairs,24);
   const previous=windowFor(pairs.length>=48?pairs.slice(-48,-24):[],24);
   const sevenDays=windowFor(pairs,168);
@@ -114,7 +125,8 @@ export function buildEyeCrossMarketRelationship(
   if(status==="UNAVAILABLE")return fail();
   return {source:"Hyperliquid",instrumentType:"PERPETUAL",base,peer,status,
     observedAt:now,lastAlignedCloseAt:last[0].T,
-    windows:{recent24h,previous24h:previous,sevenDays},difference24h,methodology:METHOD};
+    windows:{recent24h,previous24h:previous,sevenDays},difference24h,methodology:METHOD,
+    ...(lagResearch?{lagResearch}:{})};
 }
 /** Strict read-only API boundary and freshness validation for the UI. */
 export function verifyEyeCrossMarketRelationship(
@@ -143,6 +155,15 @@ export function verifyEyeCrossMarketRelationship(
   if(s["status"]!=="INSUFFICIENT_HISTORY"&&(a["status"]==="INSUFFICIENT_HISTORY"||
      p["status"]==="INSUFFICIENT_HISTORY"))return null;
   if(typeof s["samples"]==="number"&&typeof a["samples"]==="number"&&typeof p["samples"]==="number"&&s["samples"]<a["samples"]+p["samples"])return null;
+  const lag=x["lagResearch"];
+  if(lag!==undefined){
+    const research=obj(lag),points=research["points"];
+    if(research["method"]!=="FIXED_48_BASE_RETURNS_PEER_OFFSET_NOT_CAUSAL"||!Array.isArray(points)||points.length!==3||Number(s["samples"])<50||x["status"]==="UNAVAILABLE")return null;
+    for(const [i,offset] of [-1,0,1].entries()){
+      const point=obj(points[i]),r=point["correlation"];
+      if(point["lagHours"]!==offset||point["samples"]!==48||!(r===null||typeof r==="number"&&Number.isFinite(r)&&Math.abs(r)<=1))return null;
+    }
+  }
   if(x["status"]==="UNAVAILABLE")return x["observedAt"]===0&&
     x["lastAlignedCloseAt"]===null&&x["difference24h"]===null&&
     [a,p,s].every(w=>w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===0)
