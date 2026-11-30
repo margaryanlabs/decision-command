@@ -1,0 +1,57 @@
+{
+  "classification": "Q035M_GATEWAY_CONTRACT_PASS_SERVER_RESEARCH_BLOCKED",
+  "parent": "07f81d92c55374608b40b9fa8b4dacbc33710b61",
+  "worker": {
+    "service": "srv-dbvngvff3r2c73cqedp0",
+    "deployment": "dep-dc18ls2fngtc73ev47h0",
+    "commit": "f8b6cb1aface9d02d14dbfc5676b0ca3a9d46bc2",
+    "startupEvidence": {
+      "time": "2026-11-22T06:26:42.29097138Z",
+      "database": "veto_helix_accept",
+      "restrictedRole": true,
+      "mandates": 0,
+      "pendingReconciliation": 0,
+      "recoverySchemaReady": false,
+      "liveDispatch": false,
+      "backendSha": "0c6c1eba049b89bc12124751ed8a0df76ccb0c87"
+    },
+    "publicVenueProbe": "2026-11-22T06:26:43Z: eight spot/futures HTTP 200 responses; historical only",
+    "previousReadiness": "2026-11-22T06:58:51Z HTTP 200 READ_ONLY_READY",
+    "latestObserved": "2026-11-30T09:14:49.630465649Z GET HTTP 404; heartbeat 09:14:38.096483581Z dispatch_enabled=False recovery_enabled=False reconciled=0"
+  },
+  "charts": {
+    "service": "srv-dbqctpl6e07s73eri20g",
+    "deployment": "dep-dc5vghmi0phs73f9mpg0",
+    "commit": "532e6702b924685afef4624a06d245dc5c4999f9",
+    "routeBlob": "732ba0b20cca5b1ea9087a8e56997257ff8d5239",
+    "finding": "Pinned deployed source contains GET and POST handlers; GET deliberately returns 404 if authorization fails. Exact live cause not established. Source presence does not prove deployed routing."
+  },
+  "nativeTest": {
+    "node": "v22.16.0",
+    "passed": 12,
+    "total": 12,
+    "failed": 0,
+    "routeBlobVerifiedLocally": true,
+    "testBlob": "645e19178f0afb21145c48b050642bbff2834bf0",
+    "testCommit": "b2c53bd91a05ff2efcff3b94e3bc45760e1dde50",
+    "remoteTestBlobMatched": true,
+    "method": "Native Request/Response and timingSafeEqual; exact route source verified by Git SHA-1 before stripping TypeScript. Framework route registration and downstream inspection/dispatch are stubs. No network or database access. All POST attempts denied; zero dispatch stub calls."
+  },
+  "reproduction": "git show 532e6702b924685afef4624a06d245dc5c4999f9:src/routes/api.charts-perpetual-worker.ts > /tmp/helix-route.ts; node research/helix/q035m/gateway-contract.test.mjs /tmp/helix-route.ts",
+  "database": {
+    "externalQuery": "BLOCKED_EMPTY_IP_ALLOWLIST (Q035L)",
+    "internalAccess": "Historical restricted role startup verified 2026-11-22 only; current research schema, SQL transaction and RLS not tested",
+    "preflight": "research/helix/q035l/acceptance-db-preflight.sql"
+  },
+  "next": "Use authorized internal read-only diagnostic on acceptance DB; compare presence/format and equality of dedicated shadow credentials via authorized secret management without exposing values, verify transport and route identity; never reuse live token or enable dispatch. Coordinate with Charts department before any change. No approved continuous research collection or independent custody; lapse proposed window if prerequisites unmet.",
+  "limitations": [
+    "No authenticated probe issued from worker in this turn; only retrieved existing logs. No live config or credentials inspected or changed.",
+    "No PostgreSQL executable or psycopg in local container; server acceptance and RLS remain unverified.",
+    "Previous research tests not rerun. No alpha or holdout evidence."
+  ],
+  "productionChanged": false,
+  "resourcesCreated": false,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
