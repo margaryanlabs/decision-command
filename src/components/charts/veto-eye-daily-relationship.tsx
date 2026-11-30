@@ -18,6 +18,7 @@ export function VetoEyeDailyRelationship({ru}:{ru:boolean}){
     setResult({left:a,right:b,relation:compareEyeDaily(a,b,window,Date.now())});setState("ready");
   };
   const r=result?.relation;
+  const diagnostics=r?.diagnostics;
   const fmt=(v:number,digits=2)=>v.toLocaleString(ru?"ru-RU":"en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   const values=r?.chart.flatMap(p=>[p.left,p.right])??[];
   const min=values.length?Math.min(...values):0,max=values.length?Math.max(...values):1,span=Math.max(max-min,0.01);
@@ -46,6 +47,23 @@ export function VetoEyeDailyRelationship({ru}:{ru:boolean}){
             <path d={line("right")} fill="none" stroke="#a0a0a4" strokeWidth="1.8" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
           </svg><div><small>{r.from}</small><small>{r.to}</small></div>
         </div>
+        {diagnostics?<section className="vel-daily-diagnostics" aria-label={ru?"Устойчивость межрыночной связи":"Relationship stability"}>
+          <h4>{ru?"Динамика связи":"Relationship dynamics"}</h4>
+          <div className="vel-world-brief-metrics vel-daily-result">
+            <article><h3>{ru?"Предыдущее окно":"Previous window"}</h3><strong>{diagnostics.previous?.correlation!=null?fmt(diagnostics.previous.correlation):"—"}</strong><span>{diagnostics.previous?diagnostics.previous.from+" — "+diagnostics.previous.to:(ru?"Недостаточно истории":"Insufficient history")}</span></article>
+            <article><h3>{ru?"Изменение r":"Change in r"}</h3><strong>{diagnostics.correlationChange!==null?fmt(diagnostics.correlationChange):"—"}</strong><span>{diagnostics.changeState==="LARGE_SAMPLE_CHANGE"?(ru?"Большое изменение выборки":"Large sample change"):diagnostics.changeState==="OBSERVED_CHANGE"?(ru?"Наблюдаемое различие":"Observed difference"):(ru?"Не измерено":"Not measured")}</span></article>
+            <article><h3>{ru?"Волатильность интервалов":"Interval volatility"}</h3><strong>{diagnostics.current.leftVolatilityPct!==null?fmt(diagnostics.current.leftVolatilityPct)+"%":"—"} / {diagnostics.current.rightVolatilityPct!==null?fmt(diagnostics.current.rightVolatilityPct)+"%":"—"}</strong><span>{left} / {right} · {ru?"Без годового пересчёта":"Not annualized"}</span></article>
+          </div>
+          <div className="vel-daily-chart"><div><span>{ru?"Скользящая корреляция":"Rolling correlation"} · n={r.samples}</span><small>{ru?"Точки по концам окон":"Window endpoints"}</small></div>
+            <svg viewBox="0 0 360 112" role="img" aria-label={ru?"Скользящая корреляция доходностей":"Rolling return correlation"}>
+              {[14,54,94].map(y=><line key={y} x1="12" y1={y} x2="348" y2={y} stroke="#39393c" strokeWidth=".6"/>)}
+              {diagnostics.rolling.map(point=>point.correlation!==null?<circle key={point.to} cx={12+336*(Date.parse(point.to)-Date.parse(diagnostics.rolling[0]!.to))/Math.max(1,Date.parse(diagnostics.rolling.at(-1)!.to)-Date.parse(diagnostics.rolling[0]!.to))} cy={54-40*point.correlation} r="2" fill="#f5f5f6"><title>{point.to+" · r="+fmt(point.correlation)}</title></circle>:null)}
+              <text x="14" y="12" fill="#b5b5b8" fontSize="9">+1</text><text x="14" y="52" fill="#b5b5b8" fontSize="9">0</text><text x="14" y="92" fill="#b5b5b8" fontSize="9">−1</text>
+            </svg><div><small>{diagnostics.rolling[0]?.to??"—"}</small><small>{diagnostics.rolling.at(-1)?.to??"—"}</small></div>
+          </div>
+          <p>{diagnostics.divergence==="OPPOSITE_PERIOD_RETURNS"?(ru?"Доходности за период имеют противоположные знаки.":"Period returns have opposite signs."):(ru?"Противоположные знаки доходностей не наблюдаются.":"No opposite-sign period returns.")} {ru?"Это описание, не прогноз и не доказанный структурный разрыв.":"Descriptive only; not a forecast or established structural break."}</p>
+          <p>{ru?"Многодневных интервалов: ":"Multi-day intervals: "}{diagnostics.current.multiDayIntervals}/{r.samples}. {ru?"Опережение/запаздывание не измеряется: время фиксации цен внутри дня различается.":"Lead/lag not measured: intraday fixing times may differ."}</p>
+        </section>:null}
       </>}
       <p className="vel-daily-sources"><a href={result.left.sourceUrl} target="_blank" rel="noopener noreferrer">{result.left.symbol} · {result.left.source}</a><a href={result.right.sourceUrl} target="_blank" rel="noopener noreferrer">{result.right.symbol} · {result.right.source}</a></p>
     </div>}
