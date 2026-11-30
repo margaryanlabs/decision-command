@@ -39,6 +39,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [reload,setReload]=useState(0);
  const [showHistory,setShowHistory]=useState(false);
  const generation=useRef(0);
+ const renewalLock=useRef(false);
  const requestOwner=useRef(userId);
  requestOwner.current=userId;
  const ru=locale==="ru";
@@ -66,16 +67,16 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  },[userId]);
  useEffect(()=>{
   let alive=true;const version=++generation.current;const current=()=>alive&&version===generation.current;
-  setSnapshot(null);setError(false);setLoading(true);setShowHistory(false);setBusy(false);
+  renewalLock.current=false;setSnapshot(null);setError(false);setLoading(true);setShowHistory(false);setBusy(false);
   void fetchMembership().then(x=>{if(current()&&x){setSnapshot(x);setSnapshotOwner(userId);}})
    .catch(()=>{if(current())setError(true);})
    .finally(()=>{if(current())setLoading(false);});
   const client=vetoChartsSupabase();
   const sub=client?.auth.onAuthStateChange((event,session)=>{
    if(event!=="SIGNED_OUT"&&session?.user.id===userId)return;
-   generation.current++;setSnapshot(null);setShowHistory(false);setBusy(false);setLoading(false);setError(true);
+   generation.current++;setSnapshot(null);renewalLock.current=false;setShowHistory(false);setBusy(false);setLoading(false);setError(true);
   });
-  return()=>{alive=false;generation.current++;sub?.data.subscription.unsubscribe();};
+  return()=>{alive=false;generation.current++;renewalLock.current=false;sub?.data.subscription.unsubscribe();};
  },[fetchMembership,reload,userId]);
  if(snapshotOwner!==userId||!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
   <div className="vc-paid-top">
@@ -106,7 +107,8 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
  async function changeRenewal(cancelAtPeriodEnd:boolean){
-  if(busy||!m||telegram)return;
+  if(busy||renewalLock.current||!m||telegram)return;
+  renewalLock.current=true;
   const version=generation.current;
   const current=()=>version===generation.current&&requestOwner.current===userId;
   setBusy(true);setError(false);
@@ -124,10 +126,14 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    if(!response.ok)throw Error("CANCELLATION_FAILED");
    const updated=await response.json() as {ok?:boolean};
    if(updated.ok!==true)throw Error("RENEWAL_PREFERENCE_NOT_CONFIRMED");
+   if(!current())return;
+   const after=await client.auth.getUser();
+   if(!current())return;
+   if(after.error||after.data.user?.id!==userId){setSnapshot(null);setShowHistory(false);throw Error("SESSION_CHANGED");}
    const next=await fetchMembership();
    if(current())setSnapshot(next);
   }catch{if(current())setError(true);}
-  finally{if(current())setBusy(false);}
+  finally{if(current()){renewalLock.current=false;setBusy(false);}}
  }
  return <section className="vc-paid" aria-label={ru?"Оплаченная подписка":"Paid membership"}>
   <div className="vc-paid-top">
