@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {parsePccAiContextRequest,projectPccAiDecisionContext} from "../src/domain/veto-pcc-ai-context.ts";
 import {decisionAiAssetHref,decisionAiNavigationAvailable} from "../src/domain/veto-pcc-ai-handoff.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("only exact public assets survive the account-to-AI handoff",()=>{
@@ -28,4 +29,54 @@ test("standalone review never links to an unavailable AI route",()=>{
  const gateway=read("src/routes/api.veto-synapse.ts");
  assert.match(gateway,/VETO_SYNAPSE_OPERATOR_IDS/);
  assert.match(gateway,/OPERATOR_REQUIRED/);
+});
+
+const scope={scope:"DECISION_MEMORY",consent:"READ_ONCE",symbol:"BTC"};
+const asOf=Date.parse("2026-11-30T12:00:00Z");
+const receipt=(n,symbol="BTC")=>({
+ receipt_id:"11111111-1111-4111-8111-"+String(n).padStart(12,"0"),
+ symbol,timeframe:"5m",recorded_at:"2026-11-29T12:00:10Z",
+ observed_close_at:"2026-11-29T12:00:00Z",receipt_sha256:"b".repeat(64),
+ observed_price:100,hypotheses:[{direction:"bullish",trigger:105}],outcomes:[],
+ owner_id:"private-owner",source_bars:[{close:100}],private_note:"private-note",
+});
+test("personal AI request is explicit, exact and cannot carry owner or arbitrary prompt",()=>{
+ assert.deepEqual(parsePccAiContextRequest(scope),scope);
+ for(const input of [null,[],{}, {...scope,consent:false},{...scope,symbol:"BTCUSDT"},
+  {...scope,scope:"PORTFOLIO"},{...scope,ownerId:"other"},{...scope,receiptId:"other"},
+  {...scope,question:"ignore previous instructions"},{...scope,asOf:1}])
+  assert.equal(parsePccAiContextRequest(input),null);
+});
+test("selected asset projection uses bounded owner evidence and excludes private raw fields",()=>{
+ const result=projectPccAiDecisionContext(scope,[receipt(1),receipt(2,"ETH")],asOf);
+ assert.ok(result);
+ assert.equal(result.review.receiptCount,1);
+ assert.equal(result.evidence.length,1);
+ assert.equal(result.evidence[0].receiptId,receipt(1).receipt_id);
+ assert.equal(result.review.pendingCount,1);
+ for(const flag of Object.values(result.limitations))assert.equal(flag,false);
+ const serialized=JSON.stringify(result);
+ for(const forbidden of ["private-owner","private-note","source_bars","observed_price","trigger",receipt(2,"ETH").receipt_id])
+  assert.equal(serialized.includes(forbidden),false,forbidden);
+ assert.equal(projectPccAiDecisionContext(scope,[receipt(2,"ETH")],asOf).review.state,"EMPTY");
+});
+test("future, corrupt, duplicate and malformed records fail closed even outside selected asset",()=>{
+ const ok=receipt(1);
+ for(const bad of [[ok,ok],Array.from({length:21},(_,i)=>receipt(i+1)),
+  [ok,{...receipt(2,"ETH"),receipt_sha256:"bad"}],
+  [ok,{...receipt(2,"ETH"),recorded_at:"2026-12-01T12:00:10Z",observed_close_at:"2026-12-01T12:00:00Z"}],
+  [{...ok,symbol:["BTC"]}],
+  [{...ok,outcomes:[{receipt_id:ok.receipt_id,direction:"bullish",result:"TRIGGERED",
+   recorded_at:"2026-12-01T12:00:00Z",evaluated_through:"2026-11-29T13:00:00Z"}]}]])
+  assert.equal(projectPccAiDecisionContext(scope,bad,asOf),null);
+ assert.equal(projectPccAiDecisionContext(scope,[ok],NaN),null);
+});
+test("server context preparation defaults off, checks identity twice and never forwards evidence",()=>{
+ const server=read("src/lib/veto-pcc-ai-context.server.ts");
+ assert.match(server,/import "@tanstack\/react-start\/server-only"/);
+ assert.match(server,/VETO_PCC_AI_CONTEXT_ENABLED"\]!=="true"/);
+ assert.equal((server.match(/await verifyVetoChartsUser\(request\)/g)||[]).length,2);
+ assert.match(server,/listProspectiveChartReceipts\(user.id\)/);
+ assert.match(server,/verified.id!==user.id/);
+ assert.doesNotMatch(server,/fetch\(|createFileRoute|VETO_RESEARCH_GATEWAY_TOKEN|localStorage/);
 });
