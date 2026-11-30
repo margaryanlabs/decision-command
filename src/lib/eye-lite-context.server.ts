@@ -75,7 +75,7 @@ async function newsItems(now:number):Promise<{news:EyeHeadline[];receipts:EyeSou
   ]);
   const receipts=results.map(result=>result.receipt);
   const available=receipts.some(receipt=>receipt.status!=="UNAVAILABLE");
-  const items=results.flatMap(result=>(result.value??[]).map(item=>({...item,ingestedAt:result.receipt.checkedAt})))
+  const items=results.flatMap(result=>(result.value??[]).map(item=>({...item,ingestedAt:result.receipt.checkedAt,sourceAdapterId:result.receipt.id})))
     .sort((a,b)=>b.publishedAt-a.publishedAt);
   // Prefer the publisher's dated RSS record over GDELT's index-first-seen
   // time for the *same URL*, regardless of which happens to sort first.
