@@ -53,6 +53,43 @@ class FinancePairedComparison(unittest.TestCase):
         self.assertFalse(result["grants_model_promotion_authority"])
         self.assertFalse(result["grants_execution_authority"])
 
+    def test_correct_source_with_wrong_numeric_value_cannot_win(self):
+        cases, outputs = cases_and_outputs()
+        for i, case in enumerate(cases):
+            case["gold_facts"][0]["numeric"] = {"value":"2.50","abs_tolerance":"0.01","unit":"PCT"}
+            outputs[2*i]["claims"][0]["numeric"] = {"value":"99","unit":"PCT"}
+            outputs[2*i+1]["claims"] = [{**case["gold_facts"][0],
+                                          "numeric":{"value":"2.51","unit":"PCT"}}]
+        report = paired(cases, outputs)
+        self.assertEqual(report["scoring_revision"], "numeric-label-aware-v2")
+        self.assertEqual(report["mean_challenger_score"], 0)
+        self.assertEqual(report["mean_baseline_score"], 1)
+        self.assertEqual(report["mean_paired_delta"], -1)
+        self.assertEqual(report["review_signal"], "NO_CONVINCING_RESEARCH_EDGE")
+
+    def test_missing_wrong_unit_and_non_string_source_fail_grounding(self):
+        cases, outputs = cases_and_outputs(5)
+        for i, case in enumerate(cases):
+            case["gold_facts"][0]["numeric"] = {"value":"10","abs_tolerance":"0","unit":"USD"}
+            correct = {"fact_id":case["gold_facts"][0]["fact_id"],
+                       "source_hash":case["sources"][0]["source_hash"],
+                       "numeric":{"value":"10","unit":"USD"}}
+            outputs[2*i+1]["claims"] = [correct]
+            outputs[2*i]["claims"] = [
+                {**correct,"numeric":{"value":"10","unit":"EUR"}},
+                {k:v for k,v in correct.items() if k!="numeric"},
+                {**correct,"source_hash":[]}]
+        report = paired(cases, outputs)
+        self.assertEqual(report["mean_challenger_score"], 0)
+        self.assertEqual(report["mean_baseline_score"], 1)
+
+    def test_duplicate_correct_claim_does_not_raise_paired_f1(self):
+        cases, outputs = cases_and_outputs(1)
+        outputs[0]["claims"].append(copy.deepcopy(outputs[0]["claims"][0]))
+        result = paired(cases, outputs)
+        self.assertAlmostEqual(result["mean_challenger_score"], 2/3, places=6)
+        self.assertEqual(result["mean_baseline_score"], 1)
+
     def test_one_missing_baseline_case_blocks_entire_comparison(self):
         cases, outputs = cases_and_outputs()
         outputs = [x for x in outputs if not (x["model_id"] == "BASE_TEST" and x["case_id"] == "CASE_0004")]
