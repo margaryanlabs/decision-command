@@ -3,11 +3,13 @@ export type EyeTopic="MACRO"|"CRYPTO"|"ENERGY"|"GEOPOLITICS"|"EQUITIES"|"GENERAL
 export type EyeSourceState="READY"|"EMPTY"|"UNAVAILABLE";
 export type EyeHeadlineTimeBasis="PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"|"UNSPECIFIED";
 /** `publishedAt` is the selected source timestamp; timestampBasis identifies its true meaning. */
-export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;timestampBasis?:EyeHeadlineTimeBasis;topic:EyeTopic;assets:string[];language:string};
+export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;timestampBasis?:EyeHeadlineTimeBasis;ingestedAt?:number;topic:EyeTopic;assets:string[];language:string};
 export type EyePost={id:string;text:string;url:string;author:string;publishedAt:number;likes:number};
 export type EyeSentiment={value:number;label:string;publishedAt:number;sourceUrl:string}|null;
 export type EyeLiveContext={
   asOf:number;
+  collectionStartedAt?:number;
+  sourceReceipts?:EyeSourceReceipt[];
   news:EyeHeadline[];
   social:EyePost[];
   sentiment:EyeSentiment;
@@ -75,4 +77,52 @@ export function eyeSentimentLabel(value:number,ru:boolean){
   const key=value<25?0:value<45?1:value<=55?2:value<=75?3:4;
   return (ru?["Экстремальный страх","Страх","Нейтрально","Жадность","Экстремальная жадность"]:
     ["Extreme fear","Fear","Neutral","Greed","Extreme greed"])[key];
+}
+
+/** Existing adapter inventory, not a grant of redistribution or AI training rights. */
+export const EYE_SOURCE_REGISTRY={
+  GDELT:{name:"GDELT",kind:"DISCOVERY_INDEX"},
+  COINDESK:{name:"CoinDesk",kind:"PUBLISHER"},
+  BBC_BUSINESS:{name:"BBC Business",kind:"PUBLISHER"},
+  FEDERAL_RESERVE:{name:"Federal Reserve",kind:"OFFICIAL_PUBLICATION"},
+  BLS_CPI:{name:"BLS CPI",kind:"OFFICIAL_PUBLICATION"},
+  BLS_EMPLOYMENT:{name:"BLS Employment",kind:"OFFICIAL_PUBLICATION"},
+  BLS_PPI:{name:"BLS PPI",kind:"OFFICIAL_PUBLICATION"},
+  FORKLOG:{name:"ForkLog",kind:"PUBLISHER"},
+  CBR_PRESS:{name:"Central Bank of Russia",kind:"OFFICIAL_PUBLICATION"},
+  VEDOMOSTI_GLOBAL:{name:"Vedomosti · Global",kind:"PUBLISHER"},
+  VEDOMOSTI_MARKETS:{name:"Vedomosti · Markets",kind:"PUBLISHER"},
+  BLUESKY:{name:"Bluesky",kind:"SOCIAL"},
+  ALTERNATIVE_ME:{name:"Alternative.me",kind:"CRYPTO_INDEX"}
+} as const;
+export type EyeSourceId=keyof typeof EYE_SOURCE_REGISTRY;
+export type EyeSourceReceipt={id:EyeSourceId;status:EyeSourceState;startedAt:number;checkedAt:number;acceptedCount:number|null;licensing:"REVIEW_REQUIRED"};
+export async function captureEyeSource<T>(id:EyeSourceId,load:()=>Promise<T>,count:(value:T)=>number,clock=Date.now):Promise<{value:T|null;receipt:EyeSourceReceipt}>{
+  const startedAt=clock();
+  try{
+    const value=await load(),acceptedCount=count(value);
+    if(!Number.isSafeInteger(acceptedCount)||acceptedCount<0)throw Error("INVALID_SOURCE_COUNT");
+    return {value,receipt:{id,status:acceptedCount>0?"READY":"EMPTY",startedAt,checkedAt:clock(),acceptedCount,licensing:"REVIEW_REQUIRED"}};
+  }catch{
+    return {value:null,receipt:{id,status:"UNAVAILABLE",startedAt,checkedAt:clock(),acceptedCount:null,licensing:"REVIEW_REQUIRED"}};
+  }
+}
+/** Reject unknown, duplicate or inconsistent receipts rather than claiming availability. */
+export function readEyeSourceReceipts(raw:unknown,asOf:number):EyeSourceReceipt[]{
+  if(!Array.isArray(raw)||raw.length>Object.keys(EYE_SOURCE_REGISTRY).length||!Number.isSafeInteger(asOf))return [];
+  const seen=new Set<string>(),out:EyeSourceReceipt[]=[];
+  for(const item of raw){
+    if(!item||typeof item!=="object")return [];
+    const x=item as Partial<EyeSourceReceipt>;
+    if(typeof x.id!=="string"||!Object.prototype.hasOwnProperty.call(EYE_SOURCE_REGISTRY,x.id)||seen.has(x.id)||
+      typeof x.startedAt!=="number"||typeof x.checkedAt!=="number"||
+      !Number.isSafeInteger(x.startedAt)||!Number.isSafeInteger(x.checkedAt)||
+      x.startedAt<=0||x.checkedAt<x.startedAt||x.checkedAt>asOf||
+      x.licensing!=="REVIEW_REQUIRED"||
+      !(x.status==="UNAVAILABLE"?x.acceptedCount===null:
+        x.status==="EMPTY"?x.acceptedCount===0:
+        x.status==="READY"&&typeof x.acceptedCount==="number"&&Number.isSafeInteger(x.acceptedCount)&&x.acceptedCount>0))return [];
+    seen.add(x.id);out.push(x as EyeSourceReceipt);
+  }
+  return out;
 }
