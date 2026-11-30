@@ -134,6 +134,7 @@ async function gateway(request: Request, readOnly: boolean) {
       // A local, consent-scoped read, not an action forwarded to the research worker.
       // This branch is after the existing operator check and remains disabled by default.
       if(input?.["action"]==="pcc_decision_context"){
+        if(!isOperator)return reply("OPERATOR_REQUIRED",403);
         if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
         const {preparePccAiDecisionContext}=await import("@/lib/veto-pcc-ai-context.server");
         const result=await preparePccAiDecisionContext(request,input["payload"]);
