@@ -53,6 +53,14 @@ async function load():Promise<WorldEventsSnapshot>{
     };
     // Distinguish feed failure from valid but empty results.
     // Never cache an all-failed read as a healthy source state.
+    // Record only fresh server collections, never cache hits or client fallback.
+    // A rejected capture does not change the public observation response.
+    try {
+      const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
+      eyeEventCaptureBuffer.record(snapshot,when);
+    } catch {
+      // Archive is best-effort until durable storage is approved.
+    }
     cached={
       value:snapshot,
       expires:when+(snapshot.feeds.every(f=>f.state==="error")?30_000:FRESH_MS),
