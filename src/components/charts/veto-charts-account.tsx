@@ -34,6 +34,7 @@ import "./veto-responsive-account.css";
 import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
+import {VetoManualCapitalScenario} from "./veto-manual-capital-scenario";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
@@ -824,7 +825,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p>{ru?"Подтверждённый Live-портфель недоступен.":"A verified Live portfolio is unavailable."}</p>
                 <p>{ru?"Реальные позиции, P&L и экспозиция не подтверждены. Live Trading закрыт.":"Real positions, P&L and exposure are unverified. Live Trading is closed."}</p>
               </div>
-              <div className="vi-panel" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
+              {member?<VetoManualCapitalScenario key={member.user.id} ownerId={member.user.id} ru={ru}/>:<div className="vi-panel"><p>{ru?"Войдите по email для ручного сценария.":"Sign in by email to use a manual scenario."}</p></div>}
               <button type="button" className="vi-action" onClick={()=>setTab("journal")}>{ru?"Журнал и статистика исполнений":"Journal & execution statistics"}<ArrowRight size={15}/></button>
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2><p>{ru?"Paper, локальные расчёты и реальные лимиты имеют разные полномочия.":"Paper, local calculations and real limits have separate authority."}</p></header>

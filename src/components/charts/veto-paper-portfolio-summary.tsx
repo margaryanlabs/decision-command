@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { synchronizedPaperPortfolio, observedPaperWindow } from "@/domain/chart-paper-portfolio";
+import {paperCapitalAllocation} from "@/domain/veto-pcc-capital-allocation";
 import type { PaperDockRun } from "@/domain/veto-charts-v129-paper-dock";
 
 const STRATEGIES: Record<string, string> = {
@@ -12,6 +13,7 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
 }) {
   const portfolio = useMemo(() => synchronizedPaperPortfolio(runs, asOf), [runs, asOf]);
   const window = portfolio ? observedPaperWindow(portfolio.history) : null;
+  const allocation=portfolio?paperCapitalAllocation(runs,portfolio.last.slot,asOf,portfolio.last.equity):null;
   const locale = ru ? "ru-RU" : "en-US";
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
   const utc = (ms: number) => new Intl.DateTimeFormat(locale, {
@@ -27,6 +29,7 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
       </div>
       <p>{portfolio.runs} {ru ? "запусков Paper" : "Paper runs"} · {portfolio.history.length} {
         ru ? "совпавших минут" : "matched minutes"}</p>
+      {allocation&&<div data-pcc-paper-allocation><h4>{ru?"Распределение капитала по инструментам запусков":"Equity by configured run instrument"}</h4><p>{ru?"Включает виртуальные деньги внутри каждого запуска; не рыночная экспозиция.":"Includes virtual cash in each run; not market exposure."}</p><dl className="pcc-capital-allocation">{allocation.rows.map(row=><div key={row.symbol}><dt>{row.symbol} · {row.runs} · {row.weight===null?"—":row.weight.toFixed(1)+"%"}</dt><dd>{currency.format(row.equity)}</dd></div>)}</dl></div>}
       {portfolio.history.length > 1 && <>
         <EquityPath history={portfolio.history} ru={ru} />
         {window && <div className="pcc-brief-metrics" data-pcc-paper-window>
