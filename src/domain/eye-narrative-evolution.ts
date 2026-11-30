@@ -7,7 +7,7 @@ export type EyeTopicShift={topic:EyeTopic;beforeCount:number;afterCount:number;b
 export type EyeNarrativeEvolution={asOf:number;baselineAt:number|null;currentAt:number|null;state:"NO_BASELINE"|"STALE"|"NO_COMPARABLE_SOURCE"|"OBSERVED";
   sources:{id:EyeSourceId;beforeSize:number;afterSize:number;shifts:EyeTopicShift[]}[];
   sampling:"BOUNDED_ADAPTER_OUTPUT";statisticalSignificanceEstablished:false;publicOpinionMeasured:false;marketImpactVerified:false};
-function usable(s:EyeNarrativeSourceSample,at:number):s is EyeNarrativeSourceSample&{uniqueCount:number;topics:Record<EyeTopic,number>}{
+export function usable(s:EyeNarrativeSourceSample,at:number):s is EyeNarrativeSourceSample&{uniqueCount:number;topics:Record<EyeTopic,number>}{
   if(s.status!=="READY"||!Number.isSafeInteger(s.checkedAt)||s.checkedAt>at||at-s.checkedAt>MAX_RECEIPT_LAG||
     s.uniqueCount===null||!Number.isSafeInteger(s.uniqueCount)||s.uniqueCount<MIN_SAMPLE||
     s.acceptedCount===null||!Number.isSafeInteger(s.acceptedCount)||s.acceptedCount<s.uniqueCount||!s.topics)return false;

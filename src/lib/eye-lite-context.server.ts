@@ -1,3 +1,4 @@
+import {buildEyeInformationDivergence} from "@/domain/eye-information-divergence";
 import {buildEyeNarrativeEvolution} from "@/domain/eye-narrative-evolution";
 import {createEyeNarrativeTracker} from "@/domain/eye-narrative-tracker";
 import { eyeTopic, captureEyeSource, type EyeSourceReceipt, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
@@ -156,3 +157,5 @@ export async function readEyeLiteContext():Promise<EyeLiveContext>{
 export function readEyeNarrativeHistory(asOf:number){return narrativeTracker.read(asOf);}
 
 export function readEyeNarrativeEvolution(asOf:number){return buildEyeNarrativeEvolution(narrativeTracker.read(asOf),asOf);}
+
+export function readEyeInformationDivergence(asOf:number){return buildEyeInformationDivergence(narrativeTracker.read(asOf),asOf);}
