@@ -1,0 +1,49 @@
+# PROPOSED: adopt only existing AI QA services. Do not auto-sync.
+# Not a production deployment. Review adoption plan before approval.
+services:
+  - type: web
+    runtime: static
+    name: veto-ai-model-lab-node-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: qa/veto-ai-product-acceptance-20261129
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      env -i PATH="$PATH" HOME="$HOME" CI=true npm ci --no-audit --no-fund &&
+      bash docs/veto-ai/run_rc_offline_gate.sh "$RENDER_GIT_COMMIT" node &&
+      mkdir -p .veto-ai-qa-public &&
+      printf '%s\n' 'Offline build gate completed. Not a product preview.' > .veto-ai-qa-public/index.html
+    staticPublishPath: .veto-ai-qa-public
+  - type: web
+    runtime: node
+    name: veto-ai-model-lab-python-qa-20261123
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: qa/veto-ai-product-acceptance-20261129
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: 'off'
+    buildCommand: bash docs/veto-ai/build_operator_preview.sh
+    startCommand: node .output/server/index.mjs
+    envVars:
+      - key: VITE_VETO_CHARTS_PRODUCT_SITE
+        value: "true"
+      - key: VITE_DEPLOY_ENV
+        value: "ai-operator-preview"
+      - key: VITE_VETO_CHARTS_SUPABASE_URL
+        value: "https://zomtqhwbkzvgbaxfzxvs.supabase.co"
+      - key: VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY
+        value: "sb_publishable_X6mI9jBbihaIGDMwqV23hA_jKDsKHjt"
+      - key: VETO_RESEARCH_PRIVATE_ORIGIN
+        value: "http://veto-intelligence-private-api-afl3:10000"
+      - key: VETO_RESEARCH_GATEWAY_TOKEN
+        fromService:
+          name: veto-intelligence-private-api-afl3
+          type: pserv
+          envVarKey: VETO_RESEARCH_GATEWAY_TOKEN
+      - key: VETO_SYNAPSE_OPERATOR_ENABLED
+        value: "true"
+      - key: VETO_SYNAPSE_OPERATOR_IDS
+        sync: false
+      - key: VETO_GLOBAL_COUNCIL_ENABLED
+        value: "false"
+      - key: VETO_GLOBAL_COUNCIL_MEMORY_ENABLED
+        value: "false"

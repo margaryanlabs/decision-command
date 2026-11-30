@@ -47,21 +47,19 @@ def main(role):
         VETO_MARKET_BRIEF_SOURCE_APPROVED="true",VETO_AI_OBSERVATORY_ENABLED="true",
         VETO_CONTEXTUAL_AGENT_ENABLED="true",VETO_AI_DIALOGUE_STORAGE_ENABLED="true")
     print("GENESIS_QA_PREFLIGHT_PASS",role,os.environ["RENDER_GIT_COMMIT"],flush=True)
-    if role == "api":
-        # Run the remaining direct DB acceptance separately from serving.
-        # Existing worker revision stays pinned; prior HTTP tests are receipts,
-        # not repeated synthetic traffic on every subsequent startup.
+    if role == "research":
+        # Read-only validation of the already captured first two observations,
+        # through the original restricted worker role. No privilege changes.
         from pathlib import Path
         from subprocess import Popen
-        root = Path(__file__).resolve().parents[1]
-        allowed = ("PATH", "HOME", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
-                   "AWS_DEFAULT_REGION", "AWS_REGION", "VETO_RESEARCH_S3_ENDPOINT",
-                   "VETO_RESEARCH_S3_BUCKET", "VETO_ACCEPT_DB_HOST",
-                   "VETO_ACCEPT_API_PASSWORD", "RENDER_GIT_COMMIT")
-        env = {k: v for k,v in os.environ.items() if k in allowed}
-        env["PYTHONPATH"] = str(root / "deploy") + os.pathsep + str(root / "services/veto_research")
-        env["VETO_AI_RUNTIME_QA_REVISION"] = "a9ddd0f1a50f255d3276fb8a2e5f0904dfa7e851"
-        Popen([sys.executable,str(root / "docs/veto-ai/hosted_database_gate.py")],env=env)
+        root=Path(__file__).resolve().parents[1]
+        allowed=("PATH","HOME","AWS_ACCESS_KEY_ID","AWS_SECRET_ACCESS_KEY",
+                 "AWS_DEFAULT_REGION","AWS_REGION","VETO_RESEARCH_S3_ENDPOINT",
+                 "VETO_RESEARCH_S3_BUCKET","VETO_ACCEPT_DB_HOST",
+                 "VETO_ACCEPT_RESEARCH_PASSWORD","RENDER_GIT_COMMIT")
+        env={k:v for k,v in os.environ.items() if k in allowed}
+        env["PYTHONPATH"]=str(root/"deploy")+os.pathsep+str(root/"services/veto_research")
+        Popen([sys.executable,str(root/"docs/veto-ai/hosted_worker_sequence_gate.py")],env=env)
     launch(role)
 
 if __name__=="__main__":
