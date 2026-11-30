@@ -9,7 +9,7 @@ function verifyFundingArtifacts(event, artifacts, policy, asOf, digest){
  ok(sources[1].provider!==sources[2].provider&&sources[1].root!==sources[2].root,"INDEPENDENCE_POLICY");
  const docs={};
  roles.forEach((role,i)=>{const a=artifacts.filter(x=>x?.hash===hashes[i]);ok(a.length===1&&typeof a[0].body==="string"&&digest(a[0].body)===hashes[i],"ARTIFACT_HASH "+role);const d=JSON.parse(a[0].body);
- ok(keys(d,"schema,role,provider,root,symbol,from,to,capturedAt,rows")&&d.schema==="helix.source.v1"&&d.role===role&&d.provider===sources[i].provider&&d.root===sources[i].root&&d.symbol===event.symbol&&int(d.from)&&int(d.to)&&int(d.capturedAt)&&d.capturedAt>=event.exit&&d.capturedAt<=asOf&&Array.isArray(d.rows),"ENVELOPE "+role);
+ ok(keys(d,"schema,role,provider,root,symbol,from,to,capturedAt,rows")&&d.schema==="helix.source.v1"&&d.role===role&&d.provider===sources[i].provider&&d.root===sources[i].root&&d.symbol===event.symbol&&int(d.from)&&int(d.to)&&int(d.capturedAt)&&d.capturedAt>=d.to&&d.capturedAt<=asOf&&Array.isArray(d.rows),"ENVELOPE "+role);
  ok(d.from===event.t-(role==="price"?0:T)&&d.to===event.exit+(role==="price"?0:T),"COVERAGE "+role);docs[role]=d.rows;});
  const p=docs.price;ok(p.length===2&&p.every(x=>keys(x,"t,open")&&int(x.t)&&pos(x.open))&&p[0].t===event.t&&p[1].t===event.exit&&p[0].open===event.entryOpen&&p[1].open===event.exitOpen,"PRICE");
  const s=docs.schedule,f=docs.funding;
