@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {buildEyeNarrativeSnapshot,createEyeNarrativeTracker} from "../src/domain/eye-narrative-tracker.ts";
+import {buildEyeNarrativeEvolution} from "../src/domain/eye-narrative-evolution.ts";
+import {buildEyeInformationDivergence} from "../src/domain/eye-information-divergence.ts";
 const t=1800000000000;
 const receipt=(id,count,at=t)=>({id,status:count===null?"UNAVAILABLE":count===0?"EMPTY":"READY",startedAt:at-100,checkedAt:at,acceptedCount:count,licensing:"REVIEW_REQUIRED"});
 const article=(url,title,id="BBC_BUSINESS",at=t)=>({id:url,url,title,source:id,publishedAt:at-1000,ingestedAt:at,sourceAdapterId:id,timestampBasis:"PUBLISHER_PUBLISHED",topic:"GENERAL",assets:[],language:"English"});
@@ -59,4 +61,22 @@ test("invalid receipt attempts break chronology without inventing sources",()=>{
  assert.deepEqual(b.read(t+180000).at(-1).sources,[]);
  assert.equal(b.record([], [receipt("GDELT",0,t+180000)],t+180000),false);
  assert.equal(b.record([],[],NaN),false);
+});
+
+test("actual evolution and divergence consumers cannot bridge a failed collection",()=>{
+ const tracker=createEyeNarrativeTracker(),step=240000;
+ const items=(at,title)=>Array.from({length:5},(_,i)=>article("https://bbc.co.uk/"+i,title,"BBC_BUSINESS",at));
+ const ready=(at,title)=>tracker.record(items(at,title),[receipt("BBC_BUSINESS",5,at)],at);
+ assert.equal(ready(t,"Bitcoin"),true);
+ assert.equal(ready(t+step,"Inflation"),true);
+ assert.equal(buildEyeNarrativeEvolution(tracker.read(t+step),t+step).state,"OBSERVED");
+ const gap=t+2*step;
+ assert.equal(tracker.record([],[receipt("BBC_BUSINESS",null,gap)],gap),false);
+ assert.equal(buildEyeNarrativeEvolution(tracker.read(gap),gap).state,"NO_COMPARABLE_SOURCE");
+ assert.equal(buildEyeInformationDivergence(tracker.read(gap),gap).state,"NO_COMPARABLE_PAIR");
+ assert.equal(ready(t+3*step,"Bitcoin"),true);
+ assert.equal(buildEyeNarrativeEvolution(tracker.read(t+3*step),t+3*step).state,"NO_COMPARABLE_SOURCE");
+ assert.equal(ready(t+4*step,"Inflation"),true);
+ assert.equal(buildEyeNarrativeEvolution(tracker.read(t+4*step),t+4*step).state,"OBSERVED");
+ assert.equal(buildEyeNarrativeEvolution(tracker.read(t+step),t+step).state,"OBSERVED");
 });

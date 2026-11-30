@@ -218,3 +218,17 @@ test("Graph revalidates complete measurement receipts and does not count duplica
   assert.equal(accepted.measuredEventWindows,1);
   assert.equal(accepted.measuredPeerLinks,1);
 });
+
+test("Impact graph selects one expanded path without hiding other publications or weakening evidence",()=>{
+ const ui=readFileSync(new URL("../src/components/charts/veto-eye-impact-graph.tsx",import.meta.url),"utf8");
+ assert.ok(ui.includes("const timeline=[...shown].sort"));
+ assert.ok(ui.includes("timeline.map(path=>"));
+ assert.ok(ui.includes("(active?[active]:[]).map(path=>"));
+ assert.ok(!ui.includes("shown.map(path=>"));
+ assert.ok(ui.includes("shown.find(path=>path.eventId===selectedEvent)??shown[0]??null"));
+ assert.match(ui,/aria-pressed=\{focused\}/);
+ assert.match(ui,/onClick=\{\(\)=>setSelectedEvent\(path\.eventId\)\}/);
+ assert.match(ui,/vel-impact-causal-collapsible/);
+ assert.match(ui,/NOT IDENTIFIED/);
+ assert.match(ui,/onInvestigate\(active\.eventId\)/);
+});
