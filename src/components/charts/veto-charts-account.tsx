@@ -752,12 +752,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-side-caption"><img src="/veto-mark.svg" alt="" width={24} height={24}/><span>VETO COMMAND CENTER</span></div>
               <nav className="vc111-side-nav" aria-label={shell.sectionsLabel}>
                 {workspaceSections.map(({id, Icon}) => <button type="button" key={id}
-                  data-active={tab===id} aria-current={tab===id?"page":undefined}
+                  data-pcc-nav={id} data-active={tab===id} aria-current={tab===id?"page":undefined}
                   onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/><span>{shell.sections[id]}</span></button>)}
                 <a className="vc-help-account-link" href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={17}/>{shell.myRequests}</a>
               </nav>
             </aside>
-            <div className="vc111-content">
+            <div className="vc111-content" data-pcc-section={tab}>
               <details className="vi-member-select" onKeyDown={event=>{
                 if(event.key==="Escape"&&event.currentTarget.open){
                   event.stopPropagation();
@@ -819,12 +819,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
                   portfolio onOpenBots={()=>setTab("bots")}/>
               </Suspense>:<div className="vi-panel">{ru?"Нужен вход по email.":"Sign in with email to review your ledger."}</div>}
-              <div className="vi-panel vi-portfolio-live">
+              <div className="vi-panel vi-portfolio-live" data-pcc-capital-source="live">
                 <h3>{ru?"Реальный капитал":"Real capital"}</h3>
                 <p>{ru?"Подтверждённый Live-портфель недоступен.":"A verified Live portfolio is unavailable."}</p>
                 <p>{ru?"Реальные позиции, P&L и экспозиция не подтверждены. Live Trading закрыт.":"Real positions, P&L and exposure are unverified. Live Trading is closed."}</p>
               </div>
-              <div className="vi-panel" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
+              <div className="vi-panel" data-pcc-capital-source="manual" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
               <button type="button" className="vi-action" onClick={()=>setTab("journal")}>{ru?"Журнал и статистика исполнений":"Journal & execution statistics"}<ArrowRight size={15}/></button>
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2><p>{ru?"Paper, локальные расчёты и реальные лимиты имеют разные полномочия.":"Paper, local calculations and real limits have separate authority."}</p></header>
@@ -833,13 +833,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
                   risk onOpenBots={()=>setTab("bots")}/>
               </Suspense>}
-              <div className="vi-panel"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
+              <div className="vi-panel" data-pcc-risk-tool="position"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
                 <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
                   "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>
                 <div className="vi-actions"><Link className="vi-action vi-action--primary" to="/risk-check">Risk Check <ArrowRight size={15}/></Link>
                   {member?.helix&&<a className="vi-action" href="/helix-private?view=risk&mode=paper">HELIX Paper Risk <ArrowRight size={15}/></a>}</div>
               </div>
-              <div className="vi-panel"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
+              <div className="vi-panel" data-pcc-risk-tool="live"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
                 <p>{ru?"Профиль Live, дневной лимит, просадка, плечо и экспозиция ожидают подключения контроля исполнения.":
                   "Live profile, daily loss limit, drawdown, leverage and exposure await execution controls."}</p>
               </div>
