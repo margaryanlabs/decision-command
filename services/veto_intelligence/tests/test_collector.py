@@ -341,7 +341,10 @@ class CollectorStreamWatchdogTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("bybit.com", url)
             self.assertEqual(kwargs["ping_interval"], 20)
             attempts += 1
-            if attempts >= 2:
+            if attempts > 2:
+                # Safety stop: a swallowed cancellation must fail, not spin for minutes.
+                raise asyncio.CancelledError
+            if attempts == 2:
                 reconnected.set()
             return FakeSubscriptionSocket(reject=reject)
 
@@ -357,7 +360,10 @@ class CollectorStreamWatchdogTests(unittest.IsolatedAsyncioTestCase):
                 self.assertGreaterEqual(attempts, 2)
             finally:
                 task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
+                done, _ = await asyncio.wait({task}, timeout=0.75)
+                self.assertIn(task, done, 'stream did not stop after external cancellation')
+                self.assertTrue(task.cancelled())
+                self.assertEqual(attempts, 2, 'stream reconnected after cancellation')
 
     async def test_idle_accepted_market_subscription_reconnects(self):
         await self._assert_reconnects(reject=False)

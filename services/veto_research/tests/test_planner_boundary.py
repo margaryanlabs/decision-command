@@ -1,5 +1,7 @@
 """Exercise actual routing functions with injected provider; no external calls."""
 import ast
+import hashlib
+from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,8 @@ SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
 SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
 NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
+       'CROSS_MARKET_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
+       'deep_research_manifest','deep_research_report','_date',
        'local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
 
@@ -24,6 +28,7 @@ def load():
         if name in NAMES: selected.append(node)
     env=dict(globals(),__package__='veto_research',
         canonical=lambda x:json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode(),
+        digest=lambda raw:hashlib.sha256(raw).hexdigest(),
         copilot=SimpleNamespace(PROVIDER='https://fixture.invalid/responses',configured_model=lambda:'fixture'),
         mb=SimpleNamespace(now_ms=lambda:NOW),checked_result=lambda n,r,s:r,
         render=lambda sections,evidence,ru:'WAIT')
@@ -82,6 +87,15 @@ class PlannerBoundaryTests(unittest.TestCase):
             self.assertEqual(out['llm_calls_attempted'],0)
             self.assertEqual(out['decision'],'WAIT')
             planner.assert_not_called()
+
+    def test_deep_research_never_calls_provider(self):
+        planner=Mock(return_value=['market'])
+        result=self.env['answer']('deep research',SCOPE,lambda n:{'state':'UNAVAILABLE'},
+                                  planner=planner,as_of_ms=NOW)
+        planner.assert_not_called()
+        self.assertEqual(result['llm_calls_attempted'],0)
+        self.assertEqual(result['research']['unavailable'],4)
+        self.assertEqual(result['research']['observed'],0)
 
     def test_external_failure_stays_rule_based(self):
         out=self.env['answer']('market',SCOPE,lambda n:{'state':'UNAVAILABLE'},planner=Mock(return_value=['sentinel']),as_of_ms=NOW)

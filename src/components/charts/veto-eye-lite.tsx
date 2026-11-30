@@ -95,7 +95,7 @@ export function VetoEyeLitePage() {
           <summary>{ru?"Инструменты":"Tools"}</summary>
           <div>
             <a href="#eye-research-tools">{ru?"Исследования":"Research"}</a>
-            <a href="#eye-market">{ru?"Цифровые активы":"Digital assets"}</a>
+            <a href="#eye-market">{eye.market} · Hyperliquid</a>
             <a href="#eye-impact">{eye.impact}</a>
             <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
             <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>

@@ -4,6 +4,40 @@ import os
 STEP = 3600000
 
 
+def replay_receipt(book, path, outcome, published_ms, cutoff):
+    """Describe a single verified replay and fixed controls, not model accuracy."""
+    from .hypothesis_book import digest
+    state = outcome["state"]
+    winner = outcome.get("winner")
+    if state not in ("PENDING", "INCONCLUSIVE_GAP", "RESOLVED"):
+        raise ValueError("unknown replay outcome")
+    if state == "RESOLVED":
+        if winner not in ("UP_FIRST", "DOWN_FIRST", "NO_EXIT") or not path:
+            raise ValueError("invalid resolved replay")
+    elif winner is not None:
+        raise ValueError("unresolved replay has winner")
+    # The direction preference is frozen at publication. FLAT is an abstention,
+    # not a retrospective prediction of NO_EXIT.
+    preferred = {"UP":"UP_FIRST", "DOWN":"DOWN_FIRST"}.get(book.get("primary_direction"))
+    control = "NO_EXIT"
+    comparable = state == "RESOLVED" and preferred is not None
+    return {"version":"hypothesis-replay-receipt-v1",
+            "scope":"SINGLE_MATURED_ORIGIN",
+            "origin_evidence_id":book.get("evidence_id"),
+            "book_id":book.get("book_id"),"published_ms":published_ms,
+            "as_of_ms":cutoff,"path_rows_read":len(path),
+            "path_evidence_ids":[row["evidence_id"] for row in path],
+            "path_fingerprint":digest({"book":book,"published_ms":published_ms,
+                                       "as_of_ms":cutoff,"path":path,"outcome":outcome}),
+            "outcome_state":state,"winner":winner,
+            "preferred_scenario":preferred,"fixed_control_scenario":control,
+            "preferred_match":winner==preferred if comparable else None,
+            "fixed_control_match":winner==control if comparable else None,
+            "comparison_state":"SINGLE_PAIRED_CASE" if comparable else "NOT_SCORED",
+            "predictive_skill":"NOT_ESTABLISHED","training_performed":False,
+            "decision":"WAIT","grants_execution_authority":False}
+
+
 def project(rows, symbol, end, cutoff, objects, verify, evaluate):
     origin = end-24*STEP
     scope = {"instrument":symbol,"venue":"binance_us","market_type":"spot","quote":"USDT","timeframe":"1h"}
@@ -31,7 +65,8 @@ def project(rows, symbol, end, cutoff, objects, verify, evaluate):
     resolved=path[-1] if outcome["state"]=="RESOLVED" and path else None
     return {**base,"status":"OBSERVED","book":book,"published_ms":published,"outcome":outcome,
             "evaluated_ms":resolved["observed_ms"] if resolved else None,
-            "evaluated_close":resolved["close"] if resolved else None}
+            "evaluated_close":resolved["close"] if resolved else None,
+            "replay":replay_receipt(book,path,outcome,published,cutoff)}
 
 
 def configured(session, actor, symbol, cutoff):

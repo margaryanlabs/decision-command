@@ -1,0 +1,16 @@
+# AI-CORE-04 — ecosystem evidence admission (2026-11-30)
+
+Scope: continue PR #970, no new engine, infrastructure, secrets or trading authority. Existing chart_integration (exact/reference scope), global_context (official BLS/ECB/Treasury/optional SEC replay), cross_market_context and reasoning_context (archived BTC/ETH/SOL synchronized returns), and owner-bound readHelixPaperEvidence (operator copilot only) were inspected.
+
+Delivered: explicit RU/EN cross-market questions now route to challenge. Existing private API reads the existing archived cross-market adapter only for explicit questions and a fresh verified anchor, under the same actor and request cutoff. Admission binds all peer comparisons to the exact base evidence ID and publication timestamp, reuses existing scope/window validation, rejects duplicate/mismatched peers and unavailable/future observations, and does not change the underlying directional reasoning. Dialog text presents 24 hourly-return correlation and relative 24h return in percentage points with both receipt IDs; undefined correlation remains undefined. No new provider requests, database writes, external planner or authority escalation. Optional read failure returns unavailable context rather than fabricated values. Existing query quota remains unchanged. No live end-to-end execution.
+
+Integration disposition:
+- Charts: existing exact/reference research handoff in source; public chart-intelligence route remains operator-gated as in CORE-01. No chart/UI regression claimed.
+- EYE: official macro adapter already exists in AI; EYE PR #910 source describes event/impact and macro surprise gates but is not itself verified production. No event ingestion or causal join added in this checkpoint. Keep missing independent consensus unavailable.
+- HELIX: PR #965 reports research only, no independently validated alpha or forward paper. Existing owner-specific paper evidence is not independent proof of alpha and is not admitted to public dialogue. No strategy promotion.
+- Command Center: PR #967 read-only owner journal; real OTP/RLS/two-user acceptance pending per PR. No personal data join or portfolio claims. Explicit consent and scoped production auth required before any future adapter.
+- Prediction: no approved source evidence verified in this audit; disabled/not integrated.
+
+Verification: native Python executed 4 isolated test methods, covering anchor/clock binding, bilingual rendering, null correlation, duplicate peers, mismatched IDs and unavailable results. The copied full reasoning_context.py matched Git blob 1fefd9533204e0326056532ca08a7e3b769ef290 exactly; imported identity helper copied from existing module, synthetic fixture tests equivalent to authored tests. Full repository suite, FastAPI integration, actual hosted storage and browser not run. Added native regression methods to test_reasoning_context.py and test_contextual_agent.py. No deploy/flag change; production remains untouched.
+
+Next: CORE-05 deep research orchestration using the existing contextual agent and paired model evaluation with explicit source/time/coverage constraints. Finish independent ecosystem adapters only after individual evidence and access gates.

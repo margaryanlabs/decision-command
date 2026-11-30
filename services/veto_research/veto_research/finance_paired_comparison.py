@@ -13,7 +13,7 @@ from typing import Any
 import argparse
 import json
 
-from .finance_benchmark import evaluate_finance_benchmark, validate_case
+from .finance_benchmark import evaluate_finance_benchmark, validate_case, _numeric_match
 
 VERSION = "veto-finance-paired-compare-v1"
 
@@ -25,9 +25,10 @@ def _scores(case: dict[str, Any], output: dict[str, Any]) -> float:
     claimed = output["claims"]
     for item in claimed:
         pair = (item["fact_id"], item.get("source_hash"))
-        if pair in expected:
+        if (isinstance(pair[1], str) and pair in expected
+                and (pair not in validated["numeric"] or _numeric_match(item, validated["numeric"][pair]))):
             matched.add(pair)
-    # Evidence-grounded fact F1: duplicate claims and unsupported citation
+    # Evidence-grounded fact F1: incorrect labelled values, duplicate claims and unsupported citation
     # lines increase the denominator and can never boost the numerator.
     return 2 * len(matched) / (len(expected) + len(claimed))
 
@@ -81,6 +82,7 @@ def compare_financial_models(
         "cases": len(cases),
         "domains": len({case["domain"] for case in cases}),
         "seed": seed,
+        "scoring_revision": "numeric-label-aware-v2",
         "training_source_overlap_gate": report["training_source_overlap_gate"],
     }
     blocked = {

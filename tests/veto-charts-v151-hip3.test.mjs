@@ -47,7 +47,10 @@ test("unknown HIP-3 instruments are classified as HIP-3, not represented as shar
     parsePerpMarkets({ universe: [{ name: "NVDA" }] }, "io"),
   );
   assert.equal(multi.length, 3);
-  assert.deepEqual(searchMarkets(multi, "NVDA").map(m => m.coin), ["xyz:NVDA", "io:NVDA"]);
+  // Equal ticker relevance uses the catalog's deterministic full-identity sort.
+  assert.deepEqual(searchMarkets(multi, "NVDA").map(m => m.coin), ["io:NVDA", "xyz:NVDA"]);
+  assert.deepEqual(searchMarkets(multi, "xyz:NVDA").map(m => m.coin), ["xyz:NVDA"]);
+  assert.deepEqual(searchMarkets(multi, "io:NVDA").map(m => m.coin), ["io:NVDA"]);
   assert.equal(resolveVerifiedSelectedMarket("xyz:NVDA", multi, true, false)?.dex, "xyz");
   assert.equal(resolveVerifiedSelectedMarket("xyz:NVDA", multi, false, false), null);
 });
