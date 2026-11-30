@@ -139,3 +139,17 @@ test("Receipt cannot contain a candle closed after receipt or inconsistent sampl
   assert.equal(verifyEyeCrossMarketRelationship({...real,observedAt:real.lastAlignedCloseAt-1},"BTC","ETH",real.lastAlignedCloseAt+1000),null);
   assert.equal(verifyEyeCrossMarketRelationship({...real,windows:{...real.windows,sevenDays:{hours:168,status:"INSUFFICIENT_HISTORY",samples:20,correlation:null}}},"BTC","ETH",now),null);
 });
+
+test("Hourly lead/lag uses fixed offsets and identical 48 base observations",()=>{
+  const ret=i=>0.001*Math.sin(i*1.7)+0.0005*Math.cos(i*.91);
+  const a=candles(i=>ret(i)),b=candles(i=>ret(i-1),2500);
+  const result=relationship(a,b);
+  assert.deepEqual(result.lagResearch.points.map(p=>p.lagHours),[-1,0,1]);
+  assert.ok(result.lagResearch.points.every(p=>p.samples===48));
+  assert.ok(result.lagResearch.points[2].correlation>.99999);
+  assert.deepEqual(verifyEyeCrossMarketRelationship(result,"BTC","ETH",now),result);
+  const forged={...result,lagResearch:{...result.lagResearch,points:result.lagResearch.points.map(p=>({...p,samples:3}))}};
+  assert.equal(verifyEyeCrossMarketRelationship(forged,"BTC","ETH",now),null);
+  const short=relationship(a.slice(-40),b.slice(-40));
+  assert.equal(short.lagResearch,undefined);
+});
