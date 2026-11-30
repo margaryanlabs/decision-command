@@ -1,0 +1,113 @@
+{
+  "classification": "Q037C_EVIDENCE_PARTIALLY_RECOVERED_FORWARD_BLOCKED",
+  "parent": "173cb561312e4107e299dbb1b9410f34849ea2dd",
+  "genomeBlob": "f1ff1f6805e2b55a408d808ae8876ae0e0c2bf07",
+  "counts": {
+    "SCREEN_FAILED": 18,
+    "BLOCKED": 7,
+    "DIAGNOSTIC_ONLY": 8
+  },
+  "recovered": {
+    "id": "Q036G",
+    "blob": "9b214e0b06c70dd268c35d514c86548e792a8ce5",
+    "retrieval": "Git blob API; 1899516 UTF-8 text characters",
+    "status": "SCREEN_FAILED"
+  },
+  "coverage": {
+    "Q025toQ033": "UNRESOLVED",
+    "Q034B": "BLOCKED",
+    "complete": false
+  },
+  "forward": {
+    "protocolBlob": "e03dce0ed33237b2aa83649dd9f5c23de3167d12",
+    "proposedStart": "2026-12-01T00:00:00Z",
+    "proposedEndExclusive": "2027-06-01T00:00:00Z",
+    "readinessBlob": "945fccc6364bc9034ce4e86f30ad389798c4f2ea",
+    "checks": {
+      "nativeResearchCore": "PASS_73_OF_73",
+      "preWindowWarmup": "PASS_STRUCTURAL_ONLY",
+      "historicalFundingSample": "PASS_SAME_VENUE_ENVELOPE_ONLY",
+      "actualFundingTimestamps": {
+        "total": 27,
+        "shifted": 15,
+        "shiftedAtUtcMidnight": 9,
+        "offsetsAtMidnight": [
+          {
+            "symbol": "BCHUSDT",
+            "nominal": 1795132800000,
+            "actual": 1795132800001
+          },
+          {
+            "symbol": "BCHUSDT",
+            "nominal": 1795219200000,
+            "actual": 1795219200002
+          },
+          {
+            "symbol": "BCHUSDT",
+            "nominal": 1795305600000,
+            "actual": 1795305600001
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "nominal": 1795132800000,
+            "actual": 1795132800001
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "nominal": 1795219200000,
+            "actual": 1795219200002
+          },
+          {
+            "symbol": "DOGEUSDT",
+            "nominal": 1795305600000,
+            "actual": 1795305600001
+          },
+          {
+            "symbol": "NEARUSDT",
+            "nominal": 1795132800000,
+            "actual": 1795132800001
+          },
+          {
+            "symbol": "NEARUSDT",
+            "nominal": 1795219200000,
+            "actual": 1795219200002
+          },
+          {
+            "symbol": "NEARUSDT",
+            "nominal": 1795305600000,
+            "actual": 1795305600001
+          }
+        ]
+      },
+      "durableAppendOnlyCapture": "NOT_VERIFIED",
+      "independentFundingCompleteness": "NOT_VERIFIED",
+      "nativeNetworkRuntime": "NOT_VERIFIED",
+      "fullRepoCI": "NOT_RUN",
+      "ownerActivation": "NOT_GRANTED"
+    },
+    "nativeIntegratedBlob": "6b33427dbb3f53e9141f843858b774f95ddd5e8d",
+    "capacityBlob": "4bf340387abb776e69849f9bed60ce51077c78a3",
+    "archivedCapacity": {
+      "all": 67,
+      "neutral": 21,
+      "neutralClusters": 19,
+      "maximumCandidateAdditions": 21,
+      "upperBoundCountGates": false
+    },
+    "decision": "DO_NOT_ACTIVATE; if required evidence and owner authorization are not established before original start, invalidate the window under original protocol. Do not inspect evaluation returns. No automatic re-registration."
+  },
+  "next": {
+    "id": "Q037D",
+    "objective": "Resolve independently verifiable settlement schedule and durable append-only capture using existing authorized research environment; no trade orders, no copying production identity. Recheck actual vs nominal funding ordering and full runtime acceptance before any future preregistration. Capacity issue requires a new separately justified design, not lowered Q035C gates."
+  },
+  "limitations": [
+    "No exhaustive branch search or native runtime performed this turn.",
+    "Prior 73/73 native synthetic tests are historical, not fresh CI and not market validation.",
+    "Q035C receipt retrieval returned transport error; frozen protocol and integrated receipt recovered separately.",
+    "Q037C genome is an immutable successor, Q037A kept unchanged; Q037B queue not yet updated."
+  ],
+  "holdoutActivated": false,
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false
+}
