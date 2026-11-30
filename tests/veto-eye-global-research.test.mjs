@@ -205,3 +205,32 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.match(copy,/multi-asset research/);
   assert.doesNotMatch(component,/placeOrder|sendOrder|privateKey|NOWPayments|StripeCheckout/);
 });
+
+
+test("Evidence rejects unknown clocks and publication later than snapshot assembly",()=>{
+  const data=build(context([
+    {...story("unknown","MACRO","CPI report with unknown clock"),timestampBasis:"UNSPECIFIED"},
+    {...story("missing","MACRO","CPI report with no clock"),timestampBasis:undefined},
+    {...story("late","MACRO","CPI report after snapshot"),publishedAt:now-1000},
+    {...story("index","MACRO","CPI report indexed by provider"),timestampBasis:"INDEX_FIRST_SEEN",publishedAt:now-240000},
+    null
+  ],now-180000));
+  assert.deepEqual(lane(data,"MACRO").publishedEvidence.map(x=>x.id),["index"]);
+  assert.equal(lane(data,"MACRO").publishedEvidence[0].clock,"INDEX_FIRST_SEEN");
+});
+
+test("Evidence removes ambiguous IDs and fragment-only duplicate URLs",()=>{
+  const data=build(context([
+    story("ambiguous","MACRO","CPI report from source A","https://example.org/a"),
+    story("ambiguous","MACRO","CPI report from source B","https://example.org/b"),
+    story("first","MACRO","CPI report from source C","https://example.org/c#one"),
+    story("second","MACRO","CPI report from source C","https://example.org/c#two")
+  ]));
+  assert.deepEqual(lane(data,"MACRO").publishedEvidence.map(x=>x.id),["first"]);
+});
+
+test("Invalid snapshot timestamp cannot produce current evidence",()=>{
+  const data=build(context(baseNews,now-60000.5));
+  assert.equal(data.sourceIsFresh,false);
+  assert.equal(lane(data,"MACRO").evidenceCount,0);
+});
