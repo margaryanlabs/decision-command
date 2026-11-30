@@ -11,7 +11,7 @@ export const Route=createFileRoute("/veto-ai")({
  interval:search["interval"]==="15m"||search["interval"]==="1h"||search["interval"]==="4h"?search["interval"]:undefined,
  mode:search["mode"]==="paper"||search["mode"]==="live"?search["mode"]:undefined,
  } as const),
- head:()=>({meta:[{title:"VETO AI · Financial Intelligence"},{name:"robots",content:"noindex, nofollow"}]}),
+ head:()=>({meta:[{title:"VETO AI · Financial Intelligence"},{name:"description",content:"VETO AI connects market observations, hypothesis challenges and financial memory in a protected financial research dialogue. Closed research pilot."},{name:"robots",content:"noindex, nofollow"}]}),
  component:Workspace
 });
 function Workspace(){
