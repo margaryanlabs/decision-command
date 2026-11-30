@@ -63,6 +63,31 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn("private backend failure",out["answer"])
         self.assertIn("Alternative assessment: current reasoning unavailable",out["answer"])
 
+    def test_core05b_deep_research_common_identity_conflict_fails_closed(self):
+        common={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+                "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW}
+        market={**common,"decision":"WAIT","facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0}}
+        memory={**common,"evidence_id":"c"*64,"active_count":3,"missing_hours":0,"quality_claim":"NOT_ESTABLISHED"}
+        read=lambda name:{"market":market,"memory":memory}.get(name,{"state":"UNAVAILABLE"})
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertTrue(all(row["payload"]=={"state":"UNAVAILABLE"} for row in result["evidence"]))
+        self.assertIn("0/4 current",result["answer"])
+        self.assertNotIn("180 USDT",result["answer"])
+
+    def test_core05b_future_and_stale_market_never_count_as_current(self):
+        market={"state":"OBSERVED","context":mb.scope("SOLUSDT"),"evidence_id":"a"*64,
+                "artifact_id":"b"*64,"observed_ms":NOW-1000,"available_ms":NOW+1,
+                "decision":"WAIT","facts":{"close":180,"return_1h_pct":0,"return_24h_pct":0}}
+        read=lambda name:market if name=="market" else {"state":"UNAVAILABLE"}
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertEqual(result["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+        self.assertNotIn("180 USDT",result["answer"])
+        market.update(state="HISTORICAL_STALE",observed_ms=NOW-1000-2*STEP,available_ms=NOW-STEP)
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertIn("0/4 current, 1 historical, 3 unavailable",result["answer"])
+        self.assertIn("Historical snapshot, not current market",result["answer"])
+        self.assertEqual(result["quality_claim"],"NOT_ESTABLISHED")
+
     def test_local_route(self):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
