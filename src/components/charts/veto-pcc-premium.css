@@ -91,3 +91,8 @@
 [data-pcc-premium] .pcc-capital-allocation{display:grid;gap:5px;margin:8px 0}
 [data-pcc-premium] .pcc-capital-allocation>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--vi-line);padding-block:6px;overflow-wrap:anywhere}
 [data-pcc-premium] .pcc-capital-allocation dd{margin:0;font-variant-numeric:tabular-nums}
+
+[data-pcc-premium] .pcc-risk-budget{display:grid;gap:12px;min-width:0}
+[data-pcc-premium] .pcc-risk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+[data-pcc-premium] .pcc-risk-budget label{display:grid;gap:5px;color:var(--vi-muted);font-size:12px;min-width:0}
+[data-pcc-premium] .pcc-risk-budget :is(input,select){width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--vi-line);border-radius:8px;padding:8px}

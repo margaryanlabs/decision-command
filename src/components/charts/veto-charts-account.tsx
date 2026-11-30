@@ -35,6 +35,7 @@ import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import {VetoManualCapitalScenario} from "./veto-manual-capital-scenario";
+import {VetoPersonalRiskBudget} from "./veto-personal-risk-budget";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
@@ -830,6 +831,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2><p>{ru?"Paper, локальные расчёты и реальные лимиты имеют разные полномочия.":"Paper, local calculations and real limits have separate authority."}</p></header>
               <div className="vi-panel" data-pcc-risk-authority><h3>{ru?"Личный бюджет риска":"Personal Risk Budget"}</h3><p>{ru?"Единый серверный лимит реального капитала не настроен. Risk Check — расчёт сценария, не установленный лимит исполнения.":"No verified server-wide real-capital limit is configured. Risk Check is a scenario calculation, not an enforced execution limit."}</p><button type="button" className="vi-action" onClick={()=>setTab("watch")}>{ru?"Наблюдения и уведомления":"Watch & notifications"}<ArrowRight size={15}/></button></div>
+              {member&&<VetoPersonalRiskBudget key={member.user.id} ownerId={member.user.id} ru={ru}/>}
               {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
                 <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
                   risk onOpenBots={()=>setTab("bots")}/>
