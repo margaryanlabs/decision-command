@@ -2,6 +2,7 @@ import { ArrowUpRight, BookOpen, ChartCandlestick, Cloud, LockKeyhole, ShieldChe
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
 import { useI18n } from "@/lib/i18n";
 import { localizedPublicHref, chartsProductSite } from "@/lib/veto-charts-public-seo";
+import { decisionAiNavigationAvailable } from "@/domain/veto-pcc-ai-handoff";
 import "./veto-personal-workspaces.css";
 
 type Props = {
@@ -19,6 +20,7 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
   const {locale}=useI18n();
   const href=(path:string)=>localizedPublicHref(path,locale);
   const helixEntry=chartsProductSite && emailMember && helix;
+  const aiEntry=decisionAiNavigationAvailable(chartsProductSite,import.meta.env["VITE_CHARTS_REVIEW"]);
   return <section className="vi-workspace pcc-workspaces" data-pcc-workspaces aria-labelledby="pcc-workspaces-title">
     <header className="vi-heading">
       <small>VETO / PERSONAL COMMAND CENTER</small>
@@ -36,10 +38,10 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
       <article className="pcc-workspace-card">
         <BrainCircuit size={23} aria-hidden="true"/>
         <h3>VETO AI</h3>
-        <p>{ru?"Публичная рыночная аналитика. Передача личной памяти пока не подключена.":"Public market intelligence. Personal memory sharing is not connected yet."}</p>
-        <span className="pcc-workspace-status">{chartsProductSite?(ru?"Публичный обзор":"Public overview"):(ru?"Недоступно на этом стенде":"Unavailable on this host")}</span>
-        {chartsProductSite&&<a className="vi-action" href={href("/veto-ai")} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
-        {emailMember&&<button type="button" className="vi-action" onClick={()=>onSection("journal")}>{ru?"Выбрать актив из личной памяти":"Choose an asset from decision memory"}</button>}
+        <p>{ru?"Открытый интерфейс финансового интеллекта. Диалог доступен после отдельной проверки доступа. Передача личной памяти пока не подключена.":"Public financial intelligence interface. Dialogue requires separate access verification. Personal memory sharing is not connected yet."}</p>
+        <span className="pcc-workspace-status">{aiEntry?(ru?"Обзор · диалог ограничен":"Overview · dialogue restricted"):(ru?"Недоступно на этом стенде":"Unavailable on this host")}</span>
+        {aiEntry&&<a className="vi-action" href={href("/veto-ai")} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
+        {aiEntry&&emailMember&&<button type="button" className="vi-action" onClick={()=>onSection("journal")}>{ru?"Выбрать актив из личной памяти":"Choose an asset from decision memory"}</button>}
       </article>
       <article className="pcc-workspace-card">
         <ShieldCheck size={23} aria-hidden="true"/>
