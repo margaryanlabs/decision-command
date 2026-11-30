@@ -9,6 +9,8 @@ import {chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
 import {readWatchArchive,VETO_WATCH_STORAGE_KEY,VETO_WATCH_ARCHIVE_LIMIT,
   type WatchArchiveFailure} from "@/domain/veto-watch-archive";
 import type {ScenarioWatch} from "@/domain/veto-charts-scenario-watch";
+import {AUTO_CHART_INTERVALS} from "@/domain/auto-chart-analysis";
+import {watchObservationOverdue} from "@/domain/veto-pcc-risk-attention";
 import {useOptionalI18n, type Locale} from "@/lib/i18n";
 import {WATCH_CENTER_COPY} from "@/lib/veto-watch-center-copy";
 import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
@@ -24,6 +26,9 @@ const format=(n:number,locale:Locale)=>Number.isFinite(n)&&n>0?
 export function VetoChartsWatchCenter(){
  const locale=useOptionalI18n()?.locale??"en";
  const copy=WATCH_CENTER_COPY[locale];
+ const ru=locale==="ru";
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(timer);},[]);
  const [snapshot,setSnapshot]=useState<Snapshot>({kind:"loading",watches:[],checkedAt:0});
  const refresh=useCallback(()=>{
    try{
@@ -53,7 +58,9 @@ export function VetoChartsWatchCenter(){
  const watching=watches.filter(w=>w.status==="WATCHING").length;
  const confirmed=watches.filter(w=>w.status==="CONFIRMED").length;
  const gaps=watches.filter(w=>w.status==="DATA_GAP").length;
- const sorted=[...watches].sort((a,b)=>b.createdAt-a.createdAt);
+ const overdue=(w:ScenarioWatch)=>watchObservationOverdue(w.status,w.lastEvaluatedAt,AUTO_CHART_INTERVALS[w.interval],now);
+ const overdueCount=watches.filter(overdue).length;
+ const sorted=[...watches].sort((a,b)=>Number(b.status==="DATA_GAP")-Number(a.status==="DATA_GAP")||Number(overdue(b))-Number(overdue(a))||b.createdAt-a.createdAt);
  return <section className="vc127-watch" aria-label={copy.title}
    data-v127-watch-center={snapshot.kind}>
    <header className="vc127-watch-head">
@@ -78,6 +85,7 @@ export function VetoChartsWatchCenter(){
          <div><span>{copy.confirmed}</span><strong>{confirmed}</strong></div>
          <div><span>{copy.gaps}</span><strong>{gaps}</strong></div>
        </div>
+       <p data-pcc-local-watch-attention role="status">{ru?"Ожидают нового закрытия, но срок наблюдения прошёл:":"Pending watches overdue for a new close:"} <strong>{overdueCount}</strong>. {ru?"Это не подтверждение и не новый DATA_GAP.":"This is not confirmation or a new DATA_GAP."}</p>
        {!watches.length?<div className="vc127-watch-empty">
          <BellRing size={26}/>
          <strong>{copy.emptyTitle}</strong>
@@ -95,7 +103,9 @@ export function VetoChartsWatchCenter(){
              <div className="vc127-watch-receipt">
                <span><Clock3 size={13}/> {copy.created}: {label(w.createdAt,locale)}</span>
                <span><RadioTower size={13}/> {copy.confirmations}: {w.consecutiveCloses}/{w.confirmationBars}</span>
+               <span>{ru?"Последняя проверенная свеча":"Last evaluated close"}: {label(w.lastEvaluatedAt,locale)}</span>
                {w.confirmedAt&&<span>{copy.lastConfirmed}: {label(w.confirmedAt,locale)}</span>}
+               {overdue(w)&&<span data-pcc-watch-overdue>{ru?"Требуется обновление в Charts":"Needs update in Charts"}</span>}
              </div>
              {url?<a href={localizedPublicHref(url,locale)} className="vc127-chart-link">
                {copy.review} <ArrowUpRight size={14}/></a>:

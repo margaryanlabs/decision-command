@@ -841,7 +841,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vi-panel" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
               <button type="button" className="vi-action" onClick={()=>setTab("journal")}>{ru?"Журнал и статистика исполнений":"Journal & execution statistics"}<ArrowRight size={15}/></button>
             </div>:tab==="risk"?<section className="vi-workspace">
-              <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
+              <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2><p>{ru?"Paper, локальные расчёты и реальные лимиты имеют разные полномочия.":"Paper, local calculations and real limits have separate authority."}</p></header>
+              <div className="vi-panel" data-pcc-risk-authority><h3>{ru?"Личный бюджет риска":"Personal Risk Budget"}</h3><p>{ru?"Единый серверный лимит реального капитала не настроен. Risk Check — расчёт сценария, не установленный лимит исполнения.":"No verified server-wide real-capital limit is configured. Risk Check is a scenario calculation, not an enforced execution limit."}</p><button type="button" className="vi-action" onClick={()=>setTab("watch")}>{ru?"Наблюдения и уведомления":"Watch & notifications"}<ArrowRight size={15}/></button></div>
               {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
                 <VetoChartsPaperPulse key={"risk:"+member.user.id} userId={member.user.id} ru={ru}
                   risk onOpenBots={()=>setTab("bots")}/>
@@ -850,7 +851,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
                   "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>
                 <div className="vi-actions"><Link className="vi-action vi-action--primary" to="/risk-check">Risk Check <ArrowRight size={15}/></Link>
-                  <a className="vi-action" href="/helix-private?view=risk">HELIX Risk Mandate <ArrowRight size={15}/></a></div>
+                  {member?.helix&&<a className="vi-action" href="/helix-private?view=risk&mode=paper">HELIX Paper Risk <ArrowRight size={15}/></a>}</div>
               </div>
               <div className="vi-panel"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
                 <p>{ru?"Профиль Live, дневной лимит, просадка, плечо и экспозиция ожидают подключения контроля исполнения.":
@@ -890,7 +891,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p className="vc111-empty-hint">{ru?"Подписка доступна после входа по email.":"Sign in with email to view your membership."}</p>}
               <Link className="vc172-pricing-link" to="/pricing">{ru?"Сравнить тарифы":"Compare plans"} <ArrowRight size={16}/></Link>
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Читаем локальные наблюдения…":"Loading saved market observations…"}</p>}>
-              {chartsWorkstationCloudReady && member && <VetoAccountNotificationInbox key={member.user.id} ru={ru}/>}
+              <section className="vi-panel" data-pcc-watch-authority><h3>{ru?"Источники наблюдений":"Watch sources"}</h3><p>{ru?"Серверные уведомления привязаны к аккаунту. Сценарии Charts ниже хранятся в этом браузере и не являются приватной историей аккаунта.":"Server notifications belong to your account. Chart scenarios below are stored in this browser, not in private account history."}</p>{(!chartsWorkstationCloudReady||!member)&&<p role="status">{ru?"Серверные уведомления недоступны в текущей сессии или сборке.":"Server notifications unavailable in this session or build."}</p>}<button type="button" className="vi-action" onClick={()=>setTab("risk")}>{ru?"Контроль риска":"Risk Center"}<ArrowRight size={15}/></button></section>
+              {chartsWorkstationCloudReady && member && <VetoAccountNotificationInbox key={member.user.id} ownerId={member.user.id} ru={ru}/>}
               {chartsWorkstationCloudReady && <VetoChartPriceAlerts key={member?.user.id ?? "guest"} signedIn={Boolean(member)} ru={ru}/>}
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загружаем торговый дневник…":"Loading trading journal…"}</p>}>

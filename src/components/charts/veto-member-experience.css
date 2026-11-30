@@ -397,3 +397,7 @@
 .pcc-ai-private-status{display:flex;align-items:flex-start;gap:7px}.pcc-ai-private-status svg{flex:none}
 .pcc-ai-handoff :is(summary,a):focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
 .pcc-ai-handoff .vi-action{min-height:44px;max-width:100%;white-space:normal}
+
+[data-pcc-paper-attention]{margin-block:8px 12px}
+[data-pcc-watch-overdue]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+[data-pcc-watch-authority],[data-pcc-risk-authority]{min-width:0;overflow-wrap:anywhere}
