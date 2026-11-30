@@ -1,0 +1,172 @@
+{
+  "classification": "Q038E_PROPOSAL_BLOCKED_NO_ECONOMIC_REPLAY",
+  "proposalCommit": "cb7378a8753519684fe57dad74f5277cd4f1f1cf",
+  "codeCommit": "7f749a4a0cb3aa6e959b4eeb2e5202ed4539d230",
+  "sourceBlob": "abb7fc5c603907804303baeb32d9e741933f431e",
+  "registryBlob": "f1ff1f6805e2b55a408d808ae8876ae0e0c2bf07",
+  "orchestratorBlob": "d16f1f2f6d872bfd23e360500bb74c831b1e9d71",
+  "validatorBlob": "5b07bc007e6559cc9ef64bf3e8f3c538b58da8f3",
+  "proposal": {
+    "id": "Q038E",
+    "action": "development",
+    "family": "cross_sectional_oi_amplification",
+    "mechanism": "same-direction price with opposed quantity OI; paired relative amplification",
+    "features": [
+      "four-hour price log return",
+      "four-hour quantity OI log change"
+    ],
+    "universe": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "schedule": "01/09/17 UTC six-hour hold",
+    "controls": [
+      "reverse pair",
+      "same pair price momentum",
+      "price-only top/bottom",
+      "cash"
+    ],
+    "costModel": "actual gross traded notional at 10 and 25 bps per side",
+    "costsBps": [
+      10,
+      25
+    ],
+    "dataset": "Q038B three-day exposed archive feasibility only",
+    "sourceBlob": "abb7fc5c603907804303baeb32d9e741933f431e",
+    "noveltyRationale": "OI-ranked pair conditional on common price direction differs from price-ranked pair and single-asset OI persistence; semantic review unresolved",
+    "sample": {
+      "capacity": 8,
+      "minimum": 60,
+      "groupCapacity": 8,
+      "minimumGroups": 60
+    },
+    "fundingBearing": false,
+    "usesHoldout": false,
+    "executionAuthorized": false
+  },
+  "context": {
+    "registryComplete": false,
+    "semanticNoveltyReviewed": false,
+    "sourceVerified": false,
+    "causalAvailabilityVerified": false,
+    "independentFundingVerified": false,
+    "frozenFingerprints": [],
+    "aliases": []
+  },
+  "decision": {
+    "id": "Q038E",
+    "status": "BLOCKED_PREREQUISITES",
+    "reasons": [
+      "REGISTRY_INCOMPLETE",
+      "SEMANTIC_NOVELTY_NOT_REVIEWED",
+      "SOURCE_UNVERIFIED",
+      "CAUSAL_AVAILABILITY_UNVERIFIED",
+      "INSUFFICIENT_SAMPLE_CAPACITY"
+    ],
+    "executionAuthorized": false,
+    "paperAuthorized": false,
+    "holdoutActivated": false
+  },
+  "sample": {
+    "scheduled": 8,
+    "eligible": 4,
+    "distinctGroups": 4,
+    "slots": [
+      {
+        "t": 1795165200000,
+        "eligible": false,
+        "pair": null
+      },
+      {
+        "t": 1795194000000,
+        "eligible": false,
+        "pair": null
+      },
+      {
+        "t": 1795222800000,
+        "eligible": true,
+        "pair": {
+          "long": "BTCUSDT",
+          "short": "ETHUSDT"
+        }
+      },
+      {
+        "t": 1795251600000,
+        "eligible": false,
+        "pair": null
+      },
+      {
+        "t": 1795280400000,
+        "eligible": true,
+        "pair": {
+          "long": "BTCUSDT",
+          "short": "SOLUSDT"
+        }
+      },
+      {
+        "t": 1795309200000,
+        "eligible": true,
+        "pair": {
+          "long": "SOLUSDT",
+          "short": "ETHUSDT"
+        }
+      },
+      {
+        "t": 1795338000000,
+        "eligible": true,
+        "pair": {
+          "long": "SOLUSDT",
+          "short": "BTCUSDT"
+        }
+      },
+      {
+        "t": 1795366800000,
+        "eligible": false,
+        "pair": null
+      }
+    ],
+    "minimum": 60,
+    "minimumPerWindow": 30,
+    "windowsAvailable": 1,
+    "executionAuthorized": false
+  },
+  "tests": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "no duplicate timestamps",
+      "passed": true
+    },
+    {
+      "name": "paired distinct assets",
+      "passed": true
+    },
+    {
+      "name": "capacity cannot reach minimum",
+      "passed": true
+    },
+    {
+      "name": "admission blocked",
+      "passed": true
+    }
+  ],
+  "economicHurdle": {
+    "perGrossEntryNotionalBps": [
+      20,
+      50
+    ],
+    "signedRelativeReturnSpreadBps": [
+      40,
+      100
+    ],
+    "approximation": "unchanged exit notionals; actual costs depend on prices, venue execution and liquidity"
+  },
+  "limitations": [
+    "Three previously exposed days only, one window, no semantic novelty signoff, independent source or publication proof.",
+    "FundingBearing=false is proposed no-settlement schedule, not verified operational funding exclusion; full economic replay must explicitly verify actual and nominal settlements.",
+    "No PnL inspected or computed, no native CI; exact capacity function and fetched orchestrator executed in JS isolate. No independent alpha or order authority."
+  ]
+}
