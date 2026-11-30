@@ -26,20 +26,22 @@ function signature(e:WorldEvent):string{
  */
 export function buildEyeEventHistory(captures:readonly EyeEventCapture[],asOf:number):EyeEventHistory[]|null{
   if(!stamp(asOf)||!Array.isArray(captures)||captures.length>1000)return null;
-  const admitted=captures.filter(c=>c&&stamp(c.capturedAt)&&c.capturedAt<=asOf).sort((a,b)=>a.capturedAt-b.capturedAt);
+  const admitted:EyeEventCapture[]=(captures as readonly EyeEventCapture[]).filter(c=>c&&stamp(c.capturedAt)&&c.capturedAt<=asOf).sort((a,b)=>a.capturedAt-b.capturedAt);
   const result=new Map<string,EyeEventHistory>();
   const seenTimes=new Set<number>();
   for(const {capturedAt,snapshot} of admitted){
     if(seenTimes.has(capturedAt)||!snapshot||!Array.isArray(snapshot.events)||snapshot.events.length>140||!Array.isArray(snapshot.feeds)||snapshot.feeds.length>2)return null;
-    if(snapshot.events.some(e=>!e||typeof e!=="object")||snapshot.feeds.some(f=>!f||typeof f!=="object"))return null;
+    const events:readonly WorldEvent[]=snapshot.events;
+    const feedRows:readonly WorldEventsSnapshot["feeds"][number][]=snapshot.feeds;
+    if(events.some(e=>!e||typeof e!=="object")||feedRows.some(f=>!f||typeof f!=="object"))return null;
     seenTimes.add(capturedAt);
     const seen=new Map<string,WorldEvent>();
-    for(const e of snapshot.events){
+    for(const e of events){
       if(!validEyeEventObservation(e,capturedAt))continue;
-      const feeds=snapshot.feeds.filter(f=>f.source===e.source);
+      const feeds=feedRows.filter(f=>f.source===e.source);
       if(feeds.length!==1)continue;
       const feed=feeds[0]!;
-      if(feed.state!=="ready"||feed.fetchedAt===null||!stamp(feed.fetchedAt)||feed.fetchedAt>capturedAt||feed.fetchedAt<e.observedAt||feed.count!==snapshot.events.filter(v=>v.source===e.source).length)continue;
+      if(feed.state!=="ready"||feed.fetchedAt===null||!stamp(feed.fetchedAt)||feed.fetchedAt>capturedAt||feed.fetchedAt<e.observedAt||feed.count!==events.filter(v=>v.source===e.source).length)continue;
       const previous=seen.get(e.id);
       if(previous&&signature(previous)!==signature(e))return null;
       seen.set(e.id,e);

@@ -1,0 +1,4 @@
+# EYE production typecheck recovery
+Production base 5bf3fce0ec02ac5ddaf08047e0870d5339f9757f. Render deploy dep-dc6o39p5efls73ab02q0 failed on 2026-11-30 at 14:02 UTC after a 97/97 test group passed. Build logs report TS7006 in eye-event-history.ts (four callback parameters) and TS18048 in eye-scenario-intelligence.ts (possibly undefined measurement edge). Earlier deploy dep-dc6o29s9v7es73dql05g failed checkout assertions; intervening production changes are preserved.
+
+Preserve typed readonly arrays after runtime shape checks; guard the indexed measurement edge explicitly. No changes to economic logic, authorization, billing, source scope, tsconfig, test gates, or deployment settings. No claim of local full typecheck or live acceptance; existing Render gate must confirm. Persistent memory remains pending.

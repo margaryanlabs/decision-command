@@ -51,7 +51,7 @@ export function buildEyeScenarioResearch(graph:EyeImpactGraph,path:EyeImpactPath
     if(value===null){if(matches.length!==0)return null;continue;}
     if(matches.length!==1)return null;
     const edge=matches[0];
-    if(edge.status!=="MEASUREMENT"||edge.evidenceId!==path.eventId||edge.sourceUrl!==node.sourceUrl||
+    if(!edge||edge.status!=="MEASUREMENT"||edge.evidenceId!==path.eventId||edge.sourceUrl!==node.sourceUrl||
        edge.measure!==value||typeof edge.observedAt!=="number"||!Number.isSafeInteger(edge.observedAt)||
        edge.observedAt<Math.floor(path.sourceAt/MINUTE)*MINUTE-1+minutes*MINUTE||edge.observedAt>now)return null;
   }
