@@ -56,8 +56,8 @@ export function calculateEyeMacroSurprise(
     ![first.releasedAt,first.capturedAt,captured.capturedAt].every(Number.isSafeInteger))
     return null;
   if(first.releasedAt<=0||first.releasedAt>now||
-    first.capturedAt<first.releasedAt||first.capturedAt-first.releasedAt>24*3600000||
-    captured.capturedAt>=first.releasedAt||
+    first.capturedAt<first.releasedAt||first.capturedAt>now||first.capturedAt-first.releasedAt>24*3600000||
+    captured.capturedAt<=0||captured.capturedAt>=first.releasedAt||
     first.releasedAt-captured.capturedAt>30*86400000)return null;
   const difference=first.value-captured.expected;
   if(!Number.isFinite(difference))return null;
