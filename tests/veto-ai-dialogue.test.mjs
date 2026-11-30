@@ -54,3 +54,16 @@ test("research manifest rejects fabricated coverage, different scope and tool or
   const f=deepFixture();corrupt(f);assert.equal(decodeReply(f,"BTCUSDT"),null);
  }
 });
+test("research rejects conflicting common observations even with consistent section counts",()=>{
+ const f=deepFixture();
+ f.evidence[1].payload={...f.evidence[0].payload};
+ f.research.sections[1].state="OBSERVED";
+ f.research.observed=2;f.research.unavailable=2;
+ assert.ok(decodeReply(f,"BTCUSDT"));
+ for(const fields of [{evidence_id:"c".repeat(64)},{artifact_id:"c".repeat(64)},
+   {observed_ms:f.evidence[0].payload.observed_ms-3600000},{available_ms:f.research.as_of_ms-1}]){
+  const bad=structuredClone(f);
+  Object.assign(bad.evidence[1].payload,fields);
+  assert.equal(decodeReply(bad,"BTCUSDT"),null);
+ }
+});
