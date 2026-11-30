@@ -80,3 +80,29 @@ test("server context preparation defaults off, checks identity twice and never f
  assert.match(server,/verified.id!==user.id/);
  assert.doesNotMatch(server,/fetch\(|createFileRoute|VETO_RESEARCH_GATEWAY_TOKEN|localStorage/);
 });
+
+test("PCC local memory action is operator gated and never forwarded",()=>{
+ const gateway=read("src/routes/api.veto-synapse.ts");
+ const gate=gateway.indexOf('return reply("OPERATOR_REQUIRED", 403)');
+ const start=gateway.indexOf('if(input?.["action"]==="pcc_decision_context")');
+ const end=gateway.indexOf("const envelope=parseSynapseEnvelope(input)",start);
+ assert.ok(gate>=0&&start>gate&&end>start);
+ const local=gateway.slice(start,end);
+ assert.match(local,/Object.keys\(input\).length!==2/);
+ assert.match(local,/preparePccAiDecisionContext\(request,input\["payload"\]\)/);
+ assert.match(local,/result.status==="DISABLED"\?404/);
+ assert.match(local,/Response.json\(\{code:"READY",symbol,asOf,state:review.state/);
+ assert.doesNotMatch(local,/fetch\(|receiptId|ownerId|question|external_planner|consent_to_store/);
+});
+test("AI panel requires explicit read, clears on auth change and never adds memory to chat",()=>{
+ const dialogue=read("src/components/ai/veto-ai-dialogue.tsx");
+ const panel=read("src/components/ai/pcc-ai-memory-panel.tsx");
+ assert.match(dialogue,/access==="authorized"&&actor.current&&token.current&&import.meta.env\["VITE_VETO_PCC_AI_CONTEXT_ENABLED"\]==="true"/);
+ assert.match(dialogue,/PccAiMemoryPanel key=\{actor.current\+":"\+asset\}/);
+ assert.match(panel,/onAuthStateChange\(\(\)=>clear\(\)\)/);
+ assert.match(panel,/onClick=\{\(\)=>void readOnce\(\)\}/);
+ assert.match(panel,/scope:"DECISION_MEMORY",consent:"READ_ONCE",symbol/);
+ assert.match(panel,/after\?\.data.user\?\.id!==owner/);
+ assert.match(panel,/if\(!current\(\)\|\|!result/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|dialogue_ask|contextual_ask|external_planner|consent_to_store/);
+});
