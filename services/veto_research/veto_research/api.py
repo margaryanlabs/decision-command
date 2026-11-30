@@ -446,6 +446,8 @@ def global_council(request: CouncilRequest, actor: Actor):
     import re
     geo = request.geopolitics.model_dump()
     headlines = geo["headlines"]
+    if headlines and os.getenv("VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED") != "true":
+        raise HTTPException(403, "HEADLINE_MODEL_USE_NOT_APPROVED")
     if bool(headlines) != (geo["status"] == "OBSERVED"):
         raise HTTPException(400, "INVALID_GEOPOLITICAL_EVIDENCE")
     urls, titles, hosts_seen = set(), set(), {}
@@ -504,6 +506,7 @@ def global_council(request: CouncilRequest, actor: Actor):
 class CouncilHistoryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run_id: UUID | None = None
+    compare_run_id: UUID | None = None
 
 
 @app.post("/v1/council-history")
@@ -513,6 +516,13 @@ def council_history(request: CouncilHistoryRequest, actor: Actor):
         raise HTTPException(503, "ARCHIVE_NOT_CONFIGURED")
     try:
         with db.session(actor) as conn:
+            if request.compare_run_id:
+                if not request.run_id:
+                    raise HTTPException(400, "TWO_RUNS_REQUIRED")
+                comparison = council_memory.compare(conn, actor, request.compare_run_id, request.run_id)
+                if comparison is None:
+                    raise HTTPException(404, "REPORT_NOT_FOUND")
+                return comparison
             if request.run_id:
                 report = council_memory.read(conn, actor, request.run_id)
                 if report is None:

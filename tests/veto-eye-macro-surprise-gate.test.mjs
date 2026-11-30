@@ -68,3 +68,9 @@ test("Macro surprise gate contains no causal forecasts, trading orders or fake m
   assert.match(source,/approvedProviders\.length/);
   assert.doesNotMatch(source,/placeOrder|sendOrder|predictPrice|Math\.random|approvalToTrade/);
 });
+
+test("Point-in-time surprise rejects an archive captured after the research clock",()=>{
+  const allowed=["TEST_APPROVED_VENDOR"];
+  assert.equal(calculateEyeMacroSurprise(first,consensus,allowed,releaseAt+1),null);
+  assert.ok(calculateEyeMacroSurprise(first,consensus,allowed,first.capturedAt));
+});

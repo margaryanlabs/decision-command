@@ -111,3 +111,17 @@ test("UI and server route are on-demand, source-bound and read-only",()=>{
   assert.match(source,/INDEX_FIRST_SEEN/);
   assert.doesNotMatch(server+route+ui,/placeOrder|sendOrder|privateKey|service_role/);
 });
+
+test("Event verifier rejects incorrect window anchors and endpoints after observation",()=>{
+  const result=study();
+  const verify=x=>verifyEyeEventStudy(x,"BTC",result.eventId,now);
+  for(const key of ["anchorCloseAt","beforeCloseAt","afterCloseAt"]){
+    const windows=result.windows.map((w,i)=>i===0?{...w,[key]:w[key]-MIN}:w);
+    assert.equal(verify({...result,windows}),null);
+  }
+  const early=eventAt+25*MIN;
+  assert.equal(verifyEyeEventStudy({...result,observedAt:early},"BTC",result.eventId,early),null);
+  // A recent observation receipt cannot claim a candle closed after that receipt.
+  const lateReceipt=result.windows[1].afterCloseAt-1;
+  assert.equal(verifyEyeEventStudy({...result,observedAt:lateReceipt},"BTC",result.eventId,lateReceipt+MIN),null);
+});

@@ -36,3 +36,34 @@ test("fixed source URLs and unavailable response",async()=>{
   const x=await fetchEyeDailySeries("EURUSD",new AbortController().signal,async p=>{path=p;return new Response("",{status:503});},()=>now);
   assert.equal(x,null);assert.equal(path,"/api/charts-multi-asset?symbol=EURUSD&interval=1day");
 });
+
+test("Rolling fixed windows have distinct endpoints and previous returns do not overlap",()=>{
+  const a=series("WTI",rows()),b=series("BRENT",rows());
+  const d=compareEyeDaily(a,b,20,now).diagnostics;
+  assert.equal(d.current.samples,20);
+  assert.equal(d.previous.samples,20);
+  assert.equal(d.previous.to,d.current.from);
+  assert.equal(d.rolling.length,25);
+  assert.equal(d.rolling.at(-1).to,d.current.to);
+  assert.ok(d.rolling.every(w=>w.samples===20&&w.correlation>0.99999));
+  assert.ok(Math.abs(d.correlationChange)<1e-10);
+  assert.equal(d.leadLag,"NOT_MEASURED_ASYNCHRONOUS_FIXINGS");
+  assert.equal(d.current.multiDayIntervals,0);
+});
+test("Insufficient disjoint history and zero variance do not invent changes",()=>{
+  const p=rows().slice(-25);
+  const flat=p.map(r=>({...r,close:100}));
+  const d=compareEyeDaily(series("WTI",p),series("BRENT",flat),20,now).diagnostics;
+  assert.equal(d.previous,null);
+  assert.equal(d.correlationChange,null);
+  assert.equal(d.current.correlation,null);
+  assert.equal(d.current.rightVolatilityPct,0);
+  assert.equal(d.changeState,"NOT_MEASURED");
+});
+test("Mixed calendar durations are disclosed and opposite period returns remain descriptive",()=>{
+  const a=rows().filter((_,i)=>i%3!==0),b=rows(-1).filter((_,i)=>i%3!==0);
+  const d=compareEyeDaily(series("WTI",a),series("BRENT",b),20,now).diagnostics;
+  assert.ok(d.current.multiDayIntervals>0);
+  assert.ok(d.current.correlation<-.999);
+  assert.equal(d.method,"MATCHED_DATE_INTERVALS_NOT_SYNCHRONOUS");
+});

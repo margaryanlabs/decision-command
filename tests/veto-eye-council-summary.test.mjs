@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {summarizeEyeCouncil,eyeCouncilRole,readEyeCouncilReport} from "../src/domain/eye-council-summary.ts";
+import {summarizeEyeCouncil,eyeCouncilRole,readEyeCouncilReport,readEyeMemoryComparison} from "../src/domain/eye-council-summary.ts";
 const completed=role=>({role,status:"COMPLETED",text:"Observed evidence."});
 const valid=["analyst","challenger","synthesizer"].map(completed);
 test("complete synthesis requires all core assessments and successful status",()=>{
@@ -32,4 +32,25 @@ test("valid incomplete research may be displayed, never as completed synthesis",
   const incomplete={...envelope,status:"INCOMPLETE",stages:[valid[0],{role:"challenger",status:"UNAVAILABLE",text:null},{role:"synthesizer",status:"BLOCKED",text:null}]};
   assert.ok(readEyeCouncilReport(incomplete));assert.equal(summarizeEyeCouncil(incomplete.status,incomplete.stages).synthesis,null);
   assert.equal(readEyeCouncilReport({...incomplete,status:"COMPLETED"}),null);
+});
+
+test("Provider response IDs are unique, status-bound and counted separately from completed stages",()=>{
+  const stages=valid.map((s,i)=>({...s,response_id:"resp_"+i}));
+  const report=readEyeCouncilReport({...envelope,stages});
+  assert.ok(report);
+  assert.equal(summarizeEyeCouncil(report.status,report.stages).providerReceipts,3);
+  assert.equal(summarizeEyeCouncil(envelope.status,envelope.stages).providerReceipts,0);
+  assert.equal(readEyeCouncilReport({...envelope,stages:stages.map(s=>({...s,response_id:"same"}))}),null);
+  assert.equal(readEyeCouncilReport({...envelope,stages:[{...stages[0],response_id:null},...stages.slice(1)]}),null);
+});
+
+test("Memory comparison is bound to two selected runs and cannot authorize trade",()=>{
+  const before=envelope.run_id,after="22222222-2222-4222-8222-222222222222";
+  const x={schema:"veto-eye/memory-comparison/v1",before_run_id:before,after_run_id:after,before_finished_at:"2026-11-29T10:00:00Z",after_finished_at:"2026-11-30T10:00:00Z",same_evidence_hash:false,decision:"WAIT",authorizes_trade:false,rows:[{id:"MACRO",state:"SAME_PERIOD_VALUE_CHANGED",delta:.5,unit:"%",before_period:"2025",after_period:"2025"}]};
+  assert.ok(readEyeMemoryComparison(x,before,after));
+  assert.equal(readEyeMemoryComparison(x,after,before),null);
+  assert.equal(readEyeMemoryComparison({...x,authorizes_trade:true},before,after),null);
+  assert.equal(readEyeMemoryComparison({...x,rows:[{...x.rows[0],state:"UNAVAILABLE"}]},before,after),null);
+  assert.equal(readEyeMemoryComparison({...x,rows:[{...x.rows[0],state:"NEW_PERIOD"}]},before,after),null);
+  assert.equal(readEyeMemoryComparison({...x,rows:[...x.rows,...x.rows]},before,after),null);
 });

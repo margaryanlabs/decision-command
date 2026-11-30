@@ -1,8 +1,8 @@
-import type {EyeTopic,EyeHeadlineTimeBasis,EyeHeadline} from "./eye-lite-context.ts";
+import {readEyeSourceReceipts,EYE_SOURCE_REGISTRY,type EyeTopic,type EyeHeadlineTimeBasis,type EyeHeadline,type EyeSourceId} from "./eye-lite-context.ts";
 import type {EyePulse,EyePulseEvidence} from "./eye-market-pulse.ts";
 import {eyeHeadlineMentionsAsset} from "./eye-market-pulse.ts";
-import type {EyeEventStudy} from "./eye-event-reaction.ts";
-import type {EyeCrossMarketRelationship} from "./eye-cross-market-relationship.ts";
+import {verifyEyeEventStudy,type EyeEventStudy} from "./eye-event-reaction.ts";
+import {verifyEyeCrossMarketRelationship,type EyeCrossMarketRelationship} from "./eye-cross-market-relationship.ts";
 
 /**
  * An inspectable evidence graph, NOT a causal identification model.
@@ -19,12 +19,14 @@ export type EyeImpactNode={
   id:string;kind:EyeImpactNodeKind;label:string;
   sourceId?:string;sourceUrl?:string;sourceAt?:number;
   sourceTimeBasis?:EyeHeadlineTimeBasis;
+  sourceAdapterId?:EyeSourceId;ingestedAt?:number;
 };
 export type EyeImpactEdge={
   id:string;from:string;to:string;kind:EyeImpactEdgeKind;
   status:"SOURCE_TEXT"|"CLASSIFICATION"|"HYPOTHESIS"|"MEASUREMENT";
   evidenceId?:string;sourceUrl?:string;observedAt?:number;
   measure?:number;
+  windowMinutes?:15|60;
   noteEn:string;noteRu:string;
 };
 export type EyeImpactPath={
@@ -55,9 +57,12 @@ function sourceUrlIsSafe(raw:string):boolean{
     return url.protocol==="https:"&&!url.username&&!url.password;
   }catch{return false;}
 }
-function stableEventId(event:EyePulseEvidence,index:number):string{
-  // Local graph IDs never claim to be globally unique event identities.
-  return "event:"+index+":"+event.topic;
+function canonicalSourceUrl(raw:string):string{
+  const url=new URL(raw);url.hash="";return url.href;
+}
+function stableEventId(event:EyePulseEvidence):string{
+  // Stable identity of a source publication, not an identity of the world event.
+  return "event:"+canonicalSourceUrl(event.url);
 }
 export function buildEyeImpactGraph(
   pulse:EyePulse,
@@ -80,23 +85,42 @@ export function buildEyeImpactGraph(
   // and market categories. Only fresh source records from the already verified
   // context feed are admitted, and every link keeps its original provenance.
   const sourcePool=new Map<string,EyePulseEvidence>();
-  if(pulse.newsAsOf!==null){
-    for(const event of pulse.evidence)sourcePool.set(event.url,event);
-    for(const news of globalHeadlines){
-      if(!news.id||!news.title.trim()||!sourceUrlIsSafe(news.url)||
-        !Number.isSafeInteger(news.publishedAt)||news.publishedAt<=0||
-        now-news.publishedAt< -60000||now-news.publishedAt>48*3600000)continue;
-      const basis=news.timestampBasis??"UNSPECIFIED";
-      const event:EyePulseEvidence={
-        id:news.id,title:news.title,url:news.url,source:news.source,
-        publishedAt:news.publishedAt,timestampBasis:basis,topic:news.topic,
-        relation:eyeHeadlineMentionsAsset(news.title,pulse.symbol)
-          ?"EXPLICIT_ASSET_MENTION":"BROAD_MARKET_CONTEXT"
-      };
-      const prior=sourcePool.get(event.url);
-      if(!prior||prior.timestampBasis!=="PUBLISHER_PUBLISHED"&&
-        basis==="PUBLISHER_PUBLISHED")sourcePool.set(event.url,event);
+  const records:EyePulseEvidence[]=[];
+  const snapshot=pulse.newsAsOf;
+  const receipts=readEyeSourceReceipts(pulse.sourceReceipts,snapshot??0);
+  const eligible=(event:EyePulseEvidence):boolean=>{
+    if(!event||typeof event.id!=="string"||!event.id||typeof event.title!=="string"||!event.title.trim()||
+      typeof event.source!=="string"||!event.source.trim()||typeof event.url!=="string"||!sourceUrlIsSafe(event.url)||
+      !Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
+      event.publishedAt>Math.min(now,snapshot??0)+60000||now-event.publishedAt>48*3600000||
+      (event.timestampBasis!=="PUBLISHER_PUBLISHED"&&event.timestampBasis!=="INDEX_FIRST_SEEN"))return false;
+    // New context snapshots must carry a matching, successful collection receipt.
+    // Legacy fixtures/clients without a ledger retain only source-time evidence.
+    if(pulse.sourceReceipts!==undefined){
+      const receipt=receipts.find(x=>x.id===event.sourceAdapterId&&x.status==="READY"&&x.checkedAt===event.ingestedAt);
+      if(!receipt||EYE_SOURCE_REGISTRY[receipt.id].kind==="SOCIAL"||EYE_SOURCE_REGISTRY[receipt.id].kind==="CRYPTO_INDEX"||
+        typeof event.ingestedAt!=="number"||event.publishedAt>event.ingestedAt+60000)return false;
     }
+    return true;
+  };
+  if(snapshot!==null&&Number.isSafeInteger(snapshot)&&snapshot>0&&now-snapshot>=-60000&&now-snapshot<=15*60000){
+    records.push(...pulse.evidence.filter(eligible));
+    for(const news of globalHeadlines){
+      if(!news||typeof news.title!=="string")continue;
+      const event:EyePulseEvidence={...news,timestampBasis:news.timestampBasis??"UNSPECIFIED",
+        relation:eyeHeadlineMentionsAsset(news.title,pulse.symbol)?"EXPLICIT_ASSET_MENTION":"BROAD_MARKET_CONTEXT"};
+      if(eligible(event))records.push(event);
+    }
+  }
+  const urlsById=new Map<string,Set<string>>();
+  for(const event of records){
+    const urls=urlsById.get(event.id)??new Set<string>();
+    urls.add(canonicalSourceUrl(event.url));urlsById.set(event.id,urls);
+  }
+  for(const event of records){
+    if(urlsById.get(event.id)?.size!==1)continue;
+    const key=canonicalSourceUrl(event.url),prior=sourcePool.get(key);
+    if(!prior||prior.timestampBasis!=="PUBLISHER_PUBLISHED"&&event.timestampBasis==="PUBLISHER_PUBLISHED")sourcePool.set(key,event);
   }
   const pool=[...sourcePool.values()].filter(event=>event.topic!=="GENERAL");
   const byTime=(a:EyePulseEvidence,b:EyePulseEvidence)=>b.publishedAt-a.publishedAt;
@@ -113,13 +137,15 @@ export function buildEyeImpactGraph(
   const rest=pool.filter(event=>!used.has(event.url)).sort(byTime);
   const chosen=[...selectedDirect,...diverse,...rest].slice(0,10);
   let observedEvents=0;
-  for(const [index,event] of chosen.entries()){
+  for(const event of chosen){
     if(!Number.isSafeInteger(event.publishedAt)||event.publishedAt<=0||
       !sourceUrlIsSafe(event.url))continue;
-    const nodeId=stableEventId(event,index);
+    const nodeId=stableEventId(event);
     addNode({id:nodeId,kind:"EVENT",label:event.title.slice(0,190),
       sourceId:event.id,sourceUrl:event.url,sourceAt:event.publishedAt,
-      sourceTimeBasis:event.timestampBasis});
+      sourceTimeBasis:event.timestampBasis,
+      ...(pulse.sourceReceipts!==undefined&&event.sourceAdapterId!==undefined?{sourceAdapterId:event.sourceAdapterId}:{}),
+      ...(pulse.sourceReceipts!==undefined&&event.ingestedAt!==undefined?{ingestedAt:event.ingestedAt}:{})});
     const topicId=event.topic==="GENERAL"?null:"topic:"+event.topic;
     const channel=CH[event.topic];
     const channelId=channel?"channel:"+channel.key:null;
@@ -154,28 +180,27 @@ export function buildEyeImpactGraph(
         noteEn:"The instrument is named in the source headline, not proven to be affected.",
         noteRu:"Актив прямо назван в заголовке; влияние на цену не доказано."});
     }
-    const matchedStudy=studies.find(study=>
-      study.eventId===event.id&&study.eventAt===event.publishedAt&&
-      study.timestampBasis===event.timestampBasis&&
-      study.symbol===pulse.symbol&&study.status!=="NOT_MEASURED"&&
-      Number.isSafeInteger(study.observedAt)&&now-study.observedAt>=-60000&&
-      now-study.observedAt<=180000);
+    const matchedStudy=studies.map(study=>verifyEyeEventStudy(study,pulse.symbol,event.id,now,event.publishedAt,event.timestampBasis))
+      .find(study=>study!==null&&study.status!=="NOT_MEASURED");
     const measured=matchedStudy?.windows.find(w=>w.minutes===15);
     const oneHour=matchedStudy?.windows.find(w=>w.minutes===60);
     const return15=measured?.afterPct!=null&&Number.isFinite(measured.afterPct)
       ?measured.afterPct:null;
     const return60=oneHour?.afterPct!=null&&Number.isFinite(oneHour.afterPct)
       ?oneHour.afterPct:null;
-    const observedReturn=return15??return60;
-    if(matchedStudy&&observedReturn!==null){
+    if(matchedStudy&&(return15!==null||return60!==null)){
       observedEvents++;
-      addEdge({id:nodeId+"::observed-window::"+pulse.symbol,
-        from:nodeId,to:selectedId,kind:"EVENT_WINDOW_OBSERVATION",
-        status:"MEASUREMENT",evidenceId:event.id,sourceUrl:event.url,
-        observedAt:matchedStudy.observedAt,
-        measure:observedReturn,
-        noteEn:"Closed-candle return around source timestamp; NOT causal impact.",
-        noteRu:"Доходность закрытых свечей вокруг времени источника; НЕ причинное влияние."});
+      const windows:ReadonlyArray<readonly [15|60,number|null]>=[[15,return15],[60,return60]];
+      for(const [minutes,value] of windows){
+        if(value===null)continue;
+        addEdge({id:nodeId+"::observed-window::"+pulse.symbol+"::"+minutes,
+          from:nodeId,to:selectedId,kind:"EVENT_WINDOW_OBSERVATION",
+          status:"MEASUREMENT",evidenceId:event.id,sourceUrl:event.url,
+          observedAt:matchedStudy.observedAt,
+          measure:value,windowMinutes:minutes,
+          noteEn:`Closed-candle ${minutes}m return around source timestamp; NOT causal impact.`,
+          noteRu:`Доходность закрытых свечей за ${minutes} мин вокруг времени источника; НЕ причинное влияние.`});
+      }
     }
     paths.push({eventId:event.id,eventNodeId:nodeId,topicId,channelId,
       selectedAssetId:selectedId,topic:event.topic,sourceAt:event.publishedAt,
@@ -184,8 +209,10 @@ export function buildEyeImpactGraph(
       mentionedAssets:mentioned,window15mPct:return15,window60mPct:return60});
   }
   let measuredPeers=0;
-  for(const relation of relationships.slice(0,8)){
-    if(relation.base!==pulse.symbol||relation.status==="UNAVAILABLE"||
+  const seenPeers=new Set<string>();
+  for(const candidate of relationships.slice(0,8)){
+    const relation=verifyEyeCrossMarketRelationship(candidate,pulse.symbol,candidate.peer,now);
+    if(!relation||seenPeers.has(relation.peer)||relation.base!==pulse.symbol||relation.status==="UNAVAILABLE"||
       relation.peer===pulse.symbol||!instruments.includes(relation.peer)||
       !Number.isSafeInteger(relation.observedAt)||
       now-relation.observedAt>180000||now-relation.observedAt< -60000)continue;
@@ -199,7 +226,7 @@ export function buildEyeImpactGraph(
       observedAt:relation.observedAt,measure:window.correlation,
       noteEn:"Aligned hourly-return Pearson r, not causal or predictive.",
       noteRu:"Pearson r совпадающих часовых доходностей; не причинность и не прогноз."});
-    measuredPeers++;
+    seenPeers.add(relation.peer);measuredPeers++;
   }
   return {selectedSymbol:pulse.symbol,newsAsOf:pulse.newsAsOf,
     marketAsOf:pulse.asOf,state:paths.length>0?"SOURCE_BACKED":"NO_SOURCES",

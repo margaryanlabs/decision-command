@@ -1,4 +1,3 @@
-import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
@@ -70,7 +69,7 @@ export function VetoEyeLitePage() {
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
-      <div className="vel-intro vi-product-masthead vi-customer-compact">
+      <div className="vel-intro vi-product-masthead vi-customer-compact vel-observatory-masthead">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {eye.kicker}</div>
           <h1>VETO EYE</h1>
@@ -80,7 +79,6 @@ export function VetoEyeLitePage() {
             <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{eye.back}</Link>
           </div>
         </div>
-        <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
         <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>

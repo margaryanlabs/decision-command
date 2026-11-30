@@ -1,4 +1,4 @@
-import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
+import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,readEyeMemoryComparison,type EyeMemoryComparison,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
@@ -143,9 +143,11 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const requestIdentity=useRef<{scope:string;key:string}|null>(null);
   const [history,setHistory]=useState<{run_id:string;finished_at:string;status:string;model:string}[]>([]);
   const [archiveError,setArchiveError]=useState(false);
+  const [beforeRun,setBeforeRun]=useState(""),[afterRun,setAfterRun]=useState("");
+  const [comparison,setComparison]=useState<EyeMemoryComparison|null>(null);
   useEffect(()=>{
     const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
-      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);}
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);setBeforeRun("");setAfterRun("");setComparison(null);}
     });
     return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
   },[]);
@@ -171,6 +173,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
     }catch{if(pending.current===c)setArchiveError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
+  const compareArchive=async()=>{
+    if(pending.current||!beforeRun||!afterRun||beforeRun===afterRun)return;
+    const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);setComparison(null);
+    try{
+      const result=readEyeMemoryComparison(await call({action:"council_history",payload:{run_id:afterRun,compare_run_id:beforeRun}},c.signal),beforeRun,afterRun);
+      if(!result)throw Error("INVALID_COMPARISON");
+      if(pending.current===c)setComparison(result);
+    }catch{if(pending.current===c&&!c.signal.aborted)setArchiveError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
   const tr=(en:string,translated:string)=>ru?translated:en;
   const report=result?summarizeEyeCouncil(result.status,result.stages):null;
   return <section className="synapse-council" aria-label={tr("Global Research Council","Международный исследовательский совет")}>
@@ -186,7 +198,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
       {riskSecond&&<label>{tr("Initial weight of first asset (%)","Начальная доля первого актива (%)")}<input type="number" min="1" max="99" step="1" required value={riskWeight} disabled={busy} onChange={e=>setRiskWeight(e.target.value)}/></label>}</>}
       <label>{tr("Energy spot reference (optional)","Сырьевой ориентир (необязательно)")}<select value={energy} disabled={busy} onChange={e=>setEnergy(e.target.value)}><option value="">{tr("None","Не выбран")}</option><option value="WTI">WTI · Cushing</option><option value="BRENT">Brent · Europe</option><option value="NATGAS">Henry Hub · Natural Gas</option></select></label>
       <label>{tr("Listed stock or ETF (optional)","Акция или ETF (необязательно)")}<select value={equity} disabled={busy} onChange={e=>setEquity(e.target.value)}><option value="">{tr("None","Не выбран")}</option>{["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AMD","TSLA","PLTR","NFLX","COST","TSM","JPM","BAC","V","MA","KO","XOM","UNH","SPY","QQQ","DIA","IWM","TLT"].map(s=><option key={s}>{s}</option>)}</select></label>
-      <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye","Добавить геополитические заголовки VETO Eye")}</label>
+      <label><input type="checkbox" checked={geopolitics} disabled={busy} onChange={e=>setGeopolitics(e.target.checked)}/> {tr("Include geopolitical headlines from VETO Eye (if approved)","Добавить геополитические заголовки VETO Eye (при разрешении)")}</label>
       <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
     <p>{tr("Up to nine model calls, subject to operator quota. Only approved source observations and hypothetical basket metrics are sent; do not enter actual holdings.","До девяти вызовов модели в рамках квоты оператора. Передаются разрешённые наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
@@ -196,6 +208,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
       {archiveError&&<p role="status">{tr("Archive unavailable or not configured.","Архив недоступен или не настроен.")}</p>}
       {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
+      {history.length>=2&&<div className="synapse-memory-compare">
+        <h3>{tr("World Memory · compare observations","World Memory · сравнение наблюдений")}</h3>
+        <p>{tr("Choose two sequential archived runs with identical research scope. No model calls are required.","Выберите два последовательных архивных исследования одинаковой области. Вызовы модели не нужны.")}</p>
+        <label>{tr("Earlier run","Раннее исследование")}<select value={beforeRun} disabled={busy} onChange={e=>{setBeforeRun(e.target.value);setComparison(null);}}><option value="">—</option>{history.map(h=><option key={h.run_id} value={h.run_id}>{h.finished_at} · {h.status}</option>)}</select></label>
+        <label>{tr("Later run","Позднее исследование")}<select value={afterRun} disabled={busy} onChange={e=>{setAfterRun(e.target.value);setComparison(null);}}><option value="">—</option>{history.map(h=><option key={h.run_id} value={h.run_id}>{h.finished_at} · {h.status}</option>)}</select></label>
+        <button type="button" disabled={busy||!beforeRun||!afterRun||beforeRun===afterRun} onClick={()=>void compareArchive()}>{tr("Compare archived evidence","Сравнить архивные доказательства")}</button>
+        {comparison&&<div aria-live="polite"><p>{comparison.same_evidence_hash?tr("Identical input evidence hash","Хеш исходных доказательств совпадает"):tr("Input evidence hash changed","Хеш исходных доказательств изменился")}</p>
+          {comparison.rows.map(row=><p key={row.id}><strong>{row.id}</strong> · {row.before_period??"—"} → {row.after_period??"—"} · {({UNAVAILABLE:tr("Missing evidence","Нет данных"),INCOMPARABLE:tr("Incomparable","Несопоставимо"),OLDER_PERIOD_RETURNED:tr("Older period returned","Возврат более старого периода"),UNCHANGED:tr("Unchanged","Без изменений"),SAME_PERIOD_VALUE_CHANGED:tr("Same-period value changed","Значение за тот же период изменилось"),NEW_PERIOD:tr("New period","Новый период")})[row.state]}{row.delta!==null?" · Δ "+row.delta.toLocaleString(ru?"ru-RU":"en-US",{maximumSignificantDigits:6})+" "+row.unit:""}</p>)}
+          <p>{tr("Changes describe archived observations, not a causal conclusion, forecast or backtest.","Изменения описывают архивные наблюдения, а не причинный вывод, прогноз или бэктест.")}</p></div>}
+      </div>}
       <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
     </details>
     {result&&report&&<div className="synapse-answer synapse-council-report">
@@ -208,7 +230,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
       {result.geopolitics&&result.geopolitics.status!=="NOT_REQUESTED"&&<details><summary>{tr("Geopolitical source records","Геополитические источники")} · {result.geopolitics.status}</summary><p>{tr("Headlines are unverified reports; index-first-seen is not event time.","Заголовки — сообщения, а не установленные факты; время индексации не равно времени события.")}</p>{result.geopolitics.headlines.map(h=><p key={h.id}>{h.id} · <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> · {h.source} · {h.observedAt} · {h.clock}</p>)}</details>}
       {report.specialists.map(s=><details key={s.role}><summary>{eyeCouncilRole(s.role,ru)} · {s.status==="COMPLETED"&&s.text?.trim()?tr("Ready","Готово"):tr("Unavailable","Нет оценки")}</summary><p>{s.status==="COMPLETED"&&s.text?.trim()?s.text:tr("No completed assessment.","Нет завершённой оценки.")}</p></details>)}
       <p>{tr("Research only · no trading permission","Исследование · без разрешения на сделки")}</p>
-      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.model} · {result.status} · {result.decision}</p><p>{result.run_id}</p><p>{result.evidence_hash}</p></details>
+      <details><summary>{tr("Run evidence","Доказательства запуска")}</summary><p>{result.model} · {result.status} · {result.decision}</p><p>{result.run_id}</p><p>{result.evidence_hash}</p><p>{tr("Provider response IDs","Идентификаторы ответов модели")}: {report.providerReceipts}/{report.completed}</p>{result.stages.filter(s=>s.response_id).map(s=><p key={s.role}>{eyeCouncilRole(s.role,ru)} · {s.response_id}</p>)}{report.providerReceipts<report.completed&&<p>{tr("Legacy report: provider receipt missing for some assessments.","Архивный отчёт: не все оценки имеют идентификатор ответа модели.")}</p>}</details>
     </div>}
   </section>;
 }

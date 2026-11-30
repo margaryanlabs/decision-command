@@ -63,6 +63,8 @@ async function councilPayload(fields:Record<string,unknown>):Promise<string|null
       return councilEnergyResearch(energy);
     })(),
     (async()=>{if(!geopolitics)return {status:"NOT_REQUESTED",headlines:[]};
+      // Public access is not permission to send third-party content to a model.
+      if(process.env["VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED"]!=="true")return {status:"UNAVAILABLE",headlines:[]};
       const [{readEyeLiteContext},{projectCouncilGeopolitics}]=await Promise.all([import("@/lib/eye-lite-context.server"),import("@/domain/veto-council-geopolitics")]);
       return projectCouncilGeopolitics(await readEyeLiteContext().catch(()=>null),Date.now());
     })(),
@@ -154,7 +156,7 @@ async function gateway(request: Request, readOnly: boolean) {
         body=projected;
       } else if(action==="council_history"){
         if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
-        if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
+        if(Object.keys(fields).some(k=>k!=="run_id"&&k!=="compare_run_id"))return reply("INVALID_REQUEST",400);
         body=JSON.stringify(fields);
       } else body=JSON.stringify(fields);
     }

@@ -42,7 +42,7 @@ export function normalizeEyeRss(xml:string,source:EyeRssSource,now:number):EyeHe
     const atomLink=atom?item.match(/<link\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*\/?\s*>/i):null;
     const link=atom?decode(atomLink?.[1]??atomLink?.[2]??""):tag(item,"link");
     const title=tag(item,"title").slice(0,210);
-    const when=atom?tag(item,"published")||tag(item,"updated"):
+    const when=atom?tag(item,"published"):
       tag(item,"pubDate")||tag(item,"dc:date");
     const publishedAt=Date.parse(when);
     if(!title||!Number.isFinite(publishedAt)||publishedAt>now+300_000||now-publishedAt>7*86400000)continue;

@@ -110,6 +110,7 @@ export function verifyEyeEventStudy(
     if(at!==0)return null;
   }else if(typeof at!=="number"||!Number.isSafeInteger(at)||
     now-at>180000||at>now+MINUTE)return null;
+  const expectedAnchor=Math.floor(eventTime/MINUTE)*MINUTE-1;
   let complete=0,partial=0;
   for(const [i,minutes] of horizons.entries()){
     const w=obj((x["windows"] as unknown[])[i]);
@@ -125,7 +126,11 @@ export function verifyEyeEventStudy(
     const measured=Number(w["beforePct"]!==null)+Number(w["afterPct"]!==null);
     const anchor=w["anchorCloseAt"];
     if(measured>0&&(typeof anchor!=="number"||
-      !Number.isSafeInteger(anchor)||anchor>now))return null;
+      !Number.isSafeInteger(anchor)||anchor!==expectedAnchor||anchor>now||
+      typeof at!=="number"||anchor>at))return null;
+    if(w["beforePct"]!==null&&w["beforeCloseAt"]!==expectedAnchor-minutes*MINUTE)return null;
+    if(w["afterPct"]!==null&&(w["afterCloseAt"]!==expectedAnchor+minutes*MINUTE||
+      typeof at!=="number"||expectedAnchor+minutes*MINUTE>at))return null;
     if(measured===0&&w["anchorCloseAt"]!==null)return null;
     if(w["status"]!==(measured===2?"COMPLETE":measured===1?"PARTIAL":"NOT_MEASURED"))
       return null;

@@ -1,0 +1,5 @@
+# EYE-011.6 — Opportunity Radar, first tranche
+
+Read-only research candidates from existing Impact Graph and Risk Transmission validation. Require current source snapshot, adapter/ingestion lineage, valid mechanism path and either source-bound literal mention or completed measured event horizon. No standalone macro association, correlation, narrative aggregate or inferred market anomaly can qualify on its own. Sort by source recency, never estimated profit. WAIT, null expected return and probability; no execution authority. Existing Impact Graph inspector links candidates to their evidence. This is not a trading opportunity score or demonstrated edge.
+
+No cross-domain joins to headline aggregates or world-event records until common identifiers and measurement provenance exist. No new providers, paid resources or deployment. Six fixture tests added; execution and full integration acceptance pending. Next: integrated Warning Command Center, then scientific validation and regression acceptance.

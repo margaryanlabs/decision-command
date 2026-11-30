@@ -48,3 +48,25 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__bar butto
   .veto-client-shell .veto-eye-radar__foot{padding:12px 14px;}
 }
 @media(prefers-reduced-motion:reduce){.veto-client-shell .veto-eye-radar *{scroll-behavior:auto;}}
+
+.veto-client-shell .veto-eye-tm{display:grid;gap:10px;margin:0 clamp(11px,2.3vw,28px) 15px;padding:12px;border:1px solid #52606d;border-radius:10px;color:#dce5eb;min-width:0;font-size:12px;line-height:1.5;}
+.veto-eye-tm p{margin:0;overflow-wrap:anywhere;}
+.veto-eye-tm__controls,.veto-eye-tm__sources{display:flex;align-items:end;flex-wrap:wrap;gap:8px;}
+.veto-eye-tm__controls label{display:grid;gap:4px;min-width:0;max-width:100%;}
+.veto-eye-tm__controls input,.veto-eye-tm__controls button{min-height:38px;max-width:100%;border:1px solid #708090;border-radius:6px;padding:6px 9px;color:inherit;background:transparent;}
+.veto-eye-tm__controls input{color-scheme:dark;}
+.veto-eye-tm__controls button:disabled{opacity:.55;}
+.veto-eye-tm__controls :is(input,button):focus-visible,.veto-eye-tm a:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+.veto-eye-tm__note,.veto-eye-tm small{font-size:11px;opacity:.85;}
+.veto-eye-tm__list{display:grid;gap:6px;max-height:320px;overflow-y:auto;}
+.veto-eye-tm__list article{display:grid;gap:3px;border-top:1px solid #52606d;padding:8px 0;overflow-wrap:anywhere;}
+.veto-eye-tm__list a{text-decoration:underline;justify-self:start;}
+html[data-veto-appearance="light"] .veto-client-shell .veto-eye-tm{color:#253847;border-color:#cbd5df;background:#fff;}
+html[data-veto-appearance="light"] .veto-eye-tm__controls input{color-scheme:light;}
+
+.veto-eye-warning__grid{display:grid;gap:8px;min-width:0;}
+.veto-eye-warning__grid details{border:1px solid #52606d;border-radius:8px;padding:10px;min-width:0;}
+.veto-eye-warning__grid summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere;}
+.veto-eye-warning__grid details>p{margin:8px 0;}
+.veto-eye-warning a{text-decoration:underline;overflow-wrap:anywhere;}
+html[data-veto-appearance="light"] .veto-eye-warning__grid details{border-color:#cbd5df;}
