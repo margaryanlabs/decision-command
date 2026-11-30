@@ -1,6 +1,6 @@
 import unittest
 from veto_research.financial_reasoning import explain_uncertainty
-from veto_research.memory_presentation import explain_outcomes
+from veto_research.memory_presentation import explain_outcomes, adaptive_review, explain_adaptive_review
 from veto_research.financial_memory import TERMINAL
 
 
@@ -24,6 +24,49 @@ def checkpoint(status=None):
 
 
 class Core03Tests(unittest.TestCase):
+    def test_core06_review_distinguishes_all_outcome_classes(self):
+        expected={
+            "CONFIRMED_CONDITION":"REVIEW_CONFIRMATIONS_WITH_CONTROLS",
+            "INVALIDATED_CONDITION":"REVIEW_INVALIDATED_HYPOTHESES",
+            "EXPIRED_UNRESOLVED":"REVIEW_UNRESOLVED_HORIZON",
+            "INCONCLUSIVE_GAP":"RESTORE_OBSERVATION_COVERAGE",
+            "NO_DIRECTION":"AWAIT_NEXT_VERIFIED_CLOSE",
+        }
+        for status,action in expected.items():
+            with self.subTest(status=status):
+                r,c=checkpoint(status)
+                review=adaptive_review(r,c,0)
+                self.assertEqual(review["next_actions"][0],action)
+                self.assertEqual(review["next_actions"][-1],"AWAIT_NEXT_VERIFIED_CLOSE")
+                self.assertEqual(review["predictive_skill"],"NOT_ESTABLISHED")
+                self.assertIsNone(review["calibrated_probability"])
+                self.assertFalse(review["parameter_update"])
+                self.assertFalse(review["training_performed"])
+                self.assertFalse(review["grants_execution_authority"])
+
+    def test_core06_gap_priority_and_honest_empty_checkpoint(self):
+        r,c=checkpoint("INVALIDATED_CONDITION")
+        review=adaptive_review(r,c,2)
+        self.assertEqual(review["next_actions"],["RESTORE_OBSERVATION_COVERAGE",
+            "REVIEW_INVALIDATED_HYPOTHESES","AWAIT_NEXT_VERIFIED_CLOSE"])
+        r,c=checkpoint()
+        self.assertEqual(adaptive_review(r,c,0)["next_actions"],["AWAIT_NEXT_VERIFIED_CLOSE"])
+        for bad in (-1,True,1.5):
+            with self.assertRaises(ValueError):
+                adaptive_review(r,c,bad)
+
+    def test_core06_rejects_forged_review_and_counts(self):
+        r,c=checkpoint("CONFIRMED_CONDITION")
+        review=adaptive_review(r,c,0)
+        self.assertIn("not model training",explain_adaptive_review(review,r,c,0)[0])
+        self.assertIn("не обучение модели",explain_adaptive_review(review,r,c,0,True)[0])
+        review["parameter_update"]=True
+        with self.assertRaises(ValueError):
+            explain_adaptive_review(review,r,c,0)
+        c["CONFIRMED_CONDITION"]=2
+        with self.assertRaises(ValueError):
+            adaptive_review(r,c,0)
+
     def test_opposing_and_neutral_are_distinct(self):
         self.assertIn("Opposing directions", explain_uncertainty(reasoning())[0])
         self.assertIn("Directional versus neutral", explain_uncertainty(reasoning("FLAT"))[0])
