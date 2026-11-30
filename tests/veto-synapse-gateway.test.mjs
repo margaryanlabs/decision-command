@@ -323,7 +323,7 @@ test("public dialogue entitlement is explicit, actor-bound and never grants oper
   assert.deepEqual(await (await route.GET({request:request("operator",null,access)})).json(),{code:"AUTHORIZED",scope:"operator"});
   for(const view of ["","?view=model_lab","?view=observatory","?view=sentinel&symbol=BTCUSDT","?view=market_brief&symbol=BTCUSDT","?view=hypothesis_outcome&symbol=BTCUSDT"])
     assert.equal((await route.GET({request:request("visitor",null,"/api/veto-synapse"+view)})).status,403);
-  for(const action of ["ask","queue","council","council_history","sentinel_create","sentinel_cancel","chart_intelligence","microstructure_refresh"])
+  for(const action of ["ask","queue","council","council_history","sentinel_create","sentinel_cancel","chart_intelligence","microstructure_refresh","pcc_decision_context"])
     assert.equal((await route.POST({request:request("visitor",{action,payload:{}})})).status,403,action);
   const payload={symbol:"BTCUSDT",locale:"en",question:"What changed?",external_planner:false};
   for(const bad of [{...payload,external_planner:true},{...payload,external_planner:0},{...payload,actor:owner}]){
