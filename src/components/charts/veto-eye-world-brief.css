@@ -105,3 +105,9 @@
 .vel-shell[data-veto-eye-lite] .vel-observatory-masthead{display:block;min-height:0;padding-block:14px}
 .vel-shell[data-veto-eye-lite] .vel-observatory-masthead .vel-copy{max-width:none}
 .vel-shell[data-veto-eye-lite] .vel-observatory-masthead h1{font-size:clamp(25px,3vw,36px)}
+
+.vel-daily-diagnostics{display:grid;gap:10px;margin-top:14px;min-width:0}
+.vel-daily-diagnostics h4{margin:0;font-size:14px;font-weight:650}
+.vel-daily-diagnostics .vel-daily-result strong{font-size:clamp(15px,2vw,22px);overflow-wrap:anywhere}
+.vel-daily-diagnostics .vel-daily-result article{min-width:0}
+.vel-daily-diagnostics p{font-size:12px;line-height:1.5;color:var(--eye-muted,#b5b5b8)}
