@@ -6,6 +6,7 @@ import {
   eyeRadarItems,eyeReplayDays,eyeReplayWindow,
   type EyeReplaySelection,
 } from "@/domain/eye-event-research";
+import { EyeEventTimeMachine } from "./eye-event-time-machine";
 import "./eye-event-radar.css";
 
 type Filter="all"|"world"|"policy";
@@ -101,6 +102,7 @@ export function EyeEventRadar({
           })}
         </div>
       )}
+      <EyeEventTimeMachine ru={ru}/>
       <footer className="veto-eye-radar__foot">
         <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"Только доступные проверяемые источники":"Auditable sources only"}</span>
         <span><Activity size={14} aria-hidden="true"/>{ru?"Исторический обзор ограничен окнами исходных лент; это не архив снимков VETO на тот момент.":"Replay is bounded by current source feeds, not a point-in-time VETO decision archive."}</span>

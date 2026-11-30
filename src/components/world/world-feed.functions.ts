@@ -74,3 +74,13 @@ async function load():Promise<WorldEventsSnapshot>{
 export const getPublicWorldObservations=createServerFn({method:"GET"}).handler(
   async():Promise<WorldEventsSnapshot>=>load()
 );
+
+/** Read only the bounded public-official snapshot buffer. Never trigger fresh
+ * upstream calls or accept a client-supplied observation. */
+export const getPublicWorldReplay=createServerFn({method:"GET"})
+  .inputValidator((raw:{asOf:number})=>({asOf:typeof raw?.asOf==="number"&&Number.isSafeInteger(raw.asOf)&&raw.asOf>0?raw.asOf:0}))
+  .handler(async({data})=>{
+    if(!data.asOf||data.asOf>Date.now())return null;
+    const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
+    return eyeEventCaptureBuffer.replay(data.asOf);
+  });

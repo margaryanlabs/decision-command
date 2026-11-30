@@ -1,3 +1,4 @@
+import {selectEyeReplaySnapshot} from "./eye-event-replay.ts";
 import type {WorldEventsSnapshot} from "./world-event-sources.ts";
 import {buildEyeEventHistory,eyeCrossSourceReferences,eyeEventRevisions,compareEyeHistoricalEvents,type EyeHistoricalEventComparison,type EyeEventRevision,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
 
@@ -52,7 +53,7 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
     if(!view||view.state!=="AVAILABLE"||view.discardedCaptures>0||view.history===null)return null;
     return compareEyeHistoricalEvents(view.history,anchorId,asOf,limit);
   }
-  return {record,read,compare};
+  return {record,read,compare,replay:(asOf:number)=>selectEyeReplaySnapshot(records,asOf,discarded)};
 }
 // Only the existing trusted server ingestion path calls record().
 export const eyeEventCaptureBuffer=createEyeEventCaptureBuffer();
