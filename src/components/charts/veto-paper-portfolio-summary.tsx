@@ -37,10 +37,16 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
         <p>{utc(portfolio.first.slot)} → {utc(portfolio.last.slot)} · {portfolio.missing} {
           ru ? "минут без общей оценки" : "unmatched minutes"}</p>
         <h4>{ru ? "Вклад стратегий за этот период" : "Strategy contribution in this window"}</h4>
-        <dl>{portfolio.contributions.map(row => <div className="ve-equity-reading" key={row.strategy}>
-          <dt>{STRATEGIES[row.strategy] ?? row.strategy} · {row.runs}</dt>
-          <dd>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</dd>
-        </div>)}</dl>
+        <dl className="pcc-contribution-list">{portfolio.contributions.map(row => {
+          const magnitude=Math.max(0,...portfolio.contributions.map(item=>Math.abs(item.change)));
+          const width=magnitude>0?Math.min(100,Math.abs(row.change)/magnitude*100):0;
+          const direction=row.change>0?"positive":row.change<0?"negative":"flat";
+          return <div className="pcc-contribution-row" key={row.strategy} data-direction={direction}>
+            <dt>{STRATEGIES[row.strategy] ?? row.strategy} · {row.runs}</dt>
+            <dd>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</dd>
+            <span className="pcc-contribution-track" aria-hidden="true"><span style={{width:width+"%"}}/></span>
+          </div>;
+        })}</dl>
       </>}
       <small>{ru ? "Виртуальный капитал. Суммируются оценки из одной минуты. Пробелы сохраняются." :
         "Virtual equity. Marks are summed within matching minutes. Gaps are preserved."}</small>
