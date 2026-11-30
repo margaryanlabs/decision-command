@@ -39,11 +39,11 @@ const explainOutcome = (result: string, ru: boolean) =>
   outcomeLabels[result]?.[ru ? 0 : 1] ?? result;
 
 type ProspectiveMemoryProps = { ru: boolean } & (
-  { context: ChartContext; ownerId?: never } |
-  { context?: never; ownerId: string }
+  { context: ChartContext; ownerId?: never; onOpenJournal?: never } |
+  { context?: never; ownerId: string; onOpenJournal?: () => void }
 );
 
-export function VetoChartsProspectiveMemory({ context, ru, ownerId }: ProspectiveMemoryProps) {
+export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJournal }: ProspectiveMemoryProps) {
   // The account reuses the same owner-scoped history, without chart writes.
   const readOnly = context === undefined;
   const [records, setRecords] = useState<RecordItem[]>([]);
@@ -70,8 +70,8 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId }: Prospectiv
       } return; }
       const response = await fetch("/api/charts-memory", {
         headers: { Authorization: `Bearer ${token}` },
-        ...(signal ? { signal } : {}),
         cache: "no-store",
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
       });
       const data: unknown = await response.json();
       if(response.status===503 && data&&typeof data==="object"&&
@@ -204,6 +204,25 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId }: Prospectiv
     } finally {
       setBusy(false);
     }
+  }
+  if (readOnly && onOpenJournal) {
+    const latest = state === "ready" ? [...records].sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at))[0] : undefined;
+    return <section className="pcc-brief-decisions" aria-label={ru?"Последние решения":"Recent decisions"} data-pcc-decision-brief data-state={state}>
+      <header><div><small>VETO / DECISION MEMORY</small><h3>{ru?"Что требует внимания":"Decisions to review"}</h3></div>
+        <button className="vi-action" type="button" onClick={()=>{setState("loading");void load();}} disabled={state==="loading"}>{ru?"Обновить":"Refresh"}</button></header>
+      {state!=="ready" && <p role="status">{state==="loading"?(ru?"Проверяем серверную историю…":"Checking server history…"):state==="auth"?(ru?"Требуется подтверждённый вход.":"Verified sign-in required."):state==="not-ready"?(ru?"Серверная память не подключена.":"Server memory not configured."):(ru?"История недоступна. Результаты не подставлены.":"History unavailable. No results substituted.")}</p>}
+      {state==="ready" && review && <>
+        <p>{ru?"Последние 20 записей · условные гипотезы, не сделки":"Latest 20 receipts · conditional hypotheses, not trades"}</p>
+        <div className="pcc-brief-metrics">
+          <div><small>{ru?"Записей":"Receipts"}</small><strong>{review.receiptCount}</strong></div>
+          <div><small>{ru?"Ожидают проверки":"Pending hypotheses"}</small><strong>{review.pendingCount}</strong></div>
+          <div><small>{ru?"Условия отменены":"Invalidated conditions"}</small><strong>{review.invalidatedCount}</strong></div>
+          <div><small>{ru?"Недостаточно данных":"Insufficient evidence"}</small><strong>{review.censoredCount}</strong></div>
+        </div>
+        {latest?<div className="pcc-brief-latest"><strong>{latest.symbol} · {latest.timeframe}</strong><time dateTime={latest.recorded_at}>{new Date(latest.recorded_at).toLocaleString(ru?"ru-RU":"en-GB",{dateStyle:"short",timeStyle:"short",timeZone:"UTC"})} UTC</time></div>:<p>{ru?"Серверных записей пока нет.":"No server receipts yet."}</p>}
+      </>}
+      <button className="vi-action" type="button" onClick={onOpenJournal}>{ru?"Открыть память решений":"Open decision memory"}</button>
+    </section>;
   }
   return (
     <section className="v11-prospective-memory" aria-label={ru?"Рыночная память VETO":"Prospective Market Memory"}>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { VetoAccountAssetContext } from "./veto-account-asset-context";
 import { ArrowUpRight } from "lucide-react";
 import { accountHref } from "@/domain/veto-charts-account-route";
@@ -11,7 +11,9 @@ export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly stri
   // matched in this component and are never sent to the market endpoint.
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const { report, state, reload } = useEyeLiteMarketReport();
-  const observation = eyeMarketObservationState(report, state, Date.now());
+  const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{const ticker=window.setInterval(()=>setNow(Date.now()),15000);return()=>window.clearInterval(ticker);},[]);
+  const observation = eyeMarketObservationState(report, state, now);
   const marketsBySymbol = new Map(report.markets.map(market => [market.symbol, market]));
   const selected = [...new Set(symbols)].flatMap(symbol => {
     const market = marketsBySymbol.get(symbol);

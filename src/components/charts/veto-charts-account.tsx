@@ -803,6 +803,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 lastSymbol={recentChart?.symbol??null}
                 lastInterval={recentChart?.interval??null}
                 favoriteSymbols={favoriteItems}
+                decisionBrief={member?<Suspense fallback={<p role="status">{ru?"Загрузка памяти решений…":"Loading decision memory…"}</p>}><VetoChartsProspectiveMemory key={member.user.id} ownerId={member.user.id} ru={ru} onOpenJournal={()=>setTab("journal")}/></Suspense>:<p className="vc111-empty-hint">{ru?"Личная память решений доступна после входа по email.":"Sign in by email to access private decision memory."}</p>}
                 onSection={setTab}
               >
                 {member?<Suspense fallback={<section className="vc125-pulse ve-paper" role="status">
