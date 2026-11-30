@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {buildEyeGlobalDesk,EYE_GLOBAL_LENS_ORDER} from "../src/domain/eye-global-research.ts";
+import {buildEyeGlobalDesk,buildEyeObservatoryBrief,EYE_GLOBAL_LENS_ORDER} from "../src/domain/eye-global-research.ts";
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "../src/domain/eye-evidence-passport.ts";
 
 const now=Date.parse("2026-11-23T08:00:00Z");
@@ -233,4 +233,26 @@ test("Invalid snapshot timestamp cannot produce current evidence",()=>{
   const data=build(context(baseNews,now-60000.5));
   assert.equal(data.sourceIsFresh,false);
   assert.equal(lane(data,"MACRO").evidenceCount,0);
+});
+
+test("Observatory deduplicates across lenses and distinguishes publisher and index clocks",()=>{
+  const ctx=context([
+    story("fed","MACRO","Fed interest rate decision"),
+    {...story("oil","ENERGY","OPEC oil supply report"),timestampBasis:"INDEX_FIRST_SEEN"}
+  ]);
+  const brief=buildEyeObservatoryBrief(build(ctx));
+  assert.equal(brief.sampleCount,2);
+  assert.equal(brief.publisherCount,1);
+  assert.equal(brief.indexedCount,1);
+  assert.ok(brief.coveredLenses>brief.sampleCount);
+  assert.equal(brief.riskStatus,"NOT_ASSESSED");
+  assert.equal(brief.causalStatus,"NOT_ESTABLISHED");
+});
+test("Observatory suppresses stale publications and never invents a global risk assessment",()=>{
+  const brief=buildEyeObservatoryBrief(build(context(baseNews,now-50*60000),market(),"stale"));
+  assert.equal(brief.records.length,0);
+  assert.equal(brief.coveredLenses,0);
+  assert.equal(brief.researchGaps.length,7);
+  assert.equal(brief.sourceStatus,"STALE_OR_UNAVAILABLE");
+  assert.equal(brief.riskStatus,"NOT_ASSESSED");
 });
