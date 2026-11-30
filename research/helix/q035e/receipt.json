@@ -37,7 +37,7 @@
       "passed": true
     },
     {
-      "name": "entry order invariant",
+      "name": "repeat-run deterministic",
       "passed": true
     },
     {
@@ -81,7 +81,7 @@
       "passed": true
     }
   ],
-  "execution": "JavaScript isolate; synthetic Q035D-shaped ledger; native Node/full CI/integrated market runtime not run",
+  "execution": "JavaScript isolate; synthetic Q035D-shaped ledger; native Node/full CI/integrated market runtime not run; test label corrected and tautological subpredicate removed after run, no new run claimed; ordering invariance not tested",
   "observations": 0,
   "holdoutActivated": false,
   "externalSourcesVerified": false,
@@ -92,5 +92,6 @@
     "Daily closes and modeled open fills do not establish intraday risk or liquidation bounds; no margin or leverage certification.",
     "Risk policy is a separate researcher-selected diagnostic; no change to Q035C/D scientific gates.",
     "No market data queried or paid resources created."
-  ]
+  ],
+  "testCorrectionCommit": "226c296e7f24f436bdb8cb19852cbb5a81c86cad"
 }
