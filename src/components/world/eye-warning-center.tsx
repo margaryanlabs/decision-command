@@ -17,7 +17,11 @@ export function EyeWarningCenter({ru}:{ru:boolean}){
     catch{setFailed(true);}finally{inFlight.current=false;setBusy(false);}
   }
   const w=report?.world,n=report?.narrative,d=report?.divergence;
-  return <section className="veto-eye-tm veto-eye-warning" aria-label="Warning Command Center">
+  return <section className="veto-eye-tm veto-eye-warning" aria-label="Warning Command Center"
+    data-read-state={busy?"LOADING":failed?"ERROR":report?"READY":"IDLE"}
+    data-world-state={w?.state??"UNAVAILABLE"} data-world-captured-at={w?.capturedAt??""}
+    data-narrative-state={n?.state??"UNAVAILABLE"} data-narrative-captured-at={n?.currentAt??""}
+    data-divergence-state={d?.state??"UNAVAILABLE"}>
     <header><strong>WARNING COMMAND CENTER</strong><p>{tr("Изменения наблюдений и информационных выборок. Не прогноз угроз и не торговый сигнал.","Changes in observations and headline samples. Not a threat forecast or trade signal.")}</p></header>
     <div className="veto-eye-tm__controls">
       <button type="button" disabled={busy} onClick={()=>void load()}>{busy?tr("Загрузка…","Loading…"):tr("Проверить сохранённые данные","Check retained data")}</button>
