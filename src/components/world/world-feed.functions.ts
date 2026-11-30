@@ -84,3 +84,14 @@ export const getPublicWorldReplay=createServerFn({method:"GET"})
     const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");
     return eyeEventCaptureBuffer.replay(data.asOf);
   });
+
+// Read existing in-process collectors only. Do not refresh upstream or merge
+// source identities. Separate failure handling preserves partial evidence.
+export const getPublicEyeWarningCenter=createServerFn({method:"GET"}).handler(async()=>{
+  const asOf=Date.now();
+  const {buildEyeWarningCenter}=await import("@/domain/eye-warning-center");
+  const world=async()=>{try{const {eyeEventCaptureBuffer}=await import("@/domain/eye-event-capture.server");return eyeEventCaptureBuffer.warning(asOf);}catch{return null;}};
+  const news=async()=>{try{const m=await import("@/lib/eye-lite-context.server");return {n:m.readEyeNarrativeEvolution(asOf),d:m.readEyeInformationDivergence(asOf)};}catch{return {n:null,d:null};}};
+  const [w,x]=await Promise.all([world(),news()]);
+  return buildEyeWarningCenter(asOf,w,x.n,x.d);
+});

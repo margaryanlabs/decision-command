@@ -63,3 +63,10 @@ html[data-veto-appearance="light"] .veto-client-shell .veto-eye-radar__bar butto
 .veto-eye-tm__list a{text-decoration:underline;justify-self:start;}
 html[data-veto-appearance="light"] .veto-client-shell .veto-eye-tm{color:#253847;border-color:#cbd5df;background:#fff;}
 html[data-veto-appearance="light"] .veto-eye-tm__controls input{color-scheme:light;}
+
+.veto-eye-warning__grid{display:grid;gap:8px;min-width:0;}
+.veto-eye-warning__grid details{border:1px solid #52606d;border-radius:8px;padding:10px;min-width:0;}
+.veto-eye-warning__grid summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere;}
+.veto-eye-warning__grid details>p{margin:8px 0;}
+.veto-eye-warning a{text-decoration:underline;overflow-wrap:anywhere;}
+html[data-veto-appearance="light"] .veto-eye-warning__grid details{border-color:#cbd5df;}

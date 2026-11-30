@@ -68,7 +68,7 @@ export function VetoEyeImpactGraph({
     edge.from===active.topicId&&edge.to===active.channelId||
     edge.from===active.channelId&&edge.to===active.selectedAssetId):[];
   const measuredPeer=graph.edges.filter(edge=>edge.kind==="MEASURED_RETURN_CORRELATION");
-  return <section className="vel-impact-root" aria-label={ru?"Граф глобальных событий и рыночных гипотез":"Global event and market evidence graph"}>
+  return <section id="veto-eye-impact-research" className="vel-impact-root" aria-label={ru?"Граф глобальных событий и рыночных гипотез":"Global event and market evidence graph"}>
     <header className="vel-impact-header">
       <div className="vel-impact-headline">
         <span className="vel-impact-kicker"><GitBranch size={15} aria-hidden="true"/> VETO / IMPACT GRAPH</span>

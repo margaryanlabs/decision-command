@@ -6,6 +6,7 @@ import {
   eyeRadarItems,eyeReplayDays,eyeReplayWindow,
   type EyeReplaySelection,
 } from "@/domain/eye-event-research";
+import { EyeWarningCenter } from "./eye-warning-center";
 import { EyeEventTimeMachine } from "./eye-event-time-machine";
 import "./eye-event-radar.css";
 
@@ -102,6 +103,7 @@ export function EyeEventRadar({
           })}
         </div>
       )}
+      <EyeWarningCenter ru={ru}/>
       <EyeEventTimeMachine ru={ru}/>
       <footer className="veto-eye-radar__foot">
         <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"Только доступные проверяемые источники":"Auditable sources only"}</span>
