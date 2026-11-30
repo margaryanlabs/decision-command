@@ -234,3 +234,33 @@ export function buildEyeGlobalDesk(
     marketObservedAt:market.observedAt||null,lanes,sourceIsFresh,marketIsFresh,
     policy:"HEADLINES_NOT_QUOTES_OR_CAUSAL_EFFECTS"};
 }
+
+/** Briefing projection of the existing evidence desk, not a new event or risk engine.
+ * Counts refer only to displayed research samples; publication is not independent fact verification.
+ */
+export function buildEyeObservatoryBrief(desk:EyeGlobalDesk){
+  const unique=new Map<string,EyeResearchEvidence>();
+  if(desk.sourceIsFresh){
+    for(const lane of desk.lanes)for(const item of lane.publishedEvidence){
+      if(item.clock==="UNSPECIFIED")continue;
+      try{
+        const u=new URL(item.url);u.hash="";
+        if(!unique.has(u.href))unique.set(u.href,item);
+      }catch{continue;}
+    }
+  }
+  const records=[...unique.values()].sort((a,b)=>b.observedAt-a.observedAt||a.id.localeCompare(b.id));
+  return {
+    records:records.slice(0,5),
+    sampleCount:records.length,
+    publisherCount:records.filter(x=>x.clock==="PUBLISHER_PUBLISHED").length,
+    indexedCount:records.filter(x=>x.clock==="INDEX_FIRST_SEEN").length,
+    coveredLenses:desk.sourceIsFresh?desk.lanes.filter(x=>x.evidenceState==="CURRENT").length:0,
+    totalLenses:desk.lanes.length,
+    researchGaps:desk.lanes.filter(x=>!desk.sourceIsFresh||x.evidenceState!=="CURRENT").map(x=>({id:x.id,titleRu:x.titleRu,titleEn:x.titleEn})),
+    sourceStatus:desk.sourceIsFresh?"CURRENT":desk.sourceObservedAt?"STALE_OR_UNAVAILABLE":"UNAVAILABLE",
+    marketStatus:desk.marketIsFresh?"CURRENT":"UNAVAILABLE",
+    riskStatus:"NOT_ASSESSED",
+    causalStatus:"NOT_ESTABLISHED"
+  } as const;
+}
