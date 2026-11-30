@@ -24,6 +24,12 @@ const context=(news=baseNews,asOf=now-60_000)=>({
   asOf,news,social:[],sentiment:null,
   sources:{news:"READY",social:"EMPTY",sentiment:"EMPTY",x:"NOT_CONNECTED"}
 });
+// A stale but legitimate snapshot must contain only publications that were
+// already available at collection time. Keep genuinely old rows unchanged.
+const staleContext=(minutes)=>{
+  const asOf=now-minutes*60000;
+  return context(baseNews.map(item=>({...item,publishedAt:Math.min(item.publishedAt,asOf-30000)})),asOf);
+};
 const marketAt=now-20_000;
 const market=(source="Hyperliquid")=>({
   source,observedAt:marketAt,status:"READY",upstreamStatus:"CURRENT",
@@ -75,7 +81,7 @@ test("EYE quote evidence is scoped only to selected actual Hyperliquid perpetual
 });
 
 test("Upstream failure, stale context or wrong venue never produce current measurements",()=>{
-  const stale=build(context(baseNews,now-26*60000),market(),"stale");
+  const stale=build(staleContext(26),market(),"stale");
   assert.equal(stale.sourceIsFresh,false);
   assert.equal(lane(stale,"MACRO").evidenceState,"STALE");
   assert.equal(lane(build(context(),market(),"ready","error"),"DIGITAL_ASSETS").quoteState,
@@ -131,7 +137,7 @@ test("Bond and commodity research excludes English word-fragment false positives
 });
 
 test("No fresh news source means SOURCE role is not marked as observed",()=>{
-  const stale=build(context(baseNews,now-50*60000),market(),"stale");
+  const stale=build(staleContext(50),market(),"stale");
   const scope=lane(stale,"EQUITIES");
   assert.equal(scope.evidenceState,"STALE");
   assert.equal(scope.steps[0].state,"NOT_MEASURED");
@@ -167,11 +173,25 @@ test("Evidence Passport preserves provenance and suppresses unsupported market q
 });
 
 test("Evidence Passport captures stale-source state instead of claiming verified agency",()=>{
-  const desk=build(context(baseNews,now-80*60000),market(),"stale");
+  const desk=build(staleContext(80),market(),"stale");
   const passport=buildEyeEvidencePassport(desk,"EQUITIES");
   assert.equal(passport.contextFresh,false);
   assert.equal(passport.headlineStatus,"STALE");
   assert.equal(passport.workflow[0].state,"NOT_MEASURED");
+});
+
+test("A stale snapshot cannot contain publications from its future",()=>{
+  const impossible=build(context(baseNews,now-26*60000),market(),"stale");
+  const macro=lane(impossible,"MACRO");
+  assert.equal(impossible.sourceIsFresh,false);
+  assert.equal(macro.evidenceState,"NO_VERIFIED_SOURCE");
+  assert.equal(macro.evidenceCount,0);
+  assert.deepEqual(macro.publishedEvidence,[]);
+  const passport=buildEyeEvidencePassport(impossible,"MACRO");
+  assert.equal(passport.headlineStatus,"NO_VERIFIED_SOURCE");
+  assert.deepEqual(passport.publicSources,[]);
+  assert.equal(passport.workflow[0].state,"NOT_MEASURED");
+  assert.equal(passport.workflow.at(-1).state,"WAIT");
 });
 
 test("Integrated customer UI puts global research before the crypto-specific tape",()=>{
@@ -249,7 +269,7 @@ test("Observatory deduplicates across lenses and distinguishes publisher and ind
   assert.equal(brief.causalStatus,"NOT_ESTABLISHED");
 });
 test("Observatory suppresses stale publications and never invents a global risk assessment",()=>{
-  const brief=buildEyeObservatoryBrief(build(context(baseNews,now-50*60000),market(),"stale"));
+  const brief=buildEyeObservatoryBrief(build(staleContext(50),market(),"stale"));
   assert.equal(brief.records.length,0);
   assert.equal(brief.coveredLenses,0);
   assert.equal(brief.researchGaps.length,7);
