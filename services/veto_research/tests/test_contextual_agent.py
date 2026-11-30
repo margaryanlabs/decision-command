@@ -88,6 +88,21 @@ class AgentTests(unittest.TestCase):
         self.assertIn("Historical snapshot, not current market",result["answer"])
         self.assertEqual(result["quality_claim"],"NOT_ESTABLISHED")
 
+    def test_core05c_manifest_matches_reconciled_evidence(self):
+        read=lambda _:{"state":"UNAVAILABLE"}
+        result=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        manifest=result["research"]
+        self.assertEqual(manifest["version"],"deep-research-v1")
+        self.assertEqual(manifest["symbol"],SCOPE["symbol"])
+        self.assertEqual(manifest["as_of_ms"],NOW)
+        self.assertEqual(manifest["sections"],[{"tool":row["tool"],"state":row["payload"]["state"]} for row in result["evidence"]])
+        self.assertEqual((manifest["observed"],manifest["historical"],manifest["unavailable"]),(0,0,4))
+        expected=digest(canonical({"protocol":"deep-research-v1","scope":SCOPE,"as_of_ms":NOW,"evidence":result["evidence"]}))
+        self.assertEqual(manifest["evidence_fingerprint"],expected)
+        self.assertIn(expected,result["answer"])
+        self.assertNotIn("research",a.answer("market",SCOPE,read,as_of_ms=NOW))
+        self.assertNotIn("research",a.answer("deep research funding",SCOPE,read,as_of_ms=NOW))
+
     def test_local_route(self):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
