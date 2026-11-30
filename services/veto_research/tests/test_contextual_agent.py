@@ -14,6 +14,55 @@ NOW=BASE+80*STEP+1000
 SCOPE={"symbol":"SOLUSDT","locale":"en","interval":"1h","mode":"research"}
 
 class AgentTests(unittest.TestCase):
+    def test_core05_deep_research_bounded_public_plan(self):
+        for question,locale in (("Deep research on SOL","en"),("Глубокое исследование SOL","ru"),
+                                ("Углублённый анализ SOL","ru")):
+            read=Mock(return_value={"state":"UNAVAILABLE"})
+            planner=Mock(return_value=["market"])
+            out=a.answer(question,{**SCOPE,"locale":locale},read,planner=planner,as_of_ms=NOW)
+            self.assertEqual([call.args[0] for call in read.call_args_list],list(a.PUBLIC_TOOLS))
+            self.assertEqual(out["mode"],"RULE_BASED")
+            self.assertEqual(out["llm_calls_attempted"],0)
+            self.assertEqual(out["decision"],"WAIT")
+            self.assertFalse(out["grants_execution_authority"])
+            self.assertIn("0/4",out["answer"])
+            self.assertIn("PARTIAL_OR_UNAVAILABLE",out["answer"])
+            planner.assert_not_called()
+
+    def test_core05_private_or_invalid_scope_never_expands(self):
+        for question in ("deep research on my portfolio","deep research funding",
+                         "deep research Sentinel watch","deep research api_key=secret",
+                         "глубокое исследование моего кошелька и стакана"):
+            self.assertFalse(a.deep_research_requested(question,SCOPE))
+        self.assertFalse(a.deep_research_requested("deep research",{**SCOPE,"interval":"15m"}))
+        self.assertFalse(a.deep_research_requested("ordinary market overview",SCOPE))
+
+    def test_core05_report_fingerprint_and_staleness(self):
+        read=lambda _:{"state":"UNAVAILABLE"}
+        first=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        second=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        third=a.answer("deep research",SCOPE,read,as_of_ms=NOW+1)
+        self.assertEqual(first,second)
+        self.assertNotEqual(first["answer"],third["answer"])
+        evidence=[{"tool":name,"payload":{"state":"UNAVAILABLE"}} for name in a.PUBLIC_TOOLS]
+        evidence[0]["payload"]["state"]="HISTORICAL_STALE"
+        text=a.deep_research_report(evidence,SCOPE,NOW)
+        self.assertIn("0/4 current, 1 historical, 3 unavailable",text)
+        self.assertIn("not independent-source count",text)
+        with self.assertRaises(ValueError):
+            a.deep_research_report(evidence[::-1],SCOPE,NOW)
+
+    def test_core05_isolates_read_failure_and_includes_coverage(self):
+        def read(name):
+            if name=="market":
+                raise OSError("private backend failure")
+            return {"state":"NO_VERIFIED_OBSERVATION"}
+        out=a.answer("deep research",SCOPE,read,as_of_ms=NOW)
+        self.assertEqual(len(out["evidence"]),4)
+        self.assertEqual(out["evidence"][0]["payload"],{"state":"UNAVAILABLE"})
+        self.assertNotIn("private backend failure",out["answer"])
+        self.assertIn("Alternative assessment: current reasoning unavailable",out["answer"])
+
     def test_local_route(self):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
