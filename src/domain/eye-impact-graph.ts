@@ -143,8 +143,8 @@ export function buildEyeImpactGraph(
     addNode({id:nodeId,kind:"EVENT",label:event.title.slice(0,190),
       sourceId:event.id,sourceUrl:event.url,sourceAt:event.publishedAt,
       sourceTimeBasis:event.timestampBasis,
-      ...(event.sourceAdapterId!==undefined?{sourceAdapterId:event.sourceAdapterId}:{}),
-      ...(event.ingestedAt!==undefined?{ingestedAt:event.ingestedAt}:{})});
+      ...(pulse.sourceReceipts!==undefined&&event.sourceAdapterId!==undefined?{sourceAdapterId:event.sourceAdapterId}:{}),
+      ...(pulse.sourceReceipts!==undefined&&event.ingestedAt!==undefined?{ingestedAt:event.ingestedAt}:{})});
     const topicId=event.topic==="GENERAL"?null:"topic:"+event.topic;
     const channel=CH[event.topic];
     const channelId=channel?"channel:"+channel.key:null;
