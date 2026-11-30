@@ -11,6 +11,8 @@ export type WorldEvent = {
   source: WorldEventSource;
   sourceUrl: string;
   magnitude: number | null;
+  /** Exact USGS event-page references declared by EONET; not identity proof. */
+  usgsReferences?: string[];
 };
 export type WorldFeedState = "loading" | "ready" | "error";
 export type WorldFeedStatus = { source: WorldEventSource; state: WorldFeedState; fetchedAt: number | null; count: number };
@@ -54,6 +56,21 @@ function officialLink(link: unknown, host: string): string | null {
     return u.protocol === "https:" && u.hostname === host ? u.toString() : null;
   } catch {return null;}
 }
+/** Strict URL subset; no redirect resolution, query or fuzzy ID matching. */
+export function usgsEventPageId(raw:unknown):string|null{
+  if(typeof raw!=="string"||raw.length>512)return null;
+  const m=/^https:\/\/earthquake\.usgs\.gov\/earthquakes\/eventpage\/([a-zA-Z0-9_.-]{1,90})\/?$/.exec(raw);
+  return m&&m[1]!=="."&&m[1]!==".."?m[1]!:null;
+}
+function eonetUsgsReferences(raw:unknown):string[]{
+  if(!Array.isArray(raw)||raw.length>64)return [];
+  const urls=new Set<string>();
+  for(const item of raw){
+    const url=obj(item)?.["url"];
+    if(typeof url==="string"&&usgsEventPageId(url)!==null)urls.add(url);
+  }
+  return [...urls].sort();
+}
 function eonetCategory(v: unknown): WorldEventCategory {
   const id = text(obj(array(v)[0])?.["id"],60).toLowerCase();
   if (id === "severestorms") return "storm";
@@ -80,7 +97,9 @@ export function normalizeNasaEvents(raw: unknown, now: number): WorldEvent[] {
       .sort((a,b)=>b.ms-a.ms);
     const observation=observations[0];
     if(!observation)continue;
+    const references=eonetUsgsReferences(e["sources"]);
     result.push({
+      ...(references.length?{usgsReferences:references}:{}),
       id:"nasa:"+id,title,category:eonetCategory(e["categories"]),source:"NASA EONET",
       observedAt:observation.ms,latitude:observation.loc.latitude,longitude:observation.loc.longitude,
       sourceUrl:url,magnitude:null,

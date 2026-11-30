@@ -1,12 +1,12 @@
 import type {WorldEventsSnapshot} from "./world-event-sources.ts";
-import {buildEyeEventHistory,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
+import {buildEyeEventHistory,eyeCrossSourceReferences,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
 
 const MAX_CAPTURES=256;
 const stamp=(n:number)=>Number.isSafeInteger(n)&&n>0;
 export type EyeCaptureView={
   storage:"PROCESS_MEMORY";state:"EMPTY"|"AVAILABLE"|"OUTSIDE_RETENTION";
   firstRetainedAt:number|null;lastRetainedAt:number|null;discardedCaptures:number;
-  captures:number;history:EyeEventHistory[]|null;
+  captures:number;history:EyeEventHistory[]|null;crossReferences:EyeCrossSourceReference[]|null;
 };
 /** Server-only bounded capture buffer. Not durable, shared across instances,
  * or independently authenticated. No client-supplied capture endpoint. */
@@ -44,7 +44,7 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
     const history=outside?null:buildEyeEventHistory(visible,asOf);
     return {storage:"PROCESS_MEMORY",state:outside?"OUTSIDE_RETENTION":visible.length?"AVAILABLE":"EMPTY",
       firstRetainedAt:visible[0]?.capturedAt??null,lastRetainedAt:visible.at(-1)?.capturedAt??null,
-      discardedCaptures:discarded,captures:visible.length,history};
+      discardedCaptures:discarded,captures:visible.length,history,crossReferences:history===null?null:eyeCrossSourceReferences(history,asOf)};
   }
   return {record,read};
 }

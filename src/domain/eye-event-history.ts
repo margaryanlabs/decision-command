@@ -1,4 +1,4 @@
-import type {WorldEvent,WorldEventsSnapshot} from "./world-event-sources.ts";
+import {usgsEventPageId,type WorldEvent,type WorldEventsSnapshot} from "./world-event-sources.ts";
 
 /** Read-only history of supplied captures; not a persistent archive. */
 export type EyeEventCapture={capturedAt:number;snapshot:WorldEventsSnapshot};
@@ -12,10 +12,11 @@ function valid(e:WorldEvent,at:number):boolean{
   if(!e||!Object.hasOwn(hosts,e.source)||typeof e.id!=="string"||!e.id.startsWith(prefixes[e.source])||e.id.length<=prefixes[e.source].length||e.id.length>100||typeof e.title!=="string"||!e.title.trim()||e.title.length>190||!categories.has(e.category)||!stamp(e.observedAt)||e.observedAt>at||!Number.isFinite(e.latitude)||Math.abs(e.latitude)>90||!Number.isFinite(e.longitude)||Math.abs(e.longitude)>180)return false;
   if(e.source==="USGS"&&(e.category!=="earthquake"||typeof e.magnitude!=="number"||!Number.isFinite(e.magnitude)||e.magnitude<4.5))return false;
   if(e.source==="NASA EONET"&&e.magnitude!==null)return false;
+  if(e.usgsReferences!==undefined&&(e.source!=="NASA EONET"||!Array.isArray(e.usgsReferences)||e.usgsReferences.length>64||e.usgsReferences.some(u=>usgsEventPageId(u)===null)))return false;
   try{const u=new URL(e.sourceUrl);return u.protocol==="https:"&&u.hostname===hosts[e.source]&&!u.username&&!u.password&&!u.port;}catch{return false;}
 }
 function signature(e:WorldEvent):string{
-  return JSON.stringify([e.source,e.id,e.title,e.category,e.observedAt,e.latitude,e.longitude,e.magnitude,e.sourceUrl]);
+  return JSON.stringify([e.source,e.id,e.title,e.category,e.observedAt,e.latitude,e.longitude,e.magnitude,e.sourceUrl,[...new Set(e.usgsReferences??[])].sort()]);
 }
 /** Only provider-scoped IDs are identities. Different providers never merge
  * by proximity/title. Failed or missing feeds do not imply retraction.
@@ -43,9 +44,39 @@ export function buildEyeEventHistory(captures:readonly EyeEventCapture[],asOf:nu
     for(const e of seen.values()){
       const history=result.get(e.id)??{id:e.id,versions:[]};
       const last=history.versions.at(-1);
-      if(!last||signature(last.event)!==signature(e))history.versions.push({event:{...e},availableAt:capturedAt});
+      if(!last||signature(last.event)!==signature(e))history.versions.push({event:structuredClone(e),availableAt:capturedAt});
       result.set(e.id,history);
     }
   }
   return [...result.values()].sort((a,b)=>a.id.localeCompare(b.id));
+}
+
+export type EyeCrossSourceReference={
+  fromId:string;toId:string;referenceUrl:string;availableAt:number;
+  relation:"EXPLICIT_SOURCE_REFERENCE";sameEventVerified:false;
+};
+/** References are attributed edges, never merged identities. Use the latest
+ * admitted source version at the cutoff. A reference disappearing in a later
+ * captured version removes the edge, not either underlying event. */
+export function eyeCrossSourceReferences(history:readonly EyeEventHistory[],asOf:number):EyeCrossSourceReference[]{
+  if(!stamp(asOf))return [];
+  const latest=new Map<string,EyeEventVersion>();
+  for(const h of history){
+    const versions=h.versions.filter(v=>stamp(v.availableAt)&&v.availableAt<=asOf&&v.event.id===h.id&&valid(v.event,v.availableAt));
+    const last=versions.sort((a,b)=>b.availableAt-a.availableAt)[0];
+    if(last)latest.set(h.id,last);
+  }
+  const links:EyeCrossSourceReference[]=[];
+  for(const [id,v] of latest){
+    if(v.event.source!=="NASA EONET")continue;
+    const references=[...new Set(v.event.usgsReferences??[])].sort();
+    for(const url of references){
+      const target=usgsEventPageId(url);
+      if(target===null)continue;
+      const other=latest.get("usgs:"+target);
+      if(!other||other.event.source!=="USGS"||usgsEventPageId(other.event.sourceUrl)!==target)continue;
+      links.push({fromId:id,toId:other.event.id,referenceUrl:url,availableAt:Math.max(v.availableAt,other.availableAt),relation:"EXPLICIT_SOURCE_REFERENCE",sameEventVerified:false});
+    }
+  }
+  return links.sort((a,b)=>a.fromId.localeCompare(b.fromId)||a.toId.localeCompare(b.toId)||a.referenceUrl.localeCompare(b.referenceUrl));
 }
