@@ -18,9 +18,9 @@ export function verify(raw,m,replay){
   const records=lines.map(x=>JSON.parse(x));let last=m.startedAt,snap=0;const tail={};
   for(const r of records){
    if(!r||r.symbol!==m.symbol||r.session!==m.session||!clock(r.receivedAt)||r.receivedAt<last||r.receivedAt>m.endedAt||!r.data||typeof r.data!=='object')return fail('RECORD_IDENTITY_OR_CLOCK');
-   last=r.receivedAt;if(r.kind==='snapshot'){snap++;continue;}
+   last=r.receivedAt;if(r.kind==='snapshot'){if(last-m.startedAt>10000)return fail('SNAPSHOT_LATE');snap++;continue;}
    if(!['depth','aggTrade'].includes(r.kind)||r.data.s!==m.symbol||r.data.st!==1||r.data.e!==(r.kind==='depth'?'depthUpdate':'aggTrade'))return fail('STREAM_IDENTITY');
-   if(tail[r.kind]&&last-tail[r.kind]>10000)return fail('STREAM_GAP');tail[r.kind]=last;
+   if(last-(tail[r.kind]??m.startedAt)>10000)return fail('STREAM_GAP');tail[r.kind]=last;
   }
   if(snap!==1||records[0].receivedAt!==m.firstAt||last!==m.lastAt||['depth','aggTrade'].some(k=>!tail[k]||m.endedAt-tail[k]>10000))return fail('COVERAGE');
   if(typeof replay!=='function')return fail('REPLAY_UNAVAILABLE');
@@ -40,6 +40,9 @@ function selfTest(){
  assert.equal(verify(raw,m,rp).status,'INTEGRITY_PASS_RESEARCH_ONLY');
  check(raw,{...m,sha256:'x'},rp,'DIGEST_OR_SIZE');check(raw,{...m,eligible:false},rp,'MANIFEST_GATE');check(raw,{...m,liveAuthorized:true},rp,'MANIFEST_GATE');check(raw,{...m,count:4},rp,'COUNT');check(raw,{...m,endedAt:start},rp,'CLOCK');check(raw,m,null,'REPLAY_UNAVAILABLE');check(raw,m,()=>({status:'REJECTED'}),'REPLAY_INTEGRITY');let n=0;check(raw,m,()=>({status:'RESEARCH_ONLY',n:n++}),'REPLAY_INTEGRITY');
  const [r2,m2]=pack(rows.map((r,i)=>i===2?{...r,session:'other'}:r));check(r2,m2,rp,'RECORD_IDENTITY_OR_CLOCK');const [r3,m3]=pack(rows.slice(0,2));check(r3,m3,rp,'COVERAGE');const [r4,m4]=pack(rows.map((r,i)=>i===2?{...r,data:{...r.data,st:2}}:r));check(r4,m4,rp,'STREAM_IDENTITY');
- console.log('12/12 synthetic verifier checks PASS; no real market capture or native replay proven');
+ const [r5,m5]=pack([row('snapshot',10001),row('depth',20001,'depthUpdate'),row('aggTrade',20002,'aggTrade')]);check(r5,{...m5,endedAt:21000},rp,'STREAM_GAP');
+ const [r6,m6]=pack([row('snapshot',20001),row('depth',20002,'depthUpdate'),row('aggTrade',20003,'aggTrade')]);check(r6,{...m6,endedAt:21000},rp,'SNAPSHOT_LATE');
+ const [r7,m7]=pack([row('snapshot',10001),row('depth',10002,'depthUpdate'),row('aggTrade',11000,'aggTrade'),row('depth',21003,'depthUpdate')]);check(r7,{...m7,endedAt:22000},rp,'STREAM_GAP');
+ console.log('15/15 synthetic verifier checks PASS; no real market capture or native replay proven');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){if(process.argv[2]==='--self-test')selfTest();else{try{const p=process.argv[2];if(!p)throw Error('Usage: node verify.mjs tape.jsonl');const {replaySession}=await import('../q010e/replay.mjs');const result=verify(bounded(p,MAX),JSON.parse(bounded(p+'.manifest.json',1024*1024)),replaySession);console.log(JSON.stringify(result));if(result.status!=='INTEGRITY_PASS_RESEARCH_ONLY')process.exitCode=2;}catch(e){console.error(String(e));process.exitCode=2;}}}
