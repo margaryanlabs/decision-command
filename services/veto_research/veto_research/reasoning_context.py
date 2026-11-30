@@ -76,3 +76,33 @@ def admit_cross_market(context, reasoning, anchor_available_ms):
     # or relative returns to independent votes on the anchor's direction.
     rows = inventory({"cross_market_context":context}, reasoning)
     return rows if len(rows) == len(pairs) else []
+
+
+def render_cross_market(reasoning, ru=False):
+    rows = reasoning["supplemental_context"]
+    if not isinstance(rows,list) or len(rows)>2:
+        raise ValueError("invalid cross-market inventory")
+    if not rows:
+        return ["Синхронные межрыночные доказательства недоступны." if ru else
+                "Synchronized cross-market evidence unavailable."]
+    lines = []
+    seen = set()
+    for row in rows:
+        peer, eid, anchor = row["source"],row["evidence_id"],row["anchor_evidence_id"]
+        corr, relative = row["correlation_24h"],row["relative_return_pp_24h"]
+        if (row["kind"] != "CROSS_MARKET" or peer not in ("BTCUSDT","ETHUSDT","SOLUSDT")
+                or peer == reasoning["scope"]["instrument"] or peer in seen
+                or not identity(eid) or anchor != reasoning["evidence_id"] or eid == anchor
+                or type(row["available_ms"]) is not int
+                or not reasoning["observed_ms"] <= row["available_ms"] <= reasoning["as_of_ms"]
+                or (corr is not None and (type(corr) not in (float,int) or not math.isfinite(corr) or abs(corr)>1))
+                or type(relative) not in (float,int) or not math.isfinite(relative)):
+            raise ValueError("invalid cross-market render evidence")
+        seen.add(peer)
+        correlation = ("не определена" if ru else "undefined") if corr is None else f"{corr:+.3f}"
+        label = ("корреляция 24 часовых доходностей" if ru else "24 hourly-return correlation")
+        delta = ("разница доходности за 24ч, базовый актив минус сравниваемый" if ru else "24h return difference, anchor minus peer")
+        lines.append(f"{peer} · Binance.US Spot · {label}: {correlation}; {delta}: {relative:+.3f} {'п.п.' if ru else 'pp'} [{anchor}] [{eid}].")
+    lines.append("Описательная связь, не причинность, прогноз или независимое подтверждение направления." if ru else
+                 "Descriptive relationship, not causality, a forecast, or independent directional confirmation.")
+    return lines
