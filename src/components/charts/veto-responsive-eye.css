@@ -84,3 +84,21 @@
   .vel-shell .vel-market-select>span {font-size:9px}
   .vel-shell .vel-mkt-assets>button {flex-basis:142px}
 }
+
+/* Consumer EYE command navigation, without changing the section order. */
+.vel-shell .vel-command-nav{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;padding:8px 0;min-inline-size:0}
+.vel-shell .vel-command-nav__primary{display:flex;align-items:center;gap:4px;min-inline-size:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.vel-shell .vel-command-nav__primary>a,.vel-shell .vel-command-nav__more summary,.vel-shell .vel-command-nav__more a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--eye-line,#39393c);background:var(--eye-surface,#171719);color:var(--eye-text,#f5f5f6);font-size:12px;font-weight:650;text-decoration:none;box-sizing:border-box}
+.vel-shell .vel-command-nav__primary>a{flex:none;white-space:nowrap}
+.vel-shell .vel-command-nav__more{min-inline-size:0;max-inline-size:100%}
+.vel-shell .vel-command-nav__more summary{cursor:pointer;list-style:none;gap:7px}
+.vel-shell .vel-command-nav__more summary::after{content:"+";font-size:16px}
+.vel-shell .vel-command-nav__more[open] summary::after{content:"−"}
+.vel-shell .vel-command-nav__more>div{display:grid;gap:5px;margin-top:6px}
+.vel-shell .vel-command-nav__more a{justify-content:flex-start;overflow-wrap:anywhere}
+.vel-shell .vel-command-nav__primary>a:hover,.vel-shell .vel-command-nav__more a:hover{border-color:#a95b6d}
+.vel-shell .vel-command-nav :is(a,summary):focus-visible{outline:2px solid var(--eye-text,#f5f5f6);outline-offset:-2px}
+html[data-veto-appearance="light"] .vel-shell .vel-command-nav :is(a,summary){color:#1a1a1d;background:#f6f6f7;border-color:#d5d5da}
+html[data-veto-appearance="light"] .vel-shell .vel-command-nav :is(a,summary):focus-visible{outline-color:#681a2b}
+.vel-shell :is(#eye-world-brief,#eye-global,#eye-intelligence-network,#eye-research-tools,#eye-market,#eye-pulse,#eye-impact,#veto-eye-impact-research,#eye-lite-context){scroll-margin-top:80px}
+@media(max-width:700px){.vel-shell .vel-command-nav{grid-template-columns:minmax(0,1fr);gap:6px}.vel-shell .vel-command-nav__more>div{grid-template-columns:repeat(2,minmax(0,1fr))}.vel-shell .vel-command-nav__more summary{justify-content:space-between}.vel-shell .vel-command-nav__more a{font-size:12px}}
