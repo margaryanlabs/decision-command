@@ -1,5 +1,6 @@
 /** Exact-build, read-only source acceptance. Never contacts a production origin. */
 import {pathToFileURL} from "node:url";
+import {EYE_SOURCE_REGISTRY,readEyeSourceReceipts} from "../src/domain/eye-lite-context.ts";
 import {readEyeWorkerReceipt} from "../src/domain/eye-research-run.ts";
 import {readEyeAnnualSeries} from "../src/domain/eye-world-economy.ts";
 import {readEyeOverview} from "../src/domain/eye-market-overview.ts";
@@ -15,6 +16,13 @@ export async function probeEyeSources(base,{fetcher=fetch,clock=Date.now,require
     return response.json();
   };
   const checks=[
+    ["CONTEXT_SOURCE_REGISTRY","/api/eye-lite-context",raw=>{
+      const now=clock(),receipts=readEyeSourceReceipts(raw?.sourceReceipts,raw?.asOf);
+      if(!Number.isSafeInteger(raw?.asOf)||raw.asOf>now+60000||now-raw.asOf>15*60000||receipts.length!==Object.keys(EYE_SOURCE_REGISTRY).length||raw.sources?.news!=="READY"||!Array.isArray(raw.news))return null;
+      const news=raw.news.filter(item=>item&&["PUBLISHER_PUBLISHED","INDEX_FIRST_SEEN"].includes(item.timestampBasis)&&Number.isSafeInteger(item.publishedAt)&&Number.isSafeInteger(item.ingestedAt)&&item.publishedAt<=item.ingestedAt+60000&&item.ingestedAt<=raw.asOf&&receipts.some(r=>r.status==="READY"&&r.checkedAt===item.ingestedAt&&EYE_SOURCE_REGISTRY[r.id].kind!=="SOCIAL"&&EYE_SOURCE_REGISTRY[r.id].kind!=="CRYPTO_INDEX"));
+      if(!news.length)return null;
+      return {period:new Date(raw.asOf).toISOString(),points:news,providerReceipts:receipts};
+    }],
     ["WDI_USA","/api/charts-world-macro?view=series&country=USA&indicator=NY.GDP.MKTP.KD.ZG",raw=>readEyeAnnualSeries(raw,"USA","NY.GDP.MKTP.KD.ZG",clock())],
     ["WDI_CHN","/api/charts-world-macro?view=series&country=CHN&indicator=FP.CPI.TOTL.ZG",raw=>readEyeAnnualSeries(raw,"CHN","FP.CPI.TOTL.ZG",clock())],
     ["TREASURY_10Y","/api/charts-us-treasury-rates?year="+year,raw=>{const r=readEyeWorkerReceipt("RATES",raw,input,clock());return r.status==="OBSERVED"?r:null;}],
@@ -26,7 +34,7 @@ export async function probeEyeSources(base,{fetcher=fetch,clock=Date.now,require
   const results=await Promise.all(checks.map(async([id,path,validate])=>{
     try{const result=validate(await request(path));if(!result)return {id,status:"INVALID_OR_UNAVAILABLE"};
       values.set(id,result);
-      return {id,status:"OBSERVED",period:result.period??result.points?.at(-1)?.date??result.points?.at(-1)?.year??null,samples:result.points?.length??null};
+      return {id,status:"OBSERVED",period:result.period??result.points?.at(-1)?.date??result.points?.at(-1)?.year??null,samples:result.points?.length??null,...(result.providerReceipts?{providerReceipts:result.providerReceipts}: {})};
     }catch{return {id,status:"UNAVAILABLE"};}
   }));
   const a=values.get("EIA_WTI"),b=values.get("EIA_BRENT");
