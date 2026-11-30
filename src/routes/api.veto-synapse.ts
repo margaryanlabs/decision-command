@@ -122,7 +122,7 @@ async function gateway(request: Request, readOnly: boolean) {
         body=projected;
       } else if(action==="council_history"){
         if(process.env["VETO_GLOBAL_COUNCIL_MEMORY_ENABLED"]!=="true")return reply("ARCHIVE_NOT_CONFIGURED",503);
-        if(Object.keys(fields).some(k=>k!=="run_id"))return reply("INVALID_REQUEST",400);
+        if(Object.keys(fields).some(k=>k!=="run_id"&&k!=="compare_run_id"))return reply("INVALID_REQUEST",400);
         body=JSON.stringify(fields);
       } else body=JSON.stringify(fields);
     }
