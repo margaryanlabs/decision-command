@@ -47,6 +47,25 @@ def main():
                 return res.status_code,obj
         result = runtime_gate.run(request, expected)
         print("VETO_AI_HOSTED_GATE",json.dumps(result,sort_keys=True),flush=True)
+        import hosted_dialogue_gate
+        def dialogue_request(method,path,body,identity):
+            headers={"Accept":"application/json"}
+            if identity is not None:
+                headers.update({"Authorization":"Bearer "+token,"X-Veto-Actor":identity})
+            with client.stream(method,origin+path,headers=headers,json=body) as res:
+                if res.status_code != 200:
+                    return res.status_code,{}
+                data=bytearray()
+                for chunk in res.iter_bytes():
+                    if len(data)+len(chunk)>2*1024*1024:
+                        raise ValueError("DIALOGUE_OVERSIZED_REPLY")
+                    data.extend(chunk)
+                obj=json.loads(data)
+                if not isinstance(obj,dict):
+                    raise ValueError("DIALOGUE_INVALID_REPLY")
+                return res.status_code,obj
+        result=hosted_dialogue_gate.run(dialogue_request)
+        print("VETO_AI_HOSTED_DIALOGUE_GATE",json.dumps(result,sort_keys=True),flush=True)
 
 if __name__ == "__main__":
     try:
