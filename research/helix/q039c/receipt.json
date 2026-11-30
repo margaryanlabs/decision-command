@@ -1,0 +1,88 @@
+{
+  "classification": "Q039C_NATIVE_PROVISIONAL_POSITIONING_DIAGNOSTIC_COMPLETE",
+  "protocolCommit": "89da348f3703ad07a1faba334dae54e851eeeb84",
+  "codeCommit": "22d36bb4f0e491cf9c9cd4c5f276e512e5b80661",
+  "native": {
+    "command": "python research/helix/q039c/positioning.py BTCUSDT-metrics-2026-11-20.csv",
+    "sourceBlob": "ff0ca7022f1a8e4e483f067c012459747140d44a",
+    "localGitBlobMatches": true,
+    "checks": {
+      "deterministic": true,
+      "hourlyCount": true,
+      "signCounts": true,
+      "digest": true,
+      "missing": true,
+      "duplicate": true,
+      "symbol": true,
+      "nonfinite": true
+    }
+  },
+  "csvSha256": "78800febae815b1928f114b7a794c1a3e8db1bdd23411d3d925158f637684878",
+  "rows": 288,
+  "sharesPercent": {
+    "topAccounts": {
+      "min": 75.90013612157416,
+      "mean": 78.91523340284024,
+      "max": 80.49352889499124,
+      "first": 79.67703987403797,
+      "last": 80.09084027960432
+    },
+    "topPositions": {
+      "min": 62.54988823014142,
+      "mean": 64.40339691627037,
+      "max": 66.10201665882494,
+      "first": 66.10201665882494,
+      "last": 62.58277625323379
+    },
+    "globalAccounts": {
+      "min": 74.13593466308787,
+      "mean": 76.89878191754146,
+      "max": 78.02524955520961,
+      "first": 77.49451205364339,
+      "last": 77.66428659314818
+    }
+  },
+  "gapsPp": {
+    "topAccountsMinusGlobal": {
+      "mean": 2.0164514852987994,
+      "positive": 288,
+      "negative": 0
+    },
+    "topPositionsMinusGlobal": {
+      "mean": -12.495385001271087,
+      "positive": 0,
+      "negative": 288
+    },
+    "topAccountsMinusTopPositions": {
+      "mean": 14.511836486569885,
+      "positive": 288,
+      "negative": 0
+    }
+  },
+  "hourlyIntervals": 23,
+  "hourlyTopPositionVsGlobalChange": {
+    "same": 7,
+    "opposite": 16,
+    "zero": 0
+  },
+  "hourlyTopPositionVsOiChange": {
+    "same": 10,
+    "opposite": 13,
+    "zero": 0
+  },
+  "fiveMinuteTakerVsTopPositionChange": {
+    "same": 148,
+    "opposite": 139,
+    "zero": 0
+  },
+  "limitations": [
+    "Compact native result transcription; full output including 24 hourly snapshots reproducible with pinned script and owner CSV; CSV not uploaded to GitHub.",
+    "One exposed day; ratio-derived implied shares, field definitions and official ZIP authenticity unverified. Global account ratio exact mismatch remains unresolved.",
+    "No inference of trader skill, causal flow, liquidation or predictive profitability. No independent holdout or full CI."
+  ],
+  "officialZipVerified": false,
+  "executionAuthorized": false,
+  "holdoutActivated": false,
+  "productionChanged": false,
+  "resourcesCreated": false
+}
