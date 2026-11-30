@@ -38,7 +38,8 @@ export function VetoPersonalWorkspaces({ru,title,emailMember,helix,onSection}:Pr
         <h3>VETO AI</h3>
         <p>{ru?"Публичная рыночная аналитика. Передача личной памяти пока не подключена.":"Public market intelligence. Personal memory sharing is not connected yet."}</p>
         <span className="pcc-workspace-status">{chartsProductSite?(ru?"Публичный обзор":"Public overview"):(ru?"Недоступно на этом стенде":"Unavailable on this host")}</span>
-        {chartsProductSite&&<a className="vi-action" href={href("/veto-ai")}>{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
+        {chartsProductSite&&<a className="vi-action" href={href("/veto-ai")} referrerPolicy="no-referrer">{ru?"Открыть обзор AI":"Open AI overview"}<ArrowUpRight size={16} aria-hidden="true"/></a>}
+        {emailMember&&<button type="button" className="vi-action" onClick={()=>onSection("journal")}>{ru?"Выбрать актив из личной памяти":"Choose an asset from decision memory"}</button>}
       </article>
       <article className="pcc-workspace-card">
         <ShieldCheck size={23} aria-hidden="true"/>

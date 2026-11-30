@@ -4,6 +4,7 @@ import type { ChartContext } from "@/domain/chart-intelligence";
 import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
+import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
 const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
   .then(m=>({default:m.VetoChartsV122EvidencePassport})));
 
@@ -221,6 +222,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
         </div>
         {latest?<div className="pcc-brief-latest"><strong>{latest.symbol} · {latest.timeframe}</strong><time dateTime={latest.recorded_at}>{new Date(latest.recorded_at).toLocaleString(ru?"ru-RU":"en-GB",{dateStyle:"short",timeStyle:"short",timeZone:"UTC"})} UTC</time></div>:<p>{ru?"Серверных записей пока нет.":"No server receipts yet."}</p>}
       </>}
+      {latest && ownerId && <VetoDecisionAiHandoff symbol={latest.symbol} ru={ru}/>}
       <button className="vi-action" type="button" onClick={onOpenJournal}>{ru?"Открыть память решений":"Open decision memory"}</button>
     </section>;
   }
@@ -312,6 +314,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
               ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
           }</p>
           <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
+          {readOnly && ownerId && <VetoDecisionAiHandoff symbol={r.symbol} ru={ru}/>}
           <button type="button" data-v122-open-passport
             onClick={()=>setSelectedPassport(prev=>prev===r.receipt_id?null:r.receipt_id)}
             aria-expanded={selectedPassport===r.receipt_id}>
