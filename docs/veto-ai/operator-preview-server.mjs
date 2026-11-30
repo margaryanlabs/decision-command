@@ -37,7 +37,9 @@ export async function start(){
  const privatePort=port===10001?10002:10001;
  const names=["PATH","HOME","NODE_PATH","VETO_RESEARCH_PRIVATE_ORIGIN","VETO_RESEARCH_GATEWAY_TOKEN","VETO_SYNAPSE_OPERATOR_ENABLED","VETO_SYNAPSE_OPERATOR_IDS","VITE_VETO_CHARTS_SUPABASE_URL","VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
  const env=Object.fromEntries(names.filter(k=>process.env[k]!==undefined).map(k=>[k,process.env[k]]));
- if(env.VETO_RESEARCH_PRIVATE_ORIGIN!=="http://veto-intelligence-private-api-afl3:10000"||!(/^[A-Za-z0-9_-]{48,256}$/).test(env.VETO_RESEARCH_GATEWAY_TOKEN||"")||env.VETO_SYNAPSE_OPERATOR_ENABLED!=="true")throw Error("GATEWAY_CONFIG");
+ if(env.VETO_RESEARCH_PRIVATE_ORIGIN!=="http://veto-intelligence-private-api-afl3:10000")throw Error("RESEARCH_ORIGIN_INVALID");
+ if(!(/^[A-Za-z0-9_-]{48,256}$/).test(env.VETO_RESEARCH_GATEWAY_TOKEN||""))throw Error("GATEWAY_TOKEN_MISSING_OR_INVALID");
+ if(env.VETO_SYNAPSE_OPERATOR_ENABLED!=="true")throw Error("OPERATOR_GATE_DISABLED");
  if(!(env.VETO_SYNAPSE_OPERATOR_IDS||"").split(",").every(s=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s.trim())))throw Error("OPERATOR_ALLOWLIST");
  const child=spawn(process.execPath,[".output/server/index.mjs"],{env:{...env,NODE_ENV:"production",PORT:String(privatePort),NITRO_PORT:String(privatePort),HOST:"127.0.0.1",NITRO_HOST:"127.0.0.1"},stdio:"inherit"});
  child.on("exit",code=>process.exit(code??1));
@@ -60,4 +62,4 @@ export async function start(){
  try{await waitForPreview(privatePort);}catch(error){child.kill("SIGTERM");throw error;}
  server.listen(port,"0.0.0.0",()=>console.log("VETO_AI_PREVIEW_INGRESS_READY"));
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)start().catch(()=>{console.error("VETO_AI_PREVIEW_START_HOLD");process.exit(1);});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)start().catch(error=>{const safeCodes=new Set(["PORT","RESEARCH_ORIGIN_INVALID","GATEWAY_TOKEN_MISSING_OR_INVALID","OPERATOR_GATE_DISABLED","OPERATOR_ALLOWLIST","PREVIEW_SSR_NOT_READY"]);console.error("VETO_AI_PREVIEW_START_HOLD",safeCodes.has(error?.message)?error.message:"STARTUP_FAILURE");process.exit(1);});
