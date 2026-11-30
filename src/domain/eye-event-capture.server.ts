@@ -1,5 +1,5 @@
 import type {WorldEventsSnapshot} from "./world-event-sources.ts";
-import {buildEyeEventHistory,eyeCrossSourceReferences,eyeEventRevisions,type EyeEventRevision,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
+import {buildEyeEventHistory,eyeCrossSourceReferences,eyeEventRevisions,compareEyeHistoricalEvents,type EyeHistoricalEventComparison,type EyeEventRevision,type EyeCrossSourceReference,type EyeEventCapture,type EyeEventHistory} from "./eye-event-history.ts";
 
 const MAX_CAPTURES=256;
 const stamp=(n:number)=>Number.isSafeInteger(n)&&n>0;
@@ -46,7 +46,13 @@ export function createEyeEventCaptureBuffer(limit=MAX_CAPTURES){
       firstRetainedAt:visible[0]?.capturedAt??null,lastRetainedAt:visible.at(-1)?.capturedAt??null,
       discardedCaptures:discarded,captures:visible.length,history,crossReferences:history===null?null:eyeCrossSourceReferences(history,asOf),revisions:history===null?null:eyeEventRevisions(history,asOf)};
   }
-  return {record,read};
+  function compare(anchorId:string,asOf:number,limit=10):EyeHistoricalEventComparison|null{
+    const view=read(asOf);
+    // With an evicted baseline, first-seen comparisons cannot be established.
+    if(!view||view.state!=="AVAILABLE"||view.discardedCaptures>0||view.history===null)return null;
+    return compareEyeHistoricalEvents(view.history,anchorId,asOf,limit);
+  }
+  return {record,read,compare};
 }
 // Only the existing trusted server ingestion path calls record().
 export const eyeEventCaptureBuffer=createEyeEventCaptureBuffer();

@@ -125,3 +125,49 @@ export function eyeEventRevisions(history:readonly EyeEventHistory[],asOf:number
   }
   return result.sort((a,b)=>a.availableAt-b.availableAt||a.eventId.localeCompare(b.eventId));
 }
+
+export type EyeHistoricalEventMatch={
+  event:WorldEvent;availableAt:number;distanceKm:number;ageDays:number;
+  magnitudeDifference:number|null;
+};
+export type EyeHistoricalEventComparison={
+  anchor:EyeEventVersion;asOf:number;eligibleCount:number;
+  matches:EyeHistoricalEventMatch[];
+  method:"SAME_PROVIDER_CATEGORY_FIRST_CAPTURE_GEOGRAPHIC_DISTANCE";
+  marketReactionStatus:"NOT_ARCHIVED";predictiveEvidence:false;
+};
+function geographicDistanceKm(a:WorldEvent,b:WorldEvent):number{
+  const rad=Math.PI/180,dLat=(b.latitude-a.latitude)*rad,dLon=(b.longitude-a.longitude)*rad;
+  const v=Math.sin(dLat/2)**2+Math.cos(a.latitude*rad)*Math.cos(b.latitude*rad)*Math.sin(dLon/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,v))));
+}
+/** Descriptive comparisons, not statistical analogues. Use first retained
+ * observations consistently for both anchor and candidates, never revisions
+ * learned after the anchor capture. No outcome-based ranking. */
+export function compareEyeHistoricalEvents(history:readonly EyeEventHistory[],anchorId:string,asOf:number,limit=10):EyeHistoricalEventComparison|null{
+  if(!stamp(asOf)||!Number.isSafeInteger(limit)||limit<1||limit>25||typeof anchorId!=="string"||!anchorId)return null;
+  const first=new Map<string,EyeEventVersion>();
+  for(const h of history){
+    if(first.has(h.id))return null;
+    const versions=h.versions.filter(v=>v.availableAt<=asOf).sort((a,b)=>a.availableAt-b.availableAt);
+    if(!versions.length)continue;
+    if(versions.some((v,i)=>!stamp(v.availableAt)||v.event.id!==h.id||!valid(v.event,v.availableAt)||(i>0&&versions[i-1]!.availableAt>=v.availableAt)))return null;
+    first.set(h.id,versions[0]!);
+  }
+  const anchor=first.get(anchorId);
+  if(!anchor)return null;
+  const a=anchor.event,matches:EyeHistoricalEventMatch[]=[];
+  for(const [id,v] of first){
+    const e=v.event;
+    if(id===anchorId||v.availableAt>=anchor.availableAt||e.observedAt>=a.observedAt||e.source!==a.source||e.category!==a.category)continue;
+    // Unknown categories are not comparable research cohorts.
+    if(a.category==="other")continue;
+    matches.push({event:structuredClone(e),availableAt:v.availableAt,distanceKm:geographicDistanceKm(a,e),
+      ageDays:(a.observedAt-e.observedAt)/86400000,
+      magnitudeDifference:a.magnitude===null||e.magnitude===null?null:Math.abs(a.magnitude-e.magnitude)});
+  }
+  matches.sort((a,b)=>a.distanceKm-b.distanceKm||a.ageDays-b.ageDays||a.event.id.localeCompare(b.event.id));
+  return {anchor:structuredClone(anchor),asOf,eligibleCount:matches.length,matches:matches.slice(0,limit),
+    method:"SAME_PROVIDER_CATEGORY_FIRST_CAPTURE_GEOGRAPHIC_DISTANCE",
+    marketReactionStatus:"NOT_ARCHIVED",predictiveEvidence:false};
+}
