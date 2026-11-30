@@ -64,3 +64,44 @@ def explain_outcomes(checkpoint, counts, ru=False):
     if len(rows) > 5:
         lines.append("Показано 5 исходов; все учтены в сводке." if ru else "Five outcomes shown; all are included in the counts.")
     return lines
+
+
+def adaptive_review(checkpoint, counts, missing_hours):
+    """Prioritize research follow-up from one validated checkpoint, never train or trade."""
+    # Reuse the existing outcome identity/count validation instead of another evaluator.
+    explain_outcomes(checkpoint, counts)
+    if type(missing_hours) is not int or missing_hours < 0:
+        raise ValueError("invalid missing hours")
+    actions = []
+    if missing_hours or counts["INCONCLUSIVE_GAP"]:
+        actions.append("RESTORE_OBSERVATION_COVERAGE")
+    if counts["INVALIDATED_CONDITION"]:
+        actions.append("REVIEW_INVALIDATED_HYPOTHESES")
+    if counts["EXPIRED_UNRESOLVED"]:
+        actions.append("REVIEW_UNRESOLVED_HORIZON")
+    if counts["CONFIRMED_CONDITION"]:
+        actions.append("REVIEW_CONFIRMATIONS_WITH_CONTROLS")
+    actions.append("AWAIT_NEXT_VERIFIED_CLOSE")
+    return {"version":"adaptive-review-v1","scope":"CHECKPOINT_ONLY",
+            "evidence_id":checkpoint["evidence_id"],"observed_ms":checkpoint["observed_ms"],
+            "missing_hours":missing_hours,"counts":dict(counts),"next_actions":actions,
+            "historical_origins_independently_replayed":False,
+            "predictive_skill":"NOT_ESTABLISHED","calibrated_probability":None,
+            "parameter_update":False,"training_performed":False,"decision":"WAIT",
+            "grants_execution_authority":False}
+
+
+def explain_adaptive_review(review, checkpoint, counts, missing_hours, ru=False):
+    if review != adaptive_review(checkpoint, counts, missing_hours):
+        raise ValueError("adaptive review mismatch")
+    labels = {
+        "RESTORE_OBSERVATION_COVERAGE": ("Восстановить покрытие наблюдений; неизвестные исходы не считать ошибками прогноза.", "Restore observation coverage; do not classify unknown outcomes as forecast errors."),
+        "REVIEW_INVALIDATED_HYPOTHESES": ("Разобрать отменённые гипотезы по исходным и проверочным доказательствам; причина отмены ещё не установлена.", "Review invalidated hypotheses against origin and evaluation evidence; the cause is not established."),
+        "REVIEW_UNRESOLVED_HORIZON": ("Проверить информативность условий и горизонта отдельно; не менять параметры по одному снимку.", "Review condition and horizon informativeness separately; do not tune parameters on one checkpoint."),
+        "REVIEW_CONFIRMATIONS_WITH_CONTROLS": ("Сопоставить выполненные условия с контрольной выборкой; это не доказательство преимущества.", "Compare met conditions against a control sample; this is not proof of an edge."),
+        "AWAIT_NEXT_VERIFIED_CLOSE": ("Дождаться следующего проверенного закрытия для пересмотра.", "Await the next verified close for reassessment."),
+    }
+    idx = 0 if ru else 1
+    heading = ("План следующего исследования (только снимок памяти, не обучение модели)." if ru else
+               "Research follow-up (checkpoint only, not model training).")
+    return [heading] + [labels[action][idx] for action in review["next_actions"]]
