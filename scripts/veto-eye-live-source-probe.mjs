@@ -19,7 +19,7 @@ export async function probeEyeSources(base,{fetcher=fetch,clock=Date.now,require
     ["CONTEXT_SOURCE_REGISTRY","/api/eye-lite-context",raw=>{
       const now=clock(),receipts=readEyeSourceReceipts(raw?.sourceReceipts,raw?.asOf);
       if(!Number.isSafeInteger(raw?.asOf)||raw.asOf>now+60000||now-raw.asOf>15*60000||receipts.length!==Object.keys(EYE_SOURCE_REGISTRY).length||raw.sources?.news!=="READY"||!Array.isArray(raw.news))return null;
-      const news=raw.news.filter(item=>item&&["PUBLISHER_PUBLISHED","INDEX_FIRST_SEEN"].includes(item.timestampBasis)&&Number.isSafeInteger(item.publishedAt)&&Number.isSafeInteger(item.ingestedAt)&&item.publishedAt<=item.ingestedAt+60000&&item.ingestedAt<=raw.asOf&&receipts.some(r=>r.status==="READY"&&r.checkedAt===item.ingestedAt&&EYE_SOURCE_REGISTRY[r.id].kind!=="SOCIAL"&&EYE_SOURCE_REGISTRY[r.id].kind!=="CRYPTO_INDEX"));
+      const news=raw.news.filter(item=>item&&["PUBLISHER_PUBLISHED","INDEX_FIRST_SEEN"].includes(item.timestampBasis)&&Number.isSafeInteger(item.publishedAt)&&Number.isSafeInteger(item.ingestedAt)&&item.publishedAt<=item.ingestedAt+60000&&item.ingestedAt<=raw.asOf&&receipts.some(r=>r.id===item.sourceAdapterId&&r.status==="READY"&&r.checkedAt===item.ingestedAt&&EYE_SOURCE_REGISTRY[r.id].kind!=="SOCIAL"&&EYE_SOURCE_REGISTRY[r.id].kind!=="CRYPTO_INDEX"));
       if(!news.length)return null;
       return {period:new Date(raw.asOf).toISOString(),points:news,providerReceipts:receipts};
     }],
