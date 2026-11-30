@@ -141,6 +141,12 @@ try{
     const briefing=page.locator("#eye-world-brief");
     const research=page.locator("#eye-research-tools");
     assert.equal(await briefing.locator(":scope > .vel-world-brief-metrics article").count(),4);
+    assert.equal(await briefing.locator(".vel-observatory-integrity article").count(),4);
+    assert.ok(await briefing.locator(".vel-observatory-research").isVisible());
+    assert.match(await briefing.locator(".vel-observatory-integrity article").nth(3).innerText(),/Not assessed/);
+    const briefingSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
+    assert.ok(briefingSize.scroll-briefingSize.width<=5,"Observatory briefing overflows at "+width+"px");
+
     assert.equal(await research.locator(".vel-world-energy-metrics article").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
