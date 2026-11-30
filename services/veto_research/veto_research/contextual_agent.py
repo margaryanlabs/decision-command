@@ -24,9 +24,9 @@ SENSITIVE=re.compile(r"(?i)(?:\bsk-[\w-]{15,}|\bapi[_ -]?key\s*[:=]|[\w.+-]+@[\w
 PRIVATE_PLANNER_TEXT=re.compile(r"(?i)(?:\b(?:password|passphrase|seed phrase|private key|access token|bearer|secret key)\b|\bmy\s+(?:account|balance|positions?|portfolio|wallet)\b|парол|приватн.{0,8}ключ|сид.фраз|мой\s+(?:баланс|кошел[её]к|сч[её]т|портфель)|мои\s+позици)")
 PATTERNS={
     "market":r"market|price|trend|volatil|рын|цен|тренд|волат|обзор|анализ",
-    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|рассужден|противореч|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
+    "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|uncertain|confidence|рассужден|противореч|неопредел[её]н|уверенн|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
     "macro":r"macro|inflation|cpi|treasury|yield|sec\b|eur|global|макро|инфляц|доходност|глобальн|ставк",
-    "memory":r"memory|history|outcome|previous|памят|истори|результат|прошл|предыдущ",
+    "memory":r"memory|history|outcome|previous|autopsy|falsif|reject|памят|истори|результат|прошл|предыдущ|опроверж|опроверг|разбор",
     "sentinel":r"sentinel|watch|alert|наблюден|слеж|уведомл|отслеж",
     "microstructure":r"order.?book|spread|depth|liquidit|funding|open interest|\boi\b|стакан|спред|глубин|ликвид|фандинг|открыт.{0,12}интерес",
 }
@@ -299,9 +299,17 @@ def render(sections,evidence,ru):
                             "NO_DIRECTION":("Нет наблюдаемого направления.","No observed direction."),
                             "DIRECTIONAL_OBSERVATION_ONLY":("Наблюдаемое направление не является прогнозом.","Observed direction is not a forecast.")}[reasoning["conclusion"]]
                 out.append(conclusion[0 if ru else 1]+(" Один направленный источник; несколько таймфреймов не независимы." if ru else " One directional source; multiple timeframes are not independent.")+cite)
+                from .financial_reasoning import explain_uncertainty
+                out.extend(line+cite for line in explain_uncertainty(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
+            if "checkpoint" in data:
+                checkpoint=data["checkpoint"]
+                if checkpoint["evidence_id"]!=data["evidence_id"] or checkpoint["observed_ms"]!=data["observed_ms"]:
+                    raise ValueError("checkpoint identity mismatch")
+                from .memory_presentation import explain_outcomes
+                out.extend(prefix+line for line in explain_outcomes(checkpoint,data["resolved_now"],ru))
         elif tool=="macro":
             for source,r in data["facts"].items():
                 values=r["values"]
