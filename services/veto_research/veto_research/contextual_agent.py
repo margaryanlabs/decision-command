@@ -411,22 +411,34 @@ def deep_research_requested(question,scope):
             and planner_allowed(question,scope))
 
 
-def deep_research_report(evidence,scope,cutoff):
-    """Summarize reconciled evidence; section coverage is not source independence."""
+def deep_research_manifest(evidence,scope,cutoff):
+    """Structured receipt over reconciled evidence; not independent validation."""
     from .agent_evidence import stamp
     if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
         raise ValueError("invalid research plan or cutoff")
-    ru=scope["locale"]=="ru"
     states={item["tool"]:item["payload"]["state"] for item in evidence}
     observed=sum(state=="OBSERVED" for state in states.values())
     historical=sum(state=="HISTORICAL_STALE" for state in states.values())
     unavailable=len(states)-observed-historical
+    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
+                                  "as_of_ms":cutoff,"evidence":evidence}))
+    return {"version":"deep-research-v1","symbol":scope["symbol"],"interval":scope["interval"],
+            "locale":scope["locale"],"as_of_ms":cutoff,"evidence_fingerprint":fingerprint,
+            "status":"COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE",
+            "sections":[{"tool":tool,"state":state} for tool,state in states.items()],
+            "observed":observed,"historical":historical,"unavailable":unavailable}
+
+
+def deep_research_report(evidence,scope,cutoff,*,manifest=None):
+    """Summarize reconciled evidence; section coverage is not source independence."""
+    manifest=deep_research_manifest(evidence,scope,cutoff) if manifest is None else manifest
+    ru=scope["locale"]=="ru"
+    states={item["tool"]:item["state"] for item in manifest["sections"]}
+    observed,historical,unavailable=(manifest[k] for k in ("observed","historical","unavailable"))
     challenge=next(item["payload"] for item in evidence if item["tool"]=="challenge")
     reasoning=challenge.get("reasoning")
     current_reasoning=(challenge["state"]=="OBSERVED" and reasoning is not None)
-    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
-                                  "as_of_ms":cutoff,"evidence":evidence}))
-    status="COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE"
+    fingerprint,status=manifest["evidence_fingerprint"],manifest["status"]
     labels={"market":"Рынок","challenge":"Проверка гипотез","macro":"Макро","memory":"Память"}
     en_labels={"market":"Market","challenge":"Hypothesis challenge","macro":"Macro","memory":"Memory"}
     display_states={"OBSERVED":"доступен","HISTORICAL_STALE":"исторический"}
@@ -474,8 +486,12 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
     text=render(sections,evidence,scope["locale"]=="ru")
-    if deep:
-        text=deep_research_report(evidence,scope,cutoff)+"\n\n"+text
-    return {"version":VERSION,"mode":mode,"answer":text,
+    manifest=deep_research_manifest(evidence,scope,cutoff) if deep else None
+    if manifest is not None:
+        text=deep_research_report(evidence,scope,cutoff,manifest=manifest)+"\n\n"+text
+    result={"version":VERSION,"mode":mode,"answer":text,
             "evidence":evidence,"llm_calls_attempted":calls,"decision":"WAIT",
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
+    if manifest is not None:
+        result["research"]=manifest
+    return result
