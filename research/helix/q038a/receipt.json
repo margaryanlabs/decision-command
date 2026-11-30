@@ -1,0 +1,89 @@
+{
+  "classification": "Q038A_STRUCTURAL_SOURCE_PREFLIGHT_PASS_NOT_ALPHA",
+  "protocolCommit": "cf15c9a3fb850cf4acc0040e9f56cf20b4a88451",
+  "rawCommit": "a3740de17058e7b7ba2a8df7b19ea8bf305efd68",
+  "rawBlob": "e09429c9d9457539f10b60d72f146585cb8913dc",
+  "validatorCommit": "39ed367fe902cbe11bd39edb72de7f17a9d58550",
+  "result": {
+    "classification": "STRUCTURAL_SOURCE_PASS_ONLY",
+    "rows": 216,
+    "summaries": [
+      {
+        "symbol": "BTCUSDT",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "longAccountMin": 0.6629,
+        "longAccountMax": 0.7791,
+        "longAccountMean": 0.7270375000000001,
+        "maxRatioResidual": 0.00004929693961930326
+      },
+      {
+        "symbol": "ETHUSDT",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "longAccountMin": 0.643,
+        "longAccountMax": 0.7571,
+        "longAccountMean": 0.6915402777777779,
+        "maxRatioResidual": 0.00004978662873389439
+      },
+      {
+        "symbol": "SOLUSDT",
+        "count": 72,
+        "first": 1795132800000,
+        "last": 1795388400000,
+        "longAccountMin": 0.7599,
+        "longAccountMax": 0.7983,
+        "longAccountMean": 0.7785624999999999,
+        "maxRatioResidual": 0.00004871171609144298
+      }
+    ],
+    "publicationTimingVerified": false,
+    "independentSourceVerified": false,
+    "liquidationEvidence": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "error": null,
+  "tests": [
+    {
+      "name": "missing row",
+      "passed": true,
+      "error": "Error: SOURCE BTCUSDT"
+    },
+    {
+      "name": "duplicate hour",
+      "passed": true,
+      "error": "Error: ROW BTCUSDT 1"
+    },
+    {
+      "name": "wrong instrument",
+      "passed": true,
+      "error": "Error: ROW BTCUSDT 0"
+    },
+    {
+      "name": "bad fractions",
+      "passed": true,
+      "error": "Error: FRACTIONS"
+    },
+    {
+      "name": "inconsistent ratio",
+      "passed": true,
+      "error": "Error: ROUNDING BTCUSDT 0"
+    },
+    {
+      "name": "source error",
+      "passed": true,
+      "error": "Error: SOURCE BTCUSDT"
+    }
+  ],
+  "limitations": [
+    "Three read-only public historical requests. No trade outcomes or predictive analysis.",
+    "Global account counts are not position sizes or liquidation flows. No historical liquidation endpoint exposed in available Binance connector.",
+    "Provider rounding structural check only; no external corroboration or publication timing proof.",
+    "JS isolate, not native CI. Incomplete research ledger still blocks new family admission."
+  ],
+  "executionAuthorized": false,
+  "holdoutActivated": false
+}
