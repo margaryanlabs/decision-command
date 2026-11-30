@@ -262,11 +262,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
-    const stars=server?.membership?.cycle==="stars"?server.membership:null;
     const plan=billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data);
-    const effectivePlan=stars?.tier==="PLUS"||stars?.tier==="PRO"?stars.tier:plan;
+    // Prefer the authoritative server readout (including Stars); owner-scoped
+    // DB fallback remains informational, never a grant to a paid endpoint.
+    const effectivePlan=server?.tier??plan;
     const activeMembership=plan!=="FREE"&&billing.data?.user_id===user.id?billing.data:null;
-    const activeUntil=effectivePlan==="FREE"?null:stars?.activeUntil??activeMembership?.active_until??entitlement.data?.active_until??null;
+    const activeUntil=effectivePlan==="FREE"?null:server?.membership?.activeUntil??activeMembership?.active_until??entitlement.data?.active_until??null;
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
@@ -274,7 +275,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       plan:effectivePlan,
       membershipVerified:server!==null||(!billing.error&&!entitlement.error),
       activeUntil:activeUntil&&Number.isFinite(Date.parse(activeUntil))?activeUntil:null,
-      helix:activeMembership?.plan_code==="HELIX",
+      helix:server?.membership?.tier==="HELIX"||activeMembership?.plan_code==="HELIX",
     });
     setName(displayName);
     } catch {
