@@ -6,6 +6,7 @@ import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain
 import "./veto-charts-prospective-memory.css";
 import {withPccReadDeadline} from "@/domain/veto-pcc-read-deadline";
 import {VetoDecisionAiHandoff} from "./veto-decision-ai-handoff";
+import {VetoDecisionPatterns} from "./veto-decision-patterns";
 const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
   .then(m=>({default:m.VetoChartsV122EvidencePassport})));
 
@@ -310,6 +311,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           ?"Это анализ только последней ограниченной выборки из 20 серверных записей. Исходы относятся к рыночным условиям, а не к сделкам. Ни точность прогнозов, ни прибыльность, ни независимая аттестация не подтверждены."
           :"Only the latest capped 20 server receipts are reviewed. Outcomes describe market conditions, not executed trades. No accuracy, profitability or independent attestation is established."}</p>
       </section>}
+      {readOnly && ownerId && state==="ready" && review && <VetoDecisionPatterns records={records} ru={ru}/>}
       {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
       {state === "ready" && records.map((r) => (
         <article className="v11-prospective-receipt" key={r.receipt_id}>

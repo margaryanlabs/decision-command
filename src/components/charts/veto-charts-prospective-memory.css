@@ -145,3 +145,10 @@
 .v120-memory-review>p{border-top:1px solid #49383d;padding-top:10px;font-size:10px;line-height:1.65;color:#c2b2b5}
 @media(max-width:440px){.v120-memory-review{padding:11px}.v120-memory-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .v120-memory-review-head{flex-direction:column}.v120-memory-review-head>span{align-self:flex-start}}
+
+/* Account-only descriptive evidence panel. */
+.pcc-decision-patterns{min-width:0;display:grid;border:1px solid var(--vi-line,currentColor);border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.pcc-decision-patterns summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center}
+.pcc-decision-patterns p,.pcc-decision-patterns small{font-size:12px;line-height:1.55;margin:8px 0}
+.pcc-pattern-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.pcc-pattern-grid article{border:1px solid var(--vi-line,currentColor);border-radius:8px;padding:10px;min-width:0}
