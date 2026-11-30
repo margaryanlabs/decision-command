@@ -40,3 +40,23 @@ test("aggregate history is bounded and cutoff safe",()=>{
  assert.equal(b.read(t+2)[0].sources[0].topics.MACRO,0);
  assert.equal(b.record([], [receipt("GDELT",0,t+2)],t+2),false);
 });
+
+test("failed collection is retained as a barrier, not usable evidence",()=>{
+ const b=createEyeNarrativeTracker();
+ assert.equal(b.record([], [receipt("GDELT",0,t)],t),true);
+ assert.equal(b.record([], [receipt("GDELT",null,t+180000)],t+180000),false);
+ assert.equal(b.record([], [receipt("GDELT",0,t+360000)],t+360000),true);
+ const history=b.read(t+360000);
+ assert.equal(history.length,3);
+ assert.equal(history[1].sources[0].status,"UNAVAILABLE");
+ assert.equal(history[1].sources[0].topics,null);
+ assert.equal(b.read(t).length,1);
+});
+test("invalid receipt attempts break chronology without inventing sources",()=>{
+ const b=createEyeNarrativeTracker();
+ assert.equal(b.record([], [receipt("GDELT",0,t)],t),true);
+ assert.equal(b.record([], [receipt("GDELT",0,t+180001)],t+180000),false);
+ assert.deepEqual(b.read(t+180000).at(-1).sources,[]);
+ assert.equal(b.record([], [receipt("GDELT",0,t+180000)],t+180000),false);
+ assert.equal(b.record([],[],NaN),false);
+});

@@ -103,8 +103,13 @@ export function EyeEventRadar({
           })}
         </div>
       )}
-      <EyeWarningCenter ru={ru}/>
-      <EyeEventTimeMachine ru={ru}/>
+      <div className="veto-eye-research-workspace" aria-label={ru?"Исследовательские инструменты":"Research workspace"}>
+        <header className="veto-eye-research-workspace__heading"><span>{ru?"ИССЛЕДОВАТЕЛЬСКИЙ ЦЕНТР":"RESEARCH DESK"}</span><small>{ru?"Наблюдения · История":"Observations · History"}</small></header>
+        <div className="veto-eye-research-workspace__tools">
+          <EyeWarningCenter ru={ru}/>
+          <EyeEventTimeMachine ru={ru}/>
+        </div>
+      </div>
       <footer className="veto-eye-radar__foot">
         <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"Только доступные проверяемые источники":"Auditable sources only"}</span>
         <span><Activity size={14} aria-hidden="true"/>{ru?"Исторический обзор ограничен окнами исходных лент; это не архив снимков VETO на тот момент.":"Replay is bounded by current source feeds, not a point-in-time VETO decision archive."}</span>
