@@ -78,7 +78,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   });
   return()=>{alive=false;generation.current++;renewalLock.current=false;sub?.data.subscription.unsubscribe();};
  },[fetchMembership,reload,userId]);
- if(snapshotOwner!==userId||!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
+ if(snapshotOwner!==userId||!snapshot?.ready)return <section className="vc-paid" data-pcc-membership-state={loading?"checking":"unverified"} aria-label={ru?"Проверка подписки":"Membership verification"}>
   <div className="vc-paid-top">
    <span><ShieldCheck size={16}/> VETO / MEMBERSHIP</span>
    <strong>{loading?(ru?"ПРОВЕРКА":"CHECKING"):(ru?"НЕ ПОДТВЕРЖДЕНО":"UNVERIFIED")}</strong>
@@ -135,7 +135,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   }catch{if(current())setError(true);}
   finally{if(current()){renewalLock.current=false;setBusy(false);}}
  }
- return <section className="vc-paid" aria-label={ru?"Оплаченная подписка":"Paid membership"}>
+ return <section className="vc-paid" data-pcc-membership-state={active?"active":"inactive"} aria-label={ru?"Оплаченная подписка":"Paid membership"}>
   <div className="vc-paid-top">
    <span><ShieldCheck size={16}/> VETO / VERIFIED MEMBERSHIP</span>
    <strong>{active?m!.tier:"FREE"}</strong>
