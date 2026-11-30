@@ -22,10 +22,6 @@ type RecordItem = {
 type MemoryState = "loading" | "ready" | "auth" | "not-ready" | "unavailable";
 const displayTime = (s: string) =>
   new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
-const getToken = async () => {
-  const session = await vetoChartsSupabase()?.auth.getSession();
-  return session?.data.session?.access_token ?? null;
-};
 
 const outcomeLabels: Record<string, [string, string]> = {
   TRIGGERED: ["Условие подтверждено", "Trigger confirmed"],
@@ -51,6 +47,10 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
   const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
   const revision=useRef(0);
   const observedOwner=useRef<string|null>(null);
+  // Separate mutation lifetime from ordinary refreshes. An old completion must
+  // never write UI state or unlock a new owner's request.
+  const mutationEpoch=useRef(0);
+  const mutationLock=useRef(false);
   const [review, setReview] = useState<MemoryReviewResult|null>(null);
   const [state, setState] = useState<MemoryState>("loading");
   const [busy, setBusy] = useState(false);
@@ -122,6 +122,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       const next=event==="SIGNED_OUT"?null:session?.user.id??null;
       if(next!==null&&next===observedOwner.current)return;
       observedOwner.current=next;
+      mutationEpoch.current++;mutationLock.current=false;
       revision.current++;
       controller.abort();
       setRecords([]);setReview(null);setWriteEnabled(false);
@@ -131,16 +132,36 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
       if(next&&(ownerId===undefined||next===ownerId))reloadTimer = window.setTimeout(() => { void load(); }, 0);
     });
     void load(controller.signal);
-    return () => {revision.current++;controller.abort();window.clearTimeout(reloadTimer);subscription?.data.subscription.unsubscribe();};
+    return () => {revision.current++;mutationEpoch.current++;mutationLock.current=false;observedOwner.current=null;controller.abort();window.clearTimeout(reloadTimer);subscription?.data.subscription.unsubscribe();};
   }, [load,ownerId]);
+  const mutationCurrent=(epoch:number,owner:string)=>mutationEpoch.current===epoch&&observedOwner.current===owner;
+  async function mutationToken(epoch:number,owner:string) {
+    const client=vetoChartsSupabase();
+    if(!client||!mutationCurrent(epoch,owner))return null;
+    const before=await client.auth.getUser();
+    const session=await client.auth.getSession();
+    if(!mutationCurrent(epoch,owner)||before.error||before.data.user?.id!==owner||
+      session.error||session.data.session?.user.id!==owner)return null;
+    return session.data.session.access_token;
+  }
+  async function mutationVerified(epoch:number,owner:string) {
+    if(!mutationCurrent(epoch,owner))return false;
+    const after=await vetoChartsSupabase()?.auth.getUser();
+    return mutationCurrent(epoch,owner)&&!after?.error&&after?.data.user?.id===owner;
+  }
   async function capture() {
     if (!context || !captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
+    const owner=observedOwner.current;
+    if(!owner||mutationLock.current||state!=="ready")return;
+    const epoch=mutationEpoch.current;
+    mutationLock.current=true;
     setBusy(true); setMessage("");
     try {
-      const token = await getToken();
-      if (!token) { setState("auth"); return; }
+      const token = await mutationToken(epoch,owner);
+      if(!mutationCurrent(epoch,owner))return;
+      if (!token) { setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth"); return; }
       const response = await fetch("/api/charts-memory", {
-        method: "POST",
+        method: "POST", cache:"no-store", signal:AbortSignal.timeout(12000),
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
@@ -148,6 +169,10 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
         body: JSON.stringify({symbol: context.symbol, interval: context.interval}),
       });
       const data: unknown = await response.json();
+      if(!await mutationVerified(epoch,owner)){
+        if(mutationCurrent(epoch,owner)){setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth");}
+        return;
+      }
       const code = data && typeof data === "object"
         ? String((data as {code?: string;status?: string}).code ??
                  (data as {code?: string;status?: string}).status ?? "")
@@ -171,19 +196,24 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           : "Server ledger unavailable. No local entry was substituted.");
       }
     } catch {
-      setMessage(ru ? "Не удалось подтвердить запись на сервере." : "Server confirmation failed.");
+      if(mutationCurrent(epoch,owner))setMessage(ru ? "Не удалось подтвердить запись на сервере." : "Server confirmation failed.");
     } finally {
-      setBusy(false);
+      if(mutationCurrent(epoch,owner)){mutationLock.current=false;setBusy(false);}
     }
   }
   async function assess(receiptId: string) {
     if (readOnly || !writeEnabled || busy) return;
+    const owner=observedOwner.current;
+    if(!owner||mutationLock.current||state!=="ready")return;
+    const epoch=mutationEpoch.current;
+    mutationLock.current=true;
     setBusy(true); setMessage("");
     try {
-      const token = await getToken();
-      if (!token) { setState("auth"); return; }
+      const token = await mutationToken(epoch,owner);
+      if(!mutationCurrent(epoch,owner))return;
+      if (!token) { setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth"); return; }
       const response = await fetch("/api/charts-memory-assess", {
-        method: "POST",
+        method: "POST", cache:"no-store", signal:AbortSignal.timeout(12000),
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
@@ -191,6 +221,10 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
         body: JSON.stringify({receiptId}),
       });
       const raw: unknown = await response.json();
+      if(!await mutationVerified(epoch,owner)){
+        if(mutationCurrent(epoch,owner)){setRecords([]);setReview(null);setWriteEnabled(false);setSelectedPassport(null);setState("auth");}
+        return;
+      }
       const code = raw && typeof raw === "object"
         ? String((raw as {status?: string; code?: string}).status ??
                  (raw as {status?: string; code?: string}).code ?? "")
@@ -207,9 +241,9 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           : "Outcome could not be verified; no result was scored.");
       }
     } catch {
-      setMessage(ru ? "Проверка источника сейчас недоступна." : "Source verification unavailable.");
+      if(mutationCurrent(epoch,owner))setMessage(ru ? "Проверка источника сейчас недоступна." : "Source verification unavailable.");
     } finally {
-      setBusy(false);
+      if(mutationCurrent(epoch,owner)){mutationLock.current=false;setBusy(false);}
     }
   }
   if (readOnly && onOpenJournal) {
