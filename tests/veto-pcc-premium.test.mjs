@@ -40,3 +40,28 @@ test("Titanium differentiates the existing fourteen sections without changing th
  assert.match(account,/data-pcc-capital-source="manual" data-pcc-manual-capital="not-configured"/);
  assert.match(account,/data-pcc-risk-tool="live"/);
 });
+
+test("Titanium navigation groups cover each existing section exactly once; mobile selector remains intact",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ const raw=account.match(/const pccNavigationGroups = (\[.*\]) as const;/)?.[1];
+ assert.ok(raw);
+ const groups=JSON.parse(raw);
+ const declared=[...account.matchAll(/\{id:"([^"]+)", en:/g)].map(x=>x[1]);
+ const grouped=groups.flatMap(g=>g.ids);
+ assert.equal(grouped.length,new Set(grouped).size);
+ assert.deepEqual([...grouped].sort(),declared.sort());
+ assert.match(account,/workspaceSections\.map/);
+ assert.match(account,/aria-current=\{tab===id\?"page":undefined\}/);
+});
+test("Titanium overview and portfolio present verified values without new fetches",()=>{
+ const overview=read("src/components/charts/veto-charts-member-command.tsx");
+ const paper=read("src/components/charts/veto-paper-portfolio-summary.tsx");
+ assert.ok(overview.indexOf('className="ve-account-links"')<overview.indexOf('className="pcc-financial-brief"'));
+ assert.match(overview,/className="pcc-overview-decisions">\{decisionBrief\}/);
+ assert.match(overview,/className="pcc-overview-paper">\{children\}/);
+ assert.match(paper,/portfolio\?\.contributions\.reduce/);
+ assert.match(paper,/Math\.abs\(row.change\)\/contributionMagnitude\*100/);
+ assert.match(paper,/currency.format\(row.change\)/);
+ assert.match(paper,/aria-hidden="true"><span style=\{\{width:width\+"%"\}\}/);
+ assert.doesNotMatch(overview+paper,/Math.random|fetch\(|\.rpc\(/);
+});
