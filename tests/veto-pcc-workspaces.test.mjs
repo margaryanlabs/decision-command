@@ -25,3 +25,11 @@ test("workspace navigation reuses routes, preserves private access boundaries an
  assert.doesNotMatch(ui,/mode=live|\/billing|fetch\(|localStorage|sessionStorage/);
  for(const section of ["watchlist","cloud","journal"])assert.ok(ui.includes('onSection("'+section+'")'));
 });
+
+test("AI workspace distinguishes navigation from dialogue permission",()=>{
+ const ui=read("src/components/charts/veto-personal-workspaces.tsx");
+ assert.match(ui,/const aiEntry=decisionAiNavigationAvailable\(chartsProductSite,import.meta.env\["VITE_CHARTS_REVIEW"\]\)/);
+ assert.match(ui,/\{aiEntry&&<a className="vi-action" href=\{href\("\/veto-ai"\)\}/);
+ assert.match(ui,/\{aiEntry&&emailMember&&<button/);
+ assert.match(ui,/Dialogue requires separate access verification/);
+});
