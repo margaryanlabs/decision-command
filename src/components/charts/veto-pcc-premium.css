@@ -279,3 +279,47 @@
  [data-pcc-section="portfolio"] .pcc-contribution-row{grid-template-columns:minmax(0,1fr);gap:6px}
  [data-pcc-section="portfolio"] .pcc-contribution-row dd{text-align:start}
 }
+
+/* PCC TITANIUM / 03 — truthful empty states, chart legibility and Fold layout. */
+[data-pcc-premium] .pcc-equity-figure{min-width:0;margin:12px 0 16px;padding:clamp(10px,2vw,18px);border:1px solid var(--pcc-stroke);border-radius:12px;background:var(--pcc-recess)}
+[data-pcc-premium] .pcc-equity-figure figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-weight:650;color:var(--pcc-text)}
+[data-pcc-premium] .pcc-equity-figure figcaption small{font-weight:500;color:var(--pcc-muted)}
+[data-pcc-premium] .pcc-equity-figure .v75-equity-svg{display:block;width:100%;height:auto;margin-block:12px 8px;color:var(--vi-accent-ink);overflow:visible}
+[data-pcc-premium] .pcc-equity-scale,[data-pcc-premium] .pcc-equity-time{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;color:var(--pcc-muted);font-size:.75rem;font-variant-numeric:tabular-nums}
+[data-pcc-premium] .pcc-equity-scale strong{color:var(--pcc-text);font-weight:650}
+[data-pcc-premium] .pcc-equity-time{border-block-start:1px solid var(--pcc-stroke);padding-block-start:8px;margin-block-start:8px}
+[data-pcc-premium] .pcc-equity-empty,[data-pcc-premium] .ve-paper-empty{
+ border:1px dashed var(--pcc-stroke);border-radius:12px;background:var(--pcc-recess);
+ padding:clamp(14px,3vw,24px);display:grid;gap:8px;align-content:center;min-width:0
+}
+[data-pcc-premium] .pcc-equity-empty strong{font-size:1rem;color:var(--pcc-text)}
+[data-pcc-premium] .pcc-equity-empty p{margin:0;color:var(--pcc-muted);line-height:1.55}
+[data-pcc-premium] .ve-paper-empty .vi-action{justify-self:start}
+[data-pcc-premium] .pcc-brief-decisions[data-state]:not([data-state="ready"]){border-style:dashed;background:var(--pcc-recess)}
+[data-pcc-premium] .pcc-brief-decisions[data-state]:not([data-state="ready"]) p[role="status"]{line-height:1.6;color:var(--pcc-muted)}
+[data-pcc-premium] .vc-paid[data-pcc-membership-state="checking"] .vc-paid-top,
+[data-pcc-premium] .vc-paid[data-pcc-membership-state="unverified"] .vc-paid-top,
+[data-pcc-premium] .vc-paid[data-pcc-membership-state="inactive"] .vc-paid-top{
+ background:var(--pcc-recess);border-color:var(--pcc-stroke)
+}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc-paid:not([data-pcc-membership-state="active"]) .vc-paid-top>span{color:var(--pcc-muted)}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc-paid:not([data-pcc-membership-state="active"]) .vc-paid-top>strong{font-size:clamp(1.1rem,3vw,1.7rem);overflow-wrap:anywhere}
+.vc73-auth.vc111-auth [data-pcc-premium] .vc-paid-top>strong{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-pcc-premium] :is(.vc111-side-nav,.vi-member-select nav) :is(button,a):focus-visible{outline:2px solid var(--vi-accent-ink);outline-offset:2px}
+@media(min-width:701px) and (max-width:940px){
+ .vc73-auth.vc111-auth [data-pcc-premium].vc111-shell{grid-template-columns:168px minmax(0,1fr);gap:12px}
+ .vc73-auth.vc111-auth [data-pcc-premium] .vc111-sidebar{padding:10px 6px}
+ [data-pcc-premium] .pcc-nav-group-label{padding-inline:7px;font-size:.62rem}
+ .vc73-auth.vc111-auth [data-pcc-premium] .vc111-side-nav button{padding-inline:7px}
+}
+@media(max-width:430px){
+ [data-pcc-premium] .pcc-equity-figure{padding:10px}
+ [data-pcc-premium] .pcc-equity-time{font-size:.68rem}
+ [data-pcc-premium] .pcc-equity-scale{font-size:.7rem}
+ [data-pcc-premium] .ve-welcome-identity{flex-wrap:wrap;min-width:0}
+ [data-pcc-premium] .ve-welcome-identity>div{min-width:0}
+ [data-pcc-premium] .pcc-product-emblem{min-height:72px}
+ [data-pcc-premium] .pcc-workspace-card .vi-action{width:100%;justify-content:space-between}
+ [data-pcc-premium] .pcc-brief-risk>div:last-child{width:100%}
+ [data-pcc-premium] .pcc-brief-risk>div:last-child button{flex:1 1 120px}
+}
