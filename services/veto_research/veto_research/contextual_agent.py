@@ -26,7 +26,7 @@ PATTERNS={
     "market":r"market|price|trend|volatil|рын|цен|тренд|волат|обзор|анализ",
     "challenge":r"hypothes|scenario|challenge|invalid|confirm|breakout|reasoning|contradiction|uncertain|confidence|рассужден|противореч|неопредел[её]н|уверенн|гипотез|сценар|подтверж|отмен|пробой|риск|risk",
     "macro":r"macro|inflation|cpi|treasury|yield|sec\b|eur|global|макро|инфляц|доходност|глобальн|ставк",
-    "memory":r"memory|history|outcome|previous|autopsy|falsif|reject|памят|истори|результат|прошл|предыдущ|опроверж|опроверг|разбор",
+    "memory":r"memory|history|outcome|previous|autopsy|falsif|reject|памят|истори|результат|прошл|предыдущ|опроверж|опроверг|разбор|ошибк|самопровер|адаптац|self.review|adaptive review|mistakes?",
     "sentinel":r"sentinel|watch|alert|наблюден|слеж|уведомл|отслеж",
     "microstructure":r"order.?book|spread|depth|liquidit|funding|open interest|\boi\b|стакан|спред|глубин|ликвид|фандинг|открыт.{0,12}интерес",
 }
@@ -203,10 +203,12 @@ def project(section,observation,now_ms,objects, *, cross_context=None):
         m=b.get("financial_memory")
         if not m or m.get("current_evidence_id")!=e["id"]:
             return {"state":"NO_MEMORY"}
-        from .memory_presentation import project
+        from .memory_presentation import project, adaptive_review
+        checkpoint=project(m,e["id"],e["observation_time_ms"])
         return {**base,"active_count":len(m["active"]),"resolved_now":m["counts_now"],
                 "missing_hours":m["missing_hourly_observations"],"coverage_start_ms":m["coverage_start_ms"],
-                "checkpoint":project(m,e["id"],e["observation_time_ms"]),
+                "checkpoint":checkpoint,
+                "adaptive_review":adaptive_review(checkpoint,m["counts_now"],m["missing_hourly_observations"]),
                 "quality_claim":"NOT_ESTABLISHED"}
     if section=="macro":
         context=b.get("global_context",{})
@@ -319,6 +321,10 @@ def render(sections,evidence,ru):
                     raise ValueError("checkpoint identity mismatch")
                 from .memory_presentation import explain_outcomes
                 out.extend(prefix+line for line in explain_outcomes(checkpoint,data["resolved_now"],ru))
+                if "adaptive_review" in data:
+                    from .memory_presentation import explain_adaptive_review
+                    out.extend(prefix+line+cite for line in explain_adaptive_review(
+                        data["adaptive_review"],checkpoint,data["resolved_now"],data["missing_hours"],ru))
         elif tool=="macro":
             for source,r in data["facts"].items():
                 values=r["values"]
