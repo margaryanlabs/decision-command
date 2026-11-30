@@ -5,6 +5,7 @@ import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
 import {buildEyeScenarioResearch} from "@/domain/eye-scenario-intelligence";
+import {buildEyeRiskTransmission} from "@/domain/eye-risk-transmission";
 import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
 import {eyeTopicLabel,EYE_SOURCE_REGISTRY,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
@@ -59,6 +60,7 @@ export function VetoEyeImpactGraph({
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
   const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
   const scenario=active?buildEyeScenarioResearch(graph,active,Date.now()):null;
+  const transmission=active?buildEyeRiskTransmission(graph,active,Date.now()):null;
   const activeEdges=active?graph.edges.filter(edge=>
     edge.from===active.eventNodeId||
     edge.from===active.topicId&&edge.to===active.channelId||
@@ -231,6 +233,13 @@ export function VetoEyeImpactGraph({
           <p>{ru?"Перепроверить до":"Review before"}: {stamp(scenario.reviewUntil,ru)}. {ru?"Это срок актуальности источников, не срок сделки.":"Source-review deadline, not a trade expiry."}</p>
           {([["alternatives",ru?"Альтернативные объяснения":"Alternative explanations"],["confirmation",ru?"Что подтвердить":"Confirmation checks"],["invalidation",ru?"Что опровергает гипотезу":"Invalidation checks"]] as const).map(([key,label])=><section key={key}><h5>{label}</h5><ul>{scenario[key].map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul></section>)}
           <p>{ru?"Вероятность не рассчитана. Причинность не установлена.":"Probability not estimated. Causality not established."}</p>
+        </details>:null}
+        {transmission?<details className="vel-impact-scenario">
+          <summary>{ru?"Risk Transmission · проверка канала":"Risk Transmission · channel review"}</summary>
+          <p>{transmission.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Требуется исследование":"Research required")} · WAIT</p>
+          <strong>{ru?"Необходимые доказательства":"Required evidence"}</strong>
+          <p>{ru?transmission.requiredEvidence.ru:transmission.requiredEvidence.en}</p>
+          <p>{ru?"Передача риска, страновая и секторальная экспозиция не подтверждены. Измеренная доходность не является причинным эффектом.":"Risk transmission, country and sector exposure are not established. Observed returns are not causal effects."}</p>
         </details>:null}
         <div className="vel-impact-actions">
           {selectedNode.sourceUrl?<a href={selectedNode.sourceUrl} target="_blank"
