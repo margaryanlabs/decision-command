@@ -18,6 +18,12 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(a.local_plan("макро и память"),["macro","memory"])
         self.assertEqual(a.local_plan("unknown"),["market","challenge"])
 
+    def test_core03_local_questions_route_to_existing_tools(self):
+        self.assertEqual(a.local_plan("uncertainty and confidence"),["challenge"])
+        self.assertEqual(a.local_plan("неопределённость и уверенность"),["challenge"])
+        self.assertEqual(a.local_plan("autopsy of rejected hypotheses"),["challenge","memory"])
+        self.assertEqual(a.local_plan("разбор опровергнутых гипотез"),["challenge","memory"])
+
     def test_private_and_sensitive_not_sent(self):
         planner=Mock(return_value=["market"])
         for q in ("my Sentinel watch","api_key=secret"):
