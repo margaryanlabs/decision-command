@@ -1,7 +1,7 @@
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
-import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
+import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,readEyeMemoryComparison,type EyeMemoryComparison,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
 
 type MarketContext = {
   symbol:"BTCUSDT"|"ETHUSDT";
@@ -83,9 +83,11 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const requestIdentity=useRef<{scope:string;key:string}|null>(null);
   const [history,setHistory]=useState<{run_id:string;finished_at:string;status:string;model:string}[]>([]);
   const [archiveError,setArchiveError]=useState(false);
+  const [beforeRun,setBeforeRun]=useState(""),[afterRun,setAfterRun]=useState("");
+  const [comparison,setComparison]=useState<EyeMemoryComparison|null>(null);
   useEffect(()=>{
     const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
-      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);}
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);setBeforeRun("");setAfterRun("");setComparison(null);}
     });
     return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
   },[]);
@@ -109,6 +111,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
       const data=await call({action:"council_history",payload:run_id?{run_id}:{}},c.signal);
       if(pending.current===c){if(run_id){const report=readEyeCouncilReport(data);if(!report)throw Error("INVALID_COUNCIL_REPORT");setResult(report);}else setHistory(Array.isArray(data?.runs)?data.runs.filter((h:unknown)=>h!==null&&typeof h==="object"&&["run_id","finished_at","status","model"].every(k=>typeof (h as Record<string,unknown>)[k]==="string")).slice(0,50):[]);}
     }catch{if(pending.current===c)setArchiveError(true);}
+    finally{if(pending.current===c){pending.current=null;setBusy(false);}}
+  };
+  const compareArchive=async()=>{
+    if(pending.current||!beforeRun||!afterRun||beforeRun===afterRun)return;
+    const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);setComparison(null);
+    try{
+      const result=readEyeMemoryComparison(await call({action:"council_history",payload:{run_id:afterRun,compare_run_id:beforeRun}},c.signal),beforeRun,afterRun);
+      if(!result)throw Error("INVALID_COMPARISON");
+      if(pending.current===c)setComparison(result);
+    }catch{if(pending.current===c&&!c.signal.aborted)setArchiveError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
   const tr=(en:string,translated:string)=>ru?translated:en;
@@ -136,6 +148,16 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
       {archiveError&&<p role="status">{tr("Archive unavailable or not configured.","Архив недоступен или не настроен.")}</p>}
       {history.map(h=><p key={h.run_id}><button type="button" disabled={busy} onClick={()=>void loadArchive(h.run_id)}>{h.finished_at} · {h.status} · {h.model}</button></p>)}
+      {history.length>=2&&<div className="synapse-memory-compare">
+        <h3>{tr("World Memory · compare observations","World Memory · сравнение наблюдений")}</h3>
+        <p>{tr("Choose two sequential archived runs with identical research scope. No model calls are required.","Выберите два последовательных архивных исследования одинаковой области. Вызовы модели не нужны.")}</p>
+        <label>{tr("Earlier run","Раннее исследование")}<select value={beforeRun} disabled={busy} onChange={e=>{setBeforeRun(e.target.value);setComparison(null);}}><option value="">—</option>{history.map(h=><option key={h.run_id} value={h.run_id}>{h.finished_at} · {h.status}</option>)}</select></label>
+        <label>{tr("Later run","Позднее исследование")}<select value={afterRun} disabled={busy} onChange={e=>{setAfterRun(e.target.value);setComparison(null);}}><option value="">—</option>{history.map(h=><option key={h.run_id} value={h.run_id}>{h.finished_at} · {h.status}</option>)}</select></label>
+        <button type="button" disabled={busy||!beforeRun||!afterRun||beforeRun===afterRun} onClick={()=>void compareArchive()}>{tr("Compare archived evidence","Сравнить архивные доказательства")}</button>
+        {comparison&&<div aria-live="polite"><p>{comparison.same_evidence_hash?tr("Identical input evidence hash","Хеш исходных доказательств совпадает"):tr("Input evidence hash changed","Хеш исходных доказательств изменился")}</p>
+          {comparison.rows.map(row=><p key={row.id}><strong>{row.id}</strong> · {row.before_period??"—"} → {row.after_period??"—"} · {({UNAVAILABLE:tr("Missing evidence","Нет данных"),INCOMPARABLE:tr("Incomparable","Несопоставимо"),OLDER_PERIOD_RETURNED:tr("Older period returned","Возврат более старого периода"),UNCHANGED:tr("Unchanged","Без изменений"),SAME_PERIOD_VALUE_CHANGED:tr("Same-period value changed","Значение за тот же период изменилось"),NEW_PERIOD:tr("New period","Новый период")})[row.state]}{row.delta!==null?" · Δ "+row.delta.toLocaleString(ru?"ru-RU":"en-US",{maximumSignificantDigits:6})+" "+row.unit:""}</p>)}
+          <p>{tr("Changes describe archived observations, not a causal conclusion, forecast or backtest.","Изменения описывают архивные наблюдения, а не причинный вывод, прогноз или бэктест.")}</p></div>}
+      </div>}
       <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
     </details>
     {result&&report&&<div className="synapse-answer synapse-council-report">
