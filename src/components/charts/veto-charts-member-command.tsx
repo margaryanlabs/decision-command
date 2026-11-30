@@ -66,14 +66,14 @@ export function VetoChartsMemberCommand({
         </span>
         <ArrowUpRight size={15} aria-hidden="true"/>
       </button>
-      <a className="ve-account-link" href="/helix-private">
+      <button className="ve-account-link" type="button" onClick={() => onSection("workspaces")}>
         <ShieldCheck size={17} aria-hidden="true"/>
         <span>
-          <span>HELIX Private</span>
-          <strong>{helix ? (ru ? "Доступ подтверждён" : "Verified access") : (ru ? "Отдельная подписка" : "Separate membership")}</strong>
+          <span>{ru ? "Мои рабочие пространства" : "My Workspaces"}</span>
+          <strong>{helix ? "Charts · AI · HELIX" : "Charts · AI"}</strong>
         </span>
         <ArrowUpRight size={15} aria-hidden="true"/>
-      </a>
+      </button>
       <button className="ve-account-link" type="button" onClick={() => onSection("watchlist")}>
         <Bookmark size={17} aria-hidden="true"/>
         <span>

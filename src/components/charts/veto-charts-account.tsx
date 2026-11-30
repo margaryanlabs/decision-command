@@ -32,6 +32,7 @@ import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
 import "./veto-responsive-account.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
+import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
@@ -61,6 +62,7 @@ const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
 type Mode="register"|"login";
 const workspaceSections = [
   {id:"overview", en:"Overview", ru:"Обзор", Icon:LayoutDashboard},
+  {id:"workspaces", en:"My Workspaces", ru:"Мои рабочие пространства", Icon:Cloud},
   {id:"bots", en:"My Bots", ru:"Мои боты", Icon:Bot},
   {id:"portfolio", en:"Portfolio & Performance", ru:"Портфель и результаты", Icon:ChartCandlestick},
   {id:"asset", en:"Asset intelligence", ru:"Анализ рынка", Icon:Globe2},
@@ -813,7 +815,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                        window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
                 </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
               </VetoChartsMemberCommand>
-            </div>:tab==="asset"?<div className="vi-workspace">
+            </div>:tab==="workspaces"?<VetoPersonalWorkspaces key={member?.user.id??"telegram"}
+              ru={ru} title={shell.sections.workspaces} emailMember={Boolean(member)} helix={member?.helix===true}
+              onSection={setTab}/>:tab==="asset"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Анализ рынка":"Asset intelligence"}</h2></header>
               {assetSymbol && assetInterval ? <Suspense fallback={<p role="status">{ru?"Загрузка…":"Loading…"}</p>}>
                 <VetoAccountAssetContext key={assetSymbol + ":" + assetInterval} symbol={assetSymbol} interval={assetInterval} ru={ru}/>
