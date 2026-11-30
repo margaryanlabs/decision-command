@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { CHARTS_PLANS } from "../src/domain/veto-charts-commerce.ts";
 import {
   beginChartsPayment, chartsBillingEnabled, chartsControlCheckoutAvailable, chartsOwnerOrder,
   chartsReconciliationEnabled, CHARTS_SUPABASE_URL, verifiedChartsIpn,
@@ -175,6 +176,23 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     return Response.json(object ? rows[0] ?? null : rows);
   });
 
+  // The production catalogue intentionally blocks every new HELIX sale,
+  // including owner-only checkout, even with delivery certification.
+  assert.equal(CHARTS_PLANS.HELIX.available,false);
+  if(helix){
+    process.env[enableControl]="true";
+    process.env[certDelivery]="true";
+    assert.equal(await chartsControlCheckoutAvailable(owner),null);
+    await assert.rejects(beginChartsPayment(request),/HELIX_NOT_LAUNCHED/);
+    assert.equal(invoiceRequests.length,0);
+    process.env[enableControl]="false";
+    process.env[certDelivery]="false";
+  }
+  // Existing end-to-end mock checks still exercise the future certified
+  // catalogue state, in this test process only. Restore it after each case.
+  const previousCatalogueAvailability=CHARTS_PLANS.HELIX.available;
+  t.after(()=>{CHARTS_PLANS.HELIX.available=previousCatalogueAvailability;});
+  CHARTS_PLANS.HELIX.available=true;
   assert.equal(chartsBillingEnabled(), false);
   assert.equal(await chartsControlCheckoutAvailable(owner), null);
   process.env[enableControl] = "true";
