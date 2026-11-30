@@ -22,7 +22,7 @@ services:
     region: frankfurt
     autoDeployTrigger: 'off'
     buildCommand: bash docs/veto-ai/build_operator_preview.sh
-    startCommand: node .output/server/index.mjs
+    startCommand: node docs/veto-ai/operator-preview-server.mjs
     envVars:
       - key: VITE_VETO_CHARTS_PRODUCT_SITE
         value: "true"

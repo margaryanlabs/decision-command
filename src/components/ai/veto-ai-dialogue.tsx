@@ -21,6 +21,34 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
  const [history,setHistory]=useState<SavedConversation[]>([]),[historyOpen,setHistoryOpen]=useState(false);
  const [historyError,setHistoryError]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
  const locale=ru?"ru":"en";
+ const operatorPreview=import.meta.env.VITE_DEPLOY_ENV==="ai-operator-preview";
+ const [loginEmail,setLoginEmail]=useState(""),[loginCode,setLoginCode]=useState("");
+ const [loginSent,setLoginSent]=useState(false),[loginBusy,setLoginBusy]=useState(false),[loginNotice,setLoginNotice]=useState("");
+ const loginLock=useRef(false),loginRetryAt=useRef(0);
+ async function previewLogin(event:FormEvent){
+  event.preventDefault();
+  if(!operatorPreview||access!=="signed-out"||loginLock.current)return;
+  const client=vetoChartsSupabase(),email=loginEmail.trim().toLowerCase();
+  if(!client||!email||email.length>254)return;
+  if(!loginSent&&Date.now()<loginRetryAt.current){setLoginNotice(tr("Please wait before requesting another code.","Подождите перед повторным запросом кода."));return;}
+  loginLock.current=true;setLoginBusy(true);setLoginNotice("");
+  try{
+   if(loginSent){
+    if(!/^\d{6,8}$/.test(loginCode.trim()))throw Error("INVALID_CODE");
+    const {error}=await client.auth.verifyOtp({email,token:loginCode.trim(),type:"email"});
+    if(error)throw error;
+    setLoginCode("");
+   }else{
+    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+"/veto-ai"}});
+    loginRetryAt.current=Date.now()+60000;
+    if(error)throw error;
+    setLoginSent(true);
+    setLoginNotice(tr("Check your email for a code or sign-in link.","Проверьте почту: код или ссылка для входа."));
+   }
+  }catch{setLoginNotice(tr("Sign-in could not be confirmed. Check the email/code and try again later.","Вход не подтверждён. Проверьте почту и код, затем повторите."));}
+  finally{loginLock.current=false;setLoginBusy(false);}
+ }
+
  function clearHistory(){setSave(false);setConversation(null);setHistory([]);setHistoryOpen(false);setHistoryError(false);setConfirmDelete(false);}
 
  useEffect(()=>{
@@ -112,7 +140,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
  const format=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(value);
  return <main className="vai" data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
-   <div className="vai-controls">{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
+   <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
   </header>
   {access==="authorized"&&showSynapse&&restrictedWorkspace?<section className="vai-private"><button type="button" onClick={()=>setShowSynapse(false)}>{tr("← Back to dialogue","← К диалогу")}</button>{restrictedWorkspace}</section>:
@@ -134,6 +162,14 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     </section>}
     <div className="vai-messages" aria-live="polite">
      {access!=="authorized"?<div className="vai-welcome"><h1>VETO AI</h1><p>{access==="checking"?tr("Checking access…","Проверяем доступ…"):access==="signed-out"?tr("Sign in to your authorized research account.","Войдите в авторизованный исследовательский аккаунт."):access==="restricted"?tr("This pilot requires operator access. Public dialogue is not enabled.","Пилот требует операторского доступа. Публичный диалог не включён."):tr("The financial intelligence service is unavailable.","Финансовый интеллект недоступен.")}</p>
+     {operatorPreview&&access==="signed-out"&&<form className="vai-login" onSubmit={e=>void previewLogin(e)}>
+      <label>{tr("Account email","Почта аккаунта")}<input type="email" required maxLength={254} autoComplete="email" value={loginEmail} disabled={loginBusy||loginSent} onChange={e=>setLoginEmail(e.target.value)}/></label>
+      {loginSent&&<label>{tr("Email code","Код из письма")}<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={loginCode} disabled={loginBusy} onChange={e=>setLoginCode(e.target.value)}/></label>}
+      <button type="submit" disabled={loginBusy}>{loginSent?tr("Confirm sign-in","Подтвердить вход"):tr("Send sign-in code","Отправить код входа")}</button>
+      {loginSent&&<button type="button" disabled={loginBusy} onClick={()=>{setLoginSent(false);setLoginCode("");setLoginNotice("");}}>{tr("Change email","Изменить почту")}</button>}
+      {loginNotice&&<p role="status">{loginNotice}</p>}
+     </form>}
+     {operatorPreview&&access==="restricted"&&<button type="button" onClick={()=>void vetoChartsSupabase()?.auth.signOut()}>{tr("Sign out","Выйти")}</button>}
      {access!=="checking"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>{tr("Check access again","Проверить доступ снова")}</button>}</div>:
      turns.length===0?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("Ask a financial question. VETO uses verified research evidence, not invented market data.","Задайте финансовый вопрос. VETO использует проверенные исследовательские данные, а не выдуманные котировки.")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div></div>:
      turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><strong>VETO AI</strong>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}

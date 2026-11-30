@@ -17,4 +17,5 @@ safe node --experimental-strip-types --test tests/veto-ai-rc-gateway.integration
 # Build only with browser-safe public configuration, never the internal token.
 safe VITE_VETO_CHARTS_PRODUCT_SITE=true VITE_DEPLOY_ENV=ai-operator-preview VITE_GIT_SHA="$RENDER_GIT_COMMIT" VITE_VETO_CHARTS_SUPABASE_URL="$VITE_VETO_CHARTS_SUPABASE_URL" VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY="$VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY" npm --ignore-scripts run build
 test -f .output/server/index.mjs
+safe node --test docs/veto-ai/operator-preview-server.test.mjs
 printf 'VETO_AI_OPERATOR_PREVIEW_BUILD_PASS sha=%s shared_release_gate=HOLD\n' "$RENDER_GIT_COMMIT"
