@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {buildEyeScenarioResearch} from "../src/domain/eye-scenario-intelligence.ts";
 
 const now=Date.parse("2026-11-30T10:00:00Z");
-const path={eventId:"source-1",eventNodeId:"event:https://example.com/notice",topicId:"topic:MACRO",channelId:"channel:MONETARY_CONDITIONS",selectedAssetId:"asset:BTC",topic:"MACRO",sourceAt:now-120000,sourceTimeBasis:"PUBLISHER_PUBLISHED",explicitSelectedMention:false,mentionedAssets:[],window15mPct:null,window60mPct:null};
+const path={eventId:"source-1",eventNodeId:"event:https://example.com/notice",topicId:"topic:MACRO",channelId:"channel:MONETARY_CONDITIONS",selectedAssetId:"asset:BTC",topic:"MACRO",sourceAt:now-7200000,sourceTimeBasis:"PUBLISHER_PUBLISHED",explicitSelectedMention:false,mentionedAssets:[],window15mPct:null,window60mPct:null};
 const graph={state:"SOURCE_BACKED",newsAsOf:now-60000,marketAsOf:null,selectedSymbol:"BTC",paths:[path],nodes:[{id:path.eventNodeId,kind:"EVENT",sourceId:path.eventId,sourceUrl:"https://example.com/notice",sourceAt:path.sourceAt,sourceTimeBasis:path.sourceTimeBasis},{id:path.channelId,kind:"CHANNEL",label:"Monetary conditions"}],edges:[{from:path.topicId,to:path.channelId,kind:"POTENTIAL_TRANSMISSION",status:"HYPOTHESIS"},{from:path.channelId,to:path.selectedAssetId,kind:"HYPOTHETICAL_EXPOSURE",status:"HYPOTHESIS"}]};
 test("Scenario research uses actual graph lineage and never forecasts or authorizes trades",()=>{
  const s=buildEyeScenarioResearch(graph,path,now);
@@ -51,4 +51,14 @@ test("A matching value cannot be borrowed across horizons",()=>{
  const p={...path,window15mPct:2,window60mPct:2};
  const edge={from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",evidenceId:p.eventId,sourceUrl:graph.nodes[0].sourceUrl,observedAt:now,measure:2,windowMinutes:15};
  assert.equal(buildEyeScenarioResearch({...graph,paths:[p],edges:[...graph.edges,edge]},p,now),null);
+});
+
+test("Measured scenario horizons must be closed before the observation clock",()=>{
+ const p={...path,window15mPct:1.2};
+ const close=Math.floor(p.sourceAt/60000)*60000-1+15*60000;
+ const edge={from:p.eventNodeId,to:p.selectedAssetId,kind:"EVENT_WINDOW_OBSERVATION",status:"MEASUREMENT",measure:1.2,windowMinutes:15,evidenceId:p.eventId,sourceUrl:graph.nodes[0].sourceUrl,observedAt:close};
+ const build=e=>buildEyeScenarioResearch({...graph,paths:[p],edges:[...graph.edges,e]},p,now);
+ assert.equal(build({...edge,observedAt:close-1}),null);
+ assert.equal(build({...edge,observedAt:now+1}),null);
+ assert.ok(build(edge));
 });

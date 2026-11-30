@@ -53,7 +53,7 @@ export function buildEyeScenarioResearch(graph:EyeImpactGraph,path:EyeImpactPath
     const edge=matches[0];
     if(edge.status!=="MEASUREMENT"||edge.evidenceId!==path.eventId||edge.sourceUrl!==node.sourceUrl||
        edge.measure!==value||typeof edge.observedAt!=="number"||!Number.isSafeInteger(edge.observedAt)||
-       edge.observedAt<path.sourceAt||edge.observedAt>now+MINUTE)return null;
+       edge.observedAt<Math.floor(path.sourceAt/MINUTE)*MINUTE-1+minutes*MINUTE||edge.observedAt>now)return null;
   }
   const review=reviewEyeCausalIdentification(graph,path);
   const reviewUntil=Math.min(snapshot+15*MINUTE,path.sourceAt+48*HOUR);
