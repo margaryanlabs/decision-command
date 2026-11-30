@@ -65,3 +65,20 @@ test("Titanium overview and portfolio present verified values without new fetche
  assert.match(paper,/aria-hidden="true"><span style=\{\{width:width\+"%"\}\}/);
  assert.doesNotMatch(overview+paper,/Math.random|fetch\(|\.rpc\(/);
 });
+
+test("Titanium III uses measured portfolio marks and never presents unchecked membership as active",()=>{
+ const paper=read("src/components/charts/veto-paper-portfolio-summary.tsx");
+ const membership=read("src/components/charts/veto-charts-billing-dashboard.tsx");
+ const css=read("src/components/charts/veto-pcc-premium.css");
+ assert.match(paper,/className="pcc-equity-empty" role="status"/);
+ assert.match(paper,/portfolio\.history\.length > 1/);
+ assert.match(paper,/axisFormat\.format\(low\)/);
+ assert.match(paper,/axisFormat\.format\(high\)/);
+ assert.match(paper,/row\.slot - \(history\[i - 1\]\?\.slot \?\? -1\) === 60_000 \? "L" : "M"/);
+ assert.match(paper,/new Date\(startAt\)\.toISOString\(\)/);
+ assert.match(membership,/data-pcc-membership-state=\{loading\?"checking":"unverified"\}/);
+ assert.match(membership,/data-pcc-membership-state=\{active\?"active":"inactive"\}/);
+ assert.match(css,/@media\(min-width:701px\) and \(max-width:940px\)/);
+ assert.match(css,/@media\(max-width:430px\)/);
+ assert.match(css,/\.vc-paid\[data-pcc-membership-state="unverified"\] \.vc-paid-top/);
+});
