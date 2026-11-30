@@ -56,22 +56,6 @@ export function VetoChartsMemberCommand({
         </a>
       </div>
     </header>
-    <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
-      <header><small>VETO / PERSONAL INTELLIGENCE</small><h2>{ru?"Персональный финансовый обзор":"Personal Financial Brief"}</h2><p>{ru?"Рынки, решения и виртуальный капитал — отдельные источники.":"Markets, decisions and virtual capital — separate sources."}</p></header>
-    {favoriteCount > 0 && <details className="ve-market-brief" open={marketBriefOpen} onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
-      <summary>
-        <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
-        <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
-      </summary>
-      {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
-        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
-      </Suspense>}
-    </details>}
-    {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
-    {decisionBrief}
-    {children}
-    <div className="pcc-brief-risk"><div><h3>{ru?"Риск и наблюдения":"Risk & watch"}</h3><p>{ru?"Совокупный риск реального капитала не подтверждён. Проверьте доступные данные в центре риска.":"Combined real-capital risk is not verified. Review available data in Risk Center."}</p></div><div><button type="button" className="vi-action" onClick={()=>onSection("risk")}>{ru?"Риск":"Risk Center"}</button><button type="button" className="vi-action" onClick={()=>onSection("watch")}>{ru?"Наблюдения":"Watch Center"}</button></div></div>
-    </section>
     <div className="ve-account-links" role="group" aria-label={ru ? "Доступ и сохранённые рынки" : "Access and saved markets"}>
       <button className="ve-account-link" type="button" onClick={() => onSection("membership")}>
         <CreditCard size={17} aria-hidden="true"/>
@@ -99,6 +83,23 @@ export function VetoChartsMemberCommand({
         <ArrowUpRight size={15} aria-hidden="true"/>
       </button>
     </div>
+    <section className="pcc-financial-brief" aria-label={ru?"Персональный финансовый обзор":"Personal Financial Brief"} data-pcc-financial-brief>
+      <header><small>VETO / PERSONAL INTELLIGENCE</small><h2>{ru?"Персональный финансовый обзор":"Personal Financial Brief"}</h2><p>{ru?"Рынки, решения и виртуальный капитал — отдельные источники.":"Markets, decisions and virtual capital — separate sources."}</p></header>
+    {favoriteCount > 0 && <details className="ve-market-brief" open={marketBriefOpen} onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
+      <summary>
+        <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
+        <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
+      </summary>
+      {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
+        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
+      </Suspense>}
+    </details>}
+    {favoriteCount===0&&<p className="pcc-brief-empty">{ru?"Нет сохранённых рынков.":"No saved markets."} <button className="vi-action" type="button" onClick={()=>onSection("watchlist")}>{ru?"Добавить рынок":"Add a market"}</button></p>}
+    <div className="pcc-overview-decisions">{decisionBrief}</div>
+    <div className="pcc-overview-paper">{children}</div>
+    <div className="pcc-brief-risk"><div><h3>{ru?"Риск и наблюдения":"Risk & watch"}</h3><p>{ru?"Совокупный риск реального капитала не подтверждён. Проверьте доступные данные в центре риска.":"Combined real-capital risk is not verified. Review available data in Risk Center."}</p></div><div><button type="button" className="vi-action" onClick={()=>onSection("risk")}>{ru?"Риск":"Risk Center"}</button><button type="button" className="vi-action" onClick={()=>onSection("watch")}>{ru?"Наблюдения":"Watch Center"}</button></div></div>
+    </section>
+
 
   </section>;
 }
