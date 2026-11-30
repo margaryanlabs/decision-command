@@ -1,0 +1,41 @@
+{
+  "initialFailure": "constant correlation null: floating-point mean accumulation; fixed before market analysis",
+  "tests": [
+    {
+      "name": "47 scheduled",
+      "pass": true
+    },
+    {
+      "name": "opposite threshold",
+      "pass": true
+    },
+    {
+      "name": "weak excluded",
+      "pass": true
+    },
+    {
+      "name": "same sign excluded",
+      "pass": true
+    },
+    {
+      "name": "gap rejected",
+      "pass": true
+    },
+    {
+      "name": "symbol mismatch",
+      "pass": true
+    },
+    {
+      "name": "constant correlation null",
+      "pass": true
+    },
+    {
+      "name": "signal cutoff t-2",
+      "pass": true
+    },
+    {
+      "name": "perfect negative correlation",
+      "pass": true
+    }
+  ]
+}
