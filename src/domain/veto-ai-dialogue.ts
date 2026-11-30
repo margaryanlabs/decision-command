@@ -24,6 +24,7 @@ function decodeResearch(input:unknown,asset:Asset,evidence:Evidence[]):DeepResea
  !Array.isArray(r["sections"])||r["sections"].length!==4||evidence.length!==4)return null;
  const cutoff=r["as_of_ms"];
  const sections:DeepResearch["sections"]=[];
+ let commonIdentity:string|undefined;
  for(let i=0;i<RESEARCH_TOOLS.length;i++){
   const tool=RESEARCH_TOOLS[i]!,row=record(r["sections"][i]),ev=evidence[i];
   if(!row||!ev||row["tool"]!==tool||ev.tool!==tool||typeof row["state"]!=="string"||row["state"]!==ev.payload["state"])return null;
@@ -32,6 +33,10 @@ function decodeResearch(input:unknown,asset:Asset,evidence:Evidence[]):DeepResea
    const p=ev.payload,obs=p["observed_ms"],available=p["available_ms"];
    if(!finite(obs)||!finite(available)||!Number.isSafeInteger(obs)||!Number.isSafeInteger(available)||obs<1e12||obs%3600000!==0||
    available>cutoff||!receipt(p["artifact_id"])||state!==(cutoff-obs<7200000?"OBSERVED":"HISTORICAL_STALE"))return null;
+   // Mirror the server reconciliation: all available common sections must refer to one snapshot.
+   const identity=JSON.stringify([p["evidence_id"],p["artifact_id"],obs,available,state]);
+   if(commonIdentity!==undefined&&commonIdentity!==identity)return null;
+   commonIdentity=identity;
   }
   sections.push({tool,state});
  }
