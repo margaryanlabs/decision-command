@@ -31,6 +31,7 @@ import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
 import "./veto-responsive-account.css";
+import "./veto-pcc-premium.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import {VetoPersonalWorkspaces} from "./veto-personal-workspaces";
 import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
@@ -763,13 +764,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             {emailPublicReady ? auth.emailTrust : auth.spamHint}</p>
           <p className="vc73-policy">{ru?"Продолжая, вы принимаете":"By continuing, you accept the"} <Link to="/terms">{ru?"условия":"terms"}</Link> {ru?"и":"and"} <Link to="/privacy">{ru?"политику конфиденциальности":"privacy policy"}</Link>.</p>
         </div>:<>
-          <div className="vc73-member vc111-shell" data-v111-member-shell>
+          <div className="vc73-member vc111-shell" data-v111-member-shell data-pcc-premium>
             <aside className="vc111-sidebar" aria-label="VETO Command Center">
-              <div className="vc111-side-caption">VETO COMMAND CENTER</div>
+              <div className="vc111-side-caption"><img src="/veto-mark.svg" alt="" width={24} height={24}/><span>VETO COMMAND CENTER</span></div>
               <nav className="vc111-side-nav" aria-label={shell.sectionsLabel}>
                 {workspaceSections.map(({id, Icon}) => <button type="button" key={id}
                   data-active={tab===id} aria-current={tab===id?"page":undefined}
-                  onClick={()=>setTab(id)}><Icon size={17}/>{shell.sections[id]}</button>)}
+                  onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/><span>{shell.sections[id]}</span></button>)}
                 <a className="vc-help-account-link" href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={17}/>{shell.myRequests}</a>
               </nav>
             </aside>
@@ -782,7 +783,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 }
               }}>
                 <summary>
-                  <span>{workspaceSections.find(item=>item.id===tab) ? shell.sections[workspaceSections.find(item=>item.id===tab)!.id] : undefined}</span>
+                  <span className="pcc-section-label"><small>{shell.sectionsLabel}</small><strong>{shell.sections[tab]}</strong></span>
                   <ChevronDown size={17} aria-hidden="true"/>
                 </summary>
                 <nav aria-label={shell.sectionsLabel}>
@@ -791,7 +792,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                       const picker=event.currentTarget.closest("details");
                       if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
                       setTab(id);
-                    }}><Icon size={16} aria-hidden="true"/>{shell.sections[id]}</button>)}
+                    }}><Icon size={16} aria-hidden="true"/><span>{shell.sections[id]}</span></button>)}
                   <a href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={16} aria-hidden="true"/>{shell.myRequests}</a>
                 </nav>
               </details>
