@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { eyeSentimentLabel, eyeTopicLabel, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
+import { eyeSentimentLabel, eyeTopicLabel, EYE_SOURCE_REGISTRY, readEyeSourceReceipts, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
 
 type LoadState="loading"|"ready"|"stale"|"error";
 const MAX_CONTEXT_AGE_MS=15*60_000;
@@ -139,6 +139,8 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
   const topTopics=filters.map(cat=>({cat,count:data.news.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
     .sort((a,b)=>b.count-a.count).slice(0,3);
   const sourceTime=fmt(data.asOf,ru);
+  const receipts=readEyeSourceReceipts(data.sourceReceipts,data.asOf);
+  const availableReceipts=receipts.filter(x=>x.status!=="UNAVAILABLE").length;
   return <section className="vel-context-board" id="eye-lite-context" aria-label={ru?"Глобальные новости и рыночный контекст":"Global news and market context"}>
     <div className="vel-context-heading">
       <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> {ru?"VETO / ГЛОБАЛЬНЫЙ КОНТЕКСТ":"VETO / GLOBAL CONTEXT"}</span>
@@ -153,6 +155,11 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
       {ru?"Источник сейчас не подтверждён. Показан предыдущий проверенный снимок, не LIVE.":"Source is not currently verified. Showing a previous verified snapshot, not LIVE."}
       <button type="button" onClick={reload}>{ru?"Повторить":"Retry"}</button>
     </div>:null}
+    <details className="vel-source-registry">
+      <summary>{ru?"Реестр источников":"Source registry"} · {state==="ready"&&receipts.length?availableReceipts+"/"+Object.keys(EYE_SOURCE_REGISTRY).length:(ru?"Нет актуального отчёта":"No current receipt")}</summary>
+      <p>{ru?"Статусы последней попытки получения. Число записей до общего объединения; доступность не подтверждает факты или права коммерческого использования.":"Last collection attempt. Counts before global deduplication; availability does not verify claims or commercial usage rights."}</p>
+      {receipts.length?<ul>{receipts.map(receipt=><li key={receipt.id}><div><strong>{EYE_SOURCE_REGISTRY[receipt.id].name}</strong><small>{fmt(receipt.checkedAt,ru)}{state!=="ready"?(ru?" · старый отчёт":" · prior receipt"):""}</small></div><div><span>{statusName(receipt.status,ru)}{receipt.acceptedCount!==null?" · "+receipt.acceptedCount:""}</span><small>{ru?"Лицензия: требует проверки":"Licensing: review required"}</small></div></li>)}</ul>:<p>{ru?"Детальные статусы пока отсутствуют.":"Detailed receipts are unavailable."}</p>}
+    </details>
     <div className="vel-context-top">
       <article className="vel-overview-card">
         <div className="vel-card-heading"><Globe2 size={16} aria-hidden="true"/>{ru?"Что в информационном поле":"What the sources cover"}</div>

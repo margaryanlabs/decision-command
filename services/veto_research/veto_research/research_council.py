@@ -36,7 +36,7 @@ def _stage(client, key, model, role, payload):
         })
         response.raise_for_status()
         data = response.json()
-        if data.get("status") != "completed" or not isinstance(data.get("id"), str):
+        if data.get("status") != "completed" or not isinstance(data.get("id"), str) or not data["id"].strip():
             return result
         text = "\n".join(part["text"] for item in data.get("output", [])
                          if item.get("type") == "message"
@@ -59,6 +59,26 @@ def council_roles(observations, geopolitics=None):
     return ["analyst", "challenger"] + (["investment"] if "SEC" in families else []) + (["digital_assets"] if "CRYPTO" in families else []) + (["portfolio_risk"] if risk else []) + (["commodities"] if "ENERGY" in families else []) + (["geopolitics"] if geopolitics and geopolitics.get("status") == "OBSERVED" and geopolitics.get("headlines") else []) + (["equities"] if "EQUITY" in families else [])
 
 
+def specialist_payload(role, public):
+    """Independent role-specific evidence; no access to unrelated observations."""
+    prefixes = {
+        "investment": ("SEC_",), "digital_assets": ("CRYPTO_",),
+        "portfolio_risk": ("CRYPTO_", "RISK_"), "commodities": ("ENERGY_",),
+        "equities": ("EQUITY_",),
+    }
+    if role == "challenger":
+        return public
+    if role == "analyst":
+        rows = [r for r in public["observations"] if r["id"] in ("MACRO", "RATES", "FX")]
+    elif role == "geopolitics":
+        rows = []
+    else:
+        rows = [r for r in public["observations"] if r["id"].startswith(prefixes[role])]
+    return {"locale": public["locale"], "observations": rows,
+            "geopolitics": public["geopolitics"] if role == "geopolitics" else
+            {"status": "NOT_REQUESTED", "headlines": []}}
+
+
 def run_council(client, key, model, locale, observations, geopolitics=None):
     """At most nine calls. Independent specialists finish before synthesis."""
     started = datetime.now(timezone.utc).isoformat()
@@ -69,7 +89,7 @@ def run_council(client, key, model, locale, observations, geopolitics=None):
     roles = council_roles(observations, geo)
     if roles:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            futures = [pool.submit(_stage, client, key, model, role, public)
+            futures = [pool.submit(_stage, client, key, model, role, specialist_payload(role, public))
                        for role in roles]
             stages = [f.result() for f in futures]
         if all(stage["status"] == "COMPLETED" for stage in stages):

@@ -1,0 +1,15 @@
+# EYE-007 — Research Council recovery
+
+Existing private Python Council (services/veto_research/veto_research/research_council.py and api.py) and authenticated Synapse gateway are the sole runtime. PR #962 was inspected; equivalent Council code already exists on the release-derived candidate, so do not merge the old private branch wholesale. No changes to model keys, operator allowlist, environment flags, deployment, quotas, database migration or trading authority.
+
+## Existing executable role profiles (code inspected; live run not verified)
+Market analyst (GDP, rates, FX), independent challenger (all evidence), SEC investment specialist, digital assets (USD spot), hypothetical portfolio risk, commodities (EIA), geopolitics (attributed headline records only), equities (licensed data), synthesizer. Maximum nine model calls, eight parallel independent assessments then synthesis only when every requested stage completes. At least two distinct observed evidence families needed for any model call. Existing quota reservation and archive controls preserved. Same model can serve multiple prompts; separate requests are not independent model providers or independent verification of facts.
+
+## New first tranche
+Role-specific data projection now restricts specialists to their own observed/unavailable input families; challenger and synthesis receive all approved evidence. Provider completion without a nonblank response ID is rejected; frontend checks status-bound unique IDs when provided and distinguishes legacy receipts. IDs are provider-reported, not independently verified or proof of correctness. Geo projection checks collection receipts for new snapshots. Third-party headline model use requires VETO_GLOBAL_COUNCIL_HEADLINE_MODEL_USE_APPROVED=true at both gateway and private API; absent flag disables that optional evidence. Existing licensed equity approval is unchanged. No environment flag was set. Commercial rights and actual provider activation are still open.
+
+## Thirteen-role target
+Nine existing profiles above; four future competencies: source verification / evidence curator, macro-policy specialist (separate from current general analyst), cross-asset/contagion researcher, historical/scenario researcher. These four are proposed functional allocations, not running agents. Extend by role selection within an explicitly approved budget after activation, do not raise the current nine-call ceiling merely to reach thirteen titles. Reuse existing Evidence Engine, Relationship Lab and World Memory instead of duplicate tools. Keep Devil's Advocate as existing challenger; it independently reviews inputs before synthesis, not a separate model/provider.
+
+## Acceptance
+Isolated Python tests, native Node/TypeScript, authenticated operator gateway, actual provider call receipts, partial/failure path, quota and archive tenant isolation, UI RU/EN and responsive QA. Existing migration 002 must not be applied without separate backup and policy verification. No real model call or archive write performed in this package. Runtime acceptance remains blocked/pending.

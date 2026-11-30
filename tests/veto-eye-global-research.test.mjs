@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {buildEyeGlobalDesk,EYE_GLOBAL_LENS_ORDER} from "../src/domain/eye-global-research.ts";
+import {buildEyeGlobalDesk,buildEyeObservatoryBrief,EYE_GLOBAL_LENS_ORDER} from "../src/domain/eye-global-research.ts";
 import {buildEyeEvidencePassport,formatEyeEvidencePassport} from "../src/domain/eye-evidence-passport.ts";
 
 const now=Date.parse("2026-11-23T08:00:00Z");
@@ -204,4 +204,67 @@ test("Integrated customer UI puts global research before the crypto-specific tap
   assert.match(css,/@media\(max-width:520px\)/);
   assert.match(copy,/multi-asset research/);
   assert.doesNotMatch(component,/placeOrder|sendOrder|privateKey|NOWPayments|StripeCheckout/);
+});
+
+
+test("Evidence rejects unknown clocks and publication later than snapshot assembly",()=>{
+  const data=build(context([
+    {...story("unknown","MACRO","CPI report with unknown clock"),timestampBasis:"UNSPECIFIED"},
+    {...story("missing","MACRO","CPI report with no clock"),timestampBasis:undefined},
+    {...story("late","MACRO","CPI report after snapshot"),publishedAt:now-1000},
+    {...story("index","MACRO","CPI report indexed by provider"),timestampBasis:"INDEX_FIRST_SEEN",publishedAt:now-240000},
+    null
+  ],now-180000));
+  assert.deepEqual(lane(data,"MACRO").publishedEvidence.map(x=>x.id),["index"]);
+  assert.equal(lane(data,"MACRO").publishedEvidence[0].clock,"INDEX_FIRST_SEEN");
+});
+
+test("Evidence removes ambiguous IDs and fragment-only duplicate URLs",()=>{
+  const data=build(context([
+    story("ambiguous","MACRO","CPI report from source A","https://example.org/a"),
+    story("ambiguous","MACRO","CPI report from source B","https://example.org/b"),
+    story("first","MACRO","CPI report from source C","https://example.org/c#one"),
+    story("second","MACRO","CPI report from source C","https://example.org/c#two")
+  ]));
+  assert.deepEqual(lane(data,"MACRO").publishedEvidence.map(x=>x.id),["first"]);
+});
+
+test("Invalid snapshot timestamp cannot produce current evidence",()=>{
+  const data=build(context(baseNews,now-60000.5));
+  assert.equal(data.sourceIsFresh,false);
+  assert.equal(lane(data,"MACRO").evidenceCount,0);
+});
+
+test("Observatory deduplicates across lenses and distinguishes publisher and index clocks",()=>{
+  const ctx=context([
+    story("fed","MACRO","Fed interest rate decision"),
+    {...story("oil","ENERGY","OPEC oil supply report"),timestampBasis:"INDEX_FIRST_SEEN"}
+  ]);
+  const brief=buildEyeObservatoryBrief(build(ctx));
+  assert.equal(brief.sampleCount,2);
+  assert.equal(brief.publisherCount,1);
+  assert.equal(brief.indexedCount,1);
+  assert.ok(brief.coveredLenses>brief.sampleCount);
+  assert.equal(brief.riskStatus,"NOT_ASSESSED");
+  assert.equal(brief.causalStatus,"NOT_ESTABLISHED");
+});
+test("Observatory suppresses stale publications and never invents a global risk assessment",()=>{
+  const brief=buildEyeObservatoryBrief(build(context(baseNews,now-50*60000),market(),"stale"));
+  assert.equal(brief.records.length,0);
+  assert.equal(brief.coveredLenses,0);
+  assert.equal(brief.researchGaps.length,7);
+  assert.equal(brief.sourceStatus,"STALE_OR_UNAVAILABLE");
+  assert.equal(brief.riskStatus,"NOT_ASSESSED");
+});
+
+test("Evidence passport preserves validated adapter lineage and excludes unmatched records",()=>{
+  const at=now-60000;
+  const receipt={id:"FEDERAL_RESERVE",status:"READY",startedAt:at-1000,checkedAt:at,acceptedCount:1,licensing:"REVIEW_REQUIRED"};
+  const headline={...story("fed","MACRO","Fed interest rate decision"),sourceAdapterId:receipt.id,ingestedAt:at,publishedAt:at-1000};
+  const current={...context([headline]),sourceReceipts:[receipt]};
+  const desk=build(current);
+  const passport=buildEyeEvidencePassport(desk,"MACRO");
+  assert.equal(passport.publicSources[0].sourceAdapterId,receipt.id);
+  assert.equal(passport.publicSources[0].ingestedAt,at);
+  assert.equal(buildEyeEvidencePassport(build({...current,sourceReceipts:[]}),"MACRO").publicSources.length,0);
 });

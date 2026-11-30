@@ -1,6 +1,6 @@
 import unittest
 from uuid import UUID
-from veto_research.council_memory import reserve, finish, history, read, report_digest
+from veto_research.council_memory import reserve, finish, history, read, report_digest, compare_reports, compare
 
 ACTOR = UUID("11111111-1111-4111-8111-111111111111")
 KEY = UUID("22222222-2222-4222-8222-222222222222")
@@ -52,6 +52,47 @@ class MemoryTest(unittest.TestCase):
         conn.row=[]
         self.assertEqual(history(conn, ACTOR), [])
         self.assertEqual(conn.calls[-1][1], (ACTOR,))
+
+    def test_comparison_changes_and_clock_order(self):
+        before = {**REPORT, "finished_at":"2026-11-29T10:00:00+00:00", "evidence_hash":"a"*64,
+            "observations":[{"id":"MACRO","status":"OBSERVED","source":"WDI","sourceUrl":"https://data.worldbank.org/indicator/x","unit":"%","detail":"USA","period":"2025","value":2.0}]}
+        after = {**before, "run_id":"44444444-4444-4444-8444-444444444444", "started_at":"2026-11-30T10:00:00+00:00","finished_at":"2026-11-30T10:01:00+00:00","evidence_hash":"b"*64,
+            "observations":[{**before["observations"][0],"value":2.5}]}
+        result=compare_reports(before,after)
+        self.assertEqual(result["rows"][0]["state"],"SAME_PERIOD_VALUE_CHANGED")
+        self.assertEqual(result["rows"][0]["delta"],0.5)
+        self.assertFalse(result["same_evidence_hash"])
+        self.assertEqual(result["decision"],"WAIT")
+        self.assertFalse(result["authorizes_trade"])
+        for field,value,state in [("detail","CHN","INCOMPARABLE"),("period","2024","OLDER_PERIOD_RETURNED"),("status","UNAVAILABLE","UNAVAILABLE")]:
+            changed={**after,"observations":[{**after["observations"][0],field:value}]}
+            row=compare_reports(before,changed)["rows"][0]
+            self.assertEqual(row["state"],state)
+            self.assertIsNone(row["delta"])
+        with self.assertRaises(ValueError):
+            compare_reports(before,{**after,"started_at":"2026-11-28T10:00:00+00:00"})
+
+    def test_archive_read_rejects_wrong_identity_even_with_valid_hash(self):
+        report={**REPORT,"run_id":"44444444-4444-4444-8444-444444444444"}
+        conn=Conn({"report":report,"report_hash":report_digest(report)[0]})
+        with self.assertRaises(ValueError):
+            read(conn,ACTOR,RUN)
+
+    def test_archive_comparison_does_not_cross_scopes(self):
+        other="44444444-4444-4444-8444-444444444444"
+        first=REPORT
+        second={**REPORT,"run_id":other}
+        class ScopedConn(Conn):
+            def execute(self,sql,params):
+                self.calls.append((sql,params))
+                if "scope_hash from" in sql:
+                    return Result([{"run_id":RUN,"scope_hash":"a"*64},{"run_id":other,"scope_hash":"b"*64}])
+                report=first if str(params[1])==RUN else second
+                return Result({"report":report,"report_hash":report_digest(report)[0]})
+        conn=ScopedConn()
+        with self.assertRaisesRegex(ValueError,"INCOMPARABLE_SCOPE"):
+            compare(conn,ACTOR,RUN,other)
+        self.assertTrue(all(params[0]==ACTOR for _,params in conn.calls))
 
 class ArchiveBoundaryTest(unittest.TestCase):
     def test_rehashed_invalid_report_is_rejected(self):
