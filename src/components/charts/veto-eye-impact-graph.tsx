@@ -4,6 +4,7 @@ import type {EyePulse} from "@/domain/eye-market-pulse";
 import type {EyeEventStudy} from "@/domain/eye-event-reaction";
 import type {EyeCrossMarketRelationship} from "@/domain/eye-cross-market-relationship";
 import {buildEyeImpactGraph,type EyeImpactEdge,type EyeImpactPath} from "@/domain/eye-impact-graph";
+import {buildEyeScenarioResearch} from "@/domain/eye-scenario-intelligence";
 import {reviewEyeCausalIdentification} from "@/domain/eye-causal-evidence-gate";
 import {eyeTopicLabel,EYE_SOURCE_REGISTRY,type EyeHeadline} from "@/domain/eye-lite-context";
 import "./veto-eye-impact-graph.css";
@@ -57,6 +58,7 @@ export function VetoEyeImpactGraph({
   const active=shown.find(path=>path.eventId===selectedEvent)??shown[0]??null;
   const selectedNode=active?graph.nodes.find(node=>node.id===active.eventNodeId):null;
   const causalReview=active?reviewEyeCausalIdentification(graph,active):null;
+  const scenario=active?buildEyeScenarioResearch(graph,active,Date.now()):null;
   const activeEdges=active?graph.edges.filter(edge=>
     edge.from===active.eventNodeId||
     edge.from===active.topicId&&edge.to===active.channelId||
@@ -222,6 +224,14 @@ export function VetoEyeImpactGraph({
               <li key={i}>{ru?step.ru:step.en}</li>)}</ol>
           </details>
         </div>:null}
+        {scenario?<details className="vel-impact-scenario">
+          <summary>{ru?"Scenario Intelligence · проверка гипотез":"Scenario Intelligence · hypothesis review"}</summary>
+          <p>{ru?"Исследовательский сценарий, не прогноз.":"Research scenario, not a forecast."} · {scenario.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Открытое исследование":"Open research")} · WAIT</p>
+          <strong>{ru?"Предложенный механизм":"Proposed mechanism"}</strong><p>{scenario.mechanism}</p>
+          <p>{ru?"Перепроверить до":"Review before"}: {stamp(scenario.reviewUntil,ru)}. {ru?"Это срок актуальности источников, не срок сделки.":"Source-review deadline, not a trade expiry."}</p>
+          {([["alternatives",ru?"Альтернативные объяснения":"Alternative explanations"],["confirmation",ru?"Что подтвердить":"Confirmation checks"],["invalidation",ru?"Что опровергает гипотезу":"Invalidation checks"]] as const).map(([key,label])=><section key={key}><h5>{label}</h5><ul>{scenario[key].map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul></section>)}
+          <p>{ru?"Вероятность не рассчитана. Причинность не установлена.":"Probability not estimated. Causality not established."}</p>
+        </details>:null}
         <div className="vel-impact-actions">
           {selectedNode.sourceUrl?<a href={selectedNode.sourceUrl} target="_blank"
             rel="noopener noreferrer"><Link2 size={13} aria-hidden="true"/>
