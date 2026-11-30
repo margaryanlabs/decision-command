@@ -138,14 +138,18 @@ test("V193 API enforces Charts bearer, same origin, throttling, and separate eme
 test("V193 account has a real exchange entry in both desktop and mobile and links Paper",()=>{
  const account=readFileSync(new URL("../src/components/charts/veto-charts-account.tsx",import.meta.url),"utf8");
  assert.match(account,/\{id:"exchange", en:"Exchanges"/);
- const desktop=account.slice(account.indexOf('className="vc111-side-nav"'),account.indexOf('</nav>',account.indexOf('className="vc111-side-nav"')));
- assert.match(desktop,/pccNavigationGroups\.map\(group=>/);
+ // Desktop Titanium groups must contain the exchange exactly once and
+ // resolve every grouped entry to a real, actionable section button.
+ const groupsJson=account.match(/const pccNavigationGroups = (\[.*\]) as const;/)?.[1];
+ assert.ok(groupsJson);
+ const groups=JSON.parse(groupsJson);
+ assert.equal(groups.flatMap(group=>group.ids).filter(id=>id==="exchange").length,1);
+ const desktop=account.slice(account.indexOf('<nav className="vc111-side-nav"'),account.indexOf('</aside>',account.indexOf('<nav className="vc111-side-nav"')));
+ assert.match(desktop,/pccNavigationGroups\.map/);
  assert.match(desktop,/group\.ids\.map\(sectionId=>/);
  assert.match(desktop,/workspaceSections\.find\(item=>item\.id===sectionId\)/);
+ assert.match(desktop,/return <button type="button" key=\{id\}/);
  assert.match(desktop,/onClick=\{\(\)=>setTab\(id\)\}/);
- const groups=account.match(/const pccNavigationGroups = (\[.*?\]) as const;/);
- assert.ok(groups);
- assert.equal(JSON.parse(groups[1]).flatMap(g=>g.ids).filter(id=>id==="exchange").length,1);
   assert.match(account,/shell\.sections\[id\]/);
  assert.match(account,/<details className="vi-member-select"[\s\S]*?workspaceSections\.map\([\s\S]*?<button/);
  assert.match(account,/tab==="exchange"/);
