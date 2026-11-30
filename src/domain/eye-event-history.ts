@@ -13,10 +13,12 @@ function valid(e:WorldEvent,at:number):boolean{
   if(e.source==="USGS"&&(e.category!=="earthquake"||typeof e.magnitude!=="number"||!Number.isFinite(e.magnitude)||e.magnitude<4.5))return false;
   if(e.source==="NASA EONET"&&e.magnitude!==null)return false;
   if(e.usgsReferences!==undefined&&(e.source!=="NASA EONET"||!Array.isArray(e.usgsReferences)||e.usgsReferences.length>64||e.usgsReferences.some(u=>usgsEventPageId(u)===null)))return false;
+  if(e.providerUpdatedAt!==undefined&&(e.source!=="USGS"||!stamp(e.providerUpdatedAt)||e.providerUpdatedAt<e.observedAt||e.providerUpdatedAt>at))return false;
+  if(e.providerClosedAt!==undefined&&(e.source!=="NASA EONET"||!stamp(e.providerClosedAt)||e.providerClosedAt<e.observedAt||e.providerClosedAt>at))return false;
   try{const u=new URL(e.sourceUrl);return u.protocol==="https:"&&u.hostname===hosts[e.source]&&!u.username&&!u.password&&!u.port;}catch{return false;}
 }
 function signature(e:WorldEvent):string{
-  return JSON.stringify([e.source,e.id,e.title,e.category,e.observedAt,e.latitude,e.longitude,e.magnitude,e.sourceUrl,[...new Set(e.usgsReferences??[])].sort()]);
+  return JSON.stringify([e.source,e.id,e.title,e.category,e.observedAt,e.latitude,e.longitude,e.magnitude,e.sourceUrl,[...new Set(e.usgsReferences??[])].sort(),e.providerUpdatedAt??null,e.providerClosedAt??null]);
 }
 /** Only provider-scoped IDs are identities. Different providers never merge
  * by proximity/title. Failed or missing feeds do not imply retraction.
@@ -79,4 +81,47 @@ export function eyeCrossSourceReferences(history:readonly EyeEventHistory[],asOf
     }
   }
   return links.sort((a,b)=>a.fromId.localeCompare(b.fromId)||a.toId.localeCompare(b.toId)||a.referenceUrl.localeCompare(b.referenceUrl));
+}
+
+export type EyeEventChangeField="title"|"category"|"observedAt"|"latitude"|"longitude"|"magnitude"|"sourceUrl"|"usgsReferences"|"providerUpdatedAt"|"providerClosedAt";
+type ChangeValue=string|number|null|string[];
+export type EyeEventRevision={
+  eventId:string;source:WorldEvent["source"];previousAvailableAt:number;availableAt:number;
+  kind:"OBSERVATION_CHANGED"|"PROVIDER_METADATA_CHANGED";
+  changes:{field:EyeEventChangeField;before:ChangeValue;after:ChangeValue}[];
+  correctionVerified:false;retractionVerified:false;
+};
+const revisionFields:readonly EyeEventChangeField[]=["title","category","observedAt","latitude","longitude","magnitude","sourceUrl","usgsReferences","providerUpdatedAt","providerClosedAt"];
+function revisionValue(e:WorldEvent,field:EyeEventChangeField):ChangeValue{
+  return field==="usgsReferences"?[...new Set(e.usgsReferences??[])].sort():e[field]??null;
+}
+/** Compare adjacent admitted versions only. Provider update/closure clocks
+ * are metadata, not evidence of a correction or withdrawal. */
+export function eyeEventRevisions(history:readonly EyeEventHistory[],asOf:number):EyeEventRevision[]|null{
+  if(!stamp(asOf))return null;
+  const ids=new Set<string>(),result:EyeEventRevision[]=[];
+  for(const h of history){
+    if(ids.has(h.id))return null;
+    ids.add(h.id);
+    const versions=h.versions.filter(v=>v.availableAt<=asOf).sort((a,b)=>a.availableAt-b.availableAt);
+    let previous:EyeEventVersion|undefined;
+    for(const v of versions){
+      if(!stamp(v.availableAt)||v.event.id!==h.id||!valid(v.event,v.availableAt)||
+         (previous&&(previous.availableAt>=v.availableAt||previous.event.source!==v.event.source)))return null;
+      if(previous){
+        const changes:EyeEventRevision["changes"]=[];
+        for(const field of revisionFields){
+          const before=revisionValue(previous.event,field),after=revisionValue(v.event,field);
+          if(JSON.stringify(before)!==JSON.stringify(after))changes.push({field,before,after});
+        }
+        if(changes.length)result.push({
+          eventId:h.id,source:v.event.source,previousAvailableAt:previous.availableAt,availableAt:v.availableAt,
+          kind:changes.every(x=>x.field==="providerUpdatedAt"||x.field==="providerClosedAt")?"PROVIDER_METADATA_CHANGED":"OBSERVATION_CHANGED",
+          changes,correctionVerified:false,retractionVerified:false
+        });
+      }
+      previous=v;
+    }
+  }
+  return result.sort((a,b)=>a.availableAt-b.availableAt||a.eventId.localeCompare(b.eventId));
 }

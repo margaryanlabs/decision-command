@@ -13,6 +13,9 @@ export type WorldEvent = {
   magnitude: number | null;
   /** Exact USGS event-page references declared by EONET; not identity proof. */
   usgsReferences?: string[];
+  /** Provider metadata, not a declaration of error, correction or retraction. */
+  providerUpdatedAt?: number;
+  providerClosedAt?: number;
 };
 export type WorldFeedState = "loading" | "ready" | "error";
 export type WorldFeedStatus = { source: WorldEventSource; state: WorldFeedState; fetchedAt: number | null; count: number };
@@ -98,8 +101,10 @@ export function normalizeNasaEvents(raw: unknown, now: number): WorldEvent[] {
     const observation=observations[0];
     if(!observation)continue;
     const references=eonetUsgsReferences(e["sources"]);
+    const closed=timestamp(e["closed"]);
     result.push({
       ...(references.length?{usgsReferences:references}:{}),
+      ...(closed!==null&&Number.isSafeInteger(closed)&&closed>=observation.ms&&closed<=now?{providerClosedAt:closed}:{}),
       id:"nasa:"+id,title,category:eonetCategory(e["categories"]),source:"NASA EONET",
       observedAt:observation.ms,latitude:observation.loc.latitude,longitude:observation.loc.longitude,
       sourceUrl:url,magnitude:null,
@@ -119,7 +124,9 @@ export function normalizeUsgsEvents(raw: unknown, now: number): WorldEvent[] {
     const magnitude=number(props["mag"]);
     const url=officialLink(props["url"],"earthquake.usgs.gov");
     if(!id || !title || !recent(observedAt,now) || !loc || !url || magnitude===null || magnitude < 4.5)continue;
+    const updated=timestamp(props["updated"]);
     result.push({
+      ...(updated!==null&&Number.isSafeInteger(updated)&&updated>=observedAt&&updated<=now?{providerUpdatedAt:updated}:{}),
       id:"usgs:"+id,title,category:"earthquake",source:"USGS",
       observedAt,latitude:loc.latitude,longitude:loc.longitude,
       sourceUrl:url,magnitude,
