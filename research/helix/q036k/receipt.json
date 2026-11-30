@@ -1,0 +1,73 @@
+{
+  "classification": "BLOCKED_EXTERNAL_SOURCE_NOT_ADMITTED",
+  "protocolCommit": "885587b98410054d73ec12cc7e5c1a18368c33bc",
+  "replayCommit": "5e2cbade44019c1d9736ece6796cf5a3713f1fd8",
+  "testCommit": "1ed4830f9626d0e9fbc4d1624fed87a67825f639",
+  "source": "https://api.bybit.com/v5/market/kline?category=linear&symbol=BTCUSDT&interval=60&start=1793664000000&end=1794527999999&limit=240",
+  "sourceAttempts": [
+    {
+      "transport": "web",
+      "result": "inaccessible"
+    },
+    {
+      "transport": "native curl",
+      "result": "DNS resolution failed, HTTP 000"
+    },
+    {
+      "transport": "public content fetch",
+      "result": "HTTP 403"
+    }
+  ],
+  "remainingFiveRequests": "not attempted after first source rejection",
+  "admittedExternalRows": 0,
+  "historicalReplay": null,
+  "syntheticTests": [
+    {
+      "name": "exact flat grid / all WAIT",
+      "passed": true
+    },
+    {
+      "name": "catch-up sign / entry and exit turnover",
+      "passed": true
+    },
+    {
+      "name": "future signal mutation cannot change first decision",
+      "passed": true
+    },
+    {
+      "name": "missing bar",
+      "passed": true
+    },
+    {
+      "name": "wrong ordering",
+      "passed": true
+    },
+    {
+      "name": "bad OHLC",
+      "passed": true
+    },
+    {
+      "name": "HTTP/API failure",
+      "passed": true
+    },
+    {
+      "name": "wrong category",
+      "passed": true
+    },
+    {
+      "name": "missing funding",
+      "passed": true
+    },
+    {
+      "name": "duplicate symbol",
+      "passed": true
+    },
+    {
+      "name": "zero admissions fail gates",
+      "passed": true
+    }
+  ],
+  "execution": "JS isolate synthetic fixtures only; not native Node/CI",
+  "holdoutActivated": false,
+  "executionAuthorized": false
+}
