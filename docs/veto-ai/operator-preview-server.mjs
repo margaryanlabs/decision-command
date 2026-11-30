@@ -13,7 +13,25 @@ export function route(method,target){
  if(get&&/^\/assets\/[A-Za-z0-9_./-]+\.(?:js|mjs|css|woff2?|png|svg|webp|ico|jpg|jpeg|gif|avif|ttf)$/.test(path))return "forward";
  return "deny";
 }
-export function start(){
+// Probe the actual SSR route before exposing the public listener. No gateway credentials are sent.
+export async function waitForPreview(port,{deadlineMs=45000,retryMs=250,probeTimeoutMs=1500}={}){
+ const deadline=Date.now()+deadlineMs;
+ do{
+   const ready=await new Promise(resolve=>{
+     const req=http.get({hostname:"127.0.0.1",port,path:"/veto-ai",timeout:probeTimeoutMs},res=>{
+       res.resume();
+       resolve((res.statusCode||0)>=200&&(res.statusCode||0)<300);
+     });
+     req.on("timeout",()=>req.destroy());
+     req.on("error",()=>resolve(false));
+   });
+   if(ready)return;
+   if(Date.now()>=deadline)break;
+   await new Promise(resolve=>setTimeout(resolve,retryMs));
+ }while(Date.now()<deadline);
+ throw Error("PREVIEW_SSR_NOT_READY");
+}
+export async function start(){
  const port=Number(process.env.PORT||10000);
  if(!Number.isInteger(port)||port<1||port>65535)throw Error("PORT");
  const privatePort=port===10001?10002:10001;
@@ -38,7 +56,8 @@ export function start(){
    upstream.on("error",()=>{if(!res.headersSent)res.writeHead(503,{"Cache-Control":"no-store"});res.end();});
    req.on("aborted",()=>upstream.destroy());req.pipe(upstream);
  });
- server.listen(port,"0.0.0.0",()=>console.log("VETO_AI_PREVIEW_INGRESS_READY"));
  for(const sig of ["SIGTERM","SIGINT"])process.on(sig,()=>{server.close();child.kill(sig);});
+ try{await waitForPreview(privatePort);}catch(error){child.kill("SIGTERM");throw error;}
+ server.listen(port,"0.0.0.0",()=>console.log("VETO_AI_PREVIEW_INGRESS_READY"));
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)start();
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)start().catch(()=>{console.error("VETO_AI_PREVIEW_START_HOLD");process.exit(1);});
