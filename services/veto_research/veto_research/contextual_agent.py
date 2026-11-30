@@ -401,14 +401,63 @@ def checked_result(name,result,scope):
     return result
 
 
+
+DEEP_RESEARCH_QUESTION=re.compile(r"(?i)\bdeep research\b|глубок\w*\s+исследован\w*|углубл[её]нн\w*\s+анализ\w*")
+
+
+def deep_research_requested(question,scope):
+    """Explicit, public, bounded research only; never expand private questions."""
+    return (isinstance(question,str) and bool(DEEP_RESEARCH_QUESTION.search(question))
+            and planner_allowed(question,scope))
+
+
+def deep_research_report(evidence,scope,cutoff):
+    """Summarize reconciled evidence; section coverage is not source independence."""
+    from .agent_evidence import stamp
+    if not stamp(cutoff) or tuple(item["tool"] for item in evidence)!=PUBLIC_TOOLS:
+        raise ValueError("invalid research plan or cutoff")
+    ru=scope["locale"]=="ru"
+    states={item["tool"]:item["payload"]["state"] for item in evidence}
+    observed=sum(state=="OBSERVED" for state in states.values())
+    historical=sum(state=="HISTORICAL_STALE" for state in states.values())
+    unavailable=len(states)-observed-historical
+    challenge=next(item["payload"] for item in evidence if item["tool"]=="challenge")
+    reasoning=challenge.get("reasoning")
+    current_reasoning=(challenge["state"]=="OBSERVED" and reasoning is not None)
+    fingerprint=digest(canonical({"protocol":"deep-research-v1","scope":scope,
+                                  "as_of_ms":cutoff,"evidence":evidence}))
+    status="COMPLETE_SECTION_COVERAGE" if observed==len(states) else "PARTIAL_OR_UNAVAILABLE"
+    labels={"market":"Рынок","challenge":"Проверка гипотез","macro":"Макро","memory":"Память"}
+    en_labels={"market":"Market","challenge":"Hypothesis challenge","macro":"Macro","memory":"Memory"}
+    display_states={"OBSERVED":"доступен","HISTORICAL_STALE":"исторический"}
+    lines=[
+        ("VETO DEEP RESEARCH — "+scope["symbol"]+" · 1h · "+_date(cutoff)),
+        ("План: рынок → проверка гипотез и альтернатив → макро → финансовая память." if ru else
+         "Plan: market → hypotheses and alternatives → macro → financial memory."),
+        (f"Покрытие разделов: {observed}/4 текущих, {historical} исторических, {unavailable} недоступных." if ru else
+         f"Section coverage: {observed}/4 current, {historical} historical, {unavailable} unavailable."),
+        "; ".join((labels[k]+": "+display_states.get(v,"недоступен")) if ru else
+                  en_labels[k]+": "+v for k,v in states.items()),
+        ("Проверка альтернатив: расчёт доступен, но не доказывает прогноз." if current_reasoning else
+         "Проверка альтернатив: актуальное рассуждение не подтверждено.") if ru else
+        ("Alternative assessment: calculation available, not a proven forecast." if current_reasoning else
+         "Alternative assessment: current reasoning unavailable."),
+        ("Покрытие разделов не является числом независимых источников; причинность, вероятность и торговое преимущество не установлены." if ru else
+         "Section coverage is not independent-source count; causality, probability and trading edge are not established."),
+        ("Отпечаток данных отчёта: " if ru else "Report evidence fingerprint: ")+fingerprint+" · "+status,
+    ]
+    return "\n\n".join(lines)
+
+
 def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
     from .agent_evidence import check_common,reconcile_common
     cutoff=mb.now_ms() if as_of_ms is None else as_of_ms
-    sections=local_plan(question)
+    deep=deep_research_requested(question,scope)
+    sections=list(PUBLIC_TOOLS) if deep else local_plan(question)
     mode="RULE_BASED"
     calls=0
     # External routing is optional; known private inputs stay local.
-    if planner is not None and planner_allowed(question,scope):
+    if not deep and planner is not None and planner_allowed(question,scope):
         calls=1
         try:
             sections=checked_plan(planner(question,scope),PUBLIC_TOOLS)
@@ -424,6 +473,9 @@ def answer(question,scope,read_tool,*,planner=None,as_of_ms=None):
             result={"state":"UNAVAILABLE"}
         evidence.append({"tool":name,"payload":result})
     reconcile_common(evidence)
-    return {"version":VERSION,"mode":mode,"answer":render(sections,evidence,scope["locale"]=="ru"),
+    text=render(sections,evidence,scope["locale"]=="ru")
+    if deep:
+        text=deep_research_report(evidence,scope,cutoff)+"\n\n"+text
+    return {"version":VERSION,"mode":mode,"answer":text,
             "evidence":evidence,"llm_calls_attempted":calls,"decision":"WAIT",
             "grants_execution_authority":False,"quality_claim":"NOT_ESTABLISHED"}
