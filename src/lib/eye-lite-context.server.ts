@@ -1,3 +1,4 @@
+import {createEyeNarrativeTracker} from "@/domain/eye-narrative-tracker";
 import { eyeTopic, captureEyeSource, type EyeSourceReceipt, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
 import {normalizeEyeRss,type EyeRssSource} from "@/domain/eye-lite-rss";
 
@@ -5,6 +6,7 @@ import {normalizeEyeRss,type EyeRssSource} from "@/domain/eye-lite-rss";
 const FETCH_TIMEOUT=6500, CACHE_MS=4*60_000;
 let cache:{until:number;data:EyeLiveContext}|null=null;
 let inFlight:Promise<EyeLiveContext>|null=null;
+const narrativeTracker=createEyeNarrativeTracker();
 
 async function externalJson(url:string):Promise<unknown>{
   const response=await fetch(url,{
@@ -68,7 +70,7 @@ async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHea
   return normalizeEyeRss(xml,source,now);
 }
 /** Independent adapter receipts preserve partial failures instead of hiding them in NEWS READY. */
-async function newsItems(now:number):Promise<{news:EyeHeadline[];receipts:EyeSourceReceipt[];available:boolean}>{
+async function newsItems(now:number):Promise<{news:EyeHeadline[];samples:EyeHeadline[];receipts:EyeSourceReceipt[];available:boolean}>{
   const results=await Promise.all([
     captureEyeSource("GDELT",()=>gdeltNews(now),items=>items.length),
     ...rssFeeds.map(feed=>captureEyeSource(feed.source,()=>rssFeed(feed.url,feed.source,now),items=>items.length))
@@ -91,7 +93,7 @@ async function newsItems(now:number):Promise<{news:EyeHeadline[];receipts:EyeSou
   const russian=unique.filter(item=>item.language==="Russian").slice(0,9);
   const ruUrls=new Set(russian.map(x=>x.url));
   return {news:[...russian,...unique.filter(item=>!ruUrls.has(item.url)).slice(0,24-russian.length)]
-    .sort((a,b)=>b.publishedAt-a.publishedAt),receipts,available};
+    .sort((a,b)=>b.publishedAt-a.publishedAt),samples:items,receipts,available};
 }
 const blockedSocial=/\b(?:onlyfans|camgirls?|porn|xxx|memes?|stickers?|sex\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\s+signals?|join\s+(my|our)\s+telegram|buy\s+followers|adult\s+content)\b/i;
 async function socialItems(now:number):Promise<EyePost[]>{
@@ -131,7 +133,10 @@ async function fetchFresh():Promise<EyeLiveContext>{
     captureEyeSource("ALTERNATIVE_ME",()=>sentiment(now),value=>value?1:0)
   ]);
   const news=n.news,social=s.value??[],sentimentValue=f.value;
-  return {asOf:Date.now(),collectionStartedAt:now,sourceReceipts:[...n.receipts,s.receipt,f.receipt],news,social,sentiment:sentimentValue,
+  const asOf=Date.now();
+  // Best effort: aggregate original normalized adapter samples, never UI-selected news.
+  try{narrativeTracker.record(n.samples,n.receipts,asOf);}catch{/* Preserve existing live context. */}
+  return {asOf,collectionStartedAt:now,sourceReceipts:[...n.receipts,s.receipt,f.receipt],news,social,sentiment:sentimentValue,
     sources:{
       news:!n.available?"UNAVAILABLE":news.length?"READY":"EMPTY",
       social:s.receipt.status,
@@ -145,3 +150,6 @@ export async function readEyeLiteContext():Promise<EyeLiveContext>{
   if(!inFlight)inFlight=fetchFresh().then(data=>{cache={until:Date.now()+CACHE_MS,data};return data;}).finally(()=>{inFlight=null;});
   return inFlight;
 }
+
+// Internal aggregate reader only; no public archive endpoint or new collector.
+export function readEyeNarrativeHistory(asOf:number){return narrativeTracker.read(asOf);}
