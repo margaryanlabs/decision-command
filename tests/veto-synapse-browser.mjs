@@ -24,7 +24,7 @@ try {
           return route.continue();
         }
         assert.equal(route.request().headers().authorization,`Bearer ${token}`);
-        if(url.searchParams.get("access")==="1")return json({code:"AUTHORIZED"});
+        if(url.searchParams.get("access")==="1")return json({code:"AUTHORIZED",scope:"operator"});
         if(route.request().method()==="GET"){
           if(url.searchParams.get("view")==="model_lab"){
             modelReads++;
