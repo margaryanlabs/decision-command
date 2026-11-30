@@ -1,0 +1,1155 @@
+{
+  "classification": "Q038D_DESCRIPTIVE_DIVERGENCE_COMPLETE",
+  "protocolCommit": "0c3d6c46abcce08207a52ede0b4f0e380ec4ba56",
+  "codeCommit": "4e8620a5ab5c5e36ae1aa932d64c8a5ea6670dca",
+  "sourceBlob": "abb7fc5c603907804303baeb32d9e741933f431e",
+  "validatorBlob": "5b07bc007e6559cc9ef64bf3e8f3c538b58da8f3",
+  "result": {
+    "classification": "DESCRIPTIVE_DIVERGENCE_ONLY",
+    "timeSummary": [
+      {
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "n": 33,
+        "priceRangeBps": 112.05596000990734,
+        "oiRangeBps": 192.16390763434714,
+        "basisRangeBps": 2.484848484848485,
+        "longShareRangePp": 9.486666666666665
+      },
+      {
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "n": 16,
+        "priceRangeBps": 105.69444955593421,
+        "oiRangeBps": 82.57268685730068,
+        "basisRangeBps": 3.25,
+        "longShareRangePp": 7.862500000000001
+      },
+      {
+        "group": "PRICE_ALIGNED_OI_OTHER",
+        "n": 0,
+        "priceRangeBps": null,
+        "oiRangeBps": null,
+        "basisRangeBps": null,
+        "longShareRangePp": null
+      },
+      {
+        "group": "OTHER_PRICE_PATTERN",
+        "n": 17,
+        "priceRangeBps": 85.53397091248334,
+        "oiRangeBps": 128.3351291718106,
+        "basisRangeBps": 2.1176470588235294,
+        "longShareRangePp": 8.880588235294118
+      }
+    ],
+    "pairSummary": [
+      {
+        "group": "ALL",
+        "n": 48,
+        "comparisons": {
+          "priceDifference": {
+            "same": 29,
+            "opposite": 19,
+            "zero": 0
+          },
+          "longShareChangeDifferencePp": {
+            "same": 27,
+            "opposite": 21,
+            "zero": 0
+          },
+          "basisChangeDifferenceBps": {
+            "same": 24,
+            "opposite": 17,
+            "zero": 7
+          },
+          "fundingChangeDifferenceBps": {
+            "same": 17,
+            "opposite": 7,
+            "zero": 24
+          }
+        }
+      },
+      {
+        "group": "PRICE_ALIGNED_OI_OPPOSED",
+        "n": 23,
+        "comparisons": {
+          "priceDifference": {
+            "same": 14,
+            "opposite": 9,
+            "zero": 0
+          },
+          "longShareChangeDifferencePp": {
+            "same": 13,
+            "opposite": 10,
+            "zero": 0
+          },
+          "basisChangeDifferenceBps": {
+            "same": 9,
+            "opposite": 11,
+            "zero": 3
+          },
+          "fundingChangeDifferenceBps": {
+            "same": 11,
+            "opposite": 2,
+            "zero": 10
+          }
+        }
+      }
+    ],
+    "timeRows": [
+      {
+        "t": 1795154400000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 91.37572571240149,
+        "oiRangeBps": 79.496533226866,
+        "basisRangeBps": 2.0000000000000004,
+        "longShareRangePp": 2.72
+      },
+      {
+        "t": 1795158000000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 72.88830100488752,
+        "oiRangeBps": 54.48187277268701,
+        "basisRangeBps": 2,
+        "longShareRangePp": 3.520000000000001
+      },
+      {
+        "t": 1795161600000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 48.38333079408841,
+        "oiRangeBps": 36.72573989033978,
+        "basisRangeBps": 5.000000000000001,
+        "longShareRangePp": 4.120000000000001
+      },
+      {
+        "t": 1795165200000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 36.256941843406665,
+        "oiRangeBps": 126.74744999491949,
+        "basisRangeBps": 2,
+        "longShareRangePp": 4.5899999999999945
+      },
+      {
+        "t": 1795168800000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 86.03628948784525,
+        "oiRangeBps": 122.69279966771407,
+        "basisRangeBps": 3,
+        "longShareRangePp": 5.330000000000002
+      },
+      {
+        "t": 1795172400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 88.38007968198448,
+        "oiRangeBps": 98.53430956583864,
+        "basisRangeBps": 0,
+        "longShareRangePp": 6.289999999999996
+      },
+      {
+        "t": 1795176000000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 119.49034017911586,
+        "oiRangeBps": 141.40889819028502,
+        "basisRangeBps": 0,
+        "longShareRangePp": 6.559999999999999
+      },
+      {
+        "t": 1795179600000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 103.74356715505684,
+        "oiRangeBps": 190.32474984664205,
+        "basisRangeBps": 6,
+        "longShareRangePp": 6.76
+      },
+      {
+        "t": 1795183200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 114.70027586950593,
+        "oiRangeBps": 121.61537194403493,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 6.960000000000011
+      },
+      {
+        "t": 1795186800000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 157.59871071254315,
+        "oiRangeBps": 99.36487219295742,
+        "basisRangeBps": 2,
+        "longShareRangePp": 6.459999999999999
+      },
+      {
+        "t": 1795190400000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 143.8918867718897,
+        "oiRangeBps": 113.62764901983624,
+        "basisRangeBps": 2.9999999999999996,
+        "longShareRangePp": 7.320000000000004
+      },
+      {
+        "t": 1795194000000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 148.43250163242948,
+        "oiRangeBps": 151.4435200766684,
+        "basisRangeBps": 3,
+        "longShareRangePp": 7.16
+      },
+      {
+        "t": 1795197600000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 166.02175018902267,
+        "oiRangeBps": 398.8243000610048,
+        "basisRangeBps": 4,
+        "longShareRangePp": 5.890000000000006
+      },
+      {
+        "t": 1795201200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 326.1153757087509,
+        "oiRangeBps": 435.0178813578332,
+        "basisRangeBps": 6,
+        "longShareRangePp": 5.45000000000001
+      },
+      {
+        "t": 1795204800000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 435.8137735794543,
+        "oiRangeBps": 387.3736161995822,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 5.44
+      },
+      {
+        "t": 1795208400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 443.4629917005228,
+        "oiRangeBps": 338.66164326484596,
+        "basisRangeBps": 2,
+        "longShareRangePp": 5.020000000000002
+      },
+      {
+        "t": 1795212000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 271.5293942823749,
+        "oiRangeBps": 469.04723026500506,
+        "basisRangeBps": 5.999999999999999,
+        "longShareRangePp": 6.380000000000008
+      },
+      {
+        "t": 1795215600000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 109.00812847067343,
+        "oiRangeBps": 160.91708753986464,
+        "basisRangeBps": 7,
+        "longShareRangePp": 6.2700000000000085
+      },
+      {
+        "t": 1795219200000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 48.49892812047507,
+        "oiRangeBps": 178.42524345388355,
+        "basisRangeBps": 2,
+        "longShareRangePp": 5.759999999999998
+      },
+      {
+        "t": 1795222800000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 93.66641660668584,
+        "oiRangeBps": 234.42302756476963,
+        "basisRangeBps": 3,
+        "longShareRangePp": 5.669999999999997
+      },
+      {
+        "t": 1795226400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 29.9651272999224,
+        "oiRangeBps": 222.81984796151733,
+        "basisRangeBps": 0,
+        "longShareRangePp": 5.5799999999999965
+      },
+      {
+        "t": 1795230000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 120.85685813620904,
+        "oiRangeBps": 48.98085150200515,
+        "basisRangeBps": 1,
+        "longShareRangePp": 5.310000000000004
+      },
+      {
+        "t": 1795233600000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 75.49762916942981,
+        "oiRangeBps": 58.54832983525071,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 5.400000000000005
+      },
+      {
+        "t": 1795237200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 98.54244125724776,
+        "oiRangeBps": 66.05830890071829,
+        "basisRangeBps": 4,
+        "longShareRangePp": 5.090000000000005
+      },
+      {
+        "t": 1795240800000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 64.69643591278111,
+        "oiRangeBps": 36.68694964140684,
+        "basisRangeBps": 1.0000000000000009,
+        "longShareRangePp": 6.5699999999999985
+      },
+      {
+        "t": 1795244400000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 84.23460562144493,
+        "oiRangeBps": 87.15908947204198,
+        "basisRangeBps": 1.0000000000000009,
+        "longShareRangePp": 7.369999999999999
+      },
+      {
+        "t": 1795248000000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 161.37335091721104,
+        "oiRangeBps": 38.996526761003736,
+        "basisRangeBps": 4,
+        "longShareRangePp": 7.329999999999992
+      },
+      {
+        "t": 1795251600000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 219.45489142154884,
+        "oiRangeBps": 63.280888172450034,
+        "basisRangeBps": 4,
+        "longShareRangePp": 7.0699999999999985
+      },
+      {
+        "t": 1795255200000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 203.06176204634593,
+        "oiRangeBps": 67.37397732157646,
+        "basisRangeBps": 7,
+        "longShareRangePp": 8.760000000000002
+      },
+      {
+        "t": 1795258800000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 235.55947225315066,
+        "oiRangeBps": 93.21441754931215,
+        "basisRangeBps": 6,
+        "longShareRangePp": 8.67
+      },
+      {
+        "t": 1795262400000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 92.22721275733647,
+        "oiRangeBps": 95.97209455096234,
+        "basisRangeBps": 6,
+        "longShareRangePp": 8.66
+      },
+      {
+        "t": 1795266000000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 29.35071315589788,
+        "oiRangeBps": 197.69302432505853,
+        "basisRangeBps": 4.999999999999998,
+        "longShareRangePp": 8.729999999999993
+      },
+      {
+        "t": 1795269600000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 176.3294580335817,
+        "oiRangeBps": 63.46620379600765,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 8.419999999999995
+      },
+      {
+        "t": 1795273200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 99.99809818818761,
+        "oiRangeBps": 109.1556589683762,
+        "basisRangeBps": 4,
+        "longShareRangePp": 7.830000000000004
+      },
+      {
+        "t": 1795276800000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 52.72896066800922,
+        "oiRangeBps": 16.922599579221043,
+        "basisRangeBps": 4,
+        "longShareRangePp": 9.220000000000006
+      },
+      {
+        "t": 1795280400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 106.70571561131936,
+        "oiRangeBps": 65.53657477342156,
+        "basisRangeBps": 3.999999999999999,
+        "longShareRangePp": 11.77999999999999
+      },
+      {
+        "t": 1795284000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 100.83568074054301,
+        "oiRangeBps": 118.48621496406864,
+        "basisRangeBps": 3.999999999999999,
+        "longShareRangePp": 12.159999999999993
+      },
+      {
+        "t": 1795287600000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 85.4914607978685,
+        "oiRangeBps": 133.81296180060787,
+        "basisRangeBps": 1,
+        "longShareRangePp": 11.859999999999992
+      },
+      {
+        "t": 1795291200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 98.79705829824559,
+        "oiRangeBps": 150.5101028205047,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 11.580000000000002
+      },
+      {
+        "t": 1795294800000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 75.76007011273589,
+        "oiRangeBps": 176.27599251046178,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 11.520000000000008
+      },
+      {
+        "t": 1795298400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 53.97769850416623,
+        "oiRangeBps": 114.40210217774194,
+        "basisRangeBps": 2.9999999999999996,
+        "longShareRangePp": 11.330000000000007
+      },
+      {
+        "t": 1795302000000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 79.02020635699891,
+        "oiRangeBps": 127.5589044230152,
+        "basisRangeBps": 3.999999999999999,
+        "longShareRangePp": 11.270000000000003
+      },
+      {
+        "t": 1795305600000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 93.0447965992176,
+        "oiRangeBps": 109.5960163864973,
+        "basisRangeBps": 0,
+        "longShareRangePp": 11.409999999999998
+      },
+      {
+        "t": 1795309200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 80.1599072841519,
+        "oiRangeBps": 75.18888017186143,
+        "basisRangeBps": 2.0000000000000004,
+        "longShareRangePp": 11.40000000000001
+      },
+      {
+        "t": 1795312800000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 36.305663436122515,
+        "oiRangeBps": 29.22903202238203,
+        "basisRangeBps": 0,
+        "longShareRangePp": 11.609999999999998
+      },
+      {
+        "t": 1795316400000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 26.720794452215202,
+        "oiRangeBps": 47.71127457964042,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 11.249999999999993
+      },
+      {
+        "t": 1795320000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 45.53487245009258,
+        "oiRangeBps": 69.4856229239349,
+        "basisRangeBps": 2.9999999999999996,
+        "longShareRangePp": 11.2
+      },
+      {
+        "t": 1795323600000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 56.176541015471315,
+        "oiRangeBps": 158.61939808221592,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 11.570000000000002
+      },
+      {
+        "t": 1795327200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 27.053780647516845,
+        "oiRangeBps": 112.31840931902326,
+        "basisRangeBps": 3,
+        "longShareRangePp": 11.6
+      },
+      {
+        "t": 1795330800000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 28.298379318894007,
+        "oiRangeBps": 62.506242264017686,
+        "basisRangeBps": 5,
+        "longShareRangePp": 11.409999999999998
+      },
+      {
+        "t": 1795334400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 26.25171114658542,
+        "oiRangeBps": 94.71802352905456,
+        "basisRangeBps": 2,
+        "longShareRangePp": 11.49
+      },
+      {
+        "t": 1795338000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 5.200624263235198,
+        "oiRangeBps": 278.7438364849848,
+        "basisRangeBps": 1.0000000000000009,
+        "longShareRangePp": 11.239999999999995
+      },
+      {
+        "t": 1795341600000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 72.33219419700454,
+        "oiRangeBps": 314.31735250817997,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 11.119999999999997
+      },
+      {
+        "t": 1795345200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 67.0014091756954,
+        "oiRangeBps": 410.614834353833,
+        "basisRangeBps": 1.9999999999999991,
+        "longShareRangePp": 11.549999999999994
+      },
+      {
+        "t": 1795348800000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 117.29117437771384,
+        "oiRangeBps": 458.5664153295888,
+        "basisRangeBps": 2.000000000000001,
+        "longShareRangePp": 10.999999999999998
+      },
+      {
+        "t": 1795352400000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 81.33076039536391,
+        "oiRangeBps": 345.8724501362376,
+        "basisRangeBps": 2.000000000000001,
+        "longShareRangePp": 11.7
+      },
+      {
+        "t": 1795356000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 107.19659260802317,
+        "oiRangeBps": 299.0924252361715,
+        "basisRangeBps": 2,
+        "longShareRangePp": 11.59
+      },
+      {
+        "t": 1795359600000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 127.23722714079067,
+        "oiRangeBps": 97.3852592518476,
+        "basisRangeBps": 0,
+        "longShareRangePp": 11.5
+      },
+      {
+        "t": 1795363200000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 27.611742026074637,
+        "oiRangeBps": 59.31189676331883,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 11.5
+      },
+      {
+        "t": 1795366800000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 61.51937131197549,
+        "oiRangeBps": 21.63524250940796,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 12.120000000000008
+      },
+      {
+        "t": 1795370400000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 104.22459412144924,
+        "oiRangeBps": 132.9809277900118,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 12.77999999999999
+      },
+      {
+        "t": 1795374000000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 29.468585862604257,
+        "oiRangeBps": 141.65494052360117,
+        "basisRangeBps": 2,
+        "longShareRangePp": 12.980000000000002
+      },
+      {
+        "t": 1795377600000,
+        "group": "PRICE_ALIGNED_OI_DIVERGENT",
+        "priceRangeBps": 51.77528183380353,
+        "oiRangeBps": 168.76033690534697,
+        "basisRangeBps": 3,
+        "longShareRangePp": 13.180000000000003
+      },
+      {
+        "t": 1795381200000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 37.69424418059053,
+        "oiRangeBps": 146.28800632067396,
+        "basisRangeBps": 1.0000000000000009,
+        "longShareRangePp": 13.129999999999997
+      },
+      {
+        "t": 1795384800000,
+        "group": "OTHER_PRICE_PATTERN",
+        "priceRangeBps": 25.384043735652284,
+        "oiRangeBps": 59.22443119350973,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 13.139999999999997
+      },
+      {
+        "t": 1795388400000,
+        "group": "PRICE_ALIGNED_OI_ALIGNED",
+        "priceRangeBps": 58.46147039056504,
+        "oiRangeBps": 58.382465083397506,
+        "basisRangeBps": 0.9999999999999991,
+        "longShareRangePp": 13.180000000000003
+      }
+    ],
+    "pairRows": [
+      {
+        "t": 1795168800000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -122.69279966771407,
+        "priceDifference": -86.03628948784525,
+        "longShareChangeDifferencePp": 2.8000000000000025,
+        "basisChangeDifferenceBps": 8.881784197001252e-16,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795168800000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -53.77777504694592,
+        "priceDifference": -13.297723601199962,
+        "longShareChangeDifferencePp": 0.19000000000000128,
+        "basisChangeDifferenceBps": 4.000000000000001,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795168800000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 68.91502462076815,
+        "priceDifference": 72.73856588664529,
+        "longShareChangeDifferencePp": -2.610000000000001,
+        "basisChangeDifferenceBps": 4,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795183200000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 2.393706258452255,
+        "priceDifference": 14.917019522879826,
+        "longShareChangeDifferencePp": -0.039999999999995595,
+        "basisChangeDifferenceBps": 2.9999999999999982,
+        "fundingChangeDifferenceBps": -0.17069999999999994
+      },
+      {
+        "t": 1795183200000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -119.22166568558268,
+        "priceDifference": 114.70027586950593,
+        "longShareChangeDifferencePp": -1.6700000000000048,
+        "basisChangeDifferenceBps": -1.0000000000000009,
+        "fundingChangeDifferenceBps": -0.2358
+      },
+      {
+        "t": 1795183200000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -121.61537194403493,
+        "priceDifference": 99.7832563466261,
+        "longShareChangeDifferencePp": -1.6300000000000092,
+        "basisChangeDifferenceBps": -3.999999999999999,
+        "fundingChangeDifferenceBps": -0.06510000000000007
+      },
+      {
+        "t": 1795197600000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 339.7144995423673,
+        "priceDifference": 166.02175018902267,
+        "longShareChangeDifferencePp": -1.9400000000000084,
+        "basisChangeDifferenceBps": -0.9999999999999991,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795197600000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 398.8243000610048,
+        "priceDifference": 106.49628558874196,
+        "longShareChangeDifferencePp": -0.8700000000000041,
+        "basisChangeDifferenceBps": 3,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795197600000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 59.10980051863743,
+        "priceDifference": -59.52546460028071,
+        "longShareChangeDifferencePp": 1.0700000000000043,
+        "basisChangeDifferenceBps": 3.999999999999999,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795212000000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 52.02673126806445,
+        "priceDifference": 134.6235380807759,
+        "longShareChangeDifferencePp": 1.6900000000000026,
+        "basisChangeDifferenceBps": 4.999999999999999,
+        "fundingChangeDifferenceBps": 0.7242
+      },
+      {
+        "t": 1795212000000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -417.0204989969406,
+        "priceDifference": -136.90585620159902,
+        "longShareChangeDifferencePp": 1.200000000000001,
+        "basisChangeDifferenceBps": -0.9999999999999991,
+        "fundingChangeDifferenceBps": 1.5101999999999998
+      },
+      {
+        "t": 1795212000000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -469.04723026500506,
+        "priceDifference": -271.5293942823749,
+        "longShareChangeDifferencePp": -0.49000000000000155,
+        "basisChangeDifferenceBps": -5.999999999999998,
+        "fundingChangeDifferenceBps": 0.7859999999999999
+      },
+      {
+        "t": 1795226400000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 63.23959063850637,
+        "priceDifference": -27.129197091051438,
+        "longShareChangeDifferencePp": -0.32000000000000917,
+        "basisChangeDifferenceBps": -5.999999999999999,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795226400000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 222.81984796151733,
+        "priceDifference": -29.9651272999224,
+        "longShareChangeDifferencePp": 0.48000000000000265,
+        "basisChangeDifferenceBps": -3.000000000000001,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795226400000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 159.58025732301095,
+        "priceDifference": -2.8359302088709626,
+        "longShareChangeDifferencePp": 0.8000000000000118,
+        "basisChangeDifferenceBps": 2.9999999999999982,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795240800000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -36.68694964140684,
+        "priceDifference": -64.69643591278111,
+        "longShareChangeDifferencePp": -0.10999999999999899,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": 0.9984000000000001
+      },
+      {
+        "t": 1795240800000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -13.526779876151807,
+        "priceDifference": -0.34395906816087063,
+        "longShareChangeDifferencePp": -1.100000000000001,
+        "basisChangeDifferenceBps": 1.0000000000000009,
+        "fundingChangeDifferenceBps": 0.16580000000000006
+      },
+      {
+        "t": 1795240800000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 23.160169765255034,
+        "priceDifference": 64.35247684462024,
+        "longShareChangeDifferencePp": -0.990000000000002,
+        "basisChangeDifferenceBps": 1.0000000000000009,
+        "fundingChangeDifferenceBps": -0.8326
+      },
+      {
+        "t": 1795255200000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 36.44432186431956,
+        "priceDifference": -149.3980086455515,
+        "longShareChangeDifferencePp": -0.10000000000000009,
+        "basisChangeDifferenceBps": -2.0000000000000004,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795255200000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -30.9296554572569,
+        "priceDifference": 53.663753400794434,
+        "longShareChangeDifferencePp": -2.290000000000003,
+        "basisChangeDifferenceBps": 3.999999999999999,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795255200000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -67.37397732157646,
+        "priceDifference": 203.06176204634593,
+        "longShareChangeDifferencePp": -2.190000000000003,
+        "basisChangeDifferenceBps": 6,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795269600000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -63.46620379600765,
+        "priceDifference": -93.54160458572736,
+        "longShareChangeDifferencePp": -0.6900000000000017,
+        "basisChangeDifferenceBps": 3.0000000000000004,
+        "fundingChangeDifferenceBps": -0.8409000000000001
+      },
+      {
+        "t": 1795269600000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -18.849320365283972,
+        "priceDifference": -176.3294580335817,
+        "longShareChangeDifferencePp": -0.34999999999999476,
+        "basisChangeDifferenceBps": -3.000000000000001,
+        "fundingChangeDifferenceBps": 0.1481
+      },
+      {
+        "t": 1795269600000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 44.616883430723675,
+        "priceDifference": -82.78785344785433,
+        "longShareChangeDifferencePp": 0.34000000000000696,
+        "basisChangeDifferenceBps": -6.000000000000002,
+        "fundingChangeDifferenceBps": 0.9890000000000001
+      },
+      {
+        "t": 1795284000000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -100.28492188558502,
+        "priceDifference": 100.83568074054301,
+        "longShareChangeDifferencePp": 0.8099999999999996,
+        "basisChangeDifferenceBps": -3,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795284000000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -118.48621496406864,
+        "priceDifference": 66.4071194765192,
+        "longShareChangeDifferencePp": -2.9299999999999993,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795284000000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -18.201293078483616,
+        "priceDifference": -34.42856126402381,
+        "longShareChangeDifferencePp": -3.739999999999999,
+        "basisChangeDifferenceBps": 3,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795298400000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -84.54120974789703,
+        "priceDifference": 53.97769850416623,
+        "longShareChangeDifferencePp": 0.19000000000001238,
+        "basisChangeDifferenceBps": -0.9999999999999996,
+        "fundingChangeDifferenceBps": -0.6352
+      },
+      {
+        "t": 1795298400000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 29.86089242984491,
+        "priceDifference": 40.55508487903481,
+        "longShareChangeDifferencePp": 1.0199999999999987,
+        "basisChangeDifferenceBps": -1.9999999999999991,
+        "fundingChangeDifferenceBps": 0.23679999999999995
+      },
+      {
+        "t": 1795298400000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 114.40210217774194,
+        "priceDifference": -13.422613625131419,
+        "longShareChangeDifferencePp": 0.8299999999999863,
+        "basisChangeDifferenceBps": -0.9999999999999996,
+        "fundingChangeDifferenceBps": 0.8719999999999999
+      },
+      {
+        "t": 1795312800000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -29.22903202238203,
+        "priceDifference": -13.05193893161416,
+        "longShareChangeDifferencePp": -0.34000000000000696,
+        "basisChangeDifferenceBps": 2.9999999999999996,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795312800000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -2.8522824246834944,
+        "priceDifference": 23.253724504508355,
+        "longShareChangeDifferencePp": -0.6199999999999983,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795312800000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 26.376749597698534,
+        "priceDifference": 36.305663436122515,
+        "longShareChangeDifferencePp": -0.27999999999999137,
+        "basisChangeDifferenceBps": -2.9999999999999996,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795327200000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -79.97639545394009,
+        "priceDifference": 1.332683848946914,
+        "longShareChangeDifferencePp": -1.1700000000000044,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": -0.3427
+      },
+      {
+        "t": 1795327200000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -112.31840931902326,
+        "priceDifference": -25.72109679856993,
+        "longShareChangeDifferencePp": -1.1600000000000055,
+        "basisChangeDifferenceBps": -3,
+        "fundingChangeDifferenceBps": -2.7561
+      },
+      {
+        "t": 1795327200000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -32.342013865083175,
+        "priceDifference": -27.053780647516845,
+        "longShareChangeDifferencePp": 0.009999999999998899,
+        "basisChangeDifferenceBps": -3,
+        "fundingChangeDifferenceBps": -2.4133999999999998
+      },
+      {
+        "t": 1795341600000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 170.77163306707277,
+        "priceDifference": -61.216100427810005,
+        "longShareChangeDifferencePp": 2.3600000000000065,
+        "basisChangeDifferenceBps": 0.9999999999999991,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795341600000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 314.31735250817997,
+        "priceDifference": 11.116093769194535,
+        "longShareChangeDifferencePp": 2.840000000000009,
+        "basisChangeDifferenceBps": 3.999999999999999,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795341600000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 143.54571944110717,
+        "priceDifference": 72.33219419700454,
+        "longShareChangeDifferencePp": 0.48000000000000265,
+        "basisChangeDifferenceBps": 3,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795356000000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 111.26074684755238,
+        "priceDifference": 65.84529122282134,
+        "longShareChangeDifferencePp": -0.7800000000000029,
+        "basisChangeDifferenceBps": 1.0000000000000009,
+        "fundingChangeDifferenceBps": 1.2001
+      },
+      {
+        "t": 1795356000000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 299.0924252361715,
+        "priceDifference": 107.19659260802317,
+        "longShareChangeDifferencePp": -1.2500000000000067,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": 1.2474999999999998
+      },
+      {
+        "t": 1795356000000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": 187.83167838861914,
+        "priceDifference": 41.35130138520182,
+        "longShareChangeDifferencePp": -0.47000000000000375,
+        "basisChangeDifferenceBps": -1.0000000000000009,
+        "fundingChangeDifferenceBps": 0.04739999999999994
+      },
+      {
+        "t": 1795370400000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -132.9809277900118,
+        "priceDifference": -87.15349671938988,
+        "longShareChangeDifferencePp": 0.6900000000000017,
+        "basisChangeDifferenceBps": -1.0000000000000009,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795370400000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -51.42787326422038,
+        "priceDifference": 17.071097402059365,
+        "longShareChangeDifferencePp": -0.49999999999998934,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795370400000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 81.55305452579142,
+        "priceDifference": 104.22459412144924,
+        "longShareChangeDifferencePp": -1.189999999999991,
+        "basisChangeDifferenceBps": 1.0000000000000009,
+        "fundingChangeDifferenceBps": 0
+      },
+      {
+        "t": 1795384800000,
+        "pair": "BTCUSDT/ETHUSDT",
+        "priceAlignedOiOpposed": true,
+        "oiDifference": -59.22443119350973,
+        "priceDifference": -9.243589173042466,
+        "longShareChangeDifferencePp": 0.08000000000000229,
+        "basisChangeDifferenceBps": -0.9999999999999991,
+        "fundingChangeDifferenceBps": -0.8985
+      },
+      {
+        "t": 1795384800000,
+        "pair": "BTCUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": -36.941282045610535,
+        "priceDifference": -25.384043735652284,
+        "longShareChangeDifferencePp": -0.28000000000000247,
+        "basisChangeDifferenceBps": 0,
+        "fundingChangeDifferenceBps": -0.6111
+      },
+      {
+        "t": 1795384800000,
+        "pair": "ETHUSDT/SOLUSDT",
+        "priceAlignedOiOpposed": false,
+        "oiDifference": 22.283149147899195,
+        "priceDifference": -16.14045456260982,
+        "longShareChangeDifferencePp": -0.36000000000000476,
+        "basisChangeDifferenceBps": 0.9999999999999991,
+        "fundingChangeDifferenceBps": 0.2874
+      }
+    ],
+    "independentValidation": false,
+    "publicationTimingVerified": false,
+    "executionAuthorized": false,
+    "holdoutActivated": false
+  },
+  "checks": [
+    {
+      "name": "deterministic",
+      "passed": true
+    },
+    {
+      "name": "counts",
+      "passed": true
+    },
+    {
+      "name": "comparisons reconcile",
+      "passed": true
+    },
+    {
+      "name": "missing row",
+      "passed": true,
+      "error": "Error: COUNT"
+    },
+    {
+      "name": "future funding",
+      "passed": true,
+      "error": "Error: TIME"
+    },
+    {
+      "name": "invalid state",
+      "passed": true,
+      "error": "Error: STATE"
+    },
+    {
+      "name": "execution flag",
+      "passed": true,
+      "error": "Error: STATE"
+    }
+  ],
+  "limitations": [
+    "Three previously exposed days only; overlapping hourly snapshots and correlated asset pairs; descriptive counts not predictive evidence.",
+    "OI differences are contemporaneous four-hour log changes, not causal order-flow measurements; account share not notional positions.",
+    "No future outcomes, returns, new hypothesis admission, market queries or native CI. Exact JS function executed in isolate."
+  ],
+  "executionAuthorized": false,
+  "holdoutActivated": false
+}
