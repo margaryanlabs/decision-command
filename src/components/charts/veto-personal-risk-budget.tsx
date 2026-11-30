@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {reviewPersonalRiskBudget,type RiskBudgetInput} from "@/domain/veto-pcc-risk-budget";
+import {VetoRiskPreferenceSync} from "./veto-risk-preference-sync";
 type Field=Exclude<keyof RiskBudgetInput,"side">;
 const fields:readonly [Field,string,string][]=[
  ["equity","Текущий капитал USD","Current equity USD"],["dayStart","Капитал на начало дня USD","Day-start equity USD"],["peak","Исторический максимум USD","Equity high water USD"],
@@ -28,6 +29,7 @@ export function VetoPersonalRiskBudget({ownerId,ru}:{ownerId:string;ru:boolean})
   {!allowed?<p role="status">{ru?"Требуется подтверждённая сессия.":"Verified session required."}</p>:<>
    <label>{ru?"Направление":"Side"}<select value={side} onChange={e=>setSide(e.target.value==="SHORT"?"SHORT":"LONG")}><option>LONG</option><option>SHORT</option></select></label>
    <div className="pcc-risk-fields">{fields.map(([k,r,en])=><label key={k}>{ru?r:en}<input inputMode="decimal" value={values[k]} maxLength={22} placeholder="—" onChange={e=>setValues(old=>({...old,[k]:e.target.value}))}/></label>)}</div>
+   <VetoRiskPreferenceSync key={ownerId} ownerId={ownerId} ru={ru} values={values} onRestore={limits=>setValues(old=>({...old,...Object.fromEntries(Object.entries(limits).map(([k,v])=>[k,String(v)]))}))}/>
    <button type="button" className="vi-action" onClick={()=>{setValues(empty());setSide("LONG");}}>{ru?"Очистить":"Clear"}</button>
    {!result?<p role="status">{ru?"Заполните все поля корректными значениями, включая явные нули там, где риска или издержек нет.":"Enter valid values for every field, including explicit zeros where risk or costs are absent."}</p>:<div aria-live="polite">
     <strong>{result.state==="LIMIT_EXCEEDED"?(ru?"Лимит превышен · WAIT":"Limit exceeded · WAIT"):(ru?"В пределах модели · требуется проверка":"Within model limits · review required")}</strong>
@@ -36,6 +38,6 @@ export function VetoPersonalRiskBudget({ownerId,ru}:{ownerId:string;ru:boolean})
     <p>{ru?"Номинал актива / капитал":"Asset notional / equity"}: {result.symbolExposurePct.toFixed(2)}% · {ru?"Общий номинал / капитал":"Gross notional / equity"}: {result.grossMultiple.toFixed(2)}×</p>
    </div>}
   </>}
-  <small>{ru?"Только текущая сессия. Издержки — допущение; гэпы, ликвидация, funding и маржинальные правила не моделируются. Реальный Risk Firewall не вызван.":"Session-only. Costs are assumptions; gaps, liquidation, funding and margin rules are not modeled. Live Risk Firewall not invoked."}</small>
+  <small>{ru?"Снимок капитала и сценарий — только текущая сессия. Издержки — допущение; гэпы, ликвидация, funding и маржинальные правила не моделируются. Реальный Risk Firewall не вызван.":"Capital snapshot and scenario are session-only. Costs are assumptions; gaps, liquidation, funding and margin rules are not modeled. Live Risk Firewall not invoked."}</small>
  </section>;
 }
