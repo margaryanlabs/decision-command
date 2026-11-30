@@ -41,6 +41,8 @@ export const Route=createFileRoute("/api/charts-decision-evidence")({
           return reply({ok:false,code:
             code==="MEMORY_NOT_READY"?code:"EVIDENCE_UNAVAILABLE"},503);
         }
+        const verified=await verifyVetoChartsUser(request);
+        if(verified?.id!==user.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
         return reply({ok:true,evidence:result.evidence},200);
       }catch{
         // Never leak remote database errors, internal owner IDs, or credentials.

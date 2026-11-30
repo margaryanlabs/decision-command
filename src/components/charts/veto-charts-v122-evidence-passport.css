@@ -34,3 +34,12 @@
 @media(max-width:370px){.vc122-passport{padding:10px}
  .vc122-passport-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.vc122-passport *{transition:none!important;animation:none!important}}
+
+/* PCC owner review; shared appearance tokens, with legacy fallbacks. */
+[data-pcc-premium] .vc122-passport{background:var(--vi-surface,#151418);color:var(--vi-text,#eadfe0);border-color:var(--vi-line,#5d3a40)}
+[data-pcc-premium] .vc122-passport :is(h5,strong,b){color:var(--vi-text,#eadfe0)}
+[data-pcc-premium] .vc122-passport :is(p,small,span,code){color:var(--vi-muted,#baaeb1)!important}
+[data-pcc-premium] .vc122-passport :is(.vc122-passport-grid>div,.vc122-passport-hypotheses article,.vc122-passport-error){background:var(--vi-raised,#191719);border-color:var(--vi-line,#45383c)}
+.pcc-decision-autopsy{display:grid;gap:8px;min-width:0;border-top:1px solid var(--vi-line,#523d42);padding-top:10px}
+.pcc-decision-autopsy article{border:1px solid var(--vi-line,#45383c);background:var(--vi-raised,#191719);padding:10px;border-radius:8px;overflow-wrap:anywhere}
+.pcc-decision-autopsy :is(p,small){font-size:12px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}

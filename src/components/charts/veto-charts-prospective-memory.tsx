@@ -333,7 +333,7 @@ export function VetoChartsProspectiveMemory({ context, ru, ownerId, onOpenJourna
           </button>
           {selectedPassport===r.receipt_id&&<Suspense fallback={<p role="status">
             {ru?"Загрузка паспорта…":"Loading evidence passport…"}</p>}>
-            <VetoChartsV122EvidencePassport receiptId={r.receipt_id} ru={ru}/>
+            <VetoChartsV122EvidencePassport receiptId={r.receipt_id} ru={ru} ownerId={ownerId}/>
           </Suspense>}
           {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
             <div className="v11-prospective-assessed">

@@ -1,0 +1,3 @@
+# PCC-05B2 — Individual decision review
+
+Owner-only deterministic interpretation over the existing V122 passport, with exact horizon, sequence and withheld future evidence. Distinguishes pending, overdue without assessment, triggered, invalidated before/after, no trigger, range and censored. No inference of behavioral error or trade returns. Client verifies owner before/after bounded read; server rechecks identity before returning the already owner-scoped evidence. Reuses existing endpoint and validated source hashes, no AI or external provider transmission, no new storage. Individual AI causal reasoning and repeated behavioral patterns remain unimplemented. Source checks only until native suite runs. No deployment or changes to resources.
