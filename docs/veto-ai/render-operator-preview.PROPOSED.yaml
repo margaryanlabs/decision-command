@@ -12,7 +12,7 @@ services:
       bash docs/veto-ai/run_rc_offline_gate.sh "$RENDER_GIT_COMMIT" node &&
       mkdir -p .veto-ai-qa-public &&
       printf '%s\n' 'Offline build gate completed. Not a product preview.' > .veto-ai-qa-public/index.html
-    staticPublishPath: .veto-ai-qa-public
+    staticPublishPath: .output/public
   - type: web
     runtime: node
     name: veto-ai-model-lab-python-qa-20261123
