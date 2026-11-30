@@ -1,0 +1,9 @@
+# AI-040 — Financial Memory lifecycle and agent evidence boundary
+
+Detached RC parent 5d5a49d9f8e3c45534d35bf63edcdd53debe6237. Actual financial_memory, memory_checkpoint and agent_evidence baseline blobs verified exactly (9b7661a0cf8ce07bef885423a466a7f76a5ceb21, a74e1a18cddcf4b5b8eb620bdac56aafc9f39667, 823e75bdc003574adcdaec77349f07bd1b6ccccb). Local market dependency restricted to copied canonical/digest implementations; full market module unavailable because duckdb missing.
+
+Seven new synthetic lifecycle tests plus existing eight checkpoint and eight agent-evidence tests. Baseline 21/23 pass, two failures: future prior completion accepted during advance and checkpoint validation. Fixed both to reject prior completion after current ingestion, while still allowing late publication within ingestion cutoff as INCONCLUSIVE_GAP. Rerun 23/23 PASS (0.046s, Python 3.13.5). Covers 72 sequential synthetic hourly observations, 24 active bound, expiry, first hit once for UP/DOWN, gaps/late publication, flat/legacy initialization, mixed common snapshots and impossible completion timestamps. Agent evidence envelopes in this test are constructed fixtures, not actual Contextual Agent project/answer or API execution. No raw provider data, PostgreSQL/RLS or historical replay.
+
+Verified corrected local blobs: financial_memory 08b146dede89ca5ccf214d271cc1e5748dfc1b6c, memory_checkpoint d827400dff640e915e75b1355b4a13d2e9cd04fd, test 6f25b8d083c44e53a7d29421e7f4fe799cccdd71. Reproduce in full checkout with installed dependencies: PYTHONPATH=services/veto_research python -m unittest discover -s services/veto_research/tests -p test_memory_agent_lifecycle.py -v.
+
+Full checkout still blocked by DNS (github.com); duckdb and psycopg unavailable. Full project build, actual agent answer/API, original full memory suite, real market sequence, DB, worker and browser acceptance remain HOLD. No refs, workflow, billing, deployment or source flags changed.

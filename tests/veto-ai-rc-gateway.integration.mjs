@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import ts from 'typescript';
+import {parseSynapseEnvelope} from '../src/domain/veto-synapse-request.ts';
+const owner='11111111-1111-4111-8111-111111111111',visitor='22222222-2222-4222-8222-222222222222';
+const key='s'.repeat(48),host='http://veto-intelligence-private-api.internal';
+const compiled=ts.transpileModule(readFileSync(new URL('../src/routes/api.veto-synapse.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
+function fixture(extra={},reply=()=>Response.json({ok:true})){
+  const calls=[],sources=[],exports={};
+  const modules={
+    '@/domain/veto-synapse-request':{parseSynapseEnvelope},
+    '@tanstack/react-router':{createFileRoute:()=>x=>x},
+    '@/lib/veto-charts-auth.server':{verifyVetoChartsUser:async r=>r.headers.get('Authorization')==='Bearer operator'?{id:owner}:r.headers.get('Authorization')==='Bearer visitor'?{id:visitor}:null},
+    '@/lib/veto-synapse-evidence.server':{readHelixPaperEvidence:async(_r,id,symbol,interval,run)=>{assert.deepEqual([id,symbol,interval,run],[owner,'ETHUSDT','4h',visitor]);return [{verdict:'WAIT'}];}},
+    '@/lib/veto-world-macro.server':{worldMacroResearch:async()=>{sources.push('macro');return 1;}},
+    '@/lib/veto-us-treasury-rates.server':{treasuryRateResearch:async()=>{sources.push('rates');return 2;}},
+    '@/lib/veto-global-market-data.server':{getMultiAssetResearch:async()=>{sources.push('fx');return 3;}},
+    '@/domain/eye-research-run':{readEyeWorkerReceipt:(id,value)=>({id,value})},
+    'node:crypto':{createHash},
+  };
+  const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
+  new Function('exports','require','process','fetch',compiled.outputText)(exports,name=>{assert.ok(Object.hasOwn(modules,name),'Unexpected module '+name);return modules[name];},{env},async(url,init)=>{calls.push({path:url.pathname+url.search,method:init.method,headers:init.headers,body:init.body?JSON.parse(init.body):null});return reply(url,init);});
+  async function send({auth='operator',query='',body,raw,method=body===undefined&&raw===undefined?'GET':'POST',contentType='application/json'}={}){
+    const request=new Request('https://fixture.invalid/api/veto-synapse'+query,{method,headers:{...(auth?{Authorization:'Bearer '+auth}:{}),'Content-Type':contentType},...(method==='POST'?{body:raw??JSON.stringify(body)}:{})});
+    return exports.Route.server.handlers[method]({request});
+  }
+  return {calls,sources,send};
+}
+const post=(action,payload)=>({body:{action,payload}});
+const council={country:'USA',pair:'EURUSD',locale:'en',requestKey:'12345678-1234-4234-8234-123456789abc'};
+test('disabled and unauthorized are closed before upstream',async()=>{
+  const disabled=fixture({VETO_SYNAPSE_OPERATOR_ENABLED:'false'});assert.equal((await disabled.send()).status,404);assert.equal(disabled.calls.length,0);
+  const f=fixture();for(const [auth,status] of [['',401],['visitor',403]])assert.equal((await f.send({auth,query:'?view=market_brief&symbol=BTCUSDT'})).status,status);assert.equal(f.calls.length,0);
+});
+test('access and all read routes are scoped and no-store',async()=>{
+  const f=fixture();assert.equal((await f.send({query:'?access=1'})).status,200);assert.equal(f.calls.length,0);
+  for(const [query,path] of [['','/v1/workspace'],['?view=model_lab','/v1/model-lab'],['?view=observatory','/v1/observatory'],['?view=market_brief&symbol=BTCUSDT','/v1/market-brief?symbol=BTCUSDT'],['?view=sentinel&symbol=ETHUSDT','/v1/sentinel?symbol=ETHUSDT'],['?view=hypothesis_outcome&symbol=SOLUSDT','/v1/hypothesis-outcome?symbol=SOLUSDT']]){
+    const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');const call=f.calls.at(-1);assert.equal(call.path,path);assert.equal(call.method,'GET');assert.equal(call.headers['X-Veto-Actor'],owner);assert.equal(call.headers.Authorization,'Bearer '+key);
+  }
+});
+test('ambiguous query and unsupported symbols fail closed',async()=>{
+  const f=fixture();for(const query of ['?access=1&view=sentinel','?access=1&access=1','?view=model_lab&view=observatory','?view=unknown','?symbol=BTCUSDT','?view=market_brief','?view=sentinel&symbol=DOGEUSDT','?view=hypothesis_outcome&symbol=BTCUSDT&symbol=ETHUSDT','?view=model_lab&symbol=BTCUSDT'])assert.equal((await f.send({query})).status,400,query);
+  assert.equal((await f.send({...post('queue',{}),query:'?view=model_lab'})).status,400);assert.equal(f.calls.length,0);
+});
+test('all five AI write-shaped research routes preserve actor boundary',async()=>{
+  const f=fixture();for(const [action,path] of [['sentinel_create','/v1/sentinel/create'],['sentinel_cancel','/v1/sentinel/cancel'],['contextual_ask','/v1/contextual-agent'],['chart_intelligence','/v1/chart-intelligence'],['microstructure_refresh','/v1/microstructure/refresh']]){
+    const req=post(action,{symbol:'SOLUSDT'});assert.equal((await f.send({...req,auth:'visitor'})).status,403);assert.equal((await f.send(req)).status,200);assert.equal(f.calls.at(-1).path,path);assert.equal(f.calls.at(-1).headers['X-Veto-Actor'],owner);
+  }assert.equal(f.calls.length,5);
+});
+test('paper receipt projection ignores forged browser actor and receipts',async()=>{
+  const f=fixture();const context={symbol:'ETHUSDT',interval:'4h',mode:'paper',locale:'en'};assert.equal((await f.send(post('ask',{context,question:'why wait?',paperRunId:visitor,actor:visitor,paper_receipts:[{verdict:'BUY'}]}))).status,200);assert.deepEqual(f.calls[0].body,{context,question:'why wait?',paper_receipts:[{verdict:'WAIT'}]});assert.equal(f.calls[0].headers['X-Veto-Actor'],owner);
+});
+test('invalid envelopes and request size rejected',async()=>{
+  const f=fixture();for(const body of [{action:['council'],payload:{}},{action:'send_order',payload:{}},{action:'queue',payload:[]},{action:'queue',payload:{},actor:visitor},{action:'__proto__',payload:{}}])assert.equal((await f.send({body})).status,400);
+  for(const extra of [{raw:'{bad'},{raw:'x'.repeat(8193)},{body:{action:'queue',payload:{}},contentType:'text/plain'}])assert.equal((await f.send(extra)).status,400);assert.equal(f.calls.length,0);
+});
+test('disabled Council and history cannot invoke provider or gateway',async()=>{
+  const f=fixture();for(const action of ['council','council_history'])assert.equal((await f.send(post(action,{}))).status,503);assert.deepEqual(f.calls,[]);assert.deepEqual(f.sources,[]);
+});
+test('enabled Council projects server receipts, not client facts',async()=>{
+  const f=fixture({VETO_GLOBAL_COUNCIL_ENABLED:'true'});assert.equal((await f.send(post('council',{...council,observations:[{value:999}]}))).status,400);assert.equal(f.sources.length,0);
+  assert.equal((await f.send(post('council',council))).status,200);assert.equal(f.calls[0].path,'/v1/global-council');assert.deepEqual(f.calls[0].body.observations,[{id:'MACRO',value:1},{id:'RATES',value:2},{id:'FX',value:3}]);assert.match(f.calls[0].body.scope_hash,/^[0-9a-f]{64}$/);assert.equal(f.calls[0].body.request_key,council.requestKey);assert.equal(f.sources.length,3);
+});
+test('enabled Council history permits only run_id',async()=>{
+  const f=fixture({VETO_GLOBAL_COUNCIL_MEMORY_ENABLED:'true'});assert.equal((await f.send(post('council_history',{actor:visitor}))).status,400);assert.equal((await f.send(post('council_history',{run_id:visitor}))).status,200);assert.deepEqual(f.calls[0].body,{run_id:visitor});assert.equal(f.calls[0].path,'/v1/council-history');assert.equal(f.calls[0].headers['X-Veto-Actor'],owner);assert.equal(f.sources.length,0);
+});
+test('invalid origins never receive credentials',async()=>{
+  for(const origin of ['https://evil.example','http://localhost:8000','http://user:pass@service.internal','http://service.internal/path','http://service.internal?x=1','file://service.internal']){const f=fixture({VETO_RESEARCH_PRIVATE_ORIGIN:origin});assert.equal((await f.send()).status,503,origin);assert.equal(f.calls.length,0);}
+});
+test('upstream malformed, 422 and 500 responses fail closed',async()=>{
+  for(const [response,status] of [[new Response('html'),503],[Response.json({}, {status:422}),400],[Response.json({}, {status:500}),503]]){const f=fixture({},()=>response);assert.equal((await f.send()).status,status);}
+});

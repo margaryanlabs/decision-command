@@ -1,0 +1,7 @@
+# AI-040 — Council Memory archive integrity
+
+Detached RC baseline 5683d71fc37fbf5dc330d3cce0ec88e17b532c47. Existing archive read checked checksum but did not validate report authority or bind embedded run_id to requested run_id. Reservation replay did not verify checksum/index binding before returning report. Strengthened read and replay to require WAIT, authorizes_trade=false, valid UUID, requested/indexed run equality and checksum; finish shares validation. SQL remains actor-scoped; unknown reservation state rejected. No schema change.
+
+Actual isolated Python 3.13.5 unittest execution against exact baseline module and test blobs (1a3805a2f59435c0c159a9c738bc9fc768772eec, 96dcd315366e801ee675c3287e797ddda8dcbfdb). With four new tests, initial run: 10 subcase failures across 9 tests. After fix: 9/9 tests PASS, 0.003s. Fixed blobs 8c484b325330517436d5bcf2e9d319e4387335fe and 8906b19c5559a906645b9e7ef3eb708f46fac2dc. Reproduce with PYTHONPATH=services/veto_research python -m unittest discover -s services/veto_research/tests -p test_council_memory.py -v.
+
+Connection and rows are test doubles: not real PostgreSQL/RLS isolation, Council inference, Contextual Agent or Sentinel integration. A checksum is not a cryptographic signature; cannot guarantee authenticity against arbitrary DB modifications. Candidate remains HOLD. No refs, deployment, billing, Actions, source flags, Chart or HELIX modifications.

@@ -32,6 +32,94 @@
 }
 .synapse-workspace .synapse-panel {width:min(100%,62rem);padding-inline:0}
 
+/* VETO AI Model Development: compact operator-only evidence cards, no ornamental
+   gradients, no trading controls and no fabricated candidate metrics. */
+.synapse-model-lab {margin-block:1.3rem;padding:1rem;border:1px solid #ffffff24;border-radius:12px;background:#111114}
+.synapse-model-lab h2 {font-size:1.12rem;font-weight:700;margin:0 0 .45rem}
+.synapse-model-grid {list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:.7rem;padding:0;margin:.9rem 0}
+.synapse-model-grid > li {border:1px solid #ffffff2a;border-radius:10px;padding:.8rem;background:#0a0a0c;min-width:0}
+.synapse-model-grid p {margin:.45rem 0;font-size:.83rem;line-height:1.45}
+.synapse-model-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem}
+.synapse-model-head span {font-size:.68rem;color:#d7bdc5;letter-spacing:.04em}
+.synapse-model-lab code {font:inherit;color:#f5f5f6;overflow-wrap:anywhere}
+
+.synapse-market-brief {border:1px solid #ffffff29;border-radius:12px;padding:1rem;margin-block:0 1.2rem;background:#111114;min-width:0}
+.synapse-market-brief header,.synapse-brief-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+.synapse-market-brief header h2 {margin:0;font-size:1.1rem}
+.synapse-market-brief header span,.synapse-brief-metrics dt {font-size:.8rem;color:#c6c6c9}
+.synapse-brief-controls label {flex:1;min-width:min(100%,12rem)}
+.synapse-brief-controls button {align-self:end}
+.synapse-brief-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.75rem;margin:1rem 0}
+.synapse-brief-metrics div {min-width:0;border:1px solid #ffffff24;padding:.65rem;border-radius:8px}
+.synapse-brief-metrics dd {margin:.35rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.synapse-market-brief code {overflow-wrap:anywhere}
+
+/* Standalone Sentinel only; no Chart drawer layout changes. */
+.synapse-sentinel-fields {display:grid;gap:.65rem;min-width:0;border:1px solid #ffffff24;border-radius:8px;padding:.8rem;margin:1rem 0}
+.synapse-sentinel-fields legend {padding:0 .3rem;font-weight:600}
+.synapse-sentinel-fields input {width:100%;min-width:0;box-sizing:border-box;background:#19191d;color:inherit;border:1px solid #ffffff40;border-radius:.4rem;padding:.52rem;font:inherit}
+.synapse-sentinel-fields:disabled {opacity:.65}
+.synapse-sentinel-list {list-style:none;display:grid;gap:.7rem;padding:0;margin:0}
+.synapse-sentinel-list li {border:1px solid #ffffff24;border-radius:8px;padding:.8rem;min-width:0}
+.synapse-sentinel-list p {overflow-wrap:anywhere}
+.synapse-sentinel button:focus-visible,.synapse-sentinel input:focus-visible,.synapse-sentinel select:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+
+/* AI-023: only standalone VETO AI, never the Chart drawer or global theme. */
+.synapse-ai-workspace {
+  --ai-bg:#0a0a0c;--ai-surface:#111114;--ai-input:#19191d;--ai-text:#f5f5f6;
+  --ai-muted:#c6c6c9;--ai-border:#37373c;--ai-accent:#681a2b;--ai-accent-text:#f5f5f6;
+  --ai-selected:#252529;--ai-focus:#c6c6c9;
+  color-scheme:dark;background:var(--ai-bg);color:var(--ai-text);
+  padding-inline:clamp(.75rem,4vw,3rem);
+}
+.synapse-ai-workspace[data-ai-theme="light"] {
+  --ai-bg:#f5f5f6;--ai-surface:#ffffff;--ai-input:#f1f1f2;--ai-text:#17171a;
+  --ai-muted:#515157;--ai-border:#c6c6ca;--ai-selected:#e7e7e9;--ai-focus:#681a2b;
+  color-scheme:light;
+}
+.synapse-ai-workspace .synapse-panel,.synapse-ai-header {width:min(100%,76rem);margin-inline:auto;box-sizing:border-box}
+.synapse-ai-workspace .synapse-panel {background:transparent;color:var(--ai-text);min-width:0}
+.synapse-ai-header {display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.75rem;margin-block-end:1rem}
+.synapse-ai-header h1 {font-size:clamp(1.65rem,4vw,2.25rem);line-height:1.15;margin:.25rem 0;font-weight:650}
+.synapse-ai-header p,.synapse-ai-description {color:var(--ai-muted);margin:.45rem 0;font-size:.875rem}
+.synapse-ai-header .synapse-ai-kicker {letter-spacing:.12em;font-size:.7rem;font-weight:600}
+.synapse-ai-workspace .synapse-ai-theme,.synapse-ai-workspace .synapse-ai-nav button {
+  font:inherit;font-size:.85rem;min-height:44px;padding:.55rem .8rem;border-radius:7px;border:1px solid var(--ai-border);
+  background:var(--ai-surface);color:var(--ai-text);white-space:normal;justify-content:center;text-align:center;min-width:0;
+}
+.synapse-ai-nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45rem;margin-block:.4rem .8rem}
+.synapse-ai-workspace .synapse-ai-nav button {width:100%;justify-self:stretch}
+.synapse-ai-workspace .synapse-ai-nav button[aria-pressed="true"] {background:var(--ai-accent);color:var(--ai-accent-text);border-color:var(--ai-accent)}
+.synapse-ai-section[hidden] {display:none!important}
+.synapse-ai-section {min-width:0}
+.synapse-ai-description {margin-block:.7rem 1.1rem;line-height:1.5}
+.synapse-ai-workspace .synapse-market-brief,.synapse-ai-workspace .synapse-model-lab,.synapse-ai-research {
+  background:var(--ai-surface);color:var(--ai-text);border:1px solid var(--ai-border);border-radius:12px;padding:clamp(.75rem,2vw,1.25rem);min-width:0;
+}
+.synapse-ai-workspace .synapse-model-grid > li,.synapse-ai-workspace .synapse-brief-metrics div,
+.synapse-ai-workspace .synapse-sentinel-fields,.synapse-ai-workspace .synapse-sentinel-list li {
+  background:var(--ai-bg);border-color:var(--ai-border);color:var(--ai-text);
+}
+.synapse-ai-workspace .synapse-scope,.synapse-ai-workspace .synapse-market-brief header span,
+.synapse-ai-workspace .synapse-brief-metrics dt,.synapse-ai-workspace .synapse-model-head span {color:var(--ai-muted)}
+.synapse-ai-workspace .synapse-panel :is(textarea,select,input:not([type=checkbox])) {
+  background:var(--ai-input);color:var(--ai-text);border-color:var(--ai-border);min-width:0;
+}
+.synapse-ai-workspace .synapse-panel button:not(.synapse-ai-nav button) {min-height:44px;max-width:100%;white-space:normal;color:var(--ai-accent-text);background:var(--ai-accent)}
+.synapse-ai-workspace .synapse-model-lab code {color:var(--ai-text)}
+.synapse-ai-workspace :is(button,input,select,textarea,a,summary):focus-visible {outline:2px solid var(--ai-focus);outline-offset:3px}
+.synapse-ai-workspace pre {max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.synapse-ai-workspace .synapse-brief-controls>* {min-width:0;max-width:100%}
+.synapse-ai-workspace .synapse-ai-research h2 {font-size:1.1rem;font-weight:650;margin:.4rem 0 .8rem}
+@media(max-width:760px) {.synapse-ai-nav {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:460px) {
+ .synapse-ai-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .synapse-ai-workspace .synapse-brief-metrics {grid-template-columns:minmax(0,1fr)}
+ .synapse-ai-workspace .synapse-brief-controls {align-items:stretch}
+ .synapse-ai-workspace .synapse-brief-controls label {flex-basis:100%}
+ .synapse-ai-workspace .synapse-panel button {min-height:44px}
+}
+
 .synapse-council-report{display:grid;gap:12px;border:1px solid #39393c;background:#171719;border-radius:8px;padding:clamp(12px,2vw,20px);min-width:0}
 .synapse-council-report header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .synapse-council-report h3{font-size:18px;margin:0 0 6px;color:#f5f5f6}

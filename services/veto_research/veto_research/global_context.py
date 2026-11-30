@@ -1,0 +1,269 @@
+"""Official macro/fundamental context, separate from benchmark gold and trading.
+
+Capture is explicit and bounded. Market Brief only reads an operator-pinned
+immutable snapshot; it never fetches macro providers per candle or per user.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, date, datetime
+from decimal import Decimal
+import json
+import logging
+import os
+import re
+
+from . import official_macro_evidence as macro, sec_pit_benchmark as sec
+from .market import canonical, digest
+from .objects import configured_objects
+
+VERSION = "global-context-v1"
+DAY = 86_400_000
+SOURCES = ("bls_cpi", "ecb_fx", "treasury_yields")
+# Research policy, not official release-calendar SLA.
+MAX_AGE = {"bls_cpi":(7,62), "ecb_fx":(2,7), "treasury_yields":(2,7),
+           "sec_edgar":(30,550)}
+METRICS = {"bls_cpi":"CPI_U_NSA_YOY", "ecb_fx":"EUR_USD_REFERENCE",
+           "treasury_yields":"US_TREASURY_10Y_2Y", "sec_edgar":"SEC_ANNUAL_GROWTH"}
+log = logging.getLogger("genesis.global_context")
+
+
+def _timestamp(ms):
+    if type(ms) is not int or not 1_400_000_000_000 <= ms <= 4_102_444_800_000:
+        raise ValueError("invalid capture or analysis timestamp")
+    return datetime.fromtimestamp(ms/1000, UTC)
+
+
+def _period_day(period):
+    if not isinstance(period,str):
+        raise ValueError("invalid observation period")
+    if re.fullmatch(r"\d{4}-\d{2}",period):
+        return date.fromisoformat(period+"-01")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}",period):
+        return date.fromisoformat(period)
+    raise ValueError("invalid observation period")
+
+
+def _num(x):
+    if isinstance(x,bool):
+        raise ValueError("invalid number")
+    try:
+        value=Decimal(str(x))
+    except Exception as exc:
+        raise ValueError("invalid number") from exc
+    if not value.is_finite() or abs(value)>Decimal("1e24"):
+        raise ValueError("invalid number")
+    return value
+
+
+def _pct(a,b):
+    a,b=_num(a),_num(b)
+    if a<=0:
+        raise ValueError("positive baseline required")
+    return str(((b/a-1)*100).quantize(Decimal("0.0001")))
+
+
+def project(source, raw, captured_ms, *, year=None, cik=None, tag=None):
+    """Reuse official source parsers, not benchmark tasks or sealed gold."""
+    today=_timestamp(captured_ms).date()
+    if source not in METRICS or not isinstance(raw,bytes) or not raw:
+        raise ValueError("invalid source snapshot")
+    if len(raw) > (sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES):
+        raise ValueError("source snapshot too large")
+    if source=="bls_cpi":
+        rows=macro._observations_bls(raw)
+        if not rows:
+            raise ValueError("no CPI observations")
+        latest=rows[-1]
+        previous=f"{int(latest['period'][:4])-1}-{latest['period'][5:]}"
+        prior=next((r for r in rows if r["period"]==previous),None)
+        if prior is None:
+            raise ValueError("latest CPI missing comparable year")
+        values={"index":latest["value"],"prior_index":prior["value"],
+                "yoy_pct":_pct(prior["value"],latest["value"])}
+        inputs=[prior,latest]
+        url=macro.source_url(source)
+    elif source=="ecb_fx":
+        rows=macro._observations_ecb(raw,"USD")
+        if len(rows)<2:
+            raise ValueError("insufficient ECB observations")
+        prior,latest=rows[-2:]
+        values={"usd_per_eur":latest["value"],"change_pct":_pct(prior["value"],latest["value"])}
+        inputs=[prior,latest]
+        url=macro.source_url(source,currency="USD")
+    elif source=="treasury_yields":
+        if year is None:
+            raise ValueError("explicit Treasury year required")
+        rows=macro._observations_treasury(raw)
+        if not rows:
+            raise ValueError("no Treasury observations")
+        latest=rows[-1]
+        if any(int(r["period"][:4])!=year for r in rows):
+            raise ValueError("Treasury year mismatch")
+        values={"ten_year_pct":latest["ten_year_pct"],"two_year_pct":latest["two_year_pct"],
+                "spread_bps":str((_num(latest["ten_year_pct"])-_num(latest["two_year_pct"]))*100)}
+        inputs=[latest]
+        url=macro.source_url(source,year=year)
+    else:
+        url=sec.concept_url(cik,tag)
+        document=json.loads(raw)
+        selected=sec._annual_facts(document,cik,tag,captured_ms)
+        if not selected:
+            raise ValueError("no eligible SEC annual filing")
+        latest_year=max(selected)
+        if latest_year-1 not in selected:
+            raise ValueError("latest SEC fiscal year missing comparable year")
+        prior,latest=selected[latest_year-1],selected[latest_year]
+        if (not 330<=(_period_day(latest["end"])-_period_day(prior["end"])).days<=399
+                or latest["val"]<0):
+            raise ValueError("noncomparable SEC annual periods")
+        values={"cik":cik,"concept":tag,"current_usd":str(latest["val"]),
+                "prior_usd":str(prior["val"]),"annual_change_pct":_pct(prior["val"],latest["val"])}
+        inputs=[prior,latest]
+        # No untrusted filing narratives enter the AI context.
+        latest={**latest,"period":latest["end"]}
+    period=latest["period"]
+    if _period_day(period)>today:
+        raise ValueError("future official observation")
+    for row in inputs:
+        day=_period_day(row.get("period",row.get("end")))
+        if day>today:
+            raise ValueError("future source input")
+        if source=="sec_edgar" and _period_day(row["filed"])>today:
+            raise ValueError("future filing")
+    payload={"source":source,"source_url":url,"metric":METRICS[source],
+             "observation_period":period,"captured_ms":captured_ms,"available_at_ms":captured_ms,
+             "quality":"VALIDATED_SOURCE_SCHEMA","historical_vintage_verified":False,
+             "calculation_reference":VERSION,"raw_sha256":digest(raw),
+             "inputs":inputs,"values":values}
+    return {**payload,"evidence_id":digest(canonical(payload))}
+
+
+def capture(objects, *, include_sec=False, cik=None, tag=None):
+    """One request per source, no retries, independent failures, no benchmark export."""
+    if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
+        raise ValueError("official source approval required")
+    if include_sec and os.getenv("VETO_SEC_SOURCE_APPROVED")!="true":
+        raise ValueError("SEC source approval required")
+    if include_sec:
+        sec.concept_url(cik,tag)
+    facts, failures={},{}
+    from time import time
+    for source in (*SOURCES, *(("sec_edgar",) if include_sec else ())):
+        try:
+            year=datetime.now(UTC).year
+            if source=="sec_edgar":
+                raw,stamp=sec.fetch_concept(cik,tag,os.getenv("VETO_SEC_USER_AGENT",""))
+            else:
+                raw,stamp=macro.fetch_official(source,year=year)
+            receipt=project(source,raw,stamp,year=year,cik=cik,tag=tag)
+            if objects.put(raw)!=receipt["raw_sha256"]:
+                raise ValueError("raw snapshot storage mismatch")
+            facts[source]=receipt
+        except Exception as exc:
+            failures[source]=type(exc).__name__
+            log.warning("global_context_source_failed source=%s error_type=%s",source,type(exc).__name__)
+    if not facts:
+        raise RuntimeError("no verified official data")
+    snapshot={"version":VERSION,"created_ms":int(time()*1000),
+              "facts":facts,"failures":failures,"sec_requested":include_sec}
+    data=canonical(snapshot)
+    artifact=objects.put(data)
+    if artifact!=digest(data):
+        raise ValueError("context snapshot storage mismatch")
+    return {"artifact_id":artifact,"sources":list(facts),"failed_sources":list(failures)}
+
+
+def join(objects, artifact_id, *, as_of_ms, original_cutoff_ms=None):
+    """Verify each eligible source once, at both cutoffs when supplied."""
+    today=_timestamp(as_of_ms).date()
+    original=as_of_ms if original_cutoff_ms is None else original_cutoff_ms
+    original_day=_timestamp(original).date()
+    if original>as_of_ms:
+        raise ValueError("original cutoff after current cutoff")
+    if not isinstance(artifact_id,str) or not re.fullmatch(r"[a-f0-9]{64}",artifact_id):
+        raise ValueError("invalid context artifact identity")
+    raw=objects.get(artifact_id,max_bytes=128*1024)
+    if digest(raw)!=artifact_id or len(raw)>128*1024:
+        raise ValueError("invalid context artifact")
+    snap=json.loads(raw)
+    _timestamp(snap["created_ms"])
+    if snap["version"]!=VERSION or snap["created_ms"]>original:
+        raise ValueError("context snapshot not yet available")
+    facts=snap["facts"]
+    if not isinstance(facts,dict) or not set(facts)<=set(METRICS):
+        raise ValueError("unexpected context facts")
+    accepted,missing={},{}
+    for source in (*SOURCES, *(("sec_edgar",) if snap.get("sec_requested") else ())):
+        r=facts.get(source)
+        if r is None:
+            missing[source]="UNAVAILABLE"
+            continue
+        if (r["source"]!=source or r["metric"]!=METRICS[source]
+                or r["quality"]!="VALIDATED_SOURCE_SCHEMA"
+                or r["available_at_ms"]!=r["captured_ms"]
+                or r["evidence_id"]!=digest(canonical({k:v for k,v in r.items() if k!="evidence_id"}))):
+            raise ValueError("invalid official evidence receipt")
+        _timestamp(r["captured_ms"])
+        age=as_of_ms-r["captured_ms"]
+        period_age=(today-_period_day(r["observation_period"])).days
+        original_age=original-r["captured_ms"]
+        original_period_age=(original_day-_period_day(r["observation_period"])).days
+        if original_age<0 or original_period_age<0 or r["captured_ms"]>snap["created_ms"]:
+            missing[source]="NOT_AVAILABLE_AT_CUTOFF"
+        elif (original_age>MAX_AGE[source][0]*DAY or original_period_age>MAX_AGE[source][1]
+                or age>MAX_AGE[source][0]*DAY or period_age>MAX_AGE[source][1]):
+            missing[source]="STALE"
+        else:
+            # Rebuild accepted metrics from their exact immutable raw snapshot.
+            # A manifest with a newly computed hash is not itself source proof.
+            limit=sec.MAX_SOURCE_BYTES if source=="sec_edgar" else macro.MAX_BYTES
+            source_bytes=objects.get(r["raw_sha256"],max_bytes=limit)
+            if digest(source_bytes)!=r["raw_sha256"]:
+                raise ValueError("official raw checksum mismatch")
+            kwargs={}
+            if source=="treasury_yields":
+                kwargs["year"]=int(r["observation_period"][:4])
+            elif source=="sec_edgar":
+                kwargs={"cik":r["values"]["cik"],"tag":r["values"]["concept"]}
+            if project(source,source_bytes,r["captured_ms"],**kwargs)!=r:
+                raise ValueError("official metric recomputation mismatch")
+            accepted[source]={**r,"capture_age_ms":age,"observation_age_days":period_age}
+    status="READY" if not missing and accepted else "PARTIAL" if accepted else "UNAVAILABLE"
+    return {"version":VERSION,"status":status,"as_of_ms":as_of_ms,"artifact_id":artifact_id,
+            "facts":accepted,"missing":missing,"causal_attribution":False,
+            "limitations":["context only; no causal attribution to crypto moves",
+                           "official snapshot vintages are not verified historical releases",
+                           "ECB reference rate is not DXY or executable FX",
+                           "annual SEC figures are not real-time equity prices",
+                           "no S&P 500, Nasdaq, VIX, gold, oil, news or economic calendar"]}
+
+
+def configured_context(as_of_ms, objects=None):
+    """Missing optional data never suppresses verified crypto observations."""
+    if os.getenv("VETO_GLOBAL_CONTEXT_SOURCE_APPROVED")!="true":
+        return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
+    artifact_id=os.getenv("VETO_GLOBAL_CONTEXT_ARTIFACT_ID","")
+    if not artifact_id:
+        return {"version":VERSION,"status":"NOT_CONFIGURED","facts":{}}
+    try:
+        return join(objects if objects is not None else configured_objects(),artifact_id,as_of_ms=as_of_ms)
+    except Exception as exc:
+        log.warning("global_context_unavailable error_type=%s",type(exc).__name__)
+        return {"version":VERSION,"status":"UNAVAILABLE","facts":{}}
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--include-sec",action="store_true")
+    parser.add_argument("--cik",type=int)
+    parser.add_argument("--tag",choices=sorted(sec.ALLOWED_TAGS))
+    args=parser.parse_args()
+    if args.include_sec and (args.cik is None or args.tag is None):
+        parser.error("SEC requires explicit CIK and concept")
+    print(json.dumps(capture(configured_objects(),include_sec=args.include_sec,
+                             cik=args.cik,tag=args.tag),sort_keys=True))
+
+
+if __name__=="__main__":
+    main()

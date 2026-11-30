@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {liquidityRows} from '../src/domain/veto-ai-liquidity.ts';
+const id='a'.repeat(64);
+const make=()=>({version:'liquidity-walk-v1',evidence_id:id,scope:{instrument:'BTCUSDT',venue:'binance_us',market:'spot',quote:'USDT'},snapshot_only:true,fees_included:false,grants_execution_authority:false,used_for_hypothesis:false,decision:'WAIT',rows:['BUY','SELL'].flatMap(side=>[100,1000,10000].map(target=>({side,target_quote_usdt:target,observed_quote_usdt:String(Math.min(target,2000)),complete:target<=2000,average_price:target<=2000?(side==='BUY'?'101':'99'):null,mid_deviation_bps:target<=2000?'100':null})))});
+const read=(x)=>liquidityRows(x,'BTCUSDT',id,'100',200);
+test('six quote-notional results, no estimate for partial',()=>{const r=read(make());assert.equal(r.length,6);assert.deepEqual(r[2],{side:'BUY',target:10000,observed:2000,complete:false,average:null,deviation:null});});
+test('evidence and venue cannot be swapped',()=>{for(const change of [{evidence_id:'b'.repeat(64)},{scope:{...make().scope,venue:'binance'}},{decision:'BUY'},{fees_included:true},{grants_execution_authority:true}])assert.deepEqual(read({...make(),...change}),[]);});
+test('duplicate or absent targets fail closed',()=>{const x=make();x.rows[1]=x.rows[0];assert.deepEqual(read(x),[]);assert.deepEqual(read({...make(),rows:make().rows.slice(1)}),[]);});
+test('malformed and contradictory numbers rejected',()=>{for(const change of [{observed_quote_usdt:' '},{observed_quote_usdt:'101'},{average_price:'99'},{mid_deviation_bps:'0'},{mid_deviation_bps:'101'},{complete:false}]){const x=make();Object.assign(x.rows[0],change);assert.deepEqual(read(x),[]);}});
+test('partial cannot have a price or pretend full depth',()=>{for(const change of [{average_price:'102'},{mid_deviation_bps:'200'},{observed_quote_usdt:'10000'}]){const x=make();Object.assign(x.rows[2],change);assert.deepEqual(read(x),[]);}});
+test('larger complete walk cannot improve deviation',()=>{const x=make();x.rows[0].average_price='102';x.rows[0].mid_deviation_bps='200';assert.deepEqual(read(x),[]);});

@@ -4,6 +4,15 @@ const ACTIONS = {
   queue: "/v1/research/jobs",
   council: "/v1/global-council",
   council_history: "/v1/council-history",
+  sentinel_create: "/v1/sentinel/create",
+  sentinel_cancel: "/v1/sentinel/cancel",
+  contextual_ask: "/v1/contextual-agent",
+  dialogue_list: "/v1/dialogue/list",
+  dialogue_read: "/v1/dialogue/read",
+  dialogue_ask: "/v1/dialogue/ask",
+  dialogue_delete: "/v1/dialogue/delete",
+  chart_intelligence: "/v1/chart-intelligence",
+  microstructure_refresh: "/v1/microstructure/refresh",
 } as const;
 type Action = keyof typeof ACTIONS;
 type Envelope = {action:Action;path:typeof ACTIONS[Action];fields:Record<string,unknown>};

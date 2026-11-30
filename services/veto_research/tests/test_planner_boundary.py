@@ -1,0 +1,93 @@
+"""Exercise actual routing functions with injected provider; no external calls."""
+import ast
+import json
+import os
+from pathlib import Path
+import re
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock
+
+SOURCE=Path(__file__).resolve().parents[1]/'veto_research'/'contextual_agent.py'
+SCOPE={'symbol':'BTCUSDT','locale':'en','interval':'1h','mode':'research'}
+NOW=1800000000000
+NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
+       'local_plan','checked_plan','planner_allowed','external_plan','answer'}
+
+
+def load():
+    selected=[]
+    for node in ast.parse(SOURCE.read_text()).body:
+        name=getattr(node,'name',None)
+        if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
+            name=node.targets[0].id
+        if name in NAMES: selected.append(node)
+    env=dict(globals(),__package__='veto_research',
+        canonical=lambda x:json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode(),
+        copilot=SimpleNamespace(PROVIDER='https://fixture.invalid/responses',configured_model=lambda:'fixture'),
+        mb=SimpleNamespace(now_ms=lambda:NOW),checked_result=lambda n,r,s:r,
+        render=lambda sections,evidence,ru:'WAIT')
+    exec(compile(ast.Module(body=selected,type_ignores=[]),str(SOURCE),'exec'),env)
+    return env
+
+
+def provider(sections=None):
+    client=Mock()
+    client.post.return_value.json.return_value={'output':[{'type':'message','content':[
+        {'type':'output_text','text':json.dumps({'sections':sections or ['market']})}]}]}
+    return client
+
+
+class PlannerBoundaryTests(unittest.TestCase):
+    def setUp(self): self.env=load()
+
+    def test_public_projection(self):
+        c=provider(['macro','market']);result=self.env['external_plan'](c,'test','market and macro',dict(SCOPE))
+        self.assertEqual(result,['market','macro'])
+        sent=json.loads(c.post.call_args.kwargs['json']['input'][0]['content'])
+        self.assertEqual(sent,{'question':'market and macro','scope':SCOPE})
+        self.assertFalse(c.post.call_args.kwargs['json']['store'])
+
+    def test_extra_or_invalid_scope(self):
+        for change in ({'actor':'secret'}, {'symbol':'DOGEUSDT'}, {'locale':'xx'}, {'mode':'live'}, {'interval':'4h'}):
+            with self.subTest(change=change):
+                c=provider()
+                with self.assertRaises(ValueError): self.env['external_plan'](c,'test','market',{**SCOPE,**change})
+                c.post.assert_not_called()
+
+    def test_private_routes_rejected_directly(self):
+        for question in ('my Sentinel watch','order book','покажи уведомления','открытый интерес'):
+            with self.subTest(question=question):
+                c=provider()
+                with self.assertRaises(ValueError): self.env['external_plan'](c,'test',question,SCOPE)
+                c.post.assert_not_called()
+
+    def test_sensitive_patterns(self):
+        for question in ('market api_key=secret','market password: secret','market Bearer abc123','my account balance','мой баланс','market user@example.test'):
+            with self.subTest(question=question):
+                c=provider()
+                with self.assertRaises(ValueError): self.env['external_plan'](c,'test',question,SCOPE)
+                c.post.assert_not_called()
+
+    def test_question_bounds(self):
+        for question in ('','x','x'*1601):
+            c=provider()
+            with self.assertRaises(ValueError): self.env['external_plan'](c,'test',question,SCOPE)
+            c.post.assert_not_called()
+
+    def test_answer_does_not_call_external_for_private_scope(self):
+        for scope,question in (({**SCOPE,'actor':'secret'},'market'),(SCOPE,'my account balance'),(SCOPE,'watch market')):
+            planner=Mock(return_value=['market'])
+            out=self.env['answer'](question,scope,lambda n:{'state':'UNAVAILABLE'},planner=planner,as_of_ms=NOW)
+            self.assertEqual(out['llm_calls_attempted'],0)
+            self.assertEqual(out['decision'],'WAIT')
+            planner.assert_not_called()
+
+    def test_external_failure_stays_rule_based(self):
+        out=self.env['answer']('market',SCOPE,lambda n:{'state':'UNAVAILABLE'},planner=Mock(return_value=['sentinel']),as_of_ms=NOW)
+        self.assertEqual(out['mode'],'RULE_BASED_FALLBACK')
+        self.assertEqual(out['llm_calls_attempted'],1)
+        self.assertFalse(out['grants_execution_authority'])
+
+
+if __name__=='__main__': unittest.main()

@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {decodeConversationList,decodeConversation} from "../src/domain/veto-ai-dialogue.ts";
+const id="11111111-1111-4111-8111-111111111111",req="22222222-2222-4222-8222-222222222222",time="2026-11-29T10:00:00Z";
+const list={version:"ai-dialogue-v1",conversations:[{conversation_id:id,updated_at:time,turns:1}]};
+const row={request_id:req,ordinal:1,symbol:"BTCUSDT",locale:"en",question:"Market price",state:"pending",reply:null,created_at:time};
+const chat={version:"ai-dialogue-v1",conversation_id:id,turns:[row]};
+test("accept bounded history",()=>assert.equal(decodeConversationList(list)?.[0]?.id,id));
+test("reject duplicate conversation",()=>assert.equal(decodeConversationList({...list,conversations:[...list.conversations,...list.conversations]}),null));
+test("reject oversized count",()=>assert.equal(decodeConversationList({...list,conversations:[{...list.conversations[0],turns:21}]}),null));
+test("pending historical turns never appear as active requests",()=>{const t=decodeConversation(chat,id)?.[0];assert.equal(t?.archived,true);assert.equal(t?.pending,false);assert.equal(t?.error,true);});
+test("reject wrong conversation ID",()=>assert.equal(decodeConversation(chat,req),null));
+test("reject mismatched ordinal",()=>assert.equal(decodeConversation({...chat,turns:[{...row,ordinal:2}]},id),null));
+test("reject reply on failed row",()=>assert.equal(decodeConversation({...chat,turns:[{...row,state:"failed",reply:{answer:"invalid"}}]},id),null));
+test("reject unsupported asset",()=>assert.equal(decodeConversation({...chat,turns:[{...row,symbol:"FAKE"}]},id),null));
