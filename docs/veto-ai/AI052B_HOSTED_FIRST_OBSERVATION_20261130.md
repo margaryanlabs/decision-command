@@ -1,0 +1,12 @@
+# AI-052B — hosted first observation receipt (2026-11-30)
+Runtime source commit: a9ddd0f1a50f255d3276fb8a2e5f0904dfa7e851
+Blueprint sync exe-dc6hatp5efls738s63ng. Both existing QA deployments LIVE:
+- Private API dep-dc6hbclg1s2s73cildlg; instance phvjg; preflight PASS 06:22:10 UTC; Uvicorn startup complete 06:22:12.
+- Research worker dep-dc6hbclg1s2s73cildmg; instance 6f7wp; preflight PASS 06:22:09 UTC; heartbeats through 06:31:15 UTC.
+Both preflights validated restricted DB role, 13 tables, R2 list permission. API token presence only, not authenticated call. Actual Binance.US HTTP 200, 99 closed bars per symbol; observed_ms=1796018400000. Worker logs show first observation complete and financial memory receipt active=1 resolved=0 gaps=0 for each symbol. No LLM calls or training runs.
+| Symbol | UTC completion | artifact SHA256 identifier | evidence identifier | independently listed R2 size |
+|---|---|---|---|---|
+| BTCUSDT | 06:22:11 | cda75ec5055808e33547de3410d9d786cfe7a811ada7b5f06055911982138827 | faad9bca953dec818828128645e25882b085d5c92787917448ebfc0bffc1a95b | 5634 |
+| ETHUSDT | 06:22:43 | b08a78c0071274f0446b1bbf6ae792e5cdd1fdb063668347880720374d11a496 | 5b9aa467d42c2e0b0da4ebd7ed274d1b8705afb90a921a7378342cf2e1ec8d50 | 5595 |
+| SOLUSDT | 06:23:14 | a5559780fac5416942b1ea81dcf547c117401c2535d2847a194d94a106db572a | bd5c4c45583d8ae5f76cd1525e6652e7cc41228477ff25e1775b18489d748104 | 5577 |
+Independent Cloudflare R2 List Objects exact-key calls succeeded for all three; last_modified times agree with worker logs. This proves object presence, not independently recomputed bytes/digest. Financial memory persistence reported by worker, not independently queried. All three evolution=NO_PREVIOUS_OBSERVATION. Second contiguous observation still pending; do not force duplicate or replay as live. Do not redeploy current services just for this documentation commit; source pin remains a9ddd0f1. Remaining: sequence_gate, authenticated contextual/runtime gate, durable dialogue isolation, browser acceptance, durable DB recovery point, full shared build gate (Eye Lite inherited failure). No public release, external AI, new resources, or production mutation. Owner reports previous RLS test passed; exact output not independently captured.
