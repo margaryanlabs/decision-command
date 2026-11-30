@@ -115,13 +115,18 @@ function verifiedLink(raw:string):boolean{
       !["localhost","127.0.0.1"].includes(uri.hostname);
   }catch{return false;}
 }
-function eligibleArticle(item:EyeHeadline,now:number):boolean{
-  return typeof item.id==="string"&&item.id.length>0&&
+function eligibleArticle(item:EyeHeadline,now:number,snapshotAt:number):boolean{
+  // A source timestamp is evidence only when its meaning is known and it
+  // could have been observed when the snapshot was assembled.
+  return !!item&&typeof item==="object"&&
+    (item.timestampBasis==="PUBLISHER_PUBLISHED"||item.timestampBasis==="INDEX_FIRST_SEEN")&&
+    Number.isSafeInteger(snapshotAt)&&snapshotAt>0&&snapshotAt<=now+60000&&
+    typeof item.id==="string"&&item.id.length>0&&
     typeof item.title==="string"&&item.title.trim().length>5&&
     typeof item.source==="string"&&item.source.trim().length>0&&
     typeof item.url==="string"&&verifiedLink(item.url)&&
     Number.isSafeInteger(item.publishedAt)&&item.publishedAt>0&&
-    item.publishedAt<=now+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
+    item.publishedAt<=Math.min(now,snapshotAt)+60000&&now-item.publishedAt<=MAX_SOURCE_AGE;
 }
 function storyMatchBasis(
   item:EyeHeadline,id:EyeGlobalLensId
@@ -172,15 +177,26 @@ export function buildEyeGlobalDesk(
 ):EyeGlobalDesk{
   const contextAge=now-context.asOf;
   const sourceIsFresh=contextState==="ready"&&context.sources.news==="READY"&&
-    context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
+    Number.isSafeInteger(context.asOf)&&context.asOf>0&&contextAge>=-60000&&contextAge<=NEWS_AGE;
   const marketAge=now-market.observedAt;
   const marketIsFresh=marketState==="ready"&&market.source==="Hyperliquid"&&
     (market.status==="READY"||market.status==="PARTIAL")&&
     market.upstreamStatus!=="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&
-    market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
-  const all=context.news.filter(article=>eligibleArticle(article,now));
+    Number.isSafeInteger(market.observedAt)&&market.observedAt>0&&marketAge>=-60000&&marketAge<=MARKET_AGE;
+  const all=context.news.filter(article=>eligibleArticle(article,now,context.asOf));
+  const canonical=(url:string)=>{const u=new URL(url);u.hash="";return u.href;};
+  const urlsById=new Map<string,Set<string>>();
+  for(const item of all){
+    const urls=urlsById.get(item.id)??new Set<string>();
+    urls.add(canonical(item.url));urlsById.set(item.id,urls);
+  }
   const unique=new Map<string,EyeHeadline>();
-  for(const item of all)if(!unique.has(item.url))unique.set(item.url,item);
+  for(const item of all){
+    // Ambiguous IDs cannot safely open the matching Evidence Inspector.
+    if(urlsById.get(item.id)?.size!==1)continue;
+    const key=canonical(item.url);
+    if(!unique.has(key))unique.set(key,item);
+  }
   const deduplicated=[...unique.values()];
   const selectedTape=marketIsFresh
     ?market.markets.find(item=>item.symbol===selectedSymbol&&Number.isFinite(item.markPx)&&
