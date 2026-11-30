@@ -4,11 +4,48 @@ const TOOLS=["market","challenge","macro","memory","sentinel","microstructure"] 
 type Tool=typeof TOOLS[number];
 type Row=Record<string,unknown>;
 export type Evidence={tool:Tool;payload:Row};
-export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALLBACK";evidence:Evidence[]};
+export type DeepResearch={version:"deep-research-v1";symbol:Asset;interval:"1h";locale:"ru"|"en";as_of_ms:number;evidence_fingerprint:string;status:"COMPLETE_SECTION_COVERAGE"|"PARTIAL_OR_UNAVAILABLE";sections:{tool:Tool;state:string}[];observed:number;historical:number;unavailable:number};
+export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALLBACK";evidence:Evidence[];research?:DeepResearch};
 export const record=(v:unknown):Row|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Row:null;
 const finite=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
 const receipt=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const missing=["UNAVAILABLE","NO_VERIFIED_OBSERVATION","NO_MEMORY","NO_MACRO_CONTEXT","NO_CURRENT_MACRO_CONTEXT","NOT_CONFIGURED","NO_WATCHES","NO_MICROSTRUCTURE"];
+const RESEARCH_TOOLS=["market","challenge","macro","memory"] as const;
+export function researchQuestion(draft:string,deep:boolean,locale:"ru"|"en"):string{
+ const text=draft.trim();
+ if(!deep||!text)return text;
+ return (locale==="ru"?"Глубокое исследование: ":"Deep research: ")+text;
+}
+function decodeResearch(input:unknown,asset:Asset,evidence:Evidence[]):DeepResearch|null{
+ const r=record(input);
+ if(!r||r["version"]!=="deep-research-v1"||r["symbol"]!==asset||r["interval"]!=="1h"||
+ (r["locale"]!=="ru"&&r["locale"]!=="en")||!receipt(r["evidence_fingerprint"])||
+ !finite(r["as_of_ms"])||!Number.isSafeInteger(r["as_of_ms"])||r["as_of_ms"]<1e12||r["as_of_ms"]>4102444800000||
+ !Array.isArray(r["sections"])||r["sections"].length!==4||evidence.length!==4)return null;
+ const cutoff=r["as_of_ms"];
+ const sections:DeepResearch["sections"]=[];
+ for(let i=0;i<RESEARCH_TOOLS.length;i++){
+  const tool=RESEARCH_TOOLS[i]!,row=record(r["sections"][i]),ev=evidence[i];
+  if(!row||!ev||row["tool"]!==tool||ev.tool!==tool||typeof row["state"]!=="string"||row["state"]!==ev.payload["state"])return null;
+  const state=row["state"];
+  if((state==="OBSERVED"||state==="HISTORICAL_STALE")&&tool!=="macro"){
+   const p=ev.payload,obs=p["observed_ms"],available=p["available_ms"];
+   if(!finite(obs)||!finite(available)||!Number.isSafeInteger(obs)||!Number.isSafeInteger(available)||obs<1e12||obs%3600000!==0||
+   available>cutoff||!receipt(p["artifact_id"])||state!==(cutoff-obs<7200000?"OBSERVED":"HISTORICAL_STALE"))return null;
+  }
+  sections.push({tool,state});
+ }
+ const observed=sections.filter(s=>s.state==="OBSERVED").length,historical=sections.filter(s=>s.state==="HISTORICAL_STALE").length,unavailable=4-observed-historical;
+ const status=observed===4?"COMPLETE_SECTION_COVERAGE":"PARTIAL_OR_UNAVAILABLE";
+ if(r["observed"]!==observed||r["historical"]!==historical||r["unavailable"]!==unavailable||r["status"]!==status)return null;
+ return {version:"deep-research-v1",symbol:asset,interval:"1h",locale:r["locale"],as_of_ms:cutoff,evidence_fingerprint:r["evidence_fingerprint"],status,sections,observed,historical,unavailable};
+}
+export function researchExport(reply:Reply):string|null{
+ if(!reply.research)return null;
+ const result=JSON.stringify({version:"veto-deep-research-export-v1",research:reply.research,answer:reply.answer,
+ evidence:reply.evidence,decision:"WAIT",quality_claim:"NOT_ESTABLISHED",grants_execution_authority:false},null,2);
+ return result.length<=600000?result:null;
+}
 export function decodeReply(input:unknown,asset:Asset):Reply|null{
  const r=record(input);
  if(!r||r["version"]!=="contextual-agent-v1"||r["decision"]!=="WAIT"||r["grants_execution_authority"]!==false||
@@ -28,7 +65,10 @@ export function decodeReply(input:unknown,asset:Asset):Reply|null{
   if(tool==="microstructure"&&record(p["context"])?.["symbol"]!==asset)return null;
   if(tool==="sentinel"&&record(p["scope"])?.["instrument"]!==asset)return null;
  }
- return {answer:r["answer"],mode:r["mode"] as Reply["mode"],evidence:r["evidence"] as Evidence[]};
+ const evidence=r["evidence"] as Evidence[];
+ const research=r["research"]===undefined?undefined:decodeResearch(r["research"],asset,evidence);
+ if(research===null||(research&&(r["mode"]!=="RULE_BASED"||r["llm_calls_attempted"]!==0)))return null;
+ return {answer:r["answer"],mode:r["mode"] as Reply["mode"],evidence,...(research?{research}:{})};
 }
 export function marketRange(reply:Reply){
  const p=reply.evidence.find(x=>x.tool==="market")?.payload;
