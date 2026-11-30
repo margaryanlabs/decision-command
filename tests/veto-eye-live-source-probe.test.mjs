@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {EYE_SOURCE_REGISTRY} from "../src/domain/eye-lite-context.ts";
 import {probeEyeSources} from "../scripts/veto-eye-live-source-probe.mjs";
 const now=Date.parse("2026-11-24T18:00:00Z"),clock=()=>now;
 test("live source gate rejects a non-local target before network access",async()=>{
@@ -11,14 +12,14 @@ test("HTTP 200 with empty payload never passes, licensed calls opt-in only",asyn
   const paths=[];
   const result=await probeEyeSources("http://127.0.0.1:44981",{clock,fetcher:async url=>{paths.push(url.pathname+url.search);return Response.json({ok:true});}});
   assert.equal(result.passed,false);assert.equal(result.equityGate,"NOT_REQUESTED");
-  assert.equal(paths.length,8);assert.ok(paths.every(p=>!p.includes("SPY")&&!p.includes("QQQ")));
+  assert.equal(paths.length,9);assert.ok(paths.every(p=>!p.includes("SPY")&&!p.includes("QQQ")));
   assert.ok(result.results.every(r=>r.status!=="OBSERVED"));
 });
 test("required equity coverage checks both ETFs; errors never pass",async()=>{
   const paths=[];
   const result=await probeEyeSources("http://127.0.0.1:44981",{clock,requireEquities:true,fetcher:async url=>{paths.push(url.search);return new Response("",{status:503});}});
   assert.equal(result.passed,false);assert.equal(result.equityGate,"REQUIRED");
-  assert.equal(paths.length,10);assert.ok(paths.some(p=>p.includes("SPY")));assert.ok(paths.some(p=>p.includes("QQQ")));
+  assert.equal(paths.length,11);assert.ok(paths.some(p=>p.includes("SPY")));assert.ok(paths.some(p=>p.includes("QQQ")));
 });
 
 test("valid complete source observations and matched history pass the local release gate",async()=>{
@@ -26,6 +27,7 @@ test("valid complete source observations and matched history pass the local rele
   const history=Array.from({length:45},(_,i)=>({date:new Date(now-(45-i)*86400000).toISOString().slice(0,10),close:100+i+(i%3)}));
   const last=history.at(-1);
   const fetcher=async url=>{
+    if(url.pathname==="/api/eye-lite-context")return Response.json({asOf:now,collectionStartedAt:now-1000,sources:{news:"READY"},news:[{id:"fixture",timestampBasis:"PUBLISHER_PUBLISHED",publishedAt:now-60000,ingestedAt:now}],sourceReceipts:Object.keys(EYE_SOURCE_REGISTRY).map(id=>({id,status:id==="FEDERAL_RESERVE"?"READY":"UNAVAILABLE",startedAt:now-1000,checkedAt:now,acceptedCount:id==="FEDERAL_RESERVE"?1:null,licensing:"REVIEW_REQUIRED"}))});
     if(url.pathname==="/api/charts-world-macro"){
       const country=url.searchParams.get("country"),indicator=url.searchParams.get("indicator");
       const iso2=country==="USA"?"US":"CN";
@@ -41,6 +43,6 @@ test("valid complete source observations and matched history pass the local rele
   };
   const result=await probeEyeSources("http://127.0.0.1:44981",{clock,fetcher});
   assert.equal(result.passed,true,JSON.stringify(result));
-  assert.equal(result.results.length,9);assert.ok(result.results.every(r=>r.status==="OBSERVED"));
+  assert.equal(result.results.length,10);assert.ok(result.results.every(r=>r.status==="OBSERVED"));
   assert.equal(result.results.at(-1).samples,20);
 });
