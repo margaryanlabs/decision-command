@@ -76,6 +76,8 @@ const workspaceSections = [
   {id:"profile", en:"Settings", ru:"Настройки", Icon:Settings2},
 ] as const;
 
+const pccNavigationGroups = [{"key":"desk","en":"Command","ru":"Управление","ids":["overview","workspaces","asset","watchlist"]},{"key":"research","en":"Research & capital","ru":"Исследования и капитал","ids":["portfolio","journal","risk","watch","quant","bots","exchange"]},{"key":"account","en":"Account","ru":"Аккаунт","ids":["membership","cloud","profile"]}] as const;
+
 type AccountTab=ChartsAccountTab;
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;membershipVerified:boolean;activeUntil:string|null;helix:boolean};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
@@ -751,9 +753,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <aside className="vc111-sidebar" aria-label="VETO Command Center">
               <div className="vc111-side-caption"><img src="/veto-mark.svg" alt="" width={24} height={24}/><span>VETO COMMAND CENTER</span></div>
               <nav className="vc111-side-nav" aria-label={shell.sectionsLabel}>
-                {workspaceSections.map(({id, Icon}) => <button type="button" key={id}
-                  data-pcc-nav={id} data-active={tab===id} aria-current={tab===id?"page":undefined}
-                  onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/><span>{shell.sections[id]}</span></button>)}
+                {pccNavigationGroups.map(group=><div className="pcc-nav-group" key={group.key} role="group" aria-label={ru?group.ru:group.en}>
+                  <span className="pcc-nav-group-label" aria-hidden="true">{ru?group.ru:group.en}</span>
+                  {group.ids.map(sectionId=>{
+                    const section=workspaceSections.find(item=>item.id===sectionId);
+                    if(!section)return null;
+                    const {id,Icon}=section;
+                    return <button type="button" key={id}
+                      data-pcc-nav={id} data-active={tab===id} aria-current={tab===id?"page":undefined}
+                      onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/><span>{shell.sections[id]}</span></button>;
+                  })}
+                </div>)}
                 <a className="vc-help-account-link" href={localizedPublicHref("/support?view=requests", locale)}><LifeBuoy size={17}/>{shell.myRequests}</a>
               </nav>
             </aside>
