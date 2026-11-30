@@ -133,3 +133,9 @@ test("Read-only relationship route and premium UI are linked without order execu
   assert.match(css,/@media\(max-width:580px\)/);
   assert.doesNotMatch(route+provider+ui,/sendOrder|placeOrder|apiKey|secretKey|SUPABASE_SERVICE_ROLE/);
 });
+
+test("Receipt cannot contain a candle closed after receipt or inconsistent sample totals",()=>{
+  const real=relationship();
+  assert.equal(verifyEyeCrossMarketRelationship({...real,observedAt:real.lastAlignedCloseAt-1},"BTC","ETH",real.lastAlignedCloseAt+1000),null);
+  assert.equal(verifyEyeCrossMarketRelationship({...real,windows:{...real.windows,sevenDays:{hours:168,status:"INSUFFICIENT_HISTORY",samples:20,correlation:null}}},"BTC","ETH",now),null);
+});
