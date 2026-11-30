@@ -121,6 +121,7 @@ export function verifyEyeCrossMarketRelationship(
   raw:unknown,base:string,peer:string,now:number
 ):EyeCrossMarketRelationship|null{
   const x=obj(raw);
+  if(!Number.isSafeInteger(now)||now<=0||!ID.test(base)||!ID.test(peer))return null;
   if(x["source"]!=="Hyperliquid"||x["instrumentType"]!=="PERPETUAL"||
     x["base"]!==base||x["peer"]!==peer||base===peer||x["methodology"]!==METHOD||
     !["OBSERVED","PARTIAL","UNAVAILABLE"].includes(String(x["status"])))return null;
@@ -139,8 +140,9 @@ export function verifyEyeCrossMarketRelationship(
     if(w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===hours)return null;
   }
   const a=obj(windows["recent24h"]),p=obj(windows["previous24h"]),s=obj(windows["sevenDays"]);
-  if(s["status"]==="MEASURED"&&(a["status"]==="INSUFFICIENT_HISTORY"||
+  if(s["status"]!=="INSUFFICIENT_HISTORY"&&(a["status"]==="INSUFFICIENT_HISTORY"||
      p["status"]==="INSUFFICIENT_HISTORY"))return null;
+  if(typeof s["samples"]==="number"&&typeof a["samples"]==="number"&&typeof p["samples"]==="number"&&s["samples"]<a["samples"]+p["samples"])return null;
   if(x["status"]==="UNAVAILABLE")return x["observedAt"]===0&&
     x["lastAlignedCloseAt"]===null&&x["difference24h"]===null&&
     [a,p,s].every(w=>w["status"]==="INSUFFICIENT_HISTORY"&&w["samples"]===0)
@@ -152,7 +154,7 @@ export function verifyEyeCrossMarketRelationship(
   const stamp=x["observedAt"],last=x["lastAlignedCloseAt"];
   if(typeof stamp!=="number"||!Number.isSafeInteger(stamp)||now-stamp>180000||
     stamp>now+60000||typeof last!=="number"||!Number.isSafeInteger(last)||
-    now-last>2*HOUR||last>now||(last+1)%HOUR!==0)return null;
+    now-last>2*HOUR||last>now||last>stamp||(last+1)%HOUR!==0)return null;
   const delta=x["difference24h"];
   if(a["correlation"]!==null&&p["correlation"]!==null){
     if(typeof delta!=="number"||!Number.isFinite(delta)||
