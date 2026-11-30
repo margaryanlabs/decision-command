@@ -53,15 +53,23 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
 
  useEffect(()=>{
   const client=vetoChartsSupabase(); let alive=true; let check:AbortController|null=null; let revision=0;
+  let initialDeadline:ReturnType<typeof setTimeout>|null=null;
+  function stopInitialDeadline(){if(initialDeadline!==null){clearTimeout(initialDeadline);initialDeadline=null;}}
   function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setShowSynapse(false);clearHistory();}
   function authorize(session:{access_token:string;user:{id:string}}|null){
    if(!alive)return;
+   stopInitialDeadline();
    const next=session?.user.id??null;
    if(next!==actor.current){clear();actor.current=next;}
    check?.abort();token.current=null;request.current?.abort();request.current=null;setBusy(false);
    setTurns(old=>old.map(t=>t.pending?{...t,pending:false,error:true}:t));
    if(!session){setAccess("signed-out");return;}
    const controller=new AbortController();check=controller;setAccess("checking");
+   // A hung gateway must not keep the dialogue in the checking state.
+   const deadline=setTimeout(()=>{
+    if(!alive||check!==controller||controller.signal.aborted)return;
+    check=null;controller.abort();token.current=null;clear();setAccess("unavailable");
+   },12000);
    void (async()=>{try{
     const response=await fetch("/api/veto-synapse?access=1",{cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+session.access_token}});
     if(!alive||controller.signal.aborted)return;
@@ -70,13 +78,19 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     if(!alive||controller.signal.aborted)return;
     if(!data||typeof data!=="object"||!("code" in data)||data.code!=="AUTHORIZED"){clear();setAccess("unavailable");return;}
     token.current=session.access_token;setAccess("authorized");
-   }catch{if(alive&&!controller.signal.aborted){clear();setAccess("unavailable");}}})();
+   }catch{if(alive&&!controller.signal.aborted){clear();setAccess("unavailable");}}
+   finally{clearTimeout(deadline);if(check===controller)check=null;}})();
   }
   if(!client){setAccess("unavailable");return;}
-  const sub=client.auth.onAuthStateChange((_event,session)=>{revision++;authorize(session);});
+  setAccess("checking");
   const start=revision;
-  void client.auth.getSession().then(({data,error})=>{if(alive&&revision===start){if(error){clear();setAccess("unavailable");}else authorize(data.session);}}).catch(()=>{if(alive&&revision===start){clear();setAccess("unavailable");}});
-  return()=>{alive=false;check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
+  initialDeadline=setTimeout(()=>{
+   if(!alive||revision!==start)return;
+   initialDeadline=null;revision++;token.current=null;clear();setAccess("unavailable");
+  },12000);
+  const sub=client.auth.onAuthStateChange((_event,session)=>{revision++;authorize(session);});
+  void client.auth.getSession().then(({data,error})=>{if(alive&&revision===start){stopInitialDeadline();if(error){clear();setAccess("unavailable");}else authorize(data.session);}}).catch(()=>{if(alive&&revision===start){stopInitialDeadline();clear();setAccess("unavailable");}});
+  return()=>{alive=false;stopInitialDeadline();check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
  },[retry]);
  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length,busy]);
  const previous=[...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null);
