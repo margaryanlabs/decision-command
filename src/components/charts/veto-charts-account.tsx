@@ -145,6 +145,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   // Monotonic generation: every auth change revokes outstanding profile reads.
   // An old request must never repopulate another person's workspace.
   const authGenerationRef=useRef(0);
+  const authOwnerRef=useRef<string|null>(null);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
@@ -222,6 +223,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     if(!client)return;
     const generation=authGenerationRef.current;
     try {
+    const initial=await client.auth.getUser();
+    if(!isCurrentChartsMember(generation,authGenerationRef.current,user.id,
+       initial.error?null:initial.data.user?.id??null))return;
     // No trusted tier or telegram id is taken from editable user_metadata.
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
@@ -300,15 +304,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
       const latest=++authGenerationRef.current;
-      // Reset the prior owner's details synchronously on logout or A/B switch.
-      setMember(previous=>previous?.user.id===session?.user?.id?previous:null);
-      if(!session?.user){
-        setName("");
-        setSelectedBotRunId(null);
-        return;
+      const nextOwner=session?.user?.id??null;
+      const ownerChanged=authOwnerRef.current!==nextOwner;
+      authOwnerRef.current=nextOwner;
+      if(pending!==null){window.clearTimeout(pending);pending=null;}
+      // Reset all owner-specific form state on logout or A/B switch.
+      setMember(previous=>previous?.user.id===nextOwner?previous:null);
+      if(ownerChanged||!nextOwner){
+        setName("");setSymbol("");setSelectedBotRunId(null);setPaperStrategy(null);
+        setLegacyExchangeOpen(false);setNotice("");setError("");
       }
+      if(!session?.user)return;
       // Never await Supabase Auth reads under the Auth callback's lock.
-      if(pending!==null)window.clearTimeout(pending);
       pending=window.setTimeout(()=>{
         pending=null;
         if(!active||latest!==authGenerationRef.current)return;
@@ -467,19 +474,31 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
+  // Every private mutation must verify the same owner before and after I/O.
+  // A session transition invalidates a stale closure even if the request succeeded.
+  const verifyMutationOwner=async(generation:number,ownerId:string)=>{
+    if(!client||generation!==authGenerationRef.current)return false;
+    const verified=await client.auth.getUser().catch(()=>null);
+    return isCurrentChartsMember(generation,authGenerationRef.current,ownerId,
+      verified?.error?null:verified?.data.user?.id??null);
+  };
   const saveName=async()=>{
     if(!client||!member)return;
+    const generation=authGenerationRef.current;
+    const ownerId=member.user.id;
     setBusy(true);setError("");setNotice("");
     try{
+      if(!await verifyMutationOwner(generation,ownerId))return;
       const displayName=name.trim();
       if(displayName.length>48)throw Error(translateDocument("accountNameLimit"));
       const {error:e}=await client.from("vc_profiles").update({
         display_name:displayName,
       }).eq("user_id",member.user.id);
       if(e)throw e;
-      setMember({...member,displayName});
+      if(!await verifyMutationOwner(generation,ownerId))return;
+      setMember(current=>current?.user.id===ownerId?{...current,displayName}:current);
       setNotice(translateDocument("accountProfileSaved"));
-    }catch(e){setError(message(e));}
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
   const changeLocale=async(next:Locale)=>{
@@ -493,17 +512,21 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }
     if(!client||!member)return;
     if(member.locale===next){setLocale(next);return;}
+    const generation=authGenerationRef.current;
+    const ownerId=member.user.id;
     setBusy(true);setError("");setNotice("");
     try{
+      if(!await verifyMutationOwner(generation,ownerId))return;
       // Only the verified Charts user can change their own profile under RLS.
       const {error:e}=await client.from("vc_profiles").update({locale:next})
         .eq("user_id",member.user.id);
       if(e)throw e;
-      setMember(current=>current?.user.id===member.user.id?{...current,locale:next}:current);
+      if(!await verifyMutationOwner(generation,ownerId))return;
+      setMember(current=>current?.user.id===ownerId?{...current,locale:next}:current);
       setLocale(next);
       try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
       setNotice(next==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
-    }catch(e){setError(message(e));}
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
 
@@ -520,15 +543,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     });
     const result=await response.json() as TelegramResult;
     if(!response.ok||!result.ok)throw Error(telegramError(result.error??"Не удалось сохранить избранное."));
-    setTelegram(previous=>previous?{...previous,favorites:result.favorites??[]}:null);
+    setTelegram(previous=>previous?.token===telegram.token?{...previous,favorites:result.favorites??[]}:previous);
   };
   const modifyWatch=async(value:string,op:"add"|"remove")=>{
     const next=normalizeMarketSymbol(value);
     if(!next||(!member&&!telegram))return;
+    const generation=authGenerationRef.current;
     setBusy(true);setError("");setNotice("");
     try{
       if(telegram&&!member){await mutateTelegramWatch(next,op);}
       else if(member&&client){
+        const ownerId=member.user.id;
+        if(!await verifyMutationOwner(generation,ownerId))return;
         if(op==="add"){
           const check=watchlistPrecheck(next,member.favorites);
           if(check==="UNSUPPORTED_SYMBOL")
@@ -552,21 +578,24 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           }finally{window.clearTimeout(timeout);}
           // The member role intentionally has INSERT/SELECT/DELETE, not UPDATE.
           // An upsert would require UPDATE and fail on the real Supabase RLS setup.
+          if(!await verifyMutationOwner(generation,ownerId))return;
           const {error:e}=await client.from("vc_watchlist").insert({
             user_id:member.user.id,symbol:next,
           });
           // Re-adding an already saved market should be an idempotent action.
           if(e&&e.code!=="23505")throw e;
-          setMember({...member,favorites:[next,...member.favorites.filter(s=>s!==next)]});
+          if(!await verifyMutationOwner(generation,ownerId))return;
+          setMember(current=>current?.user.id===ownerId?{...current,favorites:[next,...current.favorites.filter(s=>s!==next)]}:current);
         }else{
           const {error:e}=await client.from("vc_watchlist").delete()
             .eq("user_id",member.user.id).eq("symbol",next);
           if(e)throw e;
-          setMember({...member,favorites:member.favorites.filter(s=>s!==next)});
+          if(!await verifyMutationOwner(generation,ownerId))return;
+          setMember(current=>current?.user.id===ownerId?{...current,favorites:current.favorites.filter(s=>s!==next)}:current);
         }
       }
-      setSymbol("");
-    }catch(e){setError(message(e));}
+      if(generation===authGenerationRef.current)setSymbol("");
+    }catch(e){if(generation===authGenerationRef.current)setError(message(e));}
     finally{setBusy(false);}
   };
   const logout=async()=>{
@@ -591,9 +620,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(member&&client){
         // Withdraw private UI immediately, before network sign-out completes.
         authGenerationRef.current++;
+        authOwnerRef.current=null;
         setMember(null);
-        setName("");
-        setSelectedBotRunId(null);
+        setName("");setSymbol("");
+        setSelectedBotRunId(null);setPaperStrategy(null);setLegacyExchangeOpen(false);
         const {error:e}=await client.auth.signOut();
         if(e)throw e;
       }
