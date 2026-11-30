@@ -1,0 +1,53 @@
+{
+  "classification": "Q038F_ARCHIVE_TRANSPORT_BLOCKED_NOT_ADMITTED",
+  "parent": "c72452c8ad98d299d1a00949303a5940c6de9815",
+  "protocolCommit": "c72452c8ad98d299d1a00949303a5940c6de9815",
+  "fixedProbe": {
+    "symbol": "BTCUSDT",
+    "date": "2026-11-20",
+    "zip": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-20.zip",
+    "checksum": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-20.zip.CHECKSUM",
+    "alreadyExposed": true
+  },
+  "transport": [
+    {
+      "kind": "public web",
+      "artifact": "checksum",
+      "result": "URL not accessible via web tool"
+    },
+    {
+      "kind": "public web",
+      "artifact": "zip",
+      "result": "URL not accessible via web tool"
+    },
+    {
+      "kind": "native curl",
+      "artifact": "checksum",
+      "result": "Could not resolve host: data.binance.vision",
+      "exitCode": 6
+    },
+    {
+      "kind": "container download",
+      "artifact": "checksum",
+      "result": "Tool refused: URL not viewed successfully"
+    }
+  ],
+  "checks": {
+    "zipBytesAcquired": false,
+    "checksumAcquired": false,
+    "sha256Verified": false,
+    "csvParsed": false,
+    "gridVerified": false,
+    "unitsVerified": false,
+    "restOverlapVerified": false
+  },
+  "decision": "STOP. No additional dates or assets queried; no market archive admitted. Preserve Q038E block. Use existing authorized network-capable research environment, or owner-supplied unchanged ZIP and official CHECKSUM; do not substitute REST or manufacture data.",
+  "limitations": [
+    "No proof archive does not exist or is defective; only transport unavailable here.",
+    "No full CI, no new paid resources or deployment, no production credentials accessed. No economic replay."
+  ],
+  "executionAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false
+}
