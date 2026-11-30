@@ -828,7 +828,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>}
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
-                <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
+                <p>{ru?"Реальный, виртуальный и ручной капитал не суммируются.":"Real, virtual and manually reported capital are not combined."}</p></header>
               {member?<Suspense fallback={<p role="status">{ru?"Загрузка портфеля…":"Loading portfolio…"}</p>}>
                 <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
                   portfolio onOpenBots={()=>setTab("bots")}/>
@@ -836,8 +836,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vi-panel vi-portfolio-live">
                 <h3>{ru?"Реальный капитал":"Real capital"}</h3>
                 <p>{ru?"Подтверждённый Live-портфель недоступен.":"A verified Live portfolio is unavailable."}</p>
-                <div className="vi-actions"><a className="vi-action" href={accountHref("bots",null,"live")}>Live Trading <ArrowRight size={15}/></a></div>
+                <p>{ru?"Реальные позиции, P&L и экспозиция не подтверждены. Live Trading закрыт.":"Real positions, P&L and exposure are unverified. Live Trading is closed."}</p>
               </div>
+              <div className="vi-panel" data-pcc-manual-capital="not-configured"><h3>{ru?"Ручной капитал":"Manually reported capital"}</h3><p>{ru?"Хранилище ручных активов ещё не подключено. Сумма не рассчитывается.":"Manual asset storage is not connected. No balance is calculated."}</p></div>
+              <button type="button" className="vi-action" onClick={()=>setTab("journal")}>{ru?"Журнал и статистика исполнений":"Journal & execution statistics"}<ArrowRight size={15}/></button>
             </div>:tab==="risk"?<section className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
               {member && <Suspense fallback={<p role="status">{ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}</p>}>
