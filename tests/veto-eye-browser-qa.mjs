@@ -167,7 +167,9 @@ try{
       await relation.locator("select").nth(1).selectOption("BRENT");
       await relation.locator("button[type=submit]").click();
       await relation.locator(".vel-daily-result").waitFor({state:"visible",timeout:25000});
-      assert.ok(await relation.locator(".vel-daily-chart svg").isVisible(),"Matched observation chart must render");
+      assert.ok(await relation.locator(".vel-daily-chart svg").first().isVisible(),"Matched observation chart must render");
+      assert.ok(await relation.locator(".vel-daily-diagnostics").isVisible(),"Cross-asset diagnostics must be visible");
+      assert.ok(await relation.locator(".vel-daily-diagnostics svg").isVisible(),"Rolling correlation chart must render");
       await research.screenshot({path:root+"dist/eye-browser-evidence/research-"+width+".png",animations:"disabled"});
     }
     const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
