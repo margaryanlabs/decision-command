@@ -48,11 +48,18 @@ test("V124 all owner API routes verify Charts-only token before database read",(
 
 test("V124 UI consumes the same Charts identity and aborts on session transition",()=>{
  for(const ui of [memoryUI,passport]){
-  assert.match(ui,/vetoChartsSupabase\(\)\?\.auth\.getSession\(\)/);
+
   assert.match(ui,/vetoChartsSupabase\(\)\?\.auth\.onAuthStateChange/);
   assert.doesNotMatch(ui,/from ["']@\/lib\/supabase["']/);
   assert.doesNotMatch(ui,/SUPABASE_SERVICE_ROLE_KEY|DATABASE_URL/);
  }
+ // Memory uses a verified owner and a shared Charts client instance.
+ assert.match(memoryUI,/const client\s*=\s*vetoChartsSupabase\(\);/);
+ assert.match(memoryUI,/const before\s*=\s*await client\?\.auth\.getUser\(\);/);
+ assert.match(memoryUI,/const session\s*=\s*await client\?\.auth\.getSession\(\);/);
+ assert.match(memoryUI,/session\?\.data\.session\?\.user\.id\s*!==\s*verifiedOwner/);
+ assert.match(memoryUI,/after\?\.data\.user\?\.id !== verifiedOwner/);
+ assert.match(passport,/vetoChartsSupabase\(\)\?\.auth\.getSession\(\)/);
  assert.match(memoryUI,/revision\.current\+\+/);
  assert.match(passport,/controller\.abort\(\)/);
  assert.ok(passport.indexOf("const subscription=vetoChartsSupabase()?.auth.onAuthStateChange")<
