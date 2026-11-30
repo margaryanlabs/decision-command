@@ -36,9 +36,12 @@ def enabled():
     return os.getenv("VETO_CONTEXTUAL_AGENT_ENABLED")=="true"
 
 
+CROSS_MARKET_QUESTION=re.compile(r"(?i)cross.market|correlat|relative performance|межрыноч|коррел|относительн.{0,12}доход")
+
+
 def local_plan(question):
     text=question.casefold()
-    hits=[name for name in TOOLS if re.search(PATTERNS[name],text)]
+    hits=[name for name in TOOLS if re.search(PATTERNS[name],text) or (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
     return hits or ["market","challenge"]
 
 
@@ -167,7 +170,7 @@ class RequestObservation:
         return self.value
 
 
-def project(section,observation,now_ms,objects):
+def project(section,observation,now_ms,objects, *, cross_context=None):
     if not observation:
         return {"state":"NO_VERIFIED_OBSERVATION"}
     b=observation["brief"]
@@ -190,6 +193,9 @@ def project(section,observation,now_ms,objects):
             core={k:b[k] for k in ("version","mode","decision","context","evidence","facts","timeframe_alignment","hypothesis","market_regime") if k in b}
             try:
                 result["reasoning"]=synthesize(core,now_ms)
+                if cross_context is not None:
+                    from .reasoning_context import admit_cross_market
+                    result["reasoning"]["supplemental_context"]=admit_cross_market(cross_context,result["reasoning"],observation["available_ms"])
             except (ValueError,KeyError,TypeError,ArithmeticError):
                 pass
         return result
@@ -301,6 +307,9 @@ def render(sections,evidence,ru):
                 out.append(conclusion[0 if ru else 1]+(" Один направленный источник; несколько таймфреймов не независимы." if ru else " One directional source; multiple timeframes are not independent.")+cite)
                 from .financial_reasoning import explain_uncertainty
                 out.extend(line+cite for line in explain_uncertainty(reasoning,ru))
+                if "supplemental_context" in reasoning:
+                    from .reasoning_context import render_cross_market
+                    out.extend(render_cross_market(reasoning,ru))
         elif tool=="memory":
             out.append(prefix+(f"Память: открытых гипотез {data['active_count']}; пропущенных часов {data['missing_hours']}. "
                 "Это не оценка точности модели." if ru else f"Memory: {data['active_count']} open hypotheses; {data['missing_hours']} missing hours. Not model accuracy.")+cite)
