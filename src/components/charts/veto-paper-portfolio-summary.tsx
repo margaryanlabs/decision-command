@@ -12,6 +12,7 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
 }) {
   const portfolio = useMemo(() => synchronizedPaperPortfolio(runs, asOf), [runs, asOf]);
   const window = portfolio ? observedPaperWindow(portfolio.history) : null;
+  const contributionMagnitude = portfolio?.contributions.reduce((max, row) => Math.max(max, Math.abs(row.change)), 0) ?? 0;
   const locale = ru ? "ru-RU" : "en-US";
   const currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
   const utc = (ms: number) => new Intl.DateTimeFormat(locale, {
@@ -38,13 +39,11 @@ export function VetoPaperPortfolioSummary({ runs, asOf, ru }: {
           ru ? "минут без общей оценки" : "unmatched minutes"}</p>
         <h4>{ru ? "Вклад стратегий за этот период" : "Strategy contribution in this window"}</h4>
         <dl className="pcc-contribution-list">{portfolio.contributions.map(row => {
-          const magnitude=Math.max(0,...portfolio.contributions.map(item=>Math.abs(item.change)));
-          const width=magnitude>0?Math.min(100,Math.abs(row.change)/magnitude*100):0;
+          const width=contributionMagnitude>0?Math.min(100,Math.abs(row.change)/contributionMagnitude*100):0;
           const direction=row.change>0?"positive":row.change<0?"negative":"flat";
           return <div className="pcc-contribution-row" key={row.strategy} data-direction={direction}>
             <dt>{STRATEGIES[row.strategy] ?? row.strategy} · {row.runs}</dt>
-            <dd>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</dd>
-            <span className="pcc-contribution-track" aria-hidden="true"><span style={{width:width+"%"}}/></span>
+            <dd><strong>{row.change > 0 ? "+" : ""}{currency.format(row.change)}</strong><span className="pcc-contribution-track" aria-hidden="true"><span style={{width:width+"%"}}/></span></dd>
           </div>;
         })}</dl>
       </>}
