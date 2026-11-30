@@ -1,0 +1,58 @@
+{
+  "classification": "Q035K_LOCAL_RECONCILIATION_PASS_INDEPENDENT_VALIDATION_BLOCKED",
+  "parent": "ce09a701e8b0b79edb9330436bfd3a9cf3fe54f2",
+  "sourceCommit": "5da0c68725abda6e009663134572c467158eedb5",
+  "testCommit": "458b4178b6121db92f0bbfb7d1c8fd424538e709",
+  "node": "v22.16.0",
+  "commands": [
+    "node q035f/integrated.test.mjs",
+    "node --test q035i/journal.test.mjs q035j/outcomes.test.mjs",
+    "node --test q035k/reconcile.test.mjs"
+  ],
+  "tests": {
+    "previous": 102,
+    "new": 1,
+    "total": 103,
+    "passed": 103,
+    "baselineStdoutSha256": "4be6d67197cdb1b212b2cb2886c5f35011cc45e8db97e732d95379e7b12a3101",
+    "newBlobs": {
+      "source": "207c13a21886af805ae68d11ff2fa8ed59d49c5c",
+      "test": "f26ffed990cc510136b2ab48efe78fb3a7ef1c96"
+    },
+    "newLocalRemoteMatch": true
+  },
+  "synthetic": {
+    "decisionDays": 179,
+    "decisionRows": 537,
+    "events": 38,
+    "pairedComponents": 1520,
+    "portfolioRuns": 20,
+    "decisionHead": "f8d83c0e536cd1c607c9b39eae2c1df62c977a133f8acd99427273550f1a8abe",
+    "outcomeHead": "c273de4da8a11a7578bca2ab493a207fc5519d9ff727a625802fc4fb031b07a3"
+  },
+  "negativeAssertions": [
+    "incomplete custody",
+    "missing mark",
+    "bad checkpoint"
+  ],
+  "infrastructureAudit": {
+    "workspace": "Render Labssss / My Workspace",
+    "observed": [
+      "veto-helix-v252-payment-delivery-qa-20261124",
+      "veto-helix-private-v249-guest-qa-20261123",
+      "veto-helix-v248-showcase-market-qa-20261123"
+    ],
+    "finding": "Existing inspected services serve other QA branches and do not establish durable independently timestamped research custody. No service changed; no new paid resource. Inventory not exhaustive."
+  },
+  "limitations": [
+    "Full synthetic window only; no actual forward observation or evidence of edge. Cross-engine agreement is not external independence.",
+    "Reconciliation assumes stable local files while reading, not a transactional server snapshot. External checkpoint authenticity, funding schedule completeness, independent reviewer, custody and access restriction not verified.",
+    "Full repository CI, Q033 source, native network and server persistence unresolved. Proposed December 1 UTC window remains inactive; if prerequisites not met before start, lapse and register future window."
+  ],
+  "externalSourcesVerified": false,
+  "independentValidation": false,
+  "holdoutActivated": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "productionChanged": false
+}
