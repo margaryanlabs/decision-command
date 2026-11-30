@@ -78,7 +78,7 @@ const workspaceSections = [
 ] as const;
 
 type AccountTab=ChartsAccountTab;
-type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;activeUntil:string|null;helix:boolean};
+type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;membershipVerified:boolean;activeUntil:string|null;helix:boolean};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
   user?:{id?:number;first_name?:string;username?:string};
@@ -272,6 +272,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
       // Informational badge, using the same policy as server feature gates.
       plan:effectivePlan,
+      membershipVerified:server!==null||(!billing.error&&!entitlement.error),
       activeUntil:activeUntil&&Number.isFinite(Date.parse(activeUntil))?activeUntil:null,
       helix:activeMembership?.plan_code==="HELIX",
     });
@@ -286,7 +287,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(!isCurrentChartsMember(generation,authGenerationRef.current,
           user.id,owner?.id??null)||!owner)return;
       setMember({user:owner,displayName:"",locale:"ru",favorites:[],
-        plan:"FREE",activeUntil:null,helix:false});
+        plan:"FREE",membershipVerified:false,activeUntil:null,helix:false});
       setName("");
       setNotice(translateDocument("accountAuthFallback"));
     }
@@ -797,7 +798,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoChartsMemberCommand
                 ru={ru}
                 displayName={member?.displayName??telegram?.displayName??""}
-                plan={member?.plan??null}
+                plan={member?.membershipVerified?member.plan:null}
                 activeUntil={member?.activeUntil??null}
                 helix={member?.helix??false}
                 lastSymbol={recentChart?.symbol??null}

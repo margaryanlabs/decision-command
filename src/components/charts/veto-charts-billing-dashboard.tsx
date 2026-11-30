@@ -38,17 +38,22 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [loading,setLoading]=useState(true);
  const [reload,setReload]=useState(0);
  const [showHistory,setShowHistory]=useState(false);
+ const generation=useRef(0);
  const requestOwner=useRef(userId);
  requestOwner.current=userId;
  const ru=locale==="ru";
  const fetchMembership=useCallback(async()=>{
   const client=vetoChartsSupabase();if(!client)throw Error("AUTH_NOT_CONFIGURED");
-  const {data}=await client.auth.getSession();
-  if(!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
+  const version=generation.current;
+  const before=await client.auth.getUser();
+  const {data,error:sessionError}=await client.auth.getSession();
+  if(version!==generation.current||before.error||before.data.user?.id!==userId||sessionError||!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
   const response=await fetch("/api/vc-billing/membership",{cache:"no-store",signal:AbortSignal.timeout(9000),
    headers:{Authorization:"Bearer "+data.session.access_token}});
   if(!response.ok)throw Error("MEMBERSHIP_SERVER_UNAVAILABLE");
   const body=await response.json() as unknown;
+  const after=await client.auth.getUser();
+  if(version!==generation.current||after.error||after.data.user?.id!==userId)throw Error("SESSION_CHANGED");
   if(!body||typeof body!=="object"||Array.isArray(body))throw Error("MEMBERSHIP_UNVERIFIED");
   const raw=body as Record<string,unknown>;
   if(raw["ok"]!==true)throw Error("MEMBERSHIP_UNVERIFIED");
@@ -60,11 +65,17 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   return verified;
  },[userId]);
  useEffect(()=>{
-  let alive=true;setSnapshot(null);setError(false);setLoading(true);setShowHistory(false);setBusy(false);
-  void fetchMembership().then(x=>{if(alive&&x){setSnapshot(x);setSnapshotOwner(userId);}})
-   .catch(()=>{if(alive)setError(true);})
-   .finally(()=>{if(alive)setLoading(false);});
-  return()=>{alive=false;};
+  let alive=true;const version=++generation.current;const current=()=>alive&&version===generation.current;
+  setSnapshot(null);setError(false);setLoading(true);setShowHistory(false);setBusy(false);
+  void fetchMembership().then(x=>{if(current()&&x){setSnapshot(x);setSnapshotOwner(userId);}})
+   .catch(()=>{if(current())setError(true);})
+   .finally(()=>{if(current())setLoading(false);});
+  const client=vetoChartsSupabase();
+  const sub=client?.auth.onAuthStateChange((event,session)=>{
+   if(event!=="SIGNED_OUT"&&session?.user.id===userId)return;
+   generation.current++;setSnapshot(null);setShowHistory(false);setBusy(false);setLoading(false);setError(true);
+  });
+  return()=>{alive=false;generation.current++;sub?.data.subscription.unsubscribe();};
  },[fetchMembership,reload,userId]);
  if(snapshotOwner!==userId||!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
   <div className="vc-paid-top">
@@ -96,12 +107,15 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
  async function changeRenewal(cancelAtPeriodEnd:boolean){
   if(busy||!m||telegram)return;
+  const version=generation.current;
+  const current=()=>version===generation.current&&requestOwner.current===userId;
   setBusy(true);setError(false);
   try{
    const client=vetoChartsSupabase();
    if(!client)throw Error("AUTH_NOT_CONFIGURED");
-   const {data}=await client.auth.getSession();
-   if(!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
+   const before=await client.auth.getUser();
+   const {data,error:sessionError}=await client.auth.getSession();
+   if(!current()||before.error||before.data.user?.id!==userId||sessionError||!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
    const response=await fetch("/api/vc-billing/membership",{
     method:"POST",cache:"no-store",signal:AbortSignal.timeout(9000),
     headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},
@@ -111,9 +125,9 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    const updated=await response.json() as {ok?:boolean};
    if(updated.ok!==true)throw Error("RENEWAL_PREFERENCE_NOT_CONFIRMED");
    const next=await fetchMembership();
-   if(requestOwner.current===userId)setSnapshot(next);
-  }catch{if(requestOwner.current===userId)setError(true);}
-  finally{if(requestOwner.current===userId)setBusy(false);}
+   if(current())setSnapshot(next);
+  }catch{if(current())setError(true);}
+  finally{if(current())setBusy(false);}
  }
  return <section className="vc-paid" aria-label={ru?"Оплаченная подписка":"Paid membership"}>
   <div className="vc-paid-top">

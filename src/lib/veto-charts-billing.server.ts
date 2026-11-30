@@ -78,7 +78,7 @@ function chartsControlInvoice(plan?:ChartsBillablePlan){
    if(control)return control;
   }
  }
- if((plan===undefined||plan==="HELIX")&&env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&
+ if(CHARTS_PLANS.HELIX.available&&(plan===undefined||plan==="HELIX")&&env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&
     env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true")
   return controlIdentity(env("VETO_CHARTS_HELIX_CONTROL_OWNER_ID"),env("VETO_CHARTS_HELIX_CONTROL_ORDER_UUID"),"HELIX","monthly");
  return null;
@@ -117,7 +117,7 @@ async function helixCheckoutStorageReady(client:SupabaseClient):Promise<boolean>
 }
 /** HELIX paid delivery and checkout are approved independently of Charts. */
 export async function chartsHelixCheckoutEnabled():Promise<boolean>{
- if(!chartsBillingEnabled()||env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")!=="true"||
+ if(!CHARTS_PLANS.HELIX.available||!chartsBillingEnabled()||env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")!=="true"||
     env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")!=="true")return false;
  try{return await helixCheckoutStorageReady(db());}
  catch{return false;}
@@ -367,6 +367,9 @@ export async function beginChartsPayment(input:{
    (input.cycle!=="monthly"&&input.cycle!=="annual")||
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
  if(input.plan==="RESEARCH")throw Error("RESEARCH_NOT_LAUNCHED");
+ // The catalogue release hold applies to EVERY new HELIX checkout, including
+ // owner control and invite offers. Existing invoice reads and settlement stay open.
+ if(input.plan==="HELIX"&&!CHARTS_PLANS.HELIX.available)throw Error("HELIX_NOT_LAUNCHED");
  const candidate=chartsControlInvoice(input.plan);
  const control=candidate?.cycle===input.cycle&&
    await chartsControlCheckoutAvailable(input.userId,input.plan)?candidate:null;
