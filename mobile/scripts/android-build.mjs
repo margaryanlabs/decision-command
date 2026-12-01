@@ -3,6 +3,7 @@ import {join,dirname,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
+import {verifyDebugApk} from "./apk-verification.mjs";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 export function configIssues(c){
  const issues=[];
@@ -38,6 +39,7 @@ function main(){
  run("./gradlew",["--no-daemon",":app:assembleDebug"],join(root,"android"));
  const src=join(root,"android","app","build","outputs","apk","debug","app-debug.apk");
  const out=join(root,"artifacts","veto-intelligence-debug.apk");
+ verifyDebugApk(src,sdk);
  mkdirSync(dirname(out),{recursive:true});copyFileSync(src,out);
  const hash=createHash("sha256").update(readFileSync(out)).digest("hex");
  writeFileSync(out+".sha256",hash+"  veto-intelligence-debug.apk\n");
