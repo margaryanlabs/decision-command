@@ -19,7 +19,8 @@ test("never treats fund, index, commodity, FX or DR as an equity DCF",()=>{
   const p=planFinancialResearch("VALUATION",context(kind));
   assert.equal(p.engine,null);assert.equal(p.reason,"UNSUPPORTED_INSTRUMENT");
  }
- assert.equal(planFinancialResearch("FUND_HOLDINGS",context("etf")).reason,"UNIMPLEMENTED_ENGINE");
+ assert.equal(planFinancialResearch("FUND_HOLDINGS",context("etf")).engine,"FUND_RESEARCH");
+ assert.equal(planFinancialResearch("FUND_HOLDINGS",context("exchange_traded_product")).reason,"UNIMPLEMENTED_ENGINE");
  assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context("cash_index")).reason,"UNSUPPORTED_INSTRUMENT");
 });
 test("requires dedicated actor and market scopes, no automatic USD to USDT substitution",()=>{
