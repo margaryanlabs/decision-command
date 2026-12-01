@@ -39,7 +39,7 @@ export function VetoEyeLitePage() {
   const [navigationRevision,setNavigationRevision]=useState(0);
   const reveal=(id:string)=>{
     const target=document.getElementById(id);
-    const owner=target?.closest<HTMLElement>("[data-eye-workspace]")?.dataset.eyeWorkspace;
+    const owner=target?.closest<HTMLElement>("[data-eye-workspace]")?.dataset["eyeWorkspace"];
     const next=eyeWorkspaceForAnchor(id)??(owner==="overview"||owner==="world"||owner==="markets"||owner==="analysis"||owner==="news"?owner:null);
     if(!next)return false;
     pendingAnchor.current=id;setWorkspace(next);setNavigationRevision(v=>v+1);
