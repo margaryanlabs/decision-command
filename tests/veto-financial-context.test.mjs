@@ -25,7 +25,7 @@ test("point-in-time context refuses future and invalid chronology; distinguishes
  const i=instrument("NVDA");
  for(const extra of [{availableMs:cutoff+1},{observedMs:cutoff+1,availableMs:cutoff+2}])
   assert.equal(projectFinancialContext(i,cutoff,receipt(i.id,extra),policy).reason,"AFTER_CUTOFF");
- for(const extra of [{availableMs:cutoff-120000},{evidenceId:"fake"},{interval:null},{observedMs:NaN}])
+ for(const extra of [{availableMs:cutoff-120000},{evidenceId:"fake"},{evidenceId:["a".repeat(64)]},{interval:null},{observedMs:NaN}])
   assert.equal(projectFinancialContext(i,cutoff,receipt(i.id,extra),policy).reason,"INVALID_RECEIPT");
  assert.equal(projectFinancialContext(i,cutoff,receipt(i.id,{observedMs:cutoff-3600001}),policy).dataState,"STALE");
  assert.equal(projectFinancialContext(i,cutoff,receipt(i.id,{observedMs:cutoff-3600000}),policy).dataState,"OBSERVED");
