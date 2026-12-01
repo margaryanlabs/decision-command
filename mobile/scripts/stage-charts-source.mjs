@@ -17,7 +17,7 @@ cpSync(join(root,'mobile/.pinned-source/review'),join(dir,'review'),{recursive:t
 const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
 let code=readFileSync(path,'utf8');
 function replace(from,to){if(!code.includes(from))throw Error('CHART_ADAPTER_SOURCE_DRIFT');code=code.replace(from,to)}
-replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null}:{mobileEmbedded?:boolean;mobileMarket?:string|null}={}) {');
+replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null,mobileTheme,mobileContext}:{mobileEmbedded?:boolean;mobileMarket?:string|null;mobileTheme?:"dark"|"light";mobileContext?:(value:unknown)=>void}={}) {');
 replace('const professionalPreview = productionProfessional || reviewOptions.professional;','const professionalPreview = mobileEmbedded || productionProfessional || reviewOptions.professional;');
 replace('const designRecovery = professionalPreview && (productionProfessional || designQuery.get("design") !== "legacy");','const designRecovery = professionalPreview && (mobileEmbedded || productionProfessional || designQuery.get("design") !== "legacy");');
 replace('const binanceDataApproved = true;','const binanceDataApproved = !mobileEmbedded;');
@@ -25,5 +25,10 @@ replace('const memberExperienceEnabled = standaloneReview ||\n    import.meta.en
 replace('typeof window!=="undefined"\n      ? readRequestedChartMarket(window.location.search) : null);','mobileEmbedded ? (mobileMarket && isChartMarketCoin(mobileMarket) ? mobileMarket : null) : typeof window!=="undefined"\n      ? readRequestedChartMarket(window.location.search) : null);');
 // Exact selection stays subject to the existing exchange-catalog verification.
 replace('  // Timeframe only accompanies a separately verified market identity.','  useEffect(()=>{if(mobileEmbedded&&mobileMarket&&isChartMarketCoin(mobileMarket))setRequestedSavedMarket(mobileMarket)},[mobileEmbedded,mobileMarket]);\n  // Timeframe only accompanies a separately verified market identity.');
+
+replace('  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;', '  useEffect(()=>{if(!mobileEmbedded||!mobileContext)return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?"REPLAY":extendedResearch?"EXTENDED":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected?.id]);\n  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;');
+replace('  const chooseTerminalTheme = (value:"dark"|"light") => {','  useEffect(()=>{if(mobileEmbedded&&mobileTheme)setTerminalTheme(mobileTheme)},[mobileEmbedded,mobileTheme]);\n  const chooseTerminalTheme = (value:"dark"|"light") => {');
+replace('    // Match browser/system toolbar to the chosen surface on Android/WebView.','    if(mobileEmbedded)return;\n    // Match browser/system toolbar to the chosen surface on Android/WebView.');
+replace('  }, [terminalTheme]);','  }, [terminalTheme,mobileEmbedded]);');
 writeFileSync(path,code);
 console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component, restricted preview adapter');
