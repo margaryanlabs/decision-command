@@ -30,6 +30,11 @@ if [[ "$mode" == node ]]; then
   # Collect isolated compiler evidence before monorepo prebuild. This is NOT
   # full release approval: all original lifecycle checks still run below.
   run npm --ignore-scripts run build
+  # Isolated browser harness serves actual V2 components with synthetic receipts.
+  # Download the existing Playwright version's browser; no real account or API access.
+  run npx playwright install chromium --only-shell
+  run node tests/veto-ai-v2-browser-qa.mjs
+  printf 'VETO_AI_SYNTHETIC_BROWSER_GATE_PASS sha=%s\n' "$actual"
   printf 'VETO_AI_SCOPED_COMPILE_PASS sha=%s full_release_gate=PENDING\n' "$actual"
   # Preserve the original complete npm lifecycle, including prebuild tests.
   # No full PASS or published QA status page if any shared gate fails.
