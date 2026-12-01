@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { eyeSentimentLabel, eyeTopicLabel, EYE_SOURCE_REGISTRY, readEyeSourceReceipts, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
+import { eyeSentimentLabel, eyeTopicLabel, eyeHeadlinePriority, EYE_SOURCE_REGISTRY, readEyeSourceReceipts, type EyeLiveContext, type EyeTopic, type EyeHeadline } from "@/domain/eye-lite-context";
 
 type LoadState="loading"|"ready"|"stale"|"error";
 const MAX_CONTEXT_AGE_MS=15*60_000;
@@ -117,6 +117,23 @@ const lenses:Record<EyeTopic,string[]>={MACRO:["ФРС / ставки","USD / US
 const lensesEn:Record<EyeTopic,string[]>={MACRO:["Fed / rates","USD / UST","Gold / BTC"],CRYPTO:["Crypto","BTC / ETH","Liquidity"],
   ENERGY:["Energy","Oil","Inflation"],GEOPOLITICS:["Geopolitics","Commodities","Risk appetite"],
   EQUITIES:["Equities","Indices","Risk assets"],GENERAL:["Event","Primary source","Market data"]};
+// Presentation-only deduplication. Do not infer common events from similar headlines.
+function publicationKey(article:EyeHeadline):string {
+  try {
+    const url=new URL(article.url);
+    url.hash="";
+    return url.href;
+  } catch { return article.url; }
+}
+function uniquePublications(articles:EyeHeadline[]):EyeHeadline[]{
+  const byUrl=new Map<string,EyeHeadline>();
+  for(const article of articles){
+    const key=publicationKey(article), previous=byUrl.get(key);
+    if(!previous || (article.timestampBasis==="PUBLISHER_PUBLISHED" && previous.timestampBasis!=="PUBLISHER_PUBLISHED"))
+      byUrl.set(key,article);
+  }
+  return Array.from(byUrl.values());
+}
 const filters:EyeTopic[]=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"];
 
 export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsSelect}:{
@@ -127,18 +144,23 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
   const [topic,setTopic]=useState<EyeTopic|"ALL">("ALL");
   const [query,setQuery]=useState("");
   const [more,setMore]=useState(false);
+  const [order,setOrder]=useState<"recent"|"research">("research");
+  const publications=useMemo(()=>uniquePublications(data.news),[data.news]);
   const list=useMemo(()=>{
-    const candidates=data.news.filter(article=>(topic==="ALL"||article.topic===topic)&&
+    const candidates=publications.filter(article=>(topic==="ALL"||article.topic===topic)&&
       (!query||article.title.toLowerCase().includes(query.toLowerCase())||article.source.toLowerCase().includes(query.toLowerCase())));
-    if(ru)candidates.sort((a,b)=>Number(b.language==="Russian")-Number(a.language==="Russian")||b.publishedAt-a.publishedAt);
+    candidates.sort((a,b)=>(order==="research"?eyeHeadlinePriority(b)-eyeHeadlinePriority(a):0)||b.publishedAt-a.publishedAt||a.id.localeCompare(b.id));
     return candidates;
-  },[data.news,topic,query,ru]);
-  const selected=data.news.find(x=>x.id===selectedNewsId)??list[0]??null;
+  },[publications,topic,query,order]);
+  const requested=data.news.find(x=>x.id===selectedNewsId);
+  const selected=(requested?list.find(x=>publicationKey(x)===publicationKey(requested)):null)??list[0]??null;
   const social=data.social.filter(x=>!query||x.text.toLowerCase().includes(query.toLowerCase())||
     x.author.toLowerCase().includes(query.toLowerCase()));
-  const topTopics=filters.map(cat=>({cat,count:data.news.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
+  const topTopics=filters.map(cat=>({cat,count:publications.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
     .sort((a,b)=>b.count-a.count).slice(0,3);
   const sourceTime=fmt(data.asOf,ru);
+  const sourceKind=(article:EyeHeadline)=>article.sourceAdapterId?EYE_SOURCE_REGISTRY[article.sourceAdapterId]?.kind:undefined;
+  const clockLabel=(article:EyeHeadline)=>article.timestampBasis==="PUBLISHER_PUBLISHED"?(ru?"Публикация":"Published"):article.timestampBasis==="INDEX_FIRST_SEEN"?(ru?"Индексация":"First indexed"):(ru?"Время источника":"Source time");
   const receipts=readEyeSourceReceipts(data.sourceReceipts,data.asOf);
   const availableReceipts=receipts.filter(x=>x.status!=="UNAVAILABLE").length;
   return <section className="vel-context-board" id="eye-lite-context" aria-label={ru?"Глобальные новости и рыночный контекст":"Global news and market context"}>
@@ -199,17 +221,22 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         </div>
         <div className="vel-news-filter">
           <label><Search size={14} aria-hidden="true"/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
-            placeholder={ru?"Поиск по источникам":"Filter the feed"} aria-label={ru?"Поиск по ленте":"Search feed"}/></label>
+            placeholder={ru?"Заголовок или источник":"Headline or source"} aria-label={ru?"Поиск по ленте":"Search feed"}/></label>
           {tab==="news"?<div className="vel-topic-filters"><button type="button" aria-pressed={topic==="ALL"} onClick={()=>setTopic("ALL")}>{ru?"Все":"All"}</button>
             {filters.map(t=><button key={t} type="button" aria-pressed={topic===t} onClick={()=>setTopic(t)}>{eyeTopicLabel(t,ru)}</button>)}</div>:null}
         </div>
+        {tab==="news"&&<div className="vel-topic-filters" role="group" aria-label={ru?"Порядок новостей":"News ordering"}>
+          <button type="button" aria-pressed={order==="research"} onClick={()=>{setOrder("research");setMore(false);}}>{ru?"Приоритет исследования":"Research priority"}</button>
+          <button type="button" aria-pressed={order==="recent"} onClick={()=>{setOrder("recent");setMore(false);}}>{ru?"По времени":"By time"}</button>
+          <small>{list.length} / {publications.length} · {ru?"уникальные публикации":"unique publications"}</small>
+        </div>}
         <div className="vel-feed-items">
           {tab==="news"?list.slice(0,more?15:6).map(item=>
             <article key={item.id} className="vel-news-item" data-selected={selected?.id===item.id}>
               <button type="button" onClick={()=>onNewsSelect(item.id)} aria-pressed={selected?.id===item.id}>
-                <span className="vel-news-meta"><b>{eyeTopicLabel(item.topic,ru)}</b><span>{item.source}</span><time>{fmt(item.publishedAt,ru)}</time></span>
-                <strong lang={item.language==="Russian"?"ru":"en"}>{item.title}</strong>
-                <small>{ru?(item.language==="Russian"?"Оригинал на русском · ":"Оригинал на английском · "):"Original headline · "}{item.assets.length?
+                <span className="vel-news-meta"><b>{eyeTopicLabel(item.topic,ru)}</b><span>{item.source}{sourceKind(item)==="OFFICIAL_PUBLICATION"?(ru?" · Официальный источник":" · Official source"):""}</span><time>{clockLabel(item)} · {fmt(item.publishedAt,ru)}</time></span>
+                <strong lang={item.language==="Russian"?"ru":item.language==="English"?"en":undefined}>{item.title}</strong>
+                <small>{ru?(item.language==="Russian"?"Оригинал на русском · ":item.language==="English"?"Оригинал на английском · ":"Оригинальный заголовок · "):"Original headline · "}{item.assets.length?
                   (ru?"Темы для проверки: ":"Research assets: ")+item.assets.join(" · "):
                   (ru?"Связь с активами не установлена":"No asset link identified")}</small>
               </button>
@@ -231,7 +258,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         {(tab==="news"?list.length:social.length)>(tab==="news"?6:5)?
           <button className="vel-feed-more" onClick={()=>setMore(x=>!x)} type="button">{more?(ru?"Свернуть":"Show less"):(ru?"Ещё записи":"More entries")}<ChevronDown size={14}/></button>:null}
         <footer className="vel-feed-disclosure"><ShieldCheck size={15}/>
-          {tab==="news"?(ru?"Новостные RSS банков и изданий: заголовки со ссылками. Доступность источников может различаться.":"Publisher and central-bank RSS: linked headlines only. Source availability varies."):
+          {tab==="news"?(ru?"Приоритет — редакционная сортировка, не оценка влияния на рынок. Разные источники не объединяются по похожести заголовков.":"Priority is editorial ordering, not a market-impact estimate. Similar headlines from different URLs are not merged."):
             (ru?"Bluesky — пользовательские сообщения. X/Twitter не подключён.":"Bluesky public posts. X/Twitter not connected.")}</footer>
       </div>
       <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
