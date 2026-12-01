@@ -24,3 +24,8 @@
 .vcp-point-values div{min-width:0;padding:6px;border:1px solid currentColor;border-radius:6px}
 .vcp-point-values dt{font-size:10px;opacity:.75}.vcp-point-values dd{margin:3px 0 0;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 [data-veto-point-evidence]{display:grid;gap:7px;min-width:0}
+
+.vcp-action-preview{display:grid;gap:6px;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.vcp-action-preview>div{display:grid;gap:6px;padding:9px;border:1px solid currentColor;border-radius:8px;min-width:0}
+.vcp-action-preview p{font-size:12px;margin:0}
+.vcp-action-preview small{font-size:11px;line-height:1.4}
