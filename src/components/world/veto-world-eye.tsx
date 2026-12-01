@@ -592,9 +592,12 @@ export function VetoWorldEye({
                 {ru?"Природные события":"World events"}</button>
             </div>
           </div>
-          <div className="vel-globe-hub-nav" role="group" aria-label={ru?"Финансовые центры":"Financial centers"}>
-            {HUBS.map(hub=><button type="button" key={hub.id} aria-pressed={selected===hub.id&&!selectedEventId&&!activePolicyId} onClick={()=>focus(hub)}>{ru?hub.ru:hub.en}</button>)}
-          </div>
+          <details className="vel-globe-hub-picker">
+            <summary>{ru?"Финансовый центр":"Financial center"} <strong>{ru?chosen.ru:chosen.en}</strong></summary>
+            <div className="vel-globe-hub-nav" role="group" aria-label={ru?"Финансовые центры":"Financial centers"}>
+              {HUBS.map(hub=><button type="button" key={hub.id} aria-pressed={selected===hub.id&&!selectedEventId&&!activePolicyId} onClick={event=>{focus(hub);event.currentTarget.closest("details")?.removeAttribute("open");}}>{ru?hub.ru:hub.en}</button>)}
+            </div>
+          </details>
           <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
             <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
             <canvas ref={canvas} className="veto-world-eye__canvas" style={{height:size.height}}

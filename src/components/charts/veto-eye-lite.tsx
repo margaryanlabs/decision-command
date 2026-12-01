@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import {VetoLanguageSwitcher} from "@/components/charts/veto-language-switcher";
 import {EYE_LITE_SHELL} from "@/lib/veto-eye-lite-copy";
-import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck, LayoutDashboard, Activity, Newspaper, Search } from "lucide-react";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
@@ -23,6 +23,8 @@ import "./veto-eye-market-directory.css";
 import "./veto-eye-carbon.css";
 import "./veto-eye-v161-neutral.css";
 import "./veto-responsive-eye.css";
+import "./veto-eye-workspace.css";
+import {eyeWorkspaceForAnchor,type EyeWorkspace} from "@/domain/eye-workspace";
 
 const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then(module => ({ default: module.VetoWorldEye })));
 
@@ -32,10 +34,43 @@ export function VetoEyeLitePage() {
   const ru=locale==="ru";
   const eye=EYE_LITE_SHELL[locale];
   const [selectedNewsId,setSelectedNewsId]=useState("");
+  const [workspace,setWorkspace]=useState<EyeWorkspace>("overview");
+  const pendingAnchor=useRef<string|null>(null);
+  const [navigationRevision,setNavigationRevision]=useState(0);
+  const reveal=(id:string)=>{
+    const target=document.getElementById(id);
+    const owner=target?.closest<HTMLElement>("[data-eye-workspace]")?.dataset.eyeWorkspace;
+    const next=eyeWorkspaceForAnchor(id)??(owner==="overview"||owner==="world"||owner==="markets"||owner==="analysis"||owner==="news"?owner:null);
+    if(!next)return false;
+    pendingAnchor.current=id;setWorkspace(next);setNavigationRevision(v=>v+1);
+    return true;
+  };
+  useEffect(()=>{
+    const fromHash=()=>{const id=window.location.hash.slice(1);if(id)reveal(id);else{setWorkspace("overview");}};
+    fromHash();window.addEventListener("hashchange",fromHash);window.addEventListener("popstate",fromHash);
+    return()=>{window.removeEventListener("hashchange",fromHash);window.removeEventListener("popstate",fromHash);};
+  },[]);
+  useEffect(()=>{
+    const id=pendingAnchor.current;
+    if(!id)return;
+    const frame=window.requestAnimationFrame(()=>{
+      document.getElementById(id)?.scrollIntoView({block:"start"});
+      pendingAnchor.current=null;
+    });
+    return()=>window.cancelAnimationFrame(frame);
+  },[workspace,navigationRevision]);
+  const onWorkspaceLink=(event:MouseEvent<HTMLDivElement>)=>{
+    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    const anchor=(event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const id=anchor?.getAttribute("href")?.slice(1);
+    if(!id||!reveal(id))return;
+    event.preventDefault();
+    if(window.location.hash!=="#"+id)window.history.pushState(null,"","#"+id);
+  };
   const [showMap, setShowMap] = useState(false);
   const map = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (showMap || !map.current) return;
+    if (workspace!=="world" || showMap || !map.current) return;
     if (typeof IntersectionObserver === "undefined") {
       setShowMap(true);
       return;
@@ -47,14 +82,14 @@ export function VetoEyeLitePage() {
     }, { rootMargin: "240px" });
     observer.observe(map.current);
     return () => observer.disconnect();
-  }, [showMap]);
+  }, [showMap,workspace]);
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const evidenceNow=useEyeEvidenceClock();
   const desk=useMemo(()=>buildEyeGlobalDesk(liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket),[liveContext,liveState,marketReport,marketState,evidenceNow,selectedMarket]);
-  const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
-  return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
+  const inspectNews=(id:string)=>{setSelectedNewsId(id);reveal("eye-lite-context");if(window.location.hash!=="#eye-lite-context")window.history.pushState(null,"","#eye-lite-context");};
+  return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6" data-eye-active-workspace={workspace} onClick={onWorkspaceLink}>
     <a href="#veto-eye-lite-main" className="vel-skip">{eye.skip}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
@@ -82,30 +117,22 @@ export function VetoEyeLitePage() {
           </div>
         </div>
       </div>
-      <nav className="vi-eye-index vel-command-nav" aria-label={ru?"Разделы VETO EYE":"VETO EYE sections"}>
-        <div className="vel-command-nav__primary">
-          <a href="#eye-world-brief">{ru?"Сводка":"Briefing"}</a>
-          <a href="#eye-global">{eye.map}</a>
-          <a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a>
-          <a href="#eye-pulse">{ru?"Движение рынка":"Market Pulse"}</a>
-          <a href="#veto-eye-impact-research">{ru?"Связи":"Impact Graph"}</a>
-          <a href="#eye-lite-context">{eye.news}</a>
-        </div>
-        <details className="vel-command-nav__more">
-          <summary>{ru?"Инструменты":"Tools"}</summary>
-          <div>
-            <a href="#eye-research-tools">{ru?"Исследования":"Research"}</a>
-            <a href="#eye-market">{eye.market} · Hyperliquid</a>
-            <a href="#eye-impact">{eye.impact}</a>
-            <Link to="/world-macro">{ru?"Мировая макроэкономика":"World Macro"}</Link>
-            <Link to="/treasury-rates">{ru?"Ставки Казначейства США":"U.S. Treasury Rates"}</Link>
-          </div>
-        </details>
+      <nav className="vel-workspace-nav" aria-label={ru?"Рабочие пространства EYE":"EYE workspaces"}>
+        <a href="#eye-world-brief" aria-current={workspace==="overview"?"page":undefined}><LayoutDashboard size={18} aria-hidden="true"/><span>{ru?"Обзор":"Overview"}</span></a>
+        <a href="#eye-global" aria-current={workspace==="world"?"page":undefined}><Globe2 size={18} aria-hidden="true"/><span>{ru?"Мир":"World"}</span></a>
+        <a href="#eye-intelligence-network" aria-current={workspace==="markets"?"page":undefined}><ChartCandlestick size={18} aria-hidden="true"/><span>{ru?"Рынки":"Markets"}</span></a>
+        <a href="#eye-pulse" aria-current={workspace==="analysis"?"page":undefined}><Activity size={18} aria-hidden="true"/><span>{ru?"Аналитика":"Analysis"}</span></a>
+        <a href="#eye-lite-context" aria-current={workspace==="news"?"page":undefined}><Newspaper size={18} aria-hidden="true"/><span>{ru?"Новости":"News"}</span></a>
       </nav>
-      <div className="vi-eye-section">
+      <nav className="vel-workspace-shortcuts" aria-label={ru?"Быстрые действия":"Workspace shortcuts"}>
+        {workspace==="markets"&&<><a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a><a href="#eye-market">{eye.market} · Hyperliquid</a><Link to="/world-macro">{ru?"Макроэкономика":"World Macro"}</Link><Link to="/treasury-rates">{ru?"Ставки":"Treasury Rates"}</Link></>}
+        {workspace==="analysis"&&<><a href="#eye-pulse">Market Pulse</a><a href="#veto-eye-impact-research">Impact Graph</a><a href="#eye-research-tools"><Search size={14} aria-hidden="true"/>{ru?"Сравнения":"Comparisons"}</a><a href="#eye-council">Council</a></>}
+        {workspace==="news"&&<><a href="#eye-impact">{ru?"Приоритеты":"Priorities"}</a><a href="#eye-lite-context">{ru?"Все источники":"All sources"}</a></>}
+      </nav>
+      <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="overview" hidden={workspace!=="overview"}>
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
       </div>
-      <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
+      <section id="eye-global" ref={map} className="vi-eye-section vel-workspace-panel" data-eye-workspace="world" hidden={workspace!=="world"} aria-labelledby="eye-globe-title">
         <div className="vel-global-tape-heading"><h2 id="eye-globe-title">{eye.map}</h2><p>{ru?"Финансовые центры, официальные публикации и события с географической привязкой.":"Financial centers, official publications and geographically located events."}</p></div>
         <div className="vel-world-frame">
           {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{eye.loading}</p>}>
@@ -119,12 +146,12 @@ export function VetoEyeLitePage() {
           </div>}
         </div>
       </section>
-      <div className="vi-eye-section">
+      <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="markets" hidden={workspace!=="markets"}>
         <VetoEyeGlobalResearch ru={ru} desk={desk} onInspect={inspectNews}/>
       </div>
-      <div className="vi-eye-section"><VetoEyeResearchTools ru={ru}/></div>
-      <EyeCouncilEntry ru={ru}/>
-      <section id="eye-market" className="vi-eye-section"
+      <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="analysis" hidden={workspace!=="analysis"}><VetoEyeResearchTools ru={ru}/></div>
+      <div id="eye-council" className="vel-workspace-panel" data-eye-workspace="analysis" hidden={workspace!=="analysis"}><EyeCouncilEntry ru={ru}/></div>
+      <section id="eye-market" className="vi-eye-section vel-workspace-panel" data-eye-workspace="markets" hidden={workspace!=="markets"}
         aria-label={ru?"Цифровые активы: подтверждённые данные площадки":"Digital assets: verified venue observations"}>
         <div className="vel-global-tape-heading">
           <h2>{ru?"Цифровые активы · торговая площадка":"Digital assets · venue observations"}</h2>
@@ -134,16 +161,16 @@ export function VetoEyeLitePage() {
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
           marketState={marketState} onRetry={reloadMarket}/>
       </section>
-      <section className="vi-eye-section" aria-label="Market Pulse">
+      <section className="vi-eye-section vel-workspace-panel" data-eye-workspace="analysis" hidden={workspace!=="analysis"} aria-label="Market Pulse">
         <VetoEyeMarketPulse ru={ru} selectedMarket={selectedMarket} market={marketReport}
           marketState={marketState} data={liveContext} snapshotState={liveState} onInspect={inspectNews}/>
       </section>
-      <section id="eye-impact" className="vi-eye-section">
+      <section id="eye-impact" className="vi-eye-section vel-workspace-panel" data-eye-workspace="news" hidden={workspace!=="news"}>
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} marketState={marketState}
           selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews} snapshotState={liveState}/>
       </section>
-      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
-        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
+      <div className="vel-workspace-panel" data-eye-workspace="news" hidden={workspace!=="news"}><VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
+        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/></div>
       <div className="vel-research-footer">
         <div>
           <span>{eye.mapGuide}</span>
