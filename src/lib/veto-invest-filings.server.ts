@@ -73,8 +73,11 @@ async function loadResearch(symbol: string) {
       const capturedMs=Date.now();
       const research = financialResearch(payload, cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
-      const capture=process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]==="true"&&process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]==="true"
-        ?currentCapture(symbol,cik,content,payload,capturedMs):null;
+      let capture:Capture=null;
+      if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]==="true"&&process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]==="true"){
+        // V3 is optional: its projection must never break the existing Invest product.
+        try{capture=currentCapture(symbol,cik,content,payload,capturedMs);}catch{capture=null;}
+      }
       return {research,capture};
     }).finally(() => {
       pendingReads--;
@@ -106,7 +109,7 @@ export async function secV3CurrentContext(symbol:string){
  if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]!=="true"||process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]!=="true"||
    !SEC_COMPANIES.some(c=>c.symbol===symbol))return null;
  const result=await loadResearch(symbol);
- if(!result.ok||!result.capture||result.capture.context.instrument.symbol!==symbol||
+ if(!result.ok||!result.capture||result.capture.equity.state!=="OBSERVED"||result.capture.context.instrument.symbol!==symbol||
   Date.now()-result.capture.context.cutoffMs<0||Date.now()-result.capture.context.cutoffMs>TTL_MS)return null;
  return result.capture;
 }
