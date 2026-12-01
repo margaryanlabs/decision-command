@@ -259,6 +259,18 @@ export function VetoEyeImpactGraph({
           <p>{transmission.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Требуется исследование":"Research required")} · WAIT</p>
           <strong>{ru?"Необходимые доказательства":"Required evidence"}</strong>
           <p>{ru?transmission.requiredEvidence.ru:transmission.requiredEvidence.en}</p>
+          {transmission.state!=="EXPIRED"&&<>
+            <section>
+              <h5>{ru?"Страны, названные в заголовке":"Countries named in headline"}</h5>
+              {transmission.countryMentions.length?<ul>{transmission.countryMentions.map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul>:<p>{ru?"Нет совпадений в ограниченном словаре стран.":"No matches in the limited country dictionary."}</p>}
+              <small>{ru?"Упоминание в тексте не устанавливает место события или экономическую экспозицию.":"A textual mention establishes neither event location nor economic exposure."}</small>
+            </section>
+            <section>
+              <h5>{ru?"Межрыночные направления проверки":"Cross-market research targets"}</h5>
+              <ul>{transmission.researchTargets.map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul>
+              <small>{ru?"Направления проверки, не измеренные связи и не подтверждение доступности данных.":"Research targets, not measured links or claims of data availability."}</small>
+            </section>
+          </>}
           <p>{ru?"Передача риска, страновая и секторальная экспозиция не подтверждены. Измеренная доходность не является причинным эффектом.":"Risk transmission, country and sector exposure are not established. Observed returns are not causal effects."}</p>
         </details>:null}
         <div className="vel-impact-actions">
