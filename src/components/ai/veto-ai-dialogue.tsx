@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
+import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
@@ -13,11 +13,23 @@ const labels={market:["Market Brief","Обзор рынка"],challenge:["Challe
 function AiMark({pending=false}:{pending?:boolean}){
  return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
 }
+function ReplyOverview({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
+ const o=replyOverview(reply),s=o.snapshot;
+ const tr=(en:string,rus:string)=>ru?rus:en;
+ const money=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(v);
+ const pct=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2,minimumFractionDigits:2,signDisplay:"exceptZero"}).format(v)+"%";
+ return <section className="vai-overview" aria-label={tr("Evidence overview","Обзор данных")}>
+  <div className="vai-overview-head"><strong>{tr("Research overview","Результат исследования")}</strong><span className="vai-wait-label">WAIT</span></div>
+  {!reply.research&&<p className="vai-coverage-line">{o.observed}/{o.total} {tr("sections observed","разделов с наблюдениями")}{o.historical>0?" · "+o.historical+" "+tr("historical","исторических"):""}{o.unavailable>0?" · "+o.unavailable+" "+tr("unavailable","недоступных"):""}</p>}
+  {s&&<><div className="vai-snapshot"><div><small>{tr("Last observed close","Цена закрытия")}</small><strong>{money(s.close)} <small>USDT</small></strong></div><div><small>1h</small><strong>{pct(s.return1h)}</strong></div><div><small>24h</small><strong>{pct(s.return24h)}</strong></div></div><small className="vai-snapshot-time">{archived||s.stale?tr("Historical snapshot","Исторический снимок"):tr("Observation, not live quote","Наблюдение, не текущая котировка")} · {new Date(s.observedMs).toISOString()}</small></>}
+  <small>{tr("Research only · no trading authority","Только исследование · без допуска к сделкам")}</small>
+ </section>;
+}
 function EvidenceAnswer({reply,turnId,ru}:{reply:Reply;turnId:number;ru:boolean}){
  const target="vai-evidence-"+turnId;
- return <p className="vai-answer">{answerCitationParts(reply).map((part,i)=>
+ return <div className="vai-answer">{answerParagraphs(reply).map((paragraph,j)=><p key={j}>{paragraph.map((part,i)=>
   part.source!==null?<a key={i} className="vai-citation" href={"#"+target+"-"+part.source} title={part.id??undefined} aria-label={(ru?"Источник ":"Source ")+part.source} onClick={()=>{const details=document.getElementById(target);if(details instanceof HTMLDetailsElement)details.open=true;}}>{part.source}</a>:part.text
- )}</p>;
+ )}</p>)}</div>;
 }
 function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
  const [exportError,setExportError]=useState(false);
@@ -236,6 +248,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
       {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
+       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived}/>
        <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
        {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
        <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
