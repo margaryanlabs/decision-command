@@ -142,7 +142,7 @@ test("candle keyboard navigation stays within the verified display window",()=>{
 
 test("links only supported nested evidence receipts and preserves unknown hashes",()=>{
  const a="a".repeat(64),b="b".repeat(64),c="c".repeat(64),d="d".repeat(64),x="e".repeat(64);
- const reply={...fixture(),answer=[a,b,c,d,x].map(id=>"["+id+"]").join(" "),evidence:[
+ const reply={...fixture(),answer:[a,b,c,d,x].map(id=>"["+id+"]").join(" "),evidence:[
   evidence,
   {tool:"macro",payload:{state:"OBSERVED",facts:{bls_cpi:{evidence_id:b},ecb_fx:{evidence_id:a},unsupported:{evidence_id:x}}}},
   {tool:"microstructure",payload:{state:"HISTORICAL_STALE",context:{facts:{funding:{evidence_id:c},depth:{evidence_id:"bad"}}}}},
