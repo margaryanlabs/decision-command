@@ -1,16 +1,21 @@
 """Offline native replay acceptance. Never exports data or authorizes release."""
 import json
+from hashlib import sha256
 from .hypothesis_book import SYMBOLS, STEP, stamp, identity, digest
 
 MAX_CASES = 1000
 MAX_MANIFEST_BYTES = 1024 * 1024
 
 
-def read_manifest(path):
+def read_manifest(path, *, expected_sha256=None):
     with open(path, 'rb') as stream:
         raw = stream.read(MAX_MANIFEST_BYTES + 1)
     if len(raw) > MAX_MANIFEST_BYTES:
         raise ValueError('manifest too large')
+    if expected_sha256 is not None and (not identity(expected_sha256) or sha256(raw).hexdigest() != expected_sha256):
+        raise ValueError('manifest checksum mismatch')
+    def reject_constant(value):
+        raise ValueError('nonfinite JSON constant')
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -18,7 +23,7 @@ def read_manifest(path):
                 raise ValueError('duplicate JSON key')
             result[key] = value
         return result
-    return json.loads(raw, object_pairs_hook=unique)
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
 
 
 def audit(manifest, objects):

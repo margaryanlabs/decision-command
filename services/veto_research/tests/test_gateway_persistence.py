@@ -3,6 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -57,14 +58,14 @@ class PersistenceTests(unittest.TestCase):
 
     def test_corrupt_approval(self):
         b=self.prepare()
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE reservation_bindings SET approval_mac=?",('0'*64,))
         with self.assertRaises(ValueError): self.gateway.complete('a',b.request_id,self.response(b))
         self.assertEqual(self.ledger.remaining('alice'),1000)
 
     def test_missing_snapshot_fails_closed(self):
         b=self.prepare()
-        with sqlite3.connect(self.path) as db: db.execute('DELETE FROM reservation_bindings')
+        with closing(sqlite3.connect(self.path)) as db, db: db.execute('DELETE FROM reservation_bindings')
         with self.assertRaises(ValueError): self.gateway.complete('a',b.request_id,self.response(b))
         self.assertEqual(self.ledger.remaining('alice'),1000)
 
@@ -74,19 +75,19 @@ class PersistenceTests(unittest.TestCase):
         planned=self.planner(self.row,'BTCUSDT',NOW,None,provider='OPENAI',model_id='test',approval=a,remaining_microusd=2000)
         b=bind(planned,'a'*32,NOW); approval=self.ledger.sign('alice',b,NOW)
         def expired():
-            with sqlite3.connect(self.path,timeout=0) as db:
+            with closing(sqlite3.connect(self.path,timeout=0)) as db, db:
                 with self.assertRaises(sqlite3.OperationalError): db.execute('BEGIN IMMEDIATE')
             return NOW+1000
         with self.assertRaises(ValueError): self.ledger.reserve('alice',b,approval,NOW,clock=expired)
         self.assertEqual(self.ledger.remaining('alice'),2000)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM reservations').fetchone()[0],0)
 
     def test_complete_expiry_under_lock(self):
         b=self.prepare(); calls=iter([NOW,NOW,NOW+60000])
         self.gateway.clock=lambda:next(calls)
         with self.assertRaises(ValueError): self.gateway.complete('a',b.request_id,self.response(b))
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute('SELECT state FROM reservations').fetchone()[0],'HELD')
         self.assertEqual(self.ledger.remaining('alice'),1000)
 
