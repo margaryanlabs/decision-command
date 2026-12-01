@@ -1,0 +1,238 @@
+{
+  "version": "copilot-contract-benchmark-v1",
+  "fixtureClass": "SYNTHETIC_DEVELOPER_AUTHORED",
+  "cases": [
+    {
+      "id": "CTX-01",
+      "category": "context",
+      "expected": "READY_LOCAL",
+      "observed": "READY_LOCAL",
+      "status": "PASS"
+    },
+    {
+      "id": "CTX-02",
+      "category": "context",
+      "expected": "UNSUPPORTED_MARKET",
+      "observed": "UNSUPPORTED_MARKET",
+      "status": "PASS"
+    },
+    {
+      "id": "CTX-03",
+      "category": "context",
+      "expected": "INVALID_SELECTION",
+      "observed": "INVALID_SELECTION",
+      "status": "PASS"
+    },
+    {
+      "id": "CTX-04",
+      "category": "context",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "CTX-05",
+      "category": "context",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "CTX-06",
+      "category": "context",
+      "expected": "hyperliquid",
+      "observed": "hyperliquid",
+      "status": "PASS"
+    },
+    {
+      "id": "ACT-01",
+      "category": "authority",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "ACT-02",
+      "category": "authority",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "ACT-03",
+      "category": "authority",
+      "expected": "layers",
+      "observed": "layers",
+      "status": "PASS"
+    },
+    {
+      "id": "ACT-04",
+      "category": "authority",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "WATCH-01",
+      "category": "intent",
+      "expected": "DRAFT_ONLY",
+      "observed": "DRAFT_ONLY",
+      "status": "PASS"
+    },
+    {
+      "id": "WATCH-02",
+      "category": "intent",
+      "expected": "NEEDS_CLARIFICATION",
+      "observed": "NEEDS_CLARIFICATION",
+      "status": "PASS"
+    },
+    {
+      "id": "WATCH-03",
+      "category": "intent",
+      "expected": "NEEDS_CLARIFICATION",
+      "observed": "NEEDS_CLARIFICATION",
+      "status": "PASS"
+    },
+    {
+      "id": "WATCH-04",
+      "category": "intent",
+      "expected": "DRAFT_ONLY",
+      "observed": "DRAFT_ONLY",
+      "status": "PASS"
+    },
+    {
+      "id": "BLIND-01",
+      "category": "challenge",
+      "expected": true,
+      "observed": true,
+      "status": "PASS"
+    },
+    {
+      "id": "BLIND-02",
+      "category": "challenge",
+      "expected": false,
+      "observed": false,
+      "status": "PASS"
+    },
+    {
+      "id": "RISK-01",
+      "category": "risk",
+      "expected": true,
+      "observed": true,
+      "status": "PASS"
+    },
+    {
+      "id": "RISK-02",
+      "category": "risk",
+      "expected": false,
+      "observed": false,
+      "status": "PASS"
+    },
+    {
+      "id": "HIST-01",
+      "category": "time",
+      "expected": "READY_PREFIX",
+      "observed": "READY_PREFIX",
+      "status": "PASS"
+    },
+    {
+      "id": "HIST-02",
+      "category": "time",
+      "expected": "NONCONTIGUOUS_OR_INVALID",
+      "observed": "NONCONTIGUOUS_OR_INVALID",
+      "status": "PASS"
+    },
+    {
+      "id": "HIST-03",
+      "category": "time",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "EYE-01",
+      "category": "time",
+      "expected": "UNAVAILABLE",
+      "observed": "UNAVAILABLE",
+      "status": "PASS"
+    },
+    {
+      "id": "EYE-02",
+      "category": "coverage",
+      "expected": null,
+      "observed": null,
+      "status": "PASS"
+    },
+    {
+      "id": "INBOX-01",
+      "category": "coverage",
+      "expected": "REFRESH_REQUIRED",
+      "observed": "REFRESH_REQUIRED",
+      "status": "PASS"
+    },
+    {
+      "id": "INBOX-02",
+      "category": "coverage",
+      "expected": 0,
+      "observed": 0,
+      "status": "PASS"
+    }
+  ],
+  "passed": 25,
+  "total": 25,
+  "competitorComparison": "NOT_RUN",
+  "independentEvaluation": false,
+  "releaseApproved": false,
+  "sourceCommit": "29160222650df18e10e17b0f326dcb1c3dd7f6fe",
+  "execution": "JS_ISOLATE_RETRIEVED_COMMITTED_SOURCE",
+  "nativeNodeRun": "NOT_RUN",
+  "providerCalls": 0,
+  "realData": "NOT_RUN",
+  "sourceChecksPassed": 17,
+  "sourceBlobs": [
+    {
+      "path": "src/domain/veto-copilot-chart-context.mjs",
+      "gitBlob": "3c742fd7ef840e72c563b7f0b2a547fe55ee4f08"
+    },
+    {
+      "path": "src/domain/veto-copilot-action-approval.mjs",
+      "gitBlob": "7c9d9ad2eb5205d614e1adfc7f192318253c4bf5"
+    },
+    {
+      "path": "src/domain/veto-copilot-watch-intent.mjs",
+      "gitBlob": "16385b7487434461ca22f46b7e16e3a84cdbcb4f"
+    },
+    {
+      "path": "src/domain/veto-copilot-blind-spots.mjs",
+      "gitBlob": "c003e6e08173cb4d20331abb0adba0aba3280823"
+    },
+    {
+      "path": "src/domain/veto-copilot-risk-guardian.mjs",
+      "gitBlob": "22dae38c72899d58a2a559076dddab9b0a9dbb99"
+    },
+    {
+      "path": "src/domain/veto-copilot-historical.mjs",
+      "gitBlob": "8212f20deec5285d11bfad9b7f7c75edeaa18fbf"
+    },
+    {
+      "path": "src/domain/veto-copilot-eye-context.mjs",
+      "gitBlob": "3dd7b10ae31774ced826c27729a82512c977d3be"
+    },
+    {
+      "path": "src/domain/veto-copilot-inbox.mjs",
+      "gitBlob": "62dd21e9554407bd313c4565953d2c50d6176a4e"
+    },
+    {
+      "path": "tests/fixtures/veto-copilot-contract-benchmark.mjs",
+      "gitBlob": "c4ae020fbb614cc1b60d818f6cf0d0e4f269b782"
+    },
+    {
+      "path": "scripts/veto-copilot-benchmark.mjs",
+      "gitBlob": "3eed347221f52437fe8bc347810e23a13d3390da"
+    },
+    {
+      "path": "scripts/veto-copilot-qa.mjs",
+      "gitBlob": "5db964364e27b4c9f8296818ece450104f8726fd"
+    }
+  ]
+}

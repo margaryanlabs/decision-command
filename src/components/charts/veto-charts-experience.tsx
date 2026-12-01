@@ -5,6 +5,8 @@ import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
+import { projectCopilotContext } from "@/domain/veto-copilot-chart-context.mjs";
+import {acceptNativeDrawing,type NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
@@ -115,6 +117,7 @@ import {
   chartObjectLayer,
   chartObjectLabel,
   chartSliceKey,
+  chartContextKey,
   isCurrentChartAction,
   legacyLevelRef,
   visibleChartObjects,
@@ -1231,6 +1234,11 @@ export function VetoChartsExperience() {
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
+  const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
+  const [pointAsk,setPointAsk]=useState<{closeTime:number;sliceKey:string;objectId:string|null;nonce:number}|null>(null);
+  const pointNonce=useRef(0);
+  const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId?pointAsk:null;
+  useLayoutEffect(()=>{if(pointAsk&&(!activePoint||!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview))setPointAsk(null);},[pointAsk,activePoint,panelOpen,tab,space,copilotReview]);
   // Keep the review's captured snapshot immutable, but disclose whether the
   // visible professional chart still represents that exact verified slice.
   const paperReviewContext=professionalPreview&&paperReview?chartPaperReviewContextState(paperReview,{
@@ -1405,6 +1413,13 @@ export function VetoChartsExperience() {
       setLensExpanded(false);
     }
   };
+  function askSelectedCandle(closeTime:number){
+    if(!copilotReview||nativePrimaryActive)return;
+    const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
+    if(projection.status!=="READY_LOCAL"||projection.focus?.kind!=="CANDLE")return;
+    setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current});
+    openTab("ask");
+  }
   const followDecisionScenario = (candidate: ChartScenario) => {
     if(replaying||!ready||candidate.state!=="CONDITIONAL"||candidate.contextKey!==chartSliceKey(context))return;
     setWatchFollowRequest(previous=>({nonce:(previous?.nonce??0)+1,scenario:candidate}));
@@ -1704,6 +1719,17 @@ export function VetoChartsExperience() {
       await downloadChartPlot(canvas, { format, market: symbol, timeframe: interval, closedAt, source,
         background: terminalTheme === "light" ? "#fff" : "#0a0a0c" });
     } catch { setPlotExportError(true); }
+  }
+  function acceptCopilotDrawing(proposal:NativeDrawingProposal):boolean {
+    if(!copilotReview||!panelOpen||space!=="charts"||tab!=="ask"||replay||activePoint||nativePrimaryActive||storageError||!storageReady||!canAddDrawing||!selected)return false;
+    const snapshot=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"OBJECT",id:selected.id},chartContextKey(context));
+    const accepted=acceptNativeDrawing(proposal,snapshot);
+    if(!accepted)return false;
+    const points=accepted.points.map(p=>({time:p.time,price:p.price}));
+    if(points.length!==DRAWING_TOOLS[accepted.kind].anchors||points.some(p=>!loadedDrawingCloseTimes.has(p.time)||!Number.isFinite(p.price)||p.price<=0)||new Set(points.map(p=>p.time)).size!==points.length)return false;
+    if(drawings.some(d=>d.kind===accepted.kind&&JSON.stringify(d.points)===JSON.stringify(points)))return false;
+    createDrawing(accepted.kind,points);
+    return true; // dispatched to existing owner; not a durable-storage acknowledgement
   }
   function createDrawing(kind: DrawingKind, points: DrawingPoint[]) {
     if (replay || storageError || !storageReady) return; // A drawing created now must never be attributed to a historical slice.
@@ -2036,6 +2062,7 @@ export function VetoChartsExperience() {
   const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
                 {...(suggestedPlan?.key === key ? { suggestedSide: suggestedPlan.side } : {})}
                 ready={planReady} last={result.rows.at(-1)?.close ?? null} ru={ru} market={symbol}
+                guardianReview={copilotReview&&!replay&&planReady}
                 quote={selectedVerifiedMarket?.quote ?? "USD"} derivative={selectedVerifiedMarket?.kind === "perp"}
                 onOpen={open => setPositionPlanKey(open ? key : null)} />);
   const helixJournal=(<details className="veto-chart-studies" onToggle={event => {
@@ -3127,6 +3154,7 @@ export function VetoChartsExperience() {
                 theme={terminalTheme}
                 replayAvailable={canReplay}
                 onCandleReplay={(closeTime) => startReplay(closeTime)}
+                {...(copilotReview?{onCandleAsk:askSelectedCandle}:{})}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
@@ -3839,7 +3867,9 @@ export function VetoChartsExperience() {
             />
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
+            copilotStrategyReview={copilotReview}
             context={context}
+            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:activePoint?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
@@ -3855,6 +3885,7 @@ export function VetoChartsExperience() {
             onSpace={setSpace}
             onSelect={inspect}
             onAction={runAction}
+            {...(copilotReview&&!nativePrimaryActive?{onCopilotDrawing:acceptCopilotDrawing}:{})}
             onNavigateSymbol={(s) => {
               chooseMarket(s);
               setSpace("charts");

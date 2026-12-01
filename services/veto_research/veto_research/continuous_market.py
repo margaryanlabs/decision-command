@@ -154,6 +154,8 @@ def observe_one(symbol, observed_ms, revision, objects, client, *,
         return "FAILED"
     if watch_count is not None:
         log.info("sentinel_observation_processed symbol=%s observed_ms=%s watches=%s",symbol,observed_ms,watch_count)
+    elif not scenario_sentinel.enabled():
+        log.info("sentinel_observation_disabled symbol=%s observed_ms=%s",symbol,observed_ms)
     log.info("market_observation_complete symbol=%s observed_ms=%s artifact_id=%s evidence_id=%s "
              "bars=%s freshness_ms=%s evolution=%s elapsed_ms=%s provider_requests=1 llm_calls=0 training_runs=0",
              symbol, observed_ms, result["artifact_id"], result["evidence"]["id"],
