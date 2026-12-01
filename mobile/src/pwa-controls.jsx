@@ -1,0 +1,28 @@
+import React,{useEffect,useState} from "react";
+import {Capacitor} from "@capacitor/core";
+export function PwaControls({ru}){
+ const [registration,setRegistration]=useState(null),[waiting,setWaiting]=useState(null),[prompt,setPrompt]=useState(null),[installed,setInstalled]=useState(()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true),[open,setOpen]=useState(false),[workerError,setWorkerError]=useState(false);
+ const web=!Capacitor.isNativePlatform();
+ useEffect(()=>{
+  if(!web)return;
+  let stopped=false,reg=null,installing=null,updating=false;
+  const found=()=>{installing=reg?.installing;installing?.addEventListener("statechange",changed);changed()};
+  const changed=()=>{if(!stopped&&reg?.waiting&&navigator.serviceWorker.controller)setWaiting(reg.waiting)};
+  const controller=()=>{if(updating)location.reload()};
+  const before=e=>{e.preventDefault();setPrompt(e)};
+  const done=()=>{setInstalled(true);setPrompt(null)};
+  window.addEventListener("beforeinstallprompt",before);window.addEventListener("appinstalled",done);
+  if("serviceWorker" in navigator&&window.isSecureContext&&import.meta.env.PROD){
+   navigator.serviceWorker.addEventListener("controllerchange",controller);
+   navigator.serviceWorker.register(new URL("./sw.js",document.baseURI),{updateViaCache:"none"}).then(r=>{if(stopped)return;reg=r;setRegistration(r);changed();r.addEventListener("updatefound",found);found()}).catch(()=>{if(!stopped)setWorkerError(true)});
+  }
+  const apply=()=>{updating=true};
+  window.addEventListener("veto-pwa-update",apply);
+  return()=>{stopped=true;window.removeEventListener("beforeinstallprompt",before);window.removeEventListener("appinstalled",done);window.removeEventListener("veto-pwa-update",apply);navigator.serviceWorker?.removeEventListener("controllerchange",controller);reg?.removeEventListener("updatefound",found);installing?.removeEventListener("statechange",changed)};
+ },[web]);
+ if(!web)return null;
+ const t=(en,rus)=>ru?rus:en;
+ async function install(){if(!prompt){setOpen(true);return}try{await prompt.prompt();await prompt.userChoice}finally{setPrompt(null)}}
+ function update(){if(!waiting||!window.confirm(t("Reload now? Unsaved drafts and session will be lost.","Перезагрузить? Несохранённые черновики и сессия будут потеряны.")))return;window.dispatchEvent(new Event("veto-pwa-update"));waiting.postMessage({type:"VETO_APPLY_UPDATE"})}
+ return <section className="pwa-tools" aria-label={t("Application installation","Установка приложения")}>{!installed&&<button className="eye-watch" onClick={install}>{t("Install VETO","Установить VETO")}</button>}{waiting?<button className="primary" onClick={update}>{t("Update available","Доступно обновление")}</button>:registration&&<button className="eye-watch" onClick={()=>registration.update().catch(()=>setWorkerError(true))}>{t("Check updates","Проверить обновления")}</button>}{workerError&&<small role="status">{t("Offline shell unavailable.","Офлайн-оболочка недоступна.")}</small>}{open&&<div className="pwa-instructions"><strong>iPhone · Safari</strong><p>{t("Share → Add to Home Screen → Add.","Поделиться → На экран «Домой» → Добавить.")}</p><strong>Android · Chrome</strong><p>{t("Menu ⋮ → Install app / Add to Home screen.","Меню ⋮ → Установить приложение / Добавить на главный экран.")}</p><button className="eye-watch" onClick={()=>setOpen(false)}>{t("Close","Закрыть")}</button></div>}</section>
+}
