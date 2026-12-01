@@ -21,6 +21,7 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
     '@/domain/eye-research-run':{readEyeWorkerReceipt:(id,value)=>({id,value})},
     '@/lib/eye-lite-context.server':{readEyeLiteContext:async()=>{sources.push('eye');return {fixture:true};}},
     '@/domain/veto-eye-world-context':{projectEyeWorld:(symbol,context,cutoff)=>{assert.equal(context.fixture,true);assert.ok(Number.isSafeInteger(cutoff));return {version:'eye-world-context-v1',symbol,authorizesTrade:false};}},
+    '@/lib/veto-invest-filings.server':{secV3CurrentContext:async symbol=>{sources.push('sec:'+symbol);return {version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false};}},
     'node:crypto':{createHash},
   };
   const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
@@ -90,4 +91,20 @@ test('V3 EYE context is local operator-only, explicitly rights-gated and bounded
  const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
  assert.deepEqual(await r.json(),{version:'eye-world-context-v1',symbol:'BTCUSDT',authorizesTrade:false});
  assert.deepEqual(f.sources,['eye']);assert.equal(f.calls.length,0);
+});
+
+test('V3 Invest context is operator-only and current-capture rights gated',async()=>{
+ const query='?view=invest_world_context&symbol=AAPL';
+ for(const env of [{},{VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true'},{VETO_AI_V3_SEC_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true',VETO_AI_V3_SEC_METADATA_APPROVED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=invest_world_context','?view=invest_world_context&symbol=SPY',query+'&symbol=MSFT',query+'&cutoff=123'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false});
+ assert.deepEqual(f.sources,['sec:AAPL']);assert.equal(f.calls.length,0);
 });
