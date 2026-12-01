@@ -72,6 +72,86 @@
     {
       "path": "src/components/charts/veto-copilot-risk-guardian.tsx",
       "sha": "96790500fc64c746670f1cca088a995dc5991123"
+    },
+    {
+      "path": "src/domain/veto-copilot-scenario-comparison.mjs",
+      "sha": "50da096d6e74372004efafa0397bfe3e49b5da33"
+    },
+    {
+      "path": "src/domain/veto-copilot-scenario-comparison.d.mts",
+      "sha": "ae89eabe98373089371599b5da5f02402c30c06c"
+    },
+    {
+      "path": "tests/veto-copilot-scenario-comparison.test.mjs",
+      "sha": "890177a95230061bd910514ecc36ede9b3d48297"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-scenario-comparison.tsx",
+      "sha": "58942f70da61ddb352d2470bd914310348e17670"
+    },
+    {
+      "path": "src/domain/veto-copilot-research-session.mjs",
+      "sha": "0148b5d28ae43e191abdbb6318804e75c09f8e50"
+    },
+    {
+      "path": "src/domain/veto-copilot-research-session.d.mts",
+      "sha": "1f19d6e15e755dbf8616ee707d30265a00f041bd"
+    },
+    {
+      "path": "tests/veto-copilot-research-session.test.mjs",
+      "sha": "cde8f835fd2907d42051831c86838db18d029b15"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-research-session.tsx",
+      "sha": "d01d3e07f80233cda7259f3d350f2e8f52bafe1c"
+    },
+    {
+      "path": "src/domain/veto-copilot-decision-report.mjs",
+      "sha": "598d2dcb7b4a5a91086fda4155c7bf4f66973346"
+    },
+    {
+      "path": "src/domain/veto-copilot-decision-report.d.mts",
+      "sha": "998858c02400533dd312d7e02f74c36dfcae4b8f"
+    },
+    {
+      "path": "tests/veto-copilot-decision-report.test.mjs",
+      "sha": "3ee8bda1ef022e481875e5c673b01af725bdfd74"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-decision-report.tsx",
+      "sha": "ddbaf1dae0a32989c604d1367ec1be5ceab62d28"
+    },
+    {
+      "path": "src/domain/veto-copilot-historical.mjs",
+      "sha": "8212f20deec5285d11bfad9b7f7c75edeaa18fbf"
+    },
+    {
+      "path": "src/domain/veto-copilot-historical.d.mts",
+      "sha": "bedb4a4ec4219e5d66b582daa80ebd31744f8351"
+    },
+    {
+      "path": "tests/veto-copilot-historical.test.mjs",
+      "sha": "eef0a20ff32a9f3bf1df05cdda7a84723b85e390"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-historical.tsx",
+      "sha": "9253f5f464cecd4366f151dcb19c19cb9ba403a7"
+    },
+    {
+      "path": "src/domain/veto-copilot-strategy-review.mjs",
+      "sha": "31a01c215b5de176603cc926faf03766be0bbd43"
+    },
+    {
+      "path": "src/domain/veto-copilot-strategy-review.d.mts",
+      "sha": "49743d575c612b1dbf489291676e2103a6b36833"
+    },
+    {
+      "path": "tests/veto-copilot-strategy-review.test.mjs",
+      "sha": "5c754b8114e97a2510df0c72331993637b18fb4f"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-strategy-review.tsx",
+      "sha": "b3f280de641fe7a014419a6d1254d7fc8d0f0760"
     }
   ]
 }
