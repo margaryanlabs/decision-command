@@ -1,19 +1,13 @@
 import {postMobileAi} from './ai-transport.mjs';
 import {readDecisionMemory} from './pcc-memory.mjs';
 import {activityArgs,decodeActivity} from './activity.mjs';
+import {decodeMembership} from './commercial.mjs';
+export {decodeMembership} from './commercial.mjs';
 export const AUTH_ORIGIN='https://zomtqhwbkzvgbaxfzxvs.supabase.co';
 export const API_ORIGIN='https://vetointelligence.com';
 export function identityConfig(enabled,url,key,api){
  if(enabled!=='true'||url!==AUTH_ORIGIN||api!==API_ORIGIN||typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(key))return null;
  return {url,key,api};
-}
-export function decodeMembership(status,data,now=Date.now()){
- if(status===401)return {state:'signed-out'};
- if(status!==200||data?.ok!==true||data.ready!==true)return {state:'unavailable'};
- if(data.tier==='FREE'&&data.active===false&&data.membership===null)return {state:'verified',tier:'FREE'};
- const m=data.membership;
- if(!['PLUS','PRO','RESEARCH','HELIX'].includes(data.tier)||data.active!==true||m?.tier!==data.tier||!['active','cancel_at_period_end','legacy'].includes(m.status)||!Number.isFinite(Date.parse(m.activeUntil))||Date.parse(m.activeUntil)<=now)return {state:'unavailable'};
- return {state:'verified',tier:data.tier,expiresAt:m.activeUntil};
 }
 export function decodeAiAccess(status,data){
  if(status===401)return 'signed-out';
