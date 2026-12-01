@@ -2,7 +2,7 @@
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,rmSync,readFileSync,writeFileSync,cpSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 const sha='6c9e3d3665e25968b3d7259a1e8e38e7c5195022';
 const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
 const dir=fileURLToPath(new URL('../.release-source/',import.meta.url));
@@ -14,6 +14,16 @@ cpSync(join(root,'mobile/.pinned-source/src'),join(dir,'src'),{recursive:true});
 const reviewTree='69cc62abc59681a2adb1951deb3049ea57071c69';
 if(git(['rev-parse','HEAD:mobile/.pinned-source/review'],{encoding:'utf8'}).trim()!==reviewTree)throw Error('CHART_REVIEW_TREE_MISMATCH');
 cpSync(join(root,'mobile/.pinned-source/review'),join(dir,'review'),{recursive:true});
+// Copy only the exact original client modules admitted in the CoPilot source manifest.
+const copilot=JSON.parse(readFileSync(join(root,'mobile/copilot-source-manifest.json'),'utf8'));
+if(copilot.upstream!=='8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5'||copilot.files.length!==18)throw Error('COPILOT_SOURCE_MANIFEST_DRIFT');
+for(const entry of copilot.files){
+ if(!/^(src\/domain\/veto-copilot-[a-z-]+\.(?:mjs|d\.mts)|src\/components\/charts\/veto-copilot-[a-z-]+\.tsx|tests\/veto-copilot-[a-z-]+\.test\.mjs)$/.test(entry.path)||!/^[a-f0-9]{40}$/.test(entry.sha))throw Error('COPILOT_SOURCE_PATH');
+ const source=join(root,'mobile/.copilot-source',entry.path);
+ if(git(['hash-object',source],{encoding:'utf8'}).trim()!==entry.sha)throw Error('COPILOT_SOURCE_HASH: '+entry.path);
+ if(!entry.path.startsWith('src/'))continue;
+ const target=join(dir,entry.path);mkdirSync(dirname(target),{recursive:true});cpSync(source,target);
+}
 const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
 let code=readFileSync(path,'utf8');
 function replace(from,to){if(code.split(from).length!==2)throw Error('CHART_ADAPTER_SOURCE_DRIFT_OR_AMBIGUITY: '+from.slice(0,100));code=code.replace(from,to)}
@@ -43,7 +53,20 @@ replace('    if (requestedSavedMarket||extendedResearch!==null) return;','    if
 replace('requestedSavedMarket,professionalPreview,candleVenue,extendedResearch]);','requestedSavedMarket,professionalPreview,candleVenue,extendedResearch,mobileEmbedded,mobileActive]);');
 replace('useChartMidQuote(symbol, !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)','useChartMidQuote(symbol, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)');
 replace('symbol, interval, !extendedResearch && !replay && selectedIdentityReady,','symbol, interval, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady,');
+replace('import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";','import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";\nimport {projectCopilotContext} from "@/domain/veto-copilot-chart-context.mjs";\nimport {VetoCopilotObserver} from "./veto-copilot-observer";\nimport {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";');
+replace('  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;','  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  const mobileProjection=mobileEmbedded&&mobileActive&&designActive?projectCopilotContext(context,selectedVerifiedMarket,candleSource,selected?{kind:"OBJECT",id:selected.id}:null,activeChartSliceKey):null;\n  const mobileDecisionVisible=mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions":designDesktop==="decisions");');
+replace('const positionPlanner=(<VetoChartPositionPlan key=','const positionPlanner=(<VetoChartPositionPlan mobileGuardian={mobileEmbedded} key=');
+replace('              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }','              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="watch"&&mobileProjection&&<VetoCopilotObserver context={context} projection={mobileProjection} ru={ru}/>}\n              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }');
 writeFileSync(path,code);
+// Attach the original Risk Guardian to the existing planner's exact model preview.
+const riskPath=join(dir,'src/components/charts/veto-chart-position-plan.tsx');
+let riskCode=readFileSync(riskPath,'utf8');
+function riskReplace(from,to){if(riskCode.split(from).length!==2)throw Error('COPILOT_RISK_ADAPTER_DRIFT: '+from.slice(0,90));riskCode=riskCode.replace(from,to)}
+riskReplace('import { useState } from "react";','import { useState } from "react";\nimport {VetoCopilotRiskGuardian} from "./veto-copilot-risk-guardian";');
+riskReplace('  suggestedSide,\n  ru,\n}: {','  suggestedSide,\n  ru,\n  mobileGuardian=false,\n}: {');
+riskReplace('  ru: boolean;\n}) {','  ru: boolean;\n  mobileGuardian?:boolean;\n}) {');
+riskReplace('      {!ready ? (','      {mobileGuardian&&<VetoCopilotRiskGuardian review={review} preview={preview} ru={ru}/>}\n      {!ready ? (');
+writeFileSync(riskPath,riskCode);
 console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component, restricted preview adapter');
 
 // Extract the existing portfolio editor as a component with app-local navigation.

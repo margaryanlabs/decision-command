@@ -16,7 +16,8 @@ import {VetoMark} from "./signature-core.jsx";
 import {PwaControls} from "./pwa-controls.jsx";
 import {ProductMarkets} from "./product-markets.jsx";
 import {Settings2} from "lucide-react";
-import {chartContext,sameChartContext,copilotTarget,copilotQuestion} from "./copilot-context.mjs";
+import {chartContext,sameChartContext} from "./copilot-context.mjs";
+import {createChartContextSession,mobileCopilotScope,localComparisonDraft} from "./mobile-copilot-session.mjs";
 import {watchReceipt,appendActivity,observerStatus} from "./session-activity.mjs";
 import {readVisualPreferences,writeVisualPreferences,splitPercent} from "./visual-preferences.mjs";
 import {useNetworkStatus} from "./use-network-status.jsx";
@@ -30,6 +31,7 @@ ru:{ai:"AI",markets:"Рынки",charts:"Графики",activity:"Активн�
 // Geometry reused from src/components/shared/logo.tsx at production 6c9e3d36, not a new mark.
 function App(){
  const [state,setState]=useState(initialWorkspace),[chat,setChat]=useState(initialChat),[lang,setLang]=useState(()=>{try{return readVisualPreferences(window.localStorage).language}catch{return "en"}}),[split,setSplit]=useState(()=>{try{return readVisualPreferences(window.localStorage).split}catch{return 50}}),[light,setLight]=useState(()=>{try{return localStorage.getItem("veto-intelligence-appearance")==="light"}catch{return false}}),[history,setHistory]=useState(false),[query,setQuery]=useState(""),[settings,setSettings]=useState(false),[terminalMarket,setTerminalMarket]=useState(null),[chartSelection,setChartSelection]=useState(null),[copilotSeed,setCopilotSeed]=useState(null),[navigationNotice,setNavigationNotice]=useState(""),[roomStack,setRoomStack]=useState([]),[sessionActivity,setSessionActivity]=useState([]);
+ const [contextSession]=useState(createChartContextSession),[contextMode,setContextMode]=useState("FOLLOW"),[pinnedScope,setPinnedScope]=useState(null);
  const room=roomStack.at(-1)??null;
  const settingsDialog=useRef(null);
  useEffect(()=>{const d=settingsDialog.current;if(!d)return;if(settings&&!d.open)d.showModal();else if(!settings&&d.open)d.close()},[settings]);
@@ -52,9 +54,17 @@ function App(){
  const receiveWatchEvents=useCallback(rows=>{if(!Array.isArray(rows))return;const now=Date.now();setSessionActivity(old=>appendActivity(old,rows.map(w=>watchReceipt(w,now))))},[]);
  const observer=observerStatus({online,visible:visibleTab("charts"),chartState:chartSelection?.state});
  function openCopilot(){if(!chartSelection)return;setSettings(false);setState(v=>layout.dual?selectSecondary(selectTab(v,"charts"),"ai"):selectTab(v,"ai"))}
- function prepareCopilot(){const target=copilotTarget(chartSelection),question=copilotQuestion(chartSelection,lang==="ru");if(!target||!question)return;chooseAsset(target.symbol);setChat(v=>editChat(newChat(v),question));setCopilotSeed({id:crypto.randomUUID(),question,symbol:target.symbol});}
+ const activeScope=mobileCopilotScope(chartSelection);
+ useEffect(()=>{contextSession.setActive(activeScope)},[contextSession,chartSelection]);
+ function changeContextMode(mode){contextSession.setActive(activeScope);if(mode==="PIN"&&!activeScope)return;contextSession.setMode(mode);const snap=contextSession.snapshot();setContextMode(snap.mode);setPinnedScope(snap.mode==="PIN"?snap.scope:null);setCopilotSeed(null)}
+ const currentScope=contextMode==="FOLLOW"?activeScope:contextMode==="PIN"?pinnedScope:null;
+ function prepareCopilot(){const draft=localComparisonDraft(currentScope,lang==="ru");if(!draft)return;chooseAsset(draft.symbol);setChat(v=>editChat(newChat(v),draft.question));setCopilotSeed({id:crypto.randomUUID(),question:draft.question,symbol:draft.symbol});}
  function terminalNavigate(path){if(path==="/eye"||path==="/eye-lite"){openRoom("eye");return}if(path==="/markets"){choose("markets");return}if(path==="/invest"){openRoom("invest");return}if(path.startsWith("/portfolio")){openRoom("portfolio");return}if(path==="/veto-ai"||path==="/ai"){openCopilot();return}if(["/account","/login","/register","/auth"].includes(path)){choose("you");return}setNavigationNotice(lang==="ru"?"Этот раздел пока не подключён в приложении.":"This section is not yet connected inside the app.")}
- const copilotCard=chartSelection&&<div className="copilot-context"><div><strong>{chartSelection.base}/{chartSelection.quote} · {chartSelection.interval}</strong><small>{chartSelection.venue} · {chartSelection.kind.toUpperCase()} · {chartSelection.state}</small>{chartSelection.close&&<small>{lang==="ru"?"Закрытие свечи":"Candle close"} · {new Date(chartSelection.close).toISOString()}</small>}</div>{copilotTarget(chartSelection)?<><p>{lang==="ru"?"AI исследует Binance.US Spot 1h; это другой источник.":"AI researches Binance.US Spot 1h, a different source."}</p><button className="eye-watch" onClick={prepareCopilot}>{lang==="ru"?"Подготовить сравнительный вопрос":"Prepare comparison question"}</button></>:<p>{lang==="ru"?"Этот инструмент пока не поддерживается AI Gateway.":"This instrument is not yet supported by the AI gateway."}</p>}</div>;
+ const copilotCard=(chartSelection||contextMode!=="FOLLOW")&&<section className="copilot-context" aria-label="VETO CoPilot">
+ <div className="copilot-mode-head"><strong>VETO CoPilot</strong><small>{lang==="ru"?"Контекст исследования":"Research context"}</small></div>
+ <div className="copilot-modes" role="group" aria-label={lang==="ru"?"Режим контекста":"Context mode"}>{[["FOLLOW",lang==="ru"?"Следовать":"Follow"],["PIN",lang==="ru"?"Закрепить":"Pin"],["INDEPENDENT",lang==="ru"?"Независимо":"Independent"]].map(([mode,label])=><button key={mode} type="button" aria-pressed={contextMode===mode} disabled={mode==="PIN"&&!activeScope&&contextMode!=="PIN"} onClick={()=>changeContextMode(mode)}>{label}</button>)}</div>
+ {currentScope?<><div><strong>{currentScope.base}/{currentScope.quote} · {currentScope.timeframe}</strong><small>Hyperliquid · PERP · {contextMode==="PIN"?(lang==="ru"?"Закреплённый снимок":"Pinned snapshot"):(lang==="ru"?"Последний проверенный контекст графика":"Last validated chart context")}</small><small>{lang==="ru"?"Срез":"Cutoff"} · {new Date(currentScope.anchor_close_ms).toISOString()}</small></div><p>{lang==="ru"?"AI исследует другой источник: Binance.US Spot 1h. Данные графика не передаются как доказательства.":"AI researches a different source: Binance.US Spot 1h. Chart data is not submitted as evidence."}</p><button className="eye-watch" onClick={prepareCopilot}>{lang==="ru"?"Подготовить сравнительный вопрос":"Prepare comparison question"}</button></>:<p>{contextMode==="INDEPENDENT"?(lang==="ru"?"AI работает без контекста графика.":"AI works independently of the chart."):(lang==="ru"?"Нет подходящего подтверждённого контекста для сравнения.":"No eligible verified context for comparison.")}</p>}
+ </section>;
 
  function choose(tab){setRoomStack([]);setSettings(false);setState(v=>selectTab(v,tab));document.querySelector(".app>main")?.scrollTo(0,0)}
  function openRoom(kind,symbol){if(!["global","invest","portfolio","eye"].includes(kind))return;setSettings(false);setState(v=>selectSecondary(selectTab(v,kind==="portfolio"?"you":"markets"),null));setRoomStack(v=>[...v.slice(-7),{kind,symbol:typeof symbol==="string"?symbol:undefined}]);}

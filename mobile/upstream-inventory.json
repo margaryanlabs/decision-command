@@ -56,7 +56,22 @@
       "product": "CoPilot",
       "pr": 984,
       "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
-      "admission": "HOLD_RUNTIME"
+      "admission": "LOCAL_CONTEXT_CLIENT_CANDIDATE_ONLY",
+      "files": [
+        {
+          "src": "src/domain/veto-copilot-context-session.mjs",
+          "dst": "mobile/src/shared/veto-copilot-context-session.mjs",
+          "upstream": "4ccaa663274f606a0d272c227598ee2bf40f1ccf",
+          "mobile": "4ccaa663274f606a0d272c227598ee2bf40f1ccf"
+        },
+        {
+          "src": "tests/veto-copilot-context-session.test.mjs",
+          "dst": "mobile/copilot-upstream-session.test.mjs",
+          "upstream": "d4a0bb3d76d809e8d1c9486ec8dc8bf5fc8175b9",
+          "mobile": "f090e0bef726e52a6b81d7184f0f0e56419ec9bd"
+        }
+      ],
+      "limit": "Original local lifecycle only. No new API access, remote chart payload, action application or server observer."
     },
     {
       "product": "EYE",
