@@ -16,7 +16,7 @@ if(git(['rev-parse','HEAD:mobile/.pinned-source/review'],{encoding:'utf8'}).trim
 cpSync(join(root,'mobile/.pinned-source/review'),join(dir,'review'),{recursive:true});
 const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
 let code=readFileSync(path,'utf8');
-function replace(from,to){if(!code.includes(from))throw Error('CHART_ADAPTER_SOURCE_DRIFT');code=code.replace(from,to)}
+function replace(from,to){if(code.split(from).length!==2)throw Error('CHART_ADAPTER_SOURCE_DRIFT_OR_AMBIGUITY: '+from.slice(0,100));code=code.replace(from,to)}
 replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null,mobileTheme,mobileContext,mobileWatchEvents,mobileActive=true}:{mobileEmbedded?:boolean;mobileMarket?:string|null;mobileTheme?:"dark"|"light";mobileContext?:(value:unknown)=>void;mobileWatchEvents?:(value:ScenarioWatch[])=>void;mobileActive?:boolean}={}) {');
 replace('const professionalPreview = productionProfessional || reviewOptions.professional;','const professionalPreview = mobileEmbedded || productionProfessional || reviewOptions.professional;');
 replace('const designRecovery = professionalPreview && (productionProfessional || designQuery.get("design") !== "legacy");','const designRecovery = professionalPreview && (mobileEmbedded || productionProfessional || designQuery.get("design") !== "legacy");');
@@ -50,5 +50,5 @@ console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component,
 const scenarioPath=join(dir,'src/routes/_shell.portfolio-scenarios.tsx');
 const scenario=readFileSync(scenarioPath,'utf8');
 const anchor='function ScenarioEditor({ symbol }:';
-if(!scenario.includes(anchor))throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT');
+if(scenario.split(anchor).length!==2)throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT');
 writeFileSync(scenarioPath,scenario.replace(anchor,'export '+anchor));
