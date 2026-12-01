@@ -87,6 +87,7 @@ const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
   copilotProjection,
+  copilotPointNonce=0,
   tradeNow,
   historicalAskSeed,
   tab,
@@ -118,6 +119,7 @@ export function VetoChartsContextPanel({
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
   copilotProjection?: CopilotProjection;
+  copilotPointNonce?: number;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
   tab: ContextTab;
@@ -1498,7 +1500,7 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
-            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={context.replaying?"replay":"live"} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}
