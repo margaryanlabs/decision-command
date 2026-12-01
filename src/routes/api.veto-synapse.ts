@@ -1,5 +1,5 @@
 import {v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
-import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
+import {parseSynapseEnvelope,publicDialogueAdmission} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
@@ -187,12 +187,8 @@ async function gateway(request: Request, readOnly: boolean) {
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
       if (!isOperator) {
-        if (!["contextual_ask","dialogue_ask","dialogue_list","dialogue_read","dialogue_delete"].includes(action))
-          return reply("OPERATOR_REQUIRED",403);
-        // No external planner/provider requests or extra public contextual inputs.
-        if (action==="contextual_ask" && (fields["external_planner"]!==false ||
-            Object.keys(fields).some(k=>!["symbol","locale","question","external_planner"].includes(k))))
-          return reply("INVALID_REQUEST",400);
+        const admission=publicDialogueAdmission(envelope);
+        if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
       }
       path=envelope.path;
       if (action==="ask") {
