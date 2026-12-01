@@ -1,0 +1,43 @@
+export const AUTH_ORIGIN='https://zomtqhwbkzvgbaxfzxvs.supabase.co';
+export const API_ORIGIN='https://vetointelligence.com';
+export function identityConfig(enabled,url,key,api){
+ if(enabled!=='true'||url!==AUTH_ORIGIN||api!==API_ORIGIN||typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(key))return null;
+ return {url,key,api};
+}
+export function decodeMembership(status,data,now=Date.now()){
+ if(status===401)return {state:'signed-out'};
+ if(status!==200||data?.ok!==true||data.ready!==true)return {state:'unavailable'};
+ if(data.tier==='FREE'&&data.active===false&&data.membership===null)return {state:'verified',tier:'FREE'};
+ const m=data.membership;
+ if(!['PLUS','PRO','RESEARCH','HELIX'].includes(data.tier)||data.active!==true||m?.tier!==data.tier||!['active','cancel_at_period_end','legacy'].includes(m.status)||!Number.isFinite(Date.parse(m.activeUntil))||Date.parse(m.activeUntil)<=now)return {state:'unavailable'};
+ return {state:'verified',tier:data.tier,expiresAt:m.activeUntil};
+}
+export function decodeAiAccess(status,data){
+ if(status===401)return 'signed-out';
+ if(status===403)return 'restricted';
+ return status===200&&data?.code==='AUTHORIZED'&&['operator','dialogue'].includes(data.scope)?'authorized':'unavailable';
+}
+export async function readIdentityAccess(token,fetcher=fetch){
+ if(typeof token!=='string'||!token.trim())return {membership:{state:'signed-out'},ai:'signed-out'};
+ async function read(path){try{const r=await fetcher(API_ORIGIN+path,{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000)});return [r.status,r.status===200?await r.json():null]}catch{return [0,null]}}
+ const [m,a]=await Promise.all([read('/api/vc-billing/membership'),read('/api/veto-synapse?access=1')]);
+ const membership=decodeMembership(...m),ai=decodeAiAccess(...a);
+ return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
+}
+// Never write tokens or OTPs to persistent storage. Server grants access separately.
+export function createIdentityController(auth,fetcher=fetch){
+ let revision=0,session=null;
+ const signedOut=()=>({state:'signed-out',membership:{state:'signed-out'},ai:'signed-out'});
+ return {
+ async requestCode(email){if(typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email))return false;try{const {error}=await auth.signInWithOtp({email:email.trim(),options:{shouldCreateUser:false}});return !error}catch{return false}},
+ async verify(email,code){const id=++revision;session=null;if(typeof code!=='string'||!/^\d{6,8}$/.test(code))return {state:'invalid-code'};
+ try{const {data,error}=await auth.verifyOtp({email,token:code,type:'email'});if(id!==revision)return {state:'superseded'};if(error||!data?.session?.access_token)return {state:'invalid-code'};
+ const candidate=data.session;const verified=await auth.getUser(candidate.access_token);if(id!==revision)return {state:'superseded'};
+ if(verified.error||!verified.data?.user?.id||verified.data.user.id!==candidate.user?.id)return {state:'unavailable'};
+ const access=await readIdentityAccess(candidate.access_token,fetcher);if(id!==revision)return {state:'superseded'};
+ if(access.ai==='signed-out')return signedOut();session=candidate;return {state:'verified',...access};
+ }catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
+ async signOut(){++revision;session=null;try{const {error}=await auth.signOut({scope:'local'});return {...signedOut(),revoked:!error}}catch{return {...signedOut(),revoked:false}}},
+ hasSession(now=Date.now()){return Boolean(session&&Number.isFinite(session.expires_at)&&session.expires_at*1000>now)}
+ };
+}
