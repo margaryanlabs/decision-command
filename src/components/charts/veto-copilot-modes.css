@@ -40,3 +40,7 @@
 [data-copilot-sentinel=true] .synapse-sentinel-list{display:grid;gap:8px;list-style:none;padding:0;margin:0}
 [data-copilot-sentinel=true] .synapse-sentinel-list li{border:1px solid currentColor;border-radius:6px;padding:8px;min-width:0}
 [data-copilot-sentinel=true] code{overflow-wrap:anywhere;white-space:normal}
+
+[data-veto-sentinel-inbox] [data-inbox-priority], [data-veto-copilot-observer] [data-inbox-priority]{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+[data-veto-sentinel-inbox] [data-inbox-priority="ATTENTION"],[data-veto-copilot-observer] [data-inbox-priority="ATTENTION"]{border-inline-start:3px solid #9a7341;padding-inline-start:8px}
+[data-veto-sentinel-inbox] details small{display:block;overflow-wrap:anywhere}
