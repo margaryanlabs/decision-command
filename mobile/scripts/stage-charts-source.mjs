@@ -46,9 +46,25 @@ replace('symbol, interval, !extendedResearch && !replay && selectedIdentityReady
 writeFileSync(path,code);
 console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component, restricted preview adapter');
 
-// Expose the existing self-contained portfolio scenario editor, not its route shell.
+// Extract the existing portfolio editor as a component with app-local navigation.
+// No changes to portfolio math or input semantics.
 const scenarioPath=join(dir,'src/routes/_shell.portfolio-scenarios.tsx');
-const scenario=readFileSync(scenarioPath,'utf8');
-const anchor='function ScenarioEditor({ symbol }:';
-if(scenario.split(anchor).length!==2)throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT');
-writeFileSync(scenarioPath,scenario.replace(anchor,'export '+anchor));
+let scenario=readFileSync(scenarioPath,'utf8');
+function scenarioReplace(from,to){if(scenario.split(from).length!==2)throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT: '+from.slice(0,90));scenario=scenario.replace(from,to)}
+scenarioReplace('import { createFileRoute, Link } from "@tanstack/react-router";\n','');
+const routeStart=scenario.indexOf('export const Route = createFileRoute(');
+const routeEnd=scenario.indexOf('const inputs =',routeStart);
+if(routeStart<0||routeEnd<routeStart)throw Error('PORTFOLIO_ROUTE_DRIFT');
+scenario=scenario.slice(0,routeStart)+scenario.slice(routeEnd);
+const pageStart=scenario.indexOf('function ScenarioPage()');
+const pageEnd=scenario.indexOf('function ScenarioEditor(',pageStart);
+if(pageStart<0||pageEnd<pageStart)throw Error('PORTFOLIO_PAGE_DRIFT');
+scenario=scenario.slice(0,pageStart)+scenario.slice(pageEnd);
+scenarioReplace('function ScenarioEditor({ symbol }: { symbol: string | undefined }) {','export function ScenarioEditor({ symbol, onOpenAsset }: { symbol: string | undefined; onOpenAsset?: (symbol:string)=>void }) {');
+scenarioReplace('symbol ? [empty(symbol)] : []','symbol && lookup.has(symbol) ? [empty(symbol)] : []');
+const navStart=scenario.indexOf('      <nav aria-label='),navEnd=scenario.indexOf('</nav>',navStart);
+if(navStart<0||navEnd<navStart)throw Error('PORTFOLIO_NAV_DRIFT');
+scenario=scenario.slice(0,navStart)+scenario.slice(navEnd+6);
+scenarioReplace('<Link to="/asset/$symbol" params={{ symbol: row.symbol }}>{row.symbol}</Link>','<button type="button" onClick={()=>onOpenAsset?.(row.symbol)}>{row.symbol}</button>');
+writeFileSync(join(dir,'src/routes/mobile-portfolio-editor.tsx'),scenario);
+console.log('MOBILE_PORTFOLIO_EDITOR: original component with app-local navigation');
