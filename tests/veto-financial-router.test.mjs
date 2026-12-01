@@ -10,6 +10,8 @@ test("routes exact classes to existing engine candidates without granting invoca
  }
  assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context()).engine,"SEC_ISSUER_RESEARCH");
  assert.equal(planFinancialResearch("VALUATION",context()).engine,"DCF");
+ assert.equal(planFinancialResearch("EARNINGS",context()).engine,"EARNINGS_RESEARCH");
+ assert.equal(planFinancialResearch("EARNINGS",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
  assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context("depositary_receipt")).engine,"SEC_ISSUER_RESEARCH");
 });
 test("never treats fund, index, commodity, FX or DR as an equity DCF",()=>{
