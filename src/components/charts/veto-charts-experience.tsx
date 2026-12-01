@@ -6,6 +6,7 @@ import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
 import { projectCopilotContext } from "@/domain/veto-copilot-chart-context.mjs";
+import {acceptNativeDrawing,type NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
@@ -1718,6 +1719,17 @@ export function VetoChartsExperience() {
       await downloadChartPlot(canvas, { format, market: symbol, timeframe: interval, closedAt, source,
         background: terminalTheme === "light" ? "#fff" : "#0a0a0c" });
     } catch { setPlotExportError(true); }
+  }
+  function acceptCopilotDrawing(proposal:NativeDrawingProposal):boolean {
+    if(!copilotReview||!panelOpen||space!=="charts"||tab!=="ask"||replay||activePoint||nativePrimaryActive||storageError||!storageReady||!canAddDrawing||!selected)return false;
+    const snapshot=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"OBJECT",id:selected.id},chartContextKey(context));
+    const accepted=acceptNativeDrawing(proposal,snapshot);
+    if(!accepted)return false;
+    const points=accepted.points.map(p=>({time:p.time,price:p.price}));
+    if(points.length!==DRAWING_TOOLS[accepted.kind].anchors||points.some(p=>!loadedDrawingCloseTimes.has(p.time)||!Number.isFinite(p.price)||p.price<=0)||new Set(points.map(p=>p.time)).size!==points.length)return false;
+    if(drawings.some(d=>d.kind===accepted.kind&&JSON.stringify(d.points)===JSON.stringify(points)))return false;
+    createDrawing(accepted.kind,points);
+    return true; // dispatched to existing owner; not a durable-storage acknowledgement
   }
   function createDrawing(kind: DrawingKind, points: DrawingPoint[]) {
     if (replay || storageError || !storageReady) return; // A drawing created now must never be attributed to a historical slice.
@@ -3871,6 +3883,7 @@ export function VetoChartsExperience() {
             onSpace={setSpace}
             onSelect={inspect}
             onAction={runAction}
+            {...(copilotReview&&!nativePrimaryActive?{onCopilotDrawing:acceptCopilotDrawing}:{})}
             onNavigateSymbol={(s) => {
               chooseMarket(s);
               setSpace("charts");
