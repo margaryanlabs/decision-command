@@ -2062,6 +2062,7 @@ export function VetoChartsExperience() {
   const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
                 {...(suggestedPlan?.key === key ? { suggestedSide: suggestedPlan.side } : {})}
                 ready={planReady} last={result.rows.at(-1)?.close ?? null} ru={ru} market={symbol}
+                guardianReview={copilotReview&&!replay&&planReady}
                 quote={selectedVerifiedMarket?.quote ?? "USD"} derivative={selectedVerifiedMarket?.kind === "perp"}
                 onOpen={open => setPositionPlanKey(open ? key : null)} />);
   const helixJournal=(<details className="veto-chart-studies" onToggle={event => {
