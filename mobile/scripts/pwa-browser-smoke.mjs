@@ -44,6 +44,8 @@ try{
      if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
      if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+     assert.equal(await page.locator('.pane-slot:not([hidden])>.workspace').evaluate(e=>getComputedStyle(e).animationName),'none','reduced motion workspace');
+     if(i===3){assert.equal(await page.locator('.observer-pulse').evaluate(e=>getComputedStyle(e,'::after').animationName),'none');}
      assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
      checked++;
     }
