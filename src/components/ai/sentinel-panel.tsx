@@ -12,17 +12,20 @@ const labels:Record<MonitoringState,[string,string]>={
 type Notice="unavailable"|"conflict"|"limit"|"unknown"|"updated";
 // Optional CoPilot preset is a confirmed local intent, not server admission.
 import type {WatchIntent} from "@/domain/veto-copilot-watch-intent.mjs";
+const presetPrice=(n:number)=>n.toLocaleString("en-US",{useGrouping:false,maximumFractionDigits:8});
 export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbol:SentinelSymbol;preset?:WatchIntent}){
   const [symbol,setSymbol]=useState(initialSymbol);
   const [snapshot,setSnapshot]=useState<SentinelSnapshot|null>(null);
   const [dir,setDir]=useState<Direction>(preset?.direction??"UP");
-  const [confirmation,setConfirmation]=useState(preset?String(preset.confirmation):""),[invalidation,setInvalidation]=useState(preset?String(preset.invalidation):""),[hours,setHours]=useState(preset?String(preset.hours):"4");
+  const [confirmation,setConfirmation]=useState(preset?presetPrice(preset.confirmation):""),[invalidation,setInvalidation]=useState(preset?presetPrice(preset.invalidation):""),[hours,setHours]=useState(preset?String(preset.hours):"4");
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice|null>(null);
   const [now,setNow]=useState(()=>Date.now());
   const [verified,setVerified]=useState(false);
   const [attempted,setAttempted]=useState(false);
   const attemptLock=useRef(false);
   const verifiedActor=useRef<string|null>(null);
+  const presetActor=useRef<string|null>(null);
+  const [retired,setRetired]=useState(false);
   const [cancelId,setCancelId]=useState<string|null>(null);
   const pending=useRef<AbortController|null>(null);
   const key=useRef(new CreationKey());
@@ -31,7 +34,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     pending.current?.abort();pending.current=null;key.current.clear();
     setSnapshot(null);setVerified(false);setBusy(false);setNotice(null);setCancelId(null);
     verifiedActor.current=null;
-    setDir(preset?.direction??"UP");setConfirmation(preset?String(preset.confirmation):"");setInvalidation(preset?String(preset.invalidation):"");if(preset)setHours(String(preset.hours));
+    if(preset)setDir(preset.direction);setConfirmation(preset?presetPrice(preset.confirmation):"");setInvalidation(preset?presetPrice(preset.invalidation):"");if(preset)setHours(String(preset.hours));
   }
   useEffect(()=>{clear();setSymbol(initialSymbol);},[initialSymbol]);
   useEffect(()=>{
@@ -39,7 +42,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     let identity:string|null=null;
     const sub=vetoChartsSupabase()?.auth.onAuthStateChange((_event,session)=>{
       const id=session?.user.id??null;
-      if(identity!==id){identity=id;clear();}
+      if(identity!==id){identity=id;if(preset&&presetActor.current!==null&&id!==presetActor.current)setRetired(true);clear();}
     });
     return()=>{window.clearInterval(timer);pending.current?.abort();sub?.data.subscription.unsubscribe();};
   },[]);
@@ -61,6 +64,11 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     const time=Date.now();
     const value=parseSnapshot(await response.json(),symbol,session.actor,time);
     if(!value)throw Error("INVALID");
+    if(preset){
+      const latest=await auth(controller.signal);
+      if(latest.actor!==session.actor||presetActor.current!==null&&presetActor.current!==session.actor){setRetired(true);throw Error("AUTH_CHANGED");}
+      presetActor.current=session.actor;
+    }
     if(!controller.signal.aborted){verifiedActor.current=session.actor;setSnapshot(value);setNow(time);setVerified(true);}
   }
   async function refresh(){
@@ -76,7 +84,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     let acknowledged=false;
     try{
       const session=await auth(controller.signal);
-      if(preset&&(!actorAtAdmission||session.actor!==actorAtAdmission)){if(!controller.signal.aborted)setNotice("conflict");return;}
+      if(preset&&(retired||!actorAtAdmission||session.actor!==actorAtAdmission||session.actor!==presetActor.current)){if(!controller.signal.aborted)setNotice("conflict");return;}
       const response=await fetch("/api/veto-synapse",{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token},
         body:JSON.stringify({action,payload}),cache:"no-store"});
@@ -99,7 +107,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     const current=verified?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,Date.now()):null;
     if(busy||!current)return;
     if(preset){
-      if(attemptLock.current||!verifiedActor.current||preset.symbol!==current.symbol||preset.direction!==current.direction||preset.confirmation!==current.confirmation||preset.invalidation!==current.invalidation||preset.hours!==current.hours)return;
+      if(retired||attemptLock.current||!verifiedActor.current||preset.symbol!==current.symbol||preset.direction!==current.direction||preset.confirmation!==current.confirmation||preset.invalidation!==current.invalidation||preset.hours!==current.hours)return;
       // One explicit attempt per confirmed draft; no automatic retries on ambiguous outcomes.
       attemptLock.current=true;setAttempted(true);
     }
@@ -120,11 +128,12 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     <div className="synapse-brief-controls">
       <label>{ru?"Актив":"Asset"}<select value={symbol} disabled={busy||!!preset} onChange={e=>{clear();setSymbol(e.target.value as SentinelSymbol);}}>
         {SENTINEL_SYMBOLS.map(s=><option key={s}>{s}</option>)}</select></label>
-      <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?(ru?"Обработка…":"Working…"):(ru?"Обновить наблюдения":"Refresh watches")}</button>
+      <button type="button" disabled={busy||!!preset&&retired} onClick={()=>void refresh()}>{busy?(ru?"Обработка…":"Working…"):(ru?"Обновить наблюдения":"Refresh watches")}</button>
     </div>
     {message&&<p role="status">{message}</p>}
+    {preset&&retired&&<p role="status">{ru?"Сессия пользователя изменилась. Закройте этот черновик и подтвердите новый.":"Account changed. Discard this draft and confirm a new one."}</p>}
     {preset&&<p className="synapse-scope">{ru?"Флаги допуска и сохранённое состояние не доказывают работоспособность фонового worker. Уведомления — только в приложении после обновления списка.":"Admission flags and stored status do not prove worker liveness. Results are in-app only after list refresh."}</p>}
-    {snapshot&&<>
+    {snapshot&&(!preset||!retired)&&<>
       <p className="synapse-scope">{ru?"Снимок сервера":"Server snapshot"}: {date(snapshot.now_ms)} · {verified?(ru?"Последняя загрузка":"Last refresh"):(ru?"Не актуализирован":"Not refreshed")}</p>
       {!snapshot.monitoring_enabled&&<p>{ru?"Новые наблюдения отключены. Существующие можно отменить.":"New monitoring is disabled. Existing watches can still be cancelled."}</p>}
       {anchor&&<dl className="synapse-brief-metrics"><div><dt>{ru?"Исходное закрытие":"Anchor close"}</dt><dd>{number(anchor.close_price)} USDT</dd></div>
@@ -141,6 +150,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
           <p className="synapse-scope">{ru?"Условия строго по разные стороны исходной цены. Срок отсчитывается от исходной свечи.":"Levels must strictly surround the anchor price. Horizon starts at the anchor candle."}</p>
           {preset&&<p className="synapse-scope">{ru?"Разрешение на создание действительно только для текущего серверного снимка. Запрос может завершиться на сервере даже после закрытия панели. При неизвестном результате сначала обновите список; повтор автоматически не выполняется.":"Creation uses the current verified server snapshot. A submitted request may finish after closing this panel. If the outcome is unknown, refresh the list first; no automatic retry."}</p>}
           <button type="submit" disabled={!draft||busy||!!preset&&attempted}>{ru?"Создать наблюдение":"Create watch"}</button>
+          {preset&&attempted&&<small>{ru?"Попытка уже отправлена. Обновите список, прежде чем подтверждать новый черновик.":"An attempt was made. Refresh the list before confirming a new draft."}</small>}
         </fieldset>
       </form>
       <h3>{ru?"Мои наблюдения":"My watches"}</h3>
