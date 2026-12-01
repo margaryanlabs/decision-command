@@ -8,7 +8,26 @@ export type DeepResearch={version:"deep-research-v1";symbol:Asset;interval:"1h";
 export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALLBACK";evidence:Evidence[];research?:DeepResearch};
 /** Presentation only: never shorten an unknown receipt or change stored answer text. */
 export function evidenceCitationIds(reply:Reply):string[]{
- return [...new Set(reply.evidence.map(e=>e.payload["evidence_id"]).filter((id):id is string=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id)))];
+ return [...new Set(reply.evidence.flatMap(evidenceReceiptIds))];
+}
+/** Only receipt fields emitted by the existing server tools, never arbitrary nested hashes. */
+export function evidenceReceiptIds(e:Evidence):string[]{
+ const p=e.payload;
+ if(p["state"]!=="OBSERVED"&&p["state"]!=="HISTORICAL_STALE")return [];
+ const ids:unknown[]=[];
+ if(e.tool==="market"||e.tool==="challenge"||e.tool==="memory")ids.push(p["evidence_id"]);
+ if(e.tool==="macro"){
+  const facts=record(p["facts"]);
+  for(const key of ["bls_cpi","ecb_fx","treasury_yields","sec_edgar"])ids.push(record(facts?.[key])?.["evidence_id"]);
+ }
+ if(e.tool==="microstructure"){
+  const facts=record(record(p["context"])?.["facts"]);
+  for(const key of ["depth","open_interest","funding"])ids.push(record(facts?.[key])?.["evidence_id"]);
+ }
+ if(e.tool==="sentinel"&&Array.isArray(p["watches"])&&p["watches"].length<=10){
+  for(const w of p["watches"])ids.push(record(w)?.["last_evidence_id"]);
+ }
+ return [...new Set(ids.filter(receipt))];
 }
 export function answerCitationParts(reply:Reply):{text:string;source:number|null;id:string|null}[]{
  const ids=evidenceCitationIds(reply);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions,candleIndexAtFraction,moveCandleSelection} from "../src/domain/veto-ai-dialogue.ts";
+import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,evidenceReceiptIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions,candleIndexAtFraction,moveCandleSelection} from "../src/domain/veto-ai-dialogue.ts";
 const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
 const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
 test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
@@ -138,4 +138,19 @@ test("candle keyboard navigation stays within the verified display window",()=>{
  assert.equal(moveCandleSelection(bars,9999,-1),2000);
  assert.equal(moveCandleSelection([],null,1),null);
  assert.equal(moveCandleSelection(bars,1000,2),null);
+});
+
+test("links only supported nested evidence receipts and preserves unknown hashes",()=>{
+ const a="a".repeat(64),b="b".repeat(64),c="c".repeat(64),d="d".repeat(64),x="e".repeat(64);
+ const reply={...fixture(),answer=[a,b,c,d,x].map(id=>"["+id+"]").join(" "),evidence:[
+  evidence,
+  {tool:"macro",payload:{state:"OBSERVED",facts:{bls_cpi:{evidence_id:b},ecb_fx:{evidence_id:a},unsupported:{evidence_id:x}}}},
+  {tool:"microstructure",payload:{state:"HISTORICAL_STALE",context:{facts:{funding:{evidence_id:c},depth:{evidence_id:"bad"}}}}},
+  {tool:"sentinel",payload:{state:"OBSERVED",watches:[{last_evidence_id:d},{last_evidence_id:d}]}},
+  {tool:"memory",payload:{state:"UNAVAILABLE",evidence_id:x}}
+ ]};
+ assert.deepEqual(evidenceCitationIds(reply),[a,b,c,d]);
+ assert.deepEqual(answerCitationParts(reply).filter(p=>p.source!==null).map(p=>p.source),[1,2,3,4]);
+ assert.deepEqual(evidenceReceiptIds(reply.evidence[4]),[]);
+ assert.deepEqual(evidenceReceiptIds({tool:"sentinel",payload:{state:"OBSERVED",watches:Array(11).fill({last_evidence_id:d})}}),[]);
 });
