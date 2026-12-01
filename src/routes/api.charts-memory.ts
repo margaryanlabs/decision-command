@@ -1,3 +1,4 @@
+import {mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
@@ -67,7 +68,8 @@ async function readSmallJSON(request: Request) {
 export const Route = createFileRoute("/api/charts-memory")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
+      OPTIONS:({request})=>mobilePreflight(request,"memory"),
+      GET: ({request})=>mobileOrigin(request,"memory",async(request)=>{
         let user;
         try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
@@ -108,8 +110,8 @@ export const Route = createFileRoute("/api/charts-memory")({
         } catch {
           return reply({ ok: false, code: "STORE_UNAVAILABLE" }, 503);
         }
-      },
-      POST: async ({ request }) => {
+      }),
+      POST:({request})=>mobileOrigin(request,"memory",async(request)=>{
         let user;
         try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
@@ -132,7 +134,7 @@ export const Route = createFileRoute("/api/charts-memory")({
         } catch {
           return reply({ ok: false, code: "SOURCE_OR_STORE_UNAVAILABLE" }, 503);
         }
-      },
+      }),
     },
   },
 });
