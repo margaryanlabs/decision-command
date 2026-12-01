@@ -1,4 +1,5 @@
 import {useEffect,useId,useRef,useState,type FormEvent} from "react";
+import {SentinelInbox} from "./sentinel-inbox";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {SENTINEL_SYMBOLS,HOUR,parseSnapshot,monitoringState,draftFor,CreationKey,
   type SentinelSymbol,type SentinelSnapshot,type Direction,type MonitoringState} from "@/domain/veto-ai-sentinel";
@@ -139,6 +140,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor,management
     {message&&<p role="status">{message}</p>}
     {preset&&retired&&<p role="status">{ru?"Сессия пользователя изменилась. Закройте этот черновик и подтвердите новый.":"Account changed. Discard this draft and confirm a new one."}</p>}
     {(preset||managementOnly)&&<p className="synapse-scope">{ru?"Флаги допуска и сохранённое состояние не доказывают работоспособность фонового worker. Уведомления — только в приложении после обновления списка.":"Admission flags and stored status do not prove worker liveness. Results are in-app only after list refresh."}</p>}
+    {(preset||managementOnly)&&!retired&&<SentinelInbox snapshot={snapshot} symbol={symbol} verified={verified} now={now} ru={ru}/>}
     {snapshot&&(!preset||!retired)&&<>
       <p className="synapse-scope">{ru?"Снимок сервера":"Server snapshot"}: {date(snapshot.now_ms)} · {verified?(ru?"Последняя загрузка":"Last refresh"):(ru?"Не актуализирован":"Not refreshed")}</p>
       {!snapshot.monitoring_enabled&&<p>{ru?"Новые наблюдения отключены. Существующие можно отменить.":"New monitoring is disabled. Existing watches can still be cancelled."}</p>}
