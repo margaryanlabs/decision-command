@@ -1,4 +1,5 @@
 import {parseSynapseEnvelope} from "../src/domain/veto-synapse-request.ts";
+import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
 import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -35,6 +36,9 @@ function gateway(transport,extra={}){
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
     "@/domain/veto-synapse-request":{parseSynapseEnvelope},
+    "@/lib/veto-mobile-preview-origin.server":{isMobilePreview,
+      mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true"),
+      mobilePreflight:(r,scope)=>mobilePreflight(r,scope,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true")},
     "@/lib/veto-synapse-evidence.server":{readHelixPaperEvidence:async(_request,actor,symbol,interval,id)=>{
       assert.deepEqual([actor,symbol,interval,id],[owner,"ETHUSDT","4h",run]);
       return [evidence];
