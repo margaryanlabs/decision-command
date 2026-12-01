@@ -1,6 +1,6 @@
 import unittest
 from uuid import UUID
-from veto_research.council_memory import reserve, finish, history, read, report_digest, compare_reports, compare
+from veto_research.council_memory import reserve, finish, history, read, report_digest, compare_reports, compare, _compare_headlines
 
 ACTOR = UUID("11111111-1111-4111-8111-111111111111")
 KEY = UUID("22222222-2222-4222-8222-222222222222")
@@ -120,3 +120,26 @@ class ArchiveBoundaryTest(unittest.TestCase):
                 with self.assertRaises(ValueError): read(conn, ACTOR, RUN)
                 with self.assertRaises(ValueError): finish(conn, ACTOR, KEY, report)
                 self.assertEqual(len(conn.calls),1)
+
+class HeadlineSampleTest(unittest.TestCase):
+    def report(self, rows, status="OBSERVED"):
+        return {"finished_at":"2026-12-01T10:00:00+00:00","geopolitics":{"status":status,"headlines":rows}}
+    def row(self, id="a", url="https://example.com/a", title="Reported claim"):
+        return {"id":id,"url":url,"title":title,"source":"Example","observedAt":"2026-12-01T09:00:00Z","clock":"PUBLISHER_PUBLISHED"}
+    def test_compare_urls_and_metadata_not_event_identity(self):
+        before=self.report([self.row(),self.row("b","https://example.com/b")])
+        after=self.report([self.row("other","https://example.com/a#section","Updated claim"),self.row("c","https://example.com/c")])
+        self.assertEqual(_compare_headlines(before,after),{"state":"SAMPLE_COMPARISON","before_count":2,"after_count":2,"added":1,"absent":1,"retained":1,"changed":1})
+    def test_empty_distinguished_from_unavailable(self):
+        before=self.report([self.row()])
+        self.assertEqual(_compare_headlines(before,self.report([],"EMPTY"))["absent"],1)
+        result=_compare_headlines(before,self.report([],"UNAVAILABLE"))
+        self.assertEqual(result["state"],"UNAVAILABLE")
+        self.assertIsNone(result["absent"])
+    def test_invalid_or_ambiguous_sample_fails_closed(self):
+        before=self.report([self.row()])
+        for rows in ([self.row(),self.row("b","https://example.com/a#dup")],
+                     [{**self.row(),"observedAt":"2026-12-01T10:01:00Z"}],
+                     [{**self.row(),"clock":"UNSPECIFIED"}],
+                     [self.row(url="http://example.com/a")]):
+            self.assertEqual(_compare_headlines(before,self.report(rows))["state"],"UNAVAILABLE")

@@ -54,3 +54,14 @@ test("Memory comparison is bound to two selected runs and cannot authorize trade
   assert.equal(readEyeMemoryComparison({...x,rows:[{...x.rows[0],state:"NEW_PERIOD"}]},before,after),null);
   assert.equal(readEyeMemoryComparison({...x,rows:[...x.rows,...x.rows]},before,after),null);
 });
+
+
+test("Archived headline sample counts are optional, bounded and internally consistent",()=>{
+ const before=envelope.run_id,after="22222222-2222-4222-8222-222222222222";
+ const x={schema:"veto-eye/memory-comparison/v1",before_run_id:before,after_run_id:after,before_finished_at:"2026-11-29T10:00:00Z",after_finished_at:"2026-11-30T10:00:00Z",same_evidence_hash:false,decision:"WAIT",authorizes_trade:false,rows:[{id:"MACRO",state:"UNCHANGED",delta:0,unit:"%",before_period:"2025",after_period:"2025"}]};
+ const sample={state:"SAMPLE_COMPARISON",before_count:2,after_count:3,added:2,absent:1,retained:1,changed:1};
+ assert.ok(readEyeMemoryComparison({...x,headline_sample:sample},before,after));
+ for(const patch of [{changed:2},{added:1},{retained:-1},{before_count:21},{added:"2"},{state:"UNAVAILABLE"}])
+  assert.equal(readEyeMemoryComparison({...x,headline_sample:{...sample,...patch}},before,after),null);
+ assert.ok(readEyeMemoryComparison({...x,headline_sample:{state:"UNAVAILABLE",before_count:null,after_count:null,added:null,absent:null,retained:null,changed:null}},before,after));
+});

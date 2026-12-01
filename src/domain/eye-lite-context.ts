@@ -126,3 +126,21 @@ export function readEyeSourceReceipts(raw:unknown,asOf:number):EyeSourceReceipt[
   }
   return out;
 }
+
+// Presentation-only deduplication. Do not infer common events from similar headlines.
+export function eyePublicationKey(article:EyeHeadline):string {
+  try {
+    const url=new URL(article.url);
+    url.hash="";
+    return url.href;
+  } catch { return article.url; }
+}
+export function eyeUniquePublications(articles:EyeHeadline[]):EyeHeadline[]{
+  const byUrl=new Map<string,EyeHeadline>();
+  for(const article of articles){
+    const key=eyePublicationKey(article), previous=byUrl.get(key);
+    if(!previous || (article.timestampBasis==="PUBLISHER_PUBLISHED" && previous.timestampBasis!=="PUBLISHER_PUBLISHED"))
+      byUrl.set(key,article);
+  }
+  return Array.from(byUrl.values());
+}

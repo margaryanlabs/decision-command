@@ -135,6 +135,18 @@ export function VetoEyeImpactGraph({
         </div>
       </div>:null}
       <details className="vel-impact-scenario">
+        <summary>{ru?"Совпадающее освещение":"Related coverage"} · {graph.coverageCandidates?.length??0}</summary>
+        <p>{ru?"Совпадение заголовков разных источников за 12 часов. Это кандидаты для исследования, а не подтверждённые события; возможна перепечатка одного сообщения.":"Matching headlines from different sources within 12 hours. Research candidates only, not verified events; sources may syndicate the same report."}</p>
+        {graph.coverageCandidates?.length?graph.coverageCandidates.map(candidate=><section key={candidate.id}>
+          <strong>{candidate.title}</strong>
+          <p>{eyeTopicLabel(candidate.topic,ru)} · {candidate.publications.length} {ru?"публикаций":"publications"} · {stamp(candidate.firstPublishedAt,ru)} – {stamp(candidate.lastPublishedAt,ru)}</p>
+          <ul>{candidate.publications.map(publication=><li key={publication.url}>
+            <a href={publication.url} target="_blank" rel="noopener noreferrer">{publication.source} <ArrowUpRight size={12} aria-hidden="true"/></a> · {stamp(publication.publishedAt,ru)}
+            {graph.paths.some(path=>path.eventId===publication.id)&&<button className="vel-impact-inspect" type="button" onClick={()=>{setFilter("ALL");setSelectedEvent(publication.id);}}>{ru?"Исследовать":"Inspect"}</button>}
+          </li>)}</ul>
+        </section>):<p>{ru?"Нет совпадений с достаточными данными.":"No matches with sufficient source evidence."}</p>}
+      </details>
+      <details className="vel-impact-scenario">
         <summary>Opportunity Radar · {ru?"Кандидаты для исследования":"Research candidates"} ({opportunities?.eligibleCount??0})</summary>
         <p>{ru?"Порядок по времени публикации, не по прибыльности. Все кандидаты — WAIT.":"Ordered by source time, not profitability. Every candidate is WAIT."}</p>
         {opportunities?.candidates.length?opportunities.candidates.map(candidate=><section key={candidate.publicationId}>
@@ -247,6 +259,18 @@ export function VetoEyeImpactGraph({
           <p>{transmission.state==="EXPIRED"?(ru?"Требуется обновление":"Refresh required"):(ru?"Требуется исследование":"Research required")} · WAIT</p>
           <strong>{ru?"Необходимые доказательства":"Required evidence"}</strong>
           <p>{ru?transmission.requiredEvidence.ru:transmission.requiredEvidence.en}</p>
+          {transmission.state!=="EXPIRED"&&<>
+            <section>
+              <h5>{ru?"Страны, названные в заголовке":"Countries named in headline"}</h5>
+              {transmission.countryMentions.length?<ul>{transmission.countryMentions.map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul>:<p>{ru?"Нет совпадений в ограниченном словаре стран.":"No matches in the limited country dictionary."}</p>}
+              <small>{ru?"Упоминание в тексте не устанавливает место события или экономическую экспозицию.":"A textual mention establishes neither event location nor economic exposure."}</small>
+            </section>
+            <section>
+              <h5>{ru?"Межрыночные направления проверки":"Cross-market research targets"}</h5>
+              <ul>{transmission.researchTargets.map(item=><li key={item.id}>{ru?item.ru:item.en}</li>)}</ul>
+              <small>{ru?"Направления проверки, не измеренные связи и не подтверждение доступности данных.":"Research targets, not measured links or claims of data availability."}</small>
+            </section>
+          </>}
           <p>{ru?"Передача риска, страновая и секторальная экспозиция не подтверждены. Измеренная доходность не является причинным эффектом.":"Risk transmission, country and sector exposure are not established. Observed returns are not causal effects."}</p>
         </details>:null}
         <div className="vel-impact-actions">

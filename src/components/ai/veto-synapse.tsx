@@ -216,7 +216,15 @@ function GlobalCouncil({ru}:{ru:boolean}){
         <button type="button" disabled={busy||!beforeRun||!afterRun||beforeRun===afterRun} onClick={()=>void compareArchive()}>{tr("Compare archived evidence","Сравнить архивные доказательства")}</button>
         {comparison&&<div aria-live="polite"><p>{comparison.same_evidence_hash?tr("Identical input evidence hash","Хеш исходных доказательств совпадает"):tr("Input evidence hash changed","Хеш исходных доказательств изменился")}</p>
           {comparison.rows.map(row=><p key={row.id}><strong>{row.id}</strong> · {row.before_period??"—"} → {row.after_period??"—"} · {({UNAVAILABLE:tr("Missing evidence","Нет данных"),INCOMPARABLE:tr("Incomparable","Несопоставимо"),OLDER_PERIOD_RETURNED:tr("Older period returned","Возврат более старого периода"),UNCHANGED:tr("Unchanged","Без изменений"),SAME_PERIOD_VALUE_CHANGED:tr("Same-period value changed","Значение за тот же период изменилось"),NEW_PERIOD:tr("New period","Новый период")})[row.state]}{row.delta!==null?" · Δ "+row.delta.toLocaleString(ru?"ru-RU":"en-US",{maximumSignificantDigits:6})+" "+row.unit:""}</p>)}
-          <p>{tr("Changes describe archived observations, not a causal conclusion, forecast or backtest.","Изменения описывают архивные наблюдения, а не причинный вывод, прогноз или бэктест.")}</p></div>}
+          {comparison.headline_sample&&<section>
+          <h4>{tr("Geopolitical publication sample","Выборка геополитических публикаций")}</h4>
+          {comparison.headline_sample.state==="SAMPLE_COMPARISON"?<>
+            <p>{tr("Sample size","Размер выборки")}: {comparison.headline_sample.before_count} → {comparison.headline_sample.after_count}</p>
+            <p>{tr("Added URLs","Новые URL")}: {comparison.headline_sample.added} · {tr("Absent URLs","Отсутствуют в новой выборке")}: {comparison.headline_sample.absent} · {tr("Retained","Сохранились")}: {comparison.headline_sample.retained} · {tr("Metadata changed","Изменились метаданные")}: {comparison.headline_sample.changed}</p>
+            <small>{tr("Sample differences only; absence is not a retraction, and a new URL does not prove a new world event.","Только различия выборок: отсутствие не означает опровержение, новый URL не доказывает новое мировое событие.")}</small>
+          </>:<p>{tr("Comparable headline samples unavailable.","Сопоставимые выборки публикаций недоступны.")}</p>}
+        </section>}
+        <p>{tr("Changes describe archived observations, not a causal conclusion, forecast or backtest.","Изменения описывают архивные наблюдения, а не причинный вывод, прогноз или бэктест.")}</p></div>}
       </div>}
       <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
     </details>

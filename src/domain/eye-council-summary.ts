@@ -49,7 +49,8 @@ export function readEyeCouncilReport(raw:unknown):EyeCouncilReport|null{
   return x as unknown as EyeCouncilReport;
 }
 
-export type EyeMemoryComparison={schema:"veto-eye/memory-comparison/v1";before_run_id:string;after_run_id:string;before_finished_at:string;after_finished_at:string;same_evidence_hash:boolean;rows:{id:string;state:"UNAVAILABLE"|"INCOMPARABLE"|"OLDER_PERIOD_RETURNED"|"UNCHANGED"|"SAME_PERIOD_VALUE_CHANGED"|"NEW_PERIOD";delta:number|null;unit:string|null;before_period:string|null;after_period:string|null}[];decision:"WAIT";authorizes_trade:false};
+type EyeHeadlineSampleDelta={state:"UNAVAILABLE"|"SAMPLE_COMPARISON";before_count:number|null;after_count:number|null;added:number|null;absent:number|null;retained:number|null;changed:number|null};
+export type EyeMemoryComparison={schema:"veto-eye/memory-comparison/v1";before_run_id:string;after_run_id:string;before_finished_at:string;after_finished_at:string;same_evidence_hash:boolean;headline_sample?:EyeHeadlineSampleDelta;rows:{id:string;state:"UNAVAILABLE"|"INCOMPARABLE"|"OLDER_PERIOD_RETURNED"|"UNCHANGED"|"SAME_PERIOD_VALUE_CHANGED"|"NEW_PERIOD";delta:number|null;unit:string|null;before_period:string|null;after_period:string|null}[];decision:"WAIT";authorizes_trade:false};
 export function readEyeMemoryComparison(raw:unknown,before:string,after:string):EyeMemoryComparison|null{
   const x=record(raw);
   if(before===after||x["schema"]!=="veto-eye/memory-comparison/v1"||x["before_run_id"]!==before||x["after_run_id"]!==after||x["decision"]!=="WAIT"||x["authorizes_trade"]!==false||typeof x["same_evidence_hash"]!=="boolean"||!string(x["before_finished_at"],64)||!string(x["after_finished_at"],64)||!Number.isFinite(Date.parse(x["before_finished_at"]))||!Number.isFinite(Date.parse(x["after_finished_at"]))||Date.parse(x["before_finished_at"])>Date.parse(x["after_finished_at"])||!Array.isArray(x["rows"])||x["rows"].length<1||x["rows"].length>38)return null;
@@ -62,6 +63,17 @@ export function readEyeMemoryComparison(raw:unknown,before:string,after:string):
       if(typeof delta!=="number"||!Number.isFinite(delta)||!string(a,64)||!string(b,64)||!string(row["unit"],64))return null;
       if(state==="UNCHANGED"&&(delta!==0||a!==b)||state==="SAME_PERIOD_VALUE_CHANGED"&&(delta===0||a!==b)||state==="NEW_PERIOD"&&a>=b)return null;
     }else if(!["UNAVAILABLE","INCOMPARABLE","OLDER_PERIOD_RETURNED"].includes(String(state))||delta!==null||row["unit"]!==null)return null;
+  }
+  if(x["headline_sample"]!==undefined){
+    const sample=record(x["headline_sample"]),keys=["before_count","after_count","added","absent","retained","changed"] as const;
+    if(sample["state"]==="UNAVAILABLE"){
+      if(keys.some(k=>sample[k]!==null))return null;
+    }else if(sample["state"]==="SAMPLE_COMPARISON"){
+      if(keys.some(k=>typeof sample[k]!=="number"||!Number.isSafeInteger(sample[k])||Number(sample[k])<0||Number(sample[k])>20))return null;
+      if(Number(sample["before_count"])!==Number(sample["absent"])+Number(sample["retained"])||
+         Number(sample["after_count"])!==Number(sample["added"])+Number(sample["retained"])||
+         Number(sample["changed"])>Number(sample["retained"]))return null;
+    }else return null;
   }
   return x as unknown as EyeMemoryComparison;
 }

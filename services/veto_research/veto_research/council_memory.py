@@ -4,6 +4,7 @@ from datetime import datetime
 from math import isfinite
 from hashlib import sha256
 from uuid import UUID
+from urllib.parse import urlsplit, urlunsplit
 
 
 def report_digest(report):
@@ -78,6 +79,52 @@ def read(conn, actor, run_id):
     return verify_report(row, run_id)
 
 
+def _headline_sample(report):
+    """Bounded archived sample; no assumptions about complete news coverage."""
+    geo = report.get("geopolitics")
+    if not isinstance(geo, dict) or geo.get("status") not in ("OBSERVED", "EMPTY"):
+        return None
+    rows = geo.get("headlines")
+    if not isinstance(rows, list) or len(rows) > 20 or (geo["status"] == "OBSERVED") != bool(rows):
+        return None
+    result = {}
+    ids = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        if any(not isinstance(row.get(k), str) or not row[k].strip() or len(row[k]) > limit
+               for k, limit in (("id",64),("title",512),("source",160),("url",2048),("observedAt",64))):
+            return None
+        if row.get("clock") not in ("PUBLISHER_PUBLISHED","INDEX_FIRST_SEEN"):
+            return None
+        try:
+            u = urlsplit(row["url"])
+            clock = datetime.fromisoformat(row["observedAt"].replace("Z","+00:00"))
+            finished = datetime.fromisoformat(report["finished_at"])
+            if (u.scheme != "https" or not u.hostname or u.username or u.password or u.port
+                    or clock.tzinfo is None or finished.tzinfo is None or clock > finished):
+                return None
+            key = urlunsplit((u.scheme,u.netloc.lower(),u.path or "/",u.query,""))
+        except (ValueError, TypeError, KeyError):
+            return None
+        if key in result or row["id"] in ids:
+            return None
+        ids.add(row["id"])
+        result[key] = (row["title"],row["source"],row["observedAt"],row["clock"])
+    return result
+
+
+def _compare_headlines(older, newer):
+    a, b = _headline_sample(older), _headline_sample(newer)
+    if a is None or b is None:
+        return {"state":"UNAVAILABLE","before_count":None,"after_count":None,"added":None,
+                "absent":None,"retained":None,"changed":None}
+    common = a.keys() & b.keys()
+    return {"state":"SAMPLE_COMPARISON","before_count":len(a),"after_count":len(b),
+            "added":len(b.keys()-a.keys()),"absent":len(a.keys()-b.keys()),
+            "retained":len(common),"changed":sum(a[key]!=b[key] for key in common)}
+
+
 def compare_reports(older, newer):
     """Point-in-time archive comparison, not a forecast or a backtest."""
     try:
@@ -115,7 +162,7 @@ def compare_reports(older, newer):
     return {"schema":"veto-eye/memory-comparison/v1", "before_run_id":older["run_id"],
             "after_run_id":newer["run_id"], "before_finished_at":older["finished_at"],
             "after_finished_at":newer["finished_at"], "same_evidence_hash":older["evidence_hash"] == newer["evidence_hash"],
-            "rows":rows, "decision":"WAIT", "authorizes_trade":False}
+            "rows":rows, "headline_sample":_compare_headlines(older,newer), "decision":"WAIT", "authorizes_trade":False}
 
 
 def compare(conn, actor, before_id, after_id):
