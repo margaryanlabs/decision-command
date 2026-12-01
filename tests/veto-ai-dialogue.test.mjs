@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds} from "../src/domain/veto-ai-dialogue.ts";
+import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs} from "../src/domain/veto-ai-dialogue.ts";
 const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
 const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
 test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
@@ -76,4 +76,31 @@ test("compact citations preserve original response and never authenticate unknow
  assert.equal(parts.map(p=>p.text).join(""),reply.answer);
  assert.deepEqual(parts.filter(p=>p.source!==null).map(p=>[p.source,p.id]),[[1,a],[1,a]]);
  assert.ok(parts.some(p=>p.text==="["+b+"]"&&p.source===null));
+});
+
+test("reply overview only projects validated source values and section counts",()=>{
+ const f=fixture();
+ Object.assign(f.evidence[0].payload.facts,{return_1h_pct:-1.25,return_24h_pct:2.5});
+ f.evidence.push({tool:"macro",payload:{state:"UNAVAILABLE"}});
+ const reply=decodeReply(f,"BTCUSDT");
+ assert.deepEqual(replyOverview(reply),{observed:1,historical:0,unavailable:1,total:2,snapshot:{close:100,return1h:-1.25,return24h:2.5,observedMs:1000,stale:false}});
+ f.evidence[0].payload.state="HISTORICAL_STALE";
+ const stale=replyOverview(decodeReply(f,"BTCUSDT"));
+ assert.equal(stale.snapshot.stale,true);
+ assert.equal(stale.historical,1);
+ assert.equal(stale.observed,0);
+ for(const change of [{return_1h_pct:null},{return_24h_pct:Infinity},{return_24h_pct:-101},{close:999}]){
+  const bad=structuredClone(f);
+  Object.assign(bad.evidence[0].payload.facts,change);
+  assert.equal(replyOverview(decodeReply(bad,"BTCUSDT")).snapshot,null);
+ }
+ assert.equal(replyOverview(decodeReply({...fixture(),evidence:[{tool:"market",payload:{state:"UNAVAILABLE"}}]},"BTCUSDT")).snapshot,null);
+});
+test("paragraph presentation retains original facts and citation identities",()=>{
+ const f=fixture(),id="a".repeat(64);
+ f.answer="Market ["+id+"]\n\nRisk remains unassessed.\n\n<script>not executable</script>";
+ const reply=decodeReply(f,"BTCUSDT"),paragraphs=answerParagraphs(reply);
+ assert.equal(paragraphs.length,3);
+ assert.equal(paragraphs.map(p=>p.map(x=>x.text).join("")).join("\n\n"),f.answer);
+ assert.equal(paragraphs[0].find(x=>x.source===1).id,id);
 });
