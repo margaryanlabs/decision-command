@@ -59,11 +59,12 @@ export function reconcileFinancialReasoning(context:FinancialContextV1,world:Wor
  if((rf["regime"]==="TREND_UP"&&d24==="DOWN")||(rf["regime"]==="TREND_DOWN"&&d24==="UP"))contradictions.push("REGIME_VS_DAILY");
  const conclusion=contradictions.length?"DIRECTION_CONFLICT":d24==="FLAT"?"NO_DIRECTION":"DIRECTIONAL_OBSERVATION_ONLY";
  if(!equals(r["contradictions"],contradictions)||r["conclusion"]!==conclusion)return {...blank,reason:"INCONSISTENT_CONCLUSION"};
+ const snapshot=market.snapshot;
  const cross=researchCrossMarket(world,rawCross);
  const supplemental=cross.anchorId===market.instrumentId?cross.links.filter(l=>{
   const first=l.windows[0];
-  return l.leftReceiptId===market.receiptId&&first?.endMs===market.snapshot?.observedMs&&
-   Math.abs(first.leftReturnPct-market.snapshot.return24h)<=1e-7*Math.max(1,Math.abs(market.snapshot.return24h));
+  return l.leftReceiptId===market.receiptId&&first?.endMs===snapshot.observedMs&&
+   Math.abs(first.leftReturnPct-snapshot.return24h)<=1e-7*Math.max(1,Math.abs(snapshot.return24h));
  }):[];
  return {...blank,state:"DESCRIPTIVE_ONLY",reason:"NONE",receiptId:market.receiptId,
   directions:{hour1:d1,hour4:d4,hour24:d24},contradictions,conclusion,supplemental,independentDirectionalSources:1};
