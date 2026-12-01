@@ -63,3 +63,10 @@ test("FX uses supported reference pairs and Treasury requires dedicated macro sc
  assert.equal(planFinancialResearch("FX_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
  assert.equal(planFinancialResearch("TREASURY_CURVE",c).reason,"DEDICATED_SCOPE_REQUIRED");
 });
+
+test("crypto candidate must match exact pilot venue and USDT quote",()=>{
+ const c=context("crypto_spot");const i={id:"spot:binance_us:BTCUSDT",kind:"crypto_spot",symbol:"BTC",venue:"Binance.US Spot",baseCurrency:"BTC",currency:"USDT"};
+ assert.equal(planFinancialResearch("CRYPTO_RESEARCH",{...c,instrument:i}).engine,"CRYPTO_RESEARCH");
+ assert.equal(planFinancialResearch("CRYPTO_RESEARCH",{...c,instrument:{...i,currency:"USD"}}).reason,"UNIMPLEMENTED_ENGINE");
+ assert.equal(planFinancialResearch("CRYPTO_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
+});
