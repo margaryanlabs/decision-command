@@ -24,6 +24,7 @@ const tests=[
  "tests/veto-copilot-point-contract.test.mjs",
  "tests/veto-copilot-action-ui-contract.test.mjs",
  "tests/veto-copilot-observer.test.mjs",
+ "tests/veto-copilot-market-events.test.mjs",
 ];
 const passed=run("copilot_node_tests",process.execPath,["--test",...tests]);
 let buildPassed=false;
