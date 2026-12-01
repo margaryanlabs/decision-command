@@ -1,0 +1,23 @@
+{
+  "observedDate": "2026-12-01",
+  "source": {
+    "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+    "path": "research/advanced-intelligence/technology-registry.json",
+    "blobSha": "c6f1082462a529e87ef7d15d6cd0fd0aabcefea7",
+    "scope": "read-only pinned projection; upstream remains canonical"
+  },
+  "checks": {
+    "count": true,
+    "programs": true,
+    "history": true,
+    "unknown": true,
+    "passport": true,
+    "escape": true,
+    "render": true,
+    "rights": true,
+    "rejects": true
+  },
+  "scope": "Pure functions executed in JS tool isolate before commit; no native Node, HTTP or hosted verification",
+  "native": "NOT_RUN",
+  "deployment": "HOLD"
+}

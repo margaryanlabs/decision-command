@@ -1,0 +1,859 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "source": {
+    "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+    "path": "research/advanced-intelligence/technology-registry.json",
+    "blobSha": "c6f1082462a529e87ef7d15d6cd0fd0aabcefea7",
+    "scope": "read-only pinned projection; upstream remains canonical"
+  },
+  "entries": [
+    {
+      "id": "financial-reasoning",
+      "name": "Financial Reasoning",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "source-reviewed",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/financial_reasoning.py",
+          "blobSha": "1847e781d357974b8f67cbe18bea3ab6a1dc461d"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/reasoning_context.py",
+          "blobSha": "1fefd9533204e0326056532ca08a7e3b769ef290"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_financial_reasoning.py",
+          "blobSha": "bc374829198a754e51dd9c1ffda0345c76899a5d"
+        }
+      ],
+      "limitations": "Deterministic descriptive synthesis; BTC/ETH/SOL closed 1h, no calibrated forecast.",
+      "next": "Validate broader scopes and independent evidence.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "financial-memory",
+      "name": "Financial Memory",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/financial_memory.py",
+          "blobSha": "08b146dede89ca5ccf214d271cc1e5748dfc1b6c"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_financial_memory.py",
+          "blobSha": "c55a65af905c3cf5460eba4c3daf5c79345c7b46"
+        }
+      ],
+      "limitations": "Memory persistence and retrieval candidates; tenant isolation not reverified.",
+      "next": "Authenticated round-trip, RLS and point-in-time checks.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "market-memory",
+      "name": "Market Memory",
+      "owner": "Charts",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/chart-memory.ts",
+          "blobSha": "c5dd946c23b060b6419b1cb48bfa7a11662d84f5"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/chart-prospective-memory.ts",
+          "blobSha": "705c4043c9c17262f51ade555a42cb35db40ee45"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "docs/charts-market-memory-v1/README.md",
+          "blobSha": "ab8889cae715d817b535564b2c790068775dd1ca"
+        }
+      ],
+      "limitations": "Historical observations and similarity candidates; selection bias possible.",
+      "next": "Frozen analogue evaluation and data vintage.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "decision-memory",
+      "name": "Decision Memory",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/decision_memory.py",
+          "blobSha": "dc47e846b834022ae3bd6067dd1a56eabcc4ba4f"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/decision-memory.ts",
+          "blobSha": "42e797b102edef47eb2734e6bd487517e8015fdf"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "tests/decision-memory.test.mjs",
+          "blobSha": "64c5bb91bde49aabeae0d79036ab1958c16d4c4b"
+        }
+      ],
+      "limitations": "Decision lifecycle and retrieval; current runtime not reverified.",
+      "next": "Tenant isolation and immutable decision provenance.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "evidence",
+      "name": "Evidence Engine",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/decision_evidence_passport.py",
+          "blobSha": "2e7fe9125beb81c7c6ba47ac150ffef0399e0e91"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/agent_evidence.py",
+          "blobSha": "823e75bdc003574adcdaec77349f07bd1b6ccccb"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/eye-evidence-passport.ts",
+          "blobSha": "4a2e85d2007f0ce02a795eab1ce23e2a51ea4f73"
+        }
+      ],
+      "limitations": "Evidence identity and transport candidates; hash alone does not prove truth.",
+      "next": "Cross-source provenance, freshness and claim verification.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "challenge",
+      "name": "Challenge Engine",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "source-reviewed",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/challenge.py",
+          "blobSha": "2f74b7356ce2ee6eeb85a6aa0bb1f8d663d4c4de"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_challenge.py",
+          "blobSha": "5f72152048c268176dab3ee68e3aeb14c976ae24"
+        }
+      ],
+      "limitations": "Checks direction and range coherence; fixed missing inputs, WAIT only, no risk admission.",
+      "next": "Extend via typed context rather than duplicate challenge rules.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "hypothesis-book",
+      "name": "Hypothesis Book",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/hypothesis_book.py",
+          "blobSha": "754a3ab5fe2fbfa86f9513a0eea055e619dfeeba"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/hypothesis_cohort.py",
+          "blobSha": "4e9df937b079b7d9d6dfd1366e802d24e1993ee6"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_hypothesis_book.py",
+          "blobSha": "4dd3425d10b732f820eccc83d9e4da402f3aef5c"
+        }
+      ],
+      "limitations": "Hypothesis lifecycle; no demonstrated economic edge.",
+      "next": "Pre-register outcomes, expiry and calibration.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "regime",
+      "name": "Market Regime",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/regime.py",
+          "blobSha": "365c3bb014917092938e030f9e2ad97809b551e4"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/regime.py",
+          "blobSha": "0e36a60bd96c9eca3ba92946103abfb55334103e"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/capital_regime_runtime.py",
+          "blobSha": "16ad975471f49cf37c8cd319cc7c58df7bba7f53"
+        }
+      ],
+      "limitations": "Multiple existing implementations need scope comparison, not replacement.",
+      "next": "Map canonical regime contracts and assess out-of-sample stability.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "event-graph",
+      "name": "Event Graph",
+      "owner": "EYE",
+      "classification": "shared-core",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-event-history.ts",
+          "blobSha": "bc149fa76d68af5e8504232a72c320a133b7118f"
+        },
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-impact-graph.ts",
+          "blobSha": "f842f6807233c62977f3d61ad2d7083ea5acf537"
+        }
+      ],
+      "limitations": "Related event and impact code found; unified Event Graph not established.",
+      "next": "Inspect schema and lineage before proposing graph layer.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "impact",
+      "name": "Impact Engine",
+      "owner": "EYE",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-impact-graph.ts",
+          "blobSha": "f842f6807233c62977f3d61ad2d7083ea5acf537"
+        },
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-event-reaction.ts",
+          "blobSha": "8e98b6534aefb261483f09fce203745fc9df95c8"
+        },
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-risk-transmission.ts",
+          "blobSha": "a517a63b1b61f4de9560a7ca05f550a43b79cde4"
+        }
+      ],
+      "limitations": "Candidate mechanisms; association is not causation.",
+      "next": "Inspect methods, controls and event vintages.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "contagion",
+      "name": "Contagion Engine",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/contagion_graph.py",
+          "blobSha": "2aca869f8d3a90647a4058bacc89d69ef2c24f07"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "tests/test_contagion_graph.py",
+          "blobSha": "5629b67b615780d8185517a622ca42ae04deec1c"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/eye-risk-transmission.ts",
+          "blobSha": "a517a63b1b61f4de9560a7ca05f550a43b79cde4"
+        }
+      ],
+      "limitations": "Cross-asset links; no validated causal claim.",
+      "next": "Out-of-sample, regime stability and multiple testing.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "scenario",
+      "name": "Scenario Intelligence",
+      "owner": "EYE",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/eye-scenario-intelligence.ts",
+          "blobSha": "d56aa186c8a4b6375b7ad77a49ca37bc7b8c32d2"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/stress_scenarios.py",
+          "blobSha": "16dc24bfbbec21765a03a25303eee85827f871bb"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "tests/veto-eye-scenario-intelligence.test.mjs",
+          "blobSha": "1da774a208cf3c44afc572a10dd59d1e671fceb7"
+        }
+      ],
+      "limitations": "Conditional scenarios, not predictions.",
+      "next": "Stress model and assumptions audit.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "historical-parallels",
+      "name": "Historical Parallels",
+      "owner": "EYE",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/eye-historical-analogs.ts",
+          "blobSha": "7e9769477d36523b0a74d515eb54fcff55e5cacb"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "tests/decision-memory-analogues.test.mjs",
+          "blobSha": "668ffbefe35d7a25da76a3310416f069629b3977"
+        }
+      ],
+      "limitations": "Historical analogue candidates; no predictive validity inferred.",
+      "next": "Distance metric, frozen query and negative controls.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "time-machine",
+      "name": "Time Machine",
+      "owner": "EYE",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-event-replay.ts",
+          "blobSha": "83f8b368b4ea5ef977d78d4feea0501ec2d51462"
+        },
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "docs/veto-eye/GLOBAL_TIME_MACHINE_20261130.md",
+          "blobSha": "f1a262d0e2ffab14ee978f9f2e28011d7f8713c4"
+        }
+      ],
+      "limitations": "Historical replay; publication and ingestion times need verification.",
+      "next": "Point-in-time leakage tests.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "risk-firewall",
+      "name": "Risk Firewall",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "docs/veto-mainnet-release/RISK_FIREWALL_AUDIT.md",
+          "blobSha": "d6efe8f0553edc514c1ab26fb4e610d8fadf68f3"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/risk-rules.ts",
+          "blobSha": "dd6e42ccaf887cad7d7220d34ac3086c14e2e429"
+        }
+      ],
+      "limitations": "Audit document and adjacent rules located; canonical runtime unresolved.",
+      "next": "Trace admission path and fail-closed integration.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "risk-budget",
+      "name": "Risk Budget",
+      "owner": "Charts",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "901de30f59296ce7afe7b0ec80c5ef47326a061e",
+          "path": "src/components/charts/veto-charts-v138-risk-budget.tsx",
+          "blobSha": "d4545faf88fd38da38fd98217a119d630bc6eab6"
+        },
+        {
+          "revision": "901de30f59296ce7afe7b0ec80c5ef47326a061e",
+          "path": "tests/veto-charts-v138-risk-budget.test.mjs",
+          "blobSha": "a86b9eb73e3047d7c72381b8e476415bd6b8e589"
+        }
+      ],
+      "limitations": "UI and test candidates; server authority not established.",
+      "next": "Trace risk mandate and deterministic enforcement.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "strategy-lab",
+      "name": "Strategy Lab",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/strategy_lab.py",
+          "blobSha": "b6504b6ba9aa61014e63eddb13b0a5fbb023811a"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/components/academy/strategy-lab.tsx",
+          "blobSha": "671fe485d846d5b1f683b03b3424e237dcc93295"
+        }
+      ],
+      "limitations": "Research strategy code; profitability unproven.",
+      "next": "Costs, walk-forward and independent validation.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "code-located",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/scenario_sentinel.py",
+          "blobSha": "9250ff9b77e8678f1323047ce82f545f80960bba"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_sentinel/engine.mjs",
+          "blobSha": "d6fad581b60a90806ff066ff95deddeddd2e1a9c"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_scenario_sentinel.py",
+          "blobSha": "8594ca3dfe7c4c2debd0921fa9f7792a98af0dcc"
+        }
+      ],
+      "limitations": "Multiple watch implementations; delivery and dedup not reverified.",
+      "next": "Unify event contracts; measure precision and noise.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "research-council",
+      "name": "Research Council",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "source-reviewed",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/research_council.py",
+          "blobSha": "078ef7e050ab370776f3b0dce470df8189b37882"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/council_memory.py",
+          "blobSha": "8e4f2e96fefd7846ab62ee4c73ece861b0fa735b"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_research_council.py",
+          "blobSha": "3138c1b7628dd09d7c1468130c52c07c94ae5bc0"
+        }
+      ],
+      "limitations": "Role-specific payloads and hard-coded OpenAI endpoint; independence and cost advantage unproven.",
+      "next": "Route via audited gateway, compare matched single call.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "helix-quant",
+      "name": "HELIX Quantitative Research",
+      "owner": "HELIX",
+      "classification": "experimental",
+      "status": "historical-negative-receipt",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ab562f2fee50005c4955d40faf280136a0f007a6",
+          "path": "docs/helix/HELIX_Q016_CLOSEOUT_20261128.md",
+          "blobSha": "9c406185a73e08142383fa60dd6eb43d40506367"
+        },
+        {
+          "revision": "ab562f2fee50005c4955d40faf280136a0f007a6",
+          "path": "docs/helix/HELIX_Q019A_RESEARCH_REGISTRY_20261129.json",
+          "blobSha": "539afbf1cdeeca877f393e87c51a66492ec1b6af"
+        }
+      ],
+      "limitations": "Q016 reports 0/11 eligible hypotheses; Q019A rejected for insufficient sample. No current execution validation.",
+      "next": "Preserve negative outcomes; no live activation.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "finance-benchmark",
+      "name": "Financial Benchmark",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "source-reviewed",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/finance_benchmark.py",
+          "blobSha": "8f1ba0e094951ebed3fc7759f5b8abb3a4ba9bf4"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/intelligence_benchmark.py",
+          "blobSha": "d43e4f5135b1f4c7d97a2ff4753e56f642b6a88c"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/tests/test_finance_benchmark.py",
+          "blobSha": "a461227f73bd7fdd49b3888fd01b1eeb62c3d3f4"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "docs/veto-ai/AI039_INTELLIGENCE_BENCHMARK_20261128.md",
+          "blobSha": "5147948cf7b9fdc4b91d337be1892f30ec593662"
+        }
+      ],
+      "limitations": "Independent structured scorer exists; visible regression separate. Historical AI039 receipt 11/11 is not blind comparison.",
+      "next": "ADV-002 extend existing scorer and freeze hidden gold cases.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "model-gateway",
+      "name": "Model Gateway",
+      "owner": "AI",
+      "classification": "shared-core",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/model_development.py",
+          "blobSha": "3dc274165e9b83d28adb28538c2082ff4684b847"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/research_council.py",
+          "blobSha": "078ef7e050ab370776f3b0dce470df8189b37882"
+        }
+      ],
+      "limitations": "Adjacent code found, common provider gateway not verified.",
+      "next": "Locate canonical gateway across branches; inspect routing and accounting.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "blind-spot",
+      "name": "Blind Spot Detector",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/challenge.py",
+          "blobSha": "2f74b7356ce2ee6eeb85a6aa0bb1f8d663d4c4de"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/financial_reasoning.py",
+          "blobSha": "1847e781d357974b8f67cbe18bea3ab6a1dc461d"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/portfolio-risk-v2.ts",
+          "blobSha": "8be4c7c0d706ffb9d337122ab09d613c0368a62f"
+        }
+      ],
+      "limitations": "Reuse candidates only; unified feature not established.",
+      "next": "ADV-003 extend Challenge with evidence-scoped missing/contradiction checks.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "decision-replay",
+      "name": "Decision Replay",
+      "owner": "Core",
+      "classification": "shared-core",
+      "status": "source-reviewed",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/decision-replay.ts",
+          "blobSha": "32d72eeee5017f03dc173738ea93aae80195199d"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "supabase/migrations/20260930072000_decision_replay_casebook.sql",
+          "blobSha": "4e46b17d99baba42299b1a244d2ca5d13096d722"
+        }
+      ],
+      "limitations": "Typed snapshot validation exists; point-in-time reconstruction not demonstrated.",
+      "next": "ADV-004 enforce availability timestamps and separate outcomes.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "financial-dna",
+      "name": "Financial DNA",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "not-audited",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [],
+      "limitations": "No complete dedicated feature verified in this pass.",
+      "next": "ADV-005 consent, samples, uncertainty and deletion contract.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "neural-search",
+      "name": "Neural Financial Search",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/observation_index.py",
+          "blobSha": "f0d77d91535d99204be138994ff18ed38f763319"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/financial_memory.py",
+          "blobSha": "08b146dede89ca5ccf214d271cc1e5748dfc1b6c"
+        }
+      ],
+      "limitations": "Adjacent indexing and memory; semantic/tenant-safe hybrid search unverified.",
+      "next": "ADV-007 inspect DB capabilities and isolation before adding index.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "knowledge-graph",
+      "name": "Financial Knowledge Graph",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-impact-graph.ts",
+          "blobSha": "f842f6807233c62977f3d61ad2d7083ea5acf537"
+        },
+        {
+          "revision": "7fd998547e6d50ab6c164bed9c1477780774bd7b",
+          "path": "src/domain/eye-causal-evidence-gate.ts",
+          "blobSha": "d9f3e23dcdbb33afb82ebb9df1bbc5921fef7a7b"
+        }
+      ],
+      "limitations": "Existing related graph and evidence gate; general graph not verified.",
+      "next": "ADV-008 design typed relations with validity and evidence.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "digital-twin",
+      "name": "Financial Digital Twin",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "src/domain/portfolio-risk-v2.ts",
+          "blobSha": "8be4c7c0d706ffb9d337122ab09d613c0368a62f"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_intelligence/veto_intelligence/stress_scenarios.py",
+          "blobSha": "16dc24bfbbec21765a03a25303eee85827f871bb"
+        }
+      ],
+      "limitations": "Adjacent risk/scenario modules; personalized twin not established.",
+      "next": "ADV-009 reuse scenario contracts and uncertainty.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "learning-loop",
+      "name": "Intelligence Learning Loop",
+      "owner": "Core",
+      "classification": "experimental",
+      "status": "candidate",
+      "methodology": "Initial source/path audit; scientific methodology requires separate review",
+      "evidence": [
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/hypothesis_archive.py",
+          "blobSha": "820ea1a5533726942172071d1f8c12844cc1ccdc"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/hypothesis_cohort.py",
+          "blobSha": "4e9df937b079b7d9d6dfd1366e802d24e1993ee6"
+        },
+        {
+          "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+          "path": "services/veto_research/veto_research/financial_memory.py",
+          "blobSha": "08b146dede89ca5ccf214d271cc1e5748dfc1b6c"
+        }
+      ],
+      "limitations": "Adjacent research persistence; no model-training claim.",
+      "next": "ADV-012 govern evaluation and versioned method changes.",
+      "licenseReview": "pending",
+      "dataSourceReview": "pending",
+      "commercialValidation": false,
+      "currentRuntimeVerified": false,
+      "executionAuthority": false
+    }
+  ]
+}

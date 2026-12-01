@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {project,selectRegistry,renderRegistry} from "../registry.mjs";
+const read=p=>JSON.parse(readFileSync(new URL("../recovery/"+p,import.meta.url),"utf8"));
+const snapshot=read("technology-snapshot.json"),recovery=read("frontier-recovery-index.json");
+test("pinned registry counts and no maturity promotion",()=>{const m=project(snapshot,recovery);assert.equal(m.technologies.length,29);assert.equal(m.programs.length,9);assert.equal(m.history.length,4);assert.ok(m.technologies.every(x=>x.maturity===null&&!x.commercialReady&&!x.executionAuthority));});
+test("reject duplicate and falsely promoted entries",()=>{for(const mutate of [s=>s.entries.push(s.entries[0]),s=>s.entries[0].commercialValidation=true,s=>s.entries[0].evidence[0].blobSha="bad"]){const s=structuredClone(snapshot);mutate(s);assert.throws(()=>project(s,recovery));}});
+test("passports and unknown routes",()=>{const m=project(snapshot,recovery);assert.equal(selectRegistry(m,"/api/technologies/financial-reasoning").entry.id,"financial-reasoning");assert.equal(selectRegistry(m,"/api/technologies/unknown"),null);assert.equal(renderRegistry(m,"/technologies/unknown",false),null);});
+test("HTML escapes source text",()=>{const s=structuredClone(snapshot);s.entries[0].name='<script>alert(1)</script>';const html=renderRegistry(project(s,recovery),"/technologies",false);assert.ok(html.includes("&lt;script&gt;"));assert.ok(!html.includes("<script>"));});
