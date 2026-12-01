@@ -34,6 +34,8 @@ import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs"
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
+import type {NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
+const VetoCopilotDrawing = lazy(() => import("./veto-copilot-drawing").then(m => ({default:m.VetoCopilotDrawing})));
 const VetoCopilotAction = lazy(() => import("./veto-copilot-action").then(m => ({default:m.VetoCopilotAction})));
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
@@ -99,6 +101,7 @@ export function VetoChartsContextPanel({
   ru,
   onSelect,
   onAction,
+  onCopilotDrawing,
   onNavigateSymbol,
   onSelectLevel,
   onClose,
@@ -131,6 +134,7 @@ export function VetoChartsContextPanel({
   ru: boolean;
   onSelect: (id: string) => void;
   onAction: (action: ChartUIAction) => void;
+  onCopilotDrawing?: (proposal:NativeDrawingProposal)=>boolean;
   onNavigateSymbol: (symbol: string) => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onClose: () => void;
@@ -1539,6 +1543,7 @@ export function VetoChartsContextPanel({
               </button>
             )}
             {open&&copilotProjection?.status==="READY_LOCAL"&&selected&&<Suspense fallback={null}>
+              {onCopilotDrawing&&<VetoCopilotDrawing projection={copilotProjection} ru={ru} onAccept={onCopilotDrawing}/>}
               <VetoCopilotAction key={key+":selected-highlight"} raw={{type:"highlight",objectId:selected.id,contextKey:key}} context={context} ru={ru} onAction={onAction}/>
               {selected.kind==="structure_event"&&<VetoCopilotAction key={key+":selected-event"} raw={{type:"event_study",objectId:selected.id,phase:"at",contextKey:key}} context={context} ru={ru} onAction={onAction}/>}
             </Suspense>}
