@@ -19,3 +19,8 @@
 .vai[data-vai-embedded=true] .vai-input{flex-wrap:wrap}
 .vai[data-vai-embedded=true] .vai-input textarea{flex-basis:100%}
 .vai[data-vai-embedded=true] .vai-candle-inspector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.vcp-point-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:8px 0}
+.vcp-point-values div{min-width:0;padding:6px;border:1px solid currentColor;border-radius:6px}
+.vcp-point-values dt{font-size:10px;opacity:.75}.vcp-point-values dd{margin:3px 0 0;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-veto-point-evidence]{display:grid;gap:7px;min-width:0}
