@@ -153,6 +153,7 @@ export function VetoChartsCanvas({
   onScenarioEvidence,
   onScenarioDismiss,
   onCandleReplay,
+  onCandleAsk,
   replayAvailable,
   focused,
   layout,
@@ -210,6 +211,7 @@ export function VetoChartsCanvas({
   onScenarioEvidence: (evidenceId: string) => void;
   onScenarioDismiss: () => void;
   onCandleReplay: (closeTime: number) => void;
+  onCandleAsk?: (closeTime: number) => void;
   replayAvailable: boolean;
   focused: boolean;
   layout?: "mini-app";
@@ -1892,6 +1894,7 @@ export function VetoChartsCanvas({
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
                 <ChevronRight size={16}/>
               </button>
+              {onCandleAsk&&<button type="button" data-veto-point-ask disabled={result.status!=="READY"||waiting||sourceFailed} onClick={()=>onCandleAsk(candle.closeTime)}>{ru?"Спросить VETO":"Ask VETO"}</button>}
               <button type="button" className="v21-ribbon-expand"
                 aria-expanded={candleDetailsOpen} aria-controls={"v21-candle-details-"+clip}
                 onClick={() => setCandleDetailsOpen((value) => !value)}>

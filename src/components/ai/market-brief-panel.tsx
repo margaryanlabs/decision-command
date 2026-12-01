@@ -2,7 +2,8 @@ import {parseReasoning} from "@/domain/veto-ai-reasoning";
 import {parseBook,parseArchive,type Archive,type Kind} from "@/domain/veto-ai-hypothesis";
 import {parseCrossMarket} from "@/domain/veto-ai-cross-market";
 import {microstructureRows} from "@/domain/veto-ai-microstructure";
-import {useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
+const HypothesisWatchBridge=lazy(()=>import("./hypothesis-watch-bridge").then(m=>({default:m.HypothesisWatchBridge})));
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 
 type SymbolId="BTCUSDT"|"ETHUSDT"|"SOLUSDT";
@@ -232,7 +233,7 @@ function CrossMarketPanel({brief,symbol,ru,now}:{brief:Brief;symbol:SymbolId;ru:
   </section>;
 }
 
-function HypothesisPanel({brief,symbol,ru}:{brief:Brief;symbol:SymbolId;ru:boolean}){
+function HypothesisPanel({brief,symbol,ru,copilotWatch=false}:{brief:Brief;symbol:SymbolId;ru:boolean;copilotWatch?:boolean}){
   const b=parseBook(brief.hypothesis_book,symbol);
   const [archive,setArchive]=useState<Archive|null>(null),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
   const pending=useRef<AbortController|null>(null);
@@ -267,6 +268,7 @@ function HypothesisPanel({brief,symbol,ru}:{brief:Brief;symbol:SymbolId;ru:boole
     <p>{label("NO_EXIT")} · {ru?"Все 24 закрытия в диапазоне включительно":"All 24 closes inside inclusive range"} {n(b.low)} – {n(b.high)} USDT</p>
     <p className="synapse-scope">{ru?"Горизонт до":"Horizon until"} {new Date(b.expires).toISOString()} · {ru?"Вероятности и преимущество не установлены.":"Probability and edge not established."}</p>
     <details><summary>{ru?"Идентификатор книги":"Book identity"}</summary><code>{b.id}</code></details>
+    {copilotWatch&&<Suspense fallback={null}><HypothesisWatchBridge key={b.id} book={b} symbol={symbol} archive={archive} ru={ru}/></Suspense>}
     <h4>{ru?"Архивная проверка":"Archive outcome"}</h4>
     <p className="synapse-scope">{ru?"Один ранее опубликованный 24-часовой сценарий из архива наблюдений. Только по запросу; не статистика точности.":"One previously published 24-hour scenario from observation memory. On demand only; not accuracy statistics."}</p>
     <button type="button" disabled={busy} onClick={()=>void check()}>{busy?(ru?"Проверяем…":"Checking…"):(ru?"Проверить архивный исход":"Check archived outcome")}</button>
@@ -337,7 +339,7 @@ function GlobalContext({input,ru,cutoff}:{input:unknown;ru:boolean;cutoff:number
   </section>;
 }
 
-export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:SymbolId}){
+export function MarketBriefPanel({ru,initialSymbol,copilotWatch=false}:{ru:boolean;initialSymbol:SymbolId;copilotWatch?:boolean}){
   const [symbol,setSymbol]=useState<SymbolId>(initialSymbol);
   const [brief,setBrief]=useState<Brief|null>(null);
   const [busy,setBusy]=useState(false);
@@ -405,7 +407,7 @@ export function MarketBriefPanel({ru,initialSymbol}:{ru:boolean;initialSymbol:Sy
       {!stale&&<Microstructure input={brief.microstructure_context} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<MarketRegime brief={brief} ru={ru}/>}
       {!stale&&<ChallengeAssessment brief={brief} ru={ru}/>}
-      {!stale&&<HypothesisPanel key={brief.evidence.id} brief={brief} symbol={symbol} ru={ru}/>}
+      {!stale&&<HypothesisPanel key={brief.evidence.id} brief={brief} symbol={symbol} ru={ru} copilotWatch={copilotWatch}/>}
       {!stale&&<CrossMarketPanel brief={brief} symbol={symbol} ru={ru} now={now}/>}
       {!stale&&<GlobalContext input={brief.global_context} ru={ru} cutoff={brief.evidence.ingestion_time_ms}/>}
       <details><summary>{ru?"Доказательства и время наблюдения":"Evidence and observation time"}</summary>

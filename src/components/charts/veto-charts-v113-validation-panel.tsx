@@ -6,6 +6,7 @@ import {fetchHyperliquidFundingHistory} from "@/data/market/hyperliquid-funding-
 import {VALIDATION_COST_PRESETS,validateStrategies,type ValidationReport,
  type ValidationReadout} from "@/domain/veto-charts-v113-validation";
 import {buildVetoProofDesk} from "@/domain/veto-proof-desk";
+import {VetoCopilotStrategyReview} from "./veto-copilot-strategy-review";
 import "./veto-charts-v113-validation.css";
 type Coin="BTC"|"ETH"|"SOL";
 type Interval="1h"|"4h";
@@ -49,7 +50,7 @@ function Result({r}:{r:ValidationReadout}){
    {r.winRatePct!==null?" Доля прибыльных сделок "+fmt(r.winRatePct)+"%.":" Недостаточно сделок для показателя win rate."}</p>
  </article>;
 }
-export function VetoChartsValidationPanel(){
+export function VetoChartsValidationPanel({copilotReview=false,ru=true}:{copilotReview?:boolean;ru?:boolean}={}){
  const [coin,setCoin]=useState<Coin>("BTC");
  const [interval,setInterval]=useState<Interval>("4h");
  const [preset,setPreset]=useState<Preset>("base");
@@ -125,6 +126,7 @@ export function VetoChartsValidationPanel(){
   {error&&<p role="alert" className="vc113-error"><AlertTriangle size={16}/>{error}</p>}
   {loading&&<p role="status" className="vc113-loading"><Activity size={16}/>Получаем историю и считаем результаты…</p>}
   {report&&<div className="vc113-report">
+   {copilotReview&&<VetoCopilotStrategyReview report={report} proof={proof} ru={ru}/>}
    <div className="vc113-source"><div><small>ДАННЫЕ / COMPLETED CANDLES</small>
     <strong>{report.source.symbol} / {report.source.interval} · {report.source.bars} баров</strong>
     <span>{day(report.source.firstAt)} — {day(report.source.lastAt)}</span>
