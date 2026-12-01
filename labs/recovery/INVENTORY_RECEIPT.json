@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "classification": "CONFIDENTIAL",
+  "scope": "GitHub listing metadata, not a point-in-time atomic snapshot",
+  "sourceRevision": "4a33a8a7c0783e211c04e2c0d1aab302ab14e213",
+  "files": [
+    "repository-inventory-20261201.json",
+    "repository-inventory-pages-04-06.json",
+    "repository-inventory-pages-07-09.json",
+    "repository-inventory-pages-10-12.json"
+  ],
+  "branches": {
+    "rows": 1091,
+    "unique": 1091,
+    "duplicates": 0,
+    "terminalPage": 11,
+    "terminalPageCount": 91
+  },
+  "pullRequests": {
+    "rows": 985,
+    "unique": 985,
+    "duplicates": 0,
+    "terminalPage": 10,
+    "terminalPageCount": 85,
+    "byState": {
+      "open": 224,
+      "closed": 761
+    }
+  },
+  "status": "PARTIAL",
+  "paginationCoverage": "TERMINAL_PAGES_OBSERVED",
+  "limitations": [
+    "Non-atomic listings may move during reads.",
+    "No complete commit history, all branch trees, dataset rights or runtime receipts verified.",
+    "No native tests, deploys or security acceptance performed."
+  ]
+}
