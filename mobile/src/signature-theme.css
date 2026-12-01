@@ -132,3 +132,21 @@
 .app .embedded-terminal :is([data-veto-scenario-comparison],[data-veto-research-session],[data-veto-decision-report],[data-veto-historical-intelligence]) :is(button,select){min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--inset);color:var(--fg);padding:7px 10px;max-width:100%;white-space:normal}
 .app .embedded-terminal :is([data-copilot-scenario],[data-research-checkpoint]){display:grid;gap:5px;border:1px solid var(--line);background:var(--inset);border-radius:9px;padding:10px;min-width:0}
 .app .embedded-terminal [data-veto-research-session] label,.app .embedded-terminal [data-veto-historical-intelligence] label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+
+/* Strategy research is a single explicit, demand-loaded mobile disclosure. */
+.app .embedded-terminal .mobile-strategy-lab{margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);overflow:hidden;min-width:0}
+.app .embedded-terminal .mobile-strategy-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;text-align:start;padding:12px;background:transparent;border:0;color:var(--fg)}
+.app .embedded-terminal .mobile-strategy-toggle>span{flex:1;min-width:0}
+.app .embedded-terminal .mobile-strategy-toggle strong,.app .embedded-terminal .mobile-strategy-toggle small{display:block}
+.app .embedded-terminal .mobile-strategy-body{display:grid;gap:10px;padding:12px;border-top:1px solid var(--line);min-width:0}
+.app .embedded-terminal .mobile-strategy-body p{font-size:13px;line-height:1.5;margin:0}
+.app .embedded-terminal .mobile-strategy-lab small{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.app .embedded-terminal .mobile-strategy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.app .embedded-terminal .mobile-strategy-fields label{display:grid;gap:4px;color:var(--muted);font-size:12px;min-width:0}
+.app .embedded-terminal .mobile-strategy-fields select,.app .embedded-terminal .mobile-strategy-body>button{width:100%;min-height:44px;min-width:0;background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px}
+.app .embedded-terminal .mobile-strategy-body .mobile-strategy-run{background:var(--brand);color:#F5F5F6;font-weight:650}
+.app .embedded-terminal .mobile-strategy-body [data-veto-strategy-review]{margin:0;display:grid;gap:8px;padding:10px;min-width:0}
+.app .embedded-terminal .mobile-strategy-body [data-strategy-proof]{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:9px}
+.app .embedded-terminal .mobile-strategy-body [role=alert]{color:var(--warning)}
+.app .embedded-terminal .mobile-strategy-lab :is(button,select):focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+@media(max-width:360px){.app .embedded-terminal .mobile-strategy-fields{grid-template-columns:minmax(0,1fr)}}
