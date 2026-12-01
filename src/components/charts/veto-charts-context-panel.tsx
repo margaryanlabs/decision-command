@@ -35,6 +35,7 @@ const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({d
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
 import type {NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
+const CopilotCouncilArchive = lazy(() => import("@/components/ai/veto-synapse").then(m => ({default:m.CopilotCouncilArchive})));
 const VetoCopilotHistorical = lazy(() => import("./veto-copilot-historical").then(m => ({default:m.VetoCopilotHistorical})));
 const VetoCopilotEyeContext = lazy(() => import("./veto-copilot-eye-context").then(m => ({default:m.VetoCopilotEyeContext})));
 const VetoCopilotResearchSession = lazy(() => import("./veto-copilot-research-session").then(m => ({default:m.VetoCopilotResearchSession})));
@@ -1516,6 +1517,11 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
+              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
+              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
+            </details>}
             {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
