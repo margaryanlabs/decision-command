@@ -6,3 +6,5 @@ artifacts/
 .env*
 *.keystore
 *.jks
+
+.release-source/
