@@ -108,3 +108,6 @@
 .live-dialogue .vai-wait-label{font-size:11px;color:var(--warning)}
 .live-dialogue .vai-chart-source code{font-size:11px;overflow-wrap:anywhere}
 .live-dialogue .ai-followups{margin-top:12px}
+
+/* CoPilot context modes share the same neutral mobile controls. */
+.copilot-mode-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.copilot-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1px solid var(--line);background:var(--inset);border-radius:12px}.copilot-modes button{min-height:44px;padding:4px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:11px;border-radius:9px;overflow-wrap:anywhere}.copilot-modes button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg);font-weight:650}.copilot-modes button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
