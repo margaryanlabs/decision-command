@@ -7,8 +7,8 @@ import type {EyeImpactGraph} from "./eye-impact-graph";
  * Private portfolios, dialogue, watches and memory are intentionally excluded.
  */
 type WorldInstrument={id:string;symbol:string;kind:string;currency:string|null;venue:string;state:"OBSERVED"|"STALE"|"UNAVAILABLE";observation:ContextReceipt|null};
-type Publication={id:string;sourceId:string;url:string;publishedMs:number;availableMs:number;timeBasis:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"};
-type Mention={publicationId:string;instrumentId:string;relation:"LITERAL_SOURCE_MENTION";status:"SOURCE_TEXT"};
+type Publication={id:string;sourceId:string;url:string;sourceTimeMs:number;availableMs:number;timeBasis:"PUBLISHER_PUBLISHED"|"INDEX_FIRST_SEEN"};
+type Mention={publicationId:string;instrumentId:string;relation:"LITERAL_SOURCE_MENTION";status:"SOURCE_TEXT";mapping:"UNIQUE_IN_PROVIDED_CONTEXTS"};
 export type WorldModel={version:"financial-world-v1";cutoffMs:number;state:"READY"|"PARTIAL"|"UNAVAILABLE";
  instruments:WorldInstrument[];publications:Publication[];mentions:Mention[];
  rejectedContexts:number;rejectedPublications:number;ambiguousMentions:number;
@@ -72,7 +72,7 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
     model.rejectedPublications++;continue;
    }
    publicationIds.add(n.id);
-   model.publications.push({id:n.id,sourceId:n.sourceId,url,publishedMs:n.sourceAt,availableMs:n.ingestedAt,timeBasis:n.sourceTimeBasis});
+   model.publications.push({id:n.id,sourceId:n.sourceId,url,sourceTimeMs:n.sourceAt,availableMs:n.ingestedAt,timeBasis:n.sourceTimeBasis});
   }
   const seen=new Set<string>();
   for(const edge of eye.edges){
@@ -84,9 +84,9 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
    if(matches.length!==1){model.ambiguousMentions++;continue;}
    const instrument=matches[0]!,pair=JSON.stringify([edge.from,instrument.id]);
    if(seen.has(pair))continue;
-   seen.add(pair);model.mentions.push({publicationId:edge.from,instrumentId:instrument.id,relation:"LITERAL_SOURCE_MENTION",status:"SOURCE_TEXT"});
+   seen.add(pair);model.mentions.push({publicationId:edge.from,instrumentId:instrument.id,relation:"LITERAL_SOURCE_MENTION",status:"SOURCE_TEXT",mapping:"UNIQUE_IN_PROVIDED_CONTEXTS"});
   }
- }
+ }else if(eye!==null){model.rejectedPublications++;}
  model.publications.sort((a,b)=>a.id.localeCompare(b.id));model.mentions.sort((a,b)=>a.publicationId.localeCompare(b.publicationId)||a.instrumentId.localeCompare(b.instrumentId));
  const observed=model.instruments.filter(i=>i.state==="OBSERVED").length;
  model.state=observed===0&&model.publications.length===0?"UNAVAILABLE":
