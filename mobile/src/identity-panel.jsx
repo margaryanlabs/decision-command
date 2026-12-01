@@ -13,7 +13,8 @@ export function useMobileIdentity(){
  function logout(){return perform(async c=>{const result=await c.signOut();setStatus(result);setEmail("");setCode("");setSent(false);if(!result.revoked)setError("revoke")})}
  useEffect(()=>{if(status.state!=="verified")return;const check=()=>{if(!controller.current?.hasSession()){setStatus({state:"signed-out"});setCode("");setSent(false)}};const timer=setInterval(check,1000);document.addEventListener("visibilitychange",check);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",check)}},[status.state]);
  async function aiRequest(action,payload){if(status.state!=='verified'||status.ai!=='authorized'||!controller.current)return {state:'restricted'};const result=await controller.current.aiRequest(action,payload);if(result.state==='signed-out')setStatus({state:'signed-out'});else if(result.state==='restricted')setStatus(v=>({...v,ai:'restricted'}));return result}
- return {aiRequest,status,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
+ async function memoryRequest(){if(status.state!=='verified'||!controller.current)return {state:'signed-out'};const result=await controller.current.memoryRequest();if(result.state==='signed-out')setStatus({state:'signed-out'});return result}
+ return {memoryRequest,aiRequest,status,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
 }
 export function IdentityPanel({identity:i,ru}){
  const t=(en,rus)=>ru?rus:en;
