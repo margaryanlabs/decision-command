@@ -16,7 +16,7 @@ NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
        'CROSS_MARKET_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
-       'local_plan','checked_plan','planner_allowed','external_plan','answer'}
+       'split_dialogue_question','matched_sections','local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
 
 def load():
@@ -114,6 +114,28 @@ class PlannerBoundaryTests(unittest.TestCase):
         sep="\nCurrent question / Текущий вопрос: "
         for previous in ("market api_key=secret","my account balance","order book"):
             self.assertFalse(self.env["deep_research_requested"](prefix+previous+sep+"Deep research",SCOPE))
+
+    def test_current_topic_has_priority_without_transport_label_artifacts(self):
+        prefix="Previous question / Предыдущий вопрос: "
+        sep="\nCurrent question / Текущий вопрос: "
+        for previous,current,expected in (
+            ("market price","What about inflation?",["macro"]),
+            ("market price","Why?",["market"]),
+            ("inflation","Проверь гипотезу",["challenge"]),
+            ("макроэкономика","А подробнее?",["macro"]),
+            ("market price","Что с финансовой памятью?",["memory"]),
+            ("Hello","Why?",["market","challenge"]),
+        ):
+            with self.subTest(current=current):
+                self.assertEqual(self.env["local_plan"](prefix+previous+sep+current),expected)
+
+    def test_focus_does_not_weaken_private_planner_boundary(self):
+        question="Previous question / Предыдущий вопрос: order book\nCurrent question / Текущий вопрос: inflation"
+        self.assertEqual(self.env["local_plan"](question),["macro"])
+        self.assertFalse(self.env["planner_allowed"](question,SCOPE))
+        planner=Mock(return_value=["macro"])
+        self.env["answer"](question,SCOPE,lambda n:{"state":"UNAVAILABLE"},planner=planner,as_of_ms=NOW)
+        planner.assert_not_called()
 
     def test_external_failure_stays_rule_based(self):
         out=self.env['answer']('market',SCOPE,lambda n:{'state':'UNAVAILABLE'},planner=Mock(return_value=['sentinel']),as_of_ms=NOW)
