@@ -20,7 +20,7 @@
 .brand svg{width:30px;height:30px}.brand strong{font-size:15px}.brand span{font-size:8px}
 .app>main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
 .app>nav{flex:none;position:relative;padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
-nav button{min-height:48px;gap:2px;border-radius:7px}.app>nav button[aria-current]{background:transparent}.app>nav button[aria-current]::after{height:2px;bottom:0;outline:none}
+.app>nav button{min-height:48px;gap:2px;border-radius:7px}.app>nav button[aria-current]{background:transparent}.app>nav button[aria-current]::after{height:2px;bottom:0;outline:none}
 .panes{gap:1px;align-items:start}.panes.split{gap:12px}.workspace{border:0;border-radius:0;background:transparent;padding:12px 4px}.pane-slot>.workspace{min-height:0}
 .app-settings{padding:12px;background:var(--surface);border-bottom:1px solid var(--line);margin-bottom:8px}.app-settings[hidden]{display:none}.settings-title{display:flex;justify-content:space-between;gap:8px;align-items:center}.settings-title small{color:var(--muted);font-size:11px}.app-settings .pwa-tools{padding:10px 0}.app-settings .dual{margin:8px 0 0}
 .ai-workspace{min-height:calc(100dvh - 148px)!important;max-width:720px;width:100%;margin:0 auto;display:flex;gap:12px}.ai-hero{padding:12px 0 16px;flex:1;justify-content:center}.intelligence-core{width:66px;height:66px;margin-bottom:12px}.intelligence-core svg{width:44px;height:44px}.ai-hero h1{font-size:clamp(24px,3.2vw,34px);margin:0 0 8px}.ai-hero>p:not(.status){font-size:13px;line-height:1.45}.ai-web-link{display:inline-flex;gap:5px;align-items:center;justify-content:center;min-height:44px;color:var(--fg);font-size:12px;text-decoration:none;margin-top:7px}.ai-web-link:hover{text-decoration:underline}
@@ -72,3 +72,34 @@ nav button{min-height:48px;gap:2px;border-radius:7px}.app>nav button[aria-curren
 .mobile-original-scenario .veto-portfolio-what-if>header>nav{display:none}.research-room .eye-workspace{padding:0;border:0}.research-room .veto-portfolio-what-if__position-head a{color:var(--fg)}
 
 .observer-strip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px}.observer-strip>div{flex:1;min-width:0}.observer-strip strong,.observer-strip small{display:block}.observer-strip strong{font-size:13px}.observer-strip small{font-size:11px;color:var(--muted);margin-top:4px}.observer-timeline{display:grid;gap:0}.observer-event{display:flex;align-items:flex-start;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}.observer-event>svg{flex:none;margin-top:2px;color:var(--muted)}.observer-event strong{font-size:14px}.observer-event p{font-size:13px;margin:5px 0}.observer-event small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+
+/* Signature shell: safe-area-aware, native modal focus management and dual-pane sizing. */
+.app{height:var(--visual-height,100dvh);min-height:0}
+.app>header{min-height:52px;flex-shrink:0}
+.app>nav button{min-height:48px;font-weight:550;position:relative}
+.app>nav button[aria-current=page]{color:var(--fg);font-weight:700}
+.app>nav button[aria-current=page] svg{stroke-width:2.25}
+.app>nav button[aria-current=page]::after{width:22px;height:2px;background:var(--brand);outline:0}
+.app>main{overscroll-behavior:contain;min-height:0}
+.app .app-settings{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:20px;max-width:min(480px,calc(100% - 24px));width:100%;max-height:calc(100dvh - 32px);padding:16px;margin:auto;overflow:auto}
+.app-settings:not([open]){display:none}
+.app-settings::backdrop{background:rgba(0,0,0,.62)}
+.app-settings[open]{animation:mobile-panel-enter var(--motion-panel) var(--ease) both}
+@keyframes mobile-panel-enter{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.settings-title strong{font-size:19px;letter-spacing:-.035em;display:block}
+.settings-title small{display:block;margin-top:4px}
+.app-settings .pwa-tools{border-bottom:1px solid var(--line);padding:12px 0}
+.app-settings .dual{padding:10px 0;margin:0}
+.split-setting{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12px;color:var(--muted);padding:12px 0 0}
+.split-setting output{color:var(--fg);font-variant-numeric:tabular-nums}
+.split-setting input{grid-column:1/-1;width:100%;min-height:44px;accent-color:var(--brand)}
+.app[data-dual=true] .panes.split{grid-template-columns:minmax(0,var(--primary-ratio,50%)) minmax(0,1fr);gap:12px;align-items:stretch}
+.app[data-dual=true] .panes.split .pane-slot{min-height:0;border-inline-end:1px solid var(--line)}
+.app[data-dual=true] .panes.split .pane-slot[data-secondary=true]{border-inline-end:0}
+.app[data-visible=false] .signature-core::after,.app[data-visible=false] .core-ring{animation-play-state:paused!important}
+.app[data-keyboard=true]>main{overscroll-behavior:contain;padding-bottom:8px}
+.app[data-keyboard=true] .ai-workspace,.app[data-keyboard=true] .live-dialogue{min-height:0!important}
+.app[data-keyboard=true] .ai-hero{flex:0;min-height:0;padding:4px 0}
+.app[data-keyboard=true] .ai-hero .intelligence-core{display:none}
+@media(max-width:500px){.app .app-settings{margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:calc(100dvh - 24px);border-radius:20px 20px 14px 14px}}
+@media(prefers-reduced-motion:reduce){.app-settings[open]{animation:none}}
