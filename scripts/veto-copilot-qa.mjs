@@ -26,8 +26,9 @@ const tests=[
  "tests/veto-copilot-observer.test.mjs",
  "tests/veto-copilot-market-events.test.mjs",
  "tests/veto-copilot-watch-intent.test.mjs",
+ "tests/veto-copilot-sentinel-handoff.test.mjs",
 ];
-const passed=run("copilot_node_tests",process.execPath,["--test",...tests]);
+const passed=run("copilot_node_tests",process.execPath,["--experimental-strip-types","--test",...tests]);
 let buildPassed=false;
 if(full&&passed){
  const charts=run("charts_typecheck","npm",["run","typecheck:charts"]);
