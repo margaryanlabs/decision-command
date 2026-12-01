@@ -1,17 +1,28 @@
-// Read-only deployment diagnostic. Never send a user token, OTP, or query payload.
-const origin='https://veto-mobile-pwa-preview.onrender.com';
+// Read-only diagnostic. No user token, OTP, POST or mutation is sent.
+import {origin,acceptsPreflight,deniesAnonymous,deniesForeignOrigin,deniesOutOfScope} from './api-preflight-contract.mjs';
 const api='https://vetointelligence.com';
 const routes=[['/api/veto-synapse?access=1','GET','authorization'],['/api/veto-synapse','POST','authorization,content-type'],['/api/vc-billing/membership','GET','authorization'],['/api/charts-memory','GET','authorization']];
-function allows(list,value){return list.split(',').map(x=>x.trim().toLowerCase()).includes(value.toLowerCase())}
-for(const [path,method,requested] of routes){
+const strict=process.argv.includes('--strict');
+const outcomes=[];
+async function probe(name,path,options,accept){
+ let result='UNAVAILABLE',status=null;
  try{
-  const r=await fetch(api+path,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':requested},redirect:'manual',signal:AbortSignal.timeout(10000)});
-  const allowOrigin=r.headers.get('access-control-allow-origin')??'',methods=r.headers.get('access-control-allow-methods')??'',headers=r.headers.get('access-control-allow-headers')??'';
-  const ok=r.ok&&(allowOrigin===origin||allowOrigin==='*')&&allows(methods,method)&&requested.split(',').every(h=>allows(headers,h));
-  console.log('MOBILE_API_PREFLIGHT',JSON.stringify({path,method,status:r.status,originAllowed:allowOrigin===origin||allowOrigin==='*',methodAllowed:allows(methods,method),headersAllowed:requested.split(',').every(h=>allows(headers,h)),result:ok?'PASS':'NOT_ACCEPTED'}));
+  const r=await fetch(api+path,{...options,redirect:'manual',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+  status=r.status;result=accept(r)?'PASS':'NOT_ACCEPTED';
   await r.body?.cancel();
- }catch(e){console.log('MOBILE_API_PREFLIGHT',JSON.stringify({path,method,result:'UNAVAILABLE',error:e.name}))}
+ }catch{result='UNAVAILABLE'}
+ outcomes.push(result);console.log(name,JSON.stringify({path,status,result}));
 }
-for(const path of ['/api/veto-synapse?access=1','/api/vc-billing/membership']){
- try{const r=await fetch(api+path,{method:'GET',headers:{Origin:origin,Accept:'application/json'},redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(10000)});console.log('MOBILE_API_ANONYMOUS',JSON.stringify({path,status:r.status,cors:r.headers.get('access-control-allow-origin')===origin||r.headers.get('access-control-allow-origin')==='*'}));await r.body?.cancel()}catch(e){console.log('MOBILE_API_ANONYMOUS',JSON.stringify({path,result:'UNAVAILABLE',error:e.name}))}
+const options=(method,requested,requestOrigin=origin)=>({method:'OPTIONS',headers:{Origin:requestOrigin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':requested}});
+for(const [path,method,requested] of routes){
+ await probe('MOBILE_API_PREFLIGHT',path,options(method,requested),r=>acceptsPreflight(r,method,requested));
+ await probe('MOBILE_API_FOREIGN_ORIGIN',path,options(method,requested,'https://mobile-origin-probe.invalid'),deniesForeignOrigin);
 }
+for(const [path,method] of routes.filter(r=>r[1]==='GET')){
+ await probe('MOBILE_API_ANONYMOUS',path,{method,headers:{Origin:origin,Accept:'application/json'}},deniesAnonymous);
+}
+await probe('MOBILE_API_SCOPE_DENIAL','/api/veto-synapse?access=1&extra=1',options('GET','authorization'),deniesOutOfScope);
+await probe('MOBILE_API_SCOPE_DENIAL','/api/charts-memory',options('POST','authorization,content-type'),deniesOutOfScope);
+const ready=outcomes.every(x=>x==='PASS');
+console.log('MOBILE_API_RELEASE_GATE',JSON.stringify({result:ready?'PASS':'HOLD',passed:outcomes.filter(x=>x==='PASS').length,total:outcomes.length,strict,authenticatedAcceptance:'NOT_TESTED'}));
+if(strict&&!ready)process.exitCode=1;
