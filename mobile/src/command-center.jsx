@@ -15,7 +15,7 @@ function PrivateMemory({identity,ru}){
   const id=++current.current;setMemory(null);setLoad("loading");
   try{
    const result=await identity.memoryRequest();
-   if(id!==current.current)return;
+   if(id!==current.current||!identity.isCurrentSession())return;
    const projected=result.state==="received"?projectDecisionMemory(result.data,reviewProspectiveDecisionMemory):null;
    if(!projected){setLoad("error");return}
    setMemory(projected);setLoad("ready");
@@ -32,13 +32,14 @@ function PrivateMemory({identity,ru}){
  <div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
  </section>
 }
-export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,active}){
+export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active}){
  const t=(en,rus)=>ru?rus:en,verified=identity.status.state==="verified";
  return <section className="workspace pcc-workspace personal-workspace"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Personal","Личный кабинет")}</h1></div><UserRound size={24}/></div>
  <div className="profile-hero"><div className="profile-symbol"><UserRound size={24}/></div><div><strong>VETO ID</strong><small>{verified?t("Verified account","Подтверждённый аккаунт"):t("Account not connected","Аккаунт не подключён")}</small></div></div>
  <div className="product-links"><button onClick={()=>document.getElementById("mobile-identity-detail")?.setAttribute("open","")}><UserRound size={20}/><span><strong>{t("Account & security","Аккаунт и безопасность")}</strong><small>VETO ID</small></span><ChevronRight size={17}/></button><button onClick={()=>onOpenRoom("portfolio")}><Wallet size={20}/><span><strong>{t("Portfolio","Портфель")}</strong><small>{t("What-if research","Сценарное исследование")}</small></span><ChevronRight size={17}/></button><button onClick={onAi}><BrainCircuit size={20}/><span><strong>{t("Research","Исследования")}</strong><small>VETO AI</small></span><ChevronRight size={17}/></button></div>
+ <div className="product-links"><button onClick={onActivity}><BookOpen size={20}/><span><strong>{t("Observer & activity","Наблюдения и активность")}</strong><small>{t("Session and account receipts","Записи сессии и аккаунта")}</small></span><ChevronRight size={17}/></button></div>
  <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
  <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
- <details className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
+ <details className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
  </section>
 }
