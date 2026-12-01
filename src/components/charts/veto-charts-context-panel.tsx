@@ -35,6 +35,7 @@ const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({d
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
 import type {NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
+const VetoCopilotBlindSpots = lazy(() => import("./veto-copilot-blind-spots").then(m => ({default:m.VetoCopilotBlindSpots})));
 const VetoCopilotDrawing = lazy(() => import("./veto-copilot-drawing").then(m => ({default:m.VetoCopilotDrawing})));
 const VetoCopilotAction = lazy(() => import("./veto-copilot-action").then(m => ({default:m.VetoCopilotAction})));
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
@@ -1507,6 +1508,7 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
