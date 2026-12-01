@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "benchmark": {
+    "classification": "VISIBLE_SYNTHETIC_DEVELOPMENT_ONLY",
+    "cases": 50,
+    "categories": {
+      "Financial Mathematics": 4,
+      "Technical Analysis": 3,
+      "Market Structure": 3,
+      "Market Regime": 3,
+      "Financial Statement Analysis": 3,
+      "Risk Analysis": 3,
+      "Portfolio Analysis": 3,
+      "Macroeconomic Reasoning": 3,
+      "Cross-Asset Research": 3,
+      "Historical Reasoning": 3,
+      "Evidence Verification": 3,
+      "Contradiction Detection": 3,
+      "Hypothesis Testing": 3,
+      "Financial Memory": 3,
+      "Uncertainty Recognition": 3,
+      "Tool Execution": 4
+    },
+    "numericCases": 21,
+    "categoricalCases": 29,
+    "source": {
+      "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+      "path": "research/advanced-intelligence/benchmark/tasks.tsv",
+      "blobSha": "5803a56aa1a4334c8211031bbec28c07aac88804"
+    },
+    "receipt": {
+      "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+      "path": "research/advanced-intelligence/benchmark/validation-receipt.json",
+      "blobSha": "3e0acc0ce3d5a116716c5c5dfa22de1f15b2838f"
+    },
+    "historicalTests": {
+      "passed": 6,
+      "failed": 0,
+      "numeric_labels_recomputed": 21
+    },
+    "scorerIntegration": "NOT_RUN",
+    "modelRuns": 0,
+    "competitorScores": null,
+    "holdoutVerified": false
+  },
+  "protocol": {
+    "phases": [
+      "OBSERVE",
+      "DISCOVER",
+      "HYPOTHESIZE",
+      "PREREGISTER",
+      "EXPERIMENT",
+      "CHALLENGE",
+      "VALIDATE",
+      "REGISTER",
+      "COMMERCIALIZE"
+    ],
+    "executionAuthority": false,
+    "requiredFields": [
+      "hypothesis",
+      "falsification",
+      "datasetIds",
+      "dataRightsReceipt",
+      "methodVersion",
+      "baseline",
+      "primaryMetric",
+      "sampleSize",
+      "holdoutPolicy",
+      "costModel",
+      "independentReview",
+      "sealedProtocolHash"
+    ],
+    "historicalSource": {
+      "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+      "path": "research/financial_frontier_lab/preregistered/2026-10-10/MANIFEST.json",
+      "blobSha": "fa7c7758ef9b7bb3b0379faae998cf1f34979434"
+    }
+  },
+  "writeAuthority": false
+}
