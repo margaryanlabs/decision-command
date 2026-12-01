@@ -1,0 +1,21 @@
+import React,{useEffect,useRef,useState} from "react";
+import {createClient} from "@supabase/supabase-js";
+import {identityConfig,createIdentityController} from "./identity.mjs";
+const cfg=identityConfig(import.meta.env.VITE_MOBILE_IDENTITY_ENABLED,import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL,import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY,import.meta.env.VITE_MOBILE_API_ORIGIN);
+export function useMobileIdentity(){
+ const controller=useRef(null);
+ const [status,setStatus]=useState({state:cfg?"signed-out":"disabled"}),[email,setEmail]=useState(""),[code,setCode]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const lock=useRef(false);
+ function getController(){if(!cfg)return null; if(!controller.current){const client=createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});controller.current=createIdentityController(client.auth)}return controller.current}
+ async function perform(fn){if(lock.current||!cfg)return;lock.current=true;setBusy(true);setError("");try{await fn(getController())}catch{setError("unavailable")}finally{lock.current=false;setBusy(false)}}
+ function request(){return perform(async c=>{if(await c.requestCode(email.trim()))setSent(true);else setError("request")})}
+ function verify(){return perform(async c=>{const result=await c.verify(email.trim(),code.trim());setCode("");setStatus(result);if(result.state!=="verified")setError("verify")})}
+ function logout(){return perform(async c=>{const result=await c.signOut();setStatus(result);setEmail("");setCode("");setSent(false);if(!result.revoked)setError("revoke")})}
+ useEffect(()=>{if(status.state!=="verified")return;const check=()=>{if(!controller.current?.hasSession()){setStatus({state:"signed-out"});setCode("");setSent(false)}};const timer=setInterval(check,1000);document.addEventListener("visibilitychange",check);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",check)}},[status.state]);
+ return {status,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
+}
+export function IdentityPanel({identity:i,ru}){
+ const t=(en,rus)=>ru?rus:en;
+ const labels={"signed-out":t("Sign in required","Необходим вход"),restricted:t("Restricted","Ограничен"),unavailable:t("Unavailable","Недоступен"),authorized:t("Server-confirmed","Подтверждён сервером")};
+ return <section className="identity-panel" aria-label="VETO ID"><h2>VETO ID</h2>{i.status.state==="disabled"?<p>{t("Mobile sign-in is disabled pending security acceptance.","Мобильный вход отключён до приёмки безопасности.")}</p>:i.status.state==="verified"?<><p role="status">{t("Account verified for this session","Аккаунт подтверждён для этой сессии")}</p><dl><dt>{t("Membership","Подписка")}</dt><dd>{i.status.membership.state==="verified"?i.status.membership.tier:labels[i.status.membership.state]}</dd><dt>{t("AI access","Доступ к AI")}</dt><dd>{labels[i.status.ai]}</dd></dl><button className="primary" disabled={i.busy} onClick={i.logout}>{t("Sign out","Выйти")}</button></>:<form onSubmit={e=>{e.preventDefault();void(i.sent?i.verify():i.request())}}><label>Email<input type="email" autoComplete="email" value={i.email} onChange={e=>i.setEmail(e.target.value)} required disabled={i.busy}/></label>{i.sent&&<label>{t("Email code","Код из письма")}<input inputMode="numeric" autoComplete="one-time-code" value={i.code} onChange={e=>i.setCode(e.target.value)} maxLength={8} required disabled={i.busy}/></label>}<button type="submit" className="primary" disabled={i.busy}>{i.sent?t("Verify code","Подтвердить код"):t("Request code","Запросить код")}</button></form>}{i.error&&<p role="alert">{i.error==="revoke"?t("Local access closed; server logout not confirmed.","Локальный доступ закрыт; выход на сервере не подтверждён."):t("Request could not be verified. Try again.","Не удалось подтвердить запрос. Повторите попытку.")}</p>}<p className="privacy-note">{t("No session is saved to disk. Login after restart is required. Paid and research features remain gated.","Сессия не сохраняется на диск. После перезапуска нужен вход. Платные и исследовательские функции остаются закрытыми.")}</p></section>
+}
