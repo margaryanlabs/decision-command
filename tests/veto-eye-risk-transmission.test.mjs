@@ -36,3 +36,27 @@ test("correlation edge does not create a risk transmission estimate",()=>{
  const r=run({...graph,edges:[...edges,{from:"asset:BTC",to:"asset:ETH",kind:"MEASURED_RETURN_CORRELATION",status:"MEASUREMENT",measure:.99}]},path,now);
  assert.equal(r.transmissionVerified,false);assert.deepEqual(r.observedReturns,[]);
 });
+
+
+const withLabel=label=>({...graph,nodes:[{...nodes[0],label},...nodes.slice(1)]});
+test("Country mentions come from admitted headline text, not inferred exposure",()=>{
+ const r=run(withLabel("United States and China discuss policy; в Японии пересмотрены ставки"),path,now);
+ assert.deepEqual(r.countryMentions.map(x=>x.id),["US","CN","JP"]);
+ assert.equal(r.countryExposureVerified,false);
+ assert.equal(r.sectorExposureVerified,false);
+ assert.equal(r.transmissionVerified,false);
+ assert.equal(r.authorizesTrade,false);
+});
+test("Ambiguous abbreviations and substrings are not country mentions",()=>{
+ const r=run(withLabel("US dollar helps us; chinaware and Indianapolis; СУССША"),path,now);
+ assert.deepEqual(r.countryMentions,[]);
+});
+test("Research targets are channel-bound, never measured exposures, and expire with the source",()=>{
+ const r=run(withLabel("Germany considers interest rate outlook"),path,now);
+ assert.deepEqual(r.researchTargets.map(x=>x.id),["RATES","FX","BANKS"]);
+ assert.deepEqual(r.observedReturns,[]);
+ const expired=run(withLabel("Germany considers interest rate outlook"),path,now+15*60000);
+ assert.deepEqual(expired.countryMentions,[]);
+ assert.deepEqual(expired.researchTargets,[]);
+ assert.equal(expired.decision,"WAIT");
+});

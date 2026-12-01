@@ -36,6 +36,15 @@ test("all six VETO product surfaces import scoped hardening AFTER their legacy s
       const premium=read(root+"veto-pcc-premium.css");
       assert.match(premium,/\[data-pcc-premium\]/);
       assert.doesNotMatch(premium,/^:root\s*\{/m);
+    }else if(surface==="eye"){
+      // Workspace-specific responsive layer must follow the legacy scanner
+      // hardening so navigation safe-area and light-mode overrides win.
+      const workspaceImport='import "./veto-eye-workspace.css";';
+      assert.equal(source.split(workspaceImport).length-1,1,component);
+      assert.deepEqual(cssImports.slice(-2),[cssImport,workspaceImport],component);
+      const workspace=read(root+"veto-eye-workspace.css");
+      assert.ok(workspace.includes(".vel-shell .vel-workspace-panel[hidden]"));
+      assert.ok(!workspace.split("\n").some(line=>line.trimStart().startsWith(":root")));
     }else assert.equal(cssImports.at(-1),cssImport,component);
   }
 });
