@@ -10,6 +10,17 @@ import "./veto-ai-dialogue.css";
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
 type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
+function AiMark({pending=false}:{pending?:boolean}){
+ return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
+}
+function EvidenceAnswer({reply,turnId,ru}:{reply:Reply;turnId:number;ru:boolean}){
+ const ids=[...new Set(reply.evidence.map(e=>e.payload["evidence_id"]).filter((id):id is string=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id)))];
+ const target="vai-evidence-"+turnId;
+ return <p className="vai-answer">{reply.answer.split(/(\[[a-f0-9]{64}\])/g).map((part,i)=>{
+  const n=ids.indexOf(part.slice(1,-1));
+  return n>=0&&part==="["+ids[n]+"]"?<a key={i} className="vai-citation" href={"#"+target} title={ids[n]} aria-label={(ru?"Источник ":"Source ")+(n+1)} onClick={()=>{const details=document.getElementById(target);if(details instanceof HTMLDetailsElement)details.open=true;}}>{n+1}</a>:part;
+ })}</p>;
+}
 function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
  const [exportError,setExportError]=useState(false);
  const report=reply.research;
@@ -125,7 +136,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   void client.auth.getSession().then(({data,error})=>{if(alive&&revision===start){stopInitialDeadline();if(error){clear();setAccess("unavailable");}else authorize(data.session);}}).catch(()=>{if(alive&&revision===start){stopInitialDeadline();clear();setAccess("unavailable");}});
   return()=>{alive=false;stopInitialDeadline();check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
  },[retry,operatorPreview]);
- useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length,busy]);
+ useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length]);
  const previous=[...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null);
  function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setDeep(false);setConversation(null);setSave(false);setConfirmDelete(false);setHistoryError(false);}
  async function post(action:string,payload:object,controller:AbortController,accessToken:string){
@@ -146,7 +157,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
    if(action==="read"&&id){
     const data=decodeConversation(await post("dialogue_read",{conversation_id:id},controller,accessToken),id);
     if(!data||!data.length)throw Error("INVALID_HISTORY");
-    setTurns(data);serial.current=data.length;setConversation(id);setSave(true);setDraft("");setFollow(false);setConfirmDelete(false);setHistoryOpen(false);
+    setTurns(data);serial.current=data.length;setConversation(id);setSave(true);setDraft("");setFollow(false);setDeep(false);setConfirmDelete(false);setHistoryOpen(false);
     const last=data.at(-1);if(last)setAsset(last.asset);
    }else if(action==="delete"&&id){
     const data=await post("dialogue_delete",{conversation_id:id},controller,accessToken);
@@ -224,25 +235,25 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      {operatorPreview&&access==="restricted"&&<button type="button" onClick={()=>void vetoChartsSupabase()?.auth.signOut()}>{tr("Sign out","Выйти")}</button>}
      {access!=="checking"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>{tr("Check access again","Проверить доступ снова")}</button>}</div>:
      turns.length===0?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("Ask a financial question. VETO uses verified research evidence, not invented market data.","Задайте финансовый вопрос. VETO использует проверенные исследовательские данные, а не выдуманные котировки.")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div></div>:
-     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><strong>VETO AI</strong>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
-      {t.pending?<p role="status">{tr("Checking evidence…","Проверяем доказательства…")}</p>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
+     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
+      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
        <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
        {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
-       <p className="vai-answer">{t.reply.answer}</p>
+       <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
        <VerifiedCandleChart reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
        <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
        <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
        {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
-       <details className="vai-evidence"><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map(e=><section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{typeof e.payload["evidence_id"]==="string"&&<code>{e.payload["evidence_id"]}</code>}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>)}</details>
+       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map(e=><section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{typeof e.payload["evidence_id"]==="string"&&<code>{e.payload["evidence_id"]}</code>}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>)}</details>
       </>}</div></article>)}
      <div ref={bottom}/>
     </div>
     {(access==="authorized"||!operatorPreview)&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
-     {previous&&<label className="vai-follow"><input type="checkbox" checked={follow} disabled={busy} onChange={e=>setFollow(e.target.checked)}/>{tr("Include previous question for this asset","Добавить предыдущий вопрос по этому активу")}</label>}
-     {access==="authorized"&&<div className="vai-research-mode" role="group" aria-label={tr("Research mode","Режим исследования")}><button type="button" disabled={busy} aria-pressed={!deep} onClick={()=>setDeep(false)}>{tr("Dialogue","Диалог")}</button><button type="button" disabled={busy} aria-pressed={deep} onClick={()=>setDeep(true)}>Deep Research</button>{deep&&<small>{tr("Four read-only sections · evidence at request cutoff","Четыре раздела · данные на момент запроса")}</small>}</div>}
-     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)}>{tr("Send","Отправить")} ↑</button></div>
-     <small>{access==="authorized"?tr("Research pilot · external model calls disabled · no trade signals","Исследовательский пилот · внешние модели отключены · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
+     {previous&&<label className="vai-follow"><input type="checkbox" checked={follow} disabled={busy} onChange={e=>setFollow(e.target.checked)}/>{tr("Include previous question for this asset","Учитывать предыдущий вопрос")}</label>}
+     {access==="authorized"&&<div className="vai-research-mode" role="group" aria-label={tr("Research mode","Режим исследования")}><button type="button" disabled={busy} aria-pressed={!deep} onClick={()=>setDeep(false)}>{tr("Dialogue","Диалог")}</button><button type="button" disabled={busy} aria-pressed={deep} onClick={()=>setDeep(true)}>{tr("Deep Research","Глубокий анализ")}</button>{deep&&<small>{tr("Four read-only sections · evidence at request cutoff","Четыре раздела · данные на момент запроса")}</small>}</div>}
+     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+     <small>{access==="authorized"?tr("Verified research · no trading signals","Проверяемые исследования · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
     </form>}
    </section>
   </div>}
