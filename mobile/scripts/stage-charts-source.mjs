@@ -32,3 +32,10 @@ replace('    // Match browser/system toolbar to the chosen surface on Android/We
 replace('  }, [terminalTheme]);','  }, [terminalTheme,mobileEmbedded]);');
 writeFileSync(path,code);
 console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component, restricted preview adapter');
+
+// Expose the existing self-contained portfolio scenario editor, not its route shell.
+const scenarioPath=join(dir,'src/routes/_shell.portfolio-scenarios.tsx');
+const scenario=readFileSync(scenarioPath,'utf8');
+const anchor='function ScenarioEditor({ symbol }:';
+if(!scenario.includes(anchor))throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT');
+writeFileSync(scenarioPath,scenario.replace(anchor,'export '+anchor));
