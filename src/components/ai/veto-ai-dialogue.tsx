@@ -60,7 +60,8 @@ function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:b
   {exportError&&<p role="status">{tr("Export unavailable.","Экспорт недоступен.")}</p>}
  </section>;
 }
-export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode}){
+export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode;embedded?:boolean}){
+ const Root=embedded?"section":"main";
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  const [asset,setAsset]=useState(initialAsset),[draft,setDraft]=useState(""),[turns,setTurns]=useState<Turn[]>([]);
@@ -214,7 +215,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
  const format=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(value);
- return <main className="vai" data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
+ return <Root className="vai" data-vai-embedded={embedded?"true":undefined} data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
@@ -281,5 +282,5 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     </form>}
    </section>
   </div>}
- </main>;
+ </Root>;
 }
