@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const base="http://127.0.0.1:44983";
 const identity='export function vetoChartsSupabase(){return {auth:{getSession:async()=>({data:{session:{access_token:"fixture-only",user:{id:"fixture-actor"}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}}}';
-const server=await createServer({root,configFile:false,plugins:[{name:"veto-fixture-identity",enforce:"pre",resolveId(id){if(id==="@/lib/veto-charts-identity")return "\0fixture-identity";},load(id){if(id==="\0fixture-identity")return identity;}},react()],resolve:{alias:{"@":root+"src"}},server:{host:"127.0.0.1",port:44983,strictPort:true},envFile:false});
+const server=await createServer({root,configFile:false,plugins:[{name:"veto-fixture-identity",enforce:"pre",resolveId(id){if(id==="@/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity.ts")return "\0fixture-identity";},load(id){if(id==="\0fixture-identity")return identity;}},react()],resolve:{alias:{"@":root+"src"}},server:{host:"127.0.0.1",port:44983,strictPort:true},envFile:false});
 const obs=1800000000000,step=3600000,id="a".repeat(64),asset="BTCUSDT";
 const context={instrument:asset,venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"};
 const common={state:"OBSERVED",context,evidence_id:id,artifact_id:"b".repeat(64),observed_ms:obs,available_ms:obs+1000,decision:"WAIT"};
