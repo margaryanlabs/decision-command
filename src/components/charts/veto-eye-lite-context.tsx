@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { eyeSentimentLabel, eyeTopicLabel, eyeHeadlinePriority, EYE_SOURCE_REGISTRY, readEyeSourceReceipts, type EyeLiveContext, type EyeTopic, type EyeHeadline } from "@/domain/eye-lite-context";
+import { eyeSentimentLabel, eyeTopicLabel, eyeHeadlinePriority, eyePublicationKey, eyeUniquePublications, EYE_SOURCE_REGISTRY, readEyeSourceReceipts, type EyeLiveContext, type EyeTopic, type EyeHeadline } from "@/domain/eye-lite-context";
 
 type LoadState="loading"|"ready"|"stale"|"error";
 const MAX_CONTEXT_AGE_MS=15*60_000;
@@ -117,23 +117,6 @@ const lenses:Record<EyeTopic,string[]>={MACRO:["ФРС / ставки","USD / US
 const lensesEn:Record<EyeTopic,string[]>={MACRO:["Fed / rates","USD / UST","Gold / BTC"],CRYPTO:["Crypto","BTC / ETH","Liquidity"],
   ENERGY:["Energy","Oil","Inflation"],GEOPOLITICS:["Geopolitics","Commodities","Risk appetite"],
   EQUITIES:["Equities","Indices","Risk assets"],GENERAL:["Event","Primary source","Market data"]};
-// Presentation-only deduplication. Do not infer common events from similar headlines.
-function publicationKey(article:EyeHeadline):string {
-  try {
-    const url=new URL(article.url);
-    url.hash="";
-    return url.href;
-  } catch { return article.url; }
-}
-function uniquePublications(articles:EyeHeadline[]):EyeHeadline[]{
-  const byUrl=new Map<string,EyeHeadline>();
-  for(const article of articles){
-    const key=publicationKey(article), previous=byUrl.get(key);
-    if(!previous || (article.timestampBasis==="PUBLISHER_PUBLISHED" && previous.timestampBasis!=="PUBLISHER_PUBLISHED"))
-      byUrl.set(key,article);
-  }
-  return Array.from(byUrl.values());
-}
 const filters:EyeTopic[]=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"];
 
 export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsSelect}:{
@@ -145,7 +128,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
   const [query,setQuery]=useState("");
   const [more,setMore]=useState(false);
   const [order,setOrder]=useState<"recent"|"research">("research");
-  const publications=useMemo(()=>uniquePublications(data.news),[data.news]);
+  const publications=useMemo(()=>eyeUniquePublications(data.news),[data.news]);
   const list=useMemo(()=>{
     const candidates=publications.filter(article=>(topic==="ALL"||article.topic===topic)&&
       (!query||article.title.toLowerCase().includes(query.toLowerCase())||article.source.toLowerCase().includes(query.toLowerCase())));
@@ -153,7 +136,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
     return candidates;
   },[publications,topic,query,order]);
   const requested=data.news.find(x=>x.id===selectedNewsId);
-  const selected=(requested?list.find(x=>publicationKey(x)===publicationKey(requested)):null)??list[0]??null;
+  const selected=(requested?list.find(x=>eyePublicationKey(x)===eyePublicationKey(requested)):null)??list[0]??null;
   const social=data.social.filter(x=>!query||x.text.toLowerCase().includes(query.toLowerCase())||
     x.author.toLowerCase().includes(query.toLowerCase()));
   const topTopics=filters.map(cat=>({cat,count:publications.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
