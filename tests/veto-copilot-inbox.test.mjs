@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {projectSentinelInbox} from '../src/domain/veto-copilot-inbox.mjs';
+function cases(check){
+ const a=1800000000000,h=3600000,now=a+2*h+200000;
+ const w={id:"10000000-0000-4000-8000-000000000001",symbol:"BTCUSDT",state:"CONFIRMED",direction:"UP",last_close:111,confirmation:110,invalidation:90,anchor_ms:a,created_ms:a+1000,last_observed_ms:a+h,expires_ms:a+3*h,hours:3,last_evidence_id:"a".repeat(64)};
+ const snap={now_ms:now,monitoring_enabled:true,watches:[w]};
+ const run=(s=snap,verified=true,n=now)=>projectSentinelInbox(s,"BTCUSDT",verified,n);
+ check(run().items[0]?.kind==="CONFIRMED","confirmed");
+ check(run().items[0]?.lastObservedMs===a+h&&run().items[0]?.evidenceId===w.last_evidence_id,"source time");
+ check(run(snap,false).status==="REFRESH_REQUIRED","unverified");
+ check(run(snap,true,now+120001).items.length===0,"old snapshot");
+ check(run({...snap,watches:[{...w,last_close:110}]}).status==="INVALID","strict boundary");
+ check(run({...snap,watches:[{...w,last_observed_ms:a}]}).status==="INVALID","precreation");
+ check(run({...snap,watches:[{...w,symbol:"ETHUSDT"}]}).status==="INVALID","wrong symbol");
+ check(run({...snap,watches:[w,w]}).status==="INVALID","duplicate");
+ const active={...w,state:"WATCHING",last_close:100};
+ check(run({...snap,watches:[active]}).items[0]?.kind==="DATA_OVERDUE","overdue");
+ check(run({...snap,monitoring_enabled:false,watches:[active]}).items[0]?.kind==="MONITORING_DISABLED","disabled not expired");
+ check(run({...snap,watches:[{...active,last_observed_ms:a+2*h}]}).items.length===0,"normal watching no alert");
+ check(run({...snap,watches:[{...w,state:"EXPIRED",last_close:100}]}).status==="INVALID","expiry must observed");
+ check(run({...snap,watches:[{...w,state:"DATA_GAP",last_close:111}]}).items[0]?.priority==="ATTENTION","gap not confirmation");
+ check(run({...snap,watches:[{...w,state:"CANCELLED"}]}).items[0]?.kind==="CANCELLED","cancel separate");
+ const down={...w,direction:"DOWN",confirmation:90,invalidation:110,last_close:89};
+ check(run({...snap,watches:[down]}).items[0]?.kind==="CONFIRMED","down");
+ const gap={...w,id:"10000000-0000-4000-8000-000000000002",state:"DATA_GAP"};
+ check(run({...snap,watches:[w,gap]}).items[0]?.kind==="DATA_GAP","priority");
+ check(Object.isFrozen(run().items)&&Object.isFrozen(run().items[0]),"immutable");
+}
+test('COP-014A evidence-bound inbox',()=>cases((ok,l)=>assert.ok(ok,l)));
