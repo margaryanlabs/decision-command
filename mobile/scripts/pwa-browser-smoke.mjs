@@ -17,6 +17,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
  const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
+ assert.equal(await page.locator('.app-settings').isVisible(),false);
+ await page.locator('header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
+ await page.locator('header button').nth(2).click();
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
  let checked=0;
@@ -40,11 +43,13 @@ try{
   }
  }
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
+ await page.locator('header button').nth(2).click();
  await page.locator('.dual select').selectOption('charts');
+ await page.locator('header button').nth(2).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
  await page.setViewportSize({width:360,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
- console.log('PWA responsive QA PASS: '+checked+' combinations and split collapse');
+ console.log('PWA responsive QA PASS: '+checked+' combinations, compact settings and split collapse');
  await stop(server);
  // Real origin outage, not a synthetic navigator.onLine event. SW must supply shell.
  await assert.rejects(fetch('http://127.0.0.1:'+port+'/version.json',{signal:AbortSignal.timeout(3000)}));
