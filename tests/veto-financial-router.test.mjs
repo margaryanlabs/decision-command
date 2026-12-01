@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {planFinancialResearch, FINANCIAL_TASKS} from "../src/domain/veto-financial-router.ts";
+const context=(kind="equity",dataState="OBSERVED")=>({version:"financial-context-v1",instrument:{kind,id:"fixture:"+kind},dataState,authorizesTrade:false});
+test("routes exact classes to existing engine candidates without granting invocation",()=>{
+ for(const kind of ["equity","depositary_receipt","etf","exchange_traded_product","fx_pair","cash_index","spot_reference","commodity_reference","crypto_spot"]){
+  const p=planFinancialResearch("MARKET_OVERVIEW",context(kind));
+  assert.equal(p.engine,"MULTI_ASSET_SERIES");assert.equal(p.status,"CANDIDATE");
+  assert.equal(p.canInvoke,false);assert.equal(p.authorizesTrade,false);
+ }
+ assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context()).engine,"SEC_ISSUER_RESEARCH");
+ assert.equal(planFinancialResearch("VALUATION",context()).engine,"DCF");
+ assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context("depositary_receipt")).engine,"SEC_ISSUER_RESEARCH");
+});
+test("never treats fund, index, commodity, FX or DR as an equity DCF",()=>{
+ for(const kind of ["etf","exchange_traded_product","cash_index","spot_reference","commodity_reference","fx_pair","depositary_receipt","crypto_spot"]){
+  const p=planFinancialResearch("VALUATION",context(kind));
+  assert.equal(p.engine,null);assert.equal(p.reason,"UNSUPPORTED_INSTRUMENT");
+ }
+ assert.equal(planFinancialResearch("FUND_HOLDINGS",context("etf")).reason,"UNIMPLEMENTED_ENGINE");
+ assert.equal(planFinancialResearch("COMPANY_FUNDAMENTALS",context("cash_index")).reason,"UNSUPPORTED_INSTRUMENT");
+});
+test("requires dedicated actor and market scopes, no automatic USD to USDT substitution",()=>{
+ for(const task of ["PORTFOLIO_RISK","MACRO","CHALLENGE","MEMORY"]){
+  const p=planFinancialResearch(task,context("crypto_spot"));
+  assert.equal(p.reason,"DEDICATED_SCOPE_REQUIRED");assert.equal(p.engine,null);
+ }
+ assert.ok(planFinancialResearch("MEMORY",context()).requiredInputs.includes("OWNER_AUTHORIZATION"));
+ assert.ok(planFinancialResearch("PORTFOLIO_RISK",context()).requiredInputs.includes("PORTFOLIO_SCOPE"));
+});
+test("stale or missing evidence stays visible and never grants invocation",()=>{
+ for(const dataState of ["OBSERVED","STALE","UNAVAILABLE"]){
+  const p=planFinancialResearch("MARKET_OVERVIEW",context("fx_pair",dataState));
+  assert.equal(p.contextState,dataState);assert.equal(p.reason,"ADAPTER_REQUIRED");
+  assert.ok(p.requiredInputs.includes("EXACT_SERIES"));assert.equal(p.canInvoke,false);
+ }
+});
+test("unknown actions, malformed context and execution fail closed",()=>{
+ for(const task of ["BUY","__proto__","constructor",{},null,"market_overview"])
+  assert.equal(planFinancialResearch(task,context()).reason,"UNKNOWN_TASK");
+ assert.equal(planFinancialResearch("MARKET_OVERVIEW",null).reason,"INVALID_CONTEXT");
+ assert.equal(planFinancialResearch("MARKET_OVERVIEW",{...context(),authorizesTrade:true}).reason,"INVALID_CONTEXT");
+ for(const task of FINANCIAL_TASKS){
+  const p=planFinancialResearch(task,context());assert.equal(p.authorizesTrade,false);assert.equal(p.canInvoke,false);
+ }
+ assert.equal(planFinancialResearch("EXECUTION",context()).reason,"EXECUTION_FORBIDDEN");
+});
