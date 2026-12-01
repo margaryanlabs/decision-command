@@ -1,4 +1,5 @@
 import {postMobileAi} from './ai-transport.mjs';
+import {readDecisionMemory} from './pcc-memory.mjs';
 export const AUTH_ORIGIN='https://zomtqhwbkzvgbaxfzxvs.supabase.co';
 export const API_ORIGIN='https://vetointelligence.com';
 export function identityConfig(enabled,url,key,api){
@@ -49,6 +50,15 @@ export function createIdentityController(auth,fetcher=fetch){
   const timer=setTimeout(()=>controller.abort(),70000);
   try{const result=await postMobileAi(fetcher,session.access_token,action,payload,controller.signal);if(id!==revision||controller.signal.aborted)return {state:'superseded'};
    if(result.state==='signed-out'){++revision;clear()}else if(result.state==='restricted')aiAccess='restricted';return result;
+  }finally{clearTimeout(timer);pending.delete(controller)}
+ },
+ async memoryRequest(){
+  if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
+  if(pending.size)return {state:'busy'};
+  const id=revision,controller=new AbortController();pending.add(controller);
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{const result=await readDecisionMemory(fetcher,session.access_token,controller.signal);if(id!==revision||controller.signal.aborted)return {state:'superseded'};
+   if(result.state==='signed-out'){++revision;clear()}return result;
   }finally{clearTimeout(timer);pending.delete(controller)}
  },
  hasSession(now=Date.now()){return Boolean(session&&Number.isFinite(session.expires_at)&&session.expires_at*1000>now)}
