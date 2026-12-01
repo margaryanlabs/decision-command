@@ -1,0 +1,20 @@
+{
+  "observedDate": "2026-12-01",
+  "sourceRevision": "7127936e5d1b264e7c0fd371d288df47381ff0bb",
+  "checks": {
+    "services": true,
+    "deploys": true,
+    "hold": true,
+    "nodeFailure": true,
+    "pythonLive": true,
+    "productionDistinct": true,
+    "costUnknown": true,
+    "reserved": true,
+    "rejects": true,
+    "render": true
+  },
+  "scope": "Pure projection and render assertions executed in JS tool isolate; no native Node, HTTP or hosted acceptance.",
+  "native": "NOT_RUN",
+  "renderCollector": "CONNECTOR_SNAPSHOT_ONLY",
+  "deployment": "HOLD"
+}
