@@ -51,7 +51,7 @@ function fixtureCandles(coin, interval, observation = false) {
 }
 
 const canvas = (page) => page.locator("svg[data-bars][data-end]");
-async function open(width, height, isMobile, fixture = true, journal = null, query = "") {
+async function open(width, height, isMobile, fixture = true, journal = null, query = "", fixtureSymbol = "HYPE") {
   const browser = activeBrowser ?? await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args:
@@ -68,15 +68,15 @@ async function open(width, height, isMobile, fixture = true, journal = null, que
     deviceScaleFactor: 1,
     locale: "en-US",
   });
-  await context.addInitScript((fixture) => {
+  await context.addInitScript(({fixture,fixtureSymbol}) => {
     if (location.hostname !== "127.0.0.1") return;
     localStorage.setItem("veto-locale", "en");
     if (fixture && !localStorage.getItem("veto-charts-workspace-v10"))
       localStorage.setItem(
         "veto-charts-workspace-v10",
-        JSON.stringify({ symbol: "HYPE", interval: "4h" }),
+        JSON.stringify({ symbol: fixtureSymbol, interval: "4h" }),
       );
-  }, fixture);
+  }, {fixture,fixtureSymbol});
   const owner = { id: "22000000-0000-4000-8000-000000000022", email: "qa@example.invalid",
     aud: "authenticated", role: "authenticated", user_metadata: {}, app_metadata: {} };
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -222,7 +222,10 @@ async function waitAttribute(locator, attribute, previous) {
 }
 
 try {
-  if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
+  if(process.env.VETO_COPILOT_BROWSER_ONLY==="1"){
+    const {runCopilotBrowserQA}=await import("./veto-copilot-browser.mjs");
+    await runCopilotBrowserQA({open,output,fixtureReceipt});
+  }else if(process.env.VETO_FINAL_RECOVERY_ONLY==="1"){
     const {runFinalRecoveryQA}=await import("./veto-chart-final-recovery-browser.mjs");
     await runFinalRecoveryQA({open,output,fixtureReceipt});
   }else{
