@@ -36,12 +36,19 @@ export type EyeImpactPath={
   explicitSelectedMention:boolean;mentionedAssets:string[];
   window15mPct:number|null;window60mPct:number|null;
 };
+export type EyeCoverageCandidate={
+  id:string;title:string;topic:EyeTopic;
+  firstPublishedAt:number;lastPublishedAt:number;
+  publications:{id:string;url:string;source:string;publishedAt:number;adapterId:EyeSourceId}[];
+  status:"HEADLINE_MATCH_ONLY";
+};
 export type EyeImpactGraph={
   selectedSymbol:string;newsAsOf:number|null;marketAsOf:number|null;
   state:"NO_SOURCES"|"SOURCE_BACKED";
   nodes:EyeImpactNode[];edges:EyeImpactEdge[];paths:EyeImpactPath[];
   directMentions:number;hypotheticalPaths:number;measuredEventWindows:number;
   measuredPeerLinks:number;
+  coverageCandidates?:EyeCoverageCandidate[];
 };
 const CH:Partial<Record<EyeTopic,{key:string;en:string;ru:string}>>={
   MACRO:{key:"MONETARY_CONDITIONS",en:"Rate / currency expectations?",ru:"Ожидания ставок / валют?"},
@@ -63,6 +70,44 @@ function canonicalSourceUrl(raw:string):string{
 function stableEventId(event:EyePulseEvidence):string{
   // Stable identity of a source publication, not an identity of the world event.
   return "event:"+canonicalSourceUrl(event.url);
+}
+/**
+ * Conservative discovery of similar coverage, not a world-event identity model.
+ * Only receipt-admitted publisher clocks; exact full normalized titles preserve
+ * numbers and qualifiers. Separate URLs, adapter IDs and hostnames are required.
+ * Different hosts may syndicate the same report: independence is NOT inferred.
+ */
+function coverageCandidates(pool:readonly EyePulseEvidence[]):EyeCoverageCandidate[]{
+  const groups=new Map<string,EyePulseEvidence[]>();
+  for(const p of pool){
+    if(p.timestampBasis!=="PUBLISHER_PUBLISHED"||!p.sourceAdapterId||p.ingestedAt===undefined)continue;
+    const kind=EYE_SOURCE_REGISTRY[p.sourceAdapterId]?.kind;
+    if(kind!=="PUBLISHER"&&kind!=="OFFICIAL_PUBLICATION")continue;
+    const title=p.title.normalize("NFC").trim().replace(/\s+/gu," ").toLowerCase();
+    if(title.length<36||title.split(" ").length<6)continue;
+    const key=p.topic+"::"+title;
+    const list=groups.get(key)??[];list.push(p);groups.set(key,list);
+  }
+  const out:EyeCoverageCandidate[]=[];
+  for(const list of groups.values()){
+    const sorted=[...list].sort((a,b)=>a.publishedAt-b.publishedAt||canonicalSourceUrl(a.url).localeCompare(canonicalSourceUrl(b.url)));
+    while(sorted.length){
+      const first=sorted.shift()!,window=[first];
+      while(sorted.length&&sorted[0].publishedAt-first.publishedAt<=12*3600000)window.push(sorted.shift()!);
+      const hosts=new Set<string>(),adapters=new Set<EyeSourceId>();
+      const chosen=window.filter(p=>{
+        const host=new URL(p.url).hostname.toLowerCase().replace(/^www\./,""),adapter=p.sourceAdapterId!;
+        if(hosts.has(host)||adapters.has(adapter))return false;
+        hosts.add(host);adapters.add(adapter);return true;
+      });
+      if(chosen.length<2)continue;
+      out.push({id:"coverage:"+canonicalSourceUrl(chosen[0].url),title:chosen[0].title,topic:chosen[0].topic,
+        firstPublishedAt:chosen[0].publishedAt,lastPublishedAt:chosen[chosen.length-1].publishedAt,
+        publications:chosen.map(p=>({id:p.id,url:p.url,source:p.source,publishedAt:p.publishedAt,adapterId:p.sourceAdapterId!})),
+        status:"HEADLINE_MATCH_ONLY"});
+    }
+  }
+  return out.sort((a,b)=>b.lastPublishedAt-a.lastPublishedAt||a.id.localeCompare(b.id)).slice(0,10);
 }
 export function buildEyeImpactGraph(
   pulse:EyePulse,
@@ -233,5 +278,6 @@ export function buildEyeImpactGraph(
     nodes:[...allNodes.values()],edges,paths,
     directMentions:paths.filter(path=>path.explicitSelectedMention).length,
     hypotheticalPaths:paths.filter(path=>path.channelId!==null).length,
-    measuredEventWindows:observedEvents,measuredPeerLinks:measuredPeers};
+    measuredEventWindows:observedEvents,measuredPeerLinks:measuredPeers,
+    coverageCandidates:pulse.sourceReceipts!==undefined?coverageCandidates(pool):[]};
 }
