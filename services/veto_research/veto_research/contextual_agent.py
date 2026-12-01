@@ -413,8 +413,17 @@ DEEP_RESEARCH_QUESTION=re.compile(r"(?i)\bdeep research\b|глубок\w*\s+ис
 
 def deep_research_requested(question,scope):
     """Explicit, public, bounded research only; never expand private questions."""
-    return (isinstance(question,str) and bool(DEEP_RESEARCH_QUESTION.search(question))
-            and planner_allowed(question,scope))
+    if not isinstance(question,str):
+        return False
+    # The previous turn is context, not a request to run Deep Research again.
+    # Only the mode trigger uses the current turn; the full input still passes
+    # the same sensitive/private-scope admission checks.
+    current=question
+    if question.startswith("Previous question / Предыдущий вопрос: "):
+        _,separator,tail=question.rpartition("\nCurrent question / Текущий вопрос: ")
+        if separator:
+            current=tail
+    return bool(DEEP_RESEARCH_QUESTION.search(current)) and planner_allowed(question,scope)
 
 
 def deep_research_manifest(evidence,scope,cutoff):

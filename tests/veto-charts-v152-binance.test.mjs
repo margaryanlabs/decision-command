@@ -255,8 +255,19 @@ test("Binance closed candle adapter validates timeframe, identity, ordering and 
     assert.ok(calls[0].includes("/api/v3/klines?"));
     assert.ok(calls[1].includes("/fapi/v1/klines?"));
     assert.equal(new URL(calls[0]).searchParams.get("symbol"), "BTCUSDT");
-    await assert.rejects(() => fetchBinanceCandles("BINANCE:SPOT:BTCUSDT", "8h", 40),
+    // 8h is now a supported native interval; verify it uses its own bar alignment.
+    const span8=28_800_000;
+    const open8=Math.floor(Date.now()/span8)*span8-span8;
+    const row8=[open8,...row.slice(1,6),open8+span8-1,...row.slice(7)];
+    globalThis.fetch=async url=>{calls.push(String(url));return json([row8]);};
+    const eight=await fetchBinanceCandles("BINANCE:SPOT:BTCUSDT","8h",40);
+    assert.equal(eight[0].openTime,open8);
+    assert.equal(eight[0].closeTime,open8+span8-1);
+    assert.equal(new URL(calls.at(-1)).searchParams.get("interval"),"8h");
+    const beforeUnsupported=calls.length;
+    await assert.rejects(() => fetchBinanceCandles("BINANCE:SPOT:BTCUSDT", "7h", 40),
       /UNSUPPORTED_BINANCE_CANDLE_REQUEST/);
+    assert.equal(calls.length,beforeUnsupported);
     for (const bad of [
       [[...row.slice(0, 5), "", ...row.slice(6)]],
       [[...row.slice(0, 8), "abc", ...row.slice(9)]],
