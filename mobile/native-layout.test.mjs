@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {viewportState,workspaceVisible,canVibrate} from './src/native-layout.mjs';
+const base={width:720,height:800,visualHeight:800};
+test('cover screen uses one pane and unfolded width permits two',()=>{assert.equal(viewportState({...base,width:360}).dual,false);assert.equal(viewportState(base).dual,true);assert.equal(viewportState({...base,width:679}).dual,false)});
+test('keyboard-sized visual viewport reduction disables dual workspace only for editable focus',()=>{assert.equal(viewportState({...base,visualHeight:420,editable:true}).keyboard,true);assert.equal(viewportState({...base,visualHeight:420,editable:true}).dual,false);assert.equal(viewportState({...base,visualHeight:420}).keyboard,false)});
+test('minor viewport changes and invalid values fail conservatively',()=>{assert.equal(viewportState({...base,visualHeight:740,editable:true}).keyboard,false);assert.equal(viewportState({width:NaN,height:0,visualHeight:-1}).dual,false)});
+test('hidden secondary workspace is not active on narrow screen',()=>{assert.equal(workspaceVisible('you','ai','you',viewportState({...base,width:360})),false);assert.equal(workspaceVisible('you','ai','you',viewportState(base)),true)});
+test('background view is not active even for selected tab',()=>assert.equal(workspaceVisible('ai','ai',null,viewportState({...base,visible:false})),false));
+test('haptic preference requires explicit opt-in and visible native context',()=>{const v={native:true,enabled:true,visible:true,reducedMotion:false};assert.equal(canVibrate(v),true);for(const p of [{native:false},{enabled:false},{visible:false},{reducedMotion:true}])assert.equal(canVibrate({...v,...p}),false)});
