@@ -72,6 +72,15 @@ try{
       waitUntil:"domcontentloaded",timeout:20000
     });
     assert.equal(res?.ok(),true,"EYE Lite SSR must respond 200 at "+width);
+    const go=async(id)=>{await page.locator(`a[href="#${id}"]:visible`).first().click();};
+    await go("eye-pulse");
+    await page.waitForFunction(()=>document.querySelector(".vel-shell")?.getAttribute("data-eye-active-workspace")==="analysis");
+    assert.equal(await page.locator(".vel-workspace-nav a[aria-current=page]").count(),1);
+    assert.ok(await page.locator("#eye-world-brief").isHidden());
+    if(width<=820){
+      const nav=await page.locator(".vel-workspace-nav").evaluate(el=>({position:getComputedStyle(el).position,bottom:el.getBoundingClientRect().bottom,viewport:innerHeight}));
+      assert.equal(nav.position,"fixed");assert.ok(nav.bottom<=nav.viewport+1);
+    }
     const button=page.locator(".vel-macro-toggle");
     await button.waitFor({state:"visible",timeout:20000});
     await page.waitForLoadState("load",{timeout:20000});
@@ -137,7 +146,7 @@ try{
     // Global multi-market researcher must mount before venue-specific tape and
     // be fully responsive, with real press state (not seven decorative cards).
     const network=page.locator("#eye-intelligence-network");
-    await network.waitFor({state:"visible",timeout:12000});
+    await go("eye-world-brief");
     const briefing=page.locator("#eye-world-brief");
     const research=page.locator("#eye-research-tools");
     assert.equal(await briefing.locator(":scope > .vel-world-brief-metrics article").count(),4);
@@ -147,6 +156,8 @@ try{
     const briefingSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(briefingSize.scroll-briefingSize.width<=5,"Observatory briefing overflows at "+width+"px");
 
+    await go("eye-pulse");
+    await go("eye-research-tools");
     assert.equal(await research.locator(".vel-world-energy-metrics article").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").count(),3);
     assert.equal(await research.locator("#eye-world-economy select").nth(0).locator("option").count(),10);
@@ -172,12 +183,15 @@ try{
       assert.ok(await relation.locator(".vel-daily-diagnostics svg").isVisible(),"Rolling correlation chart must render");
       await research.screenshot({path:root+"dist/eye-browser-evidence/research-"+width+".png",animations:"disabled"});
     }
-    const order=await page.evaluate(()=>["eye-world-brief","eye-global","eye-intelligence-network","eye-research-tools","eye-market"].map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1));
-    assert.ok(order.every((top,i)=>i===0||top>order[i-1]),"EYE briefing and globe must precede detailed research");
+    assert.ok(await briefing.isHidden(),"Overview must not remain visible in Analysis");
     const researchSize=await research.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(researchSize.scroll<=researchSize.width+5,"Research tools overflow at "+width);
+    await go("eye-world-brief");
     const briefSize=await briefing.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));
     assert.ok(briefSize.scroll<=briefSize.width+5,"World brief overflow at "+width);
+    await go("eye-intelligence-network");
+    await network.waitFor({state:"visible",timeout:12000});
+    assert.ok(await briefing.isHidden(),"Overview must not remain visible in Markets");
     const lanes=network.locator(".vel-global-lane");
     assert.equal(await lanes.count(),7,"EYE must offer seven market research lenses");
     assert.equal(await lanes.nth(0).getAttribute("aria-pressed"),"true",
@@ -226,6 +240,7 @@ try{
         animations:"disabled"
       });
     }
+    await go("eye-pulse");
     if(width===390){
       await button.focus();
       await page.keyboard.press("Enter");
@@ -239,6 +254,7 @@ try{
       await page.screenshot({path:root+"dist/eye-browser-evidence/macro-"+width+".png",
         animations:"disabled",fullPage:false});
     if(width===390||width===1440){
+      await go("eye-global");
       const warning=page.locator(".veto-eye-warning");
       if(!await warning.isVisible()){
         const loadMap=page.locator("#eye-global .vel-world-placeholder button");
