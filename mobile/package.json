@@ -8,12 +8,14 @@
   },
   "scripts": {
     "test": "node --experimental-strip-types --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs identity.test.mjs market-context.test.mjs eye-mobile.test.mjs pcc-memory.test.mjs activity.test.mjs commercial.test.mjs native-layout.test.mjs scripts/apk-verification.test.mjs scripts/pwa-worker.test.mjs copilot-context.test.mjs dialogue-presentation.test.mjs scripts/research-math.test.mjs session-activity.test.mjs visual-preferences.test.mjs",
-    "build": "node scripts/stage-charts-source.mjs && node scripts/pwa-icons.mjs && vite build --config vite.config.mjs && node scripts/pwa-finalize.mjs && node scripts/pwa-http-smoke.mjs && npm run qa:pwa:browser && npm run qa:api:preflight && node --experimental-strip-types scripts/market-catalog-smoke.mjs",
+    "build": "npm run qa:compile && node scripts/pwa-http-smoke.mjs && npm run qa:pwa:browser && npm run qa:api:preflight && node --experimental-strip-types scripts/market-catalog-smoke.mjs",
     "android:preflight": "node scripts/android-build.mjs --check",
     "android:debug": "node scripts/android-build.mjs",
     "preview:pwa": "node scripts/serve-pwa.mjs",
     "qa:pwa:browser": "playwright install chromium --only-shell && node scripts/pwa-browser-smoke.mjs",
-    "qa:api:preflight": "node scripts/api-preflight.mjs"
+    "qa:api:preflight": "node scripts/api-preflight.mjs",
+    "qa:compile": "node scripts/stage-charts-source.mjs && node scripts/pwa-icons.mjs && vite build --config vite.config.mjs && node scripts/pwa-finalize.mjs",
+    "qa:local": "npm test && npm run qa:compile && node scripts/pwa-http-smoke.mjs && node scripts/pwa-browser-smoke.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",
