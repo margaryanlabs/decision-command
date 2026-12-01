@@ -18,18 +18,18 @@ try{
  await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
  const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
  assert.equal(await page.locator('.app-settings').isVisible(),false);
- await page.locator('header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
- await page.locator('header button').nth(2).click();
+ await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
+ await page.locator('.app>header button').nth(2).click();
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
  let checked=0;
  for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:width>1000?900:844});
   for(const mode of ['dark','light']){
-   const theme=page.locator('header button').nth(1);
+   const theme=page.locator('.app>header button').nth(1);
    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
    for(const language of ['en','ru']){
-    const lang=page.locator('header button').first();
+    const lang=page.locator('.app>header button').first();
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
     for(let i=0;i<5;i++){
      await nav.getByRole('button').nth(i).click();
@@ -43,10 +43,34 @@ try{
    }
   }
  }
+ // Verify the real original valuation UI and internal room transitions.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(1).click();
+ await page.getByRole('button',{name:/Global registry/}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
+ await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
+ await page.getByRole('heading',{name:'Valuation lab',exact:true}).waitFor();
+ await page.getByLabel('Base unlevered FCF (USD millions)').fill('100');
+ await page.locator('.veto-invest-sensitivity table').waitFor();
+ assert.ok((await page.locator('.veto-invest-filings__valuation-output').innerText()).includes('Enterprise value'));
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await nav.getByRole('button').nth(4).click();
+ await page.locator('.personal-workspace').getByRole('button',{name:/Portfolio/}).click();
+ await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
+ await page.locator('.veto-portfolio-what-if__add select').selectOption('AAPL');
+ await page.getByLabel('Base allocation (USD)',{exact:true}).fill('1000');
+ await page.getByLabel('New allocation (USD)',{exact:true}).fill('1000');
+ await page.getByLabel('Assumed price change (%)',{exact:true}).fill('-10');
+ assert.match(await page.locator('.veto-portfolio-what-if__comparison').first().innerText(),/900/);
+ assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
+ console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
- await page.locator('header button').nth(2).click();
+ await page.locator('.app>header button').nth(2).click();
  await page.locator('.dual select').selectOption('charts');
- await page.locator('header button').nth(2).click();
+ await page.locator('.app>header button').nth(2).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
  await page.setViewportSize({width:360,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
