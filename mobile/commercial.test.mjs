@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {decodeMembership,capabilityReadout,creditReadout} from './src/commercial.mjs';
+const now=Date.parse('2026-12-01T00:00:00Z');
+const paid={ok:true,ready:true,tier:'PRO',active:true,recurring:false,membership:{tier:'PRO',cycle:'monthly',status:'active',activeFrom:'2026-11-01T00:00:00Z',activeUntil:'2027-01-01T00:00:00Z',cancelAtPeriodEnd:false}};
+const parse=x=>decodeMembership(200,x,now);
+test('verified active membership and effective Charts tier',()=>{assert.equal(parse(paid).tier,'PRO');assert.equal(parse({...paid,membership:{...paid.membership,tier:'HELIX'}}).tier,'PRO')});
+test('unsupported plan and inconsistent membership denied',()=>{assert.equal(parse({...paid,tier:'RESEARCH'}).state,'unavailable');assert.equal(parse({...paid,tier:'HELIX'}).state,'unavailable');assert.equal(parse({...paid,membership:{...paid.membership,tier:'PLUS'}}).state,'unavailable')});
+test('future, expired and reversed terms denied',()=>{for(const m of [{activeFrom:'2026-12-02'},{activeUntil:'2026-11-30'},{activeUntil:'2026-10-01'}])assert.equal(parse({...paid,membership:{...paid.membership,...m}}).state,'unavailable')});
+test('only verified free is FREE',()=>{assert.equal(parse({ok:true,ready:true,tier:'FREE',active:false,recurring:false,membership:null}).tier,'FREE');assert.equal(parse({ok:true,ready:false}).state,'unavailable');assert.equal(decodeMembership(401,null).state,'signed-out')});
+test('stars and cancellation must be consistent',()=>{const m={...paid.membership,cycle:'stars'};assert.equal(parse({...paid,recurring:true,membership:m}).tier,'PRO');assert.equal(parse({...paid,membership:m}).state,'unavailable');assert.equal(parse({...paid,membership:{...paid.membership,status:'cancel_at_period_end'}}).state,'unavailable')});
+test('legacy grants are PRO only',()=>{const m={...paid.membership,cycle:'legacy',status:'legacy'};assert.equal(parse({...paid,membership:m}).tier,'PRO');assert.equal(parse({...paid,tier:'PLUS',membership:{...m,tier:'PLUS'}}).state,'unavailable')});
+test('capability labels never grant access',()=>{assert.deepEqual(capabilityReadout('SERVER_RESEARCH'),{minimum:'PRO',state:'server-check-required',grantsAccess:false});assert.equal(capabilityReadout('RESEARCH_API_FUTURE').state,'closed');assert.equal(capabilityReadout('constructor').state,'closed')});
+test('credit accounting cannot be fabricated',()=>{assert.deepEqual(creditReadout(),{state:'not-connected',balance:null,limit:null,used:null,resetAt:null,canSpend:false})});
