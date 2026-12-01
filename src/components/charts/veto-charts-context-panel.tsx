@@ -33,6 +33,7 @@ import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
+const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
 const VetoCopilotAction = lazy(() => import("./veto-copilot-action").then(m => ({default:m.VetoCopilotAction})));
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
@@ -1503,6 +1504,7 @@ export function VetoChartsContextPanel({
               </button>
             </div>
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
