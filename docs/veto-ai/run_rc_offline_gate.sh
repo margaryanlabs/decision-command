@@ -26,7 +26,7 @@ if [[ "$mode" == node ]]; then
   run npm run typecheck:charts
   run npm run test:synapse-gateway
   # The wire fixture invokes Python; run it in the Python gate below.
-  run node --experimental-strip-types --test tests/veto-ai-rc-gateway.integration.mjs tests/veto-ai-dialogue.test.mjs tests/veto-ai-dialogue-history.test.mjs tests/veto-ai-verified-candles.test.mjs tests/veto-ai-research-visuals.test.mjs tests/veto-ai-memory-checkpoint.test.mjs tests/veto-financial-context.test.mjs tests/veto-financial-router.test.mjs tests/veto-equity-research.test.mjs tests/veto-valuation-research.test.mjs tests/veto-earnings-research.test.mjs tests/veto-fund-research.test.mjs tests/veto-commodity-research.test.mjs tests/veto-fx-rates-research.test.mjs tests/veto-crypto-research.test.mjs tests/veto-portfolio-research.test.mjs
+  run node --experimental-strip-types --test tests/veto-ai-rc-gateway.integration.mjs tests/veto-ai-dialogue.test.mjs tests/veto-ai-dialogue-history.test.mjs tests/veto-ai-verified-candles.test.mjs tests/veto-ai-research-visuals.test.mjs tests/veto-ai-memory-checkpoint.test.mjs tests/veto-financial-context.test.mjs tests/veto-financial-router.test.mjs tests/veto-equity-research.test.mjs tests/veto-valuation-research.test.mjs tests/veto-earnings-research.test.mjs tests/veto-fund-research.test.mjs tests/veto-commodity-research.test.mjs tests/veto-fx-rates-research.test.mjs tests/veto-crypto-research.test.mjs tests/veto-portfolio-research.test.mjs tests/veto-financial-world.test.mjs
   # Collect isolated compiler evidence before monorepo prebuild. This is NOT
   # full release approval: all original lifecycle checks still run below.
   run npm --ignore-scripts run build
