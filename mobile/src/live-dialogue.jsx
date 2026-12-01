@@ -34,7 +34,7 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- useEffect(()=>{if(!seed||seed.id===appliedSeed.current)return;appliedSeed.current=seed.id;if(busy||seed.symbol!==asset)return;setQuestion(seed.question.slice(0,1600));setCompleted(false)},[seed,asset,busy]);
+ useEffect(()=>{if(!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false)},[seed,asset,busy]);
  const state=signatureState({operation,completed,error,online});
  const errors={
   "signed-out":t("Your session expired. Sign in again.","Сессия истекла. Войдите снова."),
