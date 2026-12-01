@@ -21,16 +21,16 @@ export function createResearchSession(){
    if(!session||session.state!=="ACTIVE")return false;
    if(!Number.isSafeInteger(now)||now>=session.expiresAt){end("EXPIRED");return false;}
    if(scopeOf(p)!==session.scope){end("CONTEXT_CHANGED");return false;}
-   if(!valid(p,c,now)||now<session.startedAt||!["WAIT","CONTINUE_RESEARCH","NO_TRADE"].includes(decision)||review?.status!=="LOCAL_REVIEW"||review.asOf!==c.asOf||review.sliceKey!==p.sliceKey||review.source!==p.source||review.decision!=="WAIT"||review.grantsExecutionAuthority!==false||!Array.isArray(review.findings)||review.findings.length>16)return false;
+   if(!valid(p,c,now)||now<session.startedAt||!["WAIT","CONTINUE_RESEARCH","NO_TRADE"].includes(decision)||review?.status!=="LOCAL_REVIEW"||review.asOf!==c.asOf||review.sliceKey!==p.sliceKey||review.source!==p.source||!["UP","DOWN","NEUTRAL"].includes(review.assumption)||review.decision!=="WAIT"||review.grantsExecutionAuthority!==false||!Array.isArray(review.findings)||review.findings.length>16)return false;
    const prior=session.checkpoints.at(-1);
    if(prior&&(c.asOf<prior.asOf||now<prior.capturedAt))return false;
-   if(prior&&c.asOf===prior.asOf&&p.sliceKey===prior.sliceKey&&decision===prior.decision)return false;
+   if(prior&&c.asOf===prior.asOf&&p.sliceKey===prior.sliceKey&&decision===prior.decision&&review.assumption===prior.assumption)return false;
    if(session.checkpoints.length>=12){end("CAPACITY");return false;}
    const focus=p.focus?.kind==="OBJECT"?p.focus.id:null;
    if(focus!==null&&(typeof focus!=="string"||focus.length>256))return false;
    const codes=review.findings.map(f=>f.code);
    if(codes.some(x=>!["DIRECTION_CONFLICT","RANGE_NOT_DIRECTION","REPLAY_ONLY","VIEW_BEHIND_ANALYSIS","BROKEN_OBJECT","UNCONFIRMED_OBJECT","OPPOSING_BOS","SHIFT_CANDIDATE"].includes(x)))return false;
-   const checkpoint=Object.freeze({asOf:c.asOf,capturedAt:now,sliceKey:p.sliceKey,source:p.source,symbol:c.symbol,interval:c.interval,price:c.result.latestPrice,direction:c.result.direction,decision,focusObjectId:focus,blindCodes:Object.freeze([...new Set(codes)]),revisionNote:prior&&c.asOf===prior.asOf?"SAME_CLOSE_NEW_CHECKPOINT":"NEW_CLOSE",evidenceClass:"LOCAL_RECONSTRUCTION"});
+   const checkpoint=Object.freeze({asOf:c.asOf,capturedAt:now,sliceKey:p.sliceKey,source:p.source,symbol:c.symbol,interval:c.interval,price:c.result.latestPrice,direction:c.result.direction,decision,assumption:review.assumption,focusObjectId:focus,blindCodes:Object.freeze([...new Set(codes)]),revisionNote:prior&&c.asOf===prior.asOf?"SAME_CLOSE_NEW_CHECKPOINT":"NEW_CLOSE",evidenceClass:"LOCAL_RECONSTRUCTION"});
    session=Object.freeze({...session,checkpoints:Object.freeze([...session.checkpoints,checkpoint])});
    return true;
   },
