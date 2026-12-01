@@ -11,6 +11,9 @@ const pinnedTree='43eb2a74f6b98dbdd4afe937540121e718547b91';
 if(git(['rev-parse','HEAD:mobile/.pinned-source/src'],{encoding:'utf8'}).trim()!==pinnedTree)throw Error('CHART_SOURCE_TREE_MISMATCH');
 rmSync(dir,{recursive:true,force:true});mkdirSync(dir,{recursive:true});
 cpSync(join(root,'mobile/.pinned-source/src'),join(dir,'src'),{recursive:true});
+const reviewTree='69cc62abc59681a2adb1951deb3049ea57071c69';
+if(git(['rev-parse','HEAD:mobile/.pinned-source/review'],{encoding:'utf8'}).trim()!==reviewTree)throw Error('CHART_REVIEW_TREE_MISMATCH');
+cpSync(join(root,'mobile/.pinned-source/review'),join(dir,'review'),{recursive:true});
 const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
 let code=readFileSync(path,'utf8');
 function replace(from,to){if(!code.includes(from))throw Error('CHART_ADAPTER_SOURCE_DRIFT');code=code.replace(from,to)}
