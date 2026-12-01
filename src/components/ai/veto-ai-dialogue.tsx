@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
+import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
@@ -8,13 +9,14 @@ import {PccAiMemoryPanel} from "./pcc-ai-memory-panel";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
-type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
+type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean;financialReference?:ReturnType<typeof projectReceivedCryptoResearch>};
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
 function AiMark({pending=false}:{pending?:boolean}){
  return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
 }
-function ReplyOverview({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
+function ReplyOverview({reply,ru,archived,financialReference}:{reply:Reply;ru:boolean;archived:boolean;financialReference:ReturnType<typeof projectReceivedCryptoResearch>}){
  const o=replyOverview(reply),s=o.snapshot;
+ const receipt=!archived?financialReference?.context.observation:null;
  const tr=(en:string,rus:string)=>ru?rus:en;
  const money=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(v);
  const pct=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2,minimumFractionDigits:2,signDisplay:"exceptZero"}).format(v)+"%";
@@ -22,6 +24,12 @@ function ReplyOverview({reply,ru,archived}:{reply:Reply;ru:boolean;archived:bool
   <div className="vai-overview-head"><strong>{tr("Research overview","Результат исследования")}</strong><span className="vai-wait-label">WAIT</span></div>
   {!reply.research&&<p className="vai-coverage-line">{o.observed}/{o.total} {tr("sections observed","разделов с наблюдениями")}{o.historical>0?" · "+o.historical+" "+tr("historical","исторических"):""}{o.unavailable>0?" · "+o.unavailable+" "+tr("unavailable","недоступных"):""}</p>}
   {s&&<><div className="vai-snapshot"><div><small>{tr("Last observed close","Цена закрытия")}</small><strong>{money(s.close)} <small>USDT</small></strong></div><div><small>1h</small><strong>{pct(s.return1h)}</strong></div><div><small>24h</small><strong>{pct(s.return24h)}</strong></div></div><small className="vai-snapshot-time">{archived||s.stale?tr("Historical snapshot","Исторический снимок"):tr("Observation, not live quote","Наблюдение, не текущая котировка")} · {new Date(s.observedMs).toISOString()}</small></>}
+  {receipt&&financialReference&&<details className="vai-financial-reference" data-veto-v3-financial-reference>
+   <summary>{tr("Evidence provenance","Происхождение данных")} <span>Binance.US · Spot · 1h</span></summary>
+   <dl><div><dt>{tr("Available at","Доступно с")}</dt><dd><time dateTime={new Date(receipt.availableMs).toISOString()}>{new Date(receipt.availableMs).toISOString()}</time></dd></div>
+   <div><dt>{tr("Research cutoff","Граница исследования")}</dt><dd><time dateTime={new Date(financialReference.context.cutoffMs).toISOString()}>{new Date(financialReference.context.cutoffMs).toISOString()}</time></dd></div></dl>
+   <small>{financialReference.clockBasis==="SERVER_RESEARCH_CUTOFF"?tr("Server research cutoff","Время исследования на сервере"):tr("Client receipt time","Время получения ответа")}. {tr("Server-reported evidence, not independent source verification or a live quote.","Доказательство сообщено сервером; не независимая проверка источника и не текущая котировка.")}</small>
+  </details>}
   <small>{tr("Research only · no trading authority","Только исследование · без допуска к сделкам")}</small>
  </section>;
 }
@@ -208,7 +216,8 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     {symbol:currentAsset,locale,question:combined,external_planner:false},controller,accessToken);
    const reply=decodeReply(raw,currentAsset);
    if(!reply)throw Error("INVALID");
-   if(request.current===controller&&!controller.signal.aborted)setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false}:t));
+   const financialReference=projectReceivedCryptoResearch(raw,currentAsset,Date.now());
+   if(request.current===controller&&!controller.signal.aborted)setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false,financialReference}:t));
   }catch{if(request.current===controller){if(persistent)setHistoryError(true);setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false}:t));}}
   finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);setTurns(old=>old.map(t=>t.id===id&&t.pending?{...t,pending:false,error:true}:t));}}
  }
@@ -256,7 +265,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
       {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
-       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived}/>
+       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
        <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
        {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
        <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
