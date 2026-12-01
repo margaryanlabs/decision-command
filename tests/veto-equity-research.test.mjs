@@ -38,13 +38,13 @@ test("missing or future evidence never produces financial facts",()=>{
 });
 
 test("quarter-only SEC archive remains usable without manufacturing annual statements",()=>{
- const q=fact(120,{start:"2025-10-01",end:"2025-12-31",filed:"2026-02-20",form:"10-Q"});
- const prior={...q,start:"2024-10-01",end:"2024-12-31",val:100};
+ const q=fact(120,{start:"2025-07-01",end:"2025-09-30",filed:"2025-11-10",form:"10-Q"});
+ const prior={...q,start:"2024-07-01",end:"2024-09-30",val:100};
  const quarterly={cik:1045810,facts:{"us-gaap":{
   RevenueFromContractWithCustomerExcludingAssessedTax:units(q,prior)
  }}};
  const r=researchEquity(context,{...evidence,payload:quarterly});
  assert.equal(r.state,"OBSERVED");assert.equal(r.annual.length,0);assert.equal(r.quarters.length,2);
  assert.ok(Math.abs(r.quarters[0].comparableRevenue.change-.2)<1e-12);
- assert.equal(r.quarters[0].comparableRevenue.end,"2024-12-31");
+ assert.equal(r.quarters[0].comparableRevenue.end,"2024-09-30");
 });
