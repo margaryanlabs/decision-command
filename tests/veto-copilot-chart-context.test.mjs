@@ -27,3 +27,9 @@ function cases(check){
   check(go(context,market,source,{kind:"unknown"}).status==="INVALID_SELECTION","unknown object");
 }
 test('COP-002B native chart projection',()=>cases((ok,label)=>assert.ok(ok,label)));
+
+test("outbound scope rejects extra fields",()=>{
+ const scope={venue:"binance",market_type:"spot",instrument:"BTCUSDT",base:"BTC",quote:"USDT",timeframe:"4h",anchor_close_ms:1800000000000,replay:false,intent:"EXACT",secret:"never"};
+ const out=copilotReferenceRequest({status:"READY_LOCAL",remote:"REFERENCE_ONLY",scope},true);
+ assert.ok(out&&!Object.hasOwn(out,"secret")&&out.intent==="REFERENCE");
+});
