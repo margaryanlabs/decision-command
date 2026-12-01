@@ -9,9 +9,10 @@ type State={kind:"idle"|"pending"|"unavailable"|"denied"|"cancelled"}|{kind:"rec
 export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;ru:boolean}){
  const [state,setState]=useState<State>({kind:"idle"});
  const active=useRef<AbortController|null>(null);
+ const owner=useRef<AbortController|null>(null);
  const unsubscribe=useRef<(()=>void)|null>(null);
  const tr=(en:string,local:string)=>ru?local:en;
- const dispose=()=>{active.current?.abort();active.current=null;unsubscribe.current?.();unsubscribe.current=null;};
+ const dispose=()=>{owner.current=null;active.current?.abort();active.current=null;unsubscribe.current?.();unsubscribe.current=null;};
  useEffect(()=>()=>dispose(),[]);
  const scope=snapshot.status==="READY_LOCAL"?snapshot.scope:null;
  const allowed=scope!==null&&snapshot.status==="READY_LOCAL"&&snapshot.remote==="REFERENCE_ONLY";
@@ -19,7 +20,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
   const projected=copilotReferenceRequest(snapshot,true);
   if(!projected||active.current)return;
   dispose();
-  const controller=new AbortController();active.current=controller;
+  const controller=new AbortController();active.current=controller;owner.current=controller;
   const current=()=>active.current===controller&&!controller.signal.aborted;
   setState({kind:"pending"});
   const timeout=window.setTimeout(()=>{if(current()){dispose();setState({kind:"unavailable"});}},15000);
@@ -33,7 +34,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
    if(error||!data.session){setState({kind:"denied"});return;}
    const session=data.session;
    const sub=client.auth.onAuthStateChange((_event,next)=>{
-    if(next?.user.id!==session.user.id||next.access_token!==session.access_token){
+    if(owner.current===controller&&(next?.user.id!==session.user.id||next.access_token!==session.access_token)){
      dispose();setState({kind:"cancelled"});
     }
    });
