@@ -1,5 +1,6 @@
 import {eyeCouncilRole,summarizeEyeCouncil,readEyeCouncilReport,readEyeMemoryComparison,type EyeMemoryComparison,type EyeCouncilReport as CouncilResult} from "@/domain/eye-council-summary";
 import {useEffect, useId, useRef, useState, type FormEvent} from "react";
+import {readCouncilArchiveIndex,archivedCouncilMatches,type CouncilArchiveItem} from "@/domain/veto-copilot-council-archive.mjs";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-synapse.css";
 import {MarketBriefPanel} from "./market-brief-panel";
@@ -132,7 +133,7 @@ function useOperatorAccess() {
   return allowed;
 }
 
-function GlobalCouncil({ru}:{ru:boolean}){
+function GlobalCouncil({ru,archiveOnly=false}:{ru:boolean;archiveOnly?:boolean}){
   const [country,setCountry]=useState("USA"),[pair,setPair]=useState("EURUSD"),[ticker,setTicker]=useState(""),[crypto,setCrypto]=useState(""),[venue,setVenue]=useState<"kraken"|"coinbase">("kraken");
   const [riskSecond,setRiskSecond]=useState(""),[riskWeight,setRiskWeight]=useState("50");
   const [energy,setEnergy]=useState("");
@@ -143,16 +144,18 @@ function GlobalCouncil({ru}:{ru:boolean}){
   const requestIdentity=useRef<{scope:string;key:string}|null>(null);
   const [history,setHistory]=useState<{run_id:string;finished_at:string;status:string;model:string}[]>([]);
   const [archiveError,setArchiveError]=useState(false);
+  const [strictIndex,setStrictIndex]=useState<readonly CouncilArchiveItem[]>([]);
+  const archiveActor=useRef<string|null>(null);
   const [beforeRun,setBeforeRun]=useState(""),[afterRun,setAfterRun]=useState("");
   const [comparison,setComparison]=useState<EyeMemoryComparison|null>(null);
   useEffect(()=>{
     const sub=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
-      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setArchiveError(false);setBeforeRun("");setAfterRun("");setComparison(null);}
+      if(event==="SIGNED_OUT"||event==="SIGNED_IN"){pending.current?.abort();pending.current=null;requestIdentity.current=null;setBusy(false);setResult(null);setHistory([]);setStrictIndex([]);archiveActor.current=null;setArchiveError(false);setBeforeRun("");setAfterRun("");setComparison(null);}
     });
     return()=>{pending.current?.abort();pending.current=null;sub?.data.subscription.unsubscribe();};
   },[]);
   const run=async(event:FormEvent)=>{
-    event.preventDefault();if(pending.current)return;
+    event.preventDefault();if(archiveOnly||pending.current)return;
     const c=new AbortController();pending.current=c;setResult(null);setBusy(true);setError(false);
     try{
       const scope={country,pair,ticker,crypto,venue,energy,geopolitics,equity,riskSecond:crypto?riskSecond:"",riskWeight:Number(riskWeight),locale:ru?"ru":"en"};
@@ -164,20 +167,41 @@ function GlobalCouncil({ru}:{ru:boolean}){
     }catch{if(pending.current===c&&!c.signal.aborted)setError(true);}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
+  async function archiveRead(fields:{run_id?:string;compare_run_id?:string},signal:AbortSignal){
+    if(!archiveOnly)return call({action:"council_history",payload:fields},signal);
+    const client=vetoChartsSupabase();
+    const {data}=await client?.auth.getSession()??{data:null};
+    const session=data?.session;
+    if(signal.aborted||!session?.access_token||!session.user.id||(archiveActor.current&&archiveActor.current!==session.user.id))throw Error("AUTH_CHANGED");
+    archiveActor.current=session.user.id;
+    const reply=await requestSynapse(session.access_token,{action:"council_history",payload:fields},signal);
+    const latest=await client?.auth.getSession();
+    if(signal.aborted||latest?.data.session?.user.id!==session.user.id||archiveActor.current!==session.user.id)throw Error("AUTH_CHANGED");
+    return reply;
+  }
   const loadArchive=async(run_id?:string)=>{
     if(pending.current)return;
     const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);
     try{
-      const data=await call({action:"council_history",payload:run_id?{run_id}:{}},c.signal);
-      if(pending.current===c){if(run_id){const report=readEyeCouncilReport(data);if(!report)throw Error("INVALID_COUNCIL_REPORT");setResult(report);}else setHistory(Array.isArray(data?.runs)?data.runs.filter((h:unknown)=>h!==null&&typeof h==="object"&&["run_id","finished_at","status","model"].every(k=>typeof (h as Record<string,unknown>)[k]==="string")).slice(0,50):[]);}
-    }catch{if(pending.current===c)setArchiveError(true);}
+      const data=await archiveRead(run_id?{run_id}:{},c.signal);
+      if(pending.current===c){
+        if(run_id){
+          const report=readEyeCouncilReport(data);
+          if(!report||(archiveOnly&&!archivedCouncilMatches(report,strictIndex.find(x=>x.run_id===run_id))))throw Error("INVALID_COUNCIL_REPORT");
+          setResult(report);
+        }else if(archiveOnly){
+          const index=readCouncilArchiveIndex(data);if(!index)throw Error("INVALID_COUNCIL_INDEX");
+          setStrictIndex(index);setHistory([...index]);setResult(null);setBeforeRun("");setAfterRun("");setComparison(null);
+        }else setHistory(Array.isArray(data?.runs)?data.runs.filter((h:unknown)=>h!==null&&typeof h==="object"&&["run_id","finished_at","status","model"].every(k=>typeof (h as Record<string,unknown>)[k]==="string")).slice(0,50):[]);
+      }
+    }catch{if(pending.current===c){setArchiveError(true);if(archiveOnly){setResult(null);setHistory([]);setStrictIndex([]);setBeforeRun("");setAfterRun("");setComparison(null);}}}
     finally{if(pending.current===c){pending.current=null;setBusy(false);}}
   };
   const compareArchive=async()=>{
-    if(pending.current||!beforeRun||!afterRun||beforeRun===afterRun)return;
+    if(pending.current||!beforeRun||!afterRun||beforeRun===afterRun||archiveOnly&&(!strictIndex.some(x=>x.run_id===beforeRun)||!strictIndex.some(x=>x.run_id===afterRun)))return;
     const c=new AbortController();pending.current=c;setBusy(true);setArchiveError(false);setComparison(null);
     try{
-      const result=readEyeMemoryComparison(await call({action:"council_history",payload:{run_id:afterRun,compare_run_id:beforeRun}},c.signal),beforeRun,afterRun);
+      const result=readEyeMemoryComparison(await archiveRead({run_id:afterRun,compare_run_id:beforeRun},c.signal),beforeRun,afterRun);
       if(!result)throw Error("INVALID_COMPARISON");
       if(pending.current===c)setComparison(result);
     }catch{if(pending.current===c&&!c.signal.aborted)setArchiveError(true);}
@@ -188,7 +212,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
   return <section className="synapse-council" aria-label={tr("Global Research Council","Международный исследовательский совет")}>
     <h2>{tr("Global Research Council","Исследовательский совет")}</h2>
     <p>{tr("Independent market analyst, challenger and optional SEC investment and digital asset specialists, followed by synthesis.","Независимый рыночный аналитик, критик и специалисты по SEC и цифровым активам при выборе инструмента, затем синтез.")}</p>
-    <form onSubmit={e=>void run(e)}>
+    {!archiveOnly&&<><form onSubmit={e=>void run(e)}>
       <label>{tr("Country (ISO3)","Страна (ISO3)")}<input value={country} maxLength={3} pattern="[A-Z]{3}" required disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/></label>
       <label>{tr("FX pair","Валютная пара")}<select value={pair} disabled={busy} onChange={e=>setPair(e.target.value)}>{["EURUSD","GBPUSD","USDJPY","USDCHF","USDCAD","AUDUSD","NZDUSD","EURGBP","EURJPY"].map(x=><option key={x}>{x}</option>)}</select></label>
       <label>{tr("SEC company ticker (optional)","Тикер компании SEC (необязательно)")}<input value={ticker} maxLength={12} disabled={busy} placeholder="AAPL" onChange={e=>setTicker(e.target.value.toUpperCase())}/></label>
@@ -202,7 +226,9 @@ function GlobalCouncil({ru}:{ru:boolean}){
       <button type="submit" disabled={busy||!!crypto&&riskSecond===crypto}>{tr("Run research council","Запустить исследовательский совет")}</button>
     </form>
     <p>{tr("Up to nine model calls, subject to operator quota. Only approved source observations and hypothetical basket metrics are sent; do not enter actual holdings.","До девяти вызовов модели в рамках квоты оператора. Передаются разрешённые наблюдения и расчёты гипотетического портфеля; не вводите реальные позиции.")}</p>
-    {busy&&<p role="status">{tr("Research in progress…","Исследование выполняется…")}</p>}
+    </>}
+    {archiveOnly&&<p>{tr("Archived assessments only. No new model calls. Operator and archive access remain required. Reports are independent of the chart and are not verified forecasts.","Только архивные оценки. Без новых вызовов модели. Требуется операторский доступ и доступ к архиву. Отчёты независимы от графика и не являются проверенными прогнозами.")}</p>}
+    {busy&&<p role="status">{archiveOnly?tr("Reading archive…","Чтение архива…"):tr("Research in progress…","Исследование выполняется…")}</p>}
     {error&&<p role="status">{tr("Council unavailable. Check provider configuration or quota.","Совет недоступен. Проверьте настройку модели или квоту.")}</p>}
     <details><summary>{tr("Decision Memory · research archive","Decision Memory · архив исследований")}</summary>
       <button type="button" disabled={busy} onClick={()=>void loadArchive()}>{tr("Load recent research","Загрузить последние исследования")}</button>
@@ -218,7 +244,7 @@ function GlobalCouncil({ru}:{ru:boolean}){
           {comparison.rows.map(row=><p key={row.id}><strong>{row.id}</strong> · {row.before_period??"—"} → {row.after_period??"—"} · {({UNAVAILABLE:tr("Missing evidence","Нет данных"),INCOMPARABLE:tr("Incomparable","Несопоставимо"),OLDER_PERIOD_RETURNED:tr("Older period returned","Возврат более старого периода"),UNCHANGED:tr("Unchanged","Без изменений"),SAME_PERIOD_VALUE_CHANGED:tr("Same-period value changed","Значение за тот же период изменилось"),NEW_PERIOD:tr("New period","Новый период")})[row.state]}{row.delta!==null?" · Δ "+row.delta.toLocaleString(ru?"ru-RU":"en-US",{maximumSignificantDigits:6})+" "+row.unit:""}</p>)}
           <p>{tr("Changes describe archived observations, not a causal conclusion, forecast or backtest.","Изменения описывают архивные наблюдения, а не причинный вывод, прогноз или бэктест.")}</p></div>}
       </div>}
-      <p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>
+      {!archiveOnly&&<p>{tr("Retries reuse the same request identity. If a run is interrupted, change the research scope to start a new request.","Повтор использует тот же идентификатор. Если запуск прерван, измените область исследования для нового запроса.")}</p>}
     </details>
     {result&&report&&<div className="synapse-answer synapse-council-report">
       <header><div><h3>{tr("Research findings","Результат исследования")}</h3><p>{report.complete?tr("Synthesis completed","Итоговый анализ готов"):tr("Research incomplete","Исследование не завершено")} · {report.completed}/{report.total} {tr("assessments","оценок")}</p></div><small>{result.archive_status==="SAVED"?tr("Archived","В архиве"):tr("Not archived","Не сохранено")}</small></header>
@@ -453,6 +479,9 @@ export function SynapseEntry({context,label,paperRunId}:{context:MarketContext;l
     </dialog>
   </>;
 }
+
+/** CoPilot uses only the existing operator archive; no model launch. */
+export function CopilotCouncilArchive({ru}:{ru:boolean}){return <div className="synapse-panel"><GlobalCouncil ru={ru} archiveOnly/></div>;}
 
 /** Reuse the existing authorized Council; never run models on page load. */
 export function EyeCouncilEntry({ru}:{ru:boolean}){
