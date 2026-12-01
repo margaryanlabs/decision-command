@@ -1,11 +1,10 @@
 import React,{useMemo,useState} from "react";
 import {ArrowLeft,Search,ChartNoAxesCombined,Building2,Wallet,Globe2} from "lucide-react";
-import {createRootRoute,createRoute,createRouter,createMemoryHistory,RouterProvider} from "@tanstack/react-router";
 import {I18nProvider} from "@/lib/i18n";
 import {ASSET_CATALOG} from "@/domain/asset-catalog";
 import {researchInstrument,researchInstrumentLabel,matchesResearchAsset} from "@/domain/veto-global-instrument-registry";
 import {VetoInvestValuation} from "@/components/markets/veto-invest-valuation";
-import {ScenarioEditor} from "@/routes/_shell.portfolio-scenarios";
+import {ScenarioEditor} from "@/routes/mobile-portfolio-editor";
 import "@/components/markets/veto-invest-filings.css";
 import "@/components/markets/veto-portfolio-what-if.css";
 import {MarketsWorkspace} from "./markets-workspace.jsx";
@@ -14,8 +13,7 @@ const companyKinds=new Set(["equity","depositary_receipt"]);
 const group=(kind)=>companyKinds.has(kind)?"equities":kind==="etf"||kind==="exchange_traded_product"?"funds":kind==="fx_pair"?"fx":kind==="cash_index"?"indices":"references";
 const groups=["all","equities","funds","fx","indices","references"];
 function PortfolioEditor({symbol,onOpen}){
- const router=useMemo(()=>{const root=createRootRoute({component:()=> <ScenarioEditor symbol={symbol??undefined}/>});return createRouter({routeTree:root,history:createMemoryHistory({initialEntries:["/"]})})},[symbol]);
- return <div className="mobile-original-scenario" onClickCapture={e=>{const a=e.target.closest?.("a[href]");if(!a)return;e.preventDefault();e.stopPropagation();const path=a.getAttribute("href")??"";if(path.startsWith("/asset/"))onOpen("invest",path.split("/").at(-1));}}><RouterProvider router={router}/></div>
+ return <div className="mobile-original-scenario"><ScenarioEditor key={symbol??""} symbol={symbol??undefined} onOpenAsset={value=>onOpen("invest",value)}/></div>
 }
 export function ResearchWorkspace({room,ru,onBack,onOpen,onAsset,onCharts,onAi,active}){
  const t=(en,r)=>ru?r:en;
