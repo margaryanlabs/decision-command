@@ -161,3 +161,18 @@
 .vai .vai-chart-source summary{cursor:pointer;color:var(--vai-muted)}
 .vai .vai-chart-source code{display:block;overflow-wrap:anywhere;margin-top:6px}
 @media(max-width:420px){.vai .vai-candle-inspector-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vai .vai-candle-inspector-grid strong{font-size:11px}.vai .vai-candle-inspector-head{gap:6px}}
+
+/* Memory outcome explorer; counts are checkpoint counts, not a win rate. */
+.vai .vai-memory .vai-overview-head h3{margin:0}
+.vai .vai-memory-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.vai .vai-memory-filters button{padding:7px 10px;font-size:11px;min-height:34px;border-radius:9px;text-align:left}
+.vai .vai-memory-filters button span{font-variant-numeric:tabular-nums;color:var(--vai-muted);margin-left:3px}
+.vai .vai-memory-filters button[aria-pressed=true]{border-color:#a5445c;color:var(--vai-text)}
+.vai .vai-memory-event{padding:10px 12px;margin:8px 0;border-left:2px solid var(--vai-border);border-radius:0 8px 8px 0;background:var(--vai-panel)}
+.vai .vai-memory-event p{margin:2px 0;font-size:12px;line-height:1.5}
+.vai .vai-memory-event details code{display:block;margin:3px 0 6px;overflow-wrap:anywhere}
+.vai .vai-memory-review{border-top:1px solid var(--vai-border);margin-top:12px;padding-top:12px}
+.vai .vai-memory-review h4{font-size:14px;margin:0 0 5px}
+.vai .vai-memory-review ol{padding-left:18px;margin:9px 0;color:var(--vai-text);font-size:12px;line-height:1.6}
+.vai .vai-memory-review li{margin:6px 0}
+@media(max-width:420px){.vai .vai-memory-filters{gap:5px}.vai .vai-memory-filters button{padding:6px 8px;font-size:10px}}
