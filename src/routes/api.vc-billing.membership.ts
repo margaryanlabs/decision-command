@@ -1,9 +1,11 @@
+import {mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {chartsAccountSnapshot,chartsOwnerCheckoutOffers,chartsServiceReady,setChartsRenewalPreference,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
 import {billingJSON,billingFailure,permittedBillingWrite,readSmallBody} from "@/lib/veto-charts-billing-http.server";
 export const Route=createFileRoute("/api/vc-billing/membership")({
  server:{handlers:{
-  GET:async({request})=>{
+  OPTIONS:({request})=>mobilePreflight(request,"membership"),
+  GET:({request})=>mobileOrigin(request,"membership",async(request)=>{
    // Merchant acceptance can be disabled without revoking an already verified paid term.
    // Do not manufacture FREE when owner-only billing storage remains available.
    if(!chartsServiceReady())return billingJSON({ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"});
@@ -15,8 +17,8 @@ export const Route=createFileRoute("/api/vc-billing/membership")({
      checkoutPlans:offers.plans,inviteCheckout:offers.inviteOnly,...snapshot});
    }
    catch(e){return billingFailure(e);}
-  },
-  POST:async({request})=>{
+  }),
+  POST:({request})=>mobileOrigin(request,"membership",async(request)=>{
    // Manual end-of-term preference is not a new payment; retain self-service
    // even if the gateway is offline or payment acceptance has been disabled.
    if(!chartsServiceReady())return billingJSON({ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"},503);
@@ -31,6 +33,6 @@ export const Route=createFileRoute("/api/vc-billing/membership")({
     const cancelled=await setChartsRenewalPreference(owner.id,action==="cancel_at_period_end");
     return billingJSON({...cancelled,recurring:false});
    }catch(e){return billingFailure(e);}
-  },
+  }),
  }},
 });
