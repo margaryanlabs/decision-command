@@ -41,7 +41,7 @@ export function projectCopilotContext(context, market, source, selection, sliceK
   return Object.freeze({status:"READY_LOCAL",version:"copilot-local-context-v1",scope,sliceKey,focus,source,remote:context.replaying?"REPLAY_BLOCKED":"REFERENCE_ONLY"});
 }
 export function copilotReferenceRequest(snapshot, explicitConsent) {
-  if(explicitConsent!==true||snapshot?.status!=="READY_LOCAL"||snapshot.remote!=="REFERENCE_ONLY"||snapshot.scope.replay)return null;
+  if(explicitConsent!==true||snapshot?.status!=="READY_LOCAL"||snapshot.remote!=="REFERENCE_ONLY"||snapshot.scope.replay||snapshot.focus?.kind==="CANDLE")return null;
   // Never transmit focus, local candle data or user objects to the v1 endpoint.
   const {venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay}=snapshot.scope;
   return Object.freeze({venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay,intent:"REFERENCE"});
