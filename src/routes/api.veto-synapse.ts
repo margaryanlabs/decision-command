@@ -100,8 +100,21 @@ async function gateway(request: Request, readOnly: boolean) {
     // Reject ambiguous routes instead of silently falling through to workspace or a write action.
     if (!readOnly && [...params.keys()].length) return reply("INVALID_REQUEST",400);
     if (readOnly && params.has("access")) {
-      if (params.getAll("access").length!==1 || params.get("access")!=="1" ||
+      if (params.getAll("access").length!==1 ||
           [...params.keys()].some(k=>k!=="access")) return reply("INVALID_REQUEST",400);
+      const access=params.get("access");
+      if(access==="research"){
+        // Read-only commercial readiness. This does not grant AI or operator access.
+        // The existing free pilot and backend quota remain independent of payment.
+        if(process.env["VETO_AI_V3_COMMERCIAL_STATUS_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        const {checkChartsPaidCapability}=await import("@/lib/veto-charts-tier-access.server");
+        const result=await checkChartsPaidCapability(user.id,"SERVER_RESEARCH");
+        if(result.status==="UNAVAILABLE")return reply("MEMBERSHIP_UNAVAILABLE",503);
+        return Response.json({version:"veto-ai-commercial-status-v1",researchMembership:result.status,
+          requiredPlan:result.requiredPlan,paidAiActivation:"NOT_OPEN",quotaUpgrade:false,
+          operatorPrivilegesGranted:false,executionAuthority:false}, {headers});
+      }
+      if(access!=="1")return reply("INVALID_REQUEST",400);
       return Response.json({code:"AUTHORIZED",scope:isOperator?"operator":"dialogue"}, {status:200,headers});
     }
     // Public entitlement never grants workspace, model lab, sentinel or other GET tools.
