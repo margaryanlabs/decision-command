@@ -5,6 +5,7 @@ import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
+import { projectCopilotContext } from "@/domain/veto-copilot-chart-context.mjs";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
 import {VetoExtendedTimeframeResearch} from "./veto-extended-timeframe-research";
@@ -115,6 +116,7 @@ import {
   chartObjectLayer,
   chartObjectLabel,
   chartSliceKey,
+  chartContextKey,
   isCurrentChartAction,
   legacyLevelRef,
   visibleChartObjects,
@@ -3840,6 +3842,7 @@ export function VetoChartsExperience() {
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
             context={context}
+            {...(standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && panelOpen && space === "charts" && tab === "ask" && !extendedResearch && workspace.size === 1 ? {copilotProjection:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,selected ? {kind:"OBJECT",id:selected.id} : null,chartContextKey(context))} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
