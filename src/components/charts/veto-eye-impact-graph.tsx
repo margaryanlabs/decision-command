@@ -135,6 +135,18 @@ export function VetoEyeImpactGraph({
         </div>
       </div>:null}
       <details className="vel-impact-scenario">
+        <summary>{ru?"Совпадающее освещение":"Related coverage"} · {graph.coverageCandidates?.length??0}</summary>
+        <p>{ru?"Совпадение заголовков разных источников за 12 часов. Это кандидаты для исследования, а не подтверждённые события; возможна перепечатка одного сообщения.":"Matching headlines from different sources within 12 hours. Research candidates only, not verified events; sources may syndicate the same report."}</p>
+        {graph.coverageCandidates?.length?graph.coverageCandidates.map(candidate=><section key={candidate.id}>
+          <strong>{candidate.title}</strong>
+          <p>{eyeTopicLabel(candidate.topic,ru)} · {candidate.publications.length} {ru?"публикаций":"publications"} · {stamp(candidate.firstPublishedAt,ru)} – {stamp(candidate.lastPublishedAt,ru)}</p>
+          <ul>{candidate.publications.map(publication=><li key={publication.url}>
+            <a href={publication.url} target="_blank" rel="noopener noreferrer">{publication.source} <ArrowUpRight size={12} aria-hidden="true"/></a> · {stamp(publication.publishedAt,ru)}
+            {graph.paths.some(path=>path.eventId===publication.id)&&<button className="vel-impact-inspect" type="button" onClick={()=>{setFilter("ALL");setSelectedEvent(publication.id);}}>{ru?"Исследовать":"Inspect"}</button>}
+          </li>)}</ul>
+        </section>):<p>{ru?"Нет совпадений с достаточными данными.":"No matches with sufficient source evidence."}</p>}
+      </details>
+      <details className="vel-impact-scenario">
         <summary>Opportunity Radar · {ru?"Кандидаты для исследования":"Research candidates"} ({opportunities?.eligibleCount??0})</summary>
         <p>{ru?"Порядок по времени публикации, не по прибыльности. Все кандидаты — WAIT.":"Ordered by source time, not profitability. Every candidate is WAIT."}</p>
         {opportunities?.candidates.length?opportunities.candidates.map(candidate=><section key={candidate.publicationId}>
