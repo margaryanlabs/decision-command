@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {eyePublicationKey,eyeUniquePublications} from "../src/domain/eye-lite-context.ts";
 import {eyeWorkspaceForAnchor} from "../src/domain/eye-workspace.ts";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("EYE five workspaces preserve all legacy destinations and isolate active surface",()=>{
@@ -35,4 +36,25 @@ test("EYE navigation remains reachable and uses native fragment history",()=>{
  assert.match(css,/\.vel-workspace-nav\{position:fixed/);
  assert.match(css,/env\(safe-area-inset-bottom\)/);
  assert.match(css,/\.vel-main\{padding-bottom:calc\(92px/);
+});
+
+test("news feed deduplicates publication URLs without merging distinct sources or events",()=>{
+ const item=(id,url,timestampBasis="PUBLISHER_PUBLISHED",title="Policy decision")=>({id,url,timestampBasis,title,source:"Publisher",publishedAt:1700000000000,topic:"MACRO",assets:[],language:"English"});
+ const discovery=item("index","https://example.org/news#section","INDEX_FIRST_SEEN");
+ const publisher=item("publisher","https://example.org/news");
+ const other=item("other","https://other.example/news");
+ const update=item("update","https://example.org/news?edition=2");
+ assert.equal(eyePublicationKey(discovery),eyePublicationKey(publisher));
+ assert.deepEqual(eyeUniquePublications([discovery,publisher,other,update]).map(x=>x.id),["publisher","other","update"]);
+ assert.deepEqual(eyeUniquePublications([publisher,discovery]).map(x=>x.id),["publisher"]);
+ assert.deepEqual(eyeUniquePublications([]),[]);
+});
+test("news feed explicitly distinguishes editorial priority, original source clocks and visible selection",()=>{
+ const p=read("src/components/charts/veto-eye-lite-context.tsx");
+ assert.ok(p.includes('order==="research"?eyeHeadlinePriority(b)-eyeHeadlinePriority(a):0'));
+ assert.ok(p.includes('eyePublicationKey(x)===eyePublicationKey(requested)'));
+ assert.ok(p.includes('Official source'));
+ assert.ok(p.includes('First indexed'));
+ assert.ok(p.includes('not a market-impact estimate'));
+ assert.ok(p.includes('unique publications'));
 });
