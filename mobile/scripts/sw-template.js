@@ -25,7 +25,8 @@ self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url);
  if(r.method!=='GET'||u.origin!==scope.origin||u.search||u.hash||r.headers.has('authorization'))return;
  if(r.mode==='navigate'&&(u.href===scope.href||u.href===index)){
-  event.respondWith((async()=>{try{return await fetch(r,{cache:'no-store'})}catch{return (await (await caches.open(CACHE)).match(index))||Response.error()}})());return;
+  // Keep HTML and hashed assets on one release until an update is explicitly accepted.
+  event.respondWith((async()=>{const cached=await (await caches.open(CACHE)).match(index);return cached||fetch(r,{cache:'no-store'})})());return;
  }
  if(!allowed.has(u.href))return;
  event.respondWith((async()=>{const cached=await (await caches.open(CACHE)).match(u.href);return cached||fetch(r)})());
