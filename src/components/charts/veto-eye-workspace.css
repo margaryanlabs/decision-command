@@ -33,3 +33,15 @@
 html[data-veto-appearance="light"] .vel-shell .vel-workspace-nav{background:#ffffff;border-color:#d5d5da}
 html[data-veto-appearance="light"] .vel-shell .vel-workspace-nav a{color:#626269}
 html[data-veto-appearance="light"] .vel-shell .vel-workspace-nav a[aria-current=page]{background:#f2f2f3;color:#1a1a1d}
+
+
+/* News V2: keep the feed above optional explanatory context; inherit theme tokens. */
+.vel-shell .vel-news-context-disclosure{min-width:0;border:1px solid var(--eye-line,#39393c);border-radius:10px}
+.vel-shell .vel-news-context-disclosure>summary{padding:11px 12px;min-height:44px;cursor:pointer;color:var(--eye-text,#f5f5f6);font-size:12px;font-weight:650}
+.vel-shell .vel-news-context-disclosure[open]>.vel-context-top{padding:0 8px 8px}
+.vel-shell .vel-news-order{align-items:center;flex-wrap:wrap;overflow:visible}
+.vel-shell .vel-news-order button{min-height:36px}
+.vel-shell .vel-news-order small{color:var(--eye-muted,#b5b5b8);font-size:11px;line-height:1.4}
+.vel-shell .vel-news-item>button{gap:4px;padding:9px 10px}
+.vel-shell .vel-news-meta time{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:680px){.vel-shell .vel-news-order button{min-height:44px}.vel-shell .vel-news-order small{flex-basis:100%}.vel-shell .vel-news-item strong{font-size:13px}}
