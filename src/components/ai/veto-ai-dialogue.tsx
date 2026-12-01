@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
+import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
@@ -14,12 +14,10 @@ function AiMark({pending=false}:{pending?:boolean}){
  return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
 }
 function EvidenceAnswer({reply,turnId,ru}:{reply:Reply;turnId:number;ru:boolean}){
- const ids=[...new Set(reply.evidence.map(e=>e.payload["evidence_id"]).filter((id):id is string=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id)))];
  const target="vai-evidence-"+turnId;
- return <p className="vai-answer">{reply.answer.split(/(\[[a-f0-9]{64}\])/g).map((part,i)=>{
-  const n=ids.indexOf(part.slice(1,-1));
-  return n>=0&&part==="["+ids[n]+"]"?<a key={i} className="vai-citation" href={"#"+target} title={ids[n]} aria-label={(ru?"Источник ":"Source ")+(n+1)} onClick={()=>{const details=document.getElementById(target);if(details instanceof HTMLDetailsElement)details.open=true;}}>{n+1}</a>:part;
- })}</p>;
+ return <p className="vai-answer">{answerCitationParts(reply).map((part,i)=>
+  part.source!==null?<a key={i} className="vai-citation" href={"#"+target+"-"+part.source} title={part.id??undefined} aria-label={(ru?"Источник ":"Source ")+part.source} onClick={()=>{const details=document.getElementById(target);if(details instanceof HTMLDetailsElement)details.open=true;}}>{part.source}</a>:part.text
+ )}</p>;
 }
 function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
  const [exportError,setExportError]=useState(false);
@@ -245,7 +243,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
        <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
        <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
        {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
-       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map(e=><section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{typeof e.payload["evidence_id"]==="string"&&<code>{e.payload["evidence_id"]}</code>}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>)}</details>
+       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map((e,i,all)=>{const n=evidenceCitationIds(t.reply!).indexOf(String(e.payload["evidence_id"]));return <section key={e.tool} id={n>=0&&all.findIndex(other=>other.payload["evidence_id"]===e.payload["evidence_id"])===i?"vai-evidence-"+t.id+"-"+(n+1):undefined}><strong>{n>=0?"["+(n+1)+"] ":""}{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{typeof e.payload["evidence_id"]==="string"&&<code>{e.payload["evidence_id"]}</code>}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>;})}</details>
       </>}</div></article>)}
      <div ref={bottom}/>
     </div>
