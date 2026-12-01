@@ -11,7 +11,7 @@ check(m.includes('else setPinned(null)')&&m.includes('if(next!=="INDEPENDENT")se
 check(m.includes('replaying?<p role="status">'),"independent blocked in replay");
 check(m.includes('<VetoAiDialogue ru={ru} initialAsset={asset} embedded/>'),"reuse existing dialogue");
 check(!m.includes('fetch(')&&!m.includes('localStorage'),"no second transport or storage");
-check(p.includes('key={context.replaying?"replay":"live"}'),"live/replay remount");
+check(p.includes('key={(context.replaying?"replay":"live")+":"+copilotPointNonce}'),"live/replay remount");
 check(p.includes('open&&copilotProjection&&'),"open-only mount");
 check(ai.includes('embedded=false')&&ai.includes('const Root=embedded?"section":"main";'),"optional embedding preserves normal route");
 check(ai.includes('external_planner:false')&&ai.includes('consent_to_store:true'),"existing dialogue constraints remain");
