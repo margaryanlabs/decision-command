@@ -1,0 +1,68 @@
+/* Community research & studio: never crop translated labels, moderation
+ * details, or keyboard-reachable dialog actions on Fold / mobile landscape.
+ */
+.vcom-root :is(.vcom-layout,.vcom-content,.vcom-side,.vcom-section-heading,
+  .vcom-feed-tools,.vcom-idea-card,.vcom-live-thread,
+  .vcom-live-thread-body,.vcom-modal,.vcom-modal-content,
+  .vcom-studio-pane,.vcom-studio-steps,.vcom-studio-actions) {
+  min-inline-size:0;
+  box-sizing:border-box;
+}
+.vcom-root :is(.vcom-section-heading,.vcom-live-thread-body,
+  .vcom-preview-alert,.vcom-modal-content,.vcom-studio-steps) :is(h1,h2,h3,p,small,strong,span,button) {
+  overflow-wrap:anywhere;
+}
+.vcom-root .vcom-search input {min-inline-size:0;max-inline-size:100%}
+.vcom-root .vcom-studio-pane :is(textarea,input,select) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+  font-size:max(16px,1em);
+}
+.vcom-root .vcom-studio-review p {white-space:pre-wrap;overflow-wrap:anywhere}
+.vcom-root .vcom-modal-backdrop {overscroll-behavior:contain}
+.vcom-root .vcom-modal-content {min-block-size:0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.vcom-root .vcom-studio-steps button {min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
+.vcom-root .vcom-studio-actions :is(button,a) {min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:850px) {
+  .vcom-root .vcom-feed-tools {flex-wrap:wrap;gap:8px}
+  .vcom-root .vcom-search {min-inline-size:0;flex:1 1 170px}
+  .vcom-root .vcom-select {min-inline-size:0;flex:1 1 120px}
+  .vcom-root .vcom-tabs-mobile {top:var(--vi-nav-height,62px)}
+}
+@media(max-width:560px) {
+  .vcom-root .vcom-modal.vcom-studio {
+    inline-size:100%;
+    max-inline-size:100dvw;
+    max-block-size:calc(100dvh - env(safe-area-inset-top,0px));
+    border-radius:16px 16px 0 0;
+  }
+  .vcom-root .vcom-modal-content {padding-block-end:max(18px,env(safe-area-inset-bottom,0px))}
+  .vcom-root .vcom-studio-auth {align-items:stretch}
+  .vcom-root .vcom-studio-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding-block-end:max(12px,env(safe-area-inset-bottom,0px));
+  }
+  .vcom-root .vcom-studio-actions :is(button,a) {flex:1 1 120px}
+  .vcom-root .vcom-preview-alert summary {align-items:flex-start}
+  .vcom-root .vcom-preview-alert summary>strong{white-space:normal}
+  .vcom-root .vcom-live-thread-body>span {overflow-wrap:anywhere}
+}
+@media(max-width:375px) {
+  .vcom-root .vcom-studio-steps {grid-template-columns:minmax(0,1fr);gap:5px}
+  .vcom-root .vcom-studio-steps button {
+    min-block-size:42px;
+    flex-direction:row;
+    text-align:start;
+    padding:7px 10px;
+    font-size:11px;
+  }
+  .vcom-root .vcom-studio-review {padding:12px}
+  .vcom-root .vcom-live-thread {gap:8px;padding:10px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .vcom-root .vcom-modal.vcom-studio {max-block-size:calc(100dvh - 8px)}
+  .vcom-root .vcom-modal-content {overflow-y:auto}
+}

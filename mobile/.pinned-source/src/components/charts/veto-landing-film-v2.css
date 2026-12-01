@@ -1,0 +1,433 @@
+/* VETO MARKET FILM V2 — scoped editorial presentation.
+   The authenticated trading terminal keeps its interactive toolbars. */
+.vl-flagship .vl-market-film {
+  --film-line: color-mix(in srgb, var(--vl-ink) 11%, transparent);
+  --film-secondary: color-mix(in srgb, var(--vl-ink) 63%, transparent);
+  --film-accent: color-mix(in srgb, var(--vl-accent) 70%, var(--vl-ink));
+  min-width: 0;
+}
+.vl-flagship .vl-market-film .vl-film-caption {
+  padding: 0 2px 13px;
+  align-items: center;
+  gap: 5px 22px;
+}
+.vl-flagship .vl-market-film .vl-film-caption strong {
+  font: 680 12px/1.45 Inter,system-ui,sans-serif;
+  letter-spacing: .16em;
+}
+.vl-flagship .vl-market-film .vl-film-caption span {
+  font: 450 12px/1.45 Inter,system-ui,sans-serif;
+  color: var(--film-secondary);
+}
+.vl-flagship .vl-market-film .vc87-terminal,
+.vl-flagship .vl-market-film .vc87-terminal:hover,
+.vl-flagship .vl-market-film .vc87-terminal:focus-within {
+  transform: none;
+  border: 1px solid var(--film-line);
+  border-radius: 16px;
+  background: var(--vl-bg);
+  box-shadow: 0 20px 62px rgba(0,0,0,.26);
+  overflow: hidden;
+}
+.vl-flagship .vl-market-film .vc87-terminal-chrome {
+  min-height: 60px;
+  padding: 10px 22px;
+  background: transparent;
+  border-bottom: 1px solid var(--film-line);
+}
+.vl-flagship .vl-market-film .vc87-terminal-name { gap: 10px; }
+.vl-flagship .vl-market-film .vc87-terminal-mark {
+  height: 36px;
+  width: 36px;
+  border: none;
+  border-radius: 9px;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+.vl-flagship .vl-market-film .vc87-terminal-mark img {
+  display: block;
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
+}
+.vl-flagship .vl-market-film .vc87-terminal-name strong {
+  color: var(--vl-ink);
+  font: 770 13px/1.2 Inter,system-ui,sans-serif;
+  letter-spacing: .18em;
+}
+.vl-flagship .vl-market-film .vc87-terminal-name em {
+  color: var(--vl-ink);
+  font-style: normal;
+  font-weight: 550;
+}
+.vl-flagship .vl-market-film .vc87-terminal-name small {
+  color: var(--film-secondary);
+  font: 620 9px/1.35 Inter,system-ui,sans-serif;
+  letter-spacing: .1em;
+}
+.vl-flagship .vl-market-film .vl-film-header-proof {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 7px;
+  color: var(--film-secondary);
+  font: 620 10px/1.4 Inter,system-ui,sans-serif;
+  letter-spacing: .095em;
+}
+.vl-flagship .vl-market-film .vl-film-header-proof i,
+.vl-flagship .vl-market-film .vl-film-source > span i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--film-accent);
+  flex: none;
+}
+.vl-flagship .vl-market-film .vl-film-compact-market {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 26px 0;
+}
+.vl-flagship .vl-market-film .vl-film-compact-market strong {
+  font: 730 15px/1.2 Inter,system-ui,sans-serif;
+  letter-spacing: -.02em;
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-market-film .vl-film-compact-market strong span {
+  font-weight: 500;
+  color: var(--film-secondary);
+}
+.vl-flagship .vl-market-film .vl-film-compact-market > span {
+  font: 590 9px/1.4 Inter,system-ui,sans-serif;
+  letter-spacing: .09em;
+  color: var(--film-secondary);
+}
+.vl-flagship .vl-market-film .vc87-chart-stage {
+  position: relative;
+  margin-top: 0;
+  overflow: hidden;
+  background: transparent;
+  isolation: isolate;
+}
+.vl-flagship .vl-market-film .vc87-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  shape-rendering: geometricPrecision;
+  transition: opacity .62s cubic-bezier(.22,1,.36,1);
+  will-change: auto;
+}
+.vl-flagship .vl-market-film .vc87-stage-halo,
+.vl-flagship .vl-market-film .vc89-chart-atmosphere { display: none; }
+.vl-flagship .vl-market-film .vc87-candle {
+  animation: vl-v2-candle-appear .45s cubic-bezier(.2,.85,.2,1) both;
+}
+@keyframes vl-v2-candle-appear {
+  from { opacity: .05; transform: translateY(3px) scaleY(.91); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+.vl-flagship .vl-market-film .vl-market-zone {
+  animation: vl-v2-evidence-reveal .7s cubic-bezier(.2,.85,.2,1) both;
+}
+@keyframes vl-v2-evidence-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.vl-flagship .vl-market-film .vl-market-zone .vl-level-band { opacity: .026; }
+.vl-flagship .vl-market-film .vl-market-zone line { opacity: .44; stroke-width: .9; }
+.vl-flagship .vl-market-film .vl-level-label {
+  fill: var(--film-secondary);
+  font: 600 9px ui-monospace,monospace;
+}
+.vl-flagship .vl-market-film .vl-overlay-pivot circle {
+  fill: var(--vl-bg);
+  stroke: #d2c2c7;
+  stroke-width: 1.05px;
+}
+.vl-flagship .vl-market-film .vl-overlay-pivot text {
+  fill: #c2bbc1;
+  font: 600 8px ui-monospace,monospace;
+}
+.vl-flagship .vl-market-film .vl-overlay-ema .vl-ema-fast {
+  stroke: #c7bbc1;
+  stroke-width: 1.3;
+  opacity: .70;
+}
+.vl-flagship .vl-market-film .vl-overlay-ema .vl-ema-slow {
+  stroke: #8c6470;
+  stroke-width: 1.15;
+  opacity: .54;
+}
+.vl-flagship .vl-market-film .vl-film-precision-focus circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vl-v2-focus-arrive .6s ease-out both;
+}
+@keyframes vl-v2-focus-arrive {
+  from { opacity: 0; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+.vl-flagship .vl-market-film .vl-film-summary {
+  display: grid;
+  gap: 0;
+  padding: 0 22px 0;
+  background: color-mix(in srgb,var(--vl-ink) 2%,var(--vl-bg));
+  border-top: 1px solid var(--film-line);
+  transition: opacity .62s cubic-bezier(.22,1,.36,1);
+}
+.vl-flagship .vl-market-film .vl-film-track {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 12px;
+  border: 0;
+  padding: 13px 0 0;
+}
+.vl-flagship .vl-market-film .vl-film-track span {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: start;
+  gap: 8px;
+  position: relative;
+  opacity: .54;
+  color: var(--film-secondary);
+  font: 660 10px/1.3 Inter,system-ui,sans-serif;
+  letter-spacing: .04em;
+  transition: opacity .38s,color .38s;
+}
+.vl-flagship .vl-market-film .vl-film-track span i {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 0;
+  background: var(--film-line);
+  box-shadow: none;
+  transition: background .38s;
+}
+.vl-flagship .vl-market-film .vl-film-track span[data-completed="true"] {
+  opacity: .75;
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-market-film .vl-film-track span[data-active="true"] {
+  opacity: 1;
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-market-film .vl-film-track span[data-completed="true"] i {
+  background: color-mix(in srgb,var(--vl-ink) 34%,transparent);
+}
+.vl-flagship .vl-market-film .vl-film-track span[data-active="true"] i {
+  background: var(--film-accent);
+  box-shadow: 0 0 8px color-mix(in srgb,var(--vl-accent) 19%,transparent);
+}
+.vl-flagship .vl-market-film .vl-film-main {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 18px;
+  align-items: center;
+  min-height: 132px;
+  padding: 20px 0 22px;
+}
+.vl-flagship .vl-market-film .vl-film-story {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  min-width: 0;
+  animation: vl-v2-story-arrive .38s cubic-bezier(.2,.85,.2,1) both;
+}
+@keyframes vl-v2-story-arrive {
+  from {opacity: .35;transform:translateY(3px)}
+  to {opacity:1;transform:translateY(0)}
+}
+.vl-flagship .vl-market-film .vl-film-story .vl-film-overline {
+  font: 600 10px/1.3 Inter,system-ui,sans-serif;
+  color: var(--film-secondary);
+  letter-spacing: .10em;
+}
+.vl-flagship .vl-market-film .vl-film-story > strong {
+  font: 760 clamp(20px,2.3vw,30px)/1.18 Inter,system-ui,sans-serif;
+  letter-spacing: -.035em;
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-market-film .vl-film-story p {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--film-secondary);
+  font: 455 13px/1.45 Inter,system-ui,sans-serif;
+}
+.vl-flagship .vl-market-film .vl-film-verdict {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  justify-items: end;
+  min-width: 138px;
+  min-height: 0;
+  padding: 0 0 0 20px;
+  border: none;
+  border-left: 1px solid var(--film-line);
+  border-radius: 0;
+  background: transparent;
+}
+.vl-flagship .vl-market-film .vl-film-verdict > span {
+  font: 650 10px/1.3 Inter,system-ui,sans-serif;
+  letter-spacing: .12em;
+  color: var(--film-secondary);
+}
+.vl-flagship .vl-market-film .vl-film-verdict strong {
+  color: var(--vl-ink);
+  font: 780 clamp(17px,2.1vw,24px)/1.15 Inter,system-ui,sans-serif;
+  letter-spacing: -.035em;
+}
+.vl-flagship .vl-market-film .vl-film-verdict[data-verdict="wait"] strong {
+  color: var(--vl-ink);
+}
+.vl-flagship .vl-market-film .vl-film-verdict small {
+  color: var(--film-secondary);
+  font: 520 11px/1.4 Inter,system-ui,sans-serif;
+  text-align: right;
+}
+.vl-flagship .vl-market-film .vl-film-bottom {
+  border-top: 1px solid var(--film-line);
+  padding: 10px 0 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.vl-flagship .vl-market-film .vl-film-source {
+  display: flex;
+  align-items: center;
+  gap: 9px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.vl-flagship .vl-market-film .vl-film-source > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--film-secondary);
+  font: 540 11px/1.4 Inter,system-ui,sans-serif;
+}
+.vl-flagship .vl-market-film .vl-film-method {
+  position: relative;
+  min-width: 0;
+  color: var(--film-secondary);
+  font: 540 11px/1.35 Inter,system-ui,sans-serif;
+}
+.vl-flagship .vl-market-film .vl-film-method summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb,var(--vl-ink) 20%,transparent);
+  text-underline-offset: 3px;
+  list-style: none;
+}
+.vl-flagship .vl-market-film .vl-film-method summary::-webkit-details-marker { display: none; }
+.vl-flagship .vl-market-film .vl-film-method[open] { flex-basis: 100%; }
+.vl-flagship .vl-market-film .vl-film-method > div {
+  max-width: 58ch;
+  padding: 9px 0 3px;
+  line-height: 1.55;
+}
+.vl-flagship .vl-market-film .vl-film-bottom > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--vl-ink);
+  white-space: nowrap;
+  text-decoration: none;
+  font: 670 13px/1.2 Inter,system-ui,sans-serif;
+}
+.vl-flagship .vl-market-film .vl-film-bottom > a svg {
+  transition: transform .2s ease;
+}
+.vl-flagship .vl-market-film .vl-film-bottom > a:hover svg {
+  transform: translate(2px,-2px);
+}
+.vl-flagship .vl-market-film :is(a,summary):focus-visible {
+  outline: 2px solid var(--vl-ink);
+  outline-offset: 3px;
+}
+.vl-flagship .vl-market-film .vc87-terminal[data-film-rewinding="true"] .vc87-chart-svg,
+.vl-flagship .vl-market-film .vc87-terminal[data-film-rewinding="true"] .vl-film-summary {
+  opacity: .075;
+}
+/* True mobile choreography — prioritize price and final decision, not a scaled desktop UI. */
+@media (max-width: 700px) {
+  .vl-flagship .vl-market-film .vc87-terminal,
+  .vl-flagship .vl-market-film .vc87-terminal:hover { border-radius: 12px; }
+  .vl-flagship .vl-market-film .vl-film-caption {padding-bottom: 11px;}
+  .vl-flagship .vl-market-film .vl-film-caption strong { font-size: 11px;letter-spacing: .12em; }
+  .vl-flagship .vl-market-film .vl-film-caption span { font-size: 11px; }
+  .vl-flagship .vl-market-film .vc87-terminal-chrome {padding: 9px 13px;min-height: 53px;}
+  .vl-flagship .vl-market-film .vc87-terminal-mark {height: 31px;width: 31px;}
+  .vl-flagship .vl-market-film .vc87-terminal-mark img {width: 31px;height:31px;}
+  .vl-flagship .vl-market-film .vc87-terminal-name strong {font-size: 12px;}
+  .vl-flagship .vl-market-film .vc87-terminal-name small {font-size: 8px;}
+  .vl-flagship .vl-market-film .vl-film-header-proof {font-size: 9px;letter-spacing: .035em;}
+  .vl-flagship .vl-market-film .vl-film-compact-market {padding: 12px 15px 0;}
+  .vl-flagship .vl-market-film .vl-film-compact-market strong {font-size: 14px;}
+  .vl-flagship .vl-market-film .vl-film-compact-market > span {font-size: 9px;}
+  .vl-flagship .vl-market-film .vc87-chart-stage {overflow: hidden;}
+  .vl-flagship .vl-market-film .vc87-chart-svg {
+    width: 125%;
+    max-width: none;
+    margin-left: -17%;
+    height: auto;
+    min-height: 0;
+  }
+  .vl-flagship .vl-market-film .vl-film-summary {padding: 0 14px;}
+  .vl-flagship .vl-market-film .vl-film-track {gap: 8px;padding-top: 12px;}
+  .vl-flagship .vl-market-film .vl-film-track span {font-size: 9px;gap: 7px;}
+  .vl-flagship .vl-market-film .vl-film-main {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 12px;
+    min-height: 105px;
+    padding: 15px 0;
+  }
+  .vl-flagship .vl-market-film .vl-film-story .vl-film-overline {font-size: 9px;letter-spacing:.05em;}
+  .vl-flagship .vl-market-film .vl-film-story > strong {font-size: clamp(17px,4.3vw,23px);}
+  .vl-flagship .vl-market-film .vl-film-story p {font-size: 11px;line-height: 1.42;}
+  .vl-flagship .vl-market-film .vl-film-verdict {padding-left: 12px;min-width: 95px;gap: 3px;}
+  .vl-flagship .vl-market-film .vl-film-verdict > span {font-size: 8px;}
+  .vl-flagship .vl-market-film .vl-film-verdict strong {font-size: 17px;}
+  .vl-flagship .vl-market-film .vl-film-verdict small {font-size: 10px;}
+  .vl-flagship .vl-market-film .vl-film-bottom {padding: 11px 0;gap: 8px;}
+  .vl-flagship .vl-market-film .vl-film-source {gap: 6px 12px;}
+  .vl-flagship .vl-market-film .vl-film-source > span,
+  .vl-flagship .vl-market-film .vl-film-method {font-size: 10px;}
+  .vl-flagship .vl-market-film .vl-film-bottom > a {font-size: 12px;min-height: 35px;}
+}
+@media (max-width: 390px) {
+  .vl-flagship .vl-market-film .vl-film-header-proof {display: none;}
+  .vl-flagship .vl-market-film .vl-film-caption span {display: none;}
+  .vl-flagship .vl-market-film .vl-film-track {gap: 5px;}
+  .vl-flagship .vl-market-film .vl-film-track span {font-size: 8px;}
+  .vl-flagship .vl-market-film .vl-film-compact-market {padding: 10px 12px 0;}
+  .vl-flagship .vl-market-film .vl-film-compact-market > span {font-size: 8px;}
+  .vl-flagship .vl-market-film .vl-film-summary {padding: 0 11px;}
+  .vl-flagship .vl-market-film .vl-film-main {gap: 8px;}
+  .vl-flagship .vl-market-film .vl-film-verdict {padding-left: 9px;min-width: 84px;}
+  .vl-flagship .vl-market-film .vl-film-verdict small {font-size: 9px;}
+}
+@media (min-width: 701px) and (max-width: 1024px) {
+  .vl-flagship .vl-market-film .vl-film-summary {padding: 0 20px;}
+  .vl-flagship .vl-market-film .vc87-chart-svg {max-height: 480px;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vl-market-film .vc87-candle,
+  .vl-flagship .vl-market-film .vl-market-zone,
+  .vl-flagship .vl-market-film .vl-film-story,
+  .vl-flagship .vl-market-film .vl-film-precision-focus circle {
+    animation: none !important;
+  }
+  .vl-flagship .vl-market-film .vc87-chart-svg,
+  .vl-flagship .vl-market-film .vl-film-summary,
+  .vl-flagship .vl-market-film .vl-film-track span,
+  .vl-flagship .vl-market-film .vl-film-bottom > a svg {
+    transition: none !important;
+  }
+}

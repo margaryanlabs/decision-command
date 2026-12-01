@@ -1,0 +1,138 @@
+/*
+ * VETO Eye public observatory: the same globe as the private VETO Eye room,
+ * but with no account-session dependency. Scoped to the standalone /eye page.
+ */
+.veto-public-eye-shell {
+  --eye-line:rgba(192,218,233,.15);
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(ellipse at 48% 11%,rgba(39,85,111,.11),transparent 48%),
+    #0a1016;
+}
+.veto-public-eye-main {flex:1;}
+.veto-public-eye-intro {
+  display:flex;align-items:flex-end;justify-content:space-between;
+  flex-wrap:wrap;gap:14px 36px;
+  padding:10px 2px 23px;
+}
+.veto-public-eye-intro__copy {max-width:780px;}
+.veto-public-eye-intro__kicker {
+  display:inline-flex;align-items:center;gap:9px;
+  font-size:10px;font-weight:790;line-height:1.5;
+  color:#e9a58f;letter-spacing:.15em;
+}
+.veto-public-eye-intro h1 {
+  margin:9px 0 7px;
+  color:#f1f6f9;
+  font-size:clamp(43px,6.8vw,83px);
+  line-height:.97;
+  letter-spacing:-.075em;
+  font-weight:670;
+}
+.veto-public-eye-intro h1 em {
+  color:#f6ae96;
+  font-style:normal;
+}
+.veto-public-eye-intro p {
+  max-width:700px;
+  color:#adbecc;
+  font-size:clamp(12px,1vw,14px);
+  line-height:1.75;
+}
+.veto-public-eye-intro__actions {
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  padding-bottom:3px;
+}
+.veto-public-eye-open {
+  display:inline-flex;align-items:center;gap:8px;
+  min-height:42px;padding:10px 13px;
+  border:1px solid rgba(145,209,171,.27);
+  border-radius:10px;
+  color:#abdec4;
+  background:rgba(100,186,138,.055);
+  font:760 10px/1.3 ui-monospace,monospace;
+  letter-spacing:.06em;
+}
+.veto-public-eye-intro__link {
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;min-height:42px;padding:10px 14px;
+  border-radius:10px;
+  border:1px solid rgba(194,217,230,.18);
+  color:#d9e8f0;
+  background:#16232f;
+  font-size:11px;font-weight:720;text-decoration:none;
+}
+.veto-public-eye-intro__link:hover {
+  color:#f2c1ae;border-color:rgba(246,170,137,.38);
+}
+.veto-public-eye-bottom {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:22px;flex-wrap:wrap;
+  padding:clamp(20px,2.9vw,32px) 3px;
+}
+.veto-public-eye-bottom>div {
+  max-width:910px;
+}
+.veto-public-eye-bottom>div>span {
+  display:inline-flex;align-items:center;gap:8px;
+  color:#eab39b;letter-spacing:.12em;
+  font-size:10px;font-weight:790;
+}
+.veto-public-eye-bottom h2 {
+  color:#eff4f8;
+  margin:9px 0;
+  font-size:clamp(19px,2.7vw,29px);
+  line-height:1.17;letter-spacing:-.045em;
+  font-weight:680;
+}
+.veto-public-eye-bottom p {
+  color:#b0bfca;font-size:12px;line-height:1.8;
+}
+.veto-public-eye-bottom__account {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  flex:none;min-height:45px;padding:11px 16px;
+  border:1px solid rgba(245,157,134,.37);
+  border-radius:11px;background:rgba(242,159,136,.10);
+  color:#efb7a6;font-size:11px;font-weight:740;text-decoration:none;
+}
+.veto-public-eye-bottom__account:hover {
+  background:rgba(242,159,136,.16);
+  color:#ffdbc9;
+}
+.veto-public-eye-shell :is(.veto-public-eye-intro__link,.veto-public-eye-bottom__account):focus-visible {
+  outline:2px solid #f2a58e;outline-offset:3px;
+}
+html[data-veto-appearance="light"] .veto-public-eye-shell {
+  background:linear-gradient(165deg,#edf4f9,#fff 62%);
+}
+html[data-veto-appearance="light"] .veto-public-eye-intro h1,
+html[data-veto-appearance="light"] .veto-public-eye-bottom h2 {
+  color:#263d50;
+}
+html[data-veto-appearance="light"] .veto-public-eye-intro h1 em {color:#ae5f4a;}
+html[data-veto-appearance="light"] .veto-public-eye-intro p,
+html[data-veto-appearance="light"] .veto-public-eye-bottom p {color:#536b7d;}
+html[data-veto-appearance="light"] .veto-public-eye-open {
+  color:#2b7551;border-color:#c9e1d2;background:#f0f9f4;
+}
+html[data-veto-appearance="light"] .veto-public-eye-intro__link {
+  color:#2d4a60;background:#fff;border-color:#d4e2ea;
+}
+html[data-veto-appearance="light"] .veto-public-eye-bottom__account {
+  background:#fff0e9;color:#92513c;border-color:#e5b5a6;
+}
+html[data-veto-appearance="light"] .veto-public-eye-intro__kicker,
+html[data-veto-appearance="light"] .veto-public-eye-bottom>div>span {color:#a15a44;}
+@media(max-width:680px) {
+  .veto-public-eye-intro {padding:7px 0 17px;gap:15px;}
+  .veto-public-eye-intro h1 {font-size:clamp(44px,12vw,68px);}
+  .veto-public-eye-intro__actions {width:100%;}
+  .veto-public-eye-open {min-height:38px;}
+  .veto-public-eye-intro__link {min-height:38px;}
+  .veto-public-eye-bottom {padding:22px 0;gap:17px;}
+  .veto-public-eye-bottom__account {width:100%;}
+}
+@media(prefers-reduced-motion:reduce){
+  .veto-public-eye-shell :is(.veto-public-eye-intro__link,.veto-public-eye-bottom__account){transition:none;}
+}

@@ -1,0 +1,93 @@
+/* V196: contextual, non-authorizing Decision Check panel.
+ * Scoped to the existing V137 chart HUD; no trade engine or source changes.
+ */
+.v10-workspace .v196-hud-panel-head {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding-bottom:7px;border-bottom:1px solid var(--v19-line,#44363d);
+}
+.v10-workspace .v196-hud-panel-head>span {
+  color:var(--v19-muted,#b6aeb5);
+  font:750 9px/1.4 ui-monospace,monospace;letter-spacing:.075em;
+}
+.v10-workspace .v196-hud-close {
+  flex:none;display:grid;place-items:center;
+  min-width:34px;min-height:34px;padding:6px;
+  border:1px solid var(--v19-line-strong,#61545b);
+  border-radius:8px;background:var(--v19-control,#221e22);
+  color:var(--v19-text,#f1eff0);cursor:pointer;
+}
+.v10-workspace .v196-decision-checks {display:grid;gap:6px;min-width:0}
+.v10-workspace .v196-decision-check {
+  display:grid;grid-template-columns:8px minmax(0,1fr) auto;
+  gap:9px;align-items:start;min-width:0;
+  padding:9px 8px;border:1px solid var(--v19-line,#39343b);
+  border-radius:8px;background:var(--v19-control,#262126);
+}
+.v10-workspace .v196-check-dot{
+  display:block;width:7px;height:7px;border-radius:50%;
+  margin-top:5px;background:var(--v19-muted,#9d929b);
+}
+.v10-workspace .v196-decision-check[data-v196-status="observed"] .v196-check-dot{
+  background:var(--v19-bull,#8eb9a8);
+}
+.v10-workspace .v196-decision-check[data-v196-status="conditional"] .v196-check-dot,
+.v10-workspace .v196-decision-check[data-v196-status="pending"] .v196-check-dot{
+  background:#c8a179;
+}
+.v10-workspace .v196-decision-check[data-v196-status="not_assessed"] .v196-check-dot,
+.v10-workspace .v196-decision-check[data-v196-status="withheld"] .v196-check-dot{
+  background:var(--v19-bear,#c9828b);
+}
+.v10-workspace .v196-decision-check>div{display:grid;gap:4px;min-width:0}
+.v10-workspace .v196-decision-check>div>strong{
+  font:680 11px/1.3 system-ui;color:var(--v19-text,#f5f3f5);
+}
+.v10-workspace .v196-decision-check>div>small{
+  color:var(--v19-muted,#afa8b0);
+  font:490 10px/1.5 system-ui;overflow-wrap:anywhere;
+}
+.v10-workspace .v196-decision-check>b{
+  color:var(--v19-muted,#bbb0b9);
+  font:720 9px/1.3 ui-monospace,monospace;
+  white-space:normal;text-align:right;max-width:75px;
+}
+.v10-workspace .v196-decision-check[data-v196-status="not_assessed"]>b{
+  color:var(--v19-bear,#d59099);
+}
+.v10-workspace .v196-case-invalidation{
+  display:block;font-size:9px;line-height:1.4;
+  color:var(--v19-muted,#b1a6b0);
+  overflow-wrap:anywhere;
+}
+.v10-workspace .v196-hud-close:focus-visible {
+  outline:2px solid var(--v19-accent,#b95865);outline-offset:3px;
+}
+@media(max-width:700px){
+  /* Chart can stay readable: explicitly opened evidence becomes a dismissible
+     bottom sheet above the dock, not a wide floating inspector over candles. */
+  .v10-workspace .v137-chart-hud[open] .v137-chart-hud-panel {
+    position:fixed;left:8px;right:8px;
+    bottom:calc(76px + env(safe-area-inset-bottom,0px));
+    width:auto;max-height:min(67dvh,calc(100dvh - 112px));
+    margin:0;z-index:30;overflow-x:hidden;overflow-y:auto;
+    border-radius:16px;overscroll-behavior:contain;
+  }
+  .v10-workspace .v196-hud-panel-head{
+    position:sticky;top:-13px;z-index:2;
+    background:var(--v19-panel,#19151c);
+    padding:9px 0 7px;margin-top:-4px;
+  }
+  .v10-workspace .v196-decision-check {
+    grid-template-columns:7px minmax(0,1fr);gap:5px 8px;
+  }
+  .v10-workspace .v196-decision-check>b {
+    grid-column:2;max-width:none;text-align:left;
+  }
+  .v10-workspace .v196-hud-close{
+    min-width:42px;min-height:42px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace .v196-decision-check,
+  .v10-workspace .v196-hud-close{transition:none!important;animation:none!important}
+}

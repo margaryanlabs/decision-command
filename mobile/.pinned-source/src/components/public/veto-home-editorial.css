@@ -1,0 +1,591 @@
+/*
+ * VETO / Public Home — editorial finish, stage 3.
+ * Scope is the existing / landing only: no change to data status, market
+ * freshness, trading permissions, paper accounts, auth or research results.
+ *
+ * Hierarchy: evidence → capital gates → decision journey → agent →
+ * falsifiable research → personal workspace.
+ */
+
+.veto-public-home {
+  --vhome-ink: #f2f4f7;
+  --vhome-muted: #b2beca;
+  --vhome-line: rgba(210, 224, 236, .12);
+  --vhome-accent: #f19680;
+  --vhome-surface: #101720;
+}
+
+/* Every large section has a chapter rhythm instead of another dashboard row. */
+.veto-public-home .veto-home-decision-journey {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(50px, 6.5vw, 96px);
+  border-bottom-color: var(--vhome-line);
+}
+.veto-public-home .veto-home-decision-journey::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 18% -4vw 0;
+  background: radial-gradient(ellipse at 14% 45%, rgba(241, 119, 94, .06), transparent 53%);
+}
+.veto-public-home .veto-home-decision-journey__head h2 {
+  max-width: 620px;
+  font-size: clamp(36px, 4.5vw, 64px);
+  line-height: 1.03;
+  letter-spacing: -.063em;
+  color: var(--vhome-ink);
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-decision-journey__head > p {
+  max-width: 540px;
+  color: var(--vhome-muted);
+  font-size: clamp(13px, 1.05vw, 15px);
+  line-height: 1.8;
+}
+.veto-public-home .veto-home-journey-grid {
+  gap: 11px;
+  margin-top: clamp(29px, 3.3vw, 49px);
+  counter-reset: veto-home-journey;
+}
+.veto-public-home .veto-home-journey-grid > .veto-home-principle-card {
+  counter-increment: veto-home-journey;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: 231px;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: clamp(20px, 2.3vw, 28px);
+  border: 1px solid rgba(207, 227, 239, .12);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 95% 0%, rgba(245, 139, 112, .045), transparent 58%),
+    linear-gradient(155deg, #151c25, #0c1117 93%);
+  color: var(--vhome-ink);
+  box-shadow: inset 0 1px rgba(255,255,255,.04);
+  text-decoration: none;
+  transition: transform 190ms ease, border-color 190ms ease, background-color 190ms ease;
+}
+.veto-public-home .veto-home-journey-grid > .veto-home-principle-card::before {
+  content: "0" counter(veto-home-journey) " / WORKFLOW";
+  position: absolute;
+  top: 27px;
+  right: 25px;
+  color: #8796a6;
+  font: 700 10px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .07em;
+}
+.veto-public-home .veto-home-journey-grid > .veto-home-principle-card > svg {
+  width: 22px;
+  height: 22px;
+  color: #eda18d;
+}
+.veto-public-home .veto-home-journey-grid > .veto-home-principle-card h3 {
+  max-width: 290px;
+  margin-top: 40px;
+  color: #f4f6f8;
+  font-size: clamp(17px, 1.6vw, 22px);
+  font-weight: 660;
+  letter-spacing: -.04em;
+  line-height: 1.18;
+}
+.veto-public-home .veto-home-journey-grid > .veto-home-principle-card p {
+  max-width: 380px;
+  margin-top: 12px;
+  padding-right: 8px;
+  color: #b2c0ce;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.veto-public-home .veto-home-principle-card__arrow {
+  position: absolute;
+  bottom: 19px;
+  right: 20px;
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid rgba(241, 146, 125, .25);
+  border-radius: 50%;
+  color: #f3a18f;
+}
+@media (hover: hover) {
+  .veto-public-home .veto-home-journey-grid > a.veto-home-principle-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(242, 157, 137, .47);
+    background: linear-gradient(155deg, #19232d, #10141b);
+  }
+}
+.veto-public-home .veto-home-journey-grid a:focus-visible {
+  outline: 2px solid #f6ac98;
+  outline-offset: 4px;
+}
+
+/* Agent is the dark, high-contrast centerpiece, not a grid of tiny labels. */
+.veto-public-home .veto-home-agent {
+  position: relative;
+  padding-block: clamp(52px, 7.1vw, 105px);
+  gap: clamp(25px, 4.2vw, 68px);
+  border-bottom-color: var(--vhome-line);
+}
+.veto-public-home .veto-home-agent > div:first-child {
+  position: relative;
+  z-index: 1;
+}
+.veto-public-home .veto-home-agent h2 {
+  max-width: 650px;
+  margin-top: 23px;
+  font-size: clamp(42px, 4.5vw, 68px);
+  line-height: 1.015;
+  letter-spacing: -.063em;
+  color: var(--vhome-ink);
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-agent > div:first-child > p {
+  max-width: 560px;
+  margin-top: 24px;
+  color: var(--vhome-muted);
+  font-size: clamp(14px, 1.12vw, 16px);
+  line-height: 1.84;
+  text-wrap: pretty;
+}
+.veto-public-home .veto-home-agent > div:first-child a[href="/bot"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 51px;
+  padding: 12px 20px;
+  border-radius: 11px;
+  background: #ee8975;
+  color: #21100c;
+  box-shadow: 0 15px 37px rgba(224, 93, 67, .13);
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform 190ms ease, background-color 190ms ease;
+}
+@media (hover: hover) {
+  .veto-public-home .veto-home-agent > div:first-child a[href="/bot"]:hover {
+    transform: translateY(-2px);
+    background: #fba08e;
+  }
+}
+.veto-public-home .veto-home-agent-console {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(18px, 2.5vw, 33px);
+  border: 1px solid rgba(229, 200, 193, .18);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 98% 0%, rgba(240, 125, 98, .105), transparent 54%),
+    linear-gradient(146deg, #151b23, #090d12 86%);
+  box-shadow: 0 31px 78px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.05);
+}
+.veto-public-home .veto-home-agent-console::before {
+  content:"";
+  pointer-events: none;
+  position: absolute;
+  z-index:-1;
+  inset:0;
+  background-image: linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size: 100% 42px;
+  mask-image: linear-gradient(90deg,transparent,black 65%);
+}
+.veto-public-home .veto-home-agent-console__top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:25px;
+  color:#9aaebe;
+  font-size:10px;
+  font-weight:720;
+  letter-spacing:.095em;
+  line-height:1.45;
+}
+.veto-public-home .veto-home-agent-console__top > span:last-child {
+  color: #eaa08d;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.veto-public-home .veto-home-agent-console__verdict { white-space:nowrap; }
+.veto-public-home .veto-home-agent-console__grid {
+  gap: 9px;
+  margin-top: 25px;
+}
+.veto-public-home .veto-home-agent-console__grid > div {
+  min-height: 64px;
+  padding: 14px;
+  border: 1px solid rgba(206, 225, 236, .12);
+  border-radius: 12px;
+  background: rgba(255,255,255,.022);
+  gap: 10px;
+}
+.veto-public-home .veto-home-agent-console__grid span {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: .035em;
+}
+.veto-public-home .veto-home-agent-console .label-xs { font-size: 10px; }
+.veto-public-home .veto-home-agent-console p {
+  color: #b7c2cf;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Separate a typographic principle from functional workflow cards. */
+.veto-public-home .veto-home-principle {
+  gap: clamp(24px, 4vw, 68px);
+  padding-block: clamp(44px, 5.6vw, 83px);
+}
+.veto-public-home .veto-home-principle h2 {
+  max-width: 630px;
+  color: var(--vhome-ink);
+  font-size: clamp(38px, 4.4vw, 63px);
+  font-weight: 650;
+  letter-spacing: -.058em;
+  line-height: 1.09;
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-principle .veto-home-principle-card {
+  min-height: 177px;
+  padding: 21px;
+  border-radius: 16px;
+  border-color: var(--vhome-line);
+  background: #10151c;
+}
+.veto-public-home .veto-home-principle .veto-home-principle-card h3 {
+  color: #f0f2f4;
+  font-size: 15px;
+  font-weight: 670;
+  line-height: 1.35;
+}
+.veto-public-home .veto-home-principle .veto-home-principle-card p {
+  color: #b6c2ce;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* Research stays a distinct chapter: transparent science, not implied alpha. */
+.veto-public-home .veto-home-research-chapter {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(36px, 4.8vw, 71px) 0;
+  border-top: 1px solid var(--vhome-line);
+  border-bottom: 1px solid var(--vhome-line);
+}
+.veto-public-home .veto-home-research-chapter__head {
+  max-width: 860px;
+  margin-bottom: clamp(25px, 3.7vw, 47px);
+}
+.veto-public-home .veto-home-research-chapter__head h2 {
+  max-width: 850px;
+  margin-top: 15px;
+  color: var(--vhome-ink);
+  font-size: clamp(36px, 4.3vw, 64px);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -.062em;
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-research-chapter__head p {
+  max-width: 720px;
+  margin-top: 17px;
+  color: var(--vhome-muted);
+  font-size: 15px;
+  line-height: 1.8;
+}
+.veto-public-home .veto-home-research-chapter__head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 43px;
+  margin-top: 19px;
+  color: #f8ad9a;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.veto-public-home .veto-home-research-chapter__head a:hover { text-decoration: underline; }
+.veto-public-home .veto-home-research-chapter > .veto-research-beacon {
+  margin-top: 0;
+  margin-bottom: 21px;
+  border-color: rgba(232, 207, 199, .12);
+  border-radius: 22px;
+}
+.veto-public-home .veto-home-research-chapter .veto-research-beacon__node strong {
+  font-size: clamp(10px, .88vw, 13px);
+}
+.veto-public-home .veto-home-research-chapter .veto-research-beacon__node small {
+  font-size: clamp(9px, .72vw, 11px);
+}
+.veto-public-home .veto-home-alpha-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 25px;
+  padding: clamp(23px, 3.1vw, 38px);
+  border: 1px solid rgba(248, 155, 130, .23);
+  border-radius: 19px;
+  background:
+    radial-gradient(ellipse at 96% 10%, rgba(240, 122, 94, .105), transparent 57%),
+    linear-gradient(148deg, #1b2027, #101419 86%);
+}
+.veto-public-home .veto-home-alpha-banner h3 {
+  max-width: 610px;
+  margin-top: 13px;
+  color: var(--vhome-ink);
+  font-size: clamp(23px, 2.8vw, 36px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-alpha-banner p {
+  max-width: 710px;
+  margin-top: 13px;
+  color: #bfc9d3;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.veto-public-home .veto-home-alpha-banner > a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 49px;
+  padding: 12px 17px;
+  border: 1px solid rgba(243, 167, 144, .35);
+  border-radius: 11px;
+  background: rgba(249, 149, 119, .09);
+  color: #ffb9a8;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 730;
+}
+.veto-public-home .veto-home-alpha-banner > a:hover { background: rgba(249,149,119,.16); }
+.veto-public-home .veto-home-research-chapter > .veto-research-map {
+  padding: clamp(41px, 5vw, 69px) 0 4px;
+  border: 0;
+}
+.veto-public-home .veto-home-research-chapter .veto-research-cell {
+  min-height: 275px;
+  padding: clamp(21px, 2.1vw, 28px);
+  border-color: rgba(211, 226, 239, .12);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #151c23, #0b1118);
+}
+.veto-public-home .veto-home-research-chapter .veto-research-cell:hover { border-color: rgba(245, 155, 132, .4); }
+.veto-public-home .veto-home-research-chapter .veto-research-cell p {
+  color: #b8c2cd;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.veto-public-home .veto-home-research-chapter .veto-research-cell h3 { color: #f1f4f6; }
+.veto-public-home .veto-home-research-chapter .veto-research-warning {
+  font-size: 12px;
+  line-height: 1.75;
+  color: #a1afbb;
+}
+
+/* Final conversion is editorial, not a wall of settings. */
+.veto-public-home .veto-home-personal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: clamp(38px, 5vw, 72px);
+  margin-bottom: 7px;
+  padding: clamp(26px, 4vw, 54px);
+  border: 1px solid rgba(225, 214, 208, .18);
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(237, 134, 109, .075), transparent 56%),
+    radial-gradient(ellipse at 98% 85%, rgba(70, 95, 120, .09), transparent 52%),
+    linear-gradient(143deg, #181d24, #0b1117);
+  box-shadow: 0 27px 69px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.04);
+}
+.veto-public-home .veto-home-personal h2 {
+  max-width: 590px;
+  color: var(--vhome-ink);
+  font-size: clamp(35px, 3.8vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.veto-public-home .veto-home-personal > div:first-child > div:first-child > p {
+  max-width: 520px;
+  margin-top: 20px;
+  color: #bcc8d2;
+  font-size: clamp(13px, 1.05vw, 15px);
+  line-height: 1.83;
+}
+.veto-public-home .veto-home-personal__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 49px;
+  margin-top: 25px;
+  padding: 12px 18px;
+  border-radius: 11px;
+  background: #ee937e;
+  color: #25120e;
+  font-size: 13px;
+  font-weight: 760;
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+.veto-public-home .veto-home-personal__cta:hover {
+  transform: translateY(-2px);
+  background: #ffad9b;
+}
+.veto-public-home .veto-home-personal__grid { gap: 10px; }
+.veto-public-home .veto-home-personal__feature {
+  position: relative;
+  min-height: 150px;
+  padding: clamp(18px, 2.2vw, 25px);
+  border: 1px solid rgba(213, 231, 244, .12);
+  border-radius: 16px;
+  background: rgba(9, 16, 23, .47);
+}
+.veto-public-home .veto-home-personal__feature > div {
+  margin-top: 20px;
+  color: #f4f5f7;
+  font-size: clamp(15px, 1.3vw, 18px);
+  font-weight: 650;
+}
+.veto-public-home .veto-home-personal__feature p {
+  max-width: 310px;
+  margin-top: 10px;
+  color: #b9c5d0;
+  font-size: 12px;
+  line-height: 1.73;
+}
+.veto-public-home .veto-home-personal__feature::before {
+  position: absolute;
+  top: 18px;
+  left: 23px;
+  font: 700 10px/1.1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .08em;
+  color: #efa18c;
+}
+.veto-public-home .veto-home-personal__feature:nth-child(1)::before { content: "01 / POLICY"; }
+.veto-public-home .veto-home-personal__feature:nth-child(2)::before { content: "02 / PLAN"; }
+.veto-public-home .veto-home-personal__feature:nth-child(3)::before { content: "03 / MEMORY"; }
+.veto-public-home .veto-home-personal__feature:nth-child(4)::before { content: "04 / CAPITAL"; }
+.veto-public-home .veto-home-personal__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin-top: clamp(26px, 3vw, 39px);
+  padding-top: 18px;
+  border-top: 1px solid rgba(218, 232, 242, .10);
+}
+.veto-public-home .veto-home-personal__foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #aebcca;
+  font-size: 11px;
+  font-weight: 640;
+  line-height: 1.5;
+}
+.veto-public-home .veto-home-personal__foot svg { color: #f1a18e; }
+
+/* Light appearance stays true light instead of pale text on pale cards. */
+html[data-veto-appearance="light"] .veto-public-home {
+  --vhome-ink: #1b2b3b;
+  --vhome-muted: #4e6276;
+  --vhome-line: rgba(38, 60, 81, .14);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-journey-grid > .veto-home-principle-card,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-principle .veto-home-principle-card,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-research-chapter .veto-research-cell {
+  border-color: #d7e0e7;
+  background: linear-gradient(150deg, #ffffff, #f1f5f8);
+  box-shadow: 0 7px 22px rgba(24, 48, 70, .035);
+  color: #182b3d;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-journey-grid > .veto-home-principle-card h3,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-principle .veto-home-principle-card h3,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-research-chapter .veto-research-cell h3 { color: #1b3044; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-journey-grid > .veto-home-principle-card p,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-principle .veto-home-principle-card p,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-research-chapter .veto-research-cell p { color: #526679; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-journey-grid > .veto-home-principle-card::before { color: #687b8d; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-agent-console,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-alpha-banner,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal {
+  border-color: #d6dee6;
+  background: linear-gradient(142deg, #ffffff, #eef3f7);
+  box-shadow: 0 15px 45px rgba(26, 49, 74, .06);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-agent-console__top,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-agent-console p,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal__foot > span { color: #526677; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-agent-console__grid > div,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal__feature {
+  border-color: #d7e0e7;
+  background: rgba(245, 248, 251, .85);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-agent-console__grid span:first-child,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal__feature > div,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-alpha-banner h3 { color: #1f3449; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal__feature p,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal > div:first-child > div:first-child > p,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-alpha-banner p { color: #526579; }
+html[data-veto-appearance="light"] .veto-public-home .veto-home-personal__foot { border-top-color: #d7e0e7; }
+
+@media (max-width: 1180px) {
+  .veto-public-home .veto-home-decision-journey__head h2 { font-size: clamp(33px, 5vw, 58px); }
+  .veto-public-home .veto-home-agent { grid-template-columns: 1fr; }
+  .veto-public-home .veto-home-agent-console { max-width: 880px; }
+  .veto-public-home .veto-home-personal > div:first-child { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card { min-height: 202px; }
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card h3 { margin-top: 32px; }
+  .veto-public-home .veto-home-alpha-banner { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 640px) {
+  .veto-public-home .veto-home-decision-journey { padding-block: 44px 53px; }
+  .veto-public-home .veto-home-decision-journey__head h2,
+  .veto-public-home .veto-home-research-chapter__head h2 { font-size: clamp(32px, 8vw, 43px); }
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card {
+    min-height: 0;
+    padding: 21px;
+  }
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card h3 { margin-top: 31px; font-size: 21px; }
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card p { max-width: 95%; }
+  .veto-public-home .veto-home-agent { padding-block: 50px; }
+  .veto-public-home .veto-home-agent h2 { font-size: clamp(40px, 10vw, 53px); }
+  .veto-public-home .veto-home-agent-console { padding: 19px; }
+  .veto-public-home .veto-home-agent-console__grid > div { min-height: 54px; }
+  .veto-public-home .veto-home-agent-console__verdict { font-size: 9px; }
+  .veto-public-home .veto-home-principle { padding-block: 52px; }
+  .veto-public-home .veto-home-principle h2 { font-size: clamp(39px, 9.5vw, 53px); }
+  .veto-public-home .veto-home-principle .veto-home-principle-card { min-height: 0; }
+  .veto-public-home .veto-home-research-chapter { padding-block: 45px 35px; }
+  .veto-public-home .veto-home-alpha-banner { padding: 21px; }
+  .veto-public-home .veto-home-alpha-banner > a { width: 100%; }
+  .veto-public-home .veto-home-personal { margin-top: 37px; padding: 24px 20px; }
+  .veto-public-home .veto-home-personal h2 { font-size: clamp(35px, 8.5vw, 44px); }
+  .veto-public-home .veto-home-personal__feature { min-height: 137px; }
+  .veto-public-home .veto-home-personal__foot { gap: 12px 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card,
+  .veto-public-home .veto-home-agent > div:first-child a[href="/bot"],
+  .veto-public-home .veto-home-personal__cta { transition: none; }
+  .veto-public-home .veto-home-journey-grid > .veto-home-principle-card:hover,
+  .veto-public-home .veto-home-agent > div:first-child a[href="/bot"]:hover,
+  .veto-public-home .veto-home-personal__cta:hover { transform: none; }
+}

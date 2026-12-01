@@ -1,0 +1,124 @@
+
+/* VETO EYE / V5 BLACK OBSERVATORY
+ * Scoped to the public Charts Eye Lite route. No cyan/blue-gray surfaces.
+ * Publisher pins, financial-centre pins and market quote data are different evidence classes. */
+.vel-shell{--vel-v5-base:#030304;--vel-v5-panel:#080809;--vel-v5-raised:#101012;--vel-v5-line:#29262a;--vel-v5-text:#f5f3f5;--vel-v5-muted:#999399}
+.vel-shell .vel-world-frame,.vel-shell .vel-observatory,.vel-shell .vel-globe-room,
+.vel-shell .vel-context-board,.vel-shell .vel-briefing-strip,.vel-shell .vel-radar,.vel-shell .vel-radar-bottom{
+  background:#030304!important;color:#f5f3f5}
+.vel-shell .vel-context-top>article,.vel-shell .vel-feed-panel,.vel-shell .vel-impact-panel,
+.vel-shell .vel-market-lens,.vel-shell .vel-geo-lens,.vel-shell .vel-evidence-details,.vel-shell .vel-evidence-details .vel-desk,
+.vel-shell .vel-globe-under,.vel-shell .vel-mkt-bar{
+  background:#080809!important;border-color:#29252a!important;box-shadow:none!important}
+.vel-shell .vel-context-top>article:hover,.vel-shell .vel-news-item:hover{border-color:#473038!important}
+.vel-shell .vel-feed-items,.vel-shell .vel-news-item,.vel-shell .vel-social-item,.vel-shell .vel-data-empty,
+.vel-shell .vel-news-filter label,.vel-shell .vel-impact-selection>a,.vel-shell .vel-news-filter,
+.vel-shell .vel-topic-filters button,.vel-shell .vel-feed-tabs,.vel-shell .vel-feed-tabs button[aria-pressed=true],
+.vel-shell .vel-topic-list button,.vel-shell .vel-research-chain span,.vel-shell .vel-context-hypothesis,
+.vel-shell .vel-feed-entry,.vel-shell .vel-hubs,.vel-shell .vel-sentiment-card,.vel-shell .vel-desk-focus,
+.vel-shell .vel-focus-content,.vel-shell .vel-radar-peek,.vel-shell .vel-radar-top,.vel-shell .vel-radar-tabs,
+.vel-shell .vel-radar-numbers,.vel-shell .vel-radar-feature,.vel-shell .vel-radar-body,.vel-shell .vel-briefing-strip .vel-radar{
+  background:#0b0b0d!important;border-color:#302a30!important;box-shadow:none!important}
+.vel-shell .vel-news-item[data-selected=true],.vel-shell .vel-feed-entry[data-selected=true],
+.vel-shell .vel-topic-filters button[aria-pressed=true],.vel-shell .vel-feed-tabs button[aria-pressed=true]{
+  background:#21151b!important;border-color:#704354!important}
+.vel-shell .vel-context-heading p,.vel-shell .vel-context-hypothesis,.vel-shell .vel-muted,.vel-shell .vel-news-item small,
+.vel-shell .vel-impact-panel p,.vel-shell .vel-card-heading,.vel-shell .vel-impact-source,.vel-shell .vel-section-kicker,
+.vel-shell .vel-radar-feature small,.vel-shell .vel-desk-heading p,.vel-shell .vel-feed-original{color:#ada6ac!important}
+.vel-shell .vel-stat{background:#080809!important;border-color:#29252a!important}
+.vel-shell .vel-stat>svg,.vel-shell .vel-globe-toolbar>span:last-child{color:#a19a9f}
+.vel-shell .vel-globe-toolbar{background:#060607!important;border-color:#262026!important}
+.vel-shell .vel-globe-label{background:rgba(7,7,9,.88)!important;border-color:#3a3037!important}
+.vel-shell .vel-radar[data-expanded=true] .vel-radar-tabs button[aria-selected=true]{
+  background:#271820!important;border-color:#6b4053!important}
+.vel-shell .vel-globe-canvas{background:#010102!important}
+.vel-mkt-bar{margin:2px 0 12px;border:1px solid #2a2428;border-radius:14px;overflow:hidden}
+.vel-mkt-bar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px 10px;border-bottom:1px solid #211f23}
+.vel-mkt-bar-head span{display:flex;align-items:center;gap:7px;color:#e5dee4;
+  font:750 10px/1.4 ui-monospace,monospace;letter-spacing:.09em}
+.vel-mkt-bar-head svg{color:#b26c87}
+.vel-mkt-bar-head small{font-size:10px;color:#807a80}
+.vel-mkt-assets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.vel-mkt-assets>button{border:0;border-right:1px solid #272327;background:#080809;
+  padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  color:#f6f2f4;text-align:left;min-width:0;cursor:pointer}
+.vel-mkt-assets>button:last-child{border-right:0}
+.vel-mkt-assets>button[data-active=true]{background:#171016;box-shadow:inset 0 2px #78415a}
+.vel-mkt-assets>button:hover{background:#1d1319}
+.vel-mkt-assets>button:focus-visible{outline:2px solid #b77993;outline-offset:-2px}
+.vel-mkt-symbol{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.vel-mkt-orb{width:25px;height:25px;display:block;border:1px solid #6b6570;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,#9a929a,#3a333c 62%,#101015);box-shadow:0 0 14px #ffffff14}
+.vel-mkt-orb[data-coin=BTC]{border-color:#9c5e77;background:radial-gradient(circle at 30% 25%,#c89aad,#764057 64%,#23131b)}
+.vel-mkt-orb[data-coin=ETH]{border-color:#796b83;background:radial-gradient(circle at 30% 25%,#aaa0b1,#645b71 64%,#1c1820)}
+.vel-mkt-symbol strong{font:750 14px/1.2 ui-monospace,monospace}
+.vel-mkt-change{font:650 12px ui-monospace,monospace;color:#a09aa1}
+.vel-mkt-change[data-move=up],.vel-market-lens-quote span[data-move=up]{color:#99c9b1}
+.vel-mkt-change[data-move=down],.vel-market-lens-quote span[data-move=down]{color:#e29caa}
+.vel-mkt-numbers{display:grid;gap:6px;justify-items:end;white-space:nowrap}
+.vel-mkt-numbers>b{font:760 17px/1.2 ui-monospace,monospace;color:#f7f5f7}
+.vel-mkt-numbers>small{color:#9a939a;font-size:10px}
+.vel-mkt-numbers>small strong{color:#efe8ee;font-weight:750}
+.vel-mkt-bar-foot{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;
+  background:#050505;border-top:1px solid #231f23;color:#938c93;font-size:10px}
+.vel-mkt-bar-foot span:first-child{display:flex;align-items:center;gap:6px}
+.vel-market-lens{position:absolute;z-index:3;top:68px;right:16px;width:225px;max-width:43%;
+  padding:11px 12px;border:1px solid #38303a;border-radius:12px;pointer-events:none;
+  background:rgba(6,5,7,.87)!important;backdrop-filter:blur(8px);color:#f3eff2}
+.vel-market-lens-head{display:flex;align-items:center;gap:5px;color:#aaa0a7;
+  font:740 9px/1.3 ui-monospace,monospace;letter-spacing:.03em}
+.vel-market-lens-head strong{color:#f2dce7;margin-left:auto;letter-spacing:0;font-size:10px}
+.vel-signal-dot{display:block;flex:none;width:6px;height:6px;border-radius:50%;background:#71666e}
+.vel-signal-dot[data-fresh=true]{background:#8abca1;box-shadow:0 0 7px #8abca155}
+.vel-market-lens-quote{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:9px}
+.vel-market-lens-quote>strong{font:760 18px/1.15 ui-monospace,monospace;letter-spacing:-.035em}
+.vel-market-lens-quote>span{font:730 11px ui-monospace,monospace}
+.vel-market-lens-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;margin-top:11px}
+.vel-market-lens-stats>span{display:grid;gap:3px;min-width:0;color:#928b92;font:600 9px/1.3 ui-sans-serif,system-ui}
+.vel-market-lens-stats b{font:740 11px/1.4 ui-monospace,monospace;color:#f2eef1;white-space:nowrap}
+.vel-market-lens-body>small,.vel-market-lens>p{display:block;margin:8px 0 0;color:#9e939a;font-size:9px;line-height:1.4}
+.vel-geo-lens{display:flex;align-items:center;gap:9px 15px;flex-wrap:wrap;padding:11px 17px;
+  border-bottom:1px solid #272127}
+.vel-geo-lens>div{display:flex;gap:6px;align-items:center;color:#a59da4;font:700 10px ui-monospace,monospace}
+.vel-geo-lens>div svg{color:#b36f89}
+.vel-geo-lens>strong{font-size:13px;color:#f6f1f5}
+.vel-geo-lens>p{font-size:10px;color:#bbb1b9;margin:0}
+.vel-geo-lens>span,.vel-geo-lens>small{font-size:10px;color:#878087}
+.vel-geo-lens b{color:#f1e5ec}
+@media(max-width:900px){
+ .vel-mkt-assets>button{padding:12px 10px;gap:7px}
+ .vel-mkt-symbol{gap:5px}.vel-mkt-numbers>b{font-size:14px}
+ .vel-mkt-orb{width:19px;height:19px}
+ .vel-market-lens{width:175px;max-width:40%;top:58px;right:10px;padding:8px}
+ .vel-market-lens-stats{gap:5px}
+ .vel-market-lens-quote>strong{font-size:14px}
+ .vel-mkt-numbers>small{font-size:9px}
+}
+@media(max-width:610px){
+ .vel-mkt-bar{margin-bottom:8px}
+ .vel-mkt-bar-head{padding:9px 11px}
+ .vel-mkt-bar-head small{font-size:8px}
+ .vel-mkt-assets>button{padding:10px 8px;display:grid;gap:6px}
+ .vel-mkt-symbol{gap:4px}.vel-mkt-orb{width:13px;height:13px}
+ .vel-mkt-symbol strong{font-size:11px}.vel-mkt-change{font-size:10px}
+ .vel-mkt-numbers{justify-items:start}.vel-mkt-numbers>b{font-size:13px}
+ .vel-mkt-numbers>small{font-size:9px}
+ .vel-mkt-bar-foot{display:block;padding:7px 9px;font-size:9px}
+ .vel-mkt-bar-foot span:last-child{display:none}
+ .vel-market-lens{top:58px;right:7px;width:144px;max-width:42%;padding:8px}
+ .vel-market-lens-head{font-size:7px}
+ .vel-market-lens-head>span:nth-child(2){display:none}
+ .vel-market-lens-quote{margin-top:5px}
+ .vel-market-lens-quote>strong{font-size:13px}
+ .vel-market-lens-quote>span{font-size:9px}
+ .vel-market-lens-stats{grid-template-columns:1fr;margin-top:5px}
+ .vel-market-lens-stats>span{display:flex;align-items:center;justify-content:space-between;font-size:8px}
+ .vel-market-lens-stats>span:nth-child(n+3){display:none}
+ .vel-market-lens-stats b{font-size:9px}
+ .vel-market-lens-body>small{display:none}
+ .vel-geo-lens{padding:10px;gap:6px 11px}
+ .vel-geo-lens>div{font-size:9px}
+ .vel-geo-lens>p{width:100%;font-size:10px}
+ .vel-geo-lens>small{display:none}
+}

@@ -1,0 +1,17 @@
+/* V84 — unobtrusive accessible multi-drawing navigation inside existing editor. */
+.v84-drawing-cycle{display:inline-flex;align-items:center;gap:7px;
+  flex-wrap:wrap;min-width:0}
+.v84-drawing-cycle>span{margin-right:3px;font-weight:650}
+.v84-drawing-cycle>small{color:#c9b0a2;font-size:10px;letter-spacing:.03em;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.v84-drawing-cycle>button{display:grid;place-items:center;width:28px;
+  height:28px;min-width:28px;padding:0;border-radius:6px;
+  border:1px solid rgba(208,175,150,.26);background:rgba(126,95,72,.13);
+  color:inherit;cursor:pointer}
+.v84-drawing-cycle>button:hover:not(:disabled){background:rgba(174,130,98,.24)}
+.v84-drawing-cycle>button:disabled{opacity:.35;cursor:default}
+.v84-drawing-cycle>button:focus-visible{outline:2px solid #e4bb94;outline-offset:2px}
+@media(max-width:700px){
+  .v84-drawing-cycle{width:100%;gap:8px}
+  .v84-drawing-cycle>button{height:38px;min-width:38px}
+}

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const port=await new Promise((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
+const startServer=()=>spawn(process.execPath,[fileURLToPath(new URL('./serve-pwa.mjs',import.meta.url))],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','inherit']});
+let server=startServer();
+const ready=s=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('server timeout')),10000);s.once('error',e=>{clearTimeout(t);reject(e)});s.once('exit',c=>{clearTimeout(t);reject(Error('server exit '+c))});s.stdout.on('data',v=>{if(String(v).includes('static preview listening')){clearTimeout(t);resolve()}})});
+const stop=s=>new Promise((resolve,reject)=>{if(s.exitCode!==null||s.signalCode!==null)return resolve();s.once('exit',resolve);s.once('error',reject);s.kill()});
+let browser;
+try{
+ await ready(server);
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'allow'});
+ const page=await context.newPage();const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+port,{waitUntil:'domcontentloaded'});
+ const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
+ assert.equal(await page.locator('.app-settings').isVisible(),false);
+ await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
+ await page.keyboard.press('Escape');
+ await page.locator('.app-settings').waitFor({state:'hidden'});
+ assert.equal(await page.locator('.app>header button').nth(2).evaluate(e=>e===document.activeElement),true);
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready});
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
+ let checked=0;
+ for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
+  await page.setViewportSize({width,height:width>1000?900:844});
+  for(const mode of ['dark','light']){
+   const theme=page.locator('.app>header button').nth(1);
+   if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
+   const tile=mode==='light'?'rgb(255, 255, 255)':'rgb(10, 10, 12)';
+   const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
+   await page.waitForFunction(({tile,ink})=>{const mark=document.querySelector('.app>header [data-veto-mark]');return mark&&getComputedStyle(mark.querySelector('[data-mark-part=tile]')).fill===tile&&getComputedStyle(mark.querySelector('[data-mark-part=left]')).fill===ink},{tile,ink});
+   assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),mode==='light'?'#F5F5F6':'#0A0A0C');
+   for(const language of ['en','ru']){
+    const lang=page.locator('.app>header button').first();
+    if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
+    for(let i=0;i<5;i++){
+     await nav.getByRole('button').nth(i).click();
+     await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+     const visible=page.locator('.pane-slot:not([hidden]) > .workspace');assert.equal(await visible.count(),1);
+     if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
+     if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
+     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+     assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
+     checked++;
+    }
+   }
+  }
+ }
+ // Verify the real original valuation UI and internal room transitions.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(1).click();
+ await page.getByRole('button',{name:/Global registry/}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
+ await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
+ await page.getByRole('heading',{name:'Valuation lab',exact:true}).waitFor();
+ await page.getByLabel('Base unlevered FCF (USD millions)').fill('100');
+ await page.getByLabel('Annual FCF growth (%)').fill('0');
+ await page.getByLabel('Discount rate (%)').fill('10');
+ await page.getByLabel('Perpetual growth (%)').fill('0');
+ await page.getByLabel('Net debt (USD millions)').fill('200');
+ await page.locator('.veto-invest-sensitivity table').waitFor();
+ const valuation=page.locator('.veto-invest-filings__valuation-output');
+ assert.match(await valuation.locator('div').nth(0).locator('dd').innerText(),/^\$1B$/);
+ assert.match(await valuation.locator('div').nth(1).locator('dd').innerText(),/^\$800M$/);
+ assert.match(await page.locator('.veto-invest-sensitivity td[data-base]').innerText(),/^\$1B$/);
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await nav.getByRole('button').nth(4).click();
+ await page.locator('.personal-workspace').getByRole('button',{name:/Portfolio/}).click();
+ await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
+ await page.locator('.veto-portfolio-what-if__add select').selectOption('AAPL');
+ await page.getByLabel('Base allocation (USD)',{exact:true}).fill('1000');
+ await page.getByLabel('New allocation (USD)',{exact:true}).fill('1000');
+ await page.getByLabel('Assumed price change (%)',{exact:true}).fill('-10');
+ const scenarios=page.locator('.veto-portfolio-what-if__comparison').first();
+ assert.equal(await scenarios.locator('section').count(),2);
+ for(let i=0;i<2;i++){
+  assert.match(await scenarios.locator('section').nth(i).locator('dd').nth(2).innerText(),/^-10%$/);
+  assert.match(await scenarios.locator('section').nth(i).locator('dd').nth(3).innerText(),/^\$900\.00$/);
+ }
+ await page.locator('.veto-portfolio-what-if__position-head').first().getByRole('button',{name:'AAPL',exact:true}).click();
+ await page.getByRole('heading',{name:'VETO Invest',exact:true}).waitFor();
+ assert.match(await page.locator('.research-identity strong').innerText(),/Apple/i);
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
+ assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
+ console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');
+ await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
+ await page.locator('.app>header button').nth(2).click();
+ await page.locator('.dual select').selectOption('charts');
+ await page.locator('.split-setting input').fill('60');
+ await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
+ assert.ok(await page.locator('.panes').evaluate(e=>e.style.getPropertyValue('--primary-ratio').endsWith('%')));
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('veto-mobile-visual-v1')).split),60);
+ await page.setViewportSize({width:360,height:800});
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ await page.setViewportSize({width:720,height:800});
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
+ await page.setViewportSize({width:360,height:800});
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ console.log('PWA responsive QA PASS: '+checked+' combinations, modal focus/escape, split preference and fold collapse/restore');
+ await stop(server);
+ // Real origin outage, not a synthetic navigator.onLine event. SW must supply shell.
+ await assert.rejects(fetch('http://127.0.0.1:'+port+'/version.json',{signal:AbortSignal.timeout(3000)}));
+ await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
+ await page.locator('.network-status').waitFor();await nav.getByRole('button').nth(2).click();
+ assert.ok(await page.locator('.charts-workspace').isVisible());
+ await page.locator('.embedded-terminal .v10-workspace').waitFor({timeout:25000});
+ const cached=await page.evaluate(async()=>{const keys=await caches.keys();const found=[];for(const k of keys)if(k.startsWith('veto-mobile-shell-'))for(const r of await(await caches.open(k)).keys())found.push(r.url);return found});
+ assert.ok(cached.length>=9);assert.ok(cached.every(x=>!x.includes('/api/')&&new URL(x).origin===locationOrigin(x)));
+ function locationOrigin(x){return 'http://127.0.0.1:'+port}
+ server=startServer();await ready(server);
+ await page.locator('.network-status').waitFor({state:'hidden',timeout:25000});
+ assert.deepEqual(errors,[]);
+ console.log('PWA Chromium QA PASS: '+checked+' viewport/theme/language/tab checks; split collapse; real origin-outage shell reload; recovery; '+cached.length+' cached static URLs; no page errors');
+ await context.close();
+}finally{await browser?.close();server.kill()}

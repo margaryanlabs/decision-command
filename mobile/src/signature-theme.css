@@ -1,0 +1,110 @@
+/* MOBILE SIGNATURE BRIDGE — only mobile surfaces and original terminal chrome.
+   Candle, price, P&L, risk, evidence and source-status palette stays engine-owned. */
+.app {
+ --veto-mark-tile:#0A0A0C;
+ --veto-mark-border:#303036;
+ --veto-mark-ink:#F5F5F6;
+ --veto-mark-brand:#681A2B;
+ --veto-mark-outline:#F5F5F6;
+ --mobile-bottom-nav:calc(55px + env(safe-area-inset-bottom,0px));
+ --foreground:var(--fg);
+ --background:var(--bg);
+ --hairline:var(--line);
+}
+.app.light {
+ --veto-mark-tile:#FFFFFF;
+ --veto-mark-border:#D6D6DB;
+ --veto-mark-ink:#19191D;
+ --veto-mark-outline:transparent;
+}
+.app[data-keyboard=true]{--mobile-bottom-nav:0px}
+.app .brand [data-veto-mark],.app .answer-mark [data-veto-mark]{display:block;flex:none}
+.app .brand{gap:9px}
+.app .brand strong{font-weight:650;letter-spacing:.22em}
+.app .brand span{letter-spacing:.18em}
+.app .signature-core [data-veto-mark]{width:48px;height:48px}
+.app .intelligence-core [data-veto-mark]{width:56px;height:56px}
+.app .signature-core::before,.app .signature-core::after{border-radius:16px}
+.app .intelligence-core .core-ring{border-radius:22px;border-color:var(--line)}
+.app .signature-core[data-state=waiting]::after{border-color:var(--fg) transparent transparent transparent}
+.app .signature-core[data-state=completed]::after{border-color:var(--success)}
+.app .signature-core[data-state=working]::after{border-color:var(--muted) transparent transparent transparent}
+.app .signature-core[data-state=error]::after{border-color:var(--warning)}
+/* Original Charts UI follows the same shell, not a second theme switch. */
+.app .embedded-terminal .v10-workspace[data-theme]{
+ --v19-bg:var(--bg);
+ --v19-header:var(--bg);
+ --v19-surface:var(--surface);
+ --v19-elevated:var(--elevated);
+ --v19-panel:var(--surface);
+ --v19-control:var(--inset);
+ --v19-control-active:var(--elevated);
+ --v19-line:var(--line);
+ --v19-line-strong:var(--muted);
+ --v19-text:var(--fg);
+ --v19-muted:var(--muted);
+ --v19-subtle:var(--muted);
+ --v19-rail:var(--surface);
+ --v19-hover:var(--elevated);
+ --v19-radius:10px;
+ background:var(--bg);
+ color:var(--fg);
+ min-height:0;
+}
+.app .embedded-terminal .v10-workspace[data-theme] :is(.v18-header,.v18-market,.v18-tabs,.v10-command-bar){
+ background-color:var(--bg);border-color:var(--line);box-shadow:none;
+}
+.app .embedded-terminal .v10-workspace[data-theme] :is(.v10-panel,.vcd-group,.v17-lens-explanation){
+ background:var(--surface);color:var(--fg);border-color:var(--line);box-shadow:none;
+}
+.app .embedded-terminal .v10-workspace[data-theme] :is(.vcd-drawing-rail,.vcd-group-header) button[aria-pressed=true]{
+ background:var(--brand);color:#F5F5F6;border-color:var(--brand);
+}
+.app .embedded-terminal .v10-workspace[data-theme] :is(.v18-header,.vcd-drawing-rail,.vcd-group-header,.vcd-mobile-dock) :is(button,a,summary):focus-visible{
+ outline:2px solid var(--fg);outline-offset:2px;
+}
+.app .embedded-terminal .v18-header .v18-brand,
+.app .embedded-terminal .v18-header .v43-theme-toggle,
+.app .embedded-terminal .v18-header .vc-lang,
+.app .embedded-terminal .v18-header .v18-locale{display:none!important}
+.app .embedded-terminal .v18-header-edition{font-size:12px;color:var(--fg)}
+/* Keep terminal navigation above app navigation; no page-wide fixed dock over AI. */
+@media(max-width:900px){
+ .app .embedded-terminal [data-vcd-review=true][data-theme] .vcd-mobile-dock{
+  position:sticky;bottom:0;inset-inline:auto;z-index:5;min-width:0;padding-inline:0;padding-bottom:0;
+ }
+ .app .embedded-terminal [data-vcd-review=true][data-theme] .v10-main{padding-bottom:0}
+ .app .embedded-terminal [data-vcd-review=true][data-theme] .vcd-group{
+  bottom:calc(var(--vcd-nav) + var(--mobile-bottom-nav));
+  max-height:calc(100dvh - var(--vcd-nav) - var(--mobile-bottom-nav) - env(safe-area-inset-top,0px));
+ }
+ .app .embedded-terminal [data-vcd-review=true][data-theme] .v10-panel.is-open{
+  bottom:calc(var(--vcd-nav) + var(--mobile-bottom-nav));
+  max-height:calc(100dvh - var(--vcd-nav) - var(--mobile-bottom-nav) - env(safe-area-inset-top,0px));
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .app .signature-core::before,.app .signature-core::after,.app .core-ring{animation:none!important}
+}
+
+/* Verified AI V2 research visual components, scoped to the mobile dialogue. */
+.live-dialogue .vai-candle-chart,.live-dialogue .vai-research-card{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);min-width:0}
+.live-dialogue .vai-candle-chart figcaption,.live-dialogue .vai-candle-inspector-head,.live-dialogue .vai-candle-footer,.live-dialogue .vai-overview-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.live-dialogue .vai-candle-chart small,.live-dialogue .vai-research-card small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.live-dialogue .vai-candle-chart svg{width:100%;height:auto;display:block;outline-offset:3px;touch-action:pan-y}
+.live-dialogue .vai-candle-chart svg text{fill:var(--muted);font-size:12px}
+.live-dialogue .vai-candle-grid{stroke:var(--line);stroke-width:1}
+.live-dialogue .vai-scenario-line,.live-dialogue .vai-candle-crosshair line{stroke:var(--muted);stroke-dasharray:4 4}
+.live-dialogue .vai-candle-crosshair circle{fill:var(--fg)}
+.live-dialogue .vai-candle-controls,.live-dialogue .ai-followups{display:flex;gap:6px;flex-wrap:wrap}
+.live-dialogue .vai-candle-controls button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--inset);color:var(--fg);padding:6px 10px}
+.live-dialogue .vai-candle-controls button[aria-pressed=true]{background:var(--brand);color:#F5F5F6}
+.live-dialogue .vai-candle-inspector-grid,.live-dialogue .vai-direction-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin:10px 0}
+.live-dialogue .vai-candle-inspector-grid>div,.live-dialogue .vai-direction-grid>div{min-width:0;padding:7px;background:var(--inset);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.live-dialogue .vai-research-card h3{margin:0;font-size:15px}
+.live-dialogue .vai-research-card p{font-size:13px;line-height:1.5}
+.live-dialogue .vai-direction-grid [data-direction=UP]{color:var(--success)}
+.live-dialogue .vai-direction-grid [data-direction=DOWN]{color:var(--danger)}
+.live-dialogue .vai-wait-label{font-size:11px;color:var(--warning)}
+.live-dialogue .vai-chart-source code{font-size:11px;overflow-wrap:anywhere}
+.live-dialogue .ai-followups{margin-top:12px}

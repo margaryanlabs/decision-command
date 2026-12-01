@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {decodeActivity,filterActivity,activityArgs} from './src/activity.mjs';
+const row={id:'a',market:'BTC',timeframe:'1h',direction:'ABOVE',close_ms:1700000000000,price:'101',level:'100',read_at:null,telegram_status:'DELIVERED'};
+test('empty valid archive distinct from malformed',()=>{assert.deepEqual(decodeActivity([]),{rows:[],hasOlder:false});assert.equal(decodeActivity({}),null)});
+test('numeric strings parsed and delivery status preserved',()=>{const x=decodeActivity([row]).rows[0];assert.equal(x.price,101);assert.equal(x.telegram,'DELIVERED')});
+test('invalid instrument, interval and duplicate rejected',()=>{for(const bad of [{market:'https://example.org'},{timeframe:'7h'}])assert.equal(decodeActivity([{...row,...bad}]),null);assert.equal(decodeActivity([row,row]),null)});
+test('future and inconsistent crossings rejected',()=>{assert.equal(decodeActivity([{...row,close_ms:Date.now()+1000000}]),null);assert.equal(decodeActivity([{...row,price:99}]),null)});
+test('unknown delivery never declared sent',()=>assert.equal(decodeActivity([{...row,telegram_status:'OTHER'}]).rows[0].telegram,'UNKNOWN'));
+test('page bound and cursor',()=>{const rows=Array.from({length:26},(_,i)=>({...row,id:String(i)}));assert.equal(decodeActivity(rows).rows.length,25);assert.equal(decodeActivity(rows).hasOlder,true);assert.equal(decodeActivity([...rows,{...row,id:'extra'}]),null);assert.deepEqual(activityArgs(true,{close:row.close_ms,id:'a'}),{p_unread:true,p_before_close:row.close_ms,p_before_id:'a'})});
+test('unread filter and invalid cursor',()=>{const rows=decodeActivity([row,{...row,id:'b',read_at:'2025-01-01T00:00:00Z'}]).rows;assert.equal(filterActivity(rows,true).length,1);assert.equal(activityArgs(false,{id:'x',close:0}),null)});

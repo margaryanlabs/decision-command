@@ -1,0 +1,14 @@
+.vc-commerce-paper-milestone{display:flex;align-items:center;justify-content:space-between;gap:23px;
+ margin:16px 0 21px;padding:22px 23px;border:1px solid #77516b;border-radius:15px;
+ background:radial-gradient(ellipse at 100% 0%,#77465f27,transparent 62%),linear-gradient(125deg,#211a22,#121419);
+ color:#e9dfea}
+.vc-commerce-paper-milestone>div{flex:1;min-width:0}
+.vc-commerce-paper-milestone small{font:800 10px/1.5 ui-monospace,monospace;letter-spacing:.14em;color:#c5a0b3}
+.vc-commerce-paper-milestone h3{font-size:clamp(17px,2vw,23px);letter-spacing:-.035em;margin:9px 0 7px;font-weight:750;color:#fff}
+.vc-commerce-paper-milestone p{margin:0;font-size:12px;line-height:1.7;color:#b8a8b6;max-width:700px}
+.vc-commerce-paper-milestone>a{display:inline-flex;align-items:center;gap:7px;padding:12px 14px;border-radius:10px;
+ text-decoration:none;white-space:nowrap;color:#f8eef4!important;border:1px solid #99748c;background:#673e56;
+ font-size:11px;font-weight:800;min-height:42px}
+.vc-commerce-paper-milestone>a:hover{background:#794c64}
+@media(max-width:660px){.vc-commerce-paper-milestone{flex-direction:column;align-items:stretch;padding:18px}
+.vc-commerce-paper-milestone>a{justify-content:center;white-space:normal;text-align:center}}

@@ -1,0 +1,73 @@
+/*
+ * V194 / Mobile review: chart tool readability and dock collision safety.
+ * This is presentation-only. No changes to SVG/candle geometry, market data,
+ * evidence, risk, Paper execution, authentication or exchange permissions.
+ * Scoped to the Charts workspace and the established dark/light tokens.
+ */
+@media (max-width:700px) {
+  /* The dock is fixed: the final chart/research actions must remain reachable
+     after the user scrolls to the end of the workspace. */
+  .v10-workspace[data-theme] .v10-main {
+    padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));
+  }
+  .v10-workspace[data-theme].is-focused .v10-main {
+    padding-bottom:0;
+  }
+  .v10-workspace[data-theme] :is(
+    .v10-canvas-foot,.v10-drawing-editor,.v53-trade-guide,.v10-timeline
+  ) {
+    scroll-margin-bottom:calc(88px + env(safe-area-inset-bottom,0px));
+  }
+  /* Full labels and target area for real chart tools; no duplicate toolbar. */
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools {
+    gap:6px;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button {
+    min-height:50px;
+    height:auto;
+    padding:7px 2px;
+    border-radius:9px;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button span {
+    font-size:10px;
+    line-height:1.2;
+    letter-spacing:-.01em;
+  }
+  .v10-workspace[data-theme] .v18-chart-caption {
+    min-width:0;
+  }
+  .v10-workspace[data-theme] .v18-chart-caption small {
+    max-width:min(40vw,165px);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    line-height:1.4;
+  }
+  /* Mid and closed-candle data are independently timestamped. Keep their
+     source labels readable instead of making both look like live executions. */
+  .v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+    font-size:9px;
+    line-height:1.35;
+    color:var(--v19-muted,#b4b4bc);
+  }
+  .v10-workspace[data-theme] .v10-panel-scroll :is(p,small,dt,dd,li) {
+    overflow-wrap:anywhere;
+  }
+  .v10-workspace[data-theme] .v10-panel-scroll :is(a,button) {
+    scroll-margin-block:110px calc(88px + env(safe-area-inset-bottom,0px));
+  }
+}
+@media (max-width:360px) {
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools {
+    gap:4px;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button span {
+    font-size:9.5px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button {
+    transition:none!important;
+  }
+}
