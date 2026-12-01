@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import ts from 'typescript';
 import {v3RightsAdmission} from '../src/domain/veto-ai-v3-data-rights.ts';
-import {parseSynapseEnvelope} from '../src/domain/veto-synapse-request.ts';
+import {parseSynapseEnvelope,publicDialogueAdmission} from '../src/domain/veto-synapse-request.ts';
 const owner='11111111-1111-4111-8111-111111111111',visitor='22222222-2222-4222-8222-222222222222';
 const key='s'.repeat(48),host='http://veto-intelligence-private-api.internal';
 const compiled=ts.transpileModule(readFileSync(new URL('../src/routes/api.veto-synapse.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
@@ -12,7 +12,7 @@ assert.equal(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.E
 function fixture(extra={},reply=()=>Response.json({ok:true}),paidStatus='PLAN_REQUIRED'){
   const calls=[],sources=[],exports={};
   const modules={
-    '@/domain/veto-synapse-request':{parseSynapseEnvelope},
+    '@/domain/veto-synapse-request':{parseSynapseEnvelope,publicDialogueAdmission},
     '@/domain/veto-ai-v3-data-rights':{v3RightsAdmission},
     '@tanstack/react-router':{createFileRoute:()=>x=>x},
     '@/lib/veto-charts-auth.server':{verifyVetoChartsUser:async r=>r.headers.get('Authorization')==='Bearer operator'?{id:owner}:r.headers.get('Authorization')==='Bearer visitor'?{id:visitor}:null},
@@ -138,4 +138,27 @@ test('V3 commercial status is read-only, actor-bound and distinct from AI activa
  const f=fixture(env);for(const bad of [query+'&tier=PRO',query+'&actor='+owner,query+'&access=1'])assert.equal((await f.send({query:bad,auth:'visitor'})).status,400);
  assert.equal((await f.send({query,auth:''})).status,401);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
  assert.deepEqual(await (await f.send({query:'?access=1',auth:'visitor'})).json(),{code:'AUTHORIZED',scope:'dialogue'});
+});
+
+test('public dialogue rejects actor injection, ambiguous consent and malformed payloads before private fetch',async()=>{
+ const f=fixture({VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ const q={symbol:'BTCUSDT',locale:'ru',question:'Проверь рынок'};
+ const saved={...q,conversation_id:owner,request_id:visitor,include_previous:false,consent_to_store:true};
+ for(const [action,payload] of [
+ ['contextual_ask',{...q,external_planner:true}],['contextual_ask',{...q,external_planner:false,actor:owner}],
+ ['contextual_ask',{...q,question:'  ',external_planner:false}],['contextual_ask',{...q,symbol:'DOGEUSDT',external_planner:false}],
+ ['dialogue_ask',{...saved,consent_to_store:1}],['dialogue_ask',{...saved,consent_to_store:false}],['dialogue_ask',{...saved,include_previous:'false'}],
+ ['dialogue_ask',{...saved,actor:owner}],['dialogue_ask',{...saved,external_planner:true}],['dialogue_ask',{...saved,request_id:'bad'}],
+ ['dialogue_read',{conversation_id:owner,actor:owner}],['dialogue_delete',{conversation_id:'bad'}],['dialogue_list',{actor:owner}]
+ ])assert.equal((await f.send({...post(action,payload),auth:'visitor'})).status,400,action);
+ assert.deepEqual(f.calls,[]);assert.deepEqual(f.sources,[]);
+ for(const [action,payload] of [['contextual_ask',{...q,external_planner:false}],['dialogue_ask',saved],['dialogue_list',{}],['dialogue_read',{conversation_id:owner}],['dialogue_delete',{conversation_id:owner}]]){
+  assert.equal((await f.send({...post(action,payload),auth:'visitor'})).status,200);
+  assert.equal(f.calls.at(-1).headers['X-Veto-Actor'],visitor);
+  assert.deepEqual(f.calls.at(-1).body,payload);
+ }
+ for(const action of ['ask','queue','council','council_history','sentinel_create','sentinel_cancel','chart_intelligence','microstructure_refresh']){
+  assert.equal((await f.send({...post(action,{}),auth:'visitor'})).status,403);
+ }
+ assert.equal(f.calls.length,5);
 });
