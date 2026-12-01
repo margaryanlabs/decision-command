@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport} from "../src/domain/veto-ai-dialogue.ts";
+import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions,candleIndexAtFraction,moveCandleSelection} from "../src/domain/veto-ai-dialogue.ts";
 const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
 const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
 test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
@@ -66,4 +66,76 @@ test("research rejects conflicting common observations even with consistent sect
   Object.assign(bad.evidence[1].payload,fields);
   assert.equal(decodeReply(bad,"BTCUSDT"),null);
  }
+});
+
+test("compact citations preserve original response and never authenticate unknown hashes",()=>{
+ const a="a".repeat(64),b="b".repeat(64);
+ const reply={...fixture(),answer:"Price ["+a+"]\nUnknown ["+b+"]\nRegime ["+a+"]",evidence:[evidence,{...evidence,tool:"challenge"}]};
+ assert.deepEqual(evidenceCitationIds(reply),[a]);
+ const parts=answerCitationParts(reply);
+ assert.equal(parts.map(p=>p.text).join(""),reply.answer);
+ assert.deepEqual(parts.filter(p=>p.source!==null).map(p=>[p.source,p.id]),[[1,a],[1,a]]);
+ assert.ok(parts.some(p=>p.text==="["+b+"]"&&p.source===null));
+});
+
+test("reply overview only projects validated source values and section counts",()=>{
+ const f=fixture();
+ Object.assign(f.evidence[0].payload.facts,{return_1h_pct:-1.25,return_24h_pct:2.5});
+ f.evidence.push({tool:"macro",payload:{state:"UNAVAILABLE"}});
+ const reply=decodeReply(f,"BTCUSDT");
+ assert.deepEqual(replyOverview(reply),{observed:1,historical:0,unavailable:1,total:2,snapshot:{close:100,return1h:-1.25,return24h:2.5,observedMs:1000,stale:false}});
+ f.evidence[0].payload.state="HISTORICAL_STALE";
+ const stale=replyOverview(decodeReply(f,"BTCUSDT"));
+ assert.equal(stale.snapshot.stale,true);
+ assert.equal(stale.historical,1);
+ assert.equal(stale.observed,0);
+ for(const change of [{return_1h_pct:null},{return_24h_pct:Infinity},{return_24h_pct:-101},{close:999}]){
+  const bad=structuredClone(f);
+  Object.assign(bad.evidence[0].payload.facts,change);
+  assert.equal(replyOverview(decodeReply(bad,"BTCUSDT")).snapshot,null);
+ }
+ assert.equal(replyOverview(decodeReply({...fixture(),evidence:[{tool:"market",payload:{state:"UNAVAILABLE"}}]},"BTCUSDT")).snapshot,null);
+});
+test("paragraph presentation retains original facts and citation identities",()=>{
+ const f=fixture(),id="a".repeat(64);
+ f.answer="Market ["+id+"]\n\nRisk remains unassessed.\n\n<script>not executable</script>";
+ const reply=decodeReply(f,"BTCUSDT"),paragraphs=answerParagraphs(reply);
+ assert.equal(paragraphs.length,3);
+ assert.equal(paragraphs.map(p=>p.map(x=>x.text).join("")).join("\n\n"),f.answer);
+ assert.equal(paragraphs[0].find(x=>x.source===1).id,id);
+});
+
+test("follow-up context selects only last successful turn within same instrument and language",()=>{
+ const reply=decodeReply(fixture(),"BTCUSDT");
+ const base={id:1,asset:"BTCUSDT",locale:"en",question:"Market price",reply,error:false,pending:false};
+ const turns=[base,{...base,id:2,asset:"ETHUSDT"},{...base,id:3,locale:"ru"},{...base,id:4,error:true},{...base,id:5,pending:true},{...base,id:6,reply:null}];
+ assert.equal(previousDialogueTurn(turns,"BTCUSDT","en")?.id,1);
+ assert.equal(previousDialogueTurn(turns,"ETHUSDT","en")?.id,2);
+ assert.equal(previousDialogueTurn(turns,"BTCUSDT","ru")?.id,3);
+ assert.equal(previousDialogueTurn(turns,"SOLUSDT","en"),undefined);
+});
+test("follow-up suggestions are bounded localized prompts, not generated financial claims",()=>{
+ const reply=decodeReply(fixture(),"BTCUSDT");
+ assert.deepEqual(followupSuggestions(reply,"en"),["What changed in the market?","Challenge the hypothesis and risks","Review financial memory"]);
+ assert.equal(followupSuggestions(reply,"ru")[0],"Что изменилось на рынке?");
+ const unavailable=decodeReply({...fixture(),evidence:[{tool:"market",payload:{state:"UNAVAILABLE"}}]},"BTCUSDT");
+ assert.ok(!followupSuggestions(unavailable,"en").includes("What changed in the market?"));
+ assert.ok(followupSuggestions(unavailable,"ru").length<=3);
+});
+
+test("candle selection maps the plot edge and center to existing candles only",()=>{
+ assert.equal(candleIndexAtFraction(0,24),0);
+ assert.equal(candleIndexAtFraction(.5,24),12);
+ assert.equal(candleIndexAtFraction(1,24),23);
+ for(const f of [-.1,1.1,NaN,Infinity])assert.equal(candleIndexAtFraction(f,24),null);
+ for(const count of [0,65,2.5,NaN])assert.equal(candleIndexAtFraction(.5,count),null);
+});
+test("candle keyboard navigation stays within the verified display window",()=>{
+ const bars=[1000,2000,3000].map(time=>({time,open:1,high:2,low:1,close:2,volume:0}));
+ assert.equal(moveCandleSelection(bars,null,-1),2000);
+ assert.equal(moveCandleSelection(bars,1000,-1),1000);
+ assert.equal(moveCandleSelection(bars,3000,1),3000);
+ assert.equal(moveCandleSelection(bars,9999,-1),2000);
+ assert.equal(moveCandleSelection([],null,1),null);
+ assert.equal(moveCandleSelection(bars,1000,2),null);
 });

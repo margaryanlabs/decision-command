@@ -88,6 +88,8 @@ test("PCC local memory action is operator gated and never forwarded",()=>{
  const end=gateway.indexOf("const envelope=parseSynapseEnvelope(input)",start);
  assert.ok(gate>=0&&start>gate&&end>start);
  const local=gateway.slice(start,end);
+ assert.match(local,/if\(!isOperator\)return reply\("OPERATOR_REQUIRED",403\)/);
+ assert.ok(local.indexOf('if(!isOperator)')<local.indexOf('await import('));
  assert.match(local,/Object.keys\(input\).length!==2/);
  assert.match(local,/preparePccAiDecisionContext\(request,input\["payload"\]\)/);
  assert.match(local,/result.status==="DISABLED"\?404/);
@@ -97,7 +99,9 @@ test("PCC local memory action is operator gated and never forwarded",()=>{
 test("AI panel requires explicit read, clears on auth change and never adds memory to chat",()=>{
  const dialogue=read("src/components/ai/veto-ai-dialogue.tsx");
  const panel=read("src/components/ai/pcc-ai-memory-panel.tsx");
- assert.match(dialogue,/access==="authorized"&&actor.current&&token.current&&import.meta.env\["VITE_VETO_PCC_AI_CONTEXT_ENABLED"\]==="true"/);
+ assert.match(dialogue,/access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env\["VITE_VETO_PCC_AI_CONTEXT_ENABLED"\]==="true"/);
+ assert.match(dialogue,/setOperatorAccess\(data.scope==="operator"\)/);
+ assert.match(dialogue,/setOperatorAccess\(false\)/);
  assert.match(dialogue,/PccAiMemoryPanel key=\{actor.current\+":"\+asset\}/);
  assert.match(panel,/onAuthStateChange\(\(\)=>clear\(\)\)/);
  assert.match(panel,/onClick=\{\(\)=>void readOnce\(\)\}/);
