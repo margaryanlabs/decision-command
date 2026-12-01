@@ -3,6 +3,8 @@ import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 
+import {isMobilePreview,mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
+
 const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
 const reply = (code: string, status: number) => Response.json({code}, {status, headers});
 
@@ -93,7 +95,7 @@ async function gateway(request: Request, readOnly: boolean) {
     const user = await verifyVetoChartsUser(request);
     if (!user) return reply("AUTH_REQUIRED", 401);
     const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
-    const isOperator = operatorEnabled && operators.includes(user.id.toLowerCase());
+    const isOperator = !isMobilePreview(request) && operatorEnabled && operators.includes(user.id.toLowerCase());
     if (!isOperator && !publicEnabled) return reply("OPERATOR_REQUIRED", 403);
     const params = new URL(request.url).searchParams;
     // Reject ambiguous routes instead of silently falling through to workspace or a write action.
@@ -192,5 +194,5 @@ async function gateway(request: Request, readOnly: boolean) {
 }
 
 export const Route = createFileRoute("/api/veto-synapse")({
-  server:{handlers:{GET:({request})=>gateway(request,true),POST:({request})=>gateway(request,false)}},
+  server:{handlers:{OPTIONS:({request})=>mobilePreflight(request,"dialogue"),GET:({request})=>mobileOrigin(request,"dialogue",r=>gateway(r,true)),POST:({request})=>mobileOrigin(request,"dialogue",r=>gateway(r,false))}},
 });
