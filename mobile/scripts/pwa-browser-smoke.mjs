@@ -30,6 +30,10 @@ try{
   for(const mode of ['dark','light']){
    const theme=page.locator('.app>header button').nth(1);
    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
+   const tile=mode==='light'?'rgb(255, 255, 255)':'rgb(10, 10, 12)';
+   const ink=mode==='light'?'rgb(25, 25, 29)':'rgb(245, 245, 246)';
+   await page.waitForFunction(({tile,ink})=>{const mark=document.querySelector('.app>header [data-veto-mark]');return mark&&getComputedStyle(mark.querySelector('[data-mark-part=tile]')).fill===tile&&getComputedStyle(mark.querySelector('[data-mark-part=left]')).fill===ink},{tile,ink});
+   assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),mode==='light'?'#F5F5F6':'#0A0A0C');
    for(const language of ['en','ru']){
     const lang=page.locator('.app>header button').first();
     if(await page.locator('html').getAttribute('lang')!==language)await lang.click();
@@ -37,7 +41,8 @@ try{
      await nav.getByRole('button').nth(i).click();
      await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
      const visible=page.locator('.pane-slot:not([hidden]) > .workspace');assert.equal(await visible.count(),1);
-     if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
+     if(i===0){for(const mark of await page.locator('.ai-workspace [data-veto-mark]:visible [data-mark-part=tile]').all())assert.equal(await mark.evaluate(e=>getComputedStyle(e).fill),tile);}
+     if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});await page.locator('.embedded-terminal .v10-workspace[data-theme="'+mode+'"]').waitFor({timeout:10000});assert.equal(await page.locator('.embedded-terminal .v10-workspace').evaluate(e=>getComputedStyle(e).color),ink);assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
      assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
      checked++;
