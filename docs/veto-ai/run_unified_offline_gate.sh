@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Existing QA only. No deployment, feature flags, production credentials or approval.
+set -euo pipefail
+[[ $# == 2 && "$1" =~ ^[0-9a-f]{40}$ && "$2" =~ ^(node|python)$ ]] || exit 2
+cd "$(git rev-parse --show-toplevel)"
+actual=$(git rev-parse HEAD)
+[[ "$actual" == "$1" ]] || { echo 'HOLD: checkout revision mismatch' >&2; exit 3; }
+mode=$2
+qa_home=$(mktemp -d)
+trap 'rm -rf "$qa_home"' EXIT
+run(){ env -i PATH="$PATH" HOME="$qa_home" CI=true RENDER_GIT_COMMIT="$actual" PYTHONPATH=services/veto_research "$@"; }
+step(){ local name="$1"; shift; printf 'UNIFIED_GATE_START sha=%s stage=%s\n' "$actual" "$name"; run "$@"; printf 'UNIFIED_GATE_PASS sha=%s stage=%s\n' "$actual" "$name"; }
+# Receipt-only publication; never publish application bundles or private research artifacts.
+rm -rf .veto-ai-qa-public
+printf 'UNIFIED_GATE_START sha=%s mode=%s\n' "$actual" "$mode"
+if [[ "$mode" == node ]]; then
+  step npm_ci npm ci --no-audit --no-fund
+  step ai_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" node
+  step strict_dependency_audit npm run audit:charts:gate
+  step original_production_build_gate npm run qa:charts-v134-candidate
+  step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser
+  (
+    cd mobile
+    step mobile_lock npm install --package-lock-only --no-audit --no-fund
+    step mobile_dependencies npm ci --no-audit --no-fund
+    step mobile_native_tests npm test
+    step mobile_original_build npm run build
+  )
+else
+  step python_dependencies python -m pip install -r services/veto_research/requirements.txt
+  step ai_python_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" python
+  step sentinel_copilot_boundary python -m unittest discover -s services/veto_research/tests -p 'test_copilot_sentinel_publication.py' -v
+fi
+mkdir -p .veto-ai-qa-public
+printf '%s\n' "Offline unified $mode gate completed for $actual. Not a product preview. Live auth, RLS, real source rights and physical device acceptance remain separate." > .veto-ai-qa-public/index.html
+printf 'UNIFIED_OFFLINE_GATE_PASS sha=%s mode=%s commercial_release=HOLD\n' "$actual" "$mode"
