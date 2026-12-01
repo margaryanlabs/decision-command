@@ -1,9 +1,9 @@
 import React,{useRef,useState} from "react";
 import {decodeReply,decodeConversationList,decodeConversation,answerCitationParts,marketRange} from "./shared/veto-ai-dialogue.ts";
 const assets=["BTCUSDT","ETHUSDT","SOLUSDT"];
-export function LiveDialogue({identity,ru}){
+export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot}){
  const t=(en,rus)=>ru?rus:en;
- const [asset,setAsset]=useState("BTCUSDT"),[question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false);
+ const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false);
  const lock=useRef(false);
  async function work(fn){if(lock.current)return;lock.current=true;setBusy(true);setError("");try{await fn()}catch{setError(t("Request failed or response could not be verified.","Запрос не выполнен или ответ не подтверждён."))}finally{lock.current=false;setBusy(false)}}
  async function post(action,payload){const result=await identity.aiRequest(action,payload);if(result.state!=="received")throw Error(result.state);return result.data}
@@ -12,11 +12,11 @@ export function LiveDialogue({identity,ru}){
  await work(async()=>{const id=persistent?(conversation??crypto.randomUUID()):null;
  if(id){setConversation(id);setArchiveUncertain(true)}
  const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false});
- const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid receipt");setArchiveUncertain(false);
+ const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid receipt");setArchiveUncertain(false);onSnapshot(symbol,reply,false);
  setTurns(old=>[...old.slice(-19),{question:q,asset:symbol,reply}]);setQuestion("");
  })}
  async function list(){await work(async()=>{const data=decodeConversationList(await post("dialogue_list",{}));if(!data)throw Error("invalid history");setHistory(data);setConfirm(null)})}
- async function open(id){await work(async()=>{const data=decodeConversation(await post("dialogue_read",{conversation_id:id}),id);if(!data)throw Error("invalid conversation");setTurns(data);setConversation(id);setConsent(true);setQuestion("");setHistory(null);setArchiveUncertain(false);if(data.length)setAsset(data.at(-1).asset)})}
+ async function open(id){await work(async()=>{const data=decodeConversation(await post("dialogue_read",{conversation_id:id}),id);if(!data)throw Error("invalid conversation");setTurns(data);setConversation(id);setConsent(true);setQuestion("");setHistory(null);setArchiveUncertain(false);if(data.length){onAsset(data.at(-1).asset);for(const turn of data)if(turn.reply)onSnapshot(turn.asset,turn.reply,true)}})}
  async function remove(id){await work(async()=>{const data=await post("dialogue_delete",{conversation_id:id});if(data?.deleted!==true||data?.conversation_id!==id)throw Error("delete not verified");if(conversation===id){setConversation(null);setTurns([]);setArchiveUncertain(false);setConsent(false)}setHistory(old=>old?.filter(x=>x.id!==id)??null);setConfirm(null)})}
  function reset(){setTurns([]);setQuestion("");setConversation(null);setConsent(false);setHistory(null);setConfirm(null);setError("");setArchiveUncertain(false)}
  return <section className="live-dialogue"><div className="workspace-bar"><span className="eyebrow">{t("Financial dialogue","Финансовый диалог")}</span><div className="controls"><button disabled={busy} onClick={reset}>{t("New","Новый")}</button><button disabled={busy} onClick={list}>{t("History","История")}</button></div></div>
