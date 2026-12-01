@@ -32,12 +32,12 @@ function Answer({turn,ru,onFollowup}){
  <small className="answer-authority">{t("Research receipt · WAIT · No execution authority","Исследование · WAIT · Без права исполнения")}</small>
  </div>
 }
-export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,seed,online=true}){
+export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,seed,onSeedApplied,online=true}){
  const t=(en,r)=>ru?r:en;
  const [question,setQuestion]=useState(""),[turns,setTurns]=useState([]),[consent,setConsent]=useState(false),[conversation,setConversation]=useState(null),[operation,setOperation]=useState(null),[error,setError]=useState(""),[history,setHistory]=useState(null),[confirm,setConfirm]=useState(null),[archiveUncertain,setArchiveUncertain]=useState(false),[completed,setCompleted]=useState(false),[pending,setPending]=useState(null);
  const busy=!!operation,lock=useRef(false),appliedSeed=useRef(null),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- useEffect(()=>{if(!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false)},[seed,asset,busy]);
+ useEffect(()=>{if(!seed||seed.id===appliedSeed.current||busy||seed.symbol!==asset)return;appliedSeed.current=seed.id;setQuestion(seed.question.slice(0,1600));setCompleted(false);onSeedApplied?.(seed.id)},[seed,asset,busy,onSeedApplied]);
  const state=signatureState({operation,completed,error,online});
  const errors={
   "signed-out":t("Your session expired. Sign in again.","Сессия истекла. Войдите снова."),
