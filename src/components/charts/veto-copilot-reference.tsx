@@ -15,7 +15,9 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
  const dispose=()=>{owner.current=null;active.current?.abort();active.current=null;unsubscribe.current?.();unsubscribe.current=null;};
  useEffect(()=>()=>dispose(),[]);
  const scope=snapshot.status==="READY_LOCAL"?snapshot.scope:null;
- const allowed=scope!==null&&snapshot.status==="READY_LOCAL"&&snapshot.remote==="REFERENCE_ONLY";
+ const allowed=scope!==null&&snapshot.status==="READY_LOCAL"&&snapshot.remote==="REFERENCE_ONLY"&&snapshot.focus?.kind!=="CANDLE";
+ const candle=snapshot.status==="READY_LOCAL"&&snapshot.focus?.kind==="CANDLE"?snapshot.focus:null;
+ const [explain,setExplain]=useState(false);
  async function request(){
   const projected=copilotReferenceRequest(snapshot,true);
   if(!projected||active.current)return;
@@ -50,6 +52,13 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
     <strong>VETO CoPilot · {tr("Context","Контекст")}</strong>
     {scope&&<small>{scope.instrument} · {scope.venue} · {scope.market_type} · {scope.timeframe.toUpperCase()} · {scope.replay?"REPLAY":"LIVE"}</small>}
     {snapshot.status==="READY_LOCAL"&&snapshot.focus?.kind==="OBJECT"&&<small>{tr("Selected object: ","Выбранный объект: ")}{snapshot.focus.objectKind} · {snapshot.focus.price}</small>}
+    {candle&&<section data-veto-point-evidence aria-label={tr("Selected closed candle","Выбранная закрытая свеча")}>
+     <small>{tr("Selected candle close","Закрытие выбранной свечи")} · {new Date(candle.closeTime).toISOString()}</small>
+     <dl className="vcp-point-values">{(["open","high","low","close","volume"] as const).map(k=><div key={k}><dt>{k.toUpperCase()}</dt><dd>{candle[k].toLocaleString(ru?"ru":"en",{maximumSignificantDigits:12})}</dd></div>)}</dl>
+     <button type="button" aria-expanded={explain} onClick={()=>setExplain(x=>!x)}>{tr("Explain this candle","Объяснить эту свечу")}</button>
+     {explain&&<p role="status">{tr("Closed-candle calculation: ","Расчёт по закрытой свече: ")}{((candle.close/candle.open-1)*100).toFixed(3)}% · {tr("Range","Диапазон")}: {(candle.high-candle.low).toPrecision(8)} · {tr("Body / range","Тело / диапазон")}: {candle.high===candle.low?"—":(Math.abs(candle.close-candle.open)/(candle.high-candle.low)*100).toFixed(1)+"%"}.</p>}
+     <small>{tr("Only this candle is used; no later bars, causal claim or forecast. Rule-based calculation, not LLM. Native Ask below uses the whole current chart.","Используется только эта свеча, без последующих свечей, причинных выводов или прогноза. Расчёт по правилам, не LLM. Локальный Ask ниже использует весь текущий график.")}</small>
+    </section>}
     <small>{allowed?tr("Optional independent Binance.US spot 1H reference. Not analysis of this chart or selected object.","Дополнительный независимый обзор Binance.US Spot 1H. Не анализ текущего графика или выбранного объекта."):tr("Remote reference unavailable for this context. Native Ask remains available.","Удалённый обзор недоступен для этого контекста. Локальный Ask остаётся доступным.")}</small>
     {allowed&&<button type="button" disabled={state.kind==="pending"} onClick={()=>void request()}>{tr("Request reference (authorized access)","Запросить обзор (с авторизацией)")}</button>}
     {state.kind==="pending"&&<button type="button" onClick={()=>{dispose();setState({kind:"cancelled"});}}>{tr("Cancel","Отменить")}</button>}
