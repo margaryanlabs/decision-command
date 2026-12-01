@@ -20,6 +20,12 @@ const hash=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v
 const date=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
 const hour=3600000;
 
+/** Exact comparison of already admitted numeric values, never source admission. */
+export function compareClaimValue(operator:NumericClaim["operator"],actual:number,threshold:number):"SUPPORTED"|"CONTRADICTED"|null{
+ if(!finite(actual)||!finite(threshold)||!["EQ","GT","LT"].includes(operator))return null;
+ return (operator==="EQ"?actual===threshold:operator==="GT"?actual>threshold:actual<threshold)?"SUPPORTED":"CONTRADICTED";
+}
+
 export function verifyFinancialClaim(claim:NumericClaim,context:FinancialContextV1,evidence:Evidence):Result{
  const blank:Result={version:"claim-verification-v1",status:"UNVERIFIABLE",reason:"INVALID_CLAIM",receiptId:null,observedValue:null,unit:null,absoluteTolerance:null,authorizesTrade:false};
  if(!claim||typeof claim.instrumentId!=="string"||!stamp(claim.cutoffMs)||!finite(claim.value)||!["EQ","GT","LT"].includes(claim.operator)||!claim.period)
@@ -67,7 +73,8 @@ export function verifyFinancialClaim(claim:NumericClaim,context:FinancialContext
  }
  // Exact numeric comparisons; no user-controlled tolerance or rounding.
  const value=observed;
- const supported=claim.operator==="EQ"?value===claim.value:claim.operator==="GT"?value>claim.value:value<claim.value;
- return {...blank,status:supported?"SUPPORTED":"CONTRADICTED",reason:"EXACT_NUMERIC_COMPARISON",receiptId:o.evidenceId,
+ const status=compareClaimValue(claim.operator,value,claim.value);
+ if(status===null)return blank;
+ return {...blank,status,reason:"EXACT_NUMERIC_COMPARISON",receiptId:o.evidenceId,
   observedValue:value,unit,absoluteTolerance:0};
 }
