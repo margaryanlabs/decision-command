@@ -191,3 +191,15 @@ export function verifiedCandles(reply:Reply):{bars:Candle[];observedMs:number;ev
  Math.min(...recent.map(b=>b.low))!==facts["range_low_24h"]||Math.max(...recent.map(b=>b.high))!==facts["range_high_24h"])return null;
  return {bars,observedMs:chart["observed_ms"],evidenceId:chart["evidence_id"],stale:p["state"]==="HISTORICAL_STALE"};
 }
+
+/** Select only a candle actually present in the displayed verified window. */
+export function candleIndexAtFraction(fraction:number,count:number):number|null{
+ if(!Number.isFinite(fraction)||fraction<0||fraction>1||!Number.isInteger(count)||count<1||count>64)return null;
+ return Math.min(count-1,Math.floor(fraction*count));
+}
+export function moveCandleSelection(bars:readonly Candle[],selectedTime:number|null,step:-1|1):number|null{
+ if(!bars.length||(step!==-1&&step!==1))return null;
+ const i=selectedTime===null?bars.length-1:bars.findIndex(b=>b.time===selectedTime);
+ const next=Math.max(0,Math.min(bars.length-1,(i<0?bars.length-1:i)+step));
+ return bars[next]?.time??null;
+}
