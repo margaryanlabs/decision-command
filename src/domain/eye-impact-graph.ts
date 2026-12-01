@@ -93,16 +93,17 @@ function coverageCandidates(pool:readonly EyePulseEvidence[]):EyeCoverageCandida
     const sorted=[...list].sort((a,b)=>a.publishedAt-b.publishedAt||canonicalSourceUrl(a.url).localeCompare(canonicalSourceUrl(b.url)));
     while(sorted.length){
       const first=sorted.shift()!,window=[first];
-      while(sorted.length&&sorted[0].publishedAt-first.publishedAt<=12*3600000)window.push(sorted.shift()!);
+      while(sorted[0]&&sorted[0].publishedAt-first.publishedAt<=12*3600000)window.push(sorted.shift()!);
       const hosts=new Set<string>(),adapters=new Set<EyeSourceId>();
       const chosen=window.filter(p=>{
         const host=new URL(p.url).hostname.toLowerCase().replace(/^www\./,""),adapter=p.sourceAdapterId!;
         if(hosts.has(host)||adapters.has(adapter))return false;
         hosts.add(host);adapters.add(adapter);return true;
       });
-      if(chosen.length<2)continue;
-      out.push({id:"coverage:"+canonicalSourceUrl(chosen[0].url),title:chosen[0].title,topic:chosen[0].topic,
-        firstPublishedAt:chosen[0].publishedAt,lastPublishedAt:chosen[chosen.length-1].publishedAt,
+      const earliest=chosen[0],latest=chosen.at(-1);
+      if(chosen.length<2||!earliest||!latest)continue;
+      out.push({id:"coverage:"+canonicalSourceUrl(earliest.url),title:earliest.title,topic:earliest.topic,
+        firstPublishedAt:earliest.publishedAt,lastPublishedAt:latest.publishedAt,
         publications:chosen.map(p=>({id:p.id,url:p.url,source:p.source,publishedAt:p.publishedAt,adapterId:p.sourceAdapterId!})),
         status:"HEADLINE_MATCH_ONLY"});
     }
