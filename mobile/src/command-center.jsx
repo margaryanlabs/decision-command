@@ -40,6 +40,6 @@ export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,on
  <div className="product-links"><button onClick={onActivity}><BookOpen size={20}/><span><strong>{t("Observer & activity","Наблюдения и активность")}</strong><small>{t("Session and account receipts","Записи сессии и аккаунта")}</small></span><ChevronRight size={17}/></button></div>
  <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
  <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
- <details className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
+ <details id="mobile-decision-memory" className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
  </section>
 }
