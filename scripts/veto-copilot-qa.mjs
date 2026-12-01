@@ -42,6 +42,7 @@ const tests=[
  "tests/veto-copilot-historical-integration.test.mjs",
  "tests/veto-copilot-strategy-review.test.mjs",
  "tests/veto-copilot-strategy-integration.test.mjs",
+ "tests/veto-copilot-council-archive.test.mjs",
 ];
 const passed=run("copilot_node_tests",process.execPath,["--experimental-strip-types","--test",...tests]);
 let buildPassed=false;
