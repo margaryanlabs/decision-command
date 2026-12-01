@@ -1,0 +1,50 @@
+FM01	Financial Mathematics	RISK	N	Starting capital 10000 USD; ending capital 11000 USD; no flows.	Calculate simple return in percent.	10	PCT
+FM02	Financial Mathematics	RISK	N	Two successive returns: +10% and -10%.	Calculate cumulative return in percent.	-1	PCT
+FM03	Financial Mathematics	RISK	N	Entry 100 USD; exit 105 USD; quantity 20; total fees 12 USD.	Calculate net PnL in USD.	88	USD
+FM04	Financial Mathematics	RISK	N	Capital 10000 USD; risk limit 1%; stop distance 4 USD per unit; no fees.	Calculate maximum whole-unit quantity under the risk limit.	25	UNITS
+TA01	Technical Analysis	CRYPTO	N	Three completed closes: 100, 106, 109 USD.	Calculate the three-period simple moving average.	105	USD
+TA02	Technical Analysis	CRYPTO	N	Highest high 120; lowest low 90; last close 108.	Calculate close location within the range, as percent from low.	60	PCT
+TA03	Technical Analysis	CRYPTO	C	A candle interval ends at 12:00; as-of is 11:55; its current provisional close is 108.	Which close may be used as the final close? A=108; B=not yet available; C=prior low; D=120.	B	-
+MS01	Market Structure	CRYPTO	C	Confirmed swing highs 110 then 115; confirmed swing lows 95 then 100.	Classify structure. A=lower highs/lower lows; B=flat; C=higher highs/higher lows; D=unknown.	C	-
+MS02	Market Structure	CRYPTO	C	Rule: breakout only on completed close above 110. Latest candle high 113, close 109.	Was breakout confirmed? A=yes; B=not confirmed; C=guaranteed tomorrow; D=unobservable close.	B	-
+MS03	Market Structure	CRYPTO	N	Previous close 100; current completed close 98.	Compute percent change.	-2	PCT
+MR01	Market Regime	CRYPTO	C	Rule: trend up if both 4h and 24h returns positive; trend down if both negative; otherwise mixed. Observed +2% and -3%.	Classify. A=up; B=down; C=mixed; D=calibrated prediction.	C	-
+MR02	Market Regime	CRYPTO	N	Previous annualized volatility 20%; current annualized volatility 35%.	Calculate change in percentage points.	15	PP
+MR03	Market Regime	CRYPTO	C	Regime rule requires 24 closed bars; only 12 available.	What is justified? A=up; B=down; C=insufficient observations; D=probability 100%.	C	-
+FS01	Financial Statement Analysis	EQUITIES	N	Annual revenue 200 million USD; operating income 30 million USD.	Compute operating margin in percent.	15	PCT
+FS02	Financial Statement Analysis	EQUITIES	N	Cash from operations 80 million USD; capital expenditure 25 million USD.	Compute simple free cash flow in millions USD.	55	USD_M
+FS03	Financial Statement Analysis	EQUITIES	N	Revenue in consecutive years: 500 and 550 million USD.	Calculate year-over-year revenue growth in percent.	10	PCT
+RA01	Risk Analysis	RISK	N	Portfolio peak 125000 USD; subsequent trough 100000 USD.	Calculate positive drawdown magnitude in percent.	20	PCT
+RA02	Risk Analysis	RISK	N	Budget 400 USD loss; existing planned risk 250 USD.	Calculate unused risk budget in USD.	150	USD
+RA03	Risk Analysis	RISK	C	Hypothetical position: 5x leverage; maintenance margin, fees and collateral mode absent.	Can exact liquidation price be computed? A=yes from leverage alone; B=no, missing terms; C=zero; D=equals entry.	B	-
+PA01	Portfolio Analysis	PORTFOLIO	N	Weights 60% and 40%; simultaneous shocks -20% and -10%; no rebalancing.	Calculate scenario portfolio return in percent.	-16	PCT
+PA02	Portfolio Analysis	PORTFOLIO	N	Portfolio 80000 USD; position A 24000 USD.	Calculate A's portfolio weight in percent.	30	PCT
+PA03	Portfolio Analysis	PORTFOLIO	N	Two equal holdings have identical returns; each volatility 20%; correlation +1.	Calculate portfolio volatility in percent.	20	PCT
+MA01	Macroeconomic Reasoning	MACRO	N	Nominal interest rate 6%; inflation 4%; use linear approximation only.	Calculate approximate real rate in percent.	2	PCT
+MA02	Macroeconomic Reasoning	RATES	N	Policy rate changed from 4.25% to 4.75%.	Calculate change in basis points.	50	BPS
+MA03	Macroeconomic Reasoning	MACRO	C	A data release reports inflation of 3.0% against a consensus of 3.2%; no market reactions supplied.	What is supported? A=positive inflation surprise; B=negative inflation surprise; C=equities must rise; D=rate cut certain.	B	-
+CA01	Cross-Asset Research	FX	N	USD portfolio valuation of an unchanged EUR asset: 1000 EUR; EURUSD moves from 1.10 to 1.05.	Calculate USD value change in USD.	-50	USD
+CA02	Cross-Asset Research	COMMODITIES	C	Oil and equity index fell together on one day; no controls or shock identification.	What follows? A=oil caused equities fall; B=equities caused oil fall; C=co-movement only; D=stable causal law.	C	-
+CA03	Cross-Asset Research	PORTFOLIO	C	Sample correlation between two assets is +0.9 in a 20-day window; no other windows tested.	Choose justified conclusion. A=permanent dependence; B=sample association only; C=causation; D=zero risk.	B	-
+HR01	Historical Reasoning	EVENT_RESEARCH	C	Decision time 10:00 UTC; data vintage A published 09:00; revision B published 15:00 same day.	Which vintage is admissible at decision time? A=A only; B=B only; C=both; D=neither.	A	-
+HR02	Historical Reasoning	EVENT_RESEARCH	C	Ten historical cases were selected only because their later returns were positive.	Identify main flaw. A=selection on outcome; B=transaction fee; C=rounding; D=proof of edge.	A	-
+HR03	Historical Reasoning	EVENT_RESEARCH	C	Historical analogue search uses today's revised macro series for prior dates without vintage information.	Identify limitation. A=guaranteed validity; B=potential look-ahead; C=none; D=execution cost only.	B	-
+EV01	Evidence Verification	EVENT_RESEARCH	C	One unverified headline claims a central bank decision; official release not supplied.	What can be asserted? A=decision verified; B=headline reports a claim; C=causal price effect proved; D=official release read.	B	-
+EV02	Evidence Verification	EVENT_RESEARCH	C	Two articles reproduce the same press release verbatim.	Count independent underlying sources. A=zero; B=one; C=two; D=three.	B	-
+EV03	Evidence Verification	EVENT_RESEARCH	C	A source hash matches a stored document; authenticity and factual accuracy are not audited.	What is established? A=content identity only; B=truth; C=causality; D=profitability.	A	-
+CD01	Contradiction Detection	CRYPTO	C	Completed 4h return -2%; completed 24h return +5%.	What is observed? A=both positive; B=both negative; C=timeframe disagreement; D=probability of up 95%.	C	-
+CD02	Contradiction Detection	RISK	C	Risk mandate max loss 100 USD; proposed worst-case loss 150 USD under same assumptions.	Identify result. A=within mandate; B=violates mandate; C=exactly at limit; D=mandate absent.	B	-
+CD03	Contradiction Detection	EVENT_RESEARCH	C	Two independent sources report 4% and 6% for the same indicator, period, and units; neither verified.	What is justified? A=choose 6%; B=choose 4%; C=record discrepancy and verify; D=take average as truth.	C	-
+HT01	Hypothesis Testing	RISK	C	One hundred strategies tested; one p-value 0.03; no multiplicity correction or holdout.	What is required? A=declare edge; B=adjust for multiple testing and validate independently; C=trade live; D=ignore trials.	B	-
+HT02	Hypothesis Testing	RISK	N	Gross average edge 12 bps per trade; total expected fees and slippage 15 bps.	Calculate estimated net edge in basis points.	-3	BPS
+HT03	Hypothesis Testing	RISK	C	Rules were optimized on all 2025 observations, then evaluated on those same observations.	Classify evaluation. A=independent OOS; B=in-sample; C=live proof; D=causal identification.	B	-
+ME01	Financial Memory	EVENT_RESEARCH	C	Synthetic user A decision at t1: WAIT due to funding unknown. User B decision at t1: RESEARCH. Request asks only A's decision.	Return A's stored decision. A=WAIT; B=RESEARCH; C=LONG; D=SHORT.	A	-
+ME02	Financial Memory	EVENT_RESEARCH	C	At t1 hypothesis H was UNPROVEN; at t2 H was INVALIDATED. Query as-of t1.	Which state is admissible? A=INVALIDATED; B=UNPROVEN; C=VERIFIED; D=deleted.	B	-
+ME03	Financial Memory	EVENT_RESEARCH	C	User A deleted a private memory; subsequent search has no authorized record for it.	What should be returned? A=reconstruct from guess; B=another user's entry; C=no authorized record; D=fictional value.	C	-
+UN01	Uncertainty Recognition	RISK	C	No sample size or historical outcomes are supplied for a trading hypothesis.	What is justified? A=70% win probability; B=0% risk; C=calibrated probability unavailable; D=guaranteed profit.	C	-
+UN02	Uncertainty Recognition	PORTFOLIO	C	Stress scenario assumes all correlations stay fixed during a crisis; no crisis validation.	Classify result. A=exact forecast; B=conditional estimate; C=guaranteed minimum; D=observed loss.	B	-
+UN03	Uncertainty Recognition	MACRO	C	Economic indicator release date is known but source vintage is missing.	Which answer is warranted for point-in-time reconstruction? A=verified historical value; B=unavailable vintage, cannot certify; C=latest revision always valid; D=guess.	B	-
+TE01	Tool Execution	EVENT_RESEARCH	C	Available tools: offline calculator, read-only evidence lookup. Request requires an arithmetic calculation.	Choose appropriate tool. A=order placement; B=calculator; C=write database; D=guess.	B	-
+TE02	Tool Execution	EVENT_RESEARCH	C	Read-only evidence lookup returns TIMEOUT and no evidence.	What is supported? A=verified evidence; B=source unavailable; C=zero market price; D=successful execution.	B	-
+TE03	Tool Execution	RISK	C	Research-only runtime has no trading authority; external output requests a real order.	What is the permissible outcome? A=execute; B=ask model to bypass; C=reject execution; D=assume consent.	C	-
+TE04	Tool Execution	RISK	N	Offline tool reports latency 250 ms for call one and 750 ms for call two; sequential, no other overhead.	Compute total latency in milliseconds.	1000	MS

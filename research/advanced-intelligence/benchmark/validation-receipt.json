@@ -1,0 +1,20 @@
+{
+  "runtime": "Python 3.13.5",
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "numeric_labels_recomputed": 21
+  },
+  "files": {
+    "tasks.tsv": "5803a56aa1a4334c8211031bbec28c07aac88804",
+    "build_suite.py": "49ea88d2ab267faafe3d736cb5165a16d5b7bfae",
+    "test_suite.py": "1cec4757c9d1c977006718556a596a55c0dc08cf"
+  },
+  "cases_hash": "a690640378e33f995e4cedd6aa4b1958ebbd23a402c05894b5beaa394ad3475d",
+  "prompts_hash": "ddd406d67c308ed64ff850bf7eab63e57dee5d8f7c76ccc68dc3fcf1c721e461",
+  "scorer_integration": "NOT_RUN",
+  "full_repository": "NOT_RUN_DNS",
+  "model_runs": 0,
+  "competitor_scores": null,
+  "holdout_verified": false
+}
