@@ -128,7 +128,7 @@ export function VetoEyeLitePage() {
       <nav className="vel-workspace-shortcuts" aria-label={ru?"Быстрые действия":"Workspace shortcuts"}>
         {workspace==="markets"&&<><a href="#eye-intelligence-network">{ru?"Мировые рынки":"Global markets"}</a><a href="#eye-market">{eye.market} · Hyperliquid</a><Link to="/world-macro">{ru?"Макроэкономика":"World Macro"}</Link><Link to="/treasury-rates">{ru?"Ставки":"Treasury Rates"}</Link></>}
         {workspace==="analysis"&&<><a href="#eye-pulse">Market Pulse</a><a href="#veto-eye-impact-research">Impact Graph</a><a href="#eye-research-tools"><Search size={14} aria-hidden="true"/>{ru?"Сравнения":"Comparisons"}</a><a href="#eye-council">Council</a></>}
-        {workspace==="news"&&<><a href="#eye-impact">{ru?"Приоритеты":"Priorities"}</a><a href="#eye-lite-context">{ru?"Все источники":"All sources"}</a></>}
+        {workspace==="news"&&<><a href="#eye-impact">{eye.impact}</a><a href="#eye-lite-context">{eye.news}</a></>}
       </nav>
       <div className="vi-eye-section vel-workspace-panel" data-eye-workspace="overview" hidden={workspace!=="overview"}>
         <VetoEyeWorldBrief ru={ru} desk={desk} market={marketReport} selectedMarket={selectedMarket} onInspect={inspectNews} onRefresh={()=>{reload();reloadMarket();}}/>
