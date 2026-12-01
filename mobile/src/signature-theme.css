@@ -196,3 +196,9 @@
 .app[data-visible=false] :is(.signature-core,.observer-pulse)::before,.app[data-visible=false] :is(.signature-core,.observer-pulse)::after,.app .pane-slot[hidden] :is(.signature-core,.observer-pulse)::before,.app .pane-slot[hidden] :is(.signature-core,.observer-pulse)::after{animation-play-state:paused!important}
 @media(max-width:360px){.app .observer-strip{flex-wrap:wrap}.app .observer-strip>div{flex-basis:calc(100% - 40px)}.app .pcc-metrics>div{padding:9px}.app .signature-core{width:60px;height:60px}.app .signature-core [data-veto-mark]{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.app .signature-core::before,.app .observer-pulse::after,.app .pane-slot>.workspace,.app .evidence-list{animation:none!important}}
+
+/* Preserve focused input space during keyboard and split-pane transitions. */
+.app[data-keyboard=true] .pane-slot:not([hidden]){min-width:0}
+.app[data-keyboard=true] :is(.composer,.identity-panel,.research-room) :is(input,textarea,[contenteditable=true]){scroll-margin-block:16px}
+.app .pane-slot:focus-within{min-width:0}
+.app[data-dual=true] .panes.split{column-gap:12px}

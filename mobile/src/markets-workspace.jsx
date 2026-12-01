@@ -7,25 +7,26 @@ const enabled=import.meta.env.VITE_MOBILE_EYE_ENABLED==="true";
 export function MarketsWorkspace({ru,onAsset,onCharts,onAi,onResearch,active}){
  const t=(en,rus)=>ru?rus:en;
  const [report,setReport]=useState(null),[context,setContext]=useState(null),[load,setLoad]=useState("idle"),[sourceLoad,setSourceLoad]=useState("idle"),[query,setQuery]=useState(""),[watch,setWatch]=useState(["BTC","ETH","SOL"]),[onlyWatch,setOnlyWatch]=useState(false),[selected,setSelected]=useState("BTC"),[now,setNow]=useState(Date.now());
- const running=useRef(null);
+ const running=useRef(null),generation=useRef(0);
  useEffect(()=>{if(!active)return;const timer=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(timer)},[active]);
- useEffect(()=>()=>running.current?.abort(),[]);
+ useEffect(()=>{if(!active){generation.current++;running.current?.abort();running.current=null;setLoad(v=>v==="loading"?"idle":v);setSourceLoad(v=>v==="loading"?"idle":v)}return()=>{generation.current++;running.current?.abort();running.current=null}},[active]);
  async function refresh(){
- if(!enabled||running.current)return;
- const controller=new AbortController();running.current=controller;const timer=setTimeout(()=>controller.abort(),15000);
+ if(!enabled||!active||running.current)return;
+ const id=++generation.current,controller=new AbortController();running.current=controller;const timer=setTimeout(()=>controller.abort(),15000);
  setLoad("loading");setSourceLoad("loading");
  try{
  const [m,c]=await Promise.all([readEye("market",fetch,parseVerifiedEyeMarketReport,controller.signal,selected),readEye("context",fetch,x=>projectContext(x,readEyeSourceReceipts),controller.signal)]);
+ if(id!==generation.current||controller.signal.aborted){if(id===generation.current){setLoad("error");setSourceLoad("error")}return}
  if(m){setReport(m);setLoad(m.status==="UNAVAILABLE"?"error":"ready")}else setLoad("error");
  if(c){setContext(c);setSourceLoad("ready")}else setSourceLoad("error");
  setNow(Date.now());
- }finally{clearTimeout(timer);running.current=null}
+ }finally{clearTimeout(timer);if(running.current===controller)running.current=null}
  }
  const state=sourceFreshness(report,load,now),rows=selectRows(report,query,onlyWatch?watch:null);
  const states={loading:t("Loading","Загрузка"),unavailable:t("Unavailable","Недоступно"),cached:t("Cached · upstream unavailable","Кэш · источник недоступен"),stale:t("Stale snapshot","Устаревший снимок"),partial:t("Partial","Частичные данные"),recent:t("Recent snapshot","Недавний снимок")};
  function handoff(symbol,destination){const s=spotHandoff(symbol);if(!s)return;onAsset(s);destination()}
  function compare(symbol){const draft=eyeComparisonDraft(report,load,symbol,ru);if(draft&&active&&enabled)onResearch?.(draft)}
- return <section className="workspace eye-workspace"><div className="workspace-bar"><span className="eyebrow">VETO EYE · MARKETS</span><button className="primary" disabled={!enabled||load==="loading"||sourceLoad==="loading"} onClick={refresh}>{t("Refresh","Обновить")}</button></div>
+ return <section className="workspace eye-workspace"><div className="workspace-bar"><span className="eyebrow">VETO EYE · MARKETS</span><button className="primary" disabled={!enabled||!active||load==="loading"||sourceLoad==="loading"} onClick={refresh}>{t("Refresh","Обновить")}</button></div>
  <h2>{t("Global market overview","Обзор рынков")}</h2><p className="privacy-note">{enabled?t("Read-only market observations, not an execution feed.","Рыночные наблюдения без торгового исполнения."):t("Mobile market display awaits data-rights and runtime acceptance.","Мобильное отображение ожидает проверки прав на данные и среды выполнения.")}</p>
  <div className="chart-evidence"><strong>Hyperliquid · {t("Perpetuals","Бессрочные контракты")}</strong><p role="status">{states[state]}</p>{report?.observedAt>0&&<small>{new Date(report.observedAt).toISOString()}</small>}</div>
  <div className="eye-controls"><label>{t("Search","Поиск")}<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="BTC, ETH, SOL"/></label><label><input type="checkbox" checked={onlyWatch} onChange={e=>setOnlyWatch(e.target.checked)}/>{t("Watchlist","Избранное")}</label></div>
