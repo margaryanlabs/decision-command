@@ -1,0 +1,9 @@
+# MOBILE-INT-012 — Runtime recovery checkpoint
+
+Baseline: 38d98621038d537ba22f32b7f200835e62940796. PR #990 is 15 commits ahead, zero behind PR #983 head 960bf30c0154836e3f1fcdf3559e1a881ac4fbf0 before this patch. Unified release #989 remains at 036b7c9a22845130aa41d000c67b53324c3f5bbb; it must not be overwritten by this mobile branch.
+
+Actual execution: Node v22.16.0, npm 10.9.2. The exact baseline financial-reference.mjs (871cadc3a3ab54c1e2aa1aac108a259945e5d91d) and financial-reference.test.mjs (43d34fe063226964ff3d36b2bee7def439aa1e0c) were tested locally: 5/5. Hardened validation additionally checks artifact ID format, positive finite price, hour alignment, <=120s receipt/cutoff gap and explicit non-stale chart. Exact updated files locally tested: 7/7. Verified git hashes: 1b27a4c273ff10a4bee8efbd00fb5e6c9e349636 and 698e582a70f6de201134fe7b264bb568ffc53b76. This is isolated testing, not server authentication or source verification.
+
+Registry probe: npm view @capacitor/ios@8.6.3 version --fetch-retries=0 --fetch-timeout=4000 failed EAI_AGAIN registry.npmjs.org. No lockfile present in mobile directory. Required Node >=22.21.1 not installed locally. Chromium exists but app dependency installation/compilation not established; no APK SDK/adb or Xcode. No claim that iOS package version is invalid. No production flags, runner purchases, credentials, merges or deployments.
+
+Recovery sequence: use existing approved network-enabled QA capacity only after coordinating with unified release owner; confirm registry availability; generate/review lockfile; npm ci; all tests; staged source hash checks; compile; Chromium and strict API acceptance; device builds and two-account native isolation. Keep RELEASE HOLD until evidence. No additional feature expansion before build acceptance.
