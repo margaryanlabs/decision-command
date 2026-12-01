@@ -95,6 +95,23 @@ export function marketRange(reply:Reply){
  if(!finite(low)||!finite(high)||!finite(close)||low<=0||high<low||close<low||close>high||!finite(p["observed_ms"]))return null;
  return {low,high,close,position:high===low?50:(close-low)/(high-low)*100,observedMs:p["observed_ms"],stale:p["state"]==="HISTORICAL_STALE"};
 }
+/** Evidence-first overview. Counts refer to requested sections, never independent sources. */
+export function replyOverview(reply:Reply){
+ const observed=reply.evidence.filter(e=>e.payload["state"]==="OBSERVED").length;
+ const historical=reply.evidence.filter(e=>e.payload["state"]==="HISTORICAL_STALE").length;
+ const unavailable=reply.evidence.length-observed-historical;
+ const market=reply.evidence.find(e=>e.tool==="market")?.payload;
+ const range=marketRange(reply),facts=record(market?.["facts"]);
+ const h=facts?.["return_1h_pct"],day=facts?.["return_24h_pct"];
+ const snapshot=range&&facts&&finite(h)&&finite(day)&&h>=-100&&day>=-100&&
+ Number.isSafeInteger(range.observedMs)&&range.observedMs>0&&range.observedMs<=8640000000000000?
+ {close:range.close,return1h:h,return24h:day,observedMs:range.observedMs,stale:range.stale}:null;
+ return {observed,historical,unavailable,total:reply.evidence.length,snapshot};
+}
+/** Preserve the exact stored answer, rendering paragraph boundaries without interpreting HTML. */
+export function answerParagraphs(reply:Reply){
+ return reply.answer.split(/\r?\n[\t ]*\r?\n+/).filter(text=>text.trim()).map(answer=>answerCitationParts({...reply,answer}));
+}
 export function prepareQuestion(question:string,previous?:string):string|null{
  const current=question.trim();
  if(current.length<3||current.length>1600)return null;
