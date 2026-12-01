@@ -1,0 +1,52 @@
+{
+  "classification": "Q043B_INDEPENDENT_SOURCE_RECOVERY_BLOCKED_RIGHTS_REVIEW_REQUIRED",
+  "parent": "ce9284f8ce02c41b8117965c614b3464fa731d02",
+  "prior": {
+    "crossVenueBlob": "28a2fb28d28e58d7078a71b35ae616b527524d4b",
+    "archiveBlob": "0efeeaf98724b38435d11330d5099a173af0034c"
+  },
+  "fixedProbe": {
+    "date": "2026-11-20",
+    "symbol": "BTCUSDT",
+    "zip": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-20.zip",
+    "checksum": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-20.zip.CHECKSUM",
+    "publicWebZip": "INACCESSIBLE",
+    "publicWebChecksum": "INACCESSIBLE",
+    "nativeDns": "NO_ADDRESS_RETURNED",
+    "librarySearch": "No matching original ZIP or checksum surfaced; not proof absent",
+    "archiveAdmitted": false
+  },
+  "rightsReview": {
+    "source": "https://github.com/binance/binance-public-data/blob/master/TERMS_AND_CONDITIONS.md",
+    "reviewDate": "2026-12-01",
+    "sections": [
+      "1.4",
+      "2.4",
+      "3.1",
+      "3.4",
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4",
+      "4.5"
+    ],
+    "finding": "Vision terms state noncommercial default and separate written enterprise agreement for commercial use, including derived data. Prior downloads may be governed by earlier terms; identify acquisition date and applicable terms. Public REST and streaming endpoints require separate review; do not automatically apply archive terms to every Binance API.",
+    "commercialRights": "NOT_VERIFIED",
+    "researchScope": "Do not acquire or use Vision datasets for commercial product development until permitted scope is confirmed; retain existing evidence for provenance and legal review; no deletion or publication.",
+    "decision": "Do not use alternate hosting to circumvent provider restrictions. No new archive queries under Q038F. No license purchase or commitment."
+  },
+  "next": [
+    "Identify provenance and terms applicable to each historical source and derived artifact; separate personal noncommercial work from commercial product development.",
+    "Verify written rights for intended commercial use and independent venue access before admitting a new data source.",
+    "Use already-authorized network-capable environment for lawful public stream capture only after relevant use rights are verified.",
+    "Do not revive withdrawn holdout or rejected hypotheses without independent prerequisites."
+  ],
+  "independentReplication": "NOT_PERFORMED",
+  "realForwardDatasetCollected": false,
+  "alphaAuthorized": false,
+  "paperAuthorized": false,
+  "liveAuthorized": false,
+  "holdoutActivated": false,
+  "productionChanged": false,
+  "newPaidResources": 0
+}
