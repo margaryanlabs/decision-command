@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
+import {CommercialPanel} from "./commercial-panel.jsx";
 import {IdentityPanel} from "./identity-panel.jsx";
 import {projectDecisionMemory} from "./pcc-memory.mjs";
 import {reviewProspectiveDecisionMemory} from "./shared/veto-decision-memory-review.ts";
@@ -35,6 +36,7 @@ export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,active}){
  const verified=identity.status.state==="verified";
  return <section className="workspace pcc-workspace"><div className="workspace-bar"><span className="eyebrow">VETO · COMMAND CENTER</span></div><h1>{t("Your financial command center","Ваш финансовый штаб")}</h1><p className="privacy-note">{t("Account, research and decision history in one place.","Аккаунт, исследования и история решений в одном месте.")}</p>
  <IdentityPanel identity={identity} ru={ru}/>
+ <CommercialPanel identity={identity} ru={ru}/>
  {verified&&enabled&&active?<PrivateMemory identity={identity} ru={ru}/>:<div className="chart-evidence"><strong>{t("Decision Memory","Память решений")}</strong><p>{!enabled?t("Mobile memory awaits runtime acceptance.","Мобильная память ожидает приёмки."):t("Verified sign-in required.","Необходим подтверждённый вход.")}</p></div>}
  <section className="pcc-section"><h2>{t("Workspaces","Рабочие пространства")}</h2><div className="pcc-actions"><button className="eye-watch" onClick={onAi}>VETO AI · {t("Dialogue history","История диалогов")}</button><button className="eye-watch" onClick={onCharts}>VETO Charts</button><button className="eye-watch" onClick={onMarkets}>VETO Markets</button></div></section>
  <div className="chart-evidence"><strong>{t("Risk & capital","Риск и капитал")}</strong><p>{t("Portfolio balances and enforced risk budgets are not connected in this mobile build.","Баланс портфеля и установленные лимиты риска в этой мобильной сборке не подключены.")}</p></div>
