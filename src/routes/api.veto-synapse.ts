@@ -1,3 +1,4 @@
+import {v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
 import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
@@ -114,21 +115,21 @@ async function gateway(request: Request, readOnly: boolean) {
     if(readOnly&&view==="eye_world_context"){
       const symbol=params.get("symbol");
       if(params.getAll("symbol").length!==1||!symbol||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))return reply("INVALID_REQUEST",400);
-      if(process.env["VETO_AI_V3_EYE_CONTEXT_ENABLED"]!=="true"||
-        process.env["VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED"]!=="true")return reply("UNAVAILABLE",404);
-      const [{readEyeLiteContext},{projectEyeWorld}]=await Promise.all([
+      if(!v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
+      const [{readEyeOfficialV3Context},{projectEyeWorld}]=await Promise.all([
         import("@/lib/eye-lite-context.server"),import("@/domain/veto-eye-world-context")
       ]);
-      const context=await readEyeLiteContext().catch(()=>null);
+      const context=await readEyeOfficialV3Context().catch(()=>null);
+      if(!v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
       return Response.json(projectEyeWorld(symbol,context,Date.now()),{headers});
     }
     if(readOnly&&view==="invest_world_context"){
       const symbol=params.get("symbol");
       if(params.getAll("symbol").length!==1||!symbol||!["AAPL","MSFT","NVDA"].includes(symbol))return reply("INVALID_REQUEST",400);
-      if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]!=="true"||
-        process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]!=="true")return reply("UNAVAILABLE",404);
+      if(!v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
       const {secV3CurrentContext}=await import("@/lib/veto-invest-filings.server");
       const result=await secV3CurrentContext(symbol);
+      if(!v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
       if(!result)return reply("RESEARCH_UNAVAILABLE",503);
       return Response.json(result,{headers});
     }
