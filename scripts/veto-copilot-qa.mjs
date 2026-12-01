@@ -1,16 +1,17 @@
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {writeFileSync,mkdirSync} from "node:fs";
+import {writeFileSync,mkdirSync,readFileSync,rmSync} from "node:fs";
 import assert from "node:assert/strict";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const sha=spawnSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).stdout?.trim();
 assert.match(sha??"",/^[0-9a-f]{40}$/,"Exact Git checkout required");
 if(process.env.RENDER_GIT_COMMIT)assert.equal(sha,process.env.RENDER_GIT_COMMIT);
-const full=process.argv.includes("--full");
+const browser=process.argv.includes("--browser");
+const full=browser||process.argv.includes("--full");
 const stages=[];
-function run(name,command,args,env={}){
- const result=spawnSync(command,args,{cwd:root,env:{...process.env,...env},stdio:"inherit",timeout:600000});
+function run(name,command,args,env={},timeout=600000){
+ const result=spawnSync(command,args,{cwd:root,env:{...process.env,...env},stdio:"inherit",timeout});
  const status=result.status===0&&!result.error?"PASS":"FAIL";
  stages.push({name,status,exit:result.status,signal:result.signal,error:result.error?.message??null});
  return status==="PASS";
@@ -30,10 +31,22 @@ if(full&&passed){
  const app=charts&&run("app_typecheck","npm",["run","typecheck"]);
  if(app)buildPassed=run("isolated_review_build","npm",["run","build:chart-owner-preview"],{VITE_VETO_COPILOT_REVIEW:"true"});
 }
+let browserStatus=browser?"BLOCKED":"NOT_RUN",browserReceipt=null;
+if(browser&&buildPassed){
+ const target=new URL("../dist/chart-workstation-evidence/copilot-browser.json",import.meta.url);
+ rmSync(target,{force:true});
+ const installed=run("chromium_install",process.execPath,["node_modules/playwright/cli.js","install","chromium","--only-shell"],{},180000);
+ if(installed){
+  const ok=run("copilot_chromium_matrix",process.execPath,["tests/veto-chart-workstation-browser.mjs"],{VETO_COPILOT_BROWSER_ONLY:"1"},1800000);
+  try{browserReceipt=JSON.parse(readFileSync(target,"utf8"));}catch{}
+  const combinations=new Set(browserReceipt?.rows?.map(r=>[r.width,r.lang,r.theme].join(":"))??[]);
+  browserStatus=ok&&browserReceipt?.expected===56&&browserReceipt?.passed===56&&browserReceipt?.rows?.length===56&&combinations.size===56&&browserReceipt.rows.every(r=>r.status==="PASS"&&r.source==="synthetic_fixture"&&r.physicalDevice===false)?"PASS":"FAIL";
+ }
+}
 const receipt={sha,node:process.version,stages,buildStatus:full?(buildPassed?"PASS":"FAIL_OR_BLOCKED"):"NOT_RUN",
- browserAcceptance:"NOT_RUN",physicalDeviceAcceptance:"NOT_RUN",realApiAcceptance:"NOT_RUN",rlsAcceptance:"NOT_RUN",performanceAcceptance:"NOT_RUN",
+ browserAcceptance:browserStatus,browserReceipt,physicalDeviceAcceptance:"NOT_RUN",realApiAcceptance:"NOT_RUN",rlsAcceptance:"NOT_RUN",performanceAcceptance:"NOT_RUN",
  releaseApproved:false};
 mkdirSync(new URL("../dist/copilot-qa/",import.meta.url),{recursive:true});
 writeFileSync(new URL("../dist/copilot-qa/receipt.json",import.meta.url),JSON.stringify(receipt,null,2)+"\n");
 console.log("COPILOT_QA_RECEIPT "+JSON.stringify(receipt));
-if(!passed||(full&&!buildPassed))process.exitCode=1;
+if(!passed||(full&&!buildPassed)||(browser&&browserStatus!=="PASS"))process.exitCode=1;
