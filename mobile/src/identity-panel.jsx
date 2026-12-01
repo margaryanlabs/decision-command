@@ -6,7 +6,7 @@ export function useMobileIdentity(){
  const controller=useRef(null);
  const [status,setStatus]=useState({state:cfg?"signed-out":"disabled"}),[email,setEmail]=useState(""),[code,setCode]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const lock=useRef(false);
- function getController(){if(!cfg)return null; if(!controller.current){const client=createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});controller.current=createIdentityController(client.auth)}return controller.current}
+ function getController(){if(!cfg)return null; if(!controller.current){const client=createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});controller.current=createIdentityController(client.auth,fetch,async(args,signal,candidate)=>{const matches=async()=>{const {data,error}=await client.auth.getSession();return !error&&data.session?.user.id===candidate.user.id&&data.session?.access_token===candidate.access_token};if(!await matches()||signal.aborted)return {error:true};const result=await client.rpc('vc_chart_notifications',args).abortSignal(signal);return !signal.aborted&&await matches()?result:{error:true}})}return controller.current}
  async function perform(fn){if(lock.current||!cfg)return;lock.current=true;setBusy(true);setError("");try{await fn(getController())}catch{setError("unavailable")}finally{lock.current=false;setBusy(false)}}
  function request(){return perform(async c=>{if(await c.requestCode(email.trim()))setSent(true);else setError("request")})}
  function verify(){return perform(async c=>{const result=await c.verify(email.trim(),code.trim());setCode("");setStatus(result);if(result.state!=="verified")setError("verify")})}
@@ -14,7 +14,8 @@ export function useMobileIdentity(){
  useEffect(()=>{if(status.state!=="verified")return;const check=()=>{if(!controller.current?.hasSession()){setStatus({state:"signed-out"});setCode("");setSent(false)}};const timer=setInterval(check,1000);document.addEventListener("visibilitychange",check);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",check)}},[status.state]);
  async function aiRequest(action,payload){if(status.state!=='verified'||status.ai!=='authorized'||!controller.current)return {state:'restricted'};const result=await controller.current.aiRequest(action,payload);if(result.state==='signed-out')setStatus({state:'signed-out'});else if(result.state==='restricted')setStatus(v=>({...v,ai:'restricted'}));return result}
  async function memoryRequest(){if(status.state!=='verified'||!controller.current)return {state:'signed-out'};const result=await controller.current.memoryRequest();if(result.state==='signed-out')setStatus({state:'signed-out'});return result}
- return {memoryRequest,aiRequest,status,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
+ async function activityRequest(unread,cursor){if(status.state!=='verified'||!controller.current)return {state:'signed-out'};const result=await controller.current.activityRequest(unread,cursor);if(result.state==='signed-out')setStatus({state:'signed-out'});return result}
+ return {activityRequest,memoryRequest,aiRequest,status,email,setEmail:v=>{setEmail(v);setSent(false);setCode("")},code,setCode,sent,busy,error,request,verify,logout};
 }
 export function IdentityPanel({identity:i,ru}){
  const t=(en,rus)=>ru?rus:en;
