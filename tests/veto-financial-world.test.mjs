@@ -36,3 +36,10 @@ test("reject mismatched cutoffs and preserve unavailable or stale status without
  const w=buildFinancialWorld(cutoffMs,[stale,missing],null);assert.equal(w.state,"UNAVAILABLE");
  assert.equal(w.instruments.find(i=>i.symbol==="NVDA").state,"STALE");assert.equal(w.instruments.find(i=>i.symbol==="MSFT").observation,null);
 });
+
+test("source time basis is preserved, invalid graph cutoff is not ready",()=>{
+ const w=buildFinancialWorld(cutoffMs,[context()],{...eye,nodes:[{...event,sourceTimeBasis:"INDEX_FIRST_SEEN"},eye.nodes[1]]});
+ assert.equal(w.publications[0].timeBasis,"INDEX_FIRST_SEEN");assert.equal(w.publications[0].sourceTimeMs,observedMs);
+ assert.equal(w.mentions[0].mapping,"UNIQUE_IN_PROVIDED_CONTEXTS");
+ assert.equal(buildFinancialWorld(cutoffMs,[context()],{...eye,newsAsOf:cutoffMs+1}).state,"PARTIAL");
+});
