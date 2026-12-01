@@ -97,6 +97,7 @@ const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
   copilotProjection,
+  copilotStrategyReview=false,
   copilotPointNonce=0,
   copilotOwnerKey="guest",
   tradeNow,
@@ -131,6 +132,7 @@ export function VetoChartsContextPanel({
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
   copilotProjection?: CopilotProjection;
+  copilotStrategyReview?:boolean;
   copilotPointNonce?: number;
   copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
@@ -952,15 +954,15 @@ export function VetoChartsContextPanel({
                 ru={ru}
               />
             </Suspense>
-            <details className="v118-research-lab" data-v118-research-lab>
+            {context.replaying?<p className="v10-note" role="status">{ru?"Текущая Strategy Lab недоступна в Replay: её данные могут быть позже курсора.":"Current Strategy Lab is unavailable in Replay: its data may postdate the cursor."}</p>:<details className="v118-research-lab" data-v118-research-lab>
               <summary>{ru?"Проверить торговые гипотезы против контроля":"Compare trading hypotheses with a baseline"}</summary>
               <p className="v10-note">{ru?
                 "Отдельный исторический эксперимент: фиксированные окна, затраты, контроль BUY & HOLD и Proof Desk. Никаких реальных ордеров.":
                 "Separate historical experiment: fixed folds, modeled costs, BUY & HOLD baseline and Proof Desk. No real orders."}</p>
               <Suspense fallback={<p className="v10-note" role="status">{ru?"Загрузка исследовательского модуля…":"Loading research module…"}</p>}>
-                <VetoChartsValidationPanel/>
+                <VetoChartsValidationPanel copilotReview={copilotStrategyReview} ru={ru}/>
               </Suspense>
-            </details>
+            </details>}
           </>
         )}
         {space === "memory" && (
@@ -1514,6 +1516,7 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
             {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
