@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
+import {UserRound,Wallet,BookOpen,ShieldCheck,ArrowUpRight,ChevronRight,BrainCircuit} from "lucide-react";
 import {CommercialPanel} from "./commercial-panel.jsx";
 import {IdentityPanel} from "./identity-panel.jsx";
 import {projectDecisionMemory} from "./pcc-memory.mjs";
@@ -32,13 +33,12 @@ function PrivateMemory({identity,ru}){
  </section>
 }
 export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,active}){
- const t=(en,rus)=>ru?rus:en;
- const verified=identity.status.state==="verified";
- return <section className="workspace pcc-workspace"><div className="workspace-bar"><span className="eyebrow">VETO · COMMAND CENTER</span></div><h1>{t("Your financial command center","Ваш финансовый штаб")}</h1><p className="privacy-note">{t("Account, research and decision history in one place.","Аккаунт, исследования и история решений в одном месте.")}</p>
- <IdentityPanel identity={identity} ru={ru}/>
- <CommercialPanel identity={identity} ru={ru}/>
- {verified&&enabled&&active?<PrivateMemory identity={identity} ru={ru}/>:<div className="chart-evidence"><strong>{t("Decision Memory","Память решений")}</strong><p>{!enabled?t("Mobile memory awaits runtime acceptance.","Мобильная память ожидает приёмки."):t("Verified sign-in required.","Необходим подтверждённый вход.")}</p></div>}
- <section className="pcc-section"><h2>{t("Workspaces","Рабочие пространства")}</h2><div className="pcc-actions"><button className="eye-watch" onClick={onAi}>VETO AI · {t("Dialogue history","История диалогов")}</button><button className="eye-watch" onClick={onCharts}>VETO Charts</button><button className="eye-watch" onClick={onMarkets}>VETO Markets</button></div></section>
- <div className="chart-evidence"><strong>{t("Risk & capital","Риск и капитал")}</strong><p>{t("Portfolio balances and enforced risk budgets are not connected in this mobile build.","Баланс портфеля и установленные лимиты риска в этой мобильной сборке не подключены.")}</p></div>
- <p className="privacy-note">{t("Membership is read-only. No purchase, renewal or cancellation controls are enabled.","Подписка доступна только для чтения. Покупка, продление и отмена не включены.")}</p></section>
+ const t=(en,rus)=>ru?rus:en,verified=identity.status.state==="verified";
+ return <section className="workspace pcc-workspace personal-workspace"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Personal","Личный кабинет")}</h1></div><UserRound size={24}/></div>
+ <div className="profile-hero"><div className="profile-symbol"><UserRound size={24}/></div><div><strong>VETO ID</strong><small>{verified?t("Verified account","Подтверждённый аккаунт"):t("Account not connected","Аккаунт не подключён")}</small></div></div>
+ <div className="product-links"><a href="https://vetointelligence.com/account"><UserRound size={20}/><span><strong>{t("Account & security","Аккаунт и безопасность")}</strong><small>{t("Existing VETO account · web","Существующий аккаунт · веб")}</small></span><ArrowUpRight size={17}/></a><a href="https://vetointelligence.com/portfolio"><Wallet size={20}/><span><strong>{t("Portfolio","Портфель")}</strong><small>{t("Existing web workspace","Существующее веб-пространство")}</small></span><ArrowUpRight size={17}/></a><button onClick={onAi}><BrainCircuit size={20}/><span><strong>{t("Research","Исследования")}</strong><small>VETO AI</small></span><ChevronRight size={17}/></button></div>
+ <details className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
+ </section>
 }
