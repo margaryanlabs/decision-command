@@ -47,7 +47,7 @@ function App(){
   if(tab==="activity")return <ActivityWorkspace identity={identity} ru={lang==="ru"} active={visibleTab("activity")} onMemory={()=>choose("you")}/>;
   if(tab==="you")return <CommandCenter identity={identity} ru={lang==="ru"} onAi={()=>choose("ai")} onCharts={()=>choose("charts")} onMarkets={()=>choose("markets")} active={visibleTab("you")}/>;
   if(tab==="markets")return <ProductMarkets ru={lang==="ru"} active={visibleTab("markets")} onOpenChart={m=>{setTerminalMarket(m);choose("charts")}}/>;
-  if(tab==="charts")return <ChartsWorkspace market={canUseAi?market:clearSnapshots(market)} onAsset={chooseAsset} onAsk={()=>choose("ai")} ru={lang==="ru"} terminalMarket={terminalMarket}/>;
+  if(tab==="charts")return <ChartsWorkspace market={canUseAi?market:clearSnapshots(market)} onAsset={chooseAsset} onAsk={()=>choose("ai")} ru={lang==="ru"} terminalMarket={terminalMarket} active={visibleTab("charts")}/>;
   const Icon=icons[tab],prefix=tab==="markets"?"market":tab;
   return <section key={tab} className="workspace module" aria-label={s[tab]}><div className="workspace-bar"><span className="eyebrow">{s[tab]}</span><Icon size={20}/></div><h1>{s[prefix+"Title"]}</h1><p>{s.pending}</p>{tab==="you"&&<IdentityPanel identity={identity} ru={lang==="ru"}/>}<div className="module-list">{s[prefix+"Items"].map(item=><div className="module-row" key={item}><div><strong>{item}</strong><small>{s.hold}</small></div><LockKeyhole size={16}/></div>)}</div><p className="privacy-note">{s.noData}</p></section>
  }
