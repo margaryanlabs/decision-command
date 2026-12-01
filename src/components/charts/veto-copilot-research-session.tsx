@@ -1,4 +1,5 @@
-import {useEffect,useLayoutEffect,useState} from "react";
+import {lazy,Suspense,useEffect,useLayoutEffect,useState} from "react";
+const VetoCopilotDecisionReport=lazy(()=>import("./veto-copilot-decision-report").then(m=>({default:m.VetoCopilotDecisionReport})));
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 import {inspectBlindSpots,type BlindAssumption} from "@/domain/veto-copilot-blind-spots.mjs";
@@ -45,6 +46,7 @@ export function VetoCopilotResearchSession({context,projection,ru,onMemory}:{con
     <small>{tr("Captured","Зафиксировано")}: {new Date(c.capturedAt).toISOString()} · {c.revisionNote}</small>
     <details><summary>{tr("Local references and findings","Локальные ссылки и замечания")}</summary><small>{c.focusObjectId??"—"}</small><small>{c.sliceKey}</small><small>{c.blindCodes.join(", ")||tr("No finding under limited checks","Нет замечаний в рамках ограниченных проверок")}</small></details>
    </div>)}
+   {!active&&session.checkpoints.length>0&&<Suspense fallback={null}><VetoCopilotDecisionReport key={session.id} session={session} ru={ru}/></Suspense>}
    <button type="button" onClick={()=>{controller.clear();setSession(null);setRejected(false);}}>{tr("Discard local session","Удалить локальную сессию")}</button>
   </>}
   {rejected&&<small role="status">{tr("Checkpoint or session not admitted. Check freshness, context, duplication and limits.","Запись или сессия не принята. Проверьте актуальность, контекст, повтор и лимиты.")}</small>}
