@@ -1,5 +1,6 @@
 import {postMobileAi} from './ai-transport.mjs';
 import {readDecisionMemory} from './pcc-memory.mjs';
+import {activityArgs,decodeActivity} from './activity.mjs';
 export const AUTH_ORIGIN='https://zomtqhwbkzvgbaxfzxvs.supabase.co';
 export const API_ORIGIN='https://vetointelligence.com';
 export function identityConfig(enabled,url,key,api){
@@ -27,7 +28,7 @@ export async function readIdentityAccess(token,fetcher=fetch){
  return membership.state==='signed-out'||ai==='signed-out'?{membership:{state:'signed-out'},ai:'signed-out'}:{membership,ai};
 }
 // Never write tokens or OTPs to persistent storage. Server grants access separately.
-export function createIdentityController(auth,fetcher=fetch){
+export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
  let revision=0,session=null,aiAccess='signed-out';
  const pending=new Set();
  function clear(){session=null;aiAccess='signed-out';for(const c of pending)c.abort();pending.clear()}
@@ -61,6 +62,28 @@ export function createIdentityController(auth,fetcher=fetch){
    if(!session||session.expires_at*1000<=Date.now()){++revision;clear();return {state:'signed-out'}}
    if(result.state==='signed-out'){++revision;clear()}return result;
   }finally{clearTimeout(timer);pending.delete(controller)}
+ },
+ async activityRequest(unread=false,cursor=null){
+  const args=activityArgs(unread,cursor);
+  if(!args||!inboxReader)return {state:'unavailable'};
+  if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
+  if(pending.size)return {state:'busy'};
+  const id=revision,controller=new AbortController(),candidate=session;pending.add(controller);
+  const timer=setTimeout(()=>controller.abort(),15000);
+  const current=()=>id===revision&&!controller.signal.aborted&&session===candidate&&candidate.expires_at*1000>Date.now();
+  try{
+   const before=await auth.getUser(candidate.access_token);
+   if(!current())return {state:'superseded'};
+   if(before.error||before.data?.user?.id!==candidate.user.id)return {state:'unavailable'};
+   const result=await inboxReader(args,controller.signal,candidate);
+   if(!current())return {state:'superseded'};
+   const after=await auth.getUser(candidate.access_token);
+   if(!current())return {state:'superseded'};
+   if(after.error||after.data?.user?.id!==candidate.user.id||result.error)return {state:'unavailable'};
+   const page=decodeActivity(result.data);
+   return page?{state:'received',page}:{state:'unavailable'};
+  }catch{return {state:'unavailable'}}
+  finally{clearTimeout(timer);pending.delete(controller)}
  },
  hasSession(now=Date.now()){return Boolean(session&&Number.isFinite(session.expires_at)&&session.expires_at*1000>now)}
  };
