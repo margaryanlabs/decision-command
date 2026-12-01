@@ -86,3 +86,25 @@
 @media(prefers-reduced-motion:reduce){
  .app .signature-core::before,.app .signature-core::after,.app .core-ring{animation:none!important}
 }
+
+/* Verified AI V2 research visual components, scoped to the mobile dialogue. */
+.live-dialogue .vai-candle-chart,.live-dialogue .vai-research-card{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);min-width:0}
+.live-dialogue .vai-candle-chart figcaption,.live-dialogue .vai-candle-inspector-head,.live-dialogue .vai-candle-footer,.live-dialogue .vai-overview-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.live-dialogue .vai-candle-chart small,.live-dialogue .vai-research-card small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.live-dialogue .vai-candle-chart svg{width:100%;height:auto;display:block;outline-offset:3px;touch-action:pan-y}
+.live-dialogue .vai-candle-chart svg text{fill:var(--muted);font-size:12px}
+.live-dialogue .vai-candle-grid{stroke:var(--line);stroke-width:1}
+.live-dialogue .vai-scenario-line,.live-dialogue .vai-candle-crosshair line{stroke:var(--muted);stroke-dasharray:4 4}
+.live-dialogue .vai-candle-crosshair circle{fill:var(--fg)}
+.live-dialogue .vai-candle-controls,.live-dialogue .ai-followups{display:flex;gap:6px;flex-wrap:wrap}
+.live-dialogue .vai-candle-controls button{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--inset);color:var(--fg);padding:6px 10px}
+.live-dialogue .vai-candle-controls button[aria-pressed=true]{background:var(--brand);color:#F5F5F6}
+.live-dialogue .vai-candle-inspector-grid,.live-dialogue .vai-direction-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin:10px 0}
+.live-dialogue .vai-candle-inspector-grid>div,.live-dialogue .vai-direction-grid>div{min-width:0;padding:7px;background:var(--inset);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.live-dialogue .vai-research-card h3{margin:0;font-size:15px}
+.live-dialogue .vai-research-card p{font-size:13px;line-height:1.5}
+.live-dialogue .vai-direction-grid [data-direction=UP]{color:var(--success)}
+.live-dialogue .vai-direction-grid [data-direction=DOWN]{color:var(--danger)}
+.live-dialogue .vai-wait-label{font-size:11px;color:var(--warning)}
+.live-dialogue .vai-chart-source code{font-size:11px;overflow-wrap:anywhere}
+.live-dialogue .ai-followups{margin-top:12px}
