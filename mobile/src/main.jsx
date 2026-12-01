@@ -45,7 +45,7 @@ function App(){
  function chooseAsset(symbol){setMarket(v=>selectMarket(v,symbol));setChat(v=>setContext(v,symbol.replace(/USDT$/,""),v.interval))}
  function receiveSnapshot(symbol,reply,archived){if(canUseAi&&identity.isCurrentSession())setMarket(v=>identity.isCurrentSession()?acceptSnapshot(v.snapshotEpoch===identity.sessionEpoch?v:{...clearSnapshots(v),snapshotEpoch:identity.sessionEpoch},symbol,reply,archived):v)}
  const s=copy[lang], core=coreState(online?"online":"offline");
- useEffect(()=>{document.documentElement.lang=lang;document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.dataset.vetoAppearance=light?"light":"dark";try{localStorage.setItem("veto-intelligence-appearance",light?"light":"dark")}catch{}},[lang,light]);
+ useEffect(()=>{document.documentElement.lang=lang;document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.dataset.vetoAppearance=light?"light":"dark";document.querySelector('meta[name="theme-color"]')?.setAttribute("content",light?"#F5F5F6":"#0A0A0C");try{localStorage.setItem("veto-intelligence-appearance",light?"light":"dark")}catch{}},[lang,light]);
  useEffect(()=>{const sync=e=>setLight(e.detail==="light");window.addEventListener("veto:appearance-change",sync);return()=>window.removeEventListener("veto:appearance-change",sync)},[]);
  const receiveChartContext=useCallback(value=>{const next=chartContext(value);setChartSelection(old=>sameChartContext(old,next)?old:next)},[]);
  const receiveWatchEvents=useCallback(rows=>{if(!Array.isArray(rows))return;const now=Date.now();setSessionActivity(old=>appendActivity(old,rows.map(w=>watchReceipt(w,now))))},[]);
