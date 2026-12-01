@@ -232,3 +232,35 @@ test("Impact graph selects one expanded path without hiding other publications o
  assert.match(ui,/NOT IDENTIFIED/);
  assert.match(ui,/onInvestigate\(active\.eventId\)/);
 });
+
+
+const coverageTitle="Central bank leaves benchmark interest rate unchanged at 4 percent";
+const coverageA={...evidence("coverage-a",coverageTitle,"MACRO"),url:"https://publisher-a.example/report",source:"Publisher A",sourceAdapterId:"BBC_BUSINESS",ingestedAt:now-60000};
+const coverageB={...coverageA,id:"coverage-b",url:"https://publisher-b.example/report",source:"Publisher B",sourceAdapterId:"VEDOMOSTI_GLOBAL",publishedAt:coverageA.publishedAt+60000};
+const coverageReceipt=id=>({id,status:"READY",startedAt:now-120000,checkedAt:now-60000,acceptedCount:1,licensing:"REVIEW_REQUIRED"});
+const coveragePulse=feed=>({...pulse(feed),sourceReceipts:["BBC_BUSINESS","VEDOMOSTI_GLOBAL","GDELT"].map(coverageReceipt)});
+test("Coverage candidates retain distinct publisher receipts and never alter event measurements",()=>{
+ const graph=buildEyeImpactGraph(coveragePulse([coverageB,coverageA]),["BTC"],[],[],now);
+ assert.equal(graph.coverageCandidates.length,1);
+ const c=graph.coverageCandidates[0];
+ assert.equal(c.status,"HEADLINE_MATCH_ONLY");
+ assert.deepEqual(c.publications.map(p=>p.id),["coverage-a","coverage-b"]);
+ assert.equal(graph.paths.length,2);
+ assert.equal(graph.measuredEventWindows,0);
+ assert.deepEqual(buildEyeImpactGraph(coveragePulse([coverageA,coverageB]),["BTC"],[],[],now).coverageCandidates,graph.coverageCandidates);
+});
+test("Coverage matching refuses numeric changes, same host, same adapter, index clock, stale time and missing receipt",()=>{
+ const candidates=[
+   {...coverageB,title:coverageTitle.replace("4 percent","5 percent")},
+   {...coverageB,url:"https://www.publisher-a.example/another"},
+   {...coverageB,sourceAdapterId:coverageA.sourceAdapterId},
+   {...coverageB,sourceAdapterId:"GDELT",timestampBasis:"INDEX_FIRST_SEEN"},
+   {...coverageB,publishedAt:coverageA.publishedAt-13*3600000},
+   {...coverageB,ingestedAt:now-61000}
+ ];
+ for(const b of candidates)assert.deepEqual(buildEyeImpactGraph(coveragePulse([coverageA,b]),["BTC"],[],[],now).coverageCandidates,[]);
+ assert.deepEqual(buildEyeImpactGraph(pulse([coverageA,coverageB]),["BTC"],[],[],now).coverageCandidates,[]);
+});
+test("Coverage is suppressed when the source snapshot expires",()=>{
+ assert.deepEqual(buildEyeImpactGraph({...coveragePulse([coverageA,coverageB]),newsAsOf:now-16*60000},["BTC"],[],[],now).coverageCandidates,[]);
+});
