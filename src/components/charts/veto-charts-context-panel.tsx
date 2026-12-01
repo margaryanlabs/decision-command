@@ -32,6 +32,7 @@ import {
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
 const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
+const VetoCopilotAction = lazy(() => import("./veto-copilot-action").then(m => ({default:m.VetoCopilotAction})));
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
 import { evaluateVetoChartObjectReview, chartObjectReviewStatusLabel } from "@/domain/veto-charts-object-review";
@@ -1533,6 +1534,10 @@ export function VetoChartsContextPanel({
                 <ArrowUpRight size={12} />
               </button>
             )}
+            {open&&copilotProjection?.status==="READY_LOCAL"&&selected&&<Suspense fallback={null}>
+              <VetoCopilotAction key={key+":selected-highlight"} raw={{type:"highlight",objectId:selected.id,contextKey:key}} context={context} ru={ru} onAction={onAction}/>
+              {selected.kind==="structure_event"&&<VetoCopilotAction key={key+":selected-event"} raw={{type:"event_study",objectId:selected.id,phase:"at",contextKey:key}} context={context} ru={ru} onAction={onAction}/>}
+            </Suspense>}
             <p className="v46-ask-suggestions-label">
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
             </p>
@@ -1607,7 +1612,7 @@ export function VetoChartsContextPanel({
                         : "Previous slice; actions disabled."}
                     </small>
                   ) : (
-                    turn.answer.action && (
+                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+i} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
                       <button
                         type="button"
                         className="v10-action"
@@ -1616,7 +1621,7 @@ export function VetoChartsContextPanel({
                         {ru ? "Выполнить действие на графике" : "Apply chart action"}
                         <ArrowUpRight size={12} />
                       </button>
-                    )
+                    ))
                   )}
                   <small>
                     {turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval} ·{" "}
