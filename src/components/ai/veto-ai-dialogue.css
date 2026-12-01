@@ -132,3 +132,14 @@
 .vai .vai-reasoning-limits summary{cursor:pointer;font-weight:600}
 .vai .vai-reasoning-limits ul{padding-left:18px;line-height:1.6;color:var(--vai-muted)}
 @media(max-width:360px){.vai .vai-direction-grid{gap:5px}.vai .vai-direction-grid>div{padding:8px 6px}.vai .vai-direction-grid strong{font-size:12px}}
+
+/* Explicit conversation context. Suggestions prepare a draft, never auto-submit. */
+.vai .vai-context-composer{display:grid;gap:6px;margin-bottom:7px}
+.vai .vai-followup-suggestions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px 0 5px}
+.vai .vai-followup-suggestions button{flex:0 0 auto;max-width:min(300px,85vw);white-space:normal;text-align:left;font-size:12px;line-height:1.35;padding:8px 10px;min-height:38px;border-radius:9px}
+.vai .vai-followup-suggestions button span{color:var(--vai-muted)}
+.vai .vai-context-toggle{justify-self:start;min-height:34px;font-size:12px;padding:5px 10px;border-radius:8px;color:var(--vai-muted)}
+.vai .vai-context-toggle[aria-pressed=true]{color:var(--vai-text);border-color:#a5445c}
+.vai .vai-context-preview{display:grid;gap:3px;border-left:2px solid #a5445c;padding:3px 9px;font-size:12px}
+.vai .vai-context-preview span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:420px){.vai .vai-followup-suggestions button{max-width:76vw;font-size:11px}.vai .vai-context-toggle{font-size:11px}}
