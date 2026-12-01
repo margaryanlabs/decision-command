@@ -35,6 +35,7 @@ const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({d
 const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
 const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
 import type {NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
+const VetoCopilotEyeContext = lazy(() => import("./veto-copilot-eye-context").then(m => ({default:m.VetoCopilotEyeContext})));
 const VetoCopilotResearchSession = lazy(() => import("./veto-copilot-research-session").then(m => ({default:m.VetoCopilotResearchSession})));
 const VetoCopilotScenarioComparison = lazy(() => import("./veto-copilot-scenario-comparison").then(m => ({default:m.VetoCopilotScenarioComparison})));
 const VetoCopilotBlindSpots = lazy(() => import("./veto-copilot-blind-spots").then(m => ({default:m.VetoCopilotBlindSpots})));
@@ -1512,6 +1513,7 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
             {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
