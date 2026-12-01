@@ -58,6 +58,7 @@ export function createIdentityController(auth,fetcher=fetch){
   const id=revision,controller=new AbortController();pending.add(controller);
   const timer=setTimeout(()=>controller.abort(),15000);
   try{const result=await readDecisionMemory(fetcher,session.access_token,controller.signal);if(id!==revision||controller.signal.aborted)return {state:'superseded'};
+   if(!session||session.expires_at*1000<=Date.now()){++revision;clear();return {state:'signed-out'}}
    if(result.state==='signed-out'){++revision;clear()}return result;
   }finally{clearTimeout(timer);pending.delete(controller)}
  },
