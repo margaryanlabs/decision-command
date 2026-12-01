@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {pilotCryptoInstrument,researchCrypto,projectReceivedCryptoResearch} from "./src/shared/veto-crypto-research.ts";
 import {projectFinancialContext} from "./src/shared/veto-financial-context.ts";
+import {decodeReply,verifiedCandles} from "./src/shared/veto-ai-dialogue.ts";
+import {acceptSnapshot,initialMarket,currentSnapshot} from "./src/market-context.mjs";
+import {researchReceipt,appendActivity} from "./src/session-activity.mjs";
+import {copilotReceipt} from "./src/global-intelligence-bridge.mjs";
 const observedMs=Date.parse("2026-12-01T12:00:00Z"),availableMs=observedMs+1000,cutoffMs=observedMs+60000,evidenceId="a".repeat(64),artifactId="b".repeat(64);
 const instrument=pilotCryptoInstrument("BTCUSDT"),ctx=projectFinancialContext(instrument,cutoffMs,{instrumentId:instrument.id,source:"binance_us_spot_klines",evidenceId,observedMs,availableMs,interval:"1h",observationKind:"CLOSED_BAR"},{source:"binance_us_spot_klines",allowed:true,maxAgeMs:7200000});
 const base={state:"OBSERVED",context:{instrument:"BTCUSDT",venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"},evidence_id:evidenceId,artifact_id:artifactId,observed_ms:observedMs,available_ms:availableMs};
@@ -39,4 +43,22 @@ test("mobile and web receive the same canonical receipt, not an independent veri
  assert.equal(r.authorizesTrade,false);assert.equal(r.research.snapshot.close,100);
  for(const [raw,symbol,at] of [[reply,"ETHUSDT",cutoffMs],[reply,"BTCUSDT",observedMs],[reply,"BTCUSDT",observedMs+7200000],[{...reply,grants_execution_authority:true},"BTCUSDT",cutoffMs],[{...reply,evidence:reply.evidence.map(e=>e.tool==="memory"?{...e,payload:{...e.payload,artifact_id:"c".repeat(64)}}:e)},"BTCUSDT",cutoffMs]])
   assert.equal(projectReceivedCryptoResearch(raw,symbol,at),null);
+});
+
+test("canonical V3 dialogue propagates one receipt through Charts, CoPilot and Activity",()=>{
+ const raw={...reply,evidence:reply.evidence.map(e=>e.tool==="market"?{...e,payload:{...e.payload,candles:{version:"verified-candles-v1",evidence_id:evidenceId,observed_ms:observedMs,bars:Array.from({length:24},(_,i)=>[observedMs-(24-i)*3600000,100,110,90,100,10])}}}:e)};
+ const scope={venue:"hyperliquid",market_type:"perp",instrument:"BTC",base:"BTC",quote:"USD",timeframe:"4h",anchor_close_ms:observedMs,replay:false,intent:"REFERENCE"};
+ const reference=projectReceivedCryptoResearch(raw,"BTCUSDT",cutoffMs),decoded=decodeReply(raw,"BTCUSDT");
+ assert.equal(reference?.research.state,"OBSERVED");
+ assert.equal(verifiedCandles(decoded)?.bars.length,24);
+ const state=acceptSnapshot(initialMarket(),"BTCUSDT",decoded,false,reference);
+ assert.equal(currentSnapshot(state)?.financialReference,reference);
+ assert.equal(copilotReceipt(scope,state),reference);
+ const event=researchReceipt("BTCUSDT",decoded,reference);
+ assert.equal(event?.receiptId,evidenceId);
+ assert.equal(researchReceipt("BTCUSDT",decoded,reference,true),null);
+ assert.equal(researchReceipt("ETHUSDT",decoded,reference),null);
+ assert.equal(appendActivity([event],[event]).length,1);
+ assert.equal(acceptSnapshot(state,"BTCUSDT",decoded,true,reference),state);
+ assert.equal(projectReceivedCryptoResearch({...raw,evidence:raw.evidence.map(e=>e.tool==="memory"?{...e,payload:{...e.payload,artifact_id:"c".repeat(64)}}:e)},"BTCUSDT",cutoffMs),null);
 });
