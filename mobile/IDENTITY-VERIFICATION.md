@@ -1,0 +1,12 @@
+# MOBILE-004 — Consumer identity candidate
+Production source pinned: 6c9e3d3665e25968b3d7259a1e8e38e7c5195022.
+- Consumer Supabase origin from src/domain/veto-charts-public-origin.ts: zomtqhwbkzvgbaxfzxvs.supabase.co. Institutional auth and /api/entitlements are NOT used.
+- Existing production client src/lib/veto-charts-identity.ts and AI dialogue use email OTP, shouldCreateUser:false, verifyOtp(type:email). SDK pinned to existing version 2.111.0. New account creation not implemented.
+- Read only GET /api/vc-billing/membership and GET /api/veto-synapse?access=1; backend still authenticates each request. Membership readiness and AI access separate. No purchases, database writes or research requests. No operator feature grants. Network failures never become FREE/authorized.
+- VITE_MOBILE_IDENTITY_ENABLED defaults disabled unless explicitly true with exact VITE_VETO_CHARTS_SUPABASE_URL and VITE_MOBILE_API_ORIGIN and valid publishable key. No embedded secret or credential. No env file committed.
+- Temporary memory-only Supabase client with persistSession:false, autoRefreshToken:false, detectSessionInUrl:false. No localStorage/sessionStorage tokens or OTP. Session expiry closes UI; native secure storage, refresh, deep links, lifecycle and server revocation acceptance NOT implemented. Sign-out requests local-scope Supabase session revocation; existing access JWT may remain valid until expiry. No claims of global logout.
+- UI in You with email OTP form, server-confirmed status labels, read-only membership and independent AI access; disabled by default. No other features enabled by local status.
+## Tests
+Actual local Node v22.16.0 run: node --test identity.test.mjs — 9 pass, 0 fail. Git blob hashes compared to local git hash-object: identity.mjs 774ad5b3f161d3cad1de801e5f33321fea931bed, identity.test.mjs aa303e90f41c4bd0057bab251312f3bd2a1235c6. Mock auth/network dependencies; no real OTP, two-account isolation test, native storage, CORS or SDK runtime validation. Previous test suites not rerun. Full bundle and Android SDK remain blocked.
+## Acceptance gates
+Inspect mobile HTTPS CORS/preflight on exact packaged origin and confirm server-side policy; verify actual OTP with test users, expired/revoked sessions, cross-account isolation and membership on target release; native Keychain/Keystore-backed storage and lifecycle; dependency lock/build/device acceptance. Keep feature flag disabled until acceptance. Do not alter production or enable public dialogue by default.
