@@ -1,6 +1,6 @@
 import {ASSETS,decodeReply,replyOverview,record,type Asset} from "./veto-ai-dialogue.ts";
 import type {ResearchInstrument} from "./veto-global-instrument-registry";
-import type {FinancialContextV1} from "./veto-financial-context";
+import {projectFinancialContext,type FinancialContextV1} from "./veto-financial-context.ts";
 
 /** Bridge the existing Binance.US USDT pilot only. Never silently translate a
  * Kraken/Coinbase USD listing or a Binance perpetual to this spot context.
@@ -69,4 +69,29 @@ export function researchCrypto(context:FinancialContextV1,raw:unknown):CryptoRes
   snapshot:{close:snapshot.close,return1h:snapshot.return1h,return24h:snapshot.return24h,observedMs:snapshot.observedMs},
   regime,challenge:challenge?.["decision"]==="WAIT"&&challenge["risk_authority"]===false&&record(challenge["hypothesis"])?.["status"]==="UNPROVEN"?"UNPROVEN":"UNAVAILABLE",
   memory:memory?.["quality_claim"]==="NOT_ESTABLISHED"?"EVIDENCE_BOUND":"UNAVAILABLE"};
+}
+
+/** Shared web/mobile receipt adapter for a newly received public dialogue.
+ * The receive clock is not a market observation or proof of server archive
+ * integrity. For deep research use its earlier validated cutoff. No reuse
+ * of historical conversations as live evidence and no new network calls.
+ */
+export function projectReceivedCryptoResearch(raw:unknown,symbol:unknown,receivedMs:number){
+ const instrument=pilotCryptoInstrument(symbol);
+ if(!instrument||!stamp(receivedMs))return null;
+ const decoded=decodeReply(raw,symbol as Asset);
+ if(!decoded)return null;
+ const cutoff=decoded.research?.as_of_ms??receivedMs;
+ if(cutoff>receivedMs||receivedMs-cutoff>120000)return null;
+ const market=decoded.evidence.find(e=>e.tool==="market")?.payload;
+ if(!market||market["state"]!=="OBSERVED")return null;
+ const evidenceId=market["evidence_id"],observedMs=market["observed_ms"],availableMs=market["available_ms"];
+ if(!hash(evidenceId)||!stamp(observedMs)||!stamp(availableMs))return null;
+ const context=projectFinancialContext(instrument,cutoff,{instrumentId:instrument.id,source:"binance_us_spot_klines",
+  evidenceId,observedMs,availableMs,interval:"1h",observationKind:"CLOSED_BAR"},
+  {source:"binance_us_spot_klines",allowed:true,maxAgeMs:7200000});
+ const research=researchCrypto(context,raw);
+ if(research.state!=="OBSERVED"||!research.snapshot||receivedMs-observedMs>=2*hour)return null;
+ return {version:"received-crypto-research-v1" as const,clockBasis:decoded.research?"SERVER_RESEARCH_CUTOFF" as const:"CLIENT_RECEIPT_TIME" as const,
+  receivedMs,context,research,sourceVerification:"SERVER_REPORTED" as const,authorizesTrade:false as const};
 }
