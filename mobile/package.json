@@ -7,7 +7,7 @@
     "node": ">=22.21.1"
   },
   "scripts": {
-    "test": "node --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs",
+    "test": "node --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs identity.test.mjs",
     "build": "vite build --config vite.config.mjs",
     "android:preflight": "node scripts/android-build.mjs --check",
     "android:debug": "node scripts/android-build.mjs"
@@ -17,7 +17,8 @@
     "@capacitor/android": "8.6.3",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "lucide-react": "0.575.0"
+    "lucide-react": "0.575.0",
+    "@supabase/supabase-js": "2.111.0"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
