@@ -1233,6 +1233,11 @@ export function VetoChartsExperience() {
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
+  const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
+  const [pointAsk,setPointAsk]=useState<{closeTime:number;sliceKey:string;objectId:string|null;nonce:number}|null>(null);
+  const pointNonce=useRef(0);
+  const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId?pointAsk:null;
+  useLayoutEffect(()=>{if(pointAsk&&(!activePoint||!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview))setPointAsk(null);},[pointAsk,activePoint,panelOpen,tab,space,copilotReview]);
   // Keep the review's captured snapshot immutable, but disclose whether the
   // visible professional chart still represents that exact verified slice.
   const paperReviewContext=professionalPreview&&paperReview?chartPaperReviewContextState(paperReview,{
@@ -1407,6 +1412,13 @@ export function VetoChartsExperience() {
       setLensExpanded(false);
     }
   };
+  function askSelectedCandle(closeTime:number){
+    if(!copilotReview||nativePrimaryActive)return;
+    const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
+    if(projection.status!=="READY_LOCAL"||projection.focus?.kind!=="CANDLE")return;
+    setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current});
+    openTab("ask");
+  }
   const followDecisionScenario = (candidate: ChartScenario) => {
     if(replaying||!ready||candidate.state!=="CONDITIONAL"||candidate.contextKey!==chartSliceKey(context))return;
     setWatchFollowRequest(previous=>({nonce:(previous?.nonce??0)+1,scenario:candidate}));
@@ -3129,6 +3141,7 @@ export function VetoChartsExperience() {
                 theme={terminalTheme}
                 replayAvailable={canReplay}
                 onCandleReplay={(closeTime) => startReplay(closeTime)}
+                {...(copilotReview?{onCandleAsk:askSelectedCandle}:{})}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
@@ -3842,7 +3855,7 @@ export function VetoChartsExperience() {
           )}
           {!researchOnlySelected && <VetoChartsContextPanel
             context={context}
-            {...(standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && panelOpen && space === "charts" && tab === "ask" && !extendedResearch && workspace.size === 1 ? {copilotProjection:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,selected ? {kind:"OBJECT",id:selected.id} : null,chartContextKey(context))} : {})}
+            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:activePoint?.nonce??0} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
