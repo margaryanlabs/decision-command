@@ -37,7 +37,7 @@ export function projectFinancialContext(instrument:ResearchInstrument,cutoffMs:n
  if(receipt.instrumentId!==instrument.id)return {...context,reason:"IDENTITY_MISMATCH"};
  if(!policy||policy.allowed!==true||!validSource(policy.source)||policy.source!==receipt.source||
     !Number.isSafeInteger(policy.maxAgeMs)||policy.maxAgeMs<=0)return {...context,reason:"SOURCE_NOT_ADMITTED"};
- if(!/^[a-f0-9]{64}$/.test(receipt.evidenceId)||!stamp(receipt.observedMs)||!stamp(receipt.availableMs)||
+ if(typeof receipt.evidenceId!=="string"||!/^[a-f0-9]{64}$/.test(receipt.evidenceId)||!stamp(receipt.observedMs)||!stamp(receipt.availableMs)||
     receipt.availableMs<receipt.observedMs||!kinds.includes(receipt.observationKind)||
     (receipt.interval!==null&&!intervals.includes(receipt.interval))||
     (receipt.observationKind==="CLOSED_BAR"&&receipt.interval===null))return {...context,reason:"INVALID_RECEIPT"};
