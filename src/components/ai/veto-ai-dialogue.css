@@ -143,3 +143,21 @@
 .vai .vai-context-preview{display:grid;gap:3px;border-left:2px solid #a5445c;padding:3px 9px;font-size:12px}
 .vai .vai-context-preview span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:420px){.vai .vai-followup-suggestions button{max-width:76vw;font-size:11px}.vai .vai-context-toggle{font-size:11px}}
+
+/* Interactive closed-candle research, not a live chart or trading surface. */
+.vai .vai-candle-chart svg{touch-action:pan-y;cursor:crosshair}
+.vai .vai-candle-chart svg:focus-visible{outline:2px solid #a5445c;outline-offset:3px;border-radius:6px}
+.vai .vai-candle-crosshair line{stroke:currentColor;stroke-width:1;stroke-dasharray:4 4;opacity:.65}
+.vai .vai-candle-crosshair circle{fill:var(--vai-panel);stroke:currentColor;stroke-width:1.5}
+.vai .vai-candle-inspector{border-block:1px solid var(--vai-border);margin:10px 0;padding:10px 0}
+.vai .vai-candle-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vai .vai-candle-inspector-head strong{font-size:12px}
+.vai .vai-candle-inspector-head small{display:block}
+.vai .vai-candle-inspector-head button{min-height:34px;min-width:34px}
+.vai .vai-candle-inspector-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.vai .vai-candle-inspector-grid>div{display:grid;gap:3px}
+.vai .vai-candle-inspector-grid strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vai .vai-chart-source{margin:8px 0 3px;font-size:12px}
+.vai .vai-chart-source summary{cursor:pointer;color:var(--vai-muted)}
+.vai .vai-chart-source code{display:block;overflow-wrap:anywhere;margin-top:6px}
+@media(max-width:420px){.vai .vai-candle-inspector-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vai .vai-candle-inspector-grid strong{font-size:11px}.vai .vai-candle-inspector-head{gap:6px}}
