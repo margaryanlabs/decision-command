@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "scope": "Source-referenced metadata only; no raw data copied, read, recomputed or approved for use",
+  "datasets": [
+    {
+      "id": "frontier-e1a-btcusdt",
+      "symbol": "BTCUSDT",
+      "venue": "Binance USD-M",
+      "interval": "15m",
+      "kind": "HISTORICAL_TRAINING_INPUT",
+      "observations": 999,
+      "lastTrainCloseUtc": "2026-10-10T18:15:00.000Z",
+      "declaredContentSha256": "dc6d5ae758d8ee668e6978b0f005e080467c60b4844fe141f57d1394b6a63cc8",
+      "contentVerified": false,
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/BTCUSDT/dc6d5ae758d8ee668e6978b0f005e080467c60b4844fe141f57d1394b6a63cc8.csv",
+        "blobSha": "5fc119df46f05cf785e1bddc6221937089cfe633",
+        "byteSize": 63315
+      },
+      "receipt": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/BTCUSDT/receipt.json",
+        "blobSha": "7fe431e4441cad0ba3461ee59ba28767edf607ef",
+        "byteSize": 497
+      },
+      "protocol": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/BTCUSDT/0a503fdd8e2e0570d001e0d195823e1861472066300cb7227ff7a3a4154a376f.json",
+        "blobSha": "4a5bd4267450023276af9082ca7b54353d3d0bdd",
+        "byteSize": 1127
+      },
+      "rightsId": "binance-market-data",
+      "availability": "GIT_BLOB_LOCATED",
+      "independentReplication": false,
+      "holdoutResult": null
+    },
+    {
+      "id": "frontier-e1a-ethusdt",
+      "symbol": "ETHUSDT",
+      "venue": "Binance USD-M",
+      "interval": "15m",
+      "kind": "HISTORICAL_TRAINING_INPUT",
+      "observations": 999,
+      "lastTrainCloseUtc": "2026-10-10T18:15:00.000Z",
+      "declaredContentSha256": "98584f76dcfc0bc4f5c718f7b8ce3d293903ca0ee33626088b8daba9a5421699",
+      "contentVerified": false,
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/ETHUSDT/98584f76dcfc0bc4f5c718f7b8ce3d293903ca0ee33626088b8daba9a5421699.csv",
+        "blobSha": "c73dea3c2035e280ff22b7fb797772910ff7582f",
+        "byteSize": 65352
+      },
+      "receipt": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/ETHUSDT/receipt.json",
+        "blobSha": "e4de35aba9ad202f34eedf3efb099ec6680070e2",
+        "byteSize": 497
+      },
+      "protocol": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/ETHUSDT/c237502db53f68364b0c6bd70f269d1e21d101df76f402b4fdcabd40bc2be096.json",
+        "blobSha": "7c4daec3ff542af6185a0dff6837d2afcf3236df",
+        "byteSize": 1127
+      },
+      "rightsId": "binance-market-data",
+      "availability": "GIT_BLOB_LOCATED",
+      "independentReplication": false,
+      "holdoutResult": null
+    },
+    {
+      "id": "frontier-e1a-solusdt",
+      "symbol": "SOLUSDT",
+      "venue": "Binance USD-M",
+      "interval": "15m",
+      "kind": "HISTORICAL_TRAINING_INPUT",
+      "observations": 999,
+      "lastTrainCloseUtc": "2026-10-10T18:15:00.000Z",
+      "declaredContentSha256": "ae92ccde05a72cb1a330670dede95658b7647fa3d4f0dbeafad1a4fc0dc563ed",
+      "contentVerified": false,
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/SOLUSDT/ae92ccde05a72cb1a330670dede95658b7647fa3d4f0dbeafad1a4fc0dc563ed.csv",
+        "blobSha": "df3947c3ac9646412a273eadad2e9a9be516e0bc",
+        "byteSize": 61140
+      },
+      "receipt": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/SOLUSDT/receipt.json",
+        "blobSha": "4019c39372b3c22fad23b9e9248557d77cb16c10",
+        "byteSize": 497
+      },
+      "protocol": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/SOLUSDT/cc3227d439839cebec83d9f8ffd7e91309dfea551c1672cef444bc1d7136385c.json",
+        "blobSha": "cd14d488e80342a30ff885412616c6cd84a1824e",
+        "byteSize": 1127
+      },
+      "rightsId": "binance-market-data",
+      "availability": "GIT_BLOB_LOCATED",
+      "independentReplication": false,
+      "holdoutResult": null
+    }
+  ],
+  "rights": [
+    {
+      "id": "binance-market-data",
+      "source": "Binance USD-M market data",
+      "review": "PENDING",
+      "blocker": "No license or contractual redistribution/training review verified",
+      "licenseEvidence": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "permittedUses": [],
+      "prohibitedUses": [
+        "RESEARCH_COMPUTE",
+        "MODEL_TRAINING",
+        "REDISTRIBUTION",
+        "COMMERCIAL_USE",
+        "EXPORT_RAW"
+      ]
+    },
+    {
+      "id": "official-macro",
+      "source": "BLS / ECB / Treasury / SEC",
+      "review": "PENDING",
+      "blocker": "Source-specific terms and attribution review pending",
+      "licenseEvidence": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "permittedUses": [],
+      "prohibitedUses": [
+        "RESEARCH_COMPUTE",
+        "MODEL_TRAINING",
+        "REDISTRIBUTION",
+        "COMMERCIAL_USE",
+        "EXPORT_RAW"
+      ]
+    },
+    {
+      "id": "crossref-metadata",
+      "source": "Crossref bibliographic metadata",
+      "review": "PENDING",
+      "blocker": "Metadata-specific rights review pending; full-text rights not implied",
+      "licenseEvidence": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "permittedUses": [],
+      "prohibitedUses": [
+        "RESEARCH_COMPUTE",
+        "MODEL_TRAINING",
+        "REDISTRIBUTION",
+        "COMMERCIAL_USE",
+        "EXPORT_RAW"
+      ]
+    },
+    {
+      "id": "user-financial-data",
+      "source": "User financial data",
+      "review": "PENDING",
+      "blocker": "Consent, retention, deletion and permitted purpose not verified",
+      "licenseEvidence": null,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "permittedUses": [],
+      "prohibitedUses": [
+        "RESEARCH_COMPUTE",
+        "MODEL_TRAINING",
+        "REDISTRIBUTION",
+        "COMMERCIAL_USE",
+        "EXPORT_RAW"
+      ]
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "scientific-memory",
+      "title": "Scientific Memory",
+      "kind": "METHOD_DOCUMENT",
+      "summary": "Tracks overlapping observations, distinct bars and sign reversals; repeated windows are not independent replications.",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "docs/research/FINANCIAL_FRONTIER_SCIENTIFIC_MEMORY_V07.md",
+        "blobSha": "290ea5a68ac0781568fee9943bd1d86866e778ed",
+        "byteSize": 5862
+      },
+      "verifiedDiscovery": false,
+      "independentReplication": false,
+      "fullTextReviewed": false
+    },
+    {
+      "id": "replay-verification",
+      "title": "Deterministic Replay",
+      "kind": "HISTORICAL_VERIFICATION_REPORT",
+      "summary": "Historical report describes 50 passing Python tests and exact replay; not new validation, market authenticity or independent replication.",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "docs/research/FINANCIAL_FRONTIER_VERIFICATION_V10.md",
+        "blobSha": "c9e6d0e2808066134ef44d6cde85c5d62ca5d2f4",
+        "byteSize": 4054
+      },
+      "verifiedDiscovery": false,
+      "independentReplication": false,
+      "fullTextReviewed": false
+    },
+    {
+      "id": "literature-discovery",
+      "title": "Literature Discovery",
+      "kind": "SOURCE_CODE_LOCATED",
+      "summary": "Crossref metadata discovery only; full-text review and novelty not verified.",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/literature.py",
+        "blobSha": "675a7f97a0d1cc277be143301ed116c0b4f1a1e0",
+        "byteSize": 4647
+      },
+      "verifiedDiscovery": false,
+      "independentReplication": false,
+      "fullTextReviewed": false
+    },
+    {
+      "id": "e1a-preregistration",
+      "title": "Frozen E1a protocols",
+      "kind": "HISTORICAL_PREREGISTRATION",
+      "summary": "Three historical plans, 999 bars each; no outcome established by manifest.",
+      "source": {
+        "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "path": "research/financial_frontier_lab/preregistered/2026-10-10/MANIFEST.json",
+        "blobSha": "fa7c7758ef9b7bb3b0379faae998cf1f34979434",
+        "byteSize": 2111
+      },
+      "verifiedDiscovery": false,
+      "independentReplication": false,
+      "fullTextReviewed": false
+    }
+  ],
+  "manifest": {
+    "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+    "path": "research/financial_frontier_lab/preregistered/2026-10-10/MANIFEST.json",
+    "blobSha": "fa7c7758ef9b7bb3b0379faae998cf1f34979434",
+    "byteSize": 2111
+  },
+  "rawStorageConfigured": false,
+  "writeAuthority": false
+}
