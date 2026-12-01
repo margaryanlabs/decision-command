@@ -12,8 +12,9 @@ const labels:Record<MonitoringState,[string,string]>={
 type Notice="unavailable"|"conflict"|"limit"|"unknown"|"updated";
 // Optional CoPilot preset is a confirmed local intent, not server admission.
 import type {WatchIntent} from "@/domain/veto-copilot-watch-intent.mjs";
+import {matchesHypothesisAnchor,type HypothesisAnchor} from "@/domain/veto-copilot-hypothesis-watch.mjs";
 const presetPrice=(n:number)=>n.toLocaleString("en-US",{useGrouping:false,maximumFractionDigits:8});
-export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbol:SentinelSymbol;preset?:WatchIntent}){
+export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boolean;initialSymbol:SentinelSymbol;preset?:WatchIntent;requiredAnchor?:HypothesisAnchor}){
   const [symbol,setSymbol]=useState(initialSymbol);
   const [snapshot,setSnapshot]=useState<SentinelSnapshot|null>(null);
   const [dir,setDir]=useState<Direction>(preset?.direction??"UP");
@@ -77,7 +78,8 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     catch{if(!controller.signal.aborted)setNotice("unavailable");}
     finally{if(!controller.signal.aborted)setBusy(false);}
   }
-  const draft=verified?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,now):null;
+  const anchorMatches=!requiredAnchor||matchesHypothesisAnchor(requiredAnchor,snapshot,now);
+  const draft=verified&&anchorMatches?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,now):null;
   async function mutate(action:"sentinel_create"|"sentinel_cancel",payload:object){
     const actorAtAdmission=verifiedActor.current;
     const controller=start();
@@ -85,6 +87,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
     try{
       const session=await auth(controller.signal);
       if(preset&&(retired||!actorAtAdmission||session.actor!==actorAtAdmission||session.actor!==presetActor.current)){if(!controller.signal.aborted)setNotice("conflict");return;}
+      if(action==="sentinel_create"&&requiredAnchor&&!matchesHypothesisAnchor(requiredAnchor,snapshot,Date.now())){if(!controller.signal.aborted)setNotice("conflict");return;}
       const response=await fetch("/api/veto-synapse",{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token},
         body:JSON.stringify({action,payload}),cache:"no-store"});
@@ -105,7 +108,7 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
   function create(event:FormEvent){
     event.preventDefault();
     const current=verified?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,Date.now()):null;
-    if(busy||!current)return;
+    if(busy||!current||requiredAnchor&&!matchesHypothesisAnchor(requiredAnchor,snapshot,Date.now()))return;
     if(preset){
       if(retired||attemptLock.current||!verifiedActor.current||preset.symbol!==current.symbol||preset.direction!==current.direction||preset.confirmation!==current.confirmation||preset.invalidation!==current.invalidation||preset.hours!==current.hours)return;
       // One explicit attempt per confirmed draft; no automatic retries on ambiguous outcomes.
@@ -138,9 +141,10 @@ export function SentinelPanel({ru,initialSymbol,preset}:{ru:boolean;initialSymbo
       {!snapshot.monitoring_enabled&&<p>{ru?"Новые наблюдения отключены. Существующие можно отменить.":"New monitoring is disabled. Existing watches can still be cancelled."}</p>}
       {anchor&&<dl className="synapse-brief-metrics"><div><dt>{ru?"Исходное закрытие":"Anchor close"}</dt><dd>{number(anchor.close_price)} USDT</dd></div>
         <div><dt>{ru?"Свеча":"Candle"}</dt><dd>{date(anchor.observed_ms)}</dd></div></dl>}
+      {requiredAnchor&&!anchorMatches&&<p role="status">{ru?"Исходная свеча книги недоступна или устарела. Перенос наблюдения на новую свечу запрещён.":"Original hypothesis anchor unavailable or expired. Reanchoring is prohibited."}</p>}
       {!fresh&&snapshot.monitoring_enabled&&<p className="synapse-scope">{ru?"Для создания нужна актуальная подтверждённая свеча. Обновите данные.":"Creation requires a fresh verified candle. Refresh the data."}</p>}
       <form onSubmit={create}>
-        <fieldset disabled={busy||!fresh} className="synapse-sentinel-fields">
+        <fieldset disabled={busy||!fresh||!anchorMatches} className="synapse-sentinel-fields">
           <legend>{ru?"Новое наблюдение":"New watch"}</legend>
           <label>{ru?"Направление":"Direction"}<select value={dir} disabled={!!preset} onChange={e=>{setDir(e.target.value as Direction);setConfirmation("");setInvalidation("");}}>
             <option value="UP">{ru?"Вверх":"Up"}</option><option value="DOWN">{ru?"Вниз":"Down"}</option></select></label>
