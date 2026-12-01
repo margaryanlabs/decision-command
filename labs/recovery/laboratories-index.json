@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-02",
+  "scope": "Historical source-referenced research control; not a new evaluation, training run, scientific result or trading system",
+  "ai": {
+    "source": {
+      "revision": "dc53f7159c8f834b63819ec5382d7ec1476d5bb9",
+      "path": "services/veto_intelligence/veto_intelligence/shadow_model_lab.py",
+      "blobSha": "680771138aef532ff1cccccce490e09b3d7241a3"
+    },
+    "evaluationProtocol": {
+      "revision": "dc53f7159c8f834b63819ec5382d7ec1476d5bb9",
+      "path": "docs/veto-ai/AI011_FINANCIAL_BENCHMARK_20261128.md",
+      "blobSha": "0658279ef3ffa0a1110b850e7a54acbfce08166e"
+    },
+    "defaultMinimumClosedLoopSample": 500,
+    "observedClosedLoopSample": null,
+    "providerAvailability": null,
+    "independentEvaluation": null,
+    "trainedWeights": null,
+    "modelPromotionAuthority": false,
+    "weightMutationAuthority": false,
+    "executionAuthority": false,
+    "blockers": [
+      "PROVIDER_AND_SAMPLE_RECEIPTS_MISSING",
+      "INDEPENDENT_BLIND_EVALUATION_NOT_VERIFIED",
+      "TRAINING_AND_INFERENCE_BUDGET_NOT_AUTHORIZED"
+    ]
+  },
+  "helix": {
+    "source": {
+      "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+      "path": "research/helix/q019e/admission.mjs",
+      "blobSha": "733534814d1f7f5862dc85acdcb3c9f9c1b1ee43"
+    },
+    "receipt": {
+      "revision": "bdc9fbefbb09de691ff492bbbf5303459d9c5f4a",
+      "path": "docs/helix/HELIX_Q019E_ADMISSION_RECEIPT_20261129.json",
+      "blobSha": "183b9f81a2193e184c16da7e85aee99fca34606c"
+    },
+    "historicalEligible": 0,
+    "archive": {
+      "responses": 6,
+      "uniqueSnapshots": 3,
+      "duplicates": 3
+    },
+    "historicalChecks": {
+      "passed": 12,
+      "total": 12,
+      "runtime": "connector JS isolate using same function before serialization; native test file saved but not executed"
+    },
+    "paperAuthorized": false,
+    "liveAuthorized": false,
+    "blockers": [
+      "No synchronized WebSocket capture or verified independent sessions",
+      "No executable remote shell action in available Render connector",
+      "Native Q019E test and full repository runtime acceptance pending"
+    ]
+  },
+  "frontier": {
+    "source": {
+      "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+      "path": "labs/recovery/frontier-recovery-index.json",
+      "blobSha": "22ca9de74f3dbcccda1b26e44407ded67cb98536"
+    },
+    "programIds": [
+      "OMNIS",
+      "GENESIS",
+      "GRAVITY",
+      "FORESIGHT",
+      "PRISM",
+      "ANTIMATTER",
+      "AXIOM",
+      "SINGULARITY",
+      "COLLECTIVE"
+    ],
+    "originalChartersVerified": false,
+    "noveltyVerified": false,
+    "executionAuthority": false
+  },
+  "writeAuthority": false
+}

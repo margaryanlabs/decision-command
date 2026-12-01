@@ -1,0 +1,17 @@
+{
+  "observedDate": "2026-12-02",
+  "checks": {
+    "aiHold": true,
+    "helixWait": true,
+    "frontierNine": true,
+    "duplicates": true,
+    "failClosed": true,
+    "unknownDenied": true,
+    "allNoExecution": true,
+    "render": true
+  },
+  "scope": "Pure JS laboratory source projection and admission assertions; ledger and audit changes authored, native tests not executed",
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD"
+}

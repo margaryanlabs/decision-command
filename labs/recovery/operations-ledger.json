@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "observedDate": "2026-12-01",
-  "scope": "Initial task ledger reconstructed from approved LABS plan and committed evidence; no automatic task mutations",
+  "observedDate": "2026-12-02",
+  "scope": "Read-only recovery ledger with historical evidence through LABS-025; LABS-026–028 current tranche not yet independently accepted",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -286,6 +286,235 @@
         "LABS-014"
       ],
       "blocker": "All preview gates unresolved",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-016",
+      "title": "Data Vault",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-007"
+      ],
+      "blocker": "Raw durable storage not configured",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS016_018_RECEIPT.json",
+          "blobSha": "53037efc057cfed7ce456fe6c01de34bf81534ec"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-017",
+      "title": "Data Rights",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-016"
+      ],
+      "blocker": "Legal rights unverified",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS016_018_RECEIPT.json",
+          "blobSha": "53037efc057cfed7ce456fe6c01de34bf81534ec"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-018",
+      "title": "Knowledge Vault",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-017"
+      ],
+      "blocker": "Storage and knowledge review pending",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS016_018_RECEIPT.json",
+          "blobSha": "53037efc057cfed7ce456fe6c01de34bf81534ec"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-019",
+      "title": "Intellectual Property Vault",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-018"
+      ],
+      "blocker": "Legal title and licenses pending",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS019_023_RECEIPT.json",
+          "blobSha": "806e0024eaea186a6340f568a6b33412586334e5"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-020",
+      "title": "Model Registry",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-019"
+      ],
+      "blocker": "No trained weights or scores verified",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS019_023_RECEIPT.json",
+          "blobSha": "806e0024eaea186a6340f568a6b33412586334e5"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-021",
+      "title": "Scientific Library",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-020"
+      ],
+      "blocker": "Full text and prior art review pending",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS019_023_RECEIPT.json",
+          "blobSha": "806e0024eaea186a6340f568a6b33412586334e5"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-022",
+      "title": "Experiment Memory",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-021"
+      ],
+      "blocker": "Durable persistence and independent validation pending",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS019_023_RECEIPT.json",
+          "blobSha": "806e0024eaea186a6340f568a6b33412586334e5"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-023",
+      "title": "Failure Intelligence",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-022"
+      ],
+      "blocker": "Historical evidence, not independent replay",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS019_023_RECEIPT.json",
+          "blobSha": "806e0024eaea186a6340f568a6b33412586334e5"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-024",
+      "title": "Benchmark Center",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-023"
+      ],
+      "blocker": "Model evaluation and held-out suite pending",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS024_025_RECEIPT.json",
+          "blobSha": "6340485b7ecbf3b6194522e748bb9d75250e8a6f"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-025",
+      "title": "Experiment Engine",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-024"
+      ],
+      "blocker": "Admission contract only; execution disabled",
+      "evidence": [
+        {
+          "revision": "3dd45804ce9765f1f2a6ba4569294442017bcb75",
+          "path": "labs/recovery/LABS024_025_RECEIPT.json",
+          "blobSha": "6340485b7ecbf3b6194522e748bb9d75250e8a6f"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-026",
+      "title": "AI Laboratory",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-025"
+      ],
+      "blocker": "Shadow gate source located; real sample and evaluation pending",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-027",
+      "title": "HELIX Quant Laboratory",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-025"
+      ],
+      "blocker": "Synchronized WS and independent replay pending",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-028",
+      "title": "Frontier Programs",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-007"
+      ],
+      "blocker": "Original charters and prior-art recovery pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",

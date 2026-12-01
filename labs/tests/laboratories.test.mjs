@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {laboratoryProject,laboratoryAdmission,renderLaboratory} from "../laboratories.mjs";
+import {auditRoute,auditEvent,operationsProject} from "../operations.mjs";
+const read=p=>JSON.parse(readFileSync(new URL("../recovery/"+p,import.meta.url),"utf8"));
+const s=read("laboratories-index.json"),f=read("frontier-recovery-index.json");
+test("three lab views do not authorize execution",()=>{const m=laboratoryProject(s,f);assert.equal(m.frontier.programs.length,9);assert.equal(m.helix.historicalEligible,0);assert.equal(m.ai.observedClosedLoopSample,null);for(const k of ["ai","helix","frontier","unknown"])assert.equal(laboratoryAdmission(m,k).executionAuthority,false)});
+test("reject fabricated sample and execution",()=>{for(const change of [x=>x.ai.observedClosedLoopSample=500,x=>x.helix.liveAuthorized=true,x=>x.frontier.noveltyVerified=true]){const x=structuredClone(s);change(x);assert.throws(()=>laboratoryProject(x,f))}});
+test("ledger and audit labels updated",()=>{assert.equal(operationsProject(read("operations-ledger.json")).tasks.length,28);for(const path of ["/ai-lab","/api/laboratories","/data","/ip","/benchmark","/frontier"]){const route=auditRoute(path);assert.notEqual(route,"OTHER");assert.doesNotThrow(()=>auditEvent({event:"LABS_ACCESS",route,status:200,at:"2026-12-02T00:00:00Z"}))}});
