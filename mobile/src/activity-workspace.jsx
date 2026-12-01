@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
+import {Bell,BookOpen,ArrowUpRight,ChevronRight} from "lucide-react";
 const enabled=import.meta.env.VITE_MOBILE_ACTIVITY_ENABLED==="true";
 const delivery={NOT_QUEUED:["Not queued","Не в очереди"],PENDING:["Queued","В очереди"],DELIVERED:["Sent","Отправлено"],UNCERTAIN:["Uncertain","Не подтверждено"],FAILED:["Failed","Ошибка"],SKIPPED:["Skipped","Пропущено"],UNKNOWN:["Unknown","Неизвестно"]};
 function Inbox({identity,ru}){
@@ -27,9 +28,7 @@ function Inbox({identity,ru}){
 }
 export function ActivityWorkspace({identity,ru,active,onMemory}){
  const t=(en,rus)=>ru?rus:en;
- return <section className="workspace pcc-workspace"><div className="workspace-bar"><span className="eyebrow">VETO · ACTIVITY</span></div><h1>{t("Intelligence activity","Финансовые наблюдения")}</h1>
- {enabled&&active&&identity.status.state==="verified"?<Inbox identity={identity} ru={ru}/>:<div className="chart-evidence"><strong>{t("Price alerts","Ценовые алерты")}</strong><p>{enabled?t("Verified session required.","Необходим подтверждённый вход."):t("Mobile inbox awaits security acceptance.","Мобильный журнал ожидает проверки безопасности.")}</p></div>}
- <div className="chart-evidence"><strong>Decision Activity</strong><p>{t("Review recorded hypotheses and their assessment in Decision Memory.","Просмотрите записанные гипотезы и результаты оценки в памяти решений.")}</p><button className="eye-watch" onClick={onMemory}>{t("Open Command Center","Открыть кабинет")}</button></div>
- <div className="chart-evidence"><strong>Sentinel Intelligence</strong><p>{t("Operator-restricted service. Mobile monitoring and hypothesis notifications not enabled.","Закрытый операторский сервис. Мобильный мониторинг и уведомления о гипотезах не включены.")}</p></div>
- <div className="chart-evidence"><strong>{t("Push notifications","Push-уведомления")}</strong><p>{t("Not configured. No background polling, device registration or delivery promise.","Не настроены. Нет фонового опроса, регистрации устройства или гарантии доставки.")}</p></div></section>
+ return <section className="workspace pcc-workspace activity-product"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Activity","Активность")}</h1></div><Bell size={23}/></div>
+ {enabled&&active&&identity.status.state==="verified"?<Inbox identity={identity} ru={ru}/>:<div className="activity-empty"><Bell size={26}/><h2>{t("Your market activity","Ваши рыночные наблюдения")}</h2><p>{t("Mobile alerts are not connected yet.","Мобильные уведомления пока не подключены.")}</p><a className="primary" href="https://vetointelligence.com/alerts">{t("Open alerts · web","Открыть уведомления · веб")}<ArrowUpRight size={15}/></a></div>}
+ <div className="product-links"><button onClick={onMemory}><BookOpen size={20}/><span><strong>{t("Decision history","История решений")}</strong><small>{t("Personal command center","Личный кабинет")}</small></span><ChevronRight size={17}/></button></div><details className="personal-detail"><summary>{t("Monitoring availability","Доступность мониторинга")}</summary><p className="privacy-note">{t("Sentinel remains operator-restricted. Native push is not connected.","Sentinel доступен операторам. Push пока не подключён.")}</p></details></section>
 }
