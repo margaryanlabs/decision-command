@@ -1,3 +1,5 @@
+import {projectFinancialContext,type FinancialContextV1} from "./veto-financial-context.ts";
+import {pilotCryptoInstrument} from "./veto-crypto-research.ts";
 /** Proposed Chart V2 handoff: no imports from Chart UI, no automatic actions.
  * Caller owns exact chart scope and converts inclusive candle close to exclusive
  * boundary when known. No ticker fallback or automatic reference selection. */
@@ -49,6 +51,29 @@ export function parseChartIntelligence(value:unknown,request:ChartIntelligenceRe
   }
   return value as Result;
 }
+/** V3 metadata for an already authenticated chart-intelligence response.
+ * Never promote a browser candle or a reference from another venue to chart
+ * evidence. A receipt is server-reported, not independently replay-verified
+ * on this client. No historical join or additional network request.
+ */
+export type ChartFinancialReference={version:"chart-financial-reference-v1";relation:"EXACT_SCOPE"|"INDEPENDENT_REFERENCE";
+ context:FinancialContextV1;artifactId:string;chartAnchorMs:number;
+ availability:"AFTER_CHART_ANCHOR"|"AT_OR_BEFORE_CHART_ANCHOR";historicalJoin:false;authorizesTrade:false};
+export function projectChartFinancialReference(value:unknown,request:ChartIntelligenceRequest,now=Date.now()):ChartFinancialReference|null{
+ const r=parseChartIntelligence(value,request,now);
+ if(!r||!r.evidence||request.replay||r.as_of_ms>now||request.anchor_close_ms>now||
+  !["EXACT_CONTEXT","REFERENCE_ONLY"].includes(r.status))return null;
+ const e=r.evidence,i=pilotCryptoInstrument(e.scope.instrument);
+ if(!i)return null;
+ const context=projectFinancialContext(i,r.as_of_ms,{instrumentId:i.id,source:"binance_us_spot_klines",
+  evidenceId:e.id,observedMs:e.observed_ms,availableMs:e.available_ms,interval:"1h",observationKind:"CLOSED_BAR"},
+  {source:"binance_us_spot_klines",allowed:true,maxAgeMs:7200000});
+ if(context.dataState!=="OBSERVED")return null;
+ return {version:"chart-financial-reference-v1",relation:r.status==="EXACT_CONTEXT"?"EXACT_SCOPE":"INDEPENDENT_REFERENCE",
+  context,artifactId:e.artifact_id,chartAnchorMs:request.anchor_close_ms,
+  availability:e.available_ms>request.anchor_close_ms?"AFTER_CHART_ANCHOR":"AT_OR_BEFORE_CHART_ANCHOR",
+  historicalJoin:false,authorizesTrade:false};
+}
 export async function requestChartIntelligence(token:string,request:ChartIntelligenceRequest,signal?:AbortSignal){
   const response=await fetch("/api/veto-synapse",{method:"POST",
     headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
@@ -56,5 +81,5 @@ export async function requestChartIntelligence(token:string,request:ChartIntelli
   if(!response.ok)throw Error("CHART_INTELLIGENCE_UNAVAILABLE");
   const result=parseChartIntelligence(await response.json(),request);
   if(!result)throw Error("CHART_INTELLIGENCE_INVALID");
-  return result;
+  return {...result,financialReference:projectChartFinancialReference(result,request)};
 }

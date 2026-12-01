@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import ts from 'typescript';
 import {parseSynapseEnvelope} from '../src/domain/veto-synapse-request.ts';
+import {MOBILE_PREVIEW_ORIGIN,isMobilePreview,mobileOrigin,mobilePreflight} from '../src/lib/veto-mobile-preview-origin.server.ts';
 const owner='11111111-1111-4111-8111-111111111111',visitor='22222222-2222-4222-8222-222222222222';
 const key='s'.repeat(48),host='http://veto-intelligence-private-api.internal';
 const compiled=ts.transpileModule(readFileSync(new URL('../src/routes/api.veto-synapse.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
@@ -12,6 +13,7 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
   const calls=[],sources=[],exports={};
   const modules={
     '@/domain/veto-synapse-request':{parseSynapseEnvelope},
+    '@/lib/veto-mobile-preview-origin.server':{isMobilePreview,mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,env.VETO_MOBILE_PREVIEW_CORS_ENABLED==='true'),mobilePreflight:(r,scope)=>mobilePreflight(r,scope,env.VETO_MOBILE_PREVIEW_CORS_ENABLED==='true')},
     '@tanstack/react-router':{createFileRoute:()=>x=>x},
     '@/lib/veto-charts-auth.server':{verifyVetoChartsUser:async r=>r.headers.get('Authorization')==='Bearer operator'?{id:owner}:r.headers.get('Authorization')==='Bearer visitor'?{id:visitor}:null},
     '@/lib/veto-synapse-evidence.server':{readHelixPaperEvidence:async(_r,id,symbol,interval,run)=>{assert.deepEqual([id,symbol,interval,run],[owner,'ETHUSDT','4h',visitor]);return [{verdict:'WAIT'}];}},
@@ -19,12 +21,15 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
     '@/lib/veto-us-treasury-rates.server':{treasuryRateResearch:async()=>{sources.push('rates');return 2;}},
     '@/lib/veto-global-market-data.server':{getMultiAssetResearch:async()=>{sources.push('fx');return 3;}},
     '@/domain/eye-research-run':{readEyeWorkerReceipt:(id,value)=>({id,value})},
+    '@/lib/eye-lite-context.server':{readEyeLiteContext:async()=>{sources.push('eye');return {fixture:true};}},
+    '@/domain/veto-eye-world-context':{projectEyeWorld:(symbol,context,cutoff)=>{assert.equal(context.fixture,true);assert.ok(Number.isSafeInteger(cutoff));return {version:'eye-world-context-v1',symbol,authorizesTrade:false};}},
+    '@/lib/veto-invest-filings.server':{secV3CurrentContext:async symbol=>{sources.push('sec:'+symbol);return {version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false};}},
     'node:crypto':{createHash},
   };
   const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
   new Function('exports','require','process','fetch',compiled.outputText)(exports,name=>{assert.ok(Object.hasOwn(modules,name),'Unexpected module '+name);return modules[name];},{env},async(url,init)=>{calls.push({path:url.pathname+url.search,method:init.method,headers:init.headers,body:init.body?JSON.parse(init.body):null});return reply(url,init);});
-  async function send({auth='operator',query='',body,raw,method=body===undefined&&raw===undefined?'GET':'POST',contentType='application/json'}={}){
-    const request=new Request('https://fixture.invalid/api/veto-synapse'+query,{method,headers:{...(auth?{Authorization:'Bearer '+auth}:{}),'Content-Type':contentType},...(method==='POST'?{body:raw??JSON.stringify(body)}:{})});
+  async function send({auth='operator',query='',body,raw,method=body===undefined&&raw===undefined?'GET':'POST',contentType='application/json',origin,extraHeaders={}}={}){
+    const request=new Request('https://fixture.invalid/api/veto-synapse'+query,{method,headers:{...(auth?{Authorization:'Bearer '+auth}:{}),'Content-Type':contentType,...(origin?{Origin:origin}:{}),...extraHeaders},...(method==='POST'?{body:raw??JSON.stringify(body)}:{})});
     return exports.Route.server.handlers[method]({request});
   }
   return {calls,sources,send};
@@ -72,4 +77,54 @@ test('invalid origins never receive credentials',async()=>{
 });
 test('upstream malformed, 422 and 500 responses fail closed',async()=>{
   for(const [response,status] of [[new Response('html'),503],[Response.json({}, {status:422}),400],[Response.json({}, {status:500}),503]]){const f=fixture({},()=>response);assert.equal((await f.send()).status,status);}
+});
+
+test('V3 EYE context is local operator-only, explicitly rights-gated and bounded',async()=>{
+ const query='?view=eye_world_context&symbol=BTCUSDT';
+ for(const env of [{},{VETO_AI_V3_EYE_CONTEXT_ENABLED:'true'},{VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_EYE_CONTEXT_ENABLED:'true',VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=eye_world_context','?view=eye_world_context&symbol=DOGEUSDT',query+'&symbol=ETHUSDT',query+'&receipt=forged'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'eye-world-context-v1',symbol:'BTCUSDT',authorizesTrade:false});
+ assert.deepEqual(f.sources,['eye']);assert.equal(f.calls.length,0);
+});
+
+test('V3 Invest context is operator-only and current-capture rights gated',async()=>{
+ const query='?view=invest_world_context&symbol=AAPL';
+ for(const env of [{},{VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true'},{VETO_AI_V3_SEC_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true',VETO_AI_V3_SEC_METADATA_APPROVED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=invest_world_context','?view=invest_world_context&symbol=SPY',query+'&symbol=MSFT',query+'&cutoff=123'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false});
+ assert.deepEqual(f.sources,['sec:AAPL']);assert.equal(f.calls.length,0);
+});
+
+test('Unified mobile boundary prevents operator escalation even with every V3 flag enabled',async()=>{
+ const flags={VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true',VETO_MOBILE_PREVIEW_CORS_ENABLED:'true',VETO_AI_V3_EYE_CONTEXT_ENABLED:'true',VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true',VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true',VETO_AI_V3_SEC_METADATA_APPROVED:'true'};
+ const f=fixture(flags),origin=MOBILE_PREVIEW_ORIGIN;
+ for(const query of ['?view=eye_world_context&symbol=BTCUSDT','?view=invest_world_context&symbol=AAPL','?view=sentinel&symbol=BTCUSDT']){
+  assert.equal((await f.send({query,origin})).status,403);
+  assert.equal((await f.send({query,origin,method:'OPTIONS',extraHeaders:{'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}})).status,403);
+ }
+ assert.deepEqual(f.sources,[]);assert.deepEqual(f.calls,[]);
+ const access=await f.send({query:'?access=1',origin});assert.equal(access.status,200);assert.deepEqual(await access.json(),{code:'AUTHORIZED',scope:'dialogue'});assert.equal(access.headers.get('access-control-allow-origin'),origin);
+ const privateAction=await f.send({...post('sentinel_create',{symbol:'SOLUSDT'}),origin});assert.equal(privateAction.status,403);assert.deepEqual(f.calls,[]);
+ const disabled=fixture({...flags,VETO_MOBILE_PREVIEW_CORS_ENABLED:'false'});assert.equal((await disabled.send({query:'?access=1',origin})).status,403);
+});
+test('V3 local research still requires validated private origin configuration',async()=>{
+ const f=fixture({VETO_RESEARCH_PRIVATE_ORIGIN:'https://evil.example',VETO_AI_V3_EYE_CONTEXT_ENABLED:'true',VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true',VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true',VETO_AI_V3_SEC_METADATA_APPROVED:'true'});
+ for(const query of ['?view=eye_world_context&symbol=BTCUSDT','?view=invest_world_context&symbol=AAPL'])assert.equal((await f.send({query})).status,503);
+ assert.deepEqual(f.sources,[]);assert.deepEqual(f.calls,[]);
 });

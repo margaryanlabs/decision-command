@@ -6,6 +6,7 @@ import {
   summarizePortfolioPerformance, historicalPortfolioTailRisk, MIN_DAILY_TAIL_RISK_RETURNS,
 } from "@/domain/veto-portfolio-performance";
 import { useI18n } from "@/lib/i18n";
+import {localPortfolioIntelligence} from "@/domain/veto-portfolio-local-intelligence";
 import "@/components/markets/veto-portfolio-what-if.css";
 
 type Performance = ReturnType<typeof summarizePortfolioPerformance>;
@@ -242,6 +243,7 @@ function PortfolioPerformance() {
   });
   const period = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   const data = outcome?.data;
+  const intelligence=useMemo(()=>data?localPortfolioIntelligence(data):null,[data]);
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -327,6 +329,13 @@ function PortfolioPerformance() {
           <dd className="break-words font-medium tabular-nums">{metric}</dd>
         </div>)}
       </dl>
+      {intelligence&&<section aria-label={tr("VETO intelligence — local evidence review","VETO Intelligence — локальная проверка данных")} className="grid gap-2 border-t border-current/15 pt-4">
+        <h3 className="font-medium">{tr("VETO Intelligence · local evidence review","VETO Intelligence · локальная проверка данных")}</h3>
+        <p className="text-sm text-muted-foreground">{tr("Descriptive analysis of your imported valuations only. Not independently verified account data. No data is sent to AI or a server.","Описательный анализ только введённых вами оценок. Данные счёта независимо не проверены. Данные не отправляются в AI или на сервер.")}</p>
+        <p className="text-sm">{tr("Valuation intervals: ","Интервалов оценок: ")}{intelligence.observations} · {tr("Missing calendar dates: ","Пропущенных календарных дат: ")}{intelligence.incompleteDates}</p>
+        {!intelligence.moneyWeightedAvailable&&<p className="text-sm">{tr("A unique money-weighted return is unavailable.","Однозначная доходность по капиталу недоступна.")}</p>}
+        <p className="text-sm text-muted-foreground">{tr("Holdings verification and forward-risk validation are missing. Historical returns cannot establish future performance.","Не хватает проверки состава портфеля и будущих рисков. Историческая доходность не доказывает будущую результативность.")}</p>
+      </section>}
       <PerformanceComparison performance={data} currency={currency} />
       <HistoricalTailRisk performance={data} />
       <p className="text-sm text-muted-foreground">{tr("Drawdown uses the imported valuation dates. Money-weighted return is shown for the full holding period when cash flows support a unique result.",
