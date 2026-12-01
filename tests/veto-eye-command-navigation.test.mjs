@@ -35,7 +35,7 @@ test("EYE navigation remains reachable and uses native fragment history",()=>{
  assert.doesNotMatch(p,/history\.pushState\(null/);
  assert.match(css,/\.vel-workspace-nav\{position:fixed/);
  assert.match(css,/env\(safe-area-inset-bottom\)/);
- assert.match(css,/\.vel-main\{padding-bottom:calc\(92px/);
+ assert.match(css,/\.vel-footer\{padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
 test("news feed deduplicates publication URLs without merging distinct sources or events",()=>{
