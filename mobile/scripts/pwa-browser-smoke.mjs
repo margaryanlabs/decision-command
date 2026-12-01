@@ -19,7 +19,9 @@ try{
  const nav=page.getByRole('navigation',{name:'VETO'});await nav.waitFor();
  assert.equal(await page.locator('.app-settings').isVisible(),false);
  await page.locator('.app>header button').nth(2).click();assert.equal(await page.locator('.app-settings').isVisible(),true);
- await page.locator('.app>header button').nth(2).click();
+ await page.keyboard.press('Escape');
+ await page.locator('.app-settings').waitFor({state:'hidden'});
+ assert.equal(await page.locator('.app>header button').nth(2).evaluate(e=>e===document.activeElement),true);
  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
  let checked=0;
@@ -70,11 +72,18 @@ try{
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
  await page.locator('.app>header button').nth(2).click();
  await page.locator('.dual select').selectOption('charts');
- await page.locator('.app>header button').nth(2).click();
+ await page.locator('.split-setting input').fill('60');
+ await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
+ assert.ok(await page.locator('.panes').evaluate(e=>e.style.getPropertyValue('--primary-ratio').endsWith('%')));
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('veto-mobile-visual-v1')).split),60);
+ await page.setViewportSize({width:360,height:800});
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ await page.setViewportSize({width:720,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
  await page.setViewportSize({width:360,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
- console.log('PWA responsive QA PASS: '+checked+' combinations, compact settings and split collapse');
+ console.log('PWA responsive QA PASS: '+checked+' combinations, modal focus/escape, split preference and fold collapse/restore');
  await stop(server);
  // Real origin outage, not a synthetic navigator.onLine event. SW must supply shell.
  await assert.rejects(fetch('http://127.0.0.1:'+port+'/version.json',{signal:AbortSignal.timeout(3000)}));
