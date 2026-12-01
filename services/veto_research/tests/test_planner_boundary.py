@@ -97,6 +97,24 @@ class PlannerBoundaryTests(unittest.TestCase):
         self.assertEqual(result['research']['unavailable'],4)
         self.assertEqual(result['research']['observed'],0)
 
+    def test_followup_research_mode_is_current_turn_only(self):
+        prefix="Previous question / Предыдущий вопрос: "
+        sep="\nCurrent question / Текущий вопрос: "
+        for locale,deep,ordinary in (("en","Deep research on BTC","What changed in the market?"),
+                                      ("ru","Глубокое исследование BTC","Что изменилось на рынке?")):
+            scope={**SCOPE,"locale":locale}
+            combined=prefix+deep+sep+ordinary
+            out=self.env["answer"](combined,scope,lambda n:{"state":"UNAVAILABLE"},as_of_ms=NOW)
+            self.assertNotIn("research",out)
+            out=self.env["answer"](prefix+ordinary+sep+deep,scope,lambda n:{"state":"UNAVAILABLE"},as_of_ms=NOW)
+            self.assertEqual(out["research"]["unavailable"],4)
+
+    def test_followup_never_bypasses_full_input_admission(self):
+        prefix="Previous question / Предыдущий вопрос: "
+        sep="\nCurrent question / Текущий вопрос: "
+        for previous in ("market api_key=secret","my account balance","order book"):
+            self.assertFalse(self.env["deep_research_requested"](prefix+previous+sep+"Deep research",SCOPE))
+
     def test_external_failure_stays_rule_based(self):
         out=self.env['answer']('market',SCOPE,lambda n:{'state':'UNAVAILABLE'},planner=Mock(return_value=['sentinel']),as_of_ms=NOW)
         self.assertEqual(out['mode'],'RULE_BASED_FALLBACK')
