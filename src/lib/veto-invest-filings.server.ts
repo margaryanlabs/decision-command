@@ -3,16 +3,39 @@ import { financialResearch, SEC_COMPANIES } from "../domain/veto-invest-filings"
 import { readSecText, secUserAgent } from "./veto-charts-sec-source.server";
 import {findSecIssuer, validSecTicker} from "../domain/veto-sec-issuer-directory";
 import {loadSecIssuers} from "./veto-sec-issuer-directory.server";
+import {createHash} from "node:crypto";
+import {ASSETS} from "../domain/asset-catalog";
+import {researchInstrument} from "../domain/veto-global-instrument-registry";
+import {projectFinancialContext} from "../domain/veto-financial-context";
+import {researchEquity} from "../domain/veto-equity-research";
+import {researchEarnings} from "../domain/veto-earnings-research";
+
+function currentCapture(symbol:string,cik:number,content:string,payload:unknown,capturedMs:number){
+  const seed=SEC_COMPANIES.find(c=>c.symbol===symbol&&c.cik===cik),asset=ASSETS[symbol];
+  const instrument=seed&&asset?researchInstrument(asset):null;
+  if(!instrument||instrument.kind!=="equity"||instrument.currency!=="USD")return null;
+  const rawSha256=createHash("sha256").update(content,"utf8").digest("hex");
+  // Hash binds the captured body and scope, not an SEC signature or proof of
+  // when a historic filing was first public. No archive is written here.
+  const evidenceId=createHash("sha256").update(JSON.stringify(["sec-current-capture-v1",instrument.id,cik,capturedMs,rawSha256])).digest("hex");
+  const context=projectFinancialContext(instrument,capturedMs,{instrumentId:instrument.id,source:"SEC_EDGAR",evidenceId,
+    observedMs:capturedMs,availableMs:capturedMs,interval:null,observationKind:"FILING"},
+    {source:"SEC_EDGAR",allowed:true,maxAgeMs:TTL_MS});
+  const equity=researchEquity(context,{instrumentId:instrument.id,symbol,cik,payload,receiptId:evidenceId,availableMs:capturedMs});
+  return {version:"invest-current-context-v1" as const,archiveState:"NOT_PERSISTED" as const,clockBasis:"CAPTURE_COMPLETION" as const,
+    rawSha256,context,equity,earnings:researchEarnings(context,equity),valuation:"EXPLICIT_ASSUMPTIONS_REQUIRED" as const,authorizesTrade:false as const};
+}
+type Capture=ReturnType<typeof currentCapture>;
 
 const MAX_BYTES = 12_000_000;
 const TTL_MS = 3_600_000;
 const MAX_CACHED_ISSUERS = 64;
 const MAX_PENDING_READS = 3;
 let pendingReads = 0;
-type CachedResearch = { expires: number; pending: boolean; data: Promise<ReturnType<typeof financialResearch>> };
+type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;capture:Capture}> };
 const requestCache = new Map<number, CachedResearch>();
 
-export async function secAnnualResearch(symbol: string) {
+async function loadResearch(symbol: string) {
   if (!validSecTicker(symbol)) return { ok: false as const, code: "INVEST_ISSUER_UNSUPPORTED" };
   const userAgent = secUserAgent();
   if (!userAgent) {
@@ -46,9 +69,13 @@ export async function secAnnualResearch(symbol: string) {
     const data: CachedResearch["data"] = readSecText(sourceUrl, userAgent, "application/json", MAX_BYTES).then(content => {
       if (content === null) throw new Error("SEC_SOURCE_UNAVAILABLE");
       const asOf = new Date(now).toISOString().slice(0, 10);
-      const research = financialResearch(JSON.parse(content), issuer.cik, asOf);
+      const payload:unknown=JSON.parse(content);
+      const capturedMs=Date.now();
+      const research = financialResearch(payload, cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
-      return research;
+      const capture=process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]==="true"&&process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]==="true"
+        ?currentCapture(symbol,cik,content,payload,capturedMs):null;
+      return {research,capture};
     }).finally(() => {
       pendingReads--;
       const entry = requestCache.get(cik);
@@ -65,4 +92,21 @@ export async function secAnnualResearch(symbol: string) {
     current.expires = Math.min(current.expires, now + 30_000);
     return { ok: false as const, code: "SEC_SOURCE_UNAVAILABLE" };
   }
+}
+
+/** Preserve the existing public filings response; internal capture never leaks. */
+export async function secAnnualResearch(symbol:string){
+ const result=await loadResearch(symbol);
+ if(!result.ok)return result;
+ return {ok:true as const,issuer:result.issuer,sourceUrl:result.sourceUrl,...result.research};
+}
+
+/** Operator gateway only; current capture, not a historical replay. */
+export async function secV3CurrentContext(symbol:string){
+ if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]!=="true"||process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]!=="true"||
+   !SEC_COMPANIES.some(c=>c.symbol===symbol))return null;
+ const result=await loadResearch(symbol);
+ if(!result.ok||!result.capture||result.capture.context.instrument.symbol!==symbol||
+  Date.now()-result.capture.context.cutoffMs<0||Date.now()-result.capture.context.cutoffMs>TTL_MS)return null;
+ return result.capture;
 }
