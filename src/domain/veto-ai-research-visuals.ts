@@ -55,3 +55,41 @@ export function readScenario(payload:unknown,market:unknown,asset:string):Scenar
  const level=d==="UP"?rule(r["condition"],">",high):rule(r["condition"],"<",low);if(!level)return null;alternatives.push({direction:d,level});}
  return {direction,confirmation,invalidation,alternatives,expiresMs,low,high};
 }
+
+const REASONING_MISSING=["VALIDATED_EDGE","CALIBRATED_PROBABILITY","EXECUTION_COSTS","RISK_MANDATE","CAUSAL_EVIDENCE"] as const;
+type Conflict="FOUR_HOUR_VS_DAILY"|"HOURLY_VS_DAILY"|"REGIME_VS_DAILY";
+type Conclusion="DIRECTION_CONFLICT"|"NO_DIRECTION"|"DIRECTIONAL_OBSERVATION_ONLY";
+const isDirection=(d:unknown):d is Direction=>d==="UP"||d==="DOWN"||d==="FLAT";
+const sameArray=(actual:unknown,expected:readonly string[])=>Array.isArray(actual)&&actual.length===expected.length&&expected.every((x,i)=>actual[i]===x);
+export type ReasoningView={hourly:Direction;fourHour:Direction;daily:Direction;conflicts:Conflict[];conclusion:Conclusion;missing:readonly string[];historical:boolean;observedMs:number};
+export function readReasoning(payload:unknown,market:unknown,asset:string):ReasoningView|null{
+ const p=record(payload),m=record(market);
+ if(!common(p,asset)||p["decision"]!=="WAIT"||p["risk_authority"]!==false)return null;
+ const r=record(p["reasoning"]),f=record(r?.["facts"]),scope=record(r?.["scope"]),h=record(p["hypothesis"]);
+ if(!r||!f||!scope||!h||r["version"]!=="financial-reasoning-v1"||r["evidence_id"]!==p["evidence_id"]||
+ r["observed_ms"]!==p["observed_ms"]||r["decision"]!=="WAIT"||r["grants_execution_authority"]!==false||
+ r["independent_directional_sources"]!==1||r["evidence_sufficiency"]!=="DESCRIPTIVE_ONLY"||r["probability"]!==null||r["expected_value"]!==null||
+ !sameArray(r["missing"],REASONING_MISSING)||!sameArray(r["alternative_scenarios"],["UP_FIRST","DOWN_FIRST","NO_EXIT"]))return null;
+ const context=record(p["context"]);
+ if(!context||Object.keys(scope).length!==5||!["instrument","venue","market_type","timeframe","quote"].every(k=>scope[k]===context[k]))return null;
+ const obs=p["observed_ms"],asOf=r["as_of_ms"];
+ if(!stamp(obs)||!finite(asOf)||!Number.isSafeInteger(asOf)||!finite(p["available_ms"])||asOf<p["available_ms"]||asOf>=obs+7200000)return null;
+ const hourly=f["direction_1h"],fourHour=f["direction_4h"],daily=f["direction_24h"],regime=f["regime"];
+ if(!isDirection(hourly)||!isDirection(fourHour)||!isDirection(daily)||h["direction"]!==daily||h["status"]!=="UNPROVEN"||
+ (regime!==undefined&&!["TREND_UP","TREND_DOWN","RANGE_LIKE","MIXED","FLAT"].includes(String(regime))))return null;
+ if(m&&(m["state"]==="OBSERVED"||m["state"]==="HISTORICAL_STALE")){
+  const facts=record(m["facts"]);
+  if(!common(m,asset)||!same(p,m)||!facts)return null;
+  const expected=[hourly,fourHour,daily];
+  const keys=["return_1h_pct","last_complete_4h_return_pct","return_24h_pct"];
+  if(!keys.every((k,i)=>{const v=facts[k];return finite(v)&&(v>0?"UP":v<0?"DOWN":"FLAT")===expected[i];}))return null;
+  if(regime!==undefined&&readRegime(m,asset)?.trend!==regime)return null;
+ }
+ const conflicts:Conflict[]=[];
+ if(fourHour!==daily)conflicts.push("FOUR_HOUR_VS_DAILY");
+ if(hourly!==daily)conflicts.push("HOURLY_VS_DAILY");
+ if((regime==="TREND_UP"&&daily==="DOWN")||(regime==="TREND_DOWN"&&daily==="UP"))conflicts.push("REGIME_VS_DAILY");
+ const conclusion:Conclusion=conflicts.length?"DIRECTION_CONFLICT":daily==="FLAT"?"NO_DIRECTION":"DIRECTIONAL_OBSERVATION_ONLY";
+ if(!sameArray(r["contradictions"],conflicts)||r["conclusion"]!==conclusion)return null;
+ return {hourly,fourHour,daily,conflicts,conclusion,missing:REASONING_MISSING,historical:p["state"]==="HISTORICAL_STALE",observedMs:obs};
+}
