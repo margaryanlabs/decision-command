@@ -6,6 +6,18 @@ type Row=Record<string,unknown>;
 export type Evidence={tool:Tool;payload:Row};
 export type DeepResearch={version:"deep-research-v1";symbol:Asset;interval:"1h";locale:"ru"|"en";as_of_ms:number;evidence_fingerprint:string;status:"COMPLETE_SECTION_COVERAGE"|"PARTIAL_OR_UNAVAILABLE";sections:{tool:Tool;state:string}[];observed:number;historical:number;unavailable:number};
 export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALLBACK";evidence:Evidence[];research?:DeepResearch};
+/** Presentation only: never shorten an unknown receipt or change stored answer text. */
+export function evidenceCitationIds(reply:Reply):string[]{
+ return [...new Set(reply.evidence.map(e=>e.payload["evidence_id"]).filter((id):id is string=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id)))];
+}
+export function answerCitationParts(reply:Reply):{text:string;source:number|null;id:string|null}[]{
+ const ids=evidenceCitationIds(reply);
+ return reply.answer.split(/(\[[a-f0-9]{64}\])/g).filter(Boolean).map(text=>{
+  const id=text.slice(1,-1),n=ids.indexOf(id);
+  return n>=0&&text==="["+id+"]"?{text,source:n+1,id}:{text,source:null,id:null};
+ });
+}
+
 export const record=(v:unknown):Row|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Row:null;
 const finite=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
 const receipt=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
