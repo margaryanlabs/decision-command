@@ -1,0 +1,75 @@
+{
+  "version": "mobile-upstream-inventory-v1",
+  "productionBaseline": "6c9e3d3665e25968b3d7259a1e8e38e7c5195022",
+  "components": [
+    {
+      "product": "AI V2",
+      "pr": 982,
+      "ref": "1087e9475b239b0dcc9472f0236b916c3fa008ea",
+      "admission": "CLIENT_CANDIDATE_ONLY",
+      "files": [
+        {
+          "src": "src/domain/veto-ai-dialogue.ts",
+          "dst": "mobile/src/shared/veto-ai-dialogue.ts",
+          "upstream": "bac8eb25d919aaa931ec0d12f746b2a3bf82523f",
+          "mobile": "bac8eb25d919aaa931ec0d12f746b2a3bf82523f"
+        },
+        {
+          "src": "src/domain/veto-ai-research-visuals.ts",
+          "dst": "mobile/src/shared/veto-ai-research-visuals.ts",
+          "upstream": "52db364fb89a31c941a839fe40640f25624b4c61",
+          "mobile": "52db364fb89a31c941a839fe40640f25624b4c61"
+        },
+        {
+          "src": "src/components/ai/verified-candle-chart.tsx",
+          "dst": "mobile/src/verified-candle-chart.tsx",
+          "upstream": "518efeb7b9a38c632242e29d9884c0028adc725a",
+          "mobile": "3465cb2a379ee9549f3d4ff3d74c61c0817c02b5"
+        },
+        {
+          "src": "src/components/ai/research-visuals.tsx",
+          "dst": "mobile/src/research-visuals.tsx",
+          "upstream": "ff145ee0b9e16aee205727666e47b2e287cbdb50",
+          "mobile": "20ba5dc615cced6311bfd2094bb3ba475d91f092"
+        },
+        {
+          "src": "tests/veto-ai-dialogue.test.mjs",
+          "dst": "mobile/ai-v2-dialogue.test.mjs",
+          "upstream": "96fc02c21eb80721c36073840dbfb6fad15911c1",
+          "mobile": "b0c009d56b8e7689e675bb759a8845252212ed99"
+        },
+        {
+          "src": "tests/veto-ai-research-visuals.test.mjs",
+          "dst": "mobile/ai-v2-visuals.test.mjs",
+          "upstream": "3df252f34737d6566773b550f829aab3c8f99caa",
+          "mobile": "1fb2ef17143f938ff98ba86cc71432314d8b7cff"
+        }
+      ]
+    },
+    {
+      "product": "AI V3",
+      "pr": 987,
+      "ref": "d6a9f2dca6870e5822c4065b611af9811e935592",
+      "admission": "HOLD_RUNTIME"
+    },
+    {
+      "product": "CoPilot",
+      "pr": 984,
+      "ref": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+      "admission": "HOLD_RUNTIME"
+    },
+    {
+      "product": "EYE",
+      "pr": 969,
+      "ref": "7d728037cf125b0b116bfc636dfac0cbeaaf7381",
+      "admission": "HOLD_RUNTIME"
+    },
+    {
+      "product": "Mobile API origin",
+      "pr": 988,
+      "ref": "c8150b65773689efa42dc943cbc9642a19ff4289",
+      "admission": "HOLD_SERVER"
+    }
+  ],
+  "policy": "No upstream merge, server authority, private access, new data rights, or deployment inferred from this inventory."
+}
