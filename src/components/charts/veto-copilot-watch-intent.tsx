@@ -1,4 +1,5 @@
-import {useLayoutEffect,useState} from "react";
+import {lazy,Suspense,useLayoutEffect,useState} from "react";
+const SentinelPanel=lazy(()=>import("@/components/ai/sentinel-panel").then(m=>({default:m.SentinelPanel})));
 import {createWatchIntentReview,type WatchTicket,type WatchConfirmed,type WatchClarification} from "@/domain/veto-copilot-watch-intent.mjs";
 import type {CopilotProjection} from "@/domain/veto-copilot-chart-context.mjs";
 
@@ -16,22 +17,23 @@ export function VetoCopilotWatchIntent({projection,replaying,ru}:{projection:Cop
  const [ticket,setTicket]=useState<WatchTicket|null>(null);
  const [confirmed,setConfirmed]=useState<WatchConfirmed|null>(null);
  const [error,setError]=useState<WatchClarification["reason"]|null>(null);
+ const [connect,setConnect]=useState(false);
  const tr=(en:string,r:string)=>ru?r:en;
  // Bind the review to the active slice, never silently turn chart venue into Sentinel venue.
  const scopeKey=!replaying&&projection.status==="READY_LOCAL"?projection.sliceKey:"";
- useLayoutEffect(()=>{review.cancel();setTicket(null);setConfirmed(null);setError(null);return()=>review.cancel();},[review,scopeKey]);
+ useLayoutEffect(()=>{review.cancel();setTicket(null);setConfirmed(null);setError(null);setConnect(false);return()=>review.cancel();},[review,scopeKey]);
  const current=confirmed?.scopeKey===scopeKey?confirmed:null;
  const preview=ticket?.scopeKey===scopeKey?ticket:null;
  const intent=preview?.intent??current?.intent;
- function edit(s:string){review.cancel();setInput(s);setTicket(null);setConfirmed(null);setError(null);}
+ function edit(s:string){review.cancel();setInput(s);setTicket(null);setConfirmed(null);setError(null);setConnect(false);}
  return <section className="vcp-action-preview" data-veto-copilot-watch-intent>
   <strong>{tr("Natural-language watch draft","Черновик наблюдения")}</strong>
-  <small>{tr("Independent Binance.US Spot 1H only. No automatic chart-source conversion, no background watch or notification is created here.","Только независимый Binance.US Spot 1H. Источник графика не подменяется. Фоновое наблюдение и уведомление здесь не создаются.")}</small>
+  <small>{tr("Independent Binance.US Spot 1H only. No automatic chart-source conversion, a confirmed draft must be admitted by the existing server Sentinel. No push notifications.","Только независимый Binance.US Spot 1H. Источник графика не подменяется. Подтверждённый черновик должен пройти допуск существующего серверного Sentinel. Push-уведомлений нет.")}</small>
   {!scopeKey?<small role="status">{tr("Unavailable in Replay or unverified chart context.","Недоступно в Replay или при непроверенном контексте.")}</small>:<>
    <label>{tr("Watch instruction","Условие наблюдения")}<textarea rows={3} maxLength={300} value={input} onChange={e=>edit(e.target.value)} placeholder={examples[ru?1:0]}/></label>
    <small>{tr("Supported template (illustrative prices, not live quotes):","Поддерживаемый шаблон (пример цен, не текущие котировки):")} {examples[ru?1:0]}</small>
    <button type="button" onClick={()=>edit(examples[ru?1:0])}>{tr("Use example template","Вставить шаблон")}</button>
-   <button type="button" disabled={!input.trim()} onClick={()=>{const result=review.propose(input,scopeKey);setConfirmed(null);if(result.status==="DRAFT_ONLY"){setTicket(result);setError(null);}else{setTicket(null);setError(result.reason);}}}>{tr("Preview conditions","Проверить условия")}</button>
+   <button type="button" disabled={!input.trim()} onClick={()=>{const result=review.propose(input,scopeKey);setConfirmed(null);setConnect(false);if(result.status==="DRAFT_ONLY"){setTicket(result);setError(null);}else{setTicket(null);setError(result.reason);}}}>{tr("Preview conditions","Проверить условия")}</button>
    {error&&<p role="status">{reasons[error][ru?1:0]}</p>}
    {intent&&<div role="group" aria-label={tr("Formalized conditions","Формализованные условия")}>
     <strong>{intent.symbol} · Binance.US Spot · 1H</strong>
@@ -40,9 +42,10 @@ export function VetoCopilotWatchIntent({projection,replaying,ru}:{projection:Cop
     <small>{intent.hours} {tr("hours from future server anchor","ч. от будущей серверной опорной свечи")}</small>
     <small>{tr("Fresh authenticated server anchor required before creation. No price or permission validation has been performed yet.","Перед созданием требуется свежая серверная опорная свеча и авторизация. Цена и разрешения пока не проверены.")}</small>
     {preview&&<button type="button" onClick={()=>{setConfirmed(review.confirm(preview,scopeKey));setTicket(null);}}>{tr("Confirm draft only","Подтвердить только черновик")}</button>}
-    {current&&<p role="status">{tr("Local draft confirmed. NOT monitoring. Server activation is unavailable in this review.","Локальный черновик подтверждён. Наблюдение НЕ запущено. Серверная активация в этой версии недоступна.")}</p>}
-    <button type="button" onClick={()=>{review.cancel();setTicket(null);setConfirmed(null);}}>{tr("Discard draft","Удалить черновик")}</button>
+    {current&&<><p role="status">{tr("Local draft confirmed. NOT monitoring until the server admits a watch.","Локальный черновик подтверждён. Наблюдение не запущено до серверного допуска.")}</p>{!connect&&<button type="button" onClick={()=>setConnect(true)}>{tr("Open server Sentinel","Открыть серверный Sentinel")}</button>}</>}
+    <button type="button" onClick={()=>{review.cancel();setTicket(null);setConfirmed(null);setConnect(false);}}>{tr("Discard draft","Удалить черновик")}</button>
    </div>}
+   {current&&connect&&<Suspense fallback={<small role="status">{tr("Loading Sentinel…","Загрузка Sentinel…")}</small>}><SentinelPanel key={current.scopeKey+":"+JSON.stringify(current.intent)} ru={ru} initialSymbol={current.intent.symbol} preset={current.intent}/></Suspense>}
   </>}
  </section>;
 }
