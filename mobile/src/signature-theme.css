@@ -111,3 +111,17 @@
 
 /* CoPilot context modes share the same neutral mobile controls. */
 .copilot-mode-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.copilot-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border:1px solid var(--line);background:var(--inset);border-radius:12px}.copilot-modes button{min-height:44px;padding:4px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:11px;border-radius:9px;overflow-wrap:anywhere}.copilot-modes button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg);font-weight:650}.copilot-modes button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+
+/* Original local CoPilot research components in the existing decision cockpit. */
+.app .embedded-terminal :is([data-veto-blind-spots],[data-veto-copilot-observer],[data-veto-risk-guardian]){
+ display:grid;gap:8px;min-width:0;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);overflow-wrap:anywhere;
+}
+.app .embedded-terminal :is([data-veto-blind-spots],[data-veto-copilot-observer],[data-veto-risk-guardian]) small{display:block;color:var(--muted);font-size:11px;line-height:1.5}
+.app .embedded-terminal :is([data-veto-blind-spots],[data-veto-copilot-observer],[data-veto-risk-guardian]) button{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--inset);color:var(--fg);font-size:12px}
+.app .embedded-terminal [data-veto-blind-spots] .vcp-mode-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.app .embedded-terminal [data-veto-blind-spots] button[aria-pressed=true]{background:var(--brand);color:#F5F5F6}
+.app .embedded-terminal :is([data-blind-code],[data-observer-event],[data-guardian-finding]){padding:8px;border-left:2px solid var(--line);background:var(--inset);font-size:12px;line-height:1.5}
+.app .embedded-terminal [data-inbox-priority=ATTENTION]{border-left-color:var(--warning)}
+.app .embedded-terminal [data-veto-risk-guardian] label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+.app .embedded-terminal [data-veto-risk-guardian] input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--inset);color:var(--fg);border-radius:8px;padding:8px;font-size:16px}
+.app .embedded-terminal [data-veto-risk-guardian][data-guardian-state=WAIT] [role=status]{color:var(--warning)}
