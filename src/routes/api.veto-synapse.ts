@@ -107,9 +107,21 @@ async function gateway(request: Request, readOnly: boolean) {
     if (readOnly && !isOperator) return reply("OPERATOR_REQUIRED",403);
     const view=params.get("view");
     if (readOnly && (params.getAll("view").length>1 ||
-        (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome"].includes(view)) ||
-        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome")))))
+        (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome","eye_world_context"].includes(view)) ||
+        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome"||view==="eye_world_context")))))
       return reply("INVALID_REQUEST",400);
+    // Local metadata-only EYE integration, operator gated and fail closed.
+    if(readOnly&&view==="eye_world_context"){
+      const symbol=params.get("symbol");
+      if(params.getAll("symbol").length!==1||!symbol||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))return reply("INVALID_REQUEST",400);
+      if(process.env["VETO_AI_V3_EYE_CONTEXT_ENABLED"]!=="true"||
+        process.env["VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED"]!=="true")return reply("UNAVAILABLE",404);
+      const [{readEyeLiteContext},{projectEyeWorld}]=await Promise.all([
+        import("@/lib/eye-lite-context.server"),import("@/domain/veto-eye-world-context")
+      ]);
+      const context=await readEyeLiteContext().catch(()=>null);
+      return Response.json(projectEyeWorld(symbol,context,Date.now()),{headers});
+    }
     const origin = new URL(endpoint);
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
     const privateHost = origin.hostname.endsWith(".internal") ||
