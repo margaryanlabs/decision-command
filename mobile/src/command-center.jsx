@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import {UserRound,Wallet,BookOpen,ShieldCheck,ArrowUpRight,ChevronRight,BrainCircuit} from "lucide-react";
 import {CommercialPanel} from "./commercial-panel.jsx";
 import {IdentityPanel} from "./identity-panel.jsx";
+import {DecisionReview} from "./decision-review.jsx";
 import {projectDecisionMemory} from "./pcc-memory.mjs";
 import {reviewProspectiveDecisionMemory} from "./shared/veto-decision-memory-review.ts";
 const enabled=import.meta.env.VITE_MOBILE_PCC_ENABLED==="true";
@@ -32,7 +33,7 @@ function PrivateMemory({identity,ru}){
  <div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
  </section>
 }
-export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active}){
+export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active,reviewMarket,onReviewAi}){
  const t=(en,rus)=>ru?rus:en,verified=identity.status.state==="verified";
  return <section className="workspace pcc-workspace personal-workspace"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Personal","Личный кабинет")}</h1></div><UserRound size={24}/></div>
  <div className="profile-hero"><div className="profile-symbol"><UserRound size={24}/></div><div><strong>VETO ID</strong><small>{verified?t("Verified account","Подтверждённый аккаунт"):t("Account not connected","Аккаунт не подключён")}</small></div></div>
@@ -40,6 +41,7 @@ export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,on
  <div className="product-links"><button onClick={onActivity}><BookOpen size={20}/><span><strong>{t("Observer & activity","Наблюдения и активность")}</strong><small>{t("Session and account receipts","Записи сессии и аккаунта")}</small></span><ChevronRight size={17}/></button></div>
  <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
  <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail"><summary><BrainCircuit size={19}/><span>{t("Decision intelligence","Интеллект решений")}</span></summary>{verified&&active&&reviewMarket?<DecisionReview key={identity.sessionEpoch} market={reviewMarket} epoch={identity.sessionEpoch} ru={ru} onAi={onReviewAi} onMemory={()=>{const d=document.getElementById("mobile-decision-memory");if(d){d.open=true;d.scrollIntoView({block:"nearest"})}}}/>:<p className="privacy-note">{t("Requires an admitted AI session.","Требуется допущенная сессия AI.")}</p>}</details>
  <details id="mobile-decision-memory" className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
  </section>
 }
