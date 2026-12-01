@@ -1,0 +1,4844 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "classification": "CONFIDENTIAL",
+  "scope": "Non-atomic paginated metadata",
+  "branches": {
+    "pages": [
+      {
+        "page": 7,
+        "count": 100
+      },
+      {
+        "page": 8,
+        "count": 100
+      },
+      {
+        "page": 9,
+        "count": 100
+      }
+    ],
+    "complete": false,
+    "rows": [
+      {
+        "name": "feature/veto-charts-v59-market-map-20261107",
+        "sha": "dabca8345e11bc756b3a9d8cbf357cfb30413941"
+      },
+      {
+        "name": "feature/veto-charts-v60-display-presets-20261107",
+        "sha": "1b841c9058a815a6741943f9da05455a708784ab"
+      },
+      {
+        "name": "feature/veto-charts-v61-candle-context-20261107",
+        "sha": "7dc4398add3d29c2f344c84b5829132917654437"
+      },
+      {
+        "name": "feature/veto-charts-v62-effort-result-20261107",
+        "sha": "771502dbe25e5702087540a883879ce20c4a150c"
+      },
+      {
+        "name": "feature/veto-charts-v63-focus-labels-20261107",
+        "sha": "e6869e605d02200a010df06ce6882a79d22ac32f"
+      },
+      {
+        "name": "feature/veto-charts-v64-mobile-flow-20261108",
+        "sha": "8cb94476f9e2a8b9d19e5a24d28420ba8bca8251"
+      },
+      {
+        "name": "feature/veto-charts-v65-touch-lens-20261108",
+        "sha": "a88f5a283d155387809d4b4b398803b566aeaf94"
+      },
+      {
+        "name": "feature/veto-charts-v66-review-build-20261108",
+        "sha": "dc21a3fcfb9663301e41e9058f7225599a1060f1"
+      },
+      {
+        "name": "feature/veto-charts-v67-derivatives-evidence-20261108",
+        "sha": "72cf594188b83b40f4f58f99a1c95a09ccd1a48c"
+      },
+      {
+        "name": "feature/veto-charts-v68-observed-cvd-20261108",
+        "sha": "2e95147b5b0fabb1e5ca2de5ca659cb8cb75f969"
+      },
+      {
+        "name": "feature/veto-charts-v69-historical-evidence-benchmark-20261108",
+        "sha": "11c6ac6bdd1437b891840e910dc124872f6afdff"
+      },
+      {
+        "name": "feature/veto-charts-v70-lens-evidence-passport-20261108",
+        "sha": "bb4c69f1c0db0526a8bc96a91876c72745d48adb"
+      },
+      {
+        "name": "feature/veto-charts-v71-observed-liquidity-persistence-20261108",
+        "sha": "d2845b61e8fa1e0bff107872d20a35ba125a2b0b"
+      },
+      {
+        "name": "feature/veto-charts-v72-decision-passport-outcome-ledger-20261108",
+        "sha": "0d0f6f775796b8839451dce799c2ccea2798e7b9"
+      },
+      {
+        "name": "feature/veto-charts-v73-production-auth-telegram-20261108",
+        "sha": "e7f56afce0a4b4b9932b0cc19a72d9a6794ecad9"
+      },
+      {
+        "name": "feature/veto-charts-v74-auto-trade-lab-20261108",
+        "sha": "b481be37a272ba74dabf590344a5c754b464e30b"
+      },
+      {
+        "name": "feature/veto-charts-v91-intelligence-red-audit-20261109",
+        "sha": "a80b462493290153b6b94c71b9a898d1058b757a"
+      },
+      {
+        "name": "feature/veto-command-agent-workflow-20261019",
+        "sha": "572a8ae78b94515c7c4e99750827f916e5514a0a"
+      },
+      {
+        "name": "feature/veto-direct-mcp-market-readout-20261014",
+        "sha": "8f2b646ab096aea0dc9dfd769d81c4b59cedd4f4"
+      },
+      {
+        "name": "feature/veto-explain-why-wait-20261014",
+        "sha": "f7e89b4fcd34f83104496260584641b7c9e5f210"
+      },
+      {
+        "name": "feature/veto-explain-why-wait-sync-20261014",
+        "sha": "62822688728acfd8f3c719e81eb12562ac3db396"
+      },
+      {
+        "name": "feature/veto-eye-event-radar-market-replay-20261019",
+        "sha": "a6ee6b7a8e4193e0fcf85fb44485ec25ea1ee286"
+      },
+      {
+        "name": "feature/veto-eye-market-reaction-evidence-20261019",
+        "sha": "facd78b92e30888cbe5f48f14e8a219c5522e762"
+      },
+      {
+        "name": "feature/veto-eye-public-globe-20261019",
+        "sha": "9b7a63641cb97d9a78976af1d5529b94423baa89"
+      },
+      {
+        "name": "feature/veto-eye-satellite-earth-20261019",
+        "sha": "4efd41a55f542389e600d00db526750b7207f62d"
+      },
+      {
+        "name": "feature/veto-eye-smooth-depth-mobile-20261019",
+        "sha": "a19a66222354f59cc3a4e1c60ad46143dbfb9afc"
+      },
+      {
+        "name": "feature/veto-eye-verified-world-events-20261019",
+        "sha": "63d3b52745eb893036131a3e18a5cd1a7eee5b0d"
+      },
+      {
+        "name": "feature/veto-eye-world-globe-20261019",
+        "sha": "2429678c226e1952d8384271f8e614720b1665be"
+      },
+      {
+        "name": "feature/veto-genesis-preview-20261019",
+        "sha": "4f0ac8127d6f24453660020d2b75399aaf2207bc"
+      },
+      {
+        "name": "feature/veto-home-editorial-finish-20261019",
+        "sha": "200dbbb356ad22bf22007b619228ccb4ad85f8f8"
+      },
+      {
+        "name": "feature/veto-home-evidence-clarity-20261019",
+        "sha": "63ebe159d1c9e197f44b2dba414f3323cacde1df"
+      },
+      {
+        "name": "feature/veto-home-first-fold-polish-20261019",
+        "sha": "c0f5dfa8bd290f15511a14c986999179b449a56c"
+      },
+      {
+        "name": "feature/veto-lens-market-canvas-v1-20261105",
+        "sha": "254a674e2f93d89985a17df617e2391d2dfa7019"
+      },
+      {
+        "name": "feature/veto-live-model-explain-ux-20261014",
+        "sha": "471638cb458245f683809e05dafb1d38c510b4ce"
+      },
+      {
+        "name": "feature/veto-market-memory-v1",
+        "sha": "53a503af2bc92cc78af2e39718bb981178539d98"
+      },
+      {
+        "name": "feature/veto-markets-gods-eye-desk-20261019",
+        "sha": "2406fcaa58c3de1d6ebde2b608e4ca6adb203db3"
+      },
+      {
+        "name": "feature/veto-mcp-pipeline-readiness-20261015",
+        "sha": "ad4411debb3be00024d8e640a537790b7adb358b"
+      },
+      {
+        "name": "feature/veto-mobile-cockpit-v1-20261105",
+        "sha": "9042922ad0655fd69ed4ffd3fc6f1d0631954e68"
+      },
+      {
+        "name": "feature/veto-one-candle-ab-v24-20261105",
+        "sha": "bdc5808e2fdd50909477e7efd69d64a226776ce5"
+      },
+      {
+        "name": "feature/veto-one-chart-experience-v21-20261105",
+        "sha": "e86522ff305f802c50bb8bfd73bd3108f4d176d4"
+      },
+      {
+        "name": "feature/veto-one-precision-ui-v25-20261105",
+        "sha": "991bc9f60756d169e405f5feb768bc5c0990ecdd"
+      },
+      {
+        "name": "feature/veto-one-scenario-focus-v22-20261105",
+        "sha": "993350cf62abd64be00993f48ad2d62b72814f92"
+      },
+      {
+        "name": "feature/veto-one-time-capsule-v23-20261105",
+        "sha": "5ad0a0f503d74124e14c6688db649b964546e074"
+      },
+      {
+        "name": "feature/veto-paper-bot-fail-closed-stage-gates-20261108",
+        "sha": "fa5c1c19005d6a6549989b164f9a63248929b1c2"
+      },
+      {
+        "name": "feature/veto-point-in-time-cache-provenance",
+        "sha": "1e1a288fedc07b85e54c2a5af722ba65ccf8a480"
+      },
+      {
+        "name": "feature/veto-portfolio-outcomes-workbench-20261019",
+        "sha": "88937af3149cc91ed91cca3b623d2b2dc058e55d"
+      },
+      {
+        "name": "feature/veto-public-readout-20261014",
+        "sha": "acd42fff029cd813ab76f0e5d77eeb030681af0b"
+      },
+      {
+        "name": "feature/veto-real-trading-academy",
+        "sha": "e68533e26dd7a844938aaa19b9f99982975b7b82"
+      },
+      {
+        "name": "feature/veto-shell-mobile-navigation-final-20261019",
+        "sha": "acf5d1f2278c4f606c90ed9310720a02c1556055"
+      },
+      {
+        "name": "feature/veto-telegram-ecosystem-20261121",
+        "sha": "2ea5d6ccf3afbaec2ba625abf9f4bc217478d70c"
+      },
+      {
+        "name": "feature/veto-telegram-super-app-20261121",
+        "sha": "d1812876e61d1fd53d23041a08a28dabdfbdab22"
+      },
+      {
+        "name": "feature/veto-terminal-v19-dual-theme-20261105",
+        "sha": "1f51ee4c99101e9003195311d2f871e3974e92ed"
+      },
+      {
+        "name": "feature/veto-true-black-candle-forensics-20261105",
+        "sha": "1d81f861cc0b210eebe0443cb1374300610dae4f"
+      },
+      {
+        "name": "feature/veto-watch-center-v1-20261106",
+        "sha": "ed9913028bf0760c916111082b6d1ff8bbef4594"
+      },
+      {
+        "name": "fix/analytics-observation-boundary",
+        "sha": "ae5086144dbfb167a8fdb5811d12a90ab5a905e8"
+      },
+      {
+        "name": "fix/atlas-truthful-projection",
+        "sha": "89193b92be1e5c82a7d6adbb091f131de13e7fed"
+      },
+      {
+        "name": "fix/auth-workspace-recovery-20261011",
+        "sha": "a0f19c3521664e1cc03075ac8891998f41341731"
+      },
+      {
+        "name": "fix/bybit-market-feed-stall-2026-10-08",
+        "sha": "f399117ff1fedd5d53195685ff8654956efa51cc"
+      },
+      {
+        "name": "fix/canonical-trade-hypothesis-persistence",
+        "sha": "b1f981befb0c12a4ef74244f68581838d8071300"
+      },
+      {
+        "name": "fix/charts-public-launch-without-owner-control-payment-20261122",
+        "sha": "109440a38e03ef7cdefaa3ba9a20bc231e714406"
+      },
+      {
+        "name": "fix/charts-v136-paper-brand-20261112",
+        "sha": "0d671b7a2004b1c693312e5e1ccb4079e218a4dc"
+      },
+      {
+        "name": "fix/charts-v189-trader-first-source-recovery-20261115",
+        "sha": "be38a465d3ba1c9f4d1a3a0c14553d2edefee40a"
+      },
+      {
+        "name": "fix/charts-v190-release-qa-contract-20261115",
+        "sha": "2ca4004bc4260ab9f30634a6a020e42ea9f80d3d"
+      },
+      {
+        "name": "fix/context-factor-evidence-truth",
+        "sha": "6fd95c93d32db2ce5afeac23dfe88ea46b10aca7"
+      },
+      {
+        "name": "fix/context-health-provenance",
+        "sha": "74a40c3f9ea2aeaf4c4bb919841a9af9001d3793"
+      },
+      {
+        "name": "fix/cross-asset-freshness-contract",
+        "sha": "4fdcc6f5d38a44f7fb422cbf9312268eb53ef74f"
+      },
+      {
+        "name": "fix/data-health-set-based",
+        "sha": "6fdb91510691ab867424abff0d85c850b28c7723"
+      },
+      {
+        "name": "fix/decision-memory-db-pressure",
+        "sha": "a8762b14c3ec8d1d5b8eea12f123165e6164f14f"
+      },
+      {
+        "name": "fix/decision-memory-exact-numeric",
+        "sha": "e8ed82b72485c6053775556df8928d242d21b4c0"
+      },
+      {
+        "name": "fix/directional-admission-contract",
+        "sha": "b5e6296118e85052c00273509f4c0920dc27e4fb"
+      },
+      {
+        "name": "fix/explicit-data-states",
+        "sha": "a0855715b8c2301fc7ade36f1e254f0d45bd429d"
+      },
+      {
+        "name": "fix/explicit-unobserved-presentation",
+        "sha": "83495e6e7ebc68edb2e32a9ac03be9fcab349b9c"
+      },
+      {
+        "name": "fix/eye-lite-land-first-camera-20261112",
+        "sha": "9e320ac375bdce481ad3eb8df8afb156fccc22d1"
+      },
+      {
+        "name": "fix/eye-lite-mobile-hud-no-overlay-20261112",
+        "sha": "68f414c5c24185d375b0f3fa8d2703d7e4854244"
+      },
+      {
+        "name": "fix/eye-lite-unobstructed-globe-20261112",
+        "sha": "599dc839ba27ab84f11ce81d503fb22a982db9bb"
+      },
+      {
+        "name": "fix/fingpt-production-mainline",
+        "sha": "9c65fd1396eec56cb5df0412f0ea401d386c7b61"
+      },
+      {
+        "name": "fix/forward-paper-014-runtime-liveness",
+        "sha": "741d92111357c702d59406201f9301f0c0c1e452"
+      },
+      {
+        "name": "fix/forward-paper-sampler-timeout-telemetry",
+        "sha": "e702faf6f084a1ffd440e586b786a4ea05961de5"
+      },
+      {
+        "name": "fix/free-institutional-context",
+        "sha": "4be8599cdc3030414c6cc0396d1497d02f2f31cb"
+      },
+      {
+        "name": "fix/full-decision-contract",
+        "sha": "3c0317ec8e8d23d1d373485364abed6c5329e9de"
+      },
+      {
+        "name": "fix/gods-eye-provider-truth-state",
+        "sha": "8032373d889b674fff0c30a84a11b423c805474f"
+      },
+      {
+        "name": "fix/governed-paper-fairness-oct16",
+        "sha": "8fac6359cd88d105a1e2d64d7d286c0b7c5df95a"
+      },
+      {
+        "name": "fix/h017-resume-censored-outcome-019",
+        "sha": "8f1692d0c93c64e68b8c15613749d64f09270db9"
+      },
+      {
+        "name": "fix/helix-compact-toolbar-production-20261122",
+        "sha": "e61ecdc9c8f776be68e5ad27d299b9020c1c6f95"
+      },
+      {
+        "name": "fix/helix-futures-empty-post-body-20261122",
+        "sha": "d94cc9dc7852d627ae2074d4aa64f8e0f7179f34"
+      },
+      {
+        "name": "fix/helix-live-engine-readiness-20261120",
+        "sha": "43b7ba16dca574b34c27ff94f0cbab2fa7755f43"
+      },
+      {
+        "name": "fix/helix-nexus-canvas-types-20261122",
+        "sha": "c46add829a58584a2507c215906669d48e8d067a"
+      },
+      {
+        "name": "fix/helix-owner-pilot-without-self-payment-20261122",
+        "sha": "cfff88fd64622418cda82bc1210d6463d8e534e5"
+      },
+      {
+        "name": "fix/helix-restore-original-command-20261123",
+        "sha": "fcc2fd907795a81306ebc09dab1a9a34cea8a69e"
+      },
+      {
+        "name": "fix/helix-v245-integrated-qa-20261123",
+        "sha": "5a8404805690ca66101b07cfee2320e3254e6716"
+      },
+      {
+        "name": "fix/helix-v248-showcase-market-recovery-20261123",
+        "sha": "aa07c411e6451d270021d36a7363d635b803781c"
+      },
+      {
+        "name": "fix/helix-v252-payment-delivery-recovery-20261124",
+        "sha": "dd583a245f92d54208020907512347d6fa75e88a"
+      },
+      {
+        "name": "fix/helix-v253-merchant-public-labels-20261124",
+        "sha": "9e79d34ce77326a50723b37387842d6271c29e5c"
+      },
+      {
+        "name": "fix/kronos-runtime-core-evidence",
+        "sha": "77f1bcd861edb12e391f8770bdeda1d16fa33f27"
+      },
+      {
+        "name": "fix/kronos-timestamp-runtime",
+        "sha": "c1efe77f32b8f4143bd2b37a99b91cbe091e6c42"
+      },
+      {
+        "name": "fix/last-valid-market-snapshot",
+        "sha": "517ae35fc129655620602812c5b9549454a5d67c"
+      },
+      {
+        "name": "fix/light-contrast-guard-20261013",
+        "sha": "42a60446be455a79ab24ed94a4581fd5bfd4d3cb"
+      },
+      {
+        "name": "fix/light-theme-comprehensive-header-20261013",
+        "sha": "bfb94e7711952468a70d94a15d847c5d16efee01"
+      },
+      {
+        "name": "fix/live-monitoring-gate-explainability",
+        "sha": "95b276cca98cee6d25331491eae9a2149783679f"
+      },
+      {
+        "name": "fix/live-monitoring-no-data-boundary",
+        "sha": "ca7cbaf9e104b14b6519b46a1f898e14048bdea6"
+      },
+      {
+        "name": "fix/market-quotes-and-decision-hydration",
+        "sha": "8f5855c5c8eca122a7060a8627c39e538980bd52"
+      },
+      {
+        "name": "fix/market-state-startup-no-data",
+        "sha": "4caeff59cac406f7d1e630c576381609e8e4a464"
+      },
+      {
+        "name": "fix/market-transport-build",
+        "sha": "0cd1acf729ec19075ff352cdcbb02ae6198e91b4"
+      },
+      {
+        "name": "fix/market-transport-state-contract",
+        "sha": "90e8accf88d67694f62591afd01978851bf5fa75"
+      },
+      {
+        "name": "fix/markets-observed-cross-asset",
+        "sha": "2662d8e19afb8aac57943e72ed152a53b6325cba"
+      },
+      {
+        "name": "fix/mobile-command-shell-20261011",
+        "sha": "7083c39bd4bc96e36e2246df7fd6a75c0548d36e"
+      },
+      {
+        "name": "fix/mr02-server-render-zero-clock-20261010",
+        "sha": "d9118f807d73205f5cf65d56064826bbd5203777"
+      },
+      {
+        "name": "fix/multimodel-admission-schema",
+        "sha": "630c21d401daf2b18e4bc8bf0d5168139950b3a4"
+      },
+      {
+        "name": "fix/multimodel-production-readmodel",
+        "sha": "327f8d6a4397e2b12148cf36f14b604cb6262b20"
+      },
+      {
+        "name": "fix/numeric-contrast-light-components-20261013",
+        "sha": "ddec67ff39f9fa0358418183c508391ef0daefbb"
+      },
+      {
+        "name": "fix/p0-542-isolate-multimodel-refresh-20261014",
+        "sha": "7266c9ccab1a017f385512f4b9addab162785aa1"
+      },
+      {
+        "name": "fix/p0-542-isolate-optional-provider-refresh-20261014-v2",
+        "sha": "9e6f0235bb6076c6befb5497be3dee7b5a596e25"
+      },
+      {
+        "name": "fix/p0-542-live-proof-publisher-retry-20261014",
+        "sha": "60895687e14f7c281bcd0dfd4f29ee902a255d72"
+      },
+      {
+        "name": "fix/p0-542-multimodel-projection-isolation-20261014",
+        "sha": "7266c9ccab1a017f385512f4b9addab162785aa1"
+      },
+      {
+        "name": "fix/p0-runtime-20260918",
+        "sha": "5bf829e580c3e1a5f4bf863ba52d2df41169dab2"
+      },
+      {
+        "name": "fix/paper-canonical-black-no-local-theme-20261012",
+        "sha": "9e53977ad9e7c8595fa038c4e149684f6ca974e8"
+      },
+      {
+        "name": "fix/paper-epoch-safe-handoff-oct16",
+        "sha": "00026309bbf3fddbb8af6acd82fdc78740d98f5c"
+      },
+      {
+        "name": "fix/paper-evidence-gaps-20261014",
+        "sha": "cfd8eccc73235564b14e1bfa074b9fe047ec4b31"
+      },
+      {
+        "name": "fix/paper-runner-health-20261015",
+        "sha": "e07f2a5c28edf92dfe341ffe63b1f9dce705298f"
+      },
+      {
+        "name": "fix/paper-two-account-safety-peer-research-20261014",
+        "sha": "fdb7fb7d235ca346affe321de03b9860da310177"
+      },
+      {
+        "name": "fix/persist-live-snapshot-status",
+        "sha": "a1e3162cef3ceaeaa7f6131d61a87eb5fd820419"
+      },
+      {
+        "name": "fix/production-auth-health-polish",
+        "sha": "5bf99a76f548190dc3e30271817c8cbc94006ab8"
+      },
+      {
+        "name": "fix/provider-access-restrictions-2026-10-08",
+        "sha": "104927bfc22758f6d8a936f11e7c5293a0d97496"
+      },
+      {
+        "name": "fix/public-market-transport-fallback-20261013",
+        "sha": "8c62ff60ae87d89b8d9289c8d827b2d562035c07"
+      },
+      {
+        "name": "fix/public-projection-cadence",
+        "sha": "45288e1f0e5b2d93b1f8e0fc08a75556ddc24704"
+      },
+      {
+        "name": "fix/publish-macro-asset-class",
+        "sha": "663f283841cabad1e724ed889edb8c1902cc0142"
+      },
+      {
+        "name": "fix/railway-current-main-readyz",
+        "sha": "0400b85e08d7277476ea7e75049d03919aed8d3d"
+      },
+      {
+        "name": "fix/replay-decision-memory-production",
+        "sha": "d88038d735e965b7d6b858bd4a5fc820ef6e3673"
+      },
+      {
+        "name": "fix/research-db-pressure",
+        "sha": "33e2def9cb769a4d846e546447d08ab9fc896117"
+      },
+      {
+        "name": "fix/research-forward-014-worker-rls",
+        "sha": "8b951565a794e7866e24e836c1b83c7b6b44c91b"
+      },
+      {
+        "name": "fix/runtime-db-session-pressure",
+        "sha": "45c335439447fd9c1a320487d9aa427279b9c47e"
+      },
+      {
+        "name": "fix/runtime-pressure-degraded-boundary",
+        "sha": "255458c93dc044abc826b997aa3762550d495051"
+      },
+      {
+        "name": "fix/runtime-pressure-fail-closed",
+        "sha": "e3f9ce41cd320b94f8ce36ffc41ed6839894ebc8"
+      },
+      {
+        "name": "fix/supabase-performance-hardening",
+        "sha": "866f42abd88ba59e62f864b459bd167841975f27"
+      },
+      {
+        "name": "fix/supabase-public-production-fallback",
+        "sha": "cfc66b4dd9119a138e71f304e94a52fd2a017e41"
+      },
+      {
+        "name": "fix/supabase-secret-key",
+        "sha": "cbda6aa8e471aa67f0c090d95824a096d1583e33"
+      },
+      {
+        "name": "fix/terminal-observed-evidence-contract",
+        "sha": "6cd13084bd5b84c31ee024c1908ffea5b1487412"
+      },
+      {
+        "name": "fix/unobserved-consolidated-risk",
+        "sha": "ce6d2ca89452fb07e4ca3ec9a1b11b43e09d01f6"
+      },
+      {
+        "name": "fix/user-decision-memory-contract",
+        "sha": "4fdba56c2eb4b9ee6293feae02454f799ffc0df7"
+      },
+      {
+        "name": "fix/user-memory-grants",
+        "sha": "fbef3af541f49cbc0e5161e036ad54714ed44135"
+      },
+      {
+        "name": "fix/v58-production-deploy",
+        "sha": "a989ab3ad71976dc1995eb8d1b5c0d07f1d0c31d"
+      },
+      {
+        "name": "fix/v59-tanstack-ssr-runtime",
+        "sha": "f610b3411006b1f239ce09cb61280f9a0248685b"
+      },
+      {
+        "name": "fix/venue-health-p0-20260915",
+        "sha": "afa2300cfe3ff7c30e9957222047efc3845d562c"
+      },
+      {
+        "name": "fix/veto-503-classification-regex-20261015",
+        "sha": "ee57bae25aba9f80d941397cb585df22a22a0f39"
+      },
+      {
+        "name": "fix/veto-account-status-language-20260924",
+        "sha": "1a32509ce61199d799cef2026418e5510e7f9ab8"
+      },
+      {
+        "name": "fix/veto-admission-edge-warmup-20261001",
+        "sha": "7865a182af87a1a5f2f8472217185ee5f35f5b99"
+      },
+      {
+        "name": "fix/veto-ai-command-prompt-20260924",
+        "sha": "90aed30881a6e25469d559c917942eb6a5ceddc8"
+      },
+      {
+        "name": "fix/veto-ai-fio-models-runtime-polish-20260923",
+        "sha": "34b929625e6392640b8c9e68bdccf5e27ab035c8"
+      },
+      {
+        "name": "fix/veto-ai-public-entry-20261129",
+        "sha": "532e6702b924685afef4624a06d245dc5c4999f9"
+      },
+      {
+        "name": "fix/veto-ai-routing-context-20260924",
+        "sha": "9028d16630181e05afdd02b47f17ccd31282e7b4"
+      },
+      {
+        "name": "fix/veto-ai-v3-001-evidence-links-20261201",
+        "sha": "dd9d0ab1c7e714339e86dea50a127ea8b119c145"
+      },
+      {
+        "name": "fix/veto-auth-confirmation-flow-20261012",
+        "sha": "8d5d0b50f16c8a20af3e379dc061223794a86cf4"
+      },
+      {
+        "name": "fix/veto-auth-confirmation-v48",
+        "sha": "921976cf5e08713188100be81f2e278c91b169ca"
+      },
+      {
+        "name": "fix/veto-auth-friendly-errors-20260923",
+        "sha": "f18f52ccb593a376e0239f457993c30d771a67e6"
+      },
+      {
+        "name": "fix/veto-auth-service-recovery-20261019",
+        "sha": "b95a62b62cb5f57dff7205ec56a4f7478ff531bd"
+      },
+      {
+        "name": "fix/veto-auth-signin-no-duplicate-refresh-20261019",
+        "sha": "2f09dbb9ff2173a317a55e19918a4208a84ae909"
+      },
+      {
+        "name": "fix/veto-background-stagger-20261001",
+        "sha": "00d84a99b9fb9da2d8ed65beae877a9f2e256ceb"
+      },
+      {
+        "name": "fix/veto-background-workload-isolation-20261001",
+        "sha": "32e1b28783270796ea161824152714068ffbdfb6"
+      },
+      {
+        "name": "fix/veto-binance-spot-chart-catalogue-20261124",
+        "sha": "83431c061538113672626778266c5758e0c78d3e"
+      },
+      {
+        "name": "fix/veto-binance-spot-stream-recovery-20261124",
+        "sha": "5dd96a436a2305040f2be789cdd013d0bcd4fc5b"
+      },
+      {
+        "name": "fix/veto-bots-profile-settings-language-20260923",
+        "sha": "1affccf206bc0e684dfe1f6191cd74e730a17426"
+      },
+      {
+        "name": "fix/veto-bridge-and-readmodel-20261011",
+        "sha": "99d115b1d0f2f700b2bece253e23b54ff612c79f"
+      },
+      {
+        "name": "fix/veto-canonical-universe-across-workspaces-20260923",
+        "sha": "4eeefcd57ac9b0c6000d77c199960a9332b37240"
+      },
+      {
+        "name": "fix/veto-charts-branded-auth-email-20261110",
+        "sha": "211285a59cbef09d347c37b3866330fbd368b9ac"
+      },
+      {
+        "name": "fix/veto-charts-email-otp-only-burgundy-20261110",
+        "sha": "69617b2f348b5c5d31e05889406f9edbd9a05f48"
+      },
+      {
+        "name": "fix/veto-charts-final-work-20261117",
+        "sha": "62f4aa6b25fde12060f70f0a7db777ee29f71e62"
+      },
+      {
+        "name": "fix/veto-charts-fold-decision-ux-20261119",
+        "sha": "dc345762b7106fda6d5d03dcf25d5bc9464a2818"
+      },
+      {
+        "name": "fix/veto-charts-i18n-language-20261123",
+        "sha": "39376d3a8ea1028a70fb6c332a8b442614ffad7e"
+      },
+      {
+        "name": "fix/veto-charts-mainnet-connect-20261119",
+        "sha": "0e7de141db287e72610a9a949c82e9889db14fd1"
+      },
+      {
+        "name": "fix/veto-charts-release-guard-20261114",
+        "sha": "70b72f324aadac55cd197929d1f8897f431d8355"
+      },
+      {
+        "name": "fix/veto-charts-responsive-hardening-20261123",
+        "sha": "1dfc5cacebdd7d7656df69c227b7612740211939"
+      },
+      {
+        "name": "fix/veto-charts-v44-market-picker-ranking-20261106",
+        "sha": "61d74eb6760aeabde36030acc480e8cbd83e3304"
+      },
+      {
+        "name": "fix/veto-charts-v135-product-landing-20261112",
+        "sha": "52422cc65ed82743ce2ae711d1f648071b501943"
+      },
+      {
+        "name": "fix/veto-charts-v137-chart-first-mobile-20261112",
+        "sha": "f22915cef33b34b3fb26e78db02262525bcdc855"
+      },
+      {
+        "name": "fix/veto-charts-v140-ts4111-20261112",
+        "sha": "f2cefb565189fcee79ff19d4d7a0ef218cb2c710"
+      },
+      {
+        "name": "fix/veto-clickhouse-json-timestamps-20260921",
+        "sha": "fbef2f6fc2335d3dbd041537b3fd3056f08516bf"
+      },
+      {
+        "name": "fix/veto-clickhouse-ttl-20260921",
+        "sha": "2aac118ff6aa24adc6429a9d0e8b147cfadf069f"
+      },
+      {
+        "name": "fix/veto-comparison-readout-polish-20261123",
+        "sha": "52ec32c2d6b400bc2b00a89f8610dcc85a7e2357"
+      },
+      {
+        "name": "fix/veto-connections-load-state-20260924",
+        "sha": "5d96f5b434e2831934ebf6ec0955be5fd01446d8"
+      },
+      {
+        "name": "fix/veto-connections-readiness-20260924",
+        "sha": "55035363534cd46bd89c122661deee13dc905fda"
+      },
+      {
+        "name": "fix/veto-core-15s-publication-20260923",
+        "sha": "72cac53cbc3ab8373c44ba7aa5f66d23d47b2e24"
+      },
+      {
+        "name": "fix/veto-core-fingpt-loop-isolation-20260923",
+        "sha": "7c4a8b41c314879fd470f56b86a04e6ea178746a"
+      },
+      {
+        "name": "fix/veto-council-private-backend-20261124",
+        "sha": "1eb5053124f178ca8ce4e43261d1d8083a756b8f"
+      },
+      {
+        "name": "fix/veto-data-health-acquire-timeout-20261011",
+        "sha": "0ce6bd8ef995927a651c8796edb55a694cfc3423"
+      },
+      {
+        "name": "fix/veto-data-plane-recovery-20260921",
+        "sha": "0b0f015e8cbc364f9cd4b3d1c755d31aa4969454"
+      },
+      {
+        "name": "fix/veto-db-pool-pressure-v47",
+        "sha": "827b10746324a2047ae897d1d0e16b4903b52dac"
+      },
+      {
+        "name": "fix/veto-dedicated-security-20260924",
+        "sha": "c4f543fc91a1b6564a5202f7b2ecf4bb6da24f49"
+      },
+      {
+        "name": "fix/veto-edge-behavior-product-states-20260923",
+        "sha": "6d0e03e36b0e54c84838210b91a050f637bbe845"
+      },
+      {
+        "name": "fix/veto-evidence-catalog-product-surface-20260923",
+        "sha": "66c3177e7be152ba29aa49bee8a7dca14a499638"
+      },
+      {
+        "name": "fix/veto-evidence-readiness-gates-oct14",
+        "sha": "cffa783a137d2c2a5be4e2f3936fe4326e77a7e1"
+      },
+      {
+        "name": "fix/veto-eye-command-center-20261124",
+        "sha": "85174ac198625f1c3c37722fdcefc33bc3893986"
+      },
+      {
+        "name": "fix/veto-eye-lite-carbon-market-tape-20261112",
+        "sha": "e261ab1cc8851e1fd830a73b052ff081c160c08f"
+      },
+      {
+        "name": "fix/veto-eye-official-feed-resilience-20261019",
+        "sha": "104ce2a68ad8c9f9216e4014e867a8402fb7c7de"
+      },
+      {
+        "name": "fix/veto-eye-official-source-transport-20261019",
+        "sha": "f76c6cc1e822e02b8b93da4bb27771148a18d8e8"
+      },
+      {
+        "name": "fix/veto-eye-retina-round-globe-20261019",
+        "sha": "2fb6428bc7303916b974dab6a63aafef380a3a0c"
+      },
+      {
+        "name": "fix/veto-eye-source-integrity-20261130",
+        "sha": "7d728037cf125b0b116bfc636dfac0cbeaaf7381"
+      },
+      {
+        "name": "fix/veto-fast-cycle-latency-20260923",
+        "sha": "d70e9d71aff52078c9dc06ee096716ad5afb1e32"
+      },
+      {
+        "name": "fix/veto-fast-sensors-rolling-consensus-20260923",
+        "sha": "0d52f82e5fefb41b291a4a28d5658d91bb301f8e"
+      },
+      {
+        "name": "fix/veto-fingpt-constrained-sentiment-20260923",
+        "sha": "ec86aa09aec60dd4bc774f98cd395dfb715da5cb"
+      },
+      {
+        "name": "fix/veto-fingpt-logprobs-runtime-20260922",
+        "sha": "a2f73636b75520236d6f3fafe19ce91395ff7ffc"
+      },
+      {
+        "name": "fix/veto-fingpt-multisource-news-20260922",
+        "sha": "92b1a943c195a4391a2a8d540a82ccae41e7d0d5"
+      },
+      {
+        "name": "fix/veto-fingpt-narrative-feed-20260922",
+        "sha": "afbd39e642812731870238fef64d47bdb7f4e7c0"
+      },
+      {
+        "name": "fix/veto-fio-clickhouse-alias-20260922",
+        "sha": "5aa6669d046b7b188a3529e268f5c6d55e55059f"
+      },
+      {
+        "name": "fix/veto-fio-create-error-20260924",
+        "sha": "f7945ef3945f37efc2dee680e4ce967223f5c136"
+      },
+      {
+        "name": "fix/veto-fio-outcome-timestamp-20260922",
+        "sha": "f46c0c650a35d45d6f3cde3e67c265ccde0d0c61"
+      },
+      {
+        "name": "fix/veto-fio-runtime-idempotency-20260922",
+        "sha": "a42fba5e658c98980baaa2fe40b167a941731e96"
+      },
+      {
+        "name": "fix/veto-fio-user-language-20260924",
+        "sha": "254661407053307a2cc37a0c974fa066d0ce3032"
+      },
+      {
+        "name": "fix/veto-gdelt-backoff-20261001",
+        "sha": "57a88b332517e9efafb25800e26a852d8aa1363b"
+      },
+      {
+        "name": "fix/veto-gdelt-cooldown-20260923",
+        "sha": "9398bd36c78b3b2634652b2ab02aff0fa8d207d7"
+      },
+      {
+        "name": "fix/veto-global-checkout-owner-live-release-20261122",
+        "sha": "73d6f3d0af06007793a68b4beccab3113b63da61"
+      },
+      {
+        "name": "fix/veto-global-completion-20261124",
+        "sha": "bc2adc5d5ffd48db0a8730936ad4758b0f0e1f4a"
+      },
+      {
+        "name": "fix/veto-global-markets-energy-20261124",
+        "sha": "914b6fb47cbca1d24fd6dd6c6ff5fea574725500"
+      },
+      {
+        "name": "fix/veto-governance-degraded-states-20260924",
+        "sha": "1adf582260e10d05e833deefee61c513018450f7"
+      },
+      {
+        "name": "fix/veto-governance-readmodels-v33",
+        "sha": "bc8d2edca09348ec0351b46d1f0ba3e6eff0681f"
+      },
+      {
+        "name": "fix/veto-governor-proof-health-oct16",
+        "sha": "b0477096dacb7887fa865919b36fcbf6055e8181"
+      },
+      {
+        "name": "fix/veto-health-index-sargable-20261011",
+        "sha": "2bbb1b3bd7e9ea11e5f5f0bd2d4f9802e07ea210"
+      },
+      {
+        "name": "fix/veto-helix-149-launch-capacity-20261120",
+        "sha": "e387ecdaa9e460e067b0ed59aa553c0fbe4a38a7"
+      },
+      {
+        "name": "fix/veto-helix-jsx-close-20261122",
+        "sha": "491c340f1d4591baee0aebdf1ddb3f146b518263"
+      },
+      {
+        "name": "fix/veto-helix-landing-layout-chart-modes-20261122",
+        "sha": "d8ece48caa882f1f78506cf739d98102343ec9db"
+      },
+      {
+        "name": "fix/veto-hotfix-cinematic-copy-tests-20261123",
+        "sha": "1b9d2c9720f929d08e3b7791c5165accd86f7964"
+      },
+      {
+        "name": "fix/veto-humanize-access-errors-20260924",
+        "sha": "e5618d6bbe150b8e4dc2412f23bdcf99a3b30a86"
+      },
+      {
+        "name": "fix/veto-hypothesis-json-decoding-20260922",
+        "sha": "5f09a75384495f67696b0677eb0caeaf3df252bc"
+      },
+      {
+        "name": "fix/veto-journal-empty-action-20260924",
+        "sha": "a7731c32846c2662f53ad24d55a662ca2eb8b55c"
+      },
+      {
+        "name": "fix/veto-kinetic-ts-optional-20261122",
+        "sha": "008730495e69e014572c751e7289ba1883323e71"
+      },
+      {
+        "name": "fix/veto-kronos-resilience-confidence-semantics-20260923",
+        "sha": "c90b70da829dd66da4a3dc5d65198547e4eef28b"
+      },
+      {
+        "name": "fix/veto-landing-cinematic-gate-20261122",
+        "sha": "d9bf124f5b8c00cdbac8383926a663784e5ad40b"
+      },
+      {
+        "name": "fix/veto-lease-before-pools-v49",
+        "sha": "30ccb13987189a5d0445ccf9de0d898c1c559bf3"
+      },
+      {
+        "name": "fix/veto-light-contrast-pass-20261012",
+        "sha": "a67f2a5b00fde9ec58df6068c4846c78e956fab3"
+      },
+      {
+        "name": "fix/veto-live-data-ui-20260930",
+        "sha": "4288ea6af31c9c510710d222cb09909ded0cc400"
+      },
+      {
+        "name": "fix/veto-live-evidence-history-pressure-20261012",
+        "sha": "f056ead99f12d31d46beb6467a0b8892b61aba7e"
+      },
+      {
+        "name": "fix/veto-live-ingestion-backpressure-20260930",
+        "sha": "92b013a985641be25a4fe5160f97b67bd8ef19f8"
+      },
+      {
+        "name": "fix/veto-live-journal-universe-connections-20260923",
+        "sha": "bba3d940fd3f71c72e8c4870193245dc25a51490"
+      },
+      {
+        "name": "fix/veto-live-release-regression-tests-20261122",
+        "sha": "d75342c7a62703466a10c27a721073f5640e7ee2"
+      },
+      {
+        "name": "fix/veto-mcp-admission-server-boundary-20261014",
+        "sha": "d3f42f5a54a8228d92e3498da6622987a66ed432"
+      },
+      {
+        "name": "fix/veto-mcp-async-source-clock-20261014",
+        "sha": "322209fc64f34cd4446898b623a2092d71a07fea"
+      },
+      {
+        "name": "fix/veto-mcp-evidence-gates-rebase-20261014",
+        "sha": "601de0c841debc3aa0f3a0455e88334bad09b0c2"
+      },
+      {
+        "name": "fix/veto-mcp-health-status-20261014",
+        "sha": "50dbd77f9c2e2e92766ded0635a7e6305e47c4ad"
+      },
+      {
+        "name": "fix/veto-mcp-origin-guard-20261014",
+        "sha": "3f9d673e1c981dcc880060c57169b64d0ab3a7c6"
+      },
+      {
+        "name": "fix/veto-mcp-source-context-gating-20261014",
+        "sha": "20befa217533bf1424bde953a6b95a4095042346"
+      },
+      {
+        "name": "fix/veto-mobile-decision-flow-20260924",
+        "sha": "2834dbe665c7827971fcc971fe96e7acab701692"
+      },
+      {
+        "name": "fix/veto-mobile-light-landing-contrast-20261013",
+        "sha": "c887164ddce1f0998d92668d2d7f65b5d960f554"
+      },
+      {
+        "name": "fix/veto-mobile-origin-contract-20261201",
+        "sha": "c8150b65773689efa42dc943cbc9642a19ff4289"
+      },
+      {
+        "name": "fix/veto-models-degraded-states-20260924",
+        "sha": "640a68bd744c66431a4df7d4da1bfcef13e16cca"
+      },
+      {
+        "name": "fix/veto-multimodel-sensor-isolation-20260922",
+        "sha": "cde9b97e0a6a73a80e0a2cebf80ee636cbcdfb0d"
+      },
+      {
+        "name": "fix/veto-multivenue-spot-sequence-replay-20261123",
+        "sha": "bcc76a2abd699206b59999765c27436f670c9632"
+      },
+      {
+        "name": "fix/veto-network-analytics-product-language-20260923",
+        "sha": "5f84d8c8b05ab08e4135c11381d77e8ff54494f1"
+      },
+      {
+        "name": "fix/veto-nonblocking-bybit-ingestion-v41",
+        "sha": "f5608dac444ac24fe6323449309009b49f3d9524"
+      },
+      {
+        "name": "fix/veto-now-mobile-clarity-20261001",
+        "sha": "9accc6d21c999a3f31edc7fc4aafd8c1113d685c"
+      },
+      {
+        "name": "fix/veto-observed-feed-health-v40",
+        "sha": "b7c10733fe14af644bc0dd45cb0cfe16c5416917"
+      },
+      {
+        "name": "fix/veto-p0-ingestion-backpressure-20261012",
+        "sha": "611d170b61ad06f2a52d5fe76415d5f2d68b35d3"
+      },
+      {
+        "name": "fix/veto-paper-light-contrast-20261014",
+        "sha": "3c74e21b62fdf5e350d8893d14f706851994c515"
+      },
+      {
+        "name": "fix/veto-paper-light-contrast-v2-20261014",
+        "sha": "70d3c57c98bdcda7c13c75392fc72ce6d6da1dbe"
+      },
+      {
+        "name": "fix/veto-per-symbol-scoring-stall-telemetry-20261015",
+        "sha": "ec3571d7bebbae251f0a1a34e5ca7226d72c34b2"
+      },
+      {
+        "name": "fix/veto-pipeline-503-diagnostics-20261015",
+        "sha": "d7d28271fb628fd83be55ea041019bb05485b4ce"
+      },
+      {
+        "name": "fix/veto-pipeline-upstream-network-20261015",
+        "sha": "a22042ad51a146f840252672f5fc7f2a0b2610ce"
+      },
+      {
+        "name": "fix/veto-plugin-bundled-mcp-readiness-20261014",
+        "sha": "f5769bba382b1ce9a33ad0e73ff5885e6ca99b74"
+      },
+      {
+        "name": "fix/veto-plugin-legal-route-visibility-20261012",
+        "sha": "a2cdf2d8281609c6edb78134686021f29a0cbd2a"
+      },
+      {
+        "name": "fix/veto-plugin-live-pipeline-expiry-20261015",
+        "sha": "b0c9b0fffbfb97f6bc96d9cbf0b65c91dd1cb4e5"
+      },
+      {
+        "name": "fix/veto-portfolio-alerts-human-language-20260923",
+        "sha": "03bf3bf453c48caa2271e34b5c37419edf65a856"
+      },
+      {
+        "name": "fix/veto-portfolio-freshness-20260924",
+        "sha": "67f2396170bc6d6fde11b75d83b2e940a0642de5"
+      },
+      {
+        "name": "fix/veto-positioning-strategy-intelligence-20261123",
+        "sha": "7e0a4dc487ab27b26caf4b5669f192bfed20e187"
+      },
+      {
+        "name": "fix/veto-postgrest-failure-backpressure-20261015",
+        "sha": "112fb8d92cef1bf22eae9e790c26f6ed7742b801"
+      },
+      {
+        "name": "fix/veto-premium-copy-contracts-20261123",
+        "sha": "097f23019b7e07433a04be5a1b2b949befec0a23"
+      },
+      {
+        "name": "fix/veto-primary-source-freshness-tolerance-20261012",
+        "sha": "6ef0a8feacb70121d0f328f30a66cfcf6fab4fe2"
+      },
+      {
+        "name": "fix/veto-private-auth-recovery-world-policy-20261019",
+        "sha": "97133e98386e8d961ad83711d30a4a11f53ba8c4"
+      },
+      {
+        "name": "fix/veto-production-markets-ux",
+        "sha": "3f28286668b4292441e21c4cdced4953f446825d"
+      },
+      {
+        "name": "fix/veto-projection-overload-backoff-20261011",
+        "sha": "e9f1c29e5181641af3640bff97fd5d19f5535461"
+      },
+      {
+        "name": "fix/veto-proof-loading-states",
+        "sha": "e784324e27884ce5c9a761c1401c86a9aa2b79c1"
+      },
+      {
+        "name": "fix/veto-public-data-degradation-and-chatgpt-bridge-20261011",
+        "sha": "47443a4cd045ddf0ce8a06294d5a0bd5106d4f10"
+      },
+      {
+        "name": "fix/veto-public-paper-labels-hotfix-20261123",
+        "sha": "f05b755971dd0b89583297f3b7e8b2401985d608"
+      },
+      {
+        "name": "fix/veto-public-projection-failure-propagation-20261011",
+        "sha": "4cf18555d21a53946b88a8214290135ceb041359"
+      },
+      {
+        "name": "fix/veto-railway-lease-handoff-readiness-20261011",
+        "sha": "4095105bcac5f87e745cd1e60da3fc2da857c5b2"
+      },
+      {
+        "name": "fix/veto-railway-web-python-test-venv-20261012",
+        "sha": "6aed75e75deb40ce858d7f0a0c50d1a747e38eef"
+      },
+      {
+        "name": "fix/veto-readiness-indexes-v50",
+        "sha": "d3f4f4ad4a6092c14884a5e29a99960972e03661"
+      },
+      {
+        "name": "fix/veto-readyz-gate-v51",
+        "sha": "459b3a69a4e88c08fe0f36c653ac192a13b5011c"
+      },
+      {
+        "name": "fix/veto-research-calibration-timeouts-20260930",
+        "sha": "e9db2a588ef2f2d863dd187455f9d3b7c630e5df"
+      },
+      {
+        "name": "fix/veto-research-pool-isolation-20260930",
+        "sha": "da8c826512405854e68aa9b938e3b2e9762680b1"
+      },
+      {
+        "name": "fix/veto-research-transaction-pressure-v52",
+        "sha": "e4198ccff45c47c18f6abc1406fe0c69b1016da5"
+      },
+      {
+        "name": "fix/veto-runtime-banner-language-20260924",
+        "sha": "4caad22d31033f1a6f970615bf02f20b286905d2"
+      },
+      {
+        "name": "fix/veto-runtime-deployment-v38",
+        "sha": "cda046b83ca30543469e298047dd8ef642e72176"
+      },
+      {
+        "name": "fix/veto-scoped-workspace-typography-2026-10-09",
+        "sha": "770dbb9d7959180ba45e01c251243f9e40d5df5c"
+      },
+      {
+        "name": "fix/veto-separate-deploy-and-market-readiness-20261012",
+        "sha": "d732f88628229dfdd4c82bc9ef37f3aa4739deae"
+      },
+      {
+        "name": "fix/veto-shadow-fairness-overload-20261011",
+        "sha": "cc20a8d65af0dea146f2a27bb45150dc7509c682"
+      },
+      {
+        "name": "fix/veto-shared-runtime-pool-v39",
+        "sha": "f3635e8af96e379b77352348231e271fcb2233de"
+      },
+      {
+        "name": "fix/veto-shell-auth-boundary-20260924",
+        "sha": "ea052519cab29d6897514ead31c9ea2b54e03a3c"
+      },
+      {
+        "name": "fix/veto-supavisor-session-exhaustion-20260930",
+        "sha": "e67b63320e11b7404936e6e511d70c916495430a"
+      },
+      {
+        "name": "fix/veto-terminal-human-states-20260924",
+        "sha": "54f68e9898a4d81241c8e0f66a4c517985e5c6d4"
+      },
+      {
+        "name": "fix/veto-timeout-hardening-20261001",
+        "sha": "552ddaeb0905c83670191a8e16b18dc64e817fb3"
+      },
+      {
+        "name": "fix/veto-unified-exchange-entry-20261121",
+        "sha": "1e7c12a17288b069afba638f6877b2fdd9998cbd"
+      },
+      {
+        "name": "fix/veto-universe-status-polish-20260923",
+        "sha": "5e1efa2cf8b3c64c1172c5eb45c588b0bab104fc"
+      },
+      {
+        "name": "fix/video-audit-production-wiring",
+        "sha": "bf68948bf6d2bb2234bb5db0468cf752e39da1dc"
+      },
+      {
+        "name": "fix/visible-production-build",
+        "sha": "eae400eff126fe03f7aa149b42a4fb9df0248397"
+      },
+      {
+        "name": "hotfix/charts-auth-otp-recovery-20261121",
+        "sha": "803b7e481aab7e06bad7836735c14c36632bf733"
+      },
+      {
+        "name": "hotfix/veto-v189-ui-polish-only-20261115",
+        "sha": "d8bcf2b7724cfa9626d6bb484a0e181d8e788ed0"
+      },
+      {
+        "name": "infra/supabase-pro-production",
+        "sha": "d7ef2c54a30ca60992ce70d79d872b215a658f31"
+      },
+      {
+        "name": "infra/vercel-supabase-production-guard",
+        "sha": "8c94cc1a6efc60b7cc5ccf0e4c2513e21202f82d"
+      },
+      {
+        "name": "integrate/veto-flagship-candle-replay-20261122",
+        "sha": "c20af5581793d86d1d4e70233ac215760f2059ed"
+      },
+      {
+        "name": "integrate/veto-one-chart-paper-onboarding-20261122",
+        "sha": "8238bb028a751a2eb92b5e9b47462e1e4695aa7a"
+      },
+      {
+        "name": "integration/charts-audit-research-v174-review-20261114",
+        "sha": "d0958a0fc69c1c4ff1137bce07bb800e279955f2"
+      },
+      {
+        "name": "integration/eye-command-navigation-20261130",
+        "sha": "18c3f0b71327bb9ab0f4a59bf19de866f261aa76"
+      }
+    ]
+  },
+  "pullRequests": {
+    "pages": [
+      {
+        "page": 7,
+        "count": 100
+      },
+      {
+        "page": 8,
+        "count": 100
+      },
+      {
+        "page": 9,
+        "count": 100
+      }
+    ],
+    "complete": false,
+    "rows": [
+      {
+        "number": 385,
+        "title": "Optimize empirical-edge refresh bounded fast path",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/empirical-edge-refresh-fastpath",
+        "sha": "3eac56ba9309ed02dde8c4a14032ef268b8f2b2f",
+        "base": "main",
+        "baseSha": "fe3d13cc1842edf4a327f93b27bc42065f7fdea2",
+        "updatedAt": "2026-09-28T13:04:47Z",
+        "mergedAt": "2026-09-28T13:04:47Z"
+      },
+      {
+        "number": 384,
+        "title": "Restore empirical-edge training continuity on admission v0.3",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/empirical-edge-live-training",
+        "sha": "1b6322ab85127ecedecdb65ef45b418460f0ab1f",
+        "base": "main",
+        "baseSha": "0a36ad3c0cef3553e6025593315ff95d1d981ee9",
+        "updatedAt": "2026-09-28T12:46:06Z",
+        "mergedAt": "2026-09-28T12:46:06Z"
+      },
+      {
+        "number": 383,
+        "title": "Decision Quality v3: isolate model evidence and fail closed on execution",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/decision-quality-v3-model-scoped",
+        "sha": "1c7b86cffe421195bdcd5c56c7407d9565d2c29d",
+        "base": "main",
+        "baseSha": "b25a28351e954e91721afd841c5f79629e233b75",
+        "updatedAt": "2026-09-28T11:38:09Z",
+        "mergedAt": "2026-09-28T11:38:08Z"
+      },
+      {
+        "number": 382,
+        "title": "Fix provider snapshot continuity semantics",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-snapshot-continuity-semantics",
+        "sha": "08ea0dcad4eebd69807dd430061dccc32eec3665",
+        "base": "main",
+        "baseSha": "4b3ad9778e27ff0b84c945e245cc600e9fc8412a",
+        "updatedAt": "2026-09-28T10:32:42Z",
+        "mergedAt": "2026-09-28T10:32:33Z"
+      },
+      {
+        "number": 381,
+        "title": "Hotfix Edge Lab strict baseline index access",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-edge-lab-baseline-index",
+        "sha": "5e7f05824807feaf504fbc3d3cce450f6ab7a085",
+        "base": "main",
+        "baseSha": "9ed1240937f22fe9f4a0b586ddf3952aabaeea88",
+        "updatedAt": "2026-09-28T10:29:59Z",
+        "mergedAt": "2026-09-28T10:29:59Z"
+      },
+      {
+        "number": 380,
+        "title": "VETO outcome-calibrated proof completion and neutral outcome P0 fix",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-proof-completion-20260928",
+        "sha": "929497cf8e5f6f55740a5d8857c48dee228e4c69",
+        "base": "main",
+        "baseSha": "a1e1b872c6f56ce9c10edf2eecfe1d358ad1c2c7",
+        "updatedAt": "2026-09-28T10:27:02Z",
+        "mergedAt": "2026-09-28T10:27:02Z"
+      },
+      {
+        "number": 379,
+        "title": "Expose named event provider runtime failures",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/event-provider-observability",
+        "sha": "c6a4038cb3eccdf675ab69a60f47e46f2c784002",
+        "base": "main",
+        "baseSha": "7f7b15c8a8f3beb046723959063dedbadea1f345",
+        "updatedAt": "2026-09-27T15:15:21Z",
+        "mergedAt": "2026-09-27T15:15:21Z"
+      },
+      {
+        "number": 378,
+        "title": "Add RSS fallback for geopolitical event monitoring",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/geopolitical-rss-fallback",
+        "sha": "68ab37c94615044e33464812820e95d4cf9e2288",
+        "base": "main",
+        "baseSha": "b926e0c625ac627e00dc5d53efec6ab67d368ea3",
+        "updatedAt": "2026-09-27T15:11:33Z",
+        "mergedAt": "2026-09-27T15:11:33Z"
+      },
+      {
+        "number": 377,
+        "title": "Gate production builds on VETO policy tests",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/enforce-runtime-policy-gates-20260927",
+        "sha": "bb63eaa9c827d961d4cc7510533107e30b4be5e7",
+        "base": "main",
+        "baseSha": "b926e0c625ac627e00dc5d53efec6ab67d368ea3",
+        "updatedAt": "2026-09-27T15:23:08Z",
+        "mergedAt": "2026-09-27T15:23:08Z"
+      },
+      {
+        "number": 376,
+        "title": "Fix GDELT geopolitical monitor query and diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/geopolitical-monitor-hardening-v2",
+        "sha": "1ef58417b5f9477a58dcbcb5327f401e800b045d",
+        "base": "main",
+        "baseSha": "c5253afee726cff5d557ca145ac7b20a4aa9713c",
+        "updatedAt": "2026-09-27T15:08:16Z",
+        "mergedAt": "2026-09-27T15:08:16Z"
+      },
+      {
+        "number": 375,
+        "title": "Fix GDELT geopolitical monitor query and diagnostics",
+        "state": "open",
+        "draft": false,
+        "head": "codex/geopolitical-monitor-hardening",
+        "sha": "1debd7cf3ac2d923162e281a4bbc0ed180294a8d",
+        "base": "main",
+        "baseSha": "76c866a5fc455e6fe2b8fba0047417863b534cfa",
+        "updatedAt": "2026-09-27T15:06:47Z",
+        "mergedAt": null
+      },
+      {
+        "number": 374,
+        "title": "Restore VETO Agent in public navigation",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/restore-public-agent-nav-20260927",
+        "sha": "de99d6ea885c7921b180e585e39a50cc5aa698ff",
+        "base": "main",
+        "baseSha": "76c866a5fc455e6fe2b8fba0047417863b534cfa",
+        "updatedAt": "2026-09-27T15:06:38Z",
+        "mergedAt": "2026-09-27T15:06:38Z"
+      },
+      {
+        "number": 373,
+        "title": "Harden institutional context cache and event telemetry",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/institutional-context-cache-hardening",
+        "sha": "e85cb1b6fe19a25d68faae22b701fc81f02726a2",
+        "base": "main",
+        "baseSha": "94fedfca8289671e0450feb2d909de1bb539a879",
+        "updatedAt": "2026-09-27T14:03:29Z",
+        "mergedAt": "2026-09-27T14:03:29Z"
+      },
+      {
+        "number": 372,
+        "title": "Add verified monitored-clear institutional event context",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/verified-event-monitoring",
+        "sha": "ecc8f7fa63c1e718bddb5280b4985bd78e41403a",
+        "base": "main",
+        "baseSha": "116718aa2b68c74a172add967eb295fa22d713df",
+        "updatedAt": "2026-09-27T13:59:40Z",
+        "mergedAt": "2026-09-27T13:59:40Z"
+      },
+      {
+        "number": 371,
+        "title": "P0: make decision quality consume materialized proof",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/decision-quality-materialized-proof",
+        "sha": "dc10309b405e6389cd1568b77b0700e278296182",
+        "base": "main",
+        "baseSha": "335540fbea212bc11510bdb04854b26276d7cf2b",
+        "updatedAt": "2026-09-27T08:57:56Z",
+        "mergedAt": "2026-09-27T08:57:55Z"
+      },
+      {
+        "number": 370,
+        "title": "P0: harden proof registry and batch shadow outcomes",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/proof-shadow-outcome-hardening",
+        "sha": "8c22a925c45e08e34ca40e07092cbb9bbe7a0de9",
+        "base": "main",
+        "baseSha": "06c9baa84dce7bf3a607b80fcdba4f18f9f3b5e6",
+        "updatedAt": "2026-09-27T08:47:19Z",
+        "mergedAt": "2026-09-27T08:47:19Z"
+      },
+      {
+        "number": 369,
+        "title": "Add admission-v0.4 cohort challenger as prospective shadow",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/admission-cohort-shadow-v04",
+        "sha": "7913487d69af6a0569acc3b0199c10589f08de1f",
+        "base": "main",
+        "baseSha": "59ce49866c3d1dbe7c4a82041dcb84a97148c120",
+        "updatedAt": "2026-09-27T08:36:13Z",
+        "mergedAt": "2026-09-27T08:36:12Z"
+      },
+      {
+        "number": 368,
+        "title": "Enforce TypeScript typecheck before production builds",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/enforce-typecheck-prebuild-20260927",
+        "sha": "b03fc2385b28826b8b160417f8ba5b1e356cc41a",
+        "base": "main",
+        "baseSha": "59ce49866c3d1dbe7c4a82041dcb84a97148c120",
+        "updatedAt": "2026-09-27T14:05:39Z",
+        "mergedAt": "2026-09-27T14:05:38Z"
+      },
+      {
+        "number": 367,
+        "title": "Make Execution Terminal review status immediately legible",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-terminal-current-review-20260927",
+        "sha": "b01b0473cd4ccd320218e447adcbe5d0b910edb2",
+        "base": "main",
+        "baseSha": "1bcbd6841f135a428927c2db5cb0bffea2864453",
+        "updatedAt": "2026-09-27T05:26:46Z",
+        "mergedAt": "2026-09-27T05:26:45Z"
+      },
+      {
+        "number": 366,
+        "title": "Fix undefined account state in Execution Terminal",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-terminal-no-account-20260927",
+        "sha": "211ac58354fdf2fc0059a933188df3ce400d94ae",
+        "base": "main",
+        "baseSha": "d8527134305f7a436eb686a382850e946513da8a",
+        "updatedAt": "2026-09-27T05:25:08Z",
+        "mergedAt": "2026-09-27T05:25:08Z"
+      },
+      {
+        "number": 365,
+        "title": "Humanize VETO Agent modes and server risk policy",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-agent-mode-language-20260927",
+        "sha": "51e052acefdeabf6171b0bea32d7c70920440487",
+        "base": "main",
+        "baseSha": "d8527134305f7a436eb686a382850e946513da8a",
+        "updatedAt": "2026-09-27T05:24:51Z",
+        "mergedAt": "2026-09-27T05:24:51Z"
+      },
+      {
+        "number": 364,
+        "title": "Show the current mission inside VETO Agent",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-agent-current-mission-20260927",
+        "sha": "23e63fde7c4c19b65a109c27f68e07d77404c55d",
+        "base": "main",
+        "baseSha": "5bf862642c82f71691af0ee792584b40752ed914",
+        "updatedAt": "2026-09-27T05:22:39Z",
+        "mergedAt": "2026-09-27T05:22:39Z"
+      },
+      {
+        "number": 363,
+        "title": "Clarify Decision Memory and close the learning loop",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-learning-loop-ux-20260927",
+        "sha": "0ffd665901c8b33f98be9c9e865f513b0095e887",
+        "base": "main",
+        "baseSha": "0f0a1ff17b09c57f3d9d5329ecd2cce16a1a0c81",
+        "updatedAt": "2026-09-27T05:19:36Z",
+        "mergedAt": "2026-09-27T05:19:36Z"
+      },
+      {
+        "number": 362,
+        "title": "Make God’s Eye sensors understandable and actionable",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-gods-eye-actionability-20260927",
+        "sha": "d358ff1db12ada21618ec50fe2276b53d11169f8",
+        "base": "main",
+        "baseSha": "f3e0fd2938a86c602c4a1bf493f2e650b9e12e75",
+        "updatedAt": "2026-09-27T05:18:18Z",
+        "mergedAt": "2026-09-27T05:18:17Z"
+      },
+      {
+        "number": 361,
+        "title": "Fix empirical edge cache starvation with dedicated DB connection",
+        "state": "open",
+        "draft": false,
+        "head": "codex/empirical-edge-dedicated-connection",
+        "sha": "5ff821a5bb7cad4e3eebe77d936609af3a2f985e",
+        "base": "main",
+        "baseSha": "f3e0fd2938a86c602c4a1bf493f2e650b9e12e75",
+        "updatedAt": "2026-09-27T04:26:18Z",
+        "mergedAt": null
+      },
+      {
+        "number": 360,
+        "title": "Harden empirical edge refresh and Python deploy validation",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/empirical-edge-refresh-hardening",
+        "sha": "a52f9c7e0fcc3b1fd4003582b74bd14e65287298",
+        "base": "main",
+        "baseSha": "aaa24efdf79b004d7f8e42f0162798537cfe7aed",
+        "updatedAt": "2026-09-27T04:23:44Z",
+        "mergedAt": "2026-09-27T04:23:43Z"
+      },
+      {
+        "number": 359,
+        "title": "P0: replace impossible microprice forecast with empirical 5m admission edge",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/empirical-admission-edge-v1-final",
+        "sha": "ffb9beefc380426a5aabd4e3acbb97a8fde7a6af",
+        "base": "main",
+        "baseSha": "5e7af8c9948add63e8a3a7f274515ce068d4adb8",
+        "updatedAt": "2026-09-27T04:17:27Z",
+        "mergedAt": "2026-09-27T04:17:27Z"
+      },
+      {
+        "number": 358,
+        "title": "Make public VETO Agent authority claims precise",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-agent-public-accuracy-20260927",
+        "sha": "aac38829c04ca6b668a548be18458e9fe781f9c8",
+        "base": "main",
+        "baseSha": "feffdb59766df9e176e5067cb893b2bd6c21a2d0",
+        "updatedAt": "2026-09-27T04:14:38Z",
+        "mergedAt": "2026-09-27T04:14:37Z"
+      },
+      {
+        "number": 357,
+        "title": "Explain the full private VETO workspace at the auth boundary",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-private-workspace-copy-20260927",
+        "sha": "2d2dac1ab596c35b7f314b6b5360512ba5257c6f",
+        "base": "main",
+        "baseSha": "feffdb59766df9e176e5067cb893b2bd6c21a2d0",
+        "updatedAt": "2026-09-27T04:14:17Z",
+        "mergedAt": "2026-09-27T04:14:17Z"
+      },
+      {
+        "number": 356,
+        "title": "Show the full VETO loop in the landing hero",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-hero-full-loop-20260927",
+        "sha": "2fb2a82c9e89f98f4b6a5d808a873c959554f367",
+        "base": "main",
+        "baseSha": "8318a381e005c8bf912deffee6ea08b408b1768c",
+        "updatedAt": "2026-09-27T04:12:08Z",
+        "mergedAt": "2026-09-27T04:12:08Z"
+      },
+      {
+        "number": 355,
+        "title": "Align shell semantics with VETO Agent",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-shell-semantics-20260927",
+        "sha": "9228d6fb8bc3dc7a27c531053f7c42287134e916",
+        "base": "main",
+        "baseSha": "89af908100c10722285abeb3f5050879296904ad",
+        "updatedAt": "2026-09-27T04:10:55Z",
+        "mergedAt": "2026-09-27T04:10:55Z"
+      },
+      {
+        "number": 354,
+        "title": "Close the VETO execution learning loop",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-close-learning-loop-20260927",
+        "sha": "10cddba42d5401b0fc53a5be30c4764a95f328c2",
+        "base": "main",
+        "baseSha": "642650037aab842ca9b57c2714b5e43ee2b9838a",
+        "updatedAt": "2026-09-27T04:09:40Z",
+        "mergedAt": "2026-09-27T04:09:39Z"
+      },
+      {
+        "number": 353,
+        "title": "Teach the VETO decision loop in discovery and Research",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-loop-discovery-20260927",
+        "sha": "831b8807565e7d2928d2c1744ee43db6b07c0d56",
+        "base": "main",
+        "baseSha": "e7cef9621803ec32d7f17614f4dac8f226392629",
+        "updatedAt": "2026-09-27T04:07:45Z",
+        "mergedAt": "2026-09-27T04:07:45Z"
+      },
+      {
+        "number": 352,
+        "title": "Fix proof qualification when actionable ENTER sample is missing",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/proof-actionable-sample-gate",
+        "sha": "f7772afd7b1c28773a2f43879d15c240afed6a6f",
+        "base": "main",
+        "baseSha": "3ed2a3aa8b5f5e3600ca5854d2623a558019a771",
+        "updatedAt": "2026-09-27T04:06:38Z",
+        "mergedAt": "2026-09-27T04:06:38Z"
+      },
+      {
+        "number": 351,
+        "title": "Canonicalize Decision Memory and Outcomes in VETO",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-memory-outcomes-20260927",
+        "sha": "0f0228bb1d0fd1866e2c1f20efceb06ddd82fcda",
+        "base": "main",
+        "baseSha": "3cd915f4549dcc53b0d9a16470608d22f1fe8b97",
+        "updatedAt": "2026-09-27T04:04:42Z",
+        "mergedAt": "2026-09-27T04:04:42Z"
+      },
+      {
+        "number": 350,
+        "title": "Align Agent signup and checkout with the full VETO product",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-conversion-flow-20260927",
+        "sha": "84861a5d673b1755fe910097f6850889268484ea",
+        "base": "main",
+        "baseSha": "0afa7b09da44d7208029682a3b9a164c2ee3e3c5",
+        "updatedAt": "2026-09-27T04:03:11Z",
+        "mergedAt": "2026-09-27T04:03:11Z"
+      },
+      {
+        "number": 349,
+        "title": "Remove duplicate navigation from VETO landing",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-single-public-nav-20260927",
+        "sha": "a30023230736cc183c6757f03e9783a25ff45125",
+        "base": "main",
+        "baseSha": "60455075c967d17cd50914b5e5738468dbe173e2",
+        "updatedAt": "2026-09-27T04:01:27Z",
+        "mergedAt": "2026-09-27T04:01:26Z"
+      },
+      {
+        "number": 348,
+        "title": "Connect Markets and Portfolio to VETO Agent",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-contextual-flow-20260927",
+        "sha": "533a0923b319ad580d435c21bcb4750c19221b7a",
+        "base": "main",
+        "baseSha": "7fede183270b48d46d87215fc9dd1d8c2f4acf5e",
+        "updatedAt": "2026-09-27T03:59:59Z",
+        "mergedAt": "2026-09-27T03:59:59Z"
+      },
+      {
+        "number": 347,
+        "title": "P0: separate public market coverage from private portfolio evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/public-market-coverage-p0",
+        "sha": "d4fc0a3e0e32241d1587837a641316f042c396e9",
+        "base": "main",
+        "baseSha": "56de44d7727ad1f03801341e5a64515e8ec393cc",
+        "updatedAt": "2026-09-27T03:47:03Z",
+        "mergedAt": "2026-09-27T03:47:02Z"
+      },
+      {
+        "number": 346,
+        "title": "P0: productize VETO for a clear one-minute demo",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/demo-productization-p0-main",
+        "sha": "2efac65261e3432b1ec2ed9c26f12ccbef9795b9",
+        "base": "main",
+        "baseSha": "7bfb77e30d57deb4b9a79a8fd03b0c2c382ef882",
+        "updatedAt": "2026-09-27T03:41:53Z",
+        "mergedAt": "2026-09-27T03:41:52Z"
+      },
+      {
+        "number": 345,
+        "title": "Expose the full VETO decision loop after sign-in",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-command-loop-20260927",
+        "sha": "bac7a737734dd33234104100929bffa8442de123",
+        "base": "main",
+        "baseSha": "244ba59685c3c7f1ca00cfae107b00c17bb827cc",
+        "updatedAt": "2026-09-27T03:39:36Z",
+        "mergedAt": "2026-09-27T03:39:36Z"
+      },
+      {
+        "number": 344,
+        "title": "Make Agent and full decision loop first-class across VETO",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-platform-round2-20260927",
+        "sha": "dd91d199d7503a71781025ef5a63b429e4161915",
+        "base": "main",
+        "baseSha": "404eb2a92f30220371776e2de8241dfb3c11823f",
+        "updatedAt": "2026-09-27T03:37:39Z",
+        "mergedAt": "2026-09-27T03:37:39Z"
+      },
+      {
+        "number": 343,
+        "title": "Hotfix: make neutral decision identity action-only",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-neutral-edge-sign-fingerprint",
+        "sha": "f8d1b253f7a9900f696b6ee0e577b7fa5ba73b8c",
+        "base": "main",
+        "baseSha": "e61a7a734a93ce2d5b6d25cf25604cf3438d82cb",
+        "updatedAt": "2026-09-27T02:40:07Z",
+        "mergedAt": "2026-09-27T02:40:04Z"
+      },
+      {
+        "number": 342,
+        "title": "Hotfix: remove threshold jitter from decision identity",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-neutral-threshold-fingerprint",
+        "sha": "d132cf648a19485b21950fc06bd6ff5e5f11d789",
+        "base": "main",
+        "baseSha": "0c5c0bba5766a8d3317a251387723bb6322d4ec7",
+        "updatedAt": "2026-09-27T02:36:31Z",
+        "mergedAt": "2026-09-27T02:36:30Z"
+      },
+      {
+        "number": 341,
+        "title": "Hotfix: prevent neutral decision fingerprint churn",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-semantic-neutral-fingerprint",
+        "sha": "f6f093cfc0c5ab3641dd48b491d48f654ff343c7",
+        "base": "main",
+        "baseSha": "fddd1911d11756540bc53e3e113fa304d3728365",
+        "updatedAt": "2026-09-27T02:32:40Z",
+        "mergedAt": "2026-09-27T02:32:40Z"
+      },
+      {
+        "number": 340,
+        "title": "P0: record one neutral public decision per market state",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-neutral-market-decision",
+        "sha": "ddb055eecf34d08a0974f9a7d40e2561d90c6932",
+        "base": "main",
+        "baseSha": "e5011c79f0623f42639ab62d32b123e546b6a55e",
+        "updatedAt": "2026-09-27T02:30:31Z",
+        "mergedAt": "2026-09-27T02:30:31Z"
+      },
+      {
+        "number": 339,
+        "title": "Reposition VETO as full decision intelligence platform",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-platform-positioning-20260927",
+        "sha": "47ae53821df1f5603d3a9117fcbdd4e19316ceab",
+        "base": "main",
+        "baseSha": "e5011c79f0623f42639ab62d32b123e546b6a55e",
+        "updatedAt": "2026-09-27T02:30:29Z",
+        "mergedAt": "2026-09-27T02:30:29Z"
+      },
+      {
+        "number": 338,
+        "title": "P0: coalesce data-quality incidents by lifecycle identity",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-incident-lifecycle",
+        "sha": "642334e634720a1824b9257d3363d7bbd05bb1e3",
+        "base": "main",
+        "baseSha": "ef9893289cf43fedd304d5447dc1d43b4ac2ccce",
+        "updatedAt": "2026-09-27T02:24:36Z",
+        "mergedAt": "2026-09-27T02:24:36Z"
+      },
+      {
+        "number": 337,
+        "title": "P0: raise critical DB pool to match bounded score fan-out",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-critical-db-pool-capacity",
+        "sha": "8a4cd5131d0666d8344d4844f5af10d9b42f2f5e",
+        "base": "main",
+        "baseSha": "0894548297c29a6746d4f8a2192f496d422dfe34",
+        "updatedAt": "2026-09-27T02:15:10Z",
+        "mergedAt": "2026-09-27T02:15:10Z"
+      },
+      {
+        "number": 336,
+        "title": "Hotfix: select counter timestamps for raw reconciliation",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-reconciliation-counter-timestamps",
+        "sha": "e7ccf5ec2a6022df9c7e528dfc4f3d68967d53a0",
+        "base": "main",
+        "baseSha": "d959ae0dabc858f647491f4040efc8886893d0da",
+        "updatedAt": "2026-09-27T02:12:50Z",
+        "mergedAt": "2026-09-27T02:12:50Z"
+      },
+      {
+        "number": 335,
+        "title": "P0: reconcile raw ingestion counters at feed granularity",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-raw-counter-reconciliation",
+        "sha": "47c792cff87a5b9628084919a1f1b897a5284b8e",
+        "base": "main",
+        "baseSha": "5d3fc698034c7536a4e4c53e03a23587fa0336d4",
+        "updatedAt": "2026-09-27T02:11:23Z",
+        "mergedAt": "2026-09-27T02:11:23Z"
+      },
+      {
+        "number": 334,
+        "title": "P0: make multimodel freshness explicit and weighted",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-multimodel-freshness-contract",
+        "sha": "f6e915728a2cd13af11e4a46efa614f2c4deb3d5",
+        "base": "main",
+        "baseSha": "3d67aa4ce9243656f080f683108dfbcf1eaa4fb1",
+        "updatedAt": "2026-09-26T23:50:38Z",
+        "mergedAt": "2026-09-26T23:50:37Z"
+      },
+      {
+        "number": 333,
+        "title": "P0: coalesce transient safety and data-quality telemetry",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-decision-fingerprint-gates",
+        "sha": "4d38f31db8ed63f5baef9deeb376ee64b8384a7c",
+        "base": "main",
+        "baseSha": "f4846f8fa19f91b8cbb89e45f793c3ac4f8fa983",
+        "updatedAt": "2026-09-26T23:25:30Z",
+        "mergedAt": "2026-09-26T23:25:30Z"
+      },
+      {
+        "number": 332,
+        "title": "P0: prevent regime jitter from versioning decisions",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-semantic-decision-fingerprint",
+        "sha": "412894b5fd7f20f5baa22763a199c2b71b8ffc78",
+        "base": "main",
+        "baseSha": "42ffd892867ed9a04acaf7907e5a7a1238d40bf9",
+        "updatedAt": "2026-09-26T23:22:09Z",
+        "mergedAt": "2026-09-26T23:22:08Z"
+      },
+      {
+        "number": 331,
+        "title": "P0: batch public decision persistence over inter-region DB",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-batched-market-decision-persistence",
+        "sha": "bc5dd8de4d7078e13a5ae6759a1c6a67e2ffe75a",
+        "base": "main",
+        "baseSha": "a8290160e629717a304b344f149fa3c2ba7874c8",
+        "updatedAt": "2026-09-26T23:18:34Z",
+        "mergedAt": "2026-09-26T23:18:33Z"
+      },
+      {
+        "number": 330,
+        "title": "P0: distinguish unavailable outcome paths from failures",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-outcome-unavailability-lifecycle",
+        "sha": "65f0a80f2cfff722be6ad945c506f9770b86e9c3",
+        "base": "main",
+        "baseSha": "4cab13971b5198cfcdd856e60d12117e39a5a07b",
+        "updatedAt": "2026-09-26T23:15:27Z",
+        "mergedAt": "2026-09-26T23:15:26Z"
+      },
+      {
+        "number": 329,
+        "title": "P0: materialize immutable public decision outcomes",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-public-canonical-decision-loop",
+        "sha": "ff8c9fe06023daca838100c652b72f68bc5d87ac",
+        "base": "main",
+        "baseSha": "7f60e2a886683cc75e86189dcc2e1f9f27946e84",
+        "updatedAt": "2026-09-26T23:11:22Z",
+        "mergedAt": "2026-09-26T23:11:21Z"
+      },
+      {
+        "number": 328,
+        "title": "Hotfix: restore valid raw checkpoint SQL",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/hotfix-ingestion-counter-sql",
+        "sha": "83fb9da516aee76c2ab210410cbed526c735858e",
+        "base": "main",
+        "baseSha": "1c2ec30c1a10bde306010839db12261aca9aa377",
+        "updatedAt": "2026-09-26T09:37:44Z",
+        "mergedAt": "2026-09-26T09:37:43Z"
+      },
+      {
+        "number": 327,
+        "title": "P0: make raw ingestion counters reconcilable",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-ingestion-counter-reconciliation",
+        "sha": "f41ee91b755835dc0f1755d51f7a2367986ac3db",
+        "base": "main",
+        "baseSha": "59e573ab9b30a5422fed471774bb827c3e24bbff",
+        "updatedAt": "2026-09-26T09:35:35Z",
+        "mergedAt": "2026-09-26T09:35:35Z"
+      },
+      {
+        "number": 326,
+        "title": "P0: make ClickHouse catalog freshness truthful",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-clickhouse-catalog-truth",
+        "sha": "d5640c2cdc4e70e583ec268aa7ca85944f9d2f95",
+        "base": "main",
+        "baseSha": "34699c336250a3a342cf5995ab3c6af6413d6d4e",
+        "updatedAt": "2026-09-26T08:22:30Z",
+        "mergedAt": "2026-09-26T08:22:29Z"
+      },
+      {
+        "number": 325,
+        "title": "P0: restore ClickHouse raw persistence routing",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-restore-clickhouse-raw-writes",
+        "sha": "c07820944617aaf82089093e9de0f8b06ed8d160",
+        "base": "main",
+        "baseSha": "bd70ac3f4918981ce4f84b4a3b49a3a0bd8ebcf5",
+        "updatedAt": "2026-09-26T08:12:35Z",
+        "mergedAt": "2026-09-26T08:12:35Z"
+      },
+      {
+        "number": 324,
+        "title": "P0: gate full-history calibration refreshes by delta",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/p0-calibration-refresh-gate",
+        "sha": "784d3182a3d0a76f62ee47244d5bf234d0d35ad3",
+        "base": "main",
+        "baseSha": "108610252e1830a3cb1048739a344cb0f9713b09",
+        "updatedAt": "2026-09-26T08:09:33Z",
+        "mergedAt": "2026-09-26T08:09:33Z"
+      },
+      {
+        "number": 323,
+        "title": "Client-batch derived ClickHouse writes on the live score path",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/clickhouse-client-derived-batcher",
+        "sha": "91b03bcc91d7738e11e89c4358deddb756ba85dd",
+        "base": "main",
+        "baseSha": "e33d410551edc840c8e92ce8661047206d6a5a3f",
+        "updatedAt": "2026-09-26T06:15:54Z",
+        "mergedAt": "2026-09-26T06:15:54Z"
+      },
+      {
+        "number": 322,
+        "title": "Batch small derived ClickHouse inserts without weakening durability",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/clickhouse-async-derived-inserts",
+        "sha": "b94c15748e3d480111b2df04f336641a9ab5739a",
+        "base": "main",
+        "baseSha": "4b0f0f728d0cbc569992822055238b75203f92bb",
+        "updatedAt": "2026-09-26T06:10:36Z",
+        "mergedAt": "2026-09-26T06:10:36Z"
+      },
+      {
+        "number": 321,
+        "title": "Bridge preserved entry candidates into private paper preflight",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/private-candidate-admission-bridge",
+        "sha": "8175b2ab498d8fee10956e9bd7ee96076cd5916e",
+        "base": "main",
+        "baseSha": "e5dc1a1137d77dd590caa168b625d81e042474bb",
+        "updatedAt": "2026-09-26T06:08:46Z",
+        "mergedAt": "2026-09-26T06:08:46Z"
+      },
+      {
+        "number": 320,
+        "title": "Reduce live score latency without relaxing gates",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/score-latency-critical-path",
+        "sha": "51fba3cdf1da25fb2a184e970e04e2e329a6eb7c",
+        "base": "main",
+        "baseSha": "e54d4073639ee85d03d775bbe59446bf1e3b1b81",
+        "updatedAt": "2026-09-26T06:01:24Z",
+        "mergedAt": "2026-09-26T06:01:24Z"
+      },
+      {
+        "number": 319,
+        "title": "Reduce live score queueing in Supavisor transaction pool",
+        "state": "open",
+        "draft": false,
+        "head": "codex/critical-pool-latency",
+        "sha": "c925df448373b16601df82946686493493ce4784",
+        "base": "main",
+        "baseSha": "e54d4073639ee85d03d775bbe59446bf1e3b1b81",
+        "updatedAt": "2026-09-26T02:08:06Z",
+        "mergedAt": null
+      },
+      {
+        "number": 318,
+        "title": "Activate live Capital Regime runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/capital-regime-runtime-v2",
+        "sha": "d6dc95d84f53832a4e3bd2a46d1611f8c647c85c",
+        "base": "main",
+        "baseSha": "4e0870fb43faea3e5a9761046d525cb8ca85ab10",
+        "updatedAt": "2026-09-26T02:04:09Z",
+        "mergedAt": "2026-09-26T02:04:09Z"
+      },
+      {
+        "number": 317,
+        "title": "Activate live Capital Regime runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/capital-regime-runtime",
+        "sha": "a67012d9d021d74a182477d73fe0945df19bdcab",
+        "base": "main",
+        "baseSha": "f67e0a7685bc4baa7be77f7b72b7f6b47783f51b",
+        "updatedAt": "2026-09-26T02:03:35Z",
+        "mergedAt": null
+      },
+      {
+        "number": 316,
+        "title": "Use self-contained Binance Futures depth snapshots",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/binance-self-contained-book-stream",
+        "sha": "e8d2b7ab0789316f8898fe20348d466ddddc3820",
+        "base": "main",
+        "baseSha": "f67e0a7685bc4baa7be77f7b72b7f6b47783f51b",
+        "updatedAt": "2026-09-26T02:02:54Z",
+        "mergedAt": "2026-09-26T02:02:54Z"
+      },
+      {
+        "number": 315,
+        "title": "Batch live score signal persistence",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/batch-live-signal-persistence",
+        "sha": "2033be5aef97aa02c056010a6aee80f012ce72dd",
+        "base": "main",
+        "baseSha": "147d38666efd15b2000c0e6162fac22568c49d35",
+        "updatedAt": "2026-09-25T20:51:26Z",
+        "mergedAt": "2026-09-25T20:51:26Z"
+      },
+      {
+        "number": 314,
+        "title": "Expose live score-path stage latency",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/score-path-latency-observability",
+        "sha": "c0498e243a6e344d71d5a3ac6d5f0b59746ae802",
+        "base": "main",
+        "baseSha": "89001986787b7f5b6f543981a796d2372864f2a3",
+        "updatedAt": "2026-09-25T20:48:01Z",
+        "mergedAt": "2026-09-25T20:48:00Z"
+      },
+      {
+        "number": 313,
+        "title": "Repair auxiliary websocket snapshot sequence baselines",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/aux-snapshot-sequence-baseline",
+        "sha": "73cc4f39d04f2ac81c5ebe2155ebbe60344ea614",
+        "base": "main",
+        "baseSha": "9f00f292896ead041a2d6eae02fd057bac4909c1",
+        "updatedAt": "2026-09-25T20:41:31Z",
+        "mergedAt": "2026-09-25T20:41:30Z"
+      },
+      {
+        "number": 312,
+        "title": "Batch primary Bybit orderbook durability path",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/batch-primary-orderbook-ingestion",
+        "sha": "fbd71def8987fc9c02494a267c567c91a2ca46e6",
+        "base": "main",
+        "baseSha": "33793ccde6898612e11bc703f70a5dcb339dc4d5",
+        "updatedAt": "2026-09-25T20:39:02Z",
+        "mergedAt": "2026-09-25T20:39:02Z"
+      },
+      {
+        "number": 311,
+        "title": "Repair FinGPT evidence confidence semantics",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fingpt-evidence-confidence-v2",
+        "sha": "f2669017779c6378fab27afd0f88ecf0db8ce586",
+        "base": "main",
+        "baseSha": "8a2237923055bed2e40f370d1cee3198ad4ad40b",
+        "updatedAt": "2026-09-25T20:29:50Z",
+        "mergedAt": "2026-09-25T20:29:50Z"
+      },
+      {
+        "number": 310,
+        "title": "Repair FinGPT evidence confidence semantics",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fingpt-evidence-confidence",
+        "sha": "89fb7c78f374fa54678ad57d2e239584728da073",
+        "base": "main",
+        "baseSha": "829062dec466050fc114e6756ae97221315fa99c",
+        "updatedAt": "2026-09-25T20:29:22Z",
+        "mergedAt": null
+      },
+      {
+        "number": 309,
+        "title": "Keep auxiliary snapshot recovery off websocket receive path",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/aux-recovery-nonblocking",
+        "sha": "745ebd2cb2d07cb92f9f905d395a5a6484714513",
+        "base": "main",
+        "baseSha": "829062dec466050fc114e6756ae97221315fa99c",
+        "updatedAt": "2026-09-25T20:28:38Z",
+        "mergedAt": "2026-09-25T20:28:38Z"
+      },
+      {
+        "number": 308,
+        "title": "Fix auxiliary raw-stream recovery backlog",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-auxiliary-recovery-backlog",
+        "sha": "272380afdf0bc43a5f850f3285f3fd2aa541aee8",
+        "base": "main",
+        "baseSha": "a4db0828747cea2796c6ff4e7bf35b146de3305b",
+        "updatedAt": "2026-09-25T16:58:46Z",
+        "mergedAt": "2026-09-25T16:58:46Z"
+      },
+      {
+        "number": 307,
+        "title": "Expose multimodel provider freshness without forcing inference",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/multimodel-freshness-observability",
+        "sha": "f53e1608259e9770ccc8da1a382af3f858e2ab57",
+        "base": "main",
+        "baseSha": "94ebda24c9e5731846e33af62e4ab73cac44716f",
+        "updatedAt": "2026-09-25T16:55:32Z",
+        "mergedAt": "2026-09-25T16:55:32Z"
+      },
+      {
+        "number": 306,
+        "title": "Record provider market-data licensing restrictions",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/provider-terms-review",
+        "sha": "55237ffdd075760a1db5118b5368fbe53444b5c0",
+        "base": "main",
+        "baseSha": "652d750ee807d3acaba553690ce58c6e07b459f7",
+        "updatedAt": "2026-09-25T16:51:58Z",
+        "mergedAt": "2026-09-25T16:51:58Z"
+      },
+      {
+        "number": 305,
+        "title": "Wire real paper autonomy decisions into canonical outcome graph",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/canonical-paper-decision-graph",
+        "sha": "bd16c75f2ba6b17727fd4eb105d2f7bbcc365f93",
+        "base": "main",
+        "baseSha": "b7f1ebeef0569fa613ccaf78252ab8e255262552",
+        "updatedAt": "2026-09-25T16:48:36Z",
+        "mergedAt": "2026-09-25T16:48:36Z"
+      },
+      {
+        "number": 304,
+        "title": "Fix data-asset runtime SQL typing",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-data-asset-runtime-errors",
+        "sha": "0ea52dcb3f062bb3f0d24d8b4ddf028cf7a8bd4e",
+        "base": "main",
+        "baseSha": "9da3f71dc6035243a5ede8711239d6aeb53176e3",
+        "updatedAt": "2026-09-25T16:41:45Z",
+        "mergedAt": "2026-09-25T16:41:44Z"
+      },
+      {
+        "number": 303,
+        "title": "Harden VETO data asset lineage and observability",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/data-asset-hardening",
+        "sha": "f0a20a0e9e9218c55725fb7952ffa72baf08816a",
+        "base": "main",
+        "baseSha": "351c5e40c8e11f5bb55ef41eb3053bfc2f6e9d0e",
+        "updatedAt": "2026-09-25T06:21:31Z",
+        "mergedAt": "2026-09-25T06:21:31Z"
+      },
+      {
+        "number": 302,
+        "title": "Fix Supabase egress from research full-history exports",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-supabase-egress-research-aggregation",
+        "sha": "e0da594115f970c25fc63bdb69753d2d6749024f",
+        "base": "main",
+        "baseSha": "5f108332300bdb27a4d4476173bfd0976e2383ee",
+        "updatedAt": "2026-09-25T04:03:24Z",
+        "mergedAt": "2026-09-25T04:03:24Z"
+      },
+      {
+        "number": 301,
+        "title": "perf(live): remove serial projection delay",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/live-evidence-write-latency",
+        "sha": "8c13c2291d182c6a4ba49d791995e2a3d3c8af2c",
+        "base": "main",
+        "baseSha": "6abf526e603dc3d1915c119cdd6c7e384dd1780a",
+        "updatedAt": "2026-09-25T03:08:29Z",
+        "mergedAt": "2026-09-25T03:08:29Z"
+      },
+      {
+        "number": 300,
+        "title": "perf(live): reduce delayed evidence queue",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/live-evidence-latency",
+        "sha": "554fb97f2091245d817298d40934e2516ab14d88",
+        "base": "main",
+        "baseSha": "1eb7734ac2bf2ebc157a7455fa6862a703ef7f3c",
+        "updatedAt": "2026-09-25T03:04:30Z",
+        "mergedAt": "2026-09-25T03:04:30Z"
+      },
+      {
+        "number": 299,
+        "title": "fix(worker): restore valid score concurrency declaration",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/repair-worker-syntax",
+        "sha": "ae50eb6d50eff2a78247d883ec893e3b0acfedb9",
+        "base": "main",
+        "baseSha": "6603e3e63743148ab30c55f0d5709059141506d2",
+        "updatedAt": "2026-09-25T03:00:52Z",
+        "mergedAt": "2026-09-25T03:00:52Z"
+      },
+      {
+        "number": 298,
+        "title": "fix(live): reduce stale decision lag and explain evidence state",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/live-evidence-latency-clarity",
+        "sha": "0318db2157262517d52981dd92c255b1a88dbb06",
+        "base": "main",
+        "baseSha": "02899f348516a56be6e21239627abebfacb15df0",
+        "updatedAt": "2026-09-25T02:56:16Z",
+        "mergedAt": "2026-09-25T02:56:15Z"
+      },
+      {
+        "number": 297,
+        "title": "fix(ux): make live decision evidence understandable on mobile",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/decision-clarity-mobile",
+        "sha": "c6fb94f3dff2e90cde5875e89458c94e5b7ed4ac",
+        "base": "main",
+        "baseSha": "58f0da2883d2cdfd79270b56434908e8cfe4f8c8",
+        "updatedAt": "2026-09-25T02:39:40Z",
+        "mergedAt": "2026-09-25T02:39:39Z"
+      },
+      {
+        "number": 296,
+        "title": "security: review definer boundaries and validate CEX vault",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/security-definer-review-cex-validation",
+        "sha": "23c86ba3561cda4b30c98a71d3c7f565650b15d1",
+        "base": "main",
+        "baseSha": "f9048b93db9aafb9162daef456d917d2191250ff",
+        "updatedAt": "2026-09-25T00:47:53Z",
+        "mergedAt": "2026-09-25T00:47:53Z"
+      },
+      {
+        "number": 295,
+        "title": "feat(governance): add server-only operator authority",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/governance-authority-server",
+        "sha": "3197db63c4ccf0b20059aea9ac22447215e1350c",
+        "base": "main",
+        "baseSha": "02b5b7f3620978705d2ed7c10b5b1a63afe9f027",
+        "updatedAt": "2026-09-24T16:19:20Z",
+        "mergedAt": "2026-09-24T16:19:20Z"
+      },
+      {
+        "number": 294,
+        "title": "feat(connections): ship verified read-only CEX vault",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/cex-vault-binance-bybit",
+        "sha": "d45d0f2a4b304d37ad2472b229ade449af38de64",
+        "base": "main",
+        "baseSha": "0b04fc385f30e35e6bc747c18be47896f25aa4bb",
+        "updatedAt": "2026-09-24T16:15:31Z",
+        "mergedAt": "2026-09-24T16:15:30Z"
+      },
+      {
+        "number": 293,
+        "title": "Fix portfolio evidence freshness and paper admission",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/portfolio-evidence-freshness",
+        "sha": "272474699d496611a5101ad71a61ddc531348e7f",
+        "base": "main",
+        "baseSha": "67f2396170bc6d6fde11b75d83b2e940a0642de5",
+        "updatedAt": "2026-09-24T15:47:18Z",
+        "mergedAt": "2026-09-24T15:47:18Z"
+      },
+      {
+        "number": 292,
+        "title": "fix(veto): distinguish connection read failures from zero accounts",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-connections-load-state-20260924",
+        "sha": "5d96f5b434e2831934ebf6ec0955be5fd01446d8",
+        "base": "main",
+        "baseSha": "4e20cdf7446eabaecff59bc892f42ca0580c4466",
+        "updatedAt": "2026-09-24T08:29:23Z",
+        "mergedAt": "2026-09-24T08:29:23Z"
+      },
+      {
+        "number": 291,
+        "title": "polish(veto-ux): humanize main decision workspace",
+        "state": "closed",
+        "draft": false,
+        "head": "polish/veto-main-decision-language-20260924",
+        "sha": "0c9f75bb7fc022e32c487c8655f9894cb99d8c0a",
+        "base": "main",
+        "baseSha": "d10398a9236b5acd208e3c78e170b9a5932a4f99",
+        "updatedAt": "2026-09-24T08:26:17Z",
+        "mergedAt": "2026-09-24T08:26:17Z"
+      },
+      {
+        "number": 290,
+        "title": "polish(veto-ux): humanize terminal decision states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-terminal-human-states-20260924",
+        "sha": "54f68e9898a4d81241c8e0f66a4c517985e5c6d4",
+        "base": "main",
+        "baseSha": "f28fba8336868a09861da34da48044e6be3d0d00",
+        "updatedAt": "2026-09-24T08:22:50Z",
+        "mergedAt": "2026-09-24T08:22:50Z"
+      },
+      {
+        "number": 289,
+        "title": "fix(veto-ux): make CEX connection readiness explicit",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-connections-readiness-20260924",
+        "sha": "55035363534cd46bd89c122661deee13dc905fda",
+        "base": "main",
+        "baseSha": "fb3d473c3e8ad489025bee6509d2745aaf74aae8",
+        "updatedAt": "2026-09-24T08:20:30Z",
+        "mergedAt": "2026-09-24T08:20:30Z"
+      },
+      {
+        "number": 288,
+        "title": "fix(veto-ux): humanize FIO mission creation errors",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fio-create-error-20260924",
+        "sha": "f7945ef3945f37efc2dee680e4ce967223f5c136",
+        "base": "main",
+        "baseSha": "0096830efdaa8c84f3254b6f0d960843c455ea55",
+        "updatedAt": "2026-09-24T08:18:57Z",
+        "mergedAt": "2026-09-24T08:18:57Z"
+      },
+      {
+        "number": 287,
+        "title": "fix(veto-ux): humanize governance degraded states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-governance-degraded-states-20260924",
+        "sha": "1adf582260e10d05e833deefee61c513018450f7",
+        "base": "main",
+        "baseSha": "4c2b4ed7d829c07a85c0ff0e6ede4f135d4976a3",
+        "updatedAt": "2026-09-24T08:15:55Z",
+        "mergedAt": "2026-09-24T08:15:55Z"
+      },
+      {
+        "number": 286,
+        "title": "fix(veto-ux): make empty journal actionable",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-journal-empty-action-20260924",
+        "sha": "a7731c32846c2662f53ad24d55a662ca2eb8b55c",
+        "base": "main",
+        "baseSha": "48f5fb7b8b23866e7c0cf89a4ff67f7c98cce0fa",
+        "updatedAt": "2026-09-24T08:15:20Z",
+        "mergedAt": "2026-09-24T08:15:19Z"
+      },
+      {
+        "number": 285,
+        "title": "fix(veto-ux): humanize account connection states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-account-status-language-20260924",
+        "sha": "1a32509ce61199d799cef2026418e5510e7f9ab8",
+        "base": "main",
+        "baseSha": "f6f6eb96c538ec07f1b8406f5293a0ad825c8656",
+        "updatedAt": "2026-09-24T08:12:55Z",
+        "mergedAt": "2026-09-24T08:12:55Z"
+      },
+      {
+        "number": 284,
+        "title": "fix(veto-ux): humanize degraded model research states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-models-degraded-states-20260924",
+        "sha": "640a68bd744c66431a4df7d4da1bfcef13e16cca",
+        "base": "main",
+        "baseSha": "5efdbbbb1ea2b7d1b58c1db91ca7e0f2588fc982",
+        "updatedAt": "2026-09-24T08:11:01Z",
+        "mergedAt": "2026-09-24T08:11:01Z"
+      },
+      {
+        "number": 283,
+        "title": "fix(veto-ai): make command palette prompts actionable",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-ai-command-prompt-20260924",
+        "sha": "90aed30881a6e25469d559c917942eb6a5ceddc8",
+        "base": "main",
+        "baseSha": "d7a29ccd10bba7abedc137836e80a10c55323f26",
+        "updatedAt": "2026-09-24T08:00:20Z",
+        "mergedAt": "2026-09-24T08:00:20Z"
+      },
+      {
+        "number": 282,
+        "title": "fix(veto-ux): humanize runtime dependency banner",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-runtime-banner-language-20260924",
+        "sha": "4caad22d31033f1a6f970615bf02f20b286905d2",
+        "base": "main",
+        "baseSha": "0622d5b29277a7211f9f6fff73527d9813cd7e8a",
+        "updatedAt": "2026-09-24T07:57:29Z",
+        "mergedAt": "2026-09-24T07:57:29Z"
+      },
+      {
+        "number": 281,
+        "title": "fix(veto-ux): humanize restricted workspace states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-humanize-access-errors-20260924",
+        "sha": "e5618d6bbe150b8e4dc2412f23bdcf99a3b30a86",
+        "base": "main",
+        "baseSha": "21da2111e4160ff792b809c5cb5d3a8cd5d09589",
+        "updatedAt": "2026-09-24T07:54:54Z",
+        "mergedAt": "2026-09-24T07:54:54Z"
+      },
+      {
+        "number": 280,
+        "title": "fix(veto): enforce private workspace boundary",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-shell-auth-boundary-20260924",
+        "sha": "ea052519cab29d6897514ead31c9ea2b54e03a3c",
+        "base": "main",
+        "baseSha": "f1e3e4dcbb8dfaabcc07ab66b85a324b2402acff",
+        "updatedAt": "2026-09-24T07:47:30Z",
+        "mergedAt": "2026-09-24T07:47:29Z"
+      },
+      {
+        "number": 279,
+        "title": "Harden dedicated VETO calibration facts RLS",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-dedicated-security-20260924",
+        "sha": "c4f543fc91a1b6564a5202f7b2ecf4bb6da24f49",
+        "base": "main",
+        "baseSha": "063a36ad9acd2042b207e54408a164ca4372dfdc",
+        "updatedAt": "2026-09-24T02:57:04Z",
+        "mergedAt": "2026-09-24T02:57:04Z"
+      },
+      {
+        "number": 278,
+        "title": "VETO UX reconstruction: one decision hierarchy",
+        "state": "closed",
+        "draft": false,
+        "head": "ux/veto-experience-reconstruction-20260924",
+        "sha": "ea610f89a349ece0075dfd79fbaf6ee94d0e78f0",
+        "base": "main",
+        "baseSha": "063a36ad9acd2042b207e54408a164ca4372dfdc",
+        "updatedAt": "2026-09-24T03:02:34Z",
+        "mergedAt": "2026-09-24T03:02:34Z"
+      },
+      {
+        "number": 277,
+        "title": "fix(veto): finish FIO mission UX localization",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fio-user-language-20260924",
+        "sha": "254661407053307a2cc37a0c974fa066d0ce3032",
+        "base": "main",
+        "baseSha": "249a09ff691cf7d29a3d95b85ec426c7a1a0f9e8",
+        "updatedAt": "2026-09-23T22:43:42Z",
+        "mergedAt": "2026-09-23T22:43:41Z"
+      },
+      {
+        "number": 276,
+        "title": "fix(veto): bind AI routing answers to the selected market",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-ai-routing-context-20260924",
+        "sha": "9028d16630181e05afdd02b47f17ccd31282e7b4",
+        "base": "main",
+        "baseSha": "5c3a813132f3631a37d324cd987e979ebc711093",
+        "updatedAt": "2026-09-23T22:42:14Z",
+        "mergedAt": "2026-09-23T22:42:14Z"
+      },
+      {
+        "number": 275,
+        "title": "fix(veto): align desktop and mobile navigation with the decision flow",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mobile-decision-flow-20260924",
+        "sha": "2834dbe665c7827971fcc971fe96e7acab701692",
+        "base": "main",
+        "baseSha": "626379b11c3daf9088a07009cd8c81fc121e491d",
+        "updatedAt": "2026-09-23T22:41:10Z",
+        "mergedAt": "2026-09-23T22:41:10Z"
+      },
+      {
+        "number": 274,
+        "title": "feat(veto): consolidate AI into one live evidence surface",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-ai-consolidation-current-main-20260924",
+        "sha": "c139b14aaa5754df639140cf254ddae9d7c13a15",
+        "base": "main",
+        "baseSha": "2db3ec29908ae2cb31d1ee9bda13cfe71bcba8ba",
+        "updatedAt": "2026-09-23T22:39:23Z",
+        "mergedAt": "2026-09-23T22:39:23Z"
+      },
+      {
+        "number": 273,
+        "title": "feat(veto): turn VETO AI into one live evidence command surface",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-ai-single-command-surface-20260924",
+        "sha": "bd6be97d882779d71d47a40f771646a12cddf307",
+        "base": "main",
+        "baseSha": "2db3ec29908ae2cb31d1ee9bda13cfe71bcba8ba",
+        "updatedAt": "2026-09-23T22:36:18Z",
+        "mergedAt": null
+      },
+      {
+        "number": 272,
+        "title": "fix(veto): make authentication errors user-facing",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-auth-friendly-errors-20260923",
+        "sha": "f18f52ccb593a376e0239f457993c30d771a67e6",
+        "base": "main",
+        "baseSha": "714b8fc783997be426023e0eca2fc7e2ce58988f",
+        "updatedAt": "2026-09-23T19:25:41Z",
+        "mergedAt": "2026-09-23T19:25:41Z"
+      },
+      {
+        "number": 271,
+        "title": "fix(veto): humanize Edge Lab and Decision Memory states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-edge-behavior-product-states-20260923",
+        "sha": "6d0e03e36b0e54c84838210b91a050f637bbe845",
+        "base": "main",
+        "baseSha": "c4bd03318f3b6ba81f6397d772b04b41396712ec",
+        "updatedAt": "2026-09-23T19:23:58Z",
+        "mergedAt": "2026-09-23T19:23:58Z"
+      },
+      {
+        "number": 270,
+        "title": "fix(veto): humanize Bots, Profile and Settings control states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-bots-profile-settings-language-20260923",
+        "sha": "1affccf206bc0e684dfe1f6191cd74e730a17426",
+        "base": "main",
+        "baseSha": "da4b542f3d65ec1fc73a0bdb08947b885cbcbcc8",
+        "updatedAt": "2026-09-23T19:22:21Z",
+        "mergedAt": "2026-09-23T19:22:21Z"
+      },
+      {
+        "number": 269,
+        "title": "feat(veto): remove remaining demo journal and legacy asset selectors",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-live-journal-universe-connections-20260923",
+        "sha": "bba3d940fd3f71c72e8c4870193245dc25a51490",
+        "base": "main",
+        "baseSha": "e0524c4c9a39850cc61c6032084b545424c9bfb8",
+        "updatedAt": "2026-09-23T19:18:11Z",
+        "mergedAt": "2026-09-23T19:18:11Z"
+      },
+      {
+        "number": 268,
+        "title": "fix(veto): finish product-language cleanup across Network, Analytics, Atlas and Discover",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-network-analytics-product-language-20260923",
+        "sha": "5f84d8c8b05ab08e4135c11381d77e8ff54494f1",
+        "base": "main",
+        "baseSha": "e81a5fde519633abdf60bae21d71552510b10bf4",
+        "updatedAt": "2026-09-23T18:59:29Z",
+        "mergedAt": "2026-09-23T18:59:28Z"
+      },
+      {
+        "number": 267,
+        "title": "feat(veto): bring God’s Eye consensus into the 10-asset AI context",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-ai-multimodel-consensus-universe-20260923",
+        "sha": "4cf03f8bf2eac9844030887a304270652a597fd6",
+        "base": "main",
+        "baseSha": "3da04e5b23214fa2bfe8790215e190446a2ede21",
+        "updatedAt": "2026-09-23T18:56:07Z",
+        "mergedAt": "2026-09-23T18:56:07Z"
+      },
+      {
+        "number": 266,
+        "title": "feat(veto): ground AI in the live 10-asset decision universe",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-ai-live-decision-context-20260923",
+        "sha": "84d770dad3897ef99c9fd302118527ab313ac24c",
+        "base": "main",
+        "baseSha": "d575086042085b15fee1e2e46927cc61127a3824",
+        "updatedAt": "2026-09-23T18:53:57Z",
+        "mergedAt": "2026-09-23T18:53:56Z"
+      },
+      {
+        "number": 265,
+        "title": "fix(veto): unify AI, FIO, Models and Runtime product states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-ai-fio-models-runtime-polish-20260923",
+        "sha": "34b929625e6392640b8c9e68bdccf5e27ab035c8",
+        "base": "main",
+        "baseSha": "6a57e7e218b0d3f1dd17765238011d98bec46a84",
+        "updatedAt": "2026-09-23T18:51:36Z",
+        "mergedAt": "2026-09-23T18:51:36Z"
+      },
+      {
+        "number": 264,
+        "title": "fix(veto): humanize Portfolio and Alerts states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-portfolio-alerts-human-language-20260923",
+        "sha": "03bf3bf453c48caa2271e34b5c37419edf65a856",
+        "base": "main",
+        "baseSha": "47166630186f6abb35a450a7fdc33dc3afd5740d",
+        "updatedAt": "2026-09-23T18:44:43Z",
+        "mergedAt": "2026-09-23T18:44:43Z"
+      },
+      {
+        "number": 263,
+        "title": "feat(veto): align Terminal and Risk with the canonical 10-asset universe",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-canonical-universe-across-workspaces-20260923",
+        "sha": "4eeefcd57ac9b0c6000d77c199960a9332b37240",
+        "base": "main",
+        "baseSha": "482d2bb3e6074aaf004fd9fc9f7f62d4c75dcce9",
+        "updatedAt": "2026-09-23T18:42:25Z",
+        "mergedAt": "2026-09-23T18:42:25Z"
+      },
+      {
+        "number": 262,
+        "title": "fix(veto): polish expanded-universe coverage and model states",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-universe-status-polish-20260923",
+        "sha": "5e1efa2cf8b3c64c1172c5eb45c588b0bab104fc",
+        "base": "main",
+        "baseSha": "4c889e08d9e24e8dc1c6475a3f760b9942c068f6",
+        "updatedAt": "2026-09-23T18:35:33Z",
+        "mergedAt": "2026-09-23T18:35:33Z"
+      },
+      {
+        "number": 261,
+        "title": "feat(veto): activate official SPX context and clarify licensed market modules",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-spx-and-module-ready-assets-20260923",
+        "sha": "6dfe945f2d494668d8c4620e4e649bb31707c318",
+        "base": "main",
+        "baseSha": "2177d70d00c157f5f1877641c1d1ad7574c31247",
+        "updatedAt": "2026-09-23T17:39:47Z",
+        "mergedAt": "2026-09-23T17:39:46Z"
+      },
+      {
+        "number": 260,
+        "title": "fix(fingpt): stop repeated GDELT timeouts across the expanded universe",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-gdelt-cooldown-20260923",
+        "sha": "9398bd36c78b3b2634652b2ab02aff0fa8d207d7",
+        "base": "main",
+        "baseSha": "ed02d5573a22413c52a69e2a9fce672ead34192c",
+        "updatedAt": "2026-09-23T17:35:21Z",
+        "mergedAt": "2026-09-23T17:35:21Z"
+      },
+      {
+        "number": 259,
+        "title": "feat(veto): expand the live decision universe to 10 crypto assets",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-expanded-universe-20260923",
+        "sha": "d6ab23d3a2a504be3e2942713604d6c1ee923ac8",
+        "base": "main",
+        "baseSha": "b539d6e76fec6ecbaaa9ac229935c51d9a36c2f3",
+        "updatedAt": "2026-09-23T17:30:33Z",
+        "mergedAt": "2026-09-23T17:30:33Z"
+      },
+      {
+        "number": 258,
+        "title": "fix(veto): align Core publication with the 15s live loop",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-core-15s-publication-20260923",
+        "sha": "72cac53cbc3ab8373c44ba7aa5f66d23d47b2e24",
+        "base": "main",
+        "baseSha": "ecd51cb2e6665a9640d35e1f0d14ce1804346d62",
+        "updatedAt": "2026-09-23T12:05:31Z",
+        "mergedAt": "2026-09-23T12:05:31Z"
+      },
+      {
+        "number": 257,
+        "title": "fix(veto): isolate Core, FinGPT and Kronos runtime loops",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-core-fingpt-loop-isolation-20260923",
+        "sha": "7c4a8b41c314879fd470f56b86a04e6ea178746a",
+        "base": "main",
+        "baseSha": "748c452dcc0d49ab6192d8cdbe305365139f2ef7",
+        "updatedAt": "2026-09-23T12:01:13Z",
+        "mergedAt": "2026-09-23T12:01:13Z"
+      },
+      {
+        "number": 256,
+        "title": "fix(veto): remove narrative and Kronos latency from the live signal path",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fast-cycle-latency-20260923",
+        "sha": "d70e9d71aff52078c9dc06ee096716ad5afb1e32",
+        "base": "main",
+        "baseSha": "ca1b3e0b57609018bbd42c18e9c1760b35ae57a1",
+        "updatedAt": "2026-09-23T11:57:17Z",
+        "mergedAt": "2026-09-23T11:57:16Z"
+      },
+      {
+        "number": 255,
+        "title": "fix(veto): harden Kronos candles and distinguish weak confidence from missing sensors",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-kronos-resilience-confidence-semantics-20260923",
+        "sha": "c90b70da829dd66da4a3dc5d65198547e4eef28b",
+        "base": "main",
+        "baseSha": "01c759d4e006504ed774ef405ed1a45ced5130c1",
+        "updatedAt": "2026-09-23T11:52:42Z",
+        "mergedAt": "2026-09-23T11:52:42Z"
+      },
+      {
+        "number": 254,
+        "title": "fix(veto): keep fast signals independent and stabilize rolling model consensus",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fast-sensors-rolling-consensus-20260923",
+        "sha": "0d52f82e5fefb41b291a4a28d5658d91bb301f8e",
+        "base": "main",
+        "baseSha": "669139fde883e53e2579874a1019c1123dd28f2c",
+        "updatedAt": "2026-09-22T22:12:46Z",
+        "mergedAt": "2026-09-22T22:12:46Z"
+      },
+      {
+        "number": 253,
+        "title": "feat(veto): unify the entire client experience around fast decisions and human states",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-product-system-20260923",
+        "sha": "6f25f07ddd5f0cf97de961e7eaa79d61f98c87bf",
+        "base": "main",
+        "baseSha": "8b40fc59c94656e8bab7e723cdcf41532bc52369",
+        "updatedAt": "2026-09-22T22:05:39Z",
+        "mergedAt": "2026-09-22T22:05:38Z"
+      },
+      {
+        "number": 252,
+        "title": "fix(fingpt): constrain CPU sentiment output",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fingpt-constrained-sentiment-20260923",
+        "sha": "ec86aa09aec60dd4bc774f98cd395dfb715da5cb",
+        "base": "main",
+        "baseSha": "9569768878c829c522422f230b9268a7acaace3b",
+        "updatedAt": "2026-09-22T20:57:13Z",
+        "mergedAt": "2026-09-22T20:57:13Z"
+      },
+      {
+        "number": 251,
+        "title": "feat(veto): make the home screen decision-first and data-explicit",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-clear-decision-home-20260923",
+        "sha": "aed6be261220f65666f3ad2e95b76dbe0287938a",
+        "base": "main",
+        "baseSha": "3588aaea7c96c62274bb3e705f4d0f04e91caccf",
+        "updatedAt": "2026-09-22T20:56:32Z",
+        "mergedAt": "2026-09-22T20:56:31Z"
+      },
+      {
+        "number": 250,
+        "title": "fix(fingpt): make llama.cpp logprobs inference valid",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fingpt-logprobs-runtime-20260922",
+        "sha": "a2f73636b75520236d6f3fafe19ce91395ff7ffc",
+        "base": "main",
+        "baseSha": "52e2a71a1033313cede065f605fefd7f1113d0e9",
+        "updatedAt": "2026-09-22T12:08:02Z",
+        "mergedAt": "2026-09-22T12:07:59Z"
+      },
+      {
+        "number": 249,
+        "title": "fix(veto): remove GDELT single point of failure for FinGPT",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fingpt-multisource-news-20260922",
+        "sha": "92b1a943c195a4391a2a8d540a82ccae41e7d0d5",
+        "base": "main",
+        "baseSha": "8770a4deab0b7f2a2e0cdc471f27d6c62d553a21",
+        "updatedAt": "2026-09-21T23:19:30Z",
+        "mergedAt": "2026-09-21T23:19:30Z"
+      },
+      {
+        "number": 248,
+        "title": "fix(veto): isolate FinGPT and core from Kronos latency",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-multimodel-sensor-isolation-20260922",
+        "sha": "cde9b97e0a6a73a80e0a2cebf80ee636cbcdfb0d",
+        "base": "main",
+        "baseSha": "5b8daf0515f12da811884166c87b57d0bd5c97cf",
+        "updatedAt": "2026-09-21T23:15:13Z",
+        "mergedAt": "2026-09-21T23:15:12Z"
+      },
+      {
+        "number": 247,
+        "title": "fix(veto): activate observable FinGPT narrative evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fingpt-narrative-feed-20260922",
+        "sha": "afbd39e642812731870238fef64d47bdb7f4e7c0",
+        "base": "main",
+        "baseSha": "a6648e774fe658d21c3f835977caf9ea0bdbf926",
+        "updatedAt": "2026-09-21T23:07:17Z",
+        "mergedAt": "2026-09-21T23:07:17Z"
+      },
+      {
+        "number": 246,
+        "title": "fix(veto): close remaining FIO runtime persistence failures",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fio-runtime-idempotency-20260922",
+        "sha": "a42fba5e658c98980baaa2fe40b167a941731e96",
+        "base": "main",
+        "baseSha": "875d3fd4f0f240e8e71dbf984ecd4692a1219ac0",
+        "updatedAt": "2026-09-21T23:06:18Z",
+        "mergedAt": "2026-09-21T23:06:17Z"
+      },
+      {
+        "number": 245,
+        "title": "fix(veto): decode FIO hypothesis JSON safely",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-hypothesis-json-decoding-20260922",
+        "sha": "5f09a75384495f67696b0677eb0caeaf3df252bc",
+        "base": "main",
+        "baseSha": "9107f13b4ecbd88727ce45398acc7f8be2feed4c",
+        "updatedAt": "2026-09-21T23:00:52Z",
+        "mergedAt": "2026-09-21T23:00:51Z"
+      },
+      {
+        "number": 244,
+        "title": "fix(veto): restore FIO ClickHouse feature reads",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fio-clickhouse-alias-20260922",
+        "sha": "5aa6669d046b7b188a3529e268f5c6d55e55059f",
+        "base": "main",
+        "baseSha": "0d1d018cb9bab71d2577fd7dad82afa5af53c289",
+        "updatedAt": "2026-09-21T22:59:54Z",
+        "mergedAt": "2026-09-21T22:59:54Z"
+      },
+      {
+        "number": 243,
+        "title": "fix(veto): restore FIO outcome-learning cutoff query",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-fio-outcome-timestamp-20260922",
+        "sha": "f46c0c650a35d45d6f3cde3e67c265ccde0d0c61",
+        "base": "main",
+        "baseSha": "08878b0a0a524bc7e5f6f71c93188e39e90217f6",
+        "updatedAt": "2026-09-21T22:57:19Z",
+        "mergedAt": "2026-09-21T22:57:19Z"
+      },
+      {
+        "number": 242,
+        "title": "fix(veto): make ClickHouse JSONEachRow timestamps parseable",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-clickhouse-json-timestamps-20260921",
+        "sha": "fbef2f6fc2335d3dbd041537b3fd3056f08516bf",
+        "base": "main",
+        "baseSha": "f9ffeaa4c67aadf2a9b7b06406e0c3e0276b202b",
+        "updatedAt": "2026-09-21T22:55:49Z",
+        "mergedAt": "2026-09-21T22:55:49Z"
+      },
+      {
+        "number": 241,
+        "title": "fix(veto): restore ClickHouse raw-history schema on 24.8",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-clickhouse-ttl-20260921",
+        "sha": "2aac118ff6aa24adc6429a9d0e8b147cfadf069f",
+        "base": "main",
+        "baseSha": "c2b5b2e193776ff0278f43c5e023225c716070fd",
+        "updatedAt": "2026-09-21T14:02:38Z",
+        "mergedAt": "2026-09-21T14:02:37Z"
+      },
+      {
+        "number": 240,
+        "title": "feat(veto): replace duplicate dashboard with primary decision cockpit",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-primary-decision-cockpit-20260921",
+        "sha": "9df50aef6391b9ec25eb3b309434c3c81d00a2cf",
+        "base": "main",
+        "baseSha": "67fe4b3cd8f2897a5afff49c91779475a429d13e",
+        "updatedAt": "2026-09-21T13:59:23Z",
+        "mergedAt": "2026-09-21T13:59:23Z"
+      },
+      {
+        "number": 239,
+        "title": "fix(veto): recover canonical data plane when raw history degrades",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-data-plane-recovery-20260921",
+        "sha": "0b0f015e8cbc364f9cd4b3d1c755d31aa4969454",
+        "base": "main",
+        "baseSha": "67fe4b3cd8f2897a5afff49c91779475a429d13e",
+        "updatedAt": "2026-09-21T13:55:24Z",
+        "mergedAt": "2026-09-21T13:55:24Z"
+      },
+      {
+        "number": 238,
+        "title": "feat: add PAPER partial fill lifecycle",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/paper-partial-fills",
+        "sha": "3c99c1a8aa82f56043a6c23d00b54282239604da",
+        "base": "main",
+        "baseSha": "720b2d1647d44943058060c99557d92137b2c6a0",
+        "updatedAt": "2026-09-11T10:41:02Z",
+        "mergedAt": "2026-09-11T10:41:01Z"
+      },
+      {
+        "number": 237,
+        "title": "feat: wire PAPER execution closed loop",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/paper-closed-loop",
+        "sha": "f02d04d2536ba20b768f6e809b1e11cba3f70b23",
+        "base": "main",
+        "baseSha": "d3cd3962d66b636fbfbe92e3707fcf343ea5ec1f",
+        "updatedAt": "2026-09-11T10:16:51Z",
+        "mergedAt": "2026-09-11T10:16:50Z"
+      },
+      {
+        "number": 236,
+        "title": "feat: add PAPER risk and accounting ledger",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/paper-risk-ledger",
+        "sha": "ca7bb8c81b84156f19ff66e5657aa16fc478e06f",
+        "base": "main",
+        "baseSha": "7c198c94070ca0b5e367f854e02dec81e074257d",
+        "updatedAt": "2026-09-11T09:59:57Z",
+        "mergedAt": "2026-09-11T09:59:57Z"
+      },
+      {
+        "number": 235,
+        "title": "feat: add explicit PAPER capital binding",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/paper-capital-binding",
+        "sha": "f4fae9fe6883fb10cfae37cdc3f9f7d278255a7c",
+        "base": "main",
+        "baseSha": "9e8941d48b8d63e3324d82d3bacc9acb8953bda1",
+        "updatedAt": "2026-09-10T22:23:49Z",
+        "mergedAt": "2026-09-10T22:23:49Z"
+      },
+      {
+        "number": 234,
+        "title": "Fix Decision Memory exact numeric transport",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/decision-memory-exact-numeric",
+        "sha": "e8ed82b72485c6053775556df8928d242d21b4c0",
+        "base": "main",
+        "baseSha": "946ef4b6decc5d704417a19f92becedc3ac40ef1",
+        "updatedAt": "2026-09-10T15:44:19Z",
+        "mergedAt": "2026-09-10T15:44:19Z"
+      },
+      {
+        "number": 233,
+        "title": "fix: serialize numeric autonomy audit evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-autonomy-decimal-json",
+        "sha": "75d0279d29a0b49a21e785a0ede3c79112c186fd",
+        "base": "main",
+        "baseSha": "ef0cb1d817593fbf18b57f85c14e9a04f63b22e1",
+        "updatedAt": "2026-09-10T11:13:35Z",
+        "mergedAt": "2026-09-10T11:13:34Z"
+      },
+      {
+        "number": 232,
+        "title": "fix: batch Strategy Lab shadow outcome resolution",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/batch-strategy-shadow-outcomes-v2",
+        "sha": "b0a823223bd44c97dcf440d720929cffb9780f63",
+        "base": "main",
+        "baseSha": "a42fee58fa1c9fa61b64c9378cee94ca19b84299",
+        "updatedAt": "2026-09-10T11:03:33Z",
+        "mergedAt": "2026-09-10T11:03:33Z"
+      },
+      {
+        "number": 231,
+        "title": "fix: move validation onto compact outcome facts",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/compact-validation-facts",
+        "sha": "8371ad207e0c5c9cef3ae35588c62d6844d8e582",
+        "base": "main",
+        "baseSha": "8268175d732d512e1fa5ec1ec5dd0748dc9a4826",
+        "updatedAt": "2026-09-10T10:56:30Z",
+        "mergedAt": "2026-09-10T10:56:29Z"
+      },
+      {
+        "number": 230,
+        "title": "fix: resolve canonical regimes in Strategy Lab",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-strategy-canonical-regime",
+        "sha": "c2c923316ff60eb2e15733f603e577c619768bc4",
+        "base": "main",
+        "baseSha": "6024d212c46fe753c1d151b9dd3638d580e41150",
+        "updatedAt": "2026-09-10T09:33:28Z",
+        "mergedAt": "2026-09-10T09:33:28Z"
+      },
+      {
+        "number": 229,
+        "title": "feat: add fail-closed live execution readiness snapshot",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/live-readiness-snapshot",
+        "sha": "f4a16eb4b2e5577cfdd2d90427758b5b8fa2c84d",
+        "base": "main",
+        "baseSha": "c29ff798e9812c6c4f5b3cffa060a4b3956531fb",
+        "updatedAt": "2026-09-10T09:27:55Z",
+        "mergedAt": "2026-09-10T09:27:55Z"
+      },
+      {
+        "number": 228,
+        "title": "fix: bound hot projection retention outside market-score failure mode",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/remove-retention-from-market-score",
+        "sha": "45d0c6a83fcd17284da0d2d3948749545823901d",
+        "base": "main",
+        "baseSha": "91db19900ff4b6dad41fec61f23f342261553d60",
+        "updatedAt": "2026-09-10T09:11:00Z",
+        "mergedAt": "2026-09-10T09:11:00Z"
+      },
+      {
+        "number": 227,
+        "title": "fix: restore bounded shadow outcomes and compact calibration",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-compact-calibration-facts",
+        "sha": "188ddd4600ac09a4feef1ed66e2c945afabed910",
+        "base": "main",
+        "baseSha": "6fc745ef0a499552745a04ccbde7769c7936907e",
+        "updatedAt": "2026-09-10T08:58:10Z",
+        "mergedAt": "2026-09-10T08:58:10Z"
+      },
+      {
+        "number": 226,
+        "title": "fix: preserve three-period Decision Memory reservoir sampling",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v3-memory-period-diversity",
+        "sha": "057591e1694b65c83723306459f2e32b6bc0b465",
+        "base": "main",
+        "baseSha": "8b712fce60ca393151ee0f8ee77d20b8bdd27371",
+        "updatedAt": "2026-09-09T23:22:49Z",
+        "mergedAt": "2026-09-09T23:22:48Z"
+      },
+      {
+        "number": 225,
+        "title": "fix: harden reservoir path chunks for cold BTC reads",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/harden-decision-memory-reservoir-chunks",
+        "sha": "e39f9e688c4c286ea9cac7f1b0957cc2772c8d1d",
+        "base": "main",
+        "baseSha": "1e5ffca66689092a5ffe7a09929a7abcd5bc31b2",
+        "updatedAt": "2026-09-09T23:16:10Z",
+        "mergedAt": "2026-09-09T23:16:10Z"
+      },
+      {
+        "number": 224,
+        "title": "feat: serve Decision Memory from measured outcome reservoir",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-decision-memory-reservoir-reader",
+        "sha": "58cc4ff8cef736a21404fe27591f75a34a0113f2",
+        "base": "main",
+        "baseSha": "1e5ffca66689092a5ffe7a09929a7abcd5bc31b2",
+        "updatedAt": "2026-09-09T23:16:59Z",
+        "mergedAt": "2026-09-09T23:16:58Z"
+      },
+      {
+        "number": 223,
+        "title": "fix: chunk Decision Memory reservoir path reads",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/chunk-decision-memory-reservoir-paths",
+        "sha": "39d3cd77ade23d4279be77a19300860898ef85bf",
+        "base": "main",
+        "baseSha": "ad6aa560cc9504d15e867029d047129b72a5a1f1",
+        "updatedAt": "2026-09-09T18:29:21Z",
+        "mergedAt": "2026-09-09T18:29:21Z"
+      },
+      {
+        "number": 222,
+        "title": "fix: bound Decision Memory reservoir anchors",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/fix-decision-memory-reservoir-anchor",
+        "sha": "97fe090bfcbf619d05f8061c46ae27edbdb03777",
+        "base": "main",
+        "baseSha": "f685e7cf2c7e6527bc492a61d2d0abe9613890bd",
+        "updatedAt": "2026-09-09T18:21:03Z",
+        "mergedAt": "2026-09-09T18:21:03Z"
+      },
+      {
+        "number": 221,
+        "title": "feat: add bounded Decision Memory outcome reservoir",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-decision-memory-reservoir",
+        "sha": "fa7cb9c97582fa18117425becaea6746e4143d98",
+        "base": "main",
+        "baseSha": "8847e528ca38aea565c2932ba10ad5c3f642cb2d",
+        "updatedAt": "2026-09-09T18:06:33Z",
+        "mergedAt": "2026-09-09T18:06:32Z"
+      },
+      {
+        "number": 220,
+        "title": "fix: move live Decision Memory off replay heap",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-decision-memory-signal-history",
+        "sha": "8ffdefdb83928e5bdc07c3333a6b78f30b90efe4",
+        "base": "main",
+        "baseSha": "15166450039b71f4c3292a67a161f2ef1cb12fbb",
+        "updatedAt": "2026-09-09T17:43:32Z",
+        "mergedAt": "2026-09-09T17:43:32Z"
+      },
+      {
+        "number": 219,
+        "title": "fix: make Decision Memory path lookup indexable",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-decision-memory-index-paths",
+        "sha": "a3f1bf7966cff05c887006af7af9cecb245d90e1",
+        "base": "main",
+        "baseSha": "8ad8beb68b59496142a97c4e01b4b1abe04deb45",
+        "updatedAt": "2026-09-09T16:24:30Z",
+        "mergedAt": "2026-09-09T16:24:30Z"
+      },
+      {
+        "number": 218,
+        "title": "fix: make raw book ingestion independent of scoring latency",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-score-ingestion-boundary",
+        "sha": "fc13665ea8ad85524ed04563d6bcf7136e8cb72e",
+        "base": "main",
+        "baseSha": "909b015dc9a951fb5df1949c82e3c77999e6b475",
+        "updatedAt": "2026-09-09T16:02:32Z",
+        "mergedAt": "2026-09-09T16:02:32Z"
+      },
+      {
+        "number": 217,
+        "title": "fix: isolate order-book ingestion from trade flush cadence",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-book-ingestion-isolation",
+        "sha": "8679602248e5bd1e33969f80e6fd88d52b4314bd",
+        "base": "main",
+        "baseSha": "12a99a1201900ab19a2e18de880c92cc7639a23d",
+        "updatedAt": "2026-09-09T15:57:12Z",
+        "mergedAt": "2026-09-09T15:57:11Z"
+      },
+      {
+        "number": 216,
+        "title": "fix: cap rolling-deploy database session pressure",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-db-session-budget",
+        "sha": "78003d06d6f9c9ebc3b482b426ae102f70632c6f",
+        "base": "main",
+        "baseSha": "d16805c16faa49273726ea6f5f0b24123f8a6b0f",
+        "updatedAt": "2026-09-09T15:47:30Z",
+        "mergedAt": "2026-09-09T15:47:29Z"
+      },
+      {
+        "number": 215,
+        "title": "feat: add fail-closed official XAU/USD market context",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-xau-official-feed",
+        "sha": "c21013adb215fac004960221ef824c0ed4b297a7",
+        "base": "main",
+        "baseSha": "a3605f32e25d18b40b0b3ee0502bd70bd5623c1b",
+        "updatedAt": "2026-09-09T14:45:44Z",
+        "mergedAt": "2026-09-09T14:45:44Z"
+      },
+      {
+        "number": 214,
+        "title": "feat: add fail-closed licensed multi-asset market data layer",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-multi-asset-market-data",
+        "sha": "d6d5eaa5cae9961ac9fb17acf799a8bb9462e61a",
+        "base": "main",
+        "baseSha": "3f28286668b4292441e21c4cdced4953f446825d",
+        "updatedAt": "2026-09-09T14:17:50Z",
+        "mergedAt": "2026-09-09T14:17:50Z"
+      },
+      {
+        "number": 213,
+        "title": "fix: stop inferring factor evidence from a single quote",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/context-factor-evidence-truth",
+        "sha": "6fd95c93d32db2ce5afeac23dfe88ea46b10aca7",
+        "base": "main",
+        "baseSha": "38a8e61b3f52ac00ce2631eb8213bab2858211f9",
+        "updatedAt": "2026-09-09T11:21:52Z",
+        "mergedAt": "2026-09-09T11:21:51Z"
+      },
+      {
+        "number": 212,
+        "title": "fix: tighten cross-asset freshness semantics",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/cross-asset-freshness-contract",
+        "sha": "4fdcc6f5d38a44f7fb422cbf9312268eb53ef74f",
+        "base": "main",
+        "baseSha": "5435c7fabcd445d6e81239f19ea6681d632f32de",
+        "updatedAt": "2026-09-09T11:19:54Z",
+        "mergedAt": "2026-09-09T11:19:54Z"
+      },
+      {
+        "number": 211,
+        "title": "feat: expose published macro context in Markets",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/publish-macro-asset-class",
+        "sha": "663f283841cabad1e724ed889edb8c1902cc0142",
+        "base": "main",
+        "baseSha": "4a36f13d2af6b18959c29c813b60aa47ca39984c",
+        "updatedAt": "2026-09-09T11:18:10Z",
+        "mergedAt": "2026-09-09T11:18:10Z"
+      },
+      {
+        "number": 210,
+        "title": "fix: preserve directional trade-admission evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/directional-admission-contract",
+        "sha": "b5e6296118e85052c00273509f4c0920dc27e4fb",
+        "base": "main",
+        "baseSha": "b4beb76cfe32b2633aebbb667bd238ad043dbd63",
+        "updatedAt": "2026-09-09T11:15:27Z",
+        "mergedAt": "2026-09-09T11:15:27Z"
+      },
+      {
+        "number": 209,
+        "title": "design: unify secondary VETO workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "design/secondary-authority-pass",
+        "sha": "39a2baea4e3602bffc504717b3ceb075d37f6d90",
+        "base": "main",
+        "baseSha": "36fdd85d90f0d8195ddcb3ffa8d055e92320bed1",
+        "updatedAt": "2026-09-09T11:03:35Z",
+        "mergedAt": "2026-09-09T11:03:35Z"
+      },
+      {
+        "number": 208,
+        "title": "ui: make unavailable evidence states explicit",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/explicit-unobserved-presentation",
+        "sha": "83495e6e7ebc68edb2e32a9ac03be9fcab349b9c",
+        "base": "main",
+        "baseSha": "c90b7539e297643f514121abd572ad138d055abb",
+        "updatedAt": "2026-09-09T08:35:21Z",
+        "mergedAt": "2026-09-09T08:35:21Z"
+      },
+      {
+        "number": 207,
+        "title": "fix: make Terminal fail closed on unobserved market evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/terminal-observed-evidence-contract",
+        "sha": "6cd13084bd5b84c31ee024c1908ffea5b1487412",
+        "base": "main",
+        "baseSha": "7ce037a9f9932869e91f8197c954d0c516a9eb95",
+        "updatedAt": "2026-09-09T08:28:28Z",
+        "mergedAt": "2026-09-09T08:28:28Z"
+      },
+      {
+        "number": 206,
+        "title": "design: unify VETO black red authority surface",
+        "state": "closed",
+        "draft": false,
+        "head": "design/veto-authority-pass",
+        "sha": "a0f0e3f4827f14baf884515aaf85d9fdadb0cf7b",
+        "base": "main",
+        "baseSha": "12b5ff747d8494ed4bd4e9fa9f0409504224d587",
+        "updatedAt": "2026-09-09T08:21:49Z",
+        "mergedAt": "2026-09-09T08:21:49Z"
+      },
+      {
+        "number": 205,
+        "title": "fix: repair market transport build",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/market-transport-build",
+        "sha": "0cd1acf729ec19075ff352cdcbb02ae6198e91b4",
+        "base": "main",
+        "baseSha": "94944cc96a7fba9903e12163484bbda7f2e28bef",
+        "updatedAt": "2026-09-09T08:14:47Z",
+        "mergedAt": "2026-09-09T08:14:47Z"
+      },
+      {
+        "number": 204,
+        "title": "fix: separate market transport errors from unsupported assets",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/market-transport-state-contract",
+        "sha": "90e8accf88d67694f62591afd01978851bf5fa75",
+        "base": "main",
+        "baseSha": "88680e44038ddad583cbf98c84e9969ec35cc3a2",
+        "updatedAt": "2026-09-09T08:04:56Z",
+        "mergedAt": "2026-09-09T08:04:56Z"
+      },
+      {
+        "number": 203,
+        "title": "fix: stop publishing NO_DATA after valid restart evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/market-state-startup-no-data",
+        "sha": "4caeff59cac406f7d1e630c576381609e8e4a464",
+        "base": "main",
+        "baseSha": "bc7109c23bf770e16b41b71fc087db329e571930",
+        "updatedAt": "2026-09-09T07:58:10Z",
+        "mergedAt": "2026-09-09T07:58:10Z"
+      },
+      {
+        "number": 202,
+        "title": "fix: unify observed asset data across markets and detail",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/markets-observed-cross-asset",
+        "sha": "2662d8e19afb8aac57943e72ed152a53b6325cba",
+        "base": "main",
+        "baseSha": "3024f5d662d42450fe6bf3f74f27a049a3480b71",
+        "updatedAt": "2026-09-09T07:45:44Z",
+        "mergedAt": "2026-09-09T07:45:43Z"
+      },
+      {
+        "number": 201,
+        "title": "fix: expose the full observed decision contract",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/full-decision-contract",
+        "sha": "3c0317ec8e8d23d1d373485364abed6c5329e9de",
+        "base": "main",
+        "baseSha": "52ad81ac6bae046c6425fbbe1f16ef052c4c51a6",
+        "updatedAt": "2026-09-08T21:50:32Z",
+        "mergedAt": "2026-09-08T21:50:32Z"
+      },
+      {
+        "number": 200,
+        "title": "feat: publish real cross-asset FRED context",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/fred-cross-asset-context",
+        "sha": "44ba508c33cd4e37248a11f17b56697269daab1a",
+        "base": "main",
+        "baseSha": "3d25ffe38c1a88a9907eb11c2edc855dab16d12c",
+        "updatedAt": "2026-09-08T21:47:51Z",
+        "mergedAt": "2026-09-08T21:47:51Z"
+      },
+      {
+        "number": 199,
+        "title": "fix: preserve last valid market snapshot across reconnects",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/last-valid-market-snapshot",
+        "sha": "517ae35fc129655620602812c5b9549454a5d67c",
+        "base": "main",
+        "baseSha": "e48169ad9dc9e4c9da7ead3f742ea6f24df87a80",
+        "updatedAt": "2026-09-08T21:43:16Z",
+        "mergedAt": "2026-09-08T21:43:16Z"
+      },
+      {
+        "number": 198,
+        "title": "fix: show truthful loading state on asset decision pages",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/persist-live-snapshot-status",
+        "sha": "a1e3162cef3ceaeaa7f6131d61a87eb5fd820419",
+        "base": "main",
+        "baseSha": "9499782c9e7fd18673d95fe8101faf50dbbdcbbe",
+        "updatedAt": "2026-09-08T21:42:04Z",
+        "mergedAt": "2026-09-08T21:42:04Z"
+      },
+      {
+        "number": 197,
+        "title": "fix: make decision warm-up truthful and expose hidden evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/market-quotes-and-decision-hydration",
+        "sha": "8f5855c5c8eca122a7060a8627c39e538980bd52",
+        "base": "main",
+        "baseSha": "569be6ff510bea7b24fec0737676e2a85705c4ae",
+        "updatedAt": "2026-09-08T21:37:57Z",
+        "mergedAt": "2026-09-08T21:37:57Z"
+      },
+      {
+        "number": 196,
+        "title": "fix: isolate fast data-health projection cadence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/public-projection-cadence",
+        "sha": "45288e1f0e5b2d93b1f8e0fc08a75556ddc24704",
+        "base": "main",
+        "baseSha": "1e3eaf49054c76b1338eb8693a8b0d0749fcc955",
+        "updatedAt": "2026-09-07T16:29:30Z",
+        "mergedAt": "2026-09-07T16:29:29Z"
+      },
+      {
+        "number": 195,
+        "title": "fix: make data-health publication atomic and fresh",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/data-health-set-based",
+        "sha": "6fdb91510691ab867424abff0d85c850b28c7723",
+        "base": "main",
+        "baseSha": "05b6cbc8c0950cffa1d1a2789d2ad000654b90a0",
+        "updatedAt": "2026-09-07T16:20:17Z",
+        "mergedAt": "2026-09-07T16:20:17Z"
+      },
+      {
+        "number": 194,
+        "title": "fix: expose missing institutional context categories",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/context-health-provenance",
+        "sha": "74a40c3f9ea2aeaf4c4bb919841a9af9001d3793",
+        "base": "main",
+        "baseSha": "0ff87bb45149db66eff6ae3086e55089e8dccf3e",
+        "updatedAt": "2026-09-07T16:03:59Z",
+        "mergedAt": "2026-09-07T16:03:59Z"
+      },
+      {
+        "number": 193,
+        "title": "feat: show canonical data plane matrix in Runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/runtime-data-plane-matrix",
+        "sha": "3fe066524f658488a7a853ed8e19397adae5da97",
+        "base": "main",
+        "baseSha": "63a3b542e9c6723c13f59fee2dce4033ec2f73a6",
+        "updatedAt": "2026-09-07T16:00:01Z",
+        "mergedAt": "2026-09-07T16:00:01Z"
+      },
+      {
+        "number": 192,
+        "title": "fix: bound Decision Memory database pressure",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/decision-memory-db-pressure",
+        "sha": "a8762b14c3ec8d1d5b8eea12f123165e6164f14f",
+        "base": "main",
+        "baseSha": "18e5219448c0dc4f52c29be627149bc620a6bc22",
+        "updatedAt": "2026-09-07T15:52:28Z",
+        "mergedAt": "2026-09-07T15:52:28Z"
+      },
+      {
+        "number": 191,
+        "title": "perf: remove research DB pressure from live runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/research-db-pressure",
+        "sha": "33e2def9cb769a4d846e546447d08ab9fc896117",
+        "base": "main",
+        "baseSha": "e3476fd5e5c8f8f1fbcd57a5abcdea69b4215347",
+        "updatedAt": "2026-09-07T15:39:38Z",
+        "mergedAt": "2026-09-07T15:39:38Z"
+      },
+      {
+        "number": 190,
+        "title": "fix: reduce runtime health DB session pressure",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/runtime-db-session-pressure",
+        "sha": "45c335439447fd9c1a320487d9aa427279b9c47e",
+        "base": "main",
+        "baseSha": "85cd9da74983afe1faff7e36cb4e5a626a379171",
+        "updatedAt": "2026-09-07T15:21:55Z",
+        "mergedAt": "2026-09-07T15:21:55Z"
+      },
+      {
+        "number": 189,
+        "title": "fix: publish NO_DATA live monitoring fail closed",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/live-monitoring-no-data-boundary",
+        "sha": "ca7cbaf9e104b14b6519b46a1f898e14048bdea6",
+        "base": "main",
+        "baseSha": "3a40408f1d469be21e09ea050559aea9a6796cd2",
+        "updatedAt": "2026-09-07T15:12:23Z",
+        "mergedAt": "2026-09-07T15:12:23Z"
+      },
+      {
+        "number": 188,
+        "title": "fix: preserve live monitoring gate explainability",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/live-monitoring-gate-explainability",
+        "sha": "95b276cca98cee6d25331491eae9a2149783679f",
+        "base": "main",
+        "baseSha": "a4a3bbd06a1b7a344318dccb0e9f60633d280033",
+        "updatedAt": "2026-09-07T14:13:41Z",
+        "mergedAt": "2026-09-07T14:13:41Z"
+      },
+      {
+        "number": 187,
+        "title": "fix: keep degraded runtime in watch boundary",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/runtime-pressure-degraded-boundary",
+        "sha": "255458c93dc044abc826b997aa3762550d495051",
+        "base": "main",
+        "baseSha": "697f3e7b1938fa91f8fa85ab1de3be29a05c5fb3",
+        "updatedAt": "2026-09-07T13:52:26Z",
+        "mergedAt": "2026-09-07T13:52:26Z"
+      },
+      {
+        "number": 186,
+        "title": "fix: make runtime pressure fail closed without fresh heartbeat",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/runtime-pressure-fail-closed",
+        "sha": "e3f9ce41cd320b94f8ce36ffc41ed6839894ebc8",
+        "base": "main",
+        "baseSha": "15ab41f496bdfd51d156115fb927817ef22d930c",
+        "updatedAt": "2026-09-07T13:46:42Z",
+        "mergedAt": "2026-09-07T13:46:41Z"
+      },
+      {
+        "number": 185,
+        "title": "fix: mark consolidated portfolio risk unobserved without accounts",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/unobserved-consolidated-risk",
+        "sha": "ce6d2ca89452fb07e4ca3ec9a1b11b43e09d01f6",
+        "base": "main",
+        "baseSha": "55147ff7ab52a76f544f9d74f256a52879607bcb",
+        "updatedAt": "2026-09-07T13:42:14Z",
+        "mergedAt": "2026-09-07T13:42:14Z"
+      },
+      {
+        "number": 184,
+        "title": "fix: make Analytics fail closed when outcome evidence is absent",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/analytics-observation-boundary",
+        "sha": "ae5086144dbfb167a8fdb5811d12a90ab5a905e8",
+        "base": "main",
+        "baseSha": "94da27ed65874ff3d85d7b14bb29fa1d16130d87",
+        "updatedAt": "2026-09-07T13:35:36Z",
+        "mergedAt": "2026-09-07T13:35:36Z"
+      },
+      {
+        "number": 183,
+        "title": "fix: make Intelligence Atlas truthful when rich projections are absent",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/atlas-truthful-projection",
+        "sha": "89193b92be1e5c82a7d6adbb091f131de13e7fed",
+        "base": "main",
+        "baseSha": "e00df700ea18f5a2f320f70f55c46e2af7e03fc3",
+        "updatedAt": "2026-09-07T13:31:22Z",
+        "mergedAt": "2026-09-07T13:31:22Z"
+      },
+      {
+        "number": 182,
+        "title": "feat: turn God’s Eye into a visual consensus cockpit",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/gods-eye-cockpit",
+        "sha": "6af305aa2f828262a11cd2d93cf9f49339b76911",
+        "base": "main",
+        "baseSha": "e03687eff9d5ca0fc44990071cd618e0672e133d",
+        "updatedAt": "2026-09-07T12:48:09Z",
+        "mergedAt": "2026-09-07T12:48:09Z"
+      },
+      {
+        "number": 181,
+        "title": "feat: make VETO NOW the primary Command surface",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-now-command",
+        "sha": "15f3a3c54a1a166e9e136ff91f0b30a0af5d1369",
+        "base": "main",
+        "baseSha": "2c6d41fadbf7f15b06d376ea8814e613d9ee9ac3",
+        "updatedAt": "2026-09-07T12:43:16Z",
+        "mergedAt": "2026-09-07T12:43:16Z"
+      },
+      {
+        "number": 180,
+        "title": "feat: mainline real FinGPT narrative producer",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/fingpt-production-mainline",
+        "sha": "9c65fd1396eec56cb5df0412f0ea401d386c7b61",
+        "base": "main",
+        "baseSha": "9d761c76bc1fa189b17dc2189b379114279239c0",
+        "updatedAt": "2026-09-07T12:34:55Z",
+        "mergedAt": "2026-09-07T12:34:55Z"
+      },
+      {
+        "number": 179,
+        "title": "feat: materialize Decision Memory from measured replay history",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/replay-decision-memory-production",
+        "sha": "d88038d735e965b7d6b858bd4a5fc820ef6e3673",
+        "base": "main",
+        "baseSha": "9fbe6c7c3f49a7b8bd4166e762e301d7caccb2a7",
+        "updatedAt": "2026-09-07T11:48:24Z",
+        "mergedAt": "2026-09-07T11:48:24Z"
+      },
+      {
+        "number": 178,
+        "title": "fix: distinguish unconnected FinGPT from provider outage",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/gods-eye-provider-truth-state",
+        "sha": "8032373d889b674fff0c30a84a11b423c805474f",
+        "base": "main",
+        "baseSha": "7998b68c1566e28bc086d1eb24e5a256eb2476d6",
+        "updatedAt": "2026-09-07T10:45:31Z",
+        "mergedAt": "2026-09-07T10:45:31Z"
+      },
+      {
+        "number": 177,
+        "title": "fix: expose deployed VETO build in the product shell",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/visible-production-build",
+        "sha": "eae400eff126fe03f7aa149b42a4fb9df0248397",
+        "base": "main",
+        "baseSha": "8fd0f90e3bf67e5702c525ae2f7913b45c788cd8",
+        "updatedAt": "2026-09-07T10:37:44Z",
+        "mergedAt": "2026-09-07T10:37:44Z"
+      },
+      {
+        "number": 176,
+        "title": "Persist canonical trade hypotheses atomically",
+        "state": "open",
+        "draft": true,
+        "head": "fix/canonical-trade-hypothesis-persistence",
+        "sha": "b1f981befb0c12a4ef74244f68581838d8071300",
+        "base": "main",
+        "baseSha": "8fd0f90e3bf67e5702c525ae2f7913b45c788cd8",
+        "updatedAt": "2026-09-07T09:55:29Z",
+        "mergedAt": null
+      },
+      {
+        "number": 175,
+        "title": "Finish production decision wiring: heartbeat, risk waterfall, atlas fallback, memory",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/video-audit-production-wiring",
+        "sha": "bf68948bf6d2bb2234bb5db0468cf752e39da1dc",
+        "base": "main",
+        "baseSha": "4806aa5d79ed4d3d3e43fb3610ff2235d1edcf89",
+        "updatedAt": "2026-09-06T20:29:48Z",
+        "mergedAt": "2026-09-06T20:29:48Z"
+      },
+      {
+        "number": 174,
+        "title": "V199: wire real FinGPT narrative producer path (superseded by #180)",
+        "state": "closed",
+        "draft": false,
+        "head": "v199-fingpt-production-hardening",
+        "sha": "c3d92e7bc2631013d2f32a3224aaa5b9f427f7fb",
+        "base": "main",
+        "baseSha": "4806aa5d79ed4d3d3e43fb3610ff2235d1edcf89",
+        "updatedAt": "2026-09-07T12:35:05Z",
+        "mergedAt": null
+      },
+      {
+        "number": 173,
+        "title": "fix(multimodel): align admission projection schema",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/multimodel-admission-schema",
+        "sha": "630c21d401daf2b18e4bc8bf0d5168139950b3a4",
+        "base": "main",
+        "baseSha": "4806aa5d79ed4d3d3e43fb3610ff2235d1edcf89",
+        "updatedAt": "2026-09-06T14:51:54Z",
+        "mergedAt": null
+      },
+      {
+        "number": 172,
+        "title": "Fix multimodel VETO Core admission schema drift",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/multimodel-admission-schema",
+        "sha": "33f6f665c789e562df8cb937e066f56b703cb455",
+        "base": "main",
+        "baseSha": "976efa1142e663937b0ae8f23149ef7542c53425",
+        "updatedAt": "2026-09-06T14:00:31Z",
+        "mergedAt": "2026-09-06T14:00:31Z"
+      },
+      {
+        "number": 171,
+        "title": "Fix Kronos production inference timestamp contract",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/kronos-timestamp-runtime",
+        "sha": "c1efe77f32b8f4143bd2b37a99b91cbe091e6c42",
+        "base": "main",
+        "baseSha": "d640314858ac0a044e66ef94517032f8ed9b7757",
+        "updatedAt": "2026-09-06T13:43:15Z",
+        "mergedAt": "2026-09-06T13:43:15Z"
+      },
+      {
+        "number": 170,
+        "title": "Make multimodel production-visible and add God’s Eye status",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/multimodel-production-readmodel",
+        "sha": "71817756cf9724f52c7fd0b1b4614a864eb4c949",
+        "base": "main",
+        "baseSha": "bc96782f2e40aed51d89746d4f569e45a204a8a2",
+        "updatedAt": "2026-09-06T13:13:46Z",
+        "mergedAt": "2026-09-06T13:13:46Z"
+      },
+      {
+        "number": 169,
+        "title": "Fix free institutional context fallbacks",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/free-institutional-context",
+        "sha": "4be8599cdc3030414c6cc0396d1497d02f2f31cb",
+        "base": "main",
+        "baseSha": "32a9abf0849f90d6053cf9c3ef9f7230915e1588",
+        "updatedAt": "2026-09-06T13:39:44Z",
+        "mergedAt": "2026-09-06T11:01:08Z"
+      },
+      {
+        "number": 168,
+        "title": "Support modern Supabase server secret keys",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/supabase-secret-key",
+        "sha": "cbda6aa8e471aa67f0c090d95824a096d1583e33",
+        "base": "main",
+        "baseSha": "283a7f754c678d5e0139f3e4dbfc48dda75e4ea0",
+        "updatedAt": "2026-09-05T20:04:44Z",
+        "mergedAt": "2026-09-05T20:04:44Z"
+      },
+      {
+        "number": 167,
+        "title": "Make production data gaps explicit across VETO",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/explicit-data-states",
+        "sha": "a0855715b8c2301fc7ade36f1e254f0d45bd429d",
+        "base": "main",
+        "baseSha": "dc8bb8c988a88829766a023200d23f30675198af",
+        "updatedAt": "2026-09-05T19:58:23Z",
+        "mergedAt": "2026-09-05T19:58:23Z"
+      },
+      {
+        "number": 166,
+        "title": "Surface canonical dataset health in Runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/surface-veto-data-health",
+        "sha": "f1b164f6ed791b7e162f3013b8288f0d7871cad3",
+        "base": "main",
+        "baseSha": "362356eb625e190aac081071e066f1c9f5b02c3f",
+        "updatedAt": "2026-09-05T18:56:42Z",
+        "mergedAt": "2026-09-05T18:56:42Z"
+      },
+      {
+        "number": 165,
+        "title": "Restore canonical VETO red visual system",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/restore-veto-red-theme",
+        "sha": "b25af6a2dd8b43a82d1ae66bc36b289c9ea006d5",
+        "base": "main",
+        "baseSha": "a49742eac590cb39966d7c2735958ed15e1f0b73",
+        "updatedAt": "2026-09-05T18:52:53Z",
+        "mergedAt": "2026-09-05T18:52:53Z"
+      },
+      {
+        "number": 164,
+        "title": "Fix Railway worker readiness healthcheck",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/railway-current-main-readyz",
+        "sha": "0400b85e08d7277476ea7e75049d03919aed8d3d",
+        "base": "main",
+        "baseSha": "6a9551ebae487963b6ce2cf9b1ea2a167bebcd0e",
+        "updatedAt": "2026-09-05T15:36:17Z",
+        "mergedAt": "2026-09-05T15:36:16Z"
+      },
+      {
+        "number": 163,
+        "title": "Make verified Supabase Pro public config self-contained",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/supabase-public-production-fallback",
+        "sha": "cfc66b4dd9119a138e71f304e94a52fd2a017e41",
+        "base": "main",
+        "baseSha": "f5aabc4da6084e74d4539461d053fa2d74a60af0",
+        "updatedAt": "2026-09-05T14:37:40Z",
+        "mergedAt": "2026-09-05T14:37:40Z"
+      },
+      {
+        "number": 162,
+        "title": "Fail closed on wrong Vercel Supabase production env",
+        "state": "closed",
+        "draft": false,
+        "head": "infra/vercel-supabase-production-guard",
+        "sha": "8c94cc1a6efc60b7cc5ccf0e4c2513e21202f82d",
+        "base": "main",
+        "baseSha": "cb55b0ea2dc605fdecced4ecae08c48337e43f6e",
+        "updatedAt": "2026-09-05T14:24:43Z",
+        "mergedAt": "2026-09-05T14:24:43Z"
+      },
+      {
+        "number": 161,
+        "title": "Persist Supabase Pro performance hardening",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/supabase-performance-hardening",
+        "sha": "866f42abd88ba59e62f864b459bd167841975f27",
+        "base": "main",
+        "baseSha": "523047a255c49b28476193183360b715de2595ea",
+        "updatedAt": "2026-09-05T13:44:30Z",
+        "mergedAt": "2026-09-05T13:44:30Z"
+      },
+      {
+        "number": 160,
+        "title": "Tighten user memory grants after table rename",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/user-memory-grants",
+        "sha": "fbef3af541f49cbc0e5161e036ad54714ed44135",
+        "base": "main",
+        "baseSha": "f9849c0bd9b559c2762b437c0ea5fb007613b193",
+        "updatedAt": "2026-09-05T13:41:07Z",
+        "mergedAt": "2026-09-05T13:41:07Z"
+      },
+      {
+        "number": 159,
+        "title": "Fix user cloud decision-memory contract after V201",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/user-decision-memory-contract",
+        "sha": "4fdba56c2eb4b9ee6293feae02454f799ffc0df7",
+        "base": "main",
+        "baseSha": "d4761215aadc39892fa64b742b3d6d16ef0fecf7",
+        "updatedAt": "2026-09-05T13:38:14Z",
+        "mergedAt": "2026-09-05T13:38:13Z"
+      },
+      {
+        "number": 158,
+        "title": "Infra: lossless Supabase Pro production rollout",
+        "state": "closed",
+        "draft": false,
+        "head": "infra/supabase-pro-production",
+        "sha": "d7ef2c54a30ca60992ce70d79d872b215a658f31",
+        "base": "main",
+        "baseSha": "a018c507099d82e4dd8e196365a7ec3575764544",
+        "updatedAt": "2026-09-05T13:30:12Z",
+        "mergedAt": "2026-09-05T13:30:12Z"
+      },
+      {
+        "number": 157,
+        "title": "V205: source-backed World collection with reviewed exposure",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v205-usgs-context",
+        "sha": "10ab75eef8cdac8a59fab145cc441d256d2ab40d",
+        "base": "main",
+        "baseSha": "9ff003f6fa020c1fa97d248b1860d3f7e7ffcfe5",
+        "updatedAt": "2026-09-02T06:47:21Z",
+        "mergedAt": "2026-09-02T06:47:21Z"
+      },
+      {
+        "number": 156,
+        "title": "V204: bounded offline World and Capital context publisher",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v204-context-publisher",
+        "sha": "79633bd7af57711b07a8b763865a48cbfe5d83a3",
+        "base": "main",
+        "baseSha": "0038a381b424ef7bd8021cc763a9a5164f2ae036",
+        "updatedAt": "2026-09-02T06:39:40Z",
+        "mergedAt": "2026-09-02T06:39:40Z"
+      },
+      {
+        "number": 155,
+        "title": "V203: five product intelligence surfaces and safety boundaries",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v203-product-intelligence",
+        "sha": "d4eb48de4212cbf5e719e3d2940445c2b85c9648",
+        "base": "main",
+        "baseSha": "9338abe6729a0cec6b4b0870b7783442de25b625",
+        "updatedAt": "2026-09-02T06:09:59Z",
+        "mergedAt": "2026-09-02T06:09:59Z"
+      },
+      {
+        "number": 154,
+        "title": "V202: reproducible offline walk-forward research experiments",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v202-offline-research-experiments",
+        "sha": "568cc3f5f04b94dfa2e53aa45fff19b5a04dec47",
+        "base": "main",
+        "baseSha": "cca5687c83cb1708e69a959c2c80f96f895876f6",
+        "updatedAt": "2026-09-01T18:20:42Z",
+        "mergedAt": "2026-09-01T18:20:41Z"
+      },
+      {
+        "number": 153,
+        "title": "V201: verified VETO memory and historical analogues",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v201-memory-analogues",
+        "sha": "f7e3c6862150d10b9671b4688e3dd685564ef614",
+        "base": "main",
+        "baseSha": "3a9125ed659593abe04794193b2d080fc3c72188",
+        "updatedAt": "2026-09-01T16:23:36Z",
+        "mergedAt": "2026-09-01T16:23:36Z"
+      },
+      {
+        "number": 152,
+        "title": "V200: redesign the decision experience and harden evidence integrity",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/v200-decision-experience",
+        "sha": "ca2e8732b8ffc92a7122e843bd456f5fa324fe5d",
+        "base": "main",
+        "baseSha": "82138d5c14006e1748aa0b8b4f744c28225271da",
+        "updatedAt": "2026-09-01T15:33:57Z",
+        "mergedAt": "2026-09-01T15:33:56Z"
+      },
+      {
+        "number": 151,
+        "title": "V197: launch VETO Markets multi-asset decision hub",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/markets-v197",
+        "sha": "f0a60a2f3ec44251f4d4b68a7fa1c258d6c76a2e",
+        "base": "main",
+        "baseSha": "ca71f9ecc9190948d2de0982e33ebeceb975fce7",
+        "updatedAt": "2026-09-01T12:17:03Z",
+        "mergedAt": "2026-09-01T12:17:03Z"
+      },
+      {
+        "number": 150,
+        "title": "V196: premium auth, VETO favicon and multilingual public entry",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/auth-brand-i18n-v196",
+        "sha": "ca71f9ecc9190948d2de0982e33ebeceb975fce7",
+        "base": "main",
+        "baseSha": "03dc793f0562d47979bc1301c6dcd48fc418f11a",
+        "updatedAt": "2026-09-01T08:41:08Z",
+        "mergedAt": "2026-09-01T08:41:08Z"
+      },
+      {
+        "number": 149,
+        "title": "V196: Strix security gate + NOWPayments hardening",
+        "state": "open",
+        "draft": false,
+        "head": "security/strix-hardening-v196",
+        "sha": "2ee8e2d44876bd622dd021eb971352b88201a1a0",
+        "base": "main",
+        "baseSha": "03dc793f0562d47979bc1301c6dcd48fc418f11a",
+        "updatedAt": "2026-09-01T08:03:50Z",
+        "mergedAt": null
+      },
+      {
+        "number": 148,
+        "title": "V193–V195: VETO LIVE proof, Kronos intelligence and NOWPayments",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/live-growth-payments-v193",
+        "sha": "03dc793f0562d47979bc1301c6dcd48fc418f11a",
+        "base": "veto/live-public-v192-build",
+        "baseSha": "eeba955caadac5d444f4ee82e41d8675d148e274",
+        "updatedAt": "2026-09-01T07:52:04Z",
+        "mergedAt": null
+      },
+      {
+        "number": 147,
+        "title": "V192: launch public VETO LIVE acquisition surface",
+        "state": "open",
+        "draft": false,
+        "head": "veto/live-public-v192-build",
+        "sha": "eeba955caadac5d444f4ee82e41d8675d148e274",
+        "base": "veto/multimodel-intelligence-v191",
+        "baseSha": "de966ea1034da24ccd0661b2811e041c70ebb46c",
+        "updatedAt": "2026-09-01T06:43:22Z",
+        "mergedAt": null
+      },
+      {
+        "number": 146,
+        "title": "V191: add multimodel financial intelligence layer",
+        "state": "open",
+        "draft": false,
+        "head": "veto/multimodel-intelligence-v191",
+        "sha": "de966ea1034da24ccd0661b2811e041c70ebb46c",
+        "base": "veto/regime-stability-evidence-v190",
+        "baseSha": "c42447a1274ccd0d694cdbe48fc2fbd02cc0a2a9",
+        "updatedAt": "2026-09-01T06:07:54Z",
+        "mergedAt": null
+      },
+      {
+        "number": 145,
+        "title": "V190: add advisory regime stability and transition evidence",
+        "state": "open",
+        "draft": false,
+        "head": "veto/regime-stability-evidence-v190",
+        "sha": "c42447a1274ccd0d694cdbe48fc2fbd02cc0a2a9",
+        "base": "veto/regime-projection-repair-v189",
+        "baseSha": "34a74fbe28753ff821f40f303a1571a275878158",
+        "updatedAt": "2026-08-29T07:30:53Z",
+        "mergedAt": null
+      },
+      {
+        "number": 144,
+        "title": "V189: repair canonical PostgreSQL regime hot projection",
+        "state": "open",
+        "draft": false,
+        "head": "veto/regime-projection-repair-v189",
+        "sha": "83cb2ded7e7d029cbf230d7744ac5a10bf9121b9",
+        "base": "veto/decision-evidence-passport-v188",
+        "baseSha": "4dd0f312ae44b21eb90a0947487a181ecfe26369",
+        "updatedAt": "2026-08-29T08:54:23Z",
+        "mergedAt": null
+      },
+      {
+        "number": 143,
+        "title": "V188: add hindsight-safe per-decision evidence passports",
+        "state": "open",
+        "draft": false,
+        "head": "veto/decision-evidence-passport-v188",
+        "sha": "8ca32fb3723dea8eb1898bb7f697a4b062e6f986",
+        "base": "veto/advisory-thesis-guard-v187",
+        "baseSha": "ccc73e98814e5f586230e4f2c6a456385c95f25b",
+        "updatedAt": "2026-08-29T08:54:08Z",
+        "mergedAt": null
+      },
+      {
+        "number": 142,
+        "title": "V187: add advisory decision thesis guard with immutable review evidence",
+        "state": "open",
+        "draft": false,
+        "head": "veto/advisory-thesis-guard-v187",
+        "sha": "ccc73e98814e5f586230e4f2c6a456385c95f25b",
+        "base": "veto/model-passport-contract-v186",
+        "baseSha": "a4c65c752912fdf8f889832a5b488f50f977c172",
+        "updatedAt": "2026-08-29T06:31:24Z",
+        "mergedAt": null
+      },
+      {
+        "number": 141,
+        "title": "V186: repair Model Passport to current Decision Quality schema",
+        "state": "open",
+        "draft": false,
+        "head": "veto/model-passport-contract-v186",
+        "sha": "a4c65c752912fdf8f889832a5b488f50f977c172",
+        "base": "veto/factor-influence-lab-v185",
+        "baseSha": "22791c5ed197849a3578f9bd6a3db6881491dcf5",
+        "updatedAt": "2026-08-29T06:25:12Z",
+        "mergedAt": null
+      },
+      {
+        "number": 140,
+        "title": "V185: add shadow-only factor influence proposal lab",
+        "state": "open",
+        "draft": false,
+        "head": "veto/factor-influence-lab-v185",
+        "sha": "22791c5ed197849a3578f9bd6a3db6881491dcf5",
+        "base": "veto/factor-intelligence-ui-v184",
+        "baseSha": "e74ac1101c623656fe66e189ef18a45a3913e21b",
+        "updatedAt": "2026-08-29T06:22:15Z",
+        "mergedAt": null
+      },
+      {
+        "number": 139,
+        "title": "V184: surface authenticated Factor Intelligence in Analytics",
+        "state": "open",
+        "draft": false,
+        "head": "veto/factor-intelligence-ui-v184",
+        "sha": "e74ac1101c623656fe66e189ef18a45a3913e21b",
+        "base": "veto/factor-drift-v183",
+        "baseSha": "621f67ec8c4901d644214afb9c347ce5b0a6371f",
+        "updatedAt": "2026-08-29T06:14:32Z",
+        "mergedAt": null
+      },
+      {
+        "number": 138,
+        "title": "V183: add advisory factor drift over non-overlapping PAPER windows",
+        "state": "open",
+        "draft": false,
+        "head": "veto/factor-drift-v183",
+        "sha": "621f67ec8c4901d644214afb9c347ce5b0a6371f",
+        "base": "veto/factor-attribution-v182",
+        "baseSha": "78ec2238984b0af92c2ffd0c681bd27c28b65c50",
+        "updatedAt": "2026-08-29T06:09:45Z",
+        "mergedAt": null
+      },
+      {
+        "number": 137,
+        "title": "V182: add sample-gated factor attribution over PAPER closed-loop evidence",
+        "state": "open",
+        "draft": false,
+        "head": "veto/factor-attribution-v182",
+        "sha": "78ec2238984b0af92c2ffd0c681bd27c28b65c50",
+        "base": "veto/backend-runtime-preflight-v181",
+        "baseSha": "98271a1668b77b9947a46dfd5a48a0702ea604e9",
+        "updatedAt": "2026-08-29T06:07:09Z",
+        "mergedAt": null
+      },
+      {
+        "number": 136,
+        "title": "V181: add unified fail-closed backend runtime preflight contract",
+        "state": "open",
+        "draft": false,
+        "head": "veto/backend-runtime-preflight-v181",
+        "sha": "98271a1668b77b9947a46dfd5a48a0702ea604e9",
+        "base": "veto/execution-safety-recovery-v180",
+        "baseSha": "831b978fe0ae98f816e26024a8df7d333e1096a1",
+        "updatedAt": "2026-08-29T06:00:47Z",
+        "mergedAt": null
+      },
+      {
+        "number": 135,
+        "title": "V180: add non-executing safety incidents, recovery drills and one-way kill trip",
+        "state": "open",
+        "draft": false,
+        "head": "veto/execution-safety-recovery-v180",
+        "sha": "831b978fe0ae98f816e26024a8df7d333e1096a1",
+        "base": "veto/promotion-authority-v179",
+        "baseSha": "1502a84289a923a1073642995607ae2cd6b2e243",
+        "updatedAt": "2026-08-29T05:46:21Z",
+        "mergedAt": null
+      },
+      {
+        "number": 134,
+        "title": "V179: add fail-closed promotion authority for current bot modes",
+        "state": "open",
+        "draft": false,
+        "head": "veto/promotion-authority-v179",
+        "sha": "1502a84289a923a1073642995607ae2cd6b2e243",
+        "base": "veto/protective-orders-v178",
+        "baseSha": "722db4a9b8da0b28fe4fd21b74078d7b6f29e9e7",
+        "updatedAt": "2026-08-29T05:43:48Z",
+        "mergedAt": null
+      },
+      {
+        "number": 133,
+        "title": "V178: require full reduce-only protective evidence for PAPER fills",
+        "state": "open",
+        "draft": false,
+        "head": "veto/protective-orders-v178",
+        "sha": "722db4a9b8da0b28fe4fd21b74078d7b6f29e9e7",
+        "base": "veto/execution-lifecycle-v177",
+        "baseSha": "57513986dc78e06891d2d8e25f590e35624cb4dd",
+        "updatedAt": "2026-08-29T05:41:33Z",
+        "mergedAt": null
+      },
+      {
+        "number": 132,
+        "title": "V177: salvage canonical order lifecycle and fail-closed reconciliation",
+        "state": "open",
+        "draft": false,
+        "head": "veto/execution-lifecycle-v177",
+        "sha": "57513986dc78e06891d2d8e25f590e35624cb4dd",
+        "base": "veto/portfolio-circuit-breaker-v176",
+        "baseSha": "6ac71d6e9c15a539d890740e2756dac77b568906",
+        "updatedAt": "2026-08-29T05:36:59Z",
+        "mergedAt": null
+      },
+      {
+        "number": 131,
+        "title": "V176: add portfolio circuit breaker with complete stress coverage",
+        "state": "open",
+        "draft": false,
+        "head": "veto/portfolio-circuit-breaker-v176",
+        "sha": "6ac71d6e9c15a539d890740e2756dac77b568906",
+        "base": "veto/capital-governor-v175",
+        "baseSha": "3e9f19b42c5c12a75ae7285b1b65eb5d7300f102",
+        "updatedAt": "2026-08-29T05:31:20Z",
+        "mergedAt": null
+      },
+      {
+        "number": 130,
+        "title": "V175: enforce observed Capital Governor in pretrade allocation",
+        "state": "open",
+        "draft": false,
+        "head": "veto/capital-governor-v175",
+        "sha": "3e9f19b42c5c12a75ae7285b1b65eb5d7300f102",
+        "base": "veto/release-preflight-v174",
+        "baseSha": "2a461c9fe8355892c57b59adee4078bbadd6a8c3",
+        "updatedAt": "2026-08-29T05:28:44Z",
+        "mergedAt": null
+      },
+      {
+        "number": 129,
+        "title": "V174: add deterministic release preflight and production blocker checklist",
+        "state": "open",
+        "draft": false,
+        "head": "veto/release-preflight-v174",
+        "sha": "2a461c9fe8355892c57b59adee4078bbadd6a8c3",
+        "base": "veto/dependency-truth-v173",
+        "baseSha": "fd7ef053443e7513d6b4ac30389a13be5d023d37",
+        "updatedAt": "2026-08-29T05:18:08Z",
+        "mergedAt": null
+      },
+      {
+        "number": 128,
+        "title": "V173: make intelligence dependencies explicit and remove baked Supabase fallbacks",
+        "state": "open",
+        "draft": false,
+        "head": "veto/dependency-truth-v173",
+        "sha": "fd7ef053443e7513d6b4ac30389a13be5d023d37",
+        "base": "veto/paper-portfolio-v172",
+        "baseSha": "a9bd26b652bdbcfdcd1c12a4ad1495ac4965ad53",
+        "updatedAt": "2026-08-29T05:15:44Z",
+        "mergedAt": null
+      },
+      {
+        "number": 127,
+        "title": "V172: add server-ready Paper Portfolio with hard capital-authority separation",
+        "state": "open",
+        "draft": false,
+        "head": "veto/paper-portfolio-v172",
+        "sha": "a9bd26b652bdbcfdcd1c12a4ad1495ac4965ad53",
+        "base": "veto/release-candidate-ux-v171",
+        "baseSha": "0a34522bfcd13f1899fe00361e0948aea6964856",
+        "updatedAt": "2026-08-29T05:07:28Z",
+        "mergedAt": null
+      },
+      {
+        "number": 126,
+        "title": "V171: add release identity, paper sandbox bootstrap and truthful empty states",
+        "state": "open",
+        "draft": false,
+        "head": "veto/release-candidate-ux-v171",
+        "sha": "0a34522bfcd13f1899fe00361e0948aea6964856",
+        "base": "veto/railway-runtime-recovery-v170",
+        "baseSha": "712a8675c542490dc8fd6e5e737d93bb6b73038a",
+        "updatedAt": "2026-08-29T05:01:53Z",
+        "mergedAt": null
+      },
+      {
+        "number": 125,
+        "title": "V170: make Railway web/worker startup deterministic and healthchecks non-flaky",
+        "state": "open",
+        "draft": false,
+        "head": "veto/railway-runtime-recovery-v170",
+        "sha": "712a8675c542490dc8fd6e5e737d93bb6b73038a",
+        "base": "veto/derivatives-policy-v169",
+        "baseSha": "491fdab33ec718c8ccc42a6cfbf4dfec572f5a7b",
+        "updatedAt": "2026-08-29T04:07:32Z",
+        "mergedAt": null
+      },
+      {
+        "number": 124,
+        "title": "V169: add server-authoritative futures, margin and leverage policy",
+        "state": "open",
+        "draft": false,
+        "head": "veto/derivatives-policy-v169",
+        "sha": "491fdab33ec718c8ccc42a6cfbf4dfec572f5a7b",
+        "base": "veto/aggressive-profile-v168",
+        "baseSha": "a845f5dee0d9b59d43724e904cf1ca8358cfca6c",
+        "updatedAt": "2026-08-29T04:04:43Z",
+        "mergedAt": null
+      },
+      {
+        "number": 123,
+        "title": "V168: add bounded Aggressive trading risk profile without weakening VETO gates",
+        "state": "open",
+        "draft": false,
+        "head": "veto/aggressive-profile-v168",
+        "sha": "a845f5dee0d9b59d43724e904cf1ca8358cfca6c",
+        "base": "veto/autonomy-closed-loop-v167",
+        "baseSha": "04de9f19d06a3cb2563371614be5aab7c1571fd6",
+        "updatedAt": "2026-08-29T03:46:45Z",
+        "mergedAt": null
+      },
+      {
+        "number": 122,
+        "title": "V167: close autonomous PAPER evidence loop without polluting Proof-of-Edge",
+        "state": "open",
+        "draft": false,
+        "head": "veto/autonomy-closed-loop-v167",
+        "sha": "04de9f19d06a3cb2563371614be5aab7c1571fd6",
+        "base": "veto/pretrade-concurrency-v166",
+        "baseSha": "80239eef4829066eede1b301c7e90f03dde2659e",
+        "updatedAt": "2026-08-29T03:40:55Z",
+        "mergedAt": null
+      },
+      {
+        "number": 121,
+        "title": "V166: make pretrade venue I/O non-blocking for the shared runtime pool",
+        "state": "open",
+        "draft": false,
+        "head": "veto/pretrade-concurrency-v166",
+        "sha": "80239eef4829066eede1b301c7e90f03dde2659e",
+        "base": "veto/paper-lifecycle-v165",
+        "baseSha": "dde08033b09f28b1b232d334b490b0d125f5e611",
+        "updatedAt": "2026-08-29T03:22:39Z",
+        "mergedAt": null
+      },
+      {
+        "number": 120,
+        "title": "V165: autonomous PAPER lifecycle, reconciliation and observed outcomes",
+        "state": "open",
+        "draft": false,
+        "head": "veto/paper-lifecycle-v165",
+        "sha": "dde08033b09f28b1b232d334b490b0d125f5e611",
+        "base": "veto/execution-consolidation-v164",
+        "baseSha": "84dd04b542f8e1220195687e6f379bb57e3ab3bb",
+        "updatedAt": "2026-08-29T03:20:17Z",
+        "mergedAt": null
+      },
+      {
+        "number": 119,
+        "title": "V164: consolidate autonomy into fail-closed paper execution gate",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/execution-consolidation-v164",
+        "sha": "84dd04b542f8e1220195687e6f379bb57e3ab3bb",
+        "base": "main",
+        "baseSha": "05c449b7e22e79facf3884833b3e9947492202b6",
+        "updatedAt": "2026-09-01T07:51:34Z",
+        "mergedAt": "2026-09-01T07:51:34Z"
+      },
+      {
+        "number": 118,
+        "title": "VETO ChatGPT App — public + private portfolio intelligence",
+        "state": "open",
+        "draft": true,
+        "head": "feat/veto-chatgpt-app",
+        "sha": "8f13b08b2646f7b8c6eca047051eca18cb540fb6",
+        "base": "main",
+        "baseSha": "6d3d1870056920e9d6a3c1e408ca929b8b80a21a",
+        "updatedAt": "2026-08-26T21:13:30Z",
+        "mergedAt": null
+      },
+      {
+        "number": 117,
+        "title": "VETO execution core — safety / proof / adaptive governance / thesis / systemic contagion",
+        "state": "open",
+        "draft": true,
+        "head": "veto/execution-core-clean",
+        "sha": "66cdf5f0861bb96e0b4d4f7363682edda2280dee",
+        "base": "main",
+        "baseSha": "6d3d1870056920e9d6a3c1e408ca929b8b80a21a",
+        "updatedAt": "2026-08-24T17:48:10Z",
+        "mergedAt": null
+      },
+      {
+        "number": 116,
+        "title": "VETO Growth Funnel — clean aggregate handoff",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/analytics-aggregate-clean",
+        "sha": "e64e1d7f2942ebb7eec7cb12ed4b86af09c61b01",
+        "base": "main",
+        "baseSha": "85983485f4bc88d385905862b58a81a9e593ee97",
+        "updatedAt": "2026-08-23T16:11:21Z",
+        "mergedAt": "2026-08-23T16:11:21Z"
+      },
+      {
+        "number": 115,
+        "title": "VETO Growth Funnel — aggregate collector handoff",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/analytics-collector-final",
+        "sha": "dd71f2f554de0f9ed3cc6f4ca4f93d8cd5302032",
+        "base": "main",
+        "baseSha": "85983485f4bc88d385905862b58a81a9e593ee97",
+        "updatedAt": "2026-08-23T16:11:29Z",
+        "mergedAt": null
+      },
+      {
+        "number": 114,
+        "title": "VETO analytics collector — production-safe Supabase preparation",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/analytics-collector-final",
+        "sha": "6a68d0ff1a2b91e29c009e76334d72b1205b4dc7",
+        "base": "main",
+        "baseSha": "2ca4a528a817c90e4de5690e7f86056976ec6e6a",
+        "updatedAt": "2026-08-22T19:56:24Z",
+        "mergedAt": "2026-08-22T19:56:24Z"
+      },
+      {
+        "number": 113,
+        "title": "VETO Growth Funnel — local diagnostics dashboard",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/growth-dashboard",
+        "sha": "5e0efdf4245d015e673aafbf0b3f61f3053ceb94",
+        "base": "main",
+        "baseSha": "a3a8d494ebcebc51dd53ba48828f2ad20b66c1e0",
+        "updatedAt": "2026-08-22T17:19:42Z",
+        "mergedAt": "2026-08-22T17:19:42Z"
+      },
+      {
+        "number": 112,
+        "title": "VETO funnel analytics — instrument conversion milestones",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/funnel-analytics",
+        "sha": "3fc2ada4e2e2a7c6f66a004cbfaa2d919f662a0e",
+        "base": "main",
+        "baseSha": "b7eab553193383032faad4b80e5737851a02aa29",
+        "updatedAt": "2026-08-22T17:04:57Z",
+        "mergedAt": "2026-08-22T17:04:56Z"
+      },
+      {
+        "number": 111,
+        "title": "VETO landing funnel — shared public navigation on homepage",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/landing-public-nav",
+        "sha": "b05bf5a9ee9879214baa7073d2628c0486b81d77",
+        "base": "main",
+        "baseSha": "386dae8087328118f3eb8d39445d4da3b8e6f0ba",
+        "updatedAt": "2026-08-22T07:27:59Z",
+        "mergedAt": "2026-08-22T07:27:59Z"
+      },
+      {
+        "number": 110,
+        "title": "VETO public funnel navigation — unify Pricing, Why VETO and FAQ",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/landing-nav-final",
+        "sha": "1378fb6c089852bdae76ef0b2beb2cb7763a5a1a",
+        "base": "main",
+        "baseSha": "f35c240129d707a08e43a93406c5b841d43de614",
+        "updatedAt": "2026-08-22T07:24:12Z",
+        "mergedAt": "2026-08-22T07:24:12Z"
+      },
+      {
+        "number": 109,
+        "title": "VETO buyer FAQ — close commercial objections before signup",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/buyer-faq",
+        "sha": "1e90a96cfa0e53ed1cf8f92bbb63971467de7f9c",
+        "base": "main",
+        "baseSha": "bb6a60dc32d181a4f1bb9509849a2ab492b8d527",
+        "updatedAt": "2026-08-22T07:11:11Z",
+        "mergedAt": "2026-08-22T07:11:11Z"
+      },
+      {
+        "number": 108,
+        "title": "VETO buyer proof — comparison page and pricing funnel",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/buyer-proof-final-3",
+        "sha": "91c7c852a244a863f349070917469e1b05b986c5",
+        "base": "main",
+        "baseSha": "8879f521277d2de9d0b81c48c10f9b51a812418c",
+        "updatedAt": "2026-08-22T06:59:45Z",
+        "mergedAt": "2026-08-22T06:59:45Z"
+      },
+      {
+        "number": 107,
+        "title": "VETO commercial packaging — pricing and buyer positioning",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/landing-commercial",
+        "sha": "f43e5ec57171d431a1cb0868617faa2dfcd3a7c9",
+        "base": "main",
+        "baseSha": "746c1158ca2438ac72bb32a0b21f5171ffc4fabe",
+        "updatedAt": "2026-08-21T20:28:03Z",
+        "mergedAt": "2026-08-21T20:28:03Z"
+      },
+      {
+        "number": 106,
+        "title": "VETO first-use conversion — reach the verdict before account setup",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/first-use-conversion",
+        "sha": "944276b0bd9a1f5b36b0ae7f5489c8ae2d85b52d",
+        "base": "main",
+        "baseSha": "4149b26c0c0b6809143f7378cc721c7c30c0f78e",
+        "updatedAt": "2026-08-21T16:53:39Z",
+        "mergedAt": "2026-08-21T16:53:39Z"
+      },
+      {
+        "number": 105,
+        "title": "VETO final client polish — responsive tables and safe-area UX",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/final-client-polish-2",
+        "sha": "e7b8b5991dc587a963ec8fd45cd5f11fdb605b4d",
+        "base": "main",
+        "baseSha": "ee613f56fe59d04b1011ba43e3e3ba095a3c45d3",
+        "updatedAt": "2026-08-21T16:46:59Z",
+        "mergedAt": "2026-08-21T16:46:58Z"
+      },
+      {
+        "number": 104,
+        "title": "VETO client experience redesign — institutional command center",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/client-experience-redesign",
+        "sha": "2917623416b05cd8562f9314c1d79c84475dd5e3",
+        "base": "main",
+        "baseSha": "e926939f2a4585a790ea36fe682b8123f3131693",
+        "updatedAt": "2026-08-21T16:43:55Z",
+        "mergedAt": "2026-08-21T16:41:47Z"
+      },
+      {
+        "number": 103,
+        "title": "VETO V101: fail-closed paper execution control",
+        "state": "closed",
+        "draft": false,
+        "head": "veto/production-execution-control",
+        "sha": "865cd8181111d2a4987237e98cecfac3c0748163",
+        "base": "main",
+        "baseSha": "68abee45caa7a02bf8ec5acfb68ca6d56422e06f",
+        "updatedAt": "2026-08-21T05:51:31Z",
+        "mergedAt": "2026-08-21T05:51:31Z"
+      },
+      {
+        "number": 102,
+        "title": "VETO trading bot core: risk sizing, position management and paper execution",
+        "state": "closed",
+        "draft": true,
+        "head": "agent/veto-trading-bot-core",
+        "sha": "2375284d07015bb9e45ef6f976fad8ac9e61426f",
+        "base": "main",
+        "baseSha": "68abee45caa7a02bf8ec5acfb68ca6d56422e06f",
+        "updatedAt": "2026-08-23T16:21:09Z",
+        "mergedAt": null
+      },
+      {
+        "number": 101,
+        "title": "ARCHIVE — VETO Autopilot research branch (do not merge whole)",
+        "state": "closed",
+        "draft": true,
+        "head": "agent/veto-autopilot-core",
+        "sha": "b656ee252ab2378f6d96b017ec88fc038f81cec3",
+        "base": "main",
+        "baseSha": "68abee45caa7a02bf8ec5acfb68ca6d56422e06f",
+        "updatedAt": "2026-08-23T16:21:28Z",
+        "mergedAt": null
+      },
+      {
+        "number": 100,
+        "title": "VETO V101 — membership and founding access UX",
+        "state": "closed",
+        "draft": true,
+        "head": "agent/membership-ux-v101",
+        "sha": "1c29a4c58643dea40ad4c753be18c66a57a274bc",
+        "base": "main",
+        "baseSha": "68abee45caa7a02bf8ec5acfb68ca6d56422e06f",
+        "updatedAt": "2026-08-23T16:21:20Z",
+        "mergedAt": null
+      },
+      {
+        "number": 99,
+        "title": "VETO V74 — add proof-based model eligibility",
+        "state": "closed",
+        "draft": false,
+        "head": "v74-governance-eligibility",
+        "sha": "35b868541f56aada4cccf7763d43c4d4254d4093",
+        "base": "main",
+        "baseSha": "79923e346fc2224bac366a34c0128f549559b794",
+        "updatedAt": "2026-08-13T16:00:37Z",
+        "mergedAt": null
+      },
+      {
+        "number": 98,
+        "title": "VETO V61 — pin TanStack Start internal runtime graph",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/v59-tanstack-ssr-runtime",
+        "sha": "f610b3411006b1f239ce09cb61280f9a0248685b",
+        "base": "main",
+        "baseSha": "866ee81db56fbffe39b59b03830a83bdbeca3bf4",
+        "updatedAt": "2026-08-13T12:49:22Z",
+        "mergedAt": "2026-08-13T12:49:21Z"
+      },
+      {
+        "number": 97,
+        "title": "VETO V60 — align TanStack peer dependency versions",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/v59-tanstack-ssr-runtime",
+        "sha": "778bc4578bdf6c0d6a75fa34868ca0bca2be52c9",
+        "base": "main",
+        "baseSha": "f4368c9889e36b9f0071ae0189cbb6dd852fa88c",
+        "updatedAt": "2026-08-13T12:08:08Z",
+        "mergedAt": "2026-08-13T12:08:08Z"
+      },
+      {
+        "number": 96,
+        "title": "VETO V60 — align TanStack peer dependency versions",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/v59-tanstack-ssr-runtime",
+        "sha": "f4368c9889e36b9f0071ae0189cbb6dd852fa88c",
+        "base": "main",
+        "baseSha": "f4368c9889e36b9f0071ae0189cbb6dd852fa88c",
+        "updatedAt": "2026-08-13T12:06:37Z",
+        "mergedAt": null
+      },
+      {
+        "number": 95,
+        "title": "VETO V59 — fix TanStack SSR cold-start runtime crash",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/v59-tanstack-ssr-runtime",
+        "sha": "ab473ee3a7c645350d0ae9a1a2a1ff77b5db089e",
+        "base": "main",
+        "baseSha": "f177642f99eb8399a2f063dd9c42d52dd5935f21",
+        "updatedAt": "2026-08-13T11:43:03Z",
+        "mergedAt": "2026-08-13T11:43:02Z"
+      },
+      {
+        "number": 94,
+        "title": "VETO V58 — unblock production package installation",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/v58-production-deploy",
+        "sha": "a989ab3ad71976dc1995eb8d1b5c0d07f1d0c31d",
+        "base": "main",
+        "baseSha": "fd4ba85d7db5904ee72ed41e67c41a84bcfa7e25",
+        "updatedAt": "2026-08-13T11:36:37Z",
+        "mergedAt": "2026-08-13T11:35:44Z"
+      },
+      {
+        "number": 93,
+        "title": "Fix: Downgrade Nitro to stable 2.x for SSR compatibility",
+        "state": "closed",
+        "draft": false,
+        "head": "railway/code-change-U8hQm_",
+        "sha": "cbb7f0a131d1e9850ac8942646592f8aa86ed55a",
+        "base": "main",
+        "baseSha": "5b08b4a32b9e6d8cdfd444a57d59a6acdfa790c2",
+        "updatedAt": "2026-08-13T02:05:05Z",
+        "mergedAt": "2026-08-13T02:04:50Z"
+      },
+      {
+        "number": 92,
+        "title": "VETO V56: institutional trade admission and command-grade landing",
+        "state": "closed",
+        "draft": false,
+        "head": "agent/v56-institutional-admission",
+        "sha": "85275b21a99c21d7f53dbeb480f4c39f1c7d28a9",
+        "base": "main",
+        "baseSha": "23cb14414d7a908c10883f8f5b2ea5c560e0b372",
+        "updatedAt": "2026-08-13T00:15:14Z",
+        "mergedAt": "2026-08-13T00:15:14Z"
+      },
+      {
+        "number": 91,
+        "title": "VETO V56 — account-aware shell and mobile UX polish",
+        "state": "closed",
+        "draft": false,
+        "head": "agent/account-shell-v56",
+        "sha": "696b475f1997593035aeff142482956c2f5e4126",
+        "base": "main",
+        "baseSha": "23cb14414d7a908c10883f8f5b2ea5c560e0b372",
+        "updatedAt": "2026-08-23T16:19:45Z",
+        "mergedAt": null
+      },
+      {
+        "number": 90,
+        "title": "VETO V55 — full My VETO trader dashboard",
+        "state": "closed",
+        "draft": false,
+        "head": "agent/my-veto-dashboard-v55",
+        "sha": "16ec84194f0d7e1d74f8854d025ede9d846211c8",
+        "base": "main",
+        "baseSha": "96a0e5b5dbcb4fe176505cd35efb893da20b7943",
+        "updatedAt": "2026-08-12T18:33:32Z",
+        "mergedAt": "2026-08-12T18:33:31Z"
+      },
+      {
+        "number": 89,
+        "title": "Superseded after V54 merge",
+        "state": "closed",
+        "draft": true,
+        "head": "agent/ux-product-polish-v54",
+        "sha": "f4847e0fd5430e28471e40bb78f854d0a8fbb944",
+        "base": "main",
+        "baseSha": "96a0e5b5dbcb4fe176505cd35efb893da20b7943",
+        "updatedAt": "2026-08-12T18:22:06Z",
+        "mergedAt": null
+      },
+      {
+        "number": 88,
+        "title": "VETO V54 — registration visibility, guided dashboard and navigation polish",
+        "state": "closed",
+        "draft": false,
+        "head": "agent/ux-product-polish-v54",
+        "sha": "f4847e0fd5430e28471e40bb78f854d0a8fbb944",
+        "base": "main",
+        "baseSha": "6ff8d27adf62d372593418f347dd35a350d96f67",
+        "updatedAt": "2026-08-12T18:21:53Z",
+        "mergedAt": "2026-08-12T18:21:53Z"
+      },
+      {
+        "number": 87,
+        "title": "chore: export Vercel deployment source",
+        "state": "closed",
+        "draft": false,
+        "head": "deploy/vercel-source-export",
+        "sha": "bd7a7a83323ebcd52d414cb237da0e8d676117af",
+        "base": "main",
+        "baseSha": "6ff8d27adf62d372593418f347dd35a350d96f67",
+        "updatedAt": "2026-08-23T16:19:40Z",
+        "mergedAt": null
+      },
+      {
+        "number": 86,
+        "title": "Deploy/vercel production v53 ci",
+        "state": "closed",
+        "draft": false,
+        "head": "deploy/vercel-production-v53-ci",
+        "sha": "a2bb724dfc0ee7ee469fcaefb4f4ee8885412882",
+        "base": "main",
+        "baseSha": "6ff8d27adf62d372593418f347dd35a350d96f67",
+        "updatedAt": "2026-08-23T16:19:34Z",
+        "mergedAt": null
+      }
+    ]
+  }
+}
