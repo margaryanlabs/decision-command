@@ -120,6 +120,22 @@ export function prepareQuestion(question:string,previous?:string):string|null{
  return combined.length<=1600?combined:null;
 }
 
+/** Explicit, scoped context: never carry previous text between instruments or languages. */
+export function previousDialogueTurn<T extends {id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean}>(turns:readonly T[],asset:Asset,locale:"ru"|"en"):T|undefined{
+ return [...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null&&!t.error&&!t.pending);
+}
+export function followupSuggestions(reply:Reply,locale:"ru"|"en"):string[]{
+ const ru=locale==="ru",tr=(en:string,russian:string)=>ru?russian:en;
+ const has=(tool:Tool)=>reply.evidence.some(e=>e.tool===tool&&(e.payload["state"]==="OBSERVED"||e.payload["state"]==="HISTORICAL_STALE"));
+ const prompts:string[]=[];
+ if(has("market"))prompts.push(tr("What changed in the market?","Что изменилось на рынке?"));
+ if(has("challenge"))prompts.push(tr("Which scenario conditions matter?","Какие условия сценария важны?"));
+ if(has("memory"))prompts.push(tr("Review the recorded hypothesis outcomes","Разбери результаты гипотез"));
+ if(!has("challenge"))prompts.push(tr("Challenge the hypothesis and risks","Проверь гипотезу и риски"));
+ if(!has("memory"))prompts.push(tr("Review financial memory","Проверь финансовую память"));
+ return prompts.slice(0,3);
+}
+
 export type SavedConversation={id:string;updatedAt:string;count:number};
 export type SavedTurn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
