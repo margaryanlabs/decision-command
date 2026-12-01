@@ -9,13 +9,13 @@ export function useNetworkStatus(){
    const id=++seq;controller?.abort();
    if(!navigator.onLine){setStatus("offline");return}
    if(!web){setStatus("device-online");return}
-   controller=new AbortController();const signal=controller.signal;
-   const timer=setTimeout(()=>controller.abort(),4500);
+   const requestController=new AbortController();controller=requestController;const signal=requestController.signal;
+   const timer=setTimeout(()=>requestController.abort(),4500);
    try{
     const url=new URL("./version.json",document.baseURI);
     const response=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error",signal});
     const data=response.ok?await response.json():null;
-    if(!stopped&&id===seq)setStatus(data&&typeof data.version==="string"&&/^[a-f0-9]{24}$/.test(data.version)?"reachable":"unreachable");
+    if(!stopped&&id===seq&&!signal.aborted)setStatus(data&&typeof data.version==="string"&&/^[a-f0-9]{24}$/.test(data.version)?"reachable":"unreachable");
    }catch{if(!stopped&&id===seq)setStatus(navigator.onLine?"unreachable":"offline")}
    finally{clearTimeout(timer)}
   }
