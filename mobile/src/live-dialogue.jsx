@@ -3,6 +3,7 @@ import {ArrowUp,History,Plus,ChevronDown,ShieldCheck,BookOpen,WifiOff} from "luc
 import {decodeReply,decodeConversationList,decodeConversation,answerParagraphs,marketRange,verifiedCandles,followupSuggestions} from "./shared/veto-ai-dialogue.ts";
 import {projectReceivedCryptoResearch} from "./shared/veto-crypto-research.ts";
 import {ResearchVisuals} from "./research-visuals.tsx";
+import {FinancialReceipt} from "./financial-receipt.jsx";
 import {VerifiedCandleChart} from "./verified-candle-chart.tsx";
 import {SignatureCore,VetoMark} from "./signature-core.jsx";
 import {evidenceRows,signatureState,dialogueFailure} from "./dialogue-presentation.mjs";
@@ -23,13 +24,7 @@ function Answer({turn,ru,onFollowup}){
  <div className="answer-paragraphs">{answerParagraphs(reply).map((paragraph,i)=><p className="answer-text" key={i}>{paragraph.map((part,k)=>part.source===null?<React.Fragment key={k}>{part.text}</React.Fragment>:<button key={k} type="button" className="evidence-citation" aria-label={t("Show evidence ","Показать доказательство ")+part.source} onClick={()=>reveal(part.source)}>{part.source}</button>)}</p>)}</div>
  {chart?<VerifiedCandleChart reply={reply} asset={turn.asset} ru={ru} archived={!!turn.archived}/>:range&&<div className="market-range"><small>{t("Observed 24h range","Наблюдаемый диапазон 24ч")} · {new Date(range.observedMs).toISOString()} {turn.archived||range.stale?t("Historical","Исторический"):""}</small><strong>{range.low} — {range.high}</strong><small>{t("Close","Закрытие")}: {range.close}</small></div>}
  <ResearchVisuals reply={reply} asset={turn.asset} ru={ru} archived={!!turn.archived}/>
- {!turn.archived&&turn.financialReference&&<div className="research-coverage" data-veto-v3-financial-reference>
-  <strong>{t("Financial evidence context","Контекст финансовых доказательств")}</strong>
-  <small>Binance.US Spot · 1H · {t("Closed observation","Закрытое наблюдение")}</small>
-  <small>{t("Observation: ","Наблюдение: ")}{new Date(turn.financialReference.context.observation.observedMs).toISOString()}</small>
-  <small>{t("Available: ","Доступно: ")}{new Date(turn.financialReference.context.observation.availableMs).toISOString()}</small>
-  <small>{t("Server-reported receipt at response time. Not live price or independently verified source.","Запись сервера на момент ответа. Не текущая цена и не независимая проверка источника.")}</small>
- </div>}
+ {!turn.archived&&<FinancialReceipt reference={turn.financialReference} ru={ru}/>}
  {reply.research&&<div className="research-coverage"><strong>{t("Research coverage","Охват исследования")}</strong><small>{reply.research.observed}/4 {t("observed sections","раздела с наблюдениями")} · {reply.research.historical} {t("historical","исторических")} · {reply.research.unavailable} {t("unavailable","недоступных")}</small></div>}
  <button type="button" className="evidence-reveal" aria-expanded={expanded} aria-controls={id} onClick={()=>{setExpanded(v=>!v);setFocus(null)}}><ShieldCheck size={18}/><span>{t("Evidence","Доказательства")} · {rows.length}</span><ChevronDown size={17}/></button>
  <div ref={evidenceRef} id={id} hidden={!expanded} className="evidence-list">{rows.map(e=><div className="evidence-receipt" key={e.tool+":"+(e.id??"none")} data-highlighted={focus!==null&&focus===e.number}><div><strong>{e.number!==null?"["+e.number+"] ":""}{d[e.tool]??e.tool}</strong><span data-evidence-state={e.state}>{d[e.state]}</span></div>{e.observed!==null&&<small>{new Date(e.observed).toISOString()}</small>}{e.id&&<details><summary>{t("Receipt ID","ID записи")}</summary><code>{e.id}</code></details>}</div>)}</div>
@@ -61,8 +56,9 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
  setPending({question:q,asset:symbol});
  if(id){setConversation(id);setArchiveUncertain(true)}
  const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false});
- const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);onSnapshot(symbol,reply,false);
+ const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);
  const financialReference=projectReceivedCryptoResearch(data,symbol,Date.now());
+ onSnapshot(symbol,reply,false,financialReference);
  setTurns(old=>[...old.slice(-19),{id:crypto.randomUUID(),question:q,asset:symbol,reply,financialReference}]);setQuestion("");
  })}
  async function list(){await work("list",async()=>{const data=decodeConversationList(await post("dialogue_list",{}));if(!data)throw Error("invalid-receipt");setHistory(data);setConfirm(null)})}
