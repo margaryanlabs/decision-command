@@ -8,9 +8,10 @@
   },
   "scripts": {
     "test": "node --experimental-strip-types --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs identity.test.mjs market-context.test.mjs eye-mobile.test.mjs pcc-memory.test.mjs activity.test.mjs commercial.test.mjs native-layout.test.mjs scripts/apk-verification.test.mjs",
-    "build": "vite build --config vite.config.mjs",
+    "build": "node scripts/pwa-icons.mjs && vite build --config vite.config.mjs && node scripts/pwa-finalize.mjs",
     "android:preflight": "node scripts/android-build.mjs --check",
-    "android:debug": "node scripts/android-build.mjs"
+    "android:debug": "node scripts/android-build.mjs",
+    "preview:pwa": "node scripts/serve-pwa.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",
