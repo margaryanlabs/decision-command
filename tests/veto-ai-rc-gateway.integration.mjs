@@ -9,7 +9,7 @@ const owner='11111111-1111-4111-8111-111111111111',visitor='22222222-2222-4222-8
 const key='s'.repeat(48),host='http://veto-intelligence-private-api.internal';
 const compiled=ts.transpileModule(readFileSync(new URL('../src/routes/api.veto-synapse.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
-function fixture(extra={},reply=()=>Response.json({ok:true})){
+function fixture(extra={},reply=()=>Response.json({ok:true}),paidStatus='PLAN_REQUIRED'){
   const calls=[],sources=[],exports={};
   const modules={
     '@/domain/veto-synapse-request':{parseSynapseEnvelope},
@@ -24,6 +24,7 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
     '@/lib/eye-lite-context.server':{readEyeLiteContext:async()=>{sources.push('general-eye');return {fixture:true};},readEyeOfficialV3Context:async()=>{sources.push('eye');return {fixture:true};}},
     '@/domain/veto-eye-world-context':{projectEyeWorld:(symbol,context,cutoff)=>{assert.equal(context.fixture,true);assert.ok(Number.isSafeInteger(cutoff));return {version:'eye-world-context-v1',symbol,authorizesTrade:false};}},
     '@/lib/veto-invest-filings.server':{secV3CurrentContext:async symbol=>{sources.push('sec:'+symbol);return {version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false};}},
+    '@/lib/veto-charts-tier-access.server':{checkChartsPaidCapability:async(id,capability)=>{sources.push(['membership',id,capability]);return {status:paidStatus,requiredPlan:'PRO'};}},
     'node:crypto':{createHash},
   };
   const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
@@ -120,4 +121,21 @@ test('V3 data rights flags alone, wrong scope and expired review cannot fetch',a
    const f=fixture({[feature]:'true',[approval]:'true',[key]:review});assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
   }
  }
+});
+
+test('V3 commercial status is read-only, actor-bound and distinct from AI activation',async()=>{
+ const query='?access=research';
+ const disabled=fixture();assert.equal((await disabled.send({query})).status,404);assert.deepEqual(disabled.sources,[]);
+ const env={VETO_AI_V3_COMMERCIAL_STATUS_ENABLED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'};
+ for(const status of ['GRANTED','PLAN_REQUIRED','PLAN_UNAVAILABLE','UNAVAILABLE']){
+  const f=fixture(env,()=>Response.json({ok:true}),status);
+  const r=await f.send({query,auth:'visitor'});
+  assert.equal(r.status,status==='UNAVAILABLE'?503:200);
+  if(r.ok)assert.deepEqual(await r.json(),{version:'veto-ai-commercial-status-v1',researchMembership:status,requiredPlan:'PRO',paidAiActivation:'NOT_OPEN',quotaUpgrade:false,operatorPrivilegesGranted:false,executionAuthority:false});
+  assert.deepEqual(f.sources,[['membership',visitor,'SERVER_RESEARCH']]);assert.equal(f.calls.length,0);
+  assert.equal((await f.send({query:'?view=model_lab',auth:'visitor'})).status,403);
+ }
+ const f=fixture(env);for(const bad of [query+'&tier=PRO',query+'&actor='+owner,query+'&access=1'])assert.equal((await f.send({query:bad,auth:'visitor'})).status,400);
+ assert.equal((await f.send({query,auth:''})).status,401);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ assert.deepEqual(await (await f.send({query:'?access=1',auth:'visitor'})).json(),{code:'AUTHORIZED',scope:'dialogue'});
 });
