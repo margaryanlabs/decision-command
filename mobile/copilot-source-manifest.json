@@ -1,0 +1,77 @@
+{
+  "upstream": "8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5",
+  "files": [
+    {
+      "path": "src/domain/veto-copilot-chart-context.mjs",
+      "sha": "3c742fd7ef840e72c563b7f0b2a547fe55ee4f08"
+    },
+    {
+      "path": "src/domain/veto-copilot-chart-context.d.mts",
+      "sha": "26e253b5dd39d69f7bde4fec4bfd8e8bf21cdd96"
+    },
+    {
+      "path": "tests/veto-copilot-chart-context.test.mjs",
+      "sha": "c5a8e48581a6c4a0e2c5fa9b5b2e041f53574b30"
+    },
+    {
+      "path": "src/domain/veto-copilot-observer.mjs",
+      "sha": "293eb51a3f1f2f02a83df72fce298ee7b064ea86"
+    },
+    {
+      "path": "src/domain/veto-copilot-observer.d.mts",
+      "sha": "1960be53140dc00ff7e27b33aa37376979bd5022"
+    },
+    {
+      "path": "tests/veto-copilot-observer.test.mjs",
+      "sha": "0002f2677170a1a6bcd408aff69f65888259f048"
+    },
+    {
+      "path": "src/domain/veto-copilot-market-events.mjs",
+      "sha": "18a9ad135eb92de88e407e04b578fc6bf87eda6e"
+    },
+    {
+      "path": "src/domain/veto-copilot-market-events.d.mts",
+      "sha": "f226b537fe273b763c1f961829998ba37c10a9ae"
+    },
+    {
+      "path": "tests/veto-copilot-market-events.test.mjs",
+      "sha": "1407c81374532d06b0eda64dbd78cb7269a00e89"
+    },
+    {
+      "path": "src/domain/veto-copilot-blind-spots.mjs",
+      "sha": "c003e6e08173cb4d20331abb0adba0aba3280823"
+    },
+    {
+      "path": "src/domain/veto-copilot-blind-spots.d.mts",
+      "sha": "19785a448e69f66c0715e8170dd3314650c689b8"
+    },
+    {
+      "path": "tests/veto-copilot-blind-spots.test.mjs",
+      "sha": "c1050842ae90a265a7277ab89900dcd61a4b1abd"
+    },
+    {
+      "path": "src/domain/veto-copilot-risk-guardian.mjs",
+      "sha": "22dae38c72899d58a2a559076dddab9b0a9dbb99"
+    },
+    {
+      "path": "src/domain/veto-copilot-risk-guardian.d.mts",
+      "sha": "e8d91755f4cb8cdf8d94cac4f85c0ea7e8e1a5d7"
+    },
+    {
+      "path": "tests/veto-copilot-risk-guardian.test.mjs",
+      "sha": "1907d29076d3350bbafe9f8e754860af9ec7ce21"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-observer.tsx",
+      "sha": "32acc13da08cf230925fde13d480b24989eeaf11"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-blind-spots.tsx",
+      "sha": "f7729c08ec5881fbd6762f77aa3ceff7c750f551"
+    },
+    {
+      "path": "src/components/charts/veto-copilot-risk-guardian.tsx",
+      "sha": "96790500fc64c746670f1cca088a995dc5991123"
+    }
+  ]
+}
