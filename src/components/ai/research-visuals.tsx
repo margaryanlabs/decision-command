@@ -7,15 +7,16 @@ export function ResearchVisuals({reply,asset,ru,archived}:{reply:Reply;asset:Ass
  const market=reply.evidence.find(e=>e.tool==="market")?.payload,challenge=reply.evidence.find(e=>e.tool==="challenge")?.payload;
  const r=readRegime(market,asset),s=readScenario(challenge,market,asset);
  const tr=(en:string,rus:string)=>ru?rus:en,loc=ru?1:0,fmt=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:7}).format(v);
+ const pct=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2,minimumFractionDigits:2}).format(v);
  const direction=(d:string)=>d==="UP"?tr("Up","Рост"):d==="DOWN"?tr("Down","Снижение"):tr("Flat","Без направления");
  if(!r&&!s)return null;
  const scale=r?Math.max(r.current,r.previous):0;
  return <section className="vai-research-visuals">
   {(archived||market?.["state"]==="HISTORICAL_STALE"||challenge?.["state"]==="HISTORICAL_STALE")&&<small>{tr("Historical research, not refreshed","Историческое исследование, без обновления")}</small>}
   {r&&<section className="vai-research-card"><h3>{tr("Market regime","Рыночный режим")}</h3>
-   <div className="vai-research-grid"><div><small>{tr("Trend","Тренд")}</small><strong>{trends[r.trend]?.[loc]}</strong></div><div><small>{tr("24h range structure","Структура диапазонов 24ч")}</small><strong>{structures[r.structure]?.[loc]}</strong></div><div><small>{tr("Directional efficiency","Эффективность направления")}</small><strong>{fmt(r.efficiency*100)}%</strong></div><div><small>{tr("Volatility","Волатильность")}</small><strong>{vols[r.volatilityState]?.[loc]}</strong></div></div>
+   <div className="vai-research-grid"><div><small>{tr("Trend","Тренд")}</small><strong>{trends[r.trend]?.[loc]}</strong></div><div><small>{tr("24h range structure","Структура диапазонов 24ч")}</small><strong>{structures[r.structure]?.[loc]}</strong></div><div><small>{tr("Directional efficiency","Эффективность направления")}</small><strong>{pct(r.efficiency*100)}%</strong></div><div><small>{tr("Volatility","Волатильность")}</small><strong>{vols[r.volatilityState]?.[loc]}</strong></div></div>
    <small>{tr("Hourly log-return standard deviation; two 24h windows","Стандартное отклонение часовой лог-доходности; два окна по 24ч")}</small>
-   {[{label:tr("Previous","Предыдущее"),value:r.previous},{label:tr("Current observation","Текущее наблюдение"),value:r.current}].map(x=><div className="vai-vol-row" key={x.label}><span>{x.label}</span><div className="vai-vol-track"><span style={{width:(scale?x.value/scale*100:0)+"%"}}/></div><strong>{fmt(x.value)}%</strong></div>)}
+   {[{label:tr("Previous","Предыдущее"),value:r.previous},{label:tr("Current observation","Текущее наблюдение"),value:r.current}].map(x=><div className="vai-vol-row" key={x.label}><span>{x.label}</span><div className="vai-vol-track"><span style={{width:(scale?x.value/scale*100:0)+"%"}}/></div><strong>{pct(x.value)}%</strong></div>)}
    <small>{tr("Liquidity not measured. Descriptive, not predictive.","Ликвидность не измерена. Описание, не прогноз.")}</small></section>}
   {s&&<section className="vai-research-card"><h3>{tr("Research scenarios","Исследовательские сценарии")} · WAIT</h3><p>{tr("Primary hypothesis","Основная гипотеза")}: <strong>{direction(s.direction)}</strong> · {tr("Unproven","Не доказана")}</p>
    {s.confirmation&&<div className="vai-level-row"><span>{tr("Confirmation","Подтверждение")}</span><strong>{s.confirmation.operator} {fmt(s.confirmation.price)} USDT</strong></div>}
