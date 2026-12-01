@@ -14,7 +14,7 @@ type Notice="unavailable"|"conflict"|"limit"|"unknown"|"updated";
 import type {WatchIntent} from "@/domain/veto-copilot-watch-intent.mjs";
 import {matchesHypothesisAnchor,type HypothesisAnchor} from "@/domain/veto-copilot-hypothesis-watch.mjs";
 const presetPrice=(n:number)=>n.toLocaleString("en-US",{useGrouping:false,maximumFractionDigits:8});
-export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boolean;initialSymbol:SentinelSymbol;preset?:WatchIntent;requiredAnchor?:HypothesisAnchor}){
+export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor,managementOnly=false}:{ru:boolean;initialSymbol:SentinelSymbol;preset?:WatchIntent;requiredAnchor?:HypothesisAnchor;managementOnly?:boolean}){
   const [symbol,setSymbol]=useState(initialSymbol);
   const [snapshot,setSnapshot]=useState<SentinelSnapshot|null>(null);
   const [dir,setDir]=useState<Direction>(preset?.direction??"UP");
@@ -65,6 +65,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
     const time=Date.now();
     const value=parseSnapshot(await response.json(),symbol,session.actor,time);
     if(!value)throw Error("INVALID");
+    if(managementOnly){const latest=await auth(controller.signal);if(latest.actor!==session.actor)throw Error("AUTH_CHANGED");}
     if(preset){
       const latest=await auth(controller.signal);
       if(latest.actor!==session.actor||presetActor.current!==null&&presetActor.current!==session.actor){setRetired(true);throw Error("AUTH_CHANGED");}
@@ -81,12 +82,13 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
   const anchorMatches=!requiredAnchor||matchesHypothesisAnchor(requiredAnchor,snapshot,now);
   const draft=verified&&anchorMatches?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,now):null;
   async function mutate(action:"sentinel_create"|"sentinel_cancel",payload:object){
+    if(managementOnly&&action!=="sentinel_cancel")return;
     const actorAtAdmission=verifiedActor.current;
     const controller=start();
     let acknowledged=false;
     try{
       const session=await auth(controller.signal);
-      if(preset&&(retired||!actorAtAdmission||session.actor!==actorAtAdmission||session.actor!==presetActor.current)){if(!controller.signal.aborted)setNotice("conflict");return;}
+      if((preset||managementOnly)&&(!actorAtAdmission||session.actor!==actorAtAdmission)||preset&&(retired||session.actor!==presetActor.current)){if(!controller.signal.aborted)setNotice("conflict");return;}
       if(action==="sentinel_create"&&requiredAnchor&&!matchesHypothesisAnchor(requiredAnchor,snapshot,Date.now())){if(!controller.signal.aborted)setNotice("conflict");return;}
       const response=await fetch("/api/veto-synapse",{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.token},
@@ -107,6 +109,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
   }
   function create(event:FormEvent){
     event.preventDefault();
+    if(managementOnly)return;
     const current=verified?draftFor(snapshot,symbol,dir,confirmation,invalidation,hours,Date.now()):null;
     if(busy||!current||requiredAnchor&&!matchesHypothesisAnchor(requiredAnchor,snapshot,Date.now()))return;
     if(preset){
@@ -125,7 +128,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
     notice==="unknown"?(ru?"Результат запроса неизвестен. Обновите список перед повтором.":"Request outcome unknown. Refresh before retrying."):
     notice==="updated"?(ru?"Список обновлён по данным сервера.":"List refreshed from server."):
     notice==="unavailable"?(ru?"Не удалось получить актуальный список. Последний снимок не является текущим состоянием.":"Current list unavailable. The last snapshot is not current state."):null;
-  return <section className="synapse-market-brief synapse-sentinel" data-copilot-sentinel={preset?"true":undefined} aria-labelledby={heading}>
+  return <section className="synapse-market-brief synapse-sentinel" data-copilot-sentinel={preset||managementOnly?"true":undefined} data-sentinel-management={managementOnly?"true":undefined} aria-labelledby={heading}>
     <header><h2 id={heading}>Sentinel</h2><span>{ru?"Наблюдение условий":"Condition monitoring"}</span></header>
     <p className="synapse-scope">{ru?"Binance.US Spot · закрытые свечи 1ч. Только исследование, без сделок и push-уведомлений.":"Binance.US Spot · closed 1h candles. Research only, no orders or push notifications."}</p>
     <div className="synapse-brief-controls">
@@ -135,7 +138,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
     </div>
     {message&&<p role="status">{message}</p>}
     {preset&&retired&&<p role="status">{ru?"Сессия пользователя изменилась. Закройте этот черновик и подтвердите новый.":"Account changed. Discard this draft and confirm a new one."}</p>}
-    {preset&&<p className="synapse-scope">{ru?"Флаги допуска и сохранённое состояние не доказывают работоспособность фонового worker. Уведомления — только в приложении после обновления списка.":"Admission flags and stored status do not prove worker liveness. Results are in-app only after list refresh."}</p>}
+    {(preset||managementOnly)&&<p className="synapse-scope">{ru?"Флаги допуска и сохранённое состояние не доказывают работоспособность фонового worker. Уведомления — только в приложении после обновления списка.":"Admission flags and stored status do not prove worker liveness. Results are in-app only after list refresh."}</p>}
     {snapshot&&(!preset||!retired)&&<>
       <p className="synapse-scope">{ru?"Снимок сервера":"Server snapshot"}: {date(snapshot.now_ms)} · {verified?(ru?"Последняя загрузка":"Last refresh"):(ru?"Не актуализирован":"Not refreshed")}</p>
       {!snapshot.monitoring_enabled&&<p>{ru?"Новые наблюдения отключены. Существующие можно отменить.":"New monitoring is disabled. Existing watches can still be cancelled."}</p>}
@@ -143,7 +146,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
         <div><dt>{ru?"Свеча":"Candle"}</dt><dd>{date(anchor.observed_ms)}</dd></div></dl>}
       {requiredAnchor&&!anchorMatches&&<p role="status">{ru?"Исходная свеча книги недоступна или устарела. Перенос наблюдения на новую свечу запрещён.":"Original hypothesis anchor unavailable or expired. Reanchoring is prohibited."}</p>}
       {!fresh&&snapshot.monitoring_enabled&&<p className="synapse-scope">{ru?"Для создания нужна актуальная подтверждённая свеча. Обновите данные.":"Creation requires a fresh verified candle. Refresh the data."}</p>}
-      <form onSubmit={create}>
+      {!managementOnly&&<form onSubmit={create}>
         <fieldset disabled={busy||!fresh||!anchorMatches} className="synapse-sentinel-fields">
           <legend>{ru?"Новое наблюдение":"New watch"}</legend>
           <label>{ru?"Направление":"Direction"}<select value={dir} disabled={!!preset} onChange={e=>{setDir(e.target.value as Direction);setConfirmation("");setInvalidation("");}}>
@@ -156,7 +159,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
           <button type="submit" disabled={!draft||busy||!!preset&&attempted}>{ru?"Создать наблюдение":"Create watch"}</button>
           {preset&&attempted&&<small>{ru?"Попытка уже отправлена. Обновите список, прежде чем подтверждать новый черновик.":"An attempt was made. Refresh the list before confirming a new draft."}</small>}
         </fieldset>
-      </form>
+      </form>}
       <h3>{ru?"Мои наблюдения":"My watches"}</h3>
       {!snapshot.watches.length&&<p>{ru?"Нет наблюдений в полученном списке.":"No watches in the returned list."}</p>}
       <ul className="synapse-sentinel-list">{snapshot.watches.map(w=>{
@@ -166,7 +169,7 @@ export function SentinelPanel({ru,initialSymbol,preset,requiredAnchor}:{ru:boole
           <p className="synapse-scope">{ru?"Последнее закрытие":"Last close"}: {number(w.last_close)} · {date(w.last_observed_ms)}</p>
           <p className="synapse-scope">{ru?"Окончание":"Ends"}: {date(w.expires_ms)}</p>
           <details><summary>{ru?"Доказательство":"Evidence"}</summary><code>{w.last_evidence_id}</code></details>
-          {w.state==="WATCHING"&&(!preset||verified)&&(cancelId===w.id?<div className="synapse-brief-controls">
+          {w.state==="WATCHING"&&(!(preset||managementOnly)||verified)&&(cancelId===w.id?<div className="synapse-brief-controls">
             <button type="button" disabled={busy} onClick={()=>void mutate("sentinel_cancel",{watch_id:w.id})}>{ru?"Подтвердить отмену":"Confirm cancellation"}</button>
             <button type="button" disabled={busy} onClick={()=>setCancelId(null)}>{ru?"Назад":"Back"}</button>
           </div>:<button type="button" disabled={busy} onClick={()=>setCancelId(w.id)}>{ru?"Отменить наблюдение":"Cancel watch"}</button>)}
