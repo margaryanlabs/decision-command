@@ -7,14 +7,13 @@ import {useMobileIdentity,IdentityPanel} from "./identity-panel.jsx";
 import {LiveDialogue} from "./live-dialogue.jsx";
 import {ChartsWorkspace} from "./charts-workspace.jsx";
 import {initialMarket,selectMarket,acceptSnapshot,clearSnapshots} from "./market-context.mjs";
-import {MarketsWorkspace} from "./markets-workspace.jsx";
 import {CommandCenter} from "./command-center.jsx";
 import {ActivityWorkspace} from "./activity-workspace.jsx";
 import {useNativeLayout} from "./use-native-layout.jsx";
 import {workspaceVisible,isEditableTarget} from "./native-layout.mjs";
 import {VetoMark} from "./signature-core.jsx";
 import {PwaControls} from "./pwa-controls.jsx";
-import {ProductMarkets} from "./product-markets.jsx";
+const ProductMarkets=lazy(()=>import("./product-markets.jsx").then(m=>({default:m.ProductMarkets})));
 import {Settings2} from "lucide-react";
 import {chartContext,sameChartContext} from "./copilot-context.mjs";
 import {createChartContextSession,mobileCopilotScope,localComparisonDraft} from "./mobile-copilot-session.mjs";
@@ -36,6 +35,7 @@ function App(){
  const [state,setState]=useState(initialWorkspace),[chatEntry,setChatEntry]=useState(null),[lang,setLang]=useState(()=>{try{return readVisualPreferences(window.localStorage).language}catch{return "en"}}),[split,setSplit]=useState(()=>{try{return readVisualPreferences(window.localStorage).split}catch{return 50}}),[light,setLight]=useState(()=>{try{return localStorage.getItem("veto-intelligence-appearance")==="light"}catch{return false}}),[history,setHistory]=useState(false),[query,setQuery]=useState(""),[settings,setSettings]=useState(false),[terminalMarket,setTerminalMarket]=useState(null),[chartSelection,setChartSelection]=useState(null),[copilotSeed,setCopilotSeed]=useState(null),[navigationNotice,setNavigationNotice]=useState(""),[roomStack,setRoomStack]=useState([]),[activityEntry,setActivityEntry]=useState(null);
  const [contextSession]=useState(createChartContextSession),[contextMode,setContextMode]=useState("FOLLOW"),[pinnedScope,setPinnedScope]=useState(null);
  const room=roomStack.at(-1)??null;
+ const [marketsVisited,setMarketsVisited]=useState(false);
  const settingsDialog=useRef(null);
  useEffect(()=>{const d=settingsDialog.current;if(!d)return;if(settings&&!d.open)d.showModal();else if(!settings&&d.open)d.close()},[settings]);
  useEffect(()=>{try{writeVisualPreferences(window.localStorage,{language:lang,split})}catch{}},[lang,split]);
@@ -45,6 +45,8 @@ function App(){
  const splitActive=layout.dual&&!!state.secondary;
  const ratio=splitPercent(split,Math.min(layout.width,1440)-52);
  const visibleTab=tab=>workspaceVisible(tab,state.active,state.secondary,layout);
+ const marketsActive=visibleTab("markets");
+ useEffect(()=>{if(marketsActive)setMarketsVisited(true)},[marketsActive]);
  const [market,setMarket]=useState(initialMarket);
  const canUseAi=identity.status.state==="verified"&&identity.status.ai==="authorized"&&import.meta.env.VITE_MOBILE_AI_ENABLED==="true";
  const scopeKey=workspaceScope(identity.sessionEpoch,identity.status.state,canUseAi),scopeRef=useRef(scopeKey);
@@ -94,7 +96,7 @@ function App(){
   if(room&&tab===state.active)return <Suspense fallback={<section className="workspace" role="status">{lang==="ru"?"Загрузка исследования…":"Loading research…"}</section>}><ResearchWorkspace key={room.kind+":"+(room.symbol??"")} room={room} ru={lang==="ru"} active={visibleTab(tab)} onBack={closeRoom} onOpen={openRoom} onAsset={chooseAsset} onAi={()=>choose("ai")} onResearch={prepareEyeResearch} onCharts={symbol=>{setChartSelection(null);setTerminalMarket({coin:symbol});choose("charts")}}/></Suspense>;
   if(tab==="activity")return <ActivityWorkspace identity={identity} ru={lang==="ru"} active={visibleTab("activity")} sessionActivity={sessionActivity} observer={observer} onClear={()=>setSessionActivity([])} onChart={()=>choose("charts")} onResearch={symbol=>{chooseAsset(symbol);choose("ai")}} onMemory={()=>choose("you")}/>;
   if(tab==="you")return <CommandCenter identity={identity} researchCount={sessionActivity.filter(x=>x.kind==="research").length} reviewMarket={canUseAi&&market.snapshotEpoch===identity.sessionEpoch?market:null} onReviewAi={symbol=>{chooseAsset(symbol);choose("ai")}} ru={lang==="ru"} onAi={()=>choose("ai")} onCharts={()=>choose("charts")} onMarkets={()=>choose("markets")} onOpenRoom={openRoom} onActivity={()=>choose("activity")} active={visibleTab("you")}/>;
-  if(tab==="markets")return <ProductMarkets ru={lang==="ru"} active={visibleTab("markets")} onOpenRoom={openRoom} onOpenChart={m=>{setChartSelection(null);setTerminalMarket(m);choose("charts")}}/>;
+  if(tab==="markets")return marketsActive||marketsVisited?<Suspense fallback={<section className="workspace" role="status">{lang==="ru"?"Загрузка рынков…":"Loading markets…"}</section>}><ProductMarkets key={scopeKey} ru={lang==="ru"} active={marketsActive} onOpenRoom={openRoom} onOpenChart={m=>{setChartSelection(null);setTerminalMarket(m);choose("charts")}}/></Suspense>:null;
   if(tab==="charts")return <ChartsWorkspace ownerEpoch={identity.sessionEpoch} market={canUseAi&&market.snapshotEpoch===identity.sessionEpoch?market:clearSnapshots(market)} onAsset={chooseAsset} onAsk={()=>choose("ai")} ru={lang==="ru"} terminalMarket={terminalMarket} active={visibleTab("charts")} light={light} onContext={receiveChartContext} onNavigate={terminalNavigate} chartSelection={chartSelection} onCopilot={openCopilot} onWatchEvents={receiveWatchEvents}/>;
   const Icon=icons[tab],prefix=tab==="markets"?"market":tab;
   return <section key={tab} className="workspace module" aria-label={s[tab]}><div className="workspace-bar"><span className="eyebrow">{s[tab]}</span><Icon size={20}/></div><h1>{s[prefix+"Title"]}</h1><p>{s.pending}</p>{tab==="you"&&<IdentityPanel identity={identity} ru={lang==="ru"}/>}<div className="module-list">{s[prefix+"Items"].map(item=><div className="module-row" key={item}><div><strong>{item}</strong><small>{s.hold}</small></div><LockKeyhole size={16}/></div>)}</div><p className="privacy-note">{s.noData}</p></section>
