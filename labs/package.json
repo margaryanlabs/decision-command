@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node --check auth.mjs && node --check server.mjs",
+    "build": "node --check auth.mjs && node --check server.mjs && node --check registry.mjs",
     "test": "node --test tests/*.test.mjs",
     "start": "node server.mjs"
   }
