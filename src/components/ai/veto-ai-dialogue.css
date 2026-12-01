@@ -115,3 +115,20 @@
 .vai .vai-answer p{white-space:pre-wrap;margin:0 0 13px;line-height:1.7}
 .vai .vai-answer p:last-child{margin-bottom:0}
 @media(max-width:360px){.vai .vai-overview{padding:10px}.vai .vai-snapshot{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vai .vai-snapshot>div:first-child{grid-column:1/-1}}
+
+/* Why WAIT: neutral research reasoning, no probability or confidence gauge. */
+.vai .vai-reasoning .vai-overview-head h3{margin:0}
+.vai .vai-reasoning .vai-reasoning-lead{font-size:14px;line-height:1.5;color:var(--vai-text)}
+.vai .vai-direction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vai .vai-direction-grid>div{display:grid;gap:4px;border:1px solid var(--vai-border);border-radius:9px;padding:10px 8px}
+.vai .vai-direction-grid strong{font-size:13px;font-variant-numeric:tabular-nums}
+.vai .vai-direction-grid strong[data-direction=UP]{color:#56b98a}
+.vai .vai-direction-grid strong[data-direction=DOWN]{color:#e77b87}
+.vai[data-theme=light] .vai-direction-grid strong[data-direction=UP]{color:#146343}
+.vai[data-theme=light] .vai-direction-grid strong[data-direction=DOWN]{color:#a82a40}
+.vai .vai-conflict-list{border-left:2px solid #a5445c;padding:2px 10px;margin:10px 0}
+.vai .vai-conflict-list p{margin:6px 0}
+.vai .vai-reasoning-limits{border-top:1px solid var(--vai-border);padding-top:10px;margin-top:10px;font-size:12px}
+.vai .vai-reasoning-limits summary{cursor:pointer;font-weight:600}
+.vai .vai-reasoning-limits ul{padding-left:18px;line-height:1.6;color:var(--vai-muted)}
+@media(max-width:360px){.vai .vai-direction-grid{gap:5px}.vai .vai-direction-grid>div{padding:8px 6px}.vai .vai-direction-grid strong{font-size:12px}}
