@@ -4,7 +4,7 @@ export function createCopilotObserver(){
  const valid=o=>o&&typeof o.scope==="string"&&o.scope.length>0&&o.scope.length<=512&&Number.isSafeInteger(o.close)&&o.close>=1e12&&Number.isSafeInteger(o.step)&&o.step>0&&typeof o.fingerprint==="string"&&o.fingerprint.length>0&&o.fingerprint.length<=256;
  const snapshot=()=>Object.freeze({state,anchor:anchor?Object.freeze({...anchor}):null,expires,events:Object.freeze([...events]),count});
  function stop(reason){state=reason;return snapshot();}
- function tick(now){if(state==="WATCHING"&&(!Number.isSafeInteger(now)||now>=expires))stop("EXPIRED");return snapshot();}
+ function tick(now){if(state==="WATCHING"){if(!Number.isSafeInteger(now)||now>=expires)stop("EXPIRED");else if(now-anchor.close>anchor.step+180000)stop("DATA_UNAVAILABLE");}return snapshot();}
  return Object.freeze({
   start(o,now,duration){
    if(state==="WATCHING"||!valid(o)||o.replay!==false||!Number.isSafeInteger(now)||o.close>=now||now-o.close>o.step+180000||!Number.isSafeInteger(duration)||duration<60000||duration>3600000)return false;
