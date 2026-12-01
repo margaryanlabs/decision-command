@@ -43,5 +43,6 @@ export function projectCopilotContext(context, market, source, selection, sliceK
 export function copilotReferenceRequest(snapshot, explicitConsent) {
   if(explicitConsent!==true||snapshot?.status!=="READY_LOCAL"||snapshot.remote!=="REFERENCE_ONLY"||snapshot.scope.replay)return null;
   // Never transmit focus, local candle data or user objects to the v1 endpoint.
-  return Object.freeze({...snapshot.scope});
+  const {venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay}=snapshot.scope;
+  return Object.freeze({venue,market_type,instrument,base,quote,timeframe,anchor_close_ms,replay,intent:"REFERENCE"});
 }
