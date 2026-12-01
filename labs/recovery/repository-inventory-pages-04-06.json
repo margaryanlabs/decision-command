@@ -1,0 +1,4844 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "classification": "CONFIDENTIAL",
+  "scope": "Non-atomic paginated metadata",
+  "branches": {
+    "pages": [
+      {
+        "page": 4,
+        "count": 100
+      },
+      {
+        "page": 5,
+        "count": 100
+      },
+      {
+        "page": 6,
+        "count": 100
+      }
+    ],
+    "complete": false,
+    "rows": [
+      {
+        "name": "feat/research-visual-system-navigation-20261011",
+        "sha": "7e0b6ff0f48cf875ca13daf078c3550b7991c9a6"
+      },
+      {
+        "name": "feat/risk-behavior-v2",
+        "sha": "bb9ebddf255f4848efd03ae329f31d48ee5ad192"
+      },
+      {
+        "name": "feat/runtime-data-plane-matrix",
+        "sha": "3fe066524f658488a7a853ed8e19397adae5da97"
+      },
+      {
+        "name": "feat/trade-reconstruction-v1",
+        "sha": "1b98c095a4ff0613125f4c503d4bbb574a3742fb"
+      },
+      {
+        "name": "feat/unified-research-terminal-20261011",
+        "sha": "aba36f63c1ffc3192cef2f6de38d092db101a633"
+      },
+      {
+        "name": "feat/v77-revocation-writer",
+        "sha": "52243a055cf196d72b9f39d0fe0afac4eacb2b64"
+      },
+      {
+        "name": "feat/verified-market-rest-fallback-20261010",
+        "sha": "7a0fbd091990c52b2f050f8c5320a17164a296bf"
+      },
+      {
+        "name": "feat/veto-adaptive-research-v7",
+        "sha": "0c803a57c3c2f82d4d3c5422dd3be5d386d8c0d6"
+      },
+      {
+        "name": "feat/veto-agent-paper-session-20261012",
+        "sha": "45b3e9380ecb63b7346ce090e9e0e2b9ba03a25e"
+      },
+      {
+        "name": "feat/veto-ai-consolidation-current-main-20260924",
+        "sha": "c139b14aaa5754df639140cf254ddae9d7c13a15"
+      },
+      {
+        "name": "feat/veto-ai-core-v1-public-dialogue-20261130",
+        "sha": "61b69fb901ca0ca907ed88d77ec3c326d5a413db"
+      },
+      {
+        "name": "feat/veto-ai-development-engine-p0-20261123",
+        "sha": "6a8ae74997a99ef3a3796a1027fd3a816b96fe3f"
+      },
+      {
+        "name": "feat/veto-ai-dialogue-v2-20261201",
+        "sha": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31"
+      },
+      {
+        "name": "feat/veto-ai-financial-activation-20261128",
+        "sha": "fd1d464b90de659d7fdaecb5534a83bf619a5769"
+      },
+      {
+        "name": "feat/veto-ai-grounded-v1",
+        "sha": "818279789cc7d3aa2edfaf985790556aea296787"
+      },
+      {
+        "name": "feat/veto-ai-live-decision-context-20260923",
+        "sha": "84d770dad3897ef99c9fd302118527ab313ac24c"
+      },
+      {
+        "name": "feat/veto-ai-macro-fx-rates-p3-20261123",
+        "sha": "d554ae2ac2a76746a4d5d64e392132306b48e92b"
+      },
+      {
+        "name": "feat/veto-ai-model-development-release-safe-20261123",
+        "sha": "00344b2da188192280fab4acce1e74235223ff34"
+      },
+      {
+        "name": "feat/veto-ai-multimodel-consensus-universe-20260923",
+        "sha": "4cf03f8bf2eac9844030887a304270652a597fd6"
+      },
+      {
+        "name": "feat/veto-ai-sec-point-in-time-benchmark-p2-20261123",
+        "sha": "fe0ef99e24e51e402d7325cf4d08cf1fa2553785"
+      },
+      {
+        "name": "feat/veto-ai-single-command-surface-20260924",
+        "sha": "bd6be97d882779d71d47a40f771646a12cddf307"
+      },
+      {
+        "name": "feat/veto-ai-v3-005-financial-context-20261201",
+        "sha": "dc53f7159c8f834b63819ec5382d7ec1476d5bb9"
+      },
+      {
+        "name": "feat/veto-alerts-live-v1",
+        "sha": "2ed4ceff095f72dc8c4fc3a862c4a6c5ba99621f"
+      },
+      {
+        "name": "feat/veto-autocharts-workspace-20261027",
+        "sha": "f8250f50ff3b6bdc1715f0f89be678fc08b132ac"
+      },
+      {
+        "name": "feat/veto-calibration-v2",
+        "sha": "062427c5e262ea2102b6d9d5a86e6b80f59102ba"
+      },
+      {
+        "name": "feat/veto-calibration-v3",
+        "sha": "eb9bd21c428cc791a60026c2c670f77359ae5170"
+      },
+      {
+        "name": "feat/veto-calm-overview-and-evidence-20261012",
+        "sha": "cf8d70871df62e9a34f61eb6b5bf92f3d389e77b"
+      },
+      {
+        "name": "feat/veto-champion-challenger-v5",
+        "sha": "b595ed1721c496dfde7774ef5bba48744368ea97"
+      },
+      {
+        "name": "feat/veto-champion-switch-v13",
+        "sha": "4c723b1456da29aa4192871b9944f84dd8bb9568"
+      },
+      {
+        "name": "feat/veto-charts-account-workspace-review-20261114",
+        "sha": "77d89d4c0bca143f8b488d9e75fc3848d8c554a1"
+      },
+      {
+        "name": "feat/veto-charts-checkout-brand-align-20261113",
+        "sha": "34d4730e0d4135893ad920fb8d412f5de062e3cd"
+      },
+      {
+        "name": "feat/veto-charts-commerce-foundation-20261112",
+        "sha": "cdc902ef55c265bee202081b090fc295ccb82fc2"
+      },
+      {
+        "name": "feat/veto-charts-community-ru-en-20261112",
+        "sha": "1a273ff65ee2be4aaf90300c3188b92ec386db98"
+      },
+      {
+        "name": "feat/veto-charts-decision-delta-20261102",
+        "sha": "62d053650069c3538f91df5309af6745e9f90863"
+      },
+      {
+        "name": "feat/veto-charts-global-markets-research-20261123",
+        "sha": "2d9eccee1a9cbe3feea795f483138730d681b4c1"
+      },
+      {
+        "name": "feat/veto-charts-helix-bots-storefront-20261118",
+        "sha": "4833ff2eae8321183bbc12ac6d048e9b50ebca11"
+      },
+      {
+        "name": "feat/veto-charts-hero-prod-20261123",
+        "sha": "813ebcc3a34ab56b21faf603e3c257705f8a297d"
+      },
+      {
+        "name": "feat/veto-charts-immersive-studio-20261102",
+        "sha": "fe577726805fbe1388457acff6335504c0b0861a"
+      },
+      {
+        "name": "feat/veto-charts-intelligence-workspace-20261102",
+        "sha": "0edb888b1f7f3973e6c22eef3a5348f3f92c6631"
+      },
+      {
+        "name": "feat/veto-charts-live-commerce-integration-20261112",
+        "sha": "6629deab82d851454abb4189ac1e7e1cb1984593"
+      },
+      {
+        "name": "feat/veto-charts-market-radar-20261102",
+        "sha": "50c94d282e6b0c5ccc19f8ada9deee1bddf43a10"
+      },
+      {
+        "name": "feat/veto-charts-obsidian-glass-20261112",
+        "sha": "d93575aa2633fdcc6449229ebf37de3fea47db91"
+      },
+      {
+        "name": "feat/veto-charts-professional-workstation-20261121",
+        "sha": "86dfd4e0dc4bbe6f5ba0cc99d2878a439fd62c1f"
+      },
+      {
+        "name": "feat/veto-charts-public-seo-20261110",
+        "sha": "5f76499314e966cec2d57ff9342f4c70c042856c"
+      },
+      {
+        "name": "feat/veto-charts-real-execution-sandbox-20261115",
+        "sha": "e5372f80a635908ef2f2b5c4199c9849ac77d825"
+      },
+      {
+        "name": "feat/veto-charts-research-command-v187-20261115",
+        "sha": "a1bf8d617e2301b2ce3e7999d741b4ee96dd1c0c"
+      },
+      {
+        "name": "feat/veto-charts-scenario-watch-20261102",
+        "sha": "89d051672515aa42430d428ca9b0de02eb8d66f2"
+      },
+      {
+        "name": "feat/veto-charts-standalone-blueprint-20261102",
+        "sha": "f918896ec1e4a4c95c365eaa4030fe5fd32ecd11"
+      },
+      {
+        "name": "feat/veto-charts-structure-and-premium-panels-20261102",
+        "sha": "086fa407335bf3c85304160912ef543cda5f9f4a"
+      },
+      {
+        "name": "feat/veto-charts-structure-chat-v8-20261102",
+        "sha": "1eed7fe68ca80e0db7c8748206dfae13c8194966"
+      },
+      {
+        "name": "feat/veto-charts-v9-1-mobile-workspace-20261102",
+        "sha": "234c6db916033670c05445cb9da1f7ce5ee6b96a"
+      },
+      {
+        "name": "feat/veto-charts-v9-information-architecture-20261102",
+        "sha": "437642e148f0fa13c84ec7ae99386c9442b190db"
+      },
+      {
+        "name": "feat/veto-charts-v10-hybrid-20261103",
+        "sha": "2b481f04563f27a16ef46953eb078659bd40457d"
+      },
+      {
+        "name": "feat/veto-charts-v10-hybrid-workspace-20261103",
+        "sha": "481e23788e1ea3bb9f8905056acbc78791328ab1"
+      },
+      {
+        "name": "feat/veto-charts-v124-secure-ssr-20261111",
+        "sha": "e01d199d2875067f0b58cbbe7870217e06b48dcd"
+      },
+      {
+        "name": "feat/veto-charts-v130-render-ssr-integration-20261111",
+        "sha": "70ae9a256b4f2e4eab3ed14204d372703ad22eda"
+      },
+      {
+        "name": "feat/veto-charts-v132-real-auth-gated-render-qa-20261111",
+        "sha": "52422cc65ed82743ce2ae711d1f648071b501943"
+      },
+      {
+        "name": "feat/veto-charts-v133-owner-race-guard-20261111",
+        "sha": "a03e89653a357612c2a980f64990659e3b7bbbf8"
+      },
+      {
+        "name": "feat/veto-charts-v138-chart-risk-budget-20261112",
+        "sha": "fa8592f8a1632a17aad91870f459671dd603abd9"
+      },
+      {
+        "name": "feat/veto-charts-v139-paper-evidence-bridge-20261112",
+        "sha": "84e6a0b28097c52aecc9c2747177ab34df027ce9"
+      },
+      {
+        "name": "feat/veto-charts-v140-paper-decision-chain-20261112",
+        "sha": "2c429aa1e3e1dfcb891e92f7081b1a020bda8a6e"
+      },
+      {
+        "name": "feat/veto-charts-v171-ecosystem-nonchart-20261114",
+        "sha": "8f53a47e18628eecda47a76a3d0f8a71d6d973cc"
+      },
+      {
+        "name": "feat/veto-charts-v187-product-workspace-20261115",
+        "sha": "d5e8ac34cce93ed624ab347bc715844027f77264"
+      },
+      {
+        "name": "feat/veto-charts-v188-trader-research-experience-20261115",
+        "sha": "db65813dc40dab45322b2e9abeb7adec807632bd"
+      },
+      {
+        "name": "feat/veto-charts-v189-veto-red-strategy-ui-20261115",
+        "sha": "ef4ccb81a4bf641d7ffa790a86a6e074dd38a2aa"
+      },
+      {
+        "name": "feat/veto-charts-v190-integrated-brand-strategy-desk-20261115",
+        "sha": "6def183279595524b5d6e355f7b5af4a1d6b5b56"
+      },
+      {
+        "name": "feat/veto-charts-v191-terminal-density-and-paper-brand-20261115",
+        "sha": "2c76417df8ddd04a77e536ff99b6ad95325e412b"
+      },
+      {
+        "name": "feat/veto-charts-v194-mobile-review-fixes-20261115",
+        "sha": "21cf73dcb07f62d9528f72a57fb0a623a74d623a"
+      },
+      {
+        "name": "feat/veto-charts-v195-source-price-clarity-20261115",
+        "sha": "b2b4de56f66cf6765d4b6db6010bafc41d961a0d"
+      },
+      {
+        "name": "feat/veto-charts-v196-decision-proof-readout-20261115",
+        "sha": "fe0023de44e30f53457a514df899b37d0c821526"
+      },
+      {
+        "name": "feat/veto-charts-v197-overlay-arbitration-20261115",
+        "sha": "84ec92fe9e33bc6b66c1eda5c3c6cb5421dfb8e3"
+      },
+      {
+        "name": "feat/veto-charts-v198-mobile-chart-command-bar-20261115",
+        "sha": "8c8ee9307294911662b771b60c51874da1cc0dfe"
+      },
+      {
+        "name": "feat/veto-charts-v199-staged-five-pr-integration-20261115",
+        "sha": "24d53dd2e89fc6d85533d266a06d76ad4c57f5af"
+      },
+      {
+        "name": "feat/veto-charts-v200-integration-type-safety-20261115",
+        "sha": "796b4889dcef7204f7ed657998a8542cf4c56147"
+      },
+      {
+        "name": "feat/veto-charts-v201-mobile-mode-overlay-gate-20261115",
+        "sha": "2e49fa2743737dd4bd4fb04ad9a70b9c7698b30a"
+      },
+      {
+        "name": "feat/veto-charts-v202-staging-qa-trigger-20261115",
+        "sha": "18b72d632c15045c0ea29336606b1aed0e447445"
+      },
+      {
+        "name": "feat/veto-charts-v203-lens-pointer-hit-test-20261115",
+        "sha": "96bf045f536d0d31428d4e2e29d554bb3743bd1f"
+      },
+      {
+        "name": "feat/veto-charts-v204-integrated-react-mobile-qa-20261115",
+        "sha": "22b7b5267fe79aab8f7e8f2933a7132066fffee1"
+      },
+      {
+        "name": "feat/veto-charts-v205-isolated-browser-provenance-20261115",
+        "sha": "9ec90e3997a90950777a24d9905662d269f56204"
+      },
+      {
+        "name": "feat/veto-charts-v207-helix-149-live-readiness-20261116",
+        "sha": "e41053aa983334c488f2234f1eb31acdd63cfd7f"
+      },
+      {
+        "name": "feat/veto-chatgpt-app",
+        "sha": "8f13b08b2646f7b8c6eca047051eca18cb540fb6"
+      },
+      {
+        "name": "feat/veto-chatgpt-plugin-trade-preview-20261012",
+        "sha": "01ca8bba2a63cfb94e6db951865f22fb076dab98"
+      },
+      {
+        "name": "feat/veto-clear-decision-home-20260923",
+        "sha": "aed6be261220f65666f3ad2e95b76dbe0287938a"
+      },
+      {
+        "name": "feat/veto-command-center-decision-surface-20261111",
+        "sha": "c89b6713a7665e40f1781386e3ce2331d87a1498"
+      },
+      {
+        "name": "feat/veto-command-crossvenue-v1",
+        "sha": "48532ffa543329443f05aea27a357df9a4fd634a"
+      },
+      {
+        "name": "feat/veto-command-telegram-mini-v1",
+        "sha": "1db271f24ff939e21e6f7ad8680d82bdc05c4347"
+      },
+      {
+        "name": "feat/veto-community-chart-snapshot-20261112",
+        "sha": "5bed7f3a48fd00bd858fdbaf58d669880156f3dd"
+      },
+      {
+        "name": "feat/veto-community-fold-mobile-polish-20261112",
+        "sha": "6f29deea666fbf25068c1901b50a03ef08d3cf17"
+      },
+      {
+        "name": "feat/veto-community-obsidian-redesign-20261112",
+        "sha": "8d10eb96ac2e3b43d0e3d92fb40b81dc2ede75d0"
+      },
+      {
+        "name": "feat/veto-community-premium-ux-20261112",
+        "sha": "0ea9105aa00cbc4cd321bf8bf15c41f8e3345a0f"
+      },
+      {
+        "name": "feat/veto-community-research-tags-glow-20261112",
+        "sha": "213a7ae3820712c36d6c80a2911aa0f90beeb0fd"
+      },
+      {
+        "name": "feat/veto-community-threaded-replies-20261112",
+        "sha": "47d2ed5fe4e02ee66b67b76a4b54631f62fffb8c"
+      },
+      {
+        "name": "feat/veto-community-trust-safety-20261112",
+        "sha": "dc4138200dc3d9493037facb1b7066ff07553277"
+      },
+      {
+        "name": "feat/veto-confidence-v25",
+        "sha": "db6c10146998d8e9fad94165fe0900e7d22490a9"
+      },
+      {
+        "name": "feat/veto-consolidated-ledger-v1",
+        "sha": "f97704e5c9a61b3fa5fd738e22a5fd647dde0d22"
+      },
+      {
+        "name": "feat/veto-crossvenue-risk-v2",
+        "sha": "317c9fd9592f7eb7462447c287c033aa4e7da659"
+      },
+      {
+        "name": "feat/veto-data-quality-v23",
+        "sha": "46829edce494857911e520a3da9be928bc4aacce"
+      },
+      {
+        "name": "feat/veto-deployment-readiness-v21",
+        "sha": "3fd5c4a8c0f7422d0dcaeb4a555edd5ac5542e69"
+      },
+      {
+        "name": "feat/veto-design-v3",
+        "sha": "f30c365efa00ab2253797370b8e8b31b94e36ae5"
+      },
+      {
+        "name": "feat/veto-design-v4",
+        "sha": "6147177a7393fc797dfe0bbe8aebe05ce714c3bb"
+      },
+      {
+        "name": "feat/veto-design-v5",
+        "sha": "16c3aadc7d947fea8cd8a59f9aee056b916980ac"
+      },
+      {
+        "name": "feat/veto-discovery-proof-ops",
+        "sha": "c5a562a546787c3ef43b9adbc8d2915d931ac62a"
+      },
+      {
+        "name": "feat/veto-discovery-prospective-research",
+        "sha": "21d2c967b239f5ecbbc5d0a4c933c6b460d37db2"
+      },
+      {
+        "name": "feat/veto-drift-pool-v6",
+        "sha": "337c0d009955576232f6cde7e32b2734d60e17ba"
+      },
+      {
+        "name": "feat/veto-entry-gate-forensics-shadow",
+        "sha": "da64dc78e960fa7cda2815de83e396e98283b4aa"
+      },
+      {
+        "name": "feat/veto-existing-server-paper-accounts-20261012",
+        "sha": "83149ee41ea762ea69943cc7d58622f987da38bd"
+      },
+      {
+        "name": "feat/veto-expanded-universe-20260923",
+        "sha": "d6ab23d3a2a504be3e2942713604d6c1ee923ac8"
+      },
+      {
+        "name": "feat/veto-experience-verified-public-evidence-20261011",
+        "sha": "46c6b044af9d9a47ef62d29bb0dca6691e297993"
+      },
+      {
+        "name": "feat/veto-eye-btc-eth-evidence-chain-20261019",
+        "sha": "34f43e49db737fe66eaee4ddd656313dce93e28a"
+      },
+      {
+        "name": "feat/veto-eye-lite-charts-20261112",
+        "sha": "93e77bc8e5ad5e502b3c7af1b212e8fe75a765dd"
+      },
+      {
+        "name": "feat/veto-eye-lite-obsidian-v2-20261112",
+        "sha": "3085ada7807666c2341497d8778b2f0ffc142183"
+      },
+      {
+        "name": "feat/veto-eye-macro-policy-reactions-20261019",
+        "sha": "9203aa1dd44145003deb4f06f63f1e836d38d5ef"
+      },
+      {
+        "name": "feat/veto-eye-market-pulse-evidence-20261123",
+        "sha": "5e87f908de2a3eea58fd473b440f97702f49528d"
+      },
+      {
+        "name": "feat/veto-eye-pre-event-market-baseline-20261019",
+        "sha": "9bed4e9c5a3b7bb69102c97836636497e883272a"
+      },
+      {
+        "name": "feat/veto-feed-incident-memory-v35",
+        "sha": "30f682a77beaf1ffeb2cdd02bd39a8a2f4d1918a"
+      },
+      {
+        "name": "feat/veto-feed-integrity-v24",
+        "sha": "6d49fcc2537b6f28e2068ace1dd9528e8f93712d"
+      },
+      {
+        "name": "feat/veto-first-visit-intro-20261011",
+        "sha": "603f2f0274766a88494822311c0393ee8044a67c"
+      },
+      {
+        "name": "feat/veto-first-visit-release-20261011",
+        "sha": "dcb6c2900540ef55ba088964c172d4b9addbb87f"
+      },
+      {
+        "name": "feat/veto-global-instrument-identity-20261123",
+        "sha": "41d04b0cbc8f3b2f1bb4c228dc4070223d210f01"
+      },
+      {
+        "name": "feat/veto-global-public-venue-research-20261123",
+        "sha": "1044d2d56177f59603d7cc88ea544f0e795765e6"
+      },
+      {
+        "name": "feat/veto-global-sec-issuer-universe-20261123",
+        "sha": "053c2add85e6a3fc494fdf1d38b0bccfc1f8a103"
+      },
+      {
+        "name": "feat/veto-global-treasury-rates-20261123",
+        "sha": "ae577862c75a630b3fb2dcbea821272259e6fec4"
+      },
+      {
+        "name": "feat/veto-global-worldbank-macro-20261123",
+        "sha": "7545edf4bd098f2cb7f0ced0dc9aa097ec3f2900"
+      },
+      {
+        "name": "feat/veto-google-oauth-signin-20261121",
+        "sha": "18bf99705edd42267914da5219ec3476deb9267b"
+      },
+      {
+        "name": "feat/veto-grounded-ops-intelligence-20261011",
+        "sha": "75c2c411da7e2eb97b5c2b1be3b0c3c614fbc02f"
+      },
+      {
+        "name": "feat/veto-helix-quantum-20261119",
+        "sha": "02997f309d9fe00a361ec0a19e95f47270a29479"
+      },
+      {
+        "name": "feat/veto-hero-canvas-theatre-20261123",
+        "sha": "42b8472f2d16fe777b142292f15324926c7c8c74"
+      },
+      {
+        "name": "feat/veto-hero-immersive-market-20261123",
+        "sha": "0186f2430ab29aacf8d190165d3a55ba365e9f03"
+      },
+      {
+        "name": "feat/veto-human-decision-explanations-20260922",
+        "sha": "06eb4cd1f86c859c3c0e169ff2db648727d67b04"
+      },
+      {
+        "name": "feat/veto-integrity-console",
+        "sha": "9e8287518df04b5203187d2a805163e4abbfbcbf"
+      },
+      {
+        "name": "feat/veto-intelligence-design-20261118",
+        "sha": "cf2342377dbb6693d040e1efb27c543bbf386444"
+      },
+      {
+        "name": "feat/veto-intelligence-incident-v18",
+        "sha": "2d9e2cb3a7032bb0a529f5a9653f5ba9863fba34"
+      },
+      {
+        "name": "feat/veto-intelligence-wire-20261011",
+        "sha": "66d795c136955b9ca06037be772b2cc7c47d9aa3"
+      },
+      {
+        "name": "feat/veto-interactive-first-experience-20261011",
+        "sha": "bbc06151001a646099709645286ba09f561436b9"
+      },
+      {
+        "name": "feat/veto-interactive-first-experience-release-20261011",
+        "sha": "cad9fac925ad647c02217daf0130f0104ca0f3c0"
+      },
+      {
+        "name": "feat/veto-invest-sec-valuation-20261123",
+        "sha": "78f2bf9400907774fb29ac452bceeb2f2df7b19b"
+      },
+      {
+        "name": "feat/veto-ipo-edgar-radar-20261123",
+        "sha": "4942fccc3fb137129fc6b6364624a38021d18f6b"
+      },
+      {
+        "name": "feat/veto-kinetic-intelligence-landing-20261122",
+        "sha": "631779517b3c4980cee8bacbd4a74b1ebc660414"
+      },
+      {
+        "name": "feat/veto-kinetic-landing-integration-20261122",
+        "sha": "02f841ea6de815cb8569aa9800b73d23d973c810"
+      },
+      {
+        "name": "feat/veto-kraken-spot-l2-20261123",
+        "sha": "c7d3318350e2e6f86e4b576159b18f0910f252f7"
+      },
+      {
+        "name": "feat/veto-landing-cinematic-v2-mobile-20261122",
+        "sha": "edd4351e97535167be9e846c66367290164c07d2"
+      },
+      {
+        "name": "feat/veto-landing-flagship-20261121",
+        "sha": "90df1fc8fec08781761d0f39426a22524ad58ed0"
+      },
+      {
+        "name": "feat/veto-landing-helix-brand-20261122",
+        "sha": "605872e3c1f72f048ff0d872cb04a35663c20e1a"
+      },
+      {
+        "name": "feat/veto-landing-market-film-20261122",
+        "sha": "4f4c01fb15de8c346de594b229032a5ef06788a2"
+      },
+      {
+        "name": "feat/veto-landing-premium-finish-20261122",
+        "sha": "7a34727ba0fc8381aa81667dba95d3989126b1ac"
+      },
+      {
+        "name": "feat/veto-light-theme-toggle-20261012",
+        "sha": "3cee3b4da98a9807563859885d8304c3028168c0"
+      },
+      {
+        "name": "feat/veto-live-auto-discovery-v1",
+        "sha": "a8d8832144af0680928e6a94c9228fe1c7cfcd2b"
+      },
+      {
+        "name": "feat/veto-live-command-reframe-graphite",
+        "sha": "051e3c2fceea4ead0b1d08ac8f12110d242ae2e2"
+      },
+      {
+        "name": "feat/veto-live-proof-and-entry-alerts",
+        "sha": "b796a678b7e2b93306eb31e57730c8d6a897a66a"
+      },
+      {
+        "name": "feat/veto-live-smoke-v22",
+        "sha": "4b1e578c79adbfd171ef4844ce40d2095a0d954f"
+      },
+      {
+        "name": "feat/veto-locked-comparison-v12",
+        "sha": "e65267cd7f4079b6bd54a04b394e3a92981790c9"
+      },
+      {
+        "name": "feat/veto-market-gateway-p0-20261123",
+        "sha": "a1646938f7862907111c5ae9b0cf4a99c04ad22e"
+      },
+      {
+        "name": "feat/veto-market-intelligence-v1",
+        "sha": "f8f15a1658c64d4935948b1a56c916859b93ab9a"
+      },
+      {
+        "name": "feat/veto-market-intelligence-v2",
+        "sha": "8a8e901972f1a77616bd6fced83206b8fbbe4a7e"
+      },
+      {
+        "name": "feat/veto-market-state-enforcement-v29",
+        "sha": "8f1b8d03a91deee5857735a0c7ac0ba878e5e20b"
+      },
+      {
+        "name": "feat/veto-market-state-history-v28",
+        "sha": "b35551681fe6d515fd0daa9aa53b75e4bebe403a"
+      },
+      {
+        "name": "feat/veto-market-state-ui-v27",
+        "sha": "dae7054d946832323d024b25c71312eb50862591"
+      },
+      {
+        "name": "feat/veto-market-state-v26",
+        "sha": "60fb61bf894e1b60b0dd8f9527758d8d3e2e20e8"
+      },
+      {
+        "name": "feat/veto-memory-v2-release",
+        "sha": "b2bc935d2ae0f2b04d016f2a27a4a2eab66b1d55"
+      },
+      {
+        "name": "feat/veto-mobile-intelligence-001-20261201",
+        "sha": "960bf30c0154836e3f1fcdf3559e1a881ac4fbf0"
+      },
+      {
+        "name": "feat/veto-multivenue-data-v1",
+        "sha": "463c8033775a36cf101304fa463a023d03fcde31"
+      },
+      {
+        "name": "feat/veto-multivenue-l2-tape-20261123",
+        "sha": "ad7476362ecb3dc731fee01ed29883b2c3a0035c"
+      },
+      {
+        "name": "feat/veto-now-command",
+        "sha": "15f3a3c54a1a166e9e136ff91f0b30a0af5d1369"
+      },
+      {
+        "name": "feat/veto-now-public-opportunity-radar",
+        "sha": "5f31d7e1b89919f9ba0da28bd9ce1e443e8689a3"
+      },
+      {
+        "name": "feat/veto-now-visual-command-20261012",
+        "sha": "0b9742798dc90064e0d7d6a6cb97a7dd8d579838"
+      },
+      {
+        "name": "feat/veto-one-telegram-miniapp-20261024",
+        "sha": "341e03b5b7eaf43c1140239bacda7114cb3417f4"
+      },
+      {
+        "name": "feat/veto-operational-safety-v16",
+        "sha": "0ffe89215f1c121c9618ecda14db3be97ef9674e"
+      },
+      {
+        "name": "feat/veto-paper-automation-diagnostics-20261012",
+        "sha": "2fa058b8c2bc829fa095d88e3598335d7e6a9d21"
+      },
+      {
+        "name": "feat/veto-paper-server-history-safe-create-20261012",
+        "sha": "22e6d16c083cde27fbdc07e37ce8a33c66e29fe5"
+      },
+      {
+        "name": "feat/veto-peer-matched-forward-benchmarks",
+        "sha": "083f0d65ad5e18a8e96fdb50ed62d829e370a460"
+      },
+      {
+        "name": "feat/veto-per-asset-incident-recovery-20261015",
+        "sha": "81a52f93881310de0be63b96358764a149c7eff9"
+      },
+      {
+        "name": "feat/veto-performance-live-v1",
+        "sha": "64a77ddbf96c182d7ef4687f6843a307269600ce"
+      },
+      {
+        "name": "feat/veto-pipeline-reliability-20261015",
+        "sha": "5e507ad62df879de7ca18a10a3b1af7e1abe521c"
+      },
+      {
+        "name": "feat/veto-portfolio-what-if-20261123",
+        "sha": "fcebfa9815bf2ec5232e429e593d88e3a753c21f"
+      },
+      {
+        "name": "feat/veto-primary-decision-cockpit-20260921",
+        "sha": "9df50aef6391b9ec25eb3b309434c3c81d00a2cf"
+      },
+      {
+        "name": "feat/veto-product-system-20260923",
+        "sha": "6f25f07ddd5f0cf97de961e7eaa79d61f98c87bf"
+      },
+      {
+        "name": "feat/veto-product-unification-active-asset-20261011",
+        "sha": "231fd413b8460e9b2beb466099859c3c944047d5"
+      },
+      {
+        "name": "feat/veto-production-infra-v1",
+        "sha": "fa4d988c33368f885ff545568f90c7261797a30c"
+      },
+      {
+        "name": "feat/veto-promotion-review-v11",
+        "sha": "0a99edbcac45227b8881ee53b2801a8b9ccde9cc"
+      },
+      {
+        "name": "feat/veto-proof-desk-intelligence-20261110",
+        "sha": "48162c83f2d8452f032ba66e844bd249789542e6"
+      },
+      {
+        "name": "feat/veto-prospective-model-quality",
+        "sha": "53e2daefa7f7d74a32f773a185a21dbdb1369ff0"
+      },
+      {
+        "name": "feat/veto-public-experience-lab-20261011",
+        "sha": "ea986a2b8b9e5d18991cbba7768e586045682f84"
+      },
+      {
+        "name": "feat/veto-public-experience-lab-release-20261011",
+        "sha": "3a8139d13c13b238d51799ca48db868e36e66150"
+      },
+      {
+        "name": "feat/veto-public-mcp-20261011",
+        "sha": "d7270afb6339862a42464100214b45be9b71e46b"
+      },
+      {
+        "name": "feat/veto-public-mcp-market-health-20261012",
+        "sha": "f116edfabb5cedc306bab12be19a957b67d97b11"
+      },
+      {
+        "name": "feat/veto-public-trade-risk-workspace-20261012",
+        "sha": "6dfc123f0f8280675f3c112530626ecb06ee6afa"
+      },
+      {
+        "name": "feat/veto-readonly-vault-v1",
+        "sha": "12724b4c6bf051cb5659f3487722ecf7c963fa88"
+      },
+      {
+        "name": "feat/veto-research-champion-v14",
+        "sha": "80e35e41ec40b67db3f321dc4a933fb0daa40727"
+      },
+      {
+        "name": "feat/veto-review-pack-v10",
+        "sha": "7b1c946ff0f9ebd575e28829e3d49cb004b19b7c"
+      },
+      {
+        "name": "feat/veto-risk-v3",
+        "sha": "9d94d43c6659bfbf6eba214fb5a7ce6aa262979e"
+      },
+      {
+        "name": "feat/veto-runtime-alerts-v19",
+        "sha": "86faa229819d3da11ec330c0a1b6314c7588f836"
+      },
+      {
+        "name": "feat/veto-runtime-health-v15",
+        "sha": "b4bb21e1d04f8fd6f04576211a76685836aba7ce"
+      },
+      {
+        "name": "feat/veto-runtime-slo-v20",
+        "sha": "c6ce2dd51c5c58fc2e698d285a1476d9894be1fc"
+      },
+      {
+        "name": "feat/veto-safety-gate-v1",
+        "sha": "9a06b33bbd73fb0c1dc163d1849369ff09668162"
+      },
+      {
+        "name": "feat/veto-scalp-hyperliquid-session-20261123",
+        "sha": "0ef8fedd01cf231e010e9434e66f325af9c460e6"
+      },
+      {
+        "name": "feat/veto-scalp-venue-streams-20261123",
+        "sha": "bbb8531cd2d34151a0412e613a7731c427d16d95"
+      },
+      {
+        "name": "feat/veto-scenario-explorer-20261020",
+        "sha": "23314d90bf8e052fda5b6510fc75844964289308"
+      },
+      {
+        "name": "feat/veto-server-accounts-v1",
+        "sha": "67619a853ec21ce2770343e8157a0e0d37949060"
+      },
+      {
+        "name": "feat/veto-settings-live-v1",
+        "sha": "1536624f1cb4b59177db5c8a9cc67d29e91fca3c"
+      },
+      {
+        "name": "feat/veto-shadow-control-v9",
+        "sha": "d28b19efc5e1e89d0a56e7f40d204470c1c6ad5e"
+      },
+      {
+        "name": "feat/veto-shadow-enrollment-v8",
+        "sha": "28de27b779efe4da7dd093ac2aa14368017b4b1e"
+      },
+      {
+        "name": "feat/veto-shadow-evaluation-v1",
+        "sha": "c92c6d1abb61c6515b39fbf5dab714e71465816c"
+      },
+      {
+        "name": "feat/veto-shadow-watch-v2-admission-cohorts",
+        "sha": "367c9767c96a532c2b300a998ac039b6b68fe608"
+      },
+      {
+        "name": "feat/veto-spx-and-module-ready-assets-20260923",
+        "sha": "6dfe945f2d494668d8c4620e4e649bb31707c318"
+      },
+      {
+        "name": "feat/veto-tactical-shadow-v1",
+        "sha": "3f39aa6f70cd74b85d2df9be288ad1bf0e0ec115"
+      },
+      {
+        "name": "feat/veto-terminal-crossvenue-v2",
+        "sha": "ab62dc3c6a6bce5e55feb848164f67009f09f5bc"
+      },
+      {
+        "name": "feat/veto-terminal-unified-surface-20261019",
+        "sha": "63640db6431479bd150f115e4d2d904a515db209"
+      },
+      {
+        "name": "feat/veto-time-integrity-v31",
+        "sha": "e956aa82e333b9163ca998fbd79b191b9aa34c14"
+      },
+      {
+        "name": "feat/veto-trust-evidence-v32",
+        "sha": "87a2d734ad29545c1690bcf074716b3e9769731a"
+      },
+      {
+        "name": "feat/veto-v2-ru-redesign",
+        "sha": "5a336930d365440ec3d67f3063e04bd51ce96c20"
+      },
+      {
+        "name": "feat/veto-validation-v4",
+        "sha": "ddd38acac458612ddd86ec9b8598a7514c48c5fc"
+      },
+      {
+        "name": "feat/veto-venue-health-persistence-v34",
+        "sha": "12d9b04ee056eaf81bf723091d015889d1287fbe"
+      },
+      {
+        "name": "feat/veto-venue-health-v30",
+        "sha": "42cb16bc30efa22583440f749780a18e16cb0c1e"
+      },
+      {
+        "name": "feat/veto-venue-reliability-matrix-v36",
+        "sha": "270e719a876ce04680a7e3c8dc3c2caeafbfbcac"
+      },
+      {
+        "name": "feat/veto-venue-reliability-rollups-v37",
+        "sha": "e006172ebbdc907ebd6f4cedd50b8efd9b75538d"
+      },
+      {
+        "name": "feat/veto-visual-clarity-v2-20261122",
+        "sha": "14ad84f80af3ec3f0f61b7639f5a606b426e51a1"
+      },
+      {
+        "name": "feat/veto-worker-production-v17",
+        "sha": "a7c9bc1d4f8e3114529a5dadab0c0f81812a0d45"
+      },
+      {
+        "name": "feat/visual-evidence-atlas-20261010",
+        "sha": "81250469076a47d28d488cafe4a4251d64739cb2"
+      },
+      {
+        "name": "feat/visual-intelligence-explorer-20261010",
+        "sha": "685b1041cf1099cf6e66db74906ebb84e5b93b49"
+      },
+      {
+        "name": "feature/academy-adversarial-falsification-022",
+        "sha": "9955e0f15f639ce6a8fbbbf790f25c30da1b9dc8"
+      },
+      {
+        "name": "feature/academy-adversarial-falsification-023",
+        "sha": "03f2078d43fb479bc9681bd81a6abcfa313ae087"
+      },
+      {
+        "name": "feature/academy-behavior-viii",
+        "sha": "03b9a57ec8a78193be084d78ecd30d96a4527ebb"
+      },
+      {
+        "name": "feature/academy-bonds-dollar-funding",
+        "sha": "5f2bf086d11e6736dbba41a7b1061c03ec0e8776"
+      },
+      {
+        "name": "feature/academy-book-reader-ch1-editorial",
+        "sha": "1b4fe610a83d65d797f911674d0988dd8b9c577f"
+      },
+      {
+        "name": "feature/academy-crypto-anatomy-chapters",
+        "sha": "19e81329bebf9e4b9bfc10f07b4a29e293539aa0"
+      },
+      {
+        "name": "feature/academy-discovery-hypothesis-bench",
+        "sha": "2ed560bbf064d2771c30c672f2bfe01cc0fcde6b"
+      },
+      {
+        "name": "feature/academy-foundation-learning-path",
+        "sha": "1a7f2384354b8b0b955855af2632aae20f64dc14"
+      },
+      {
+        "name": "feature/academy-frontier-readonly-evidence-bridge",
+        "sha": "4d900bf52bf03e8344d541bb054e7c2f01a82988"
+      },
+      {
+        "name": "feature/academy-historical-longrange-provenance",
+        "sha": "4deafe2957b39f25e177b70cad0183cc9ed8b301"
+      },
+      {
+        "name": "feature/academy-no-magic-indicators-strategy-lab",
+        "sha": "175f04d31e9baddf95893187c79bc04c0de22762"
+      },
+      {
+        "name": "feature/academy-orderbook-derivatives-lab",
+        "sha": "c2300eb1c7314794b534d5b469b76ec55d38e22e"
+      },
+      {
+        "name": "feature/academy-part-two-money-system",
+        "sha": "607c00ca397f6d44d096eb64160e40ba535c3932"
+      },
+      {
+        "name": "feature/academy-professional-casebook",
+        "sha": "a3120c5e146a60c38a7d787eb926452643e1bbef"
+      },
+      {
+        "name": "feature/academy-quantitative-volatility-protocol",
+        "sha": "f56511e25fd6e2210a46f22e53df00767130eb30"
+      },
+      {
+        "name": "feature/academy-readonly-hyperliquid-history",
+        "sha": "9590585913090bdc5f01c91079f27916d499deb3"
+      },
+      {
+        "name": "feature/academy-replication-gate-013",
+        "sha": "12cf16393f2608df85cee59d374ea6e6a43a9be7"
+      },
+      {
+        "name": "feature/academy-research-lab-ix",
+        "sha": "91e0554d97740259498c12ebbcbaabd078876977"
+      },
+      {
+        "name": "feature/academy-risk-monte-carlo-vii",
+        "sha": "5142a2857119d94a5ec034ca27bd7c2970122777"
+      },
+      {
+        "name": "feature/academy-volume-1-foundation",
+        "sha": "421e122b4f74f2a73380ac4327d6c2e21491353b"
+      },
+      {
+        "name": "feature/alpha-factory-experimental-v1",
+        "sha": "71b7c5b7b7aaac808c5ca99a74def97ffb638906"
+      },
+      {
+        "name": "feature/alpha-factory-p002-operator-isolated",
+        "sha": "e87ea3675c67622d3c91d2f320d74c8956915d57"
+      },
+      {
+        "name": "feature/charts-v168-decision-protocol-20261114",
+        "sha": "7b827e23417adbfdc5d7c8950b7abf3f31cef9da"
+      },
+      {
+        "name": "feature/discovery-local-hypothesis-registry-012",
+        "sha": "8be85fcdc9cf32b43522c65da801c007476a2b46"
+      },
+      {
+        "name": "feature/financial-frontier-public-ledger-20261010",
+        "sha": "83be899404da85bf7583939fe203ae13b5ffb4d9"
+      },
+      {
+        "name": "feature/financial-frontier-veto-website-20261010",
+        "sha": "52d9750704a564ad41c50c7b2c94714572c4461f"
+      },
+      {
+        "name": "feature/forward-hypothesis-h017-prereg",
+        "sha": "be266cf5d3dd37c3bf69daa5b9262c21b6861021"
+      },
+      {
+        "name": "feature/forward-paper-014-production-safe",
+        "sha": "a8b3003788dc0229ce210f0de5daf65b11b8aa25"
+      },
+      {
+        "name": "feature/forward-paper-014-public-dashboard",
+        "sha": "2b369cbf3e8b57448114a63a761fb3a68e678788"
+      },
+      {
+        "name": "feature/forward-paper-evidence-observatory-015",
+        "sha": "58fdc6c589fc5e523aa23dcace483aebf15750d5"
+      },
+      {
+        "name": "feature/forward-research-home-evidence-teaser",
+        "sha": "e941f9525c621358ff1f5a3231ee6d1842f2a281"
+      },
+      {
+        "name": "feature/forward-research-intelligence-016",
+        "sha": "ca338e7477b3d88739b3e2a147a72910722f550f"
+      },
+      {
+        "name": "feature/frontier-e2a-e2b-evidence-release-20261010",
+        "sha": "00e650e8780953fc44100bdf9c90f51657b446d7"
+      },
+      {
+        "name": "feature/frontier-e2c-evidence-notebook-20261010",
+        "sha": "b7b2aa18a779bc642be2b1728c3cbb8f6fb81d94"
+      },
+      {
+        "name": "feature/frontier-e2d-public-preregistration-20261010",
+        "sha": "dacf10760c1b185df756392b389832cf8e035833"
+      },
+      {
+        "name": "feature/frontier-evidence-review-014",
+        "sha": "0d8c782abf22278de4729cc10761b4a47b91cf44"
+      },
+      {
+        "name": "feature/frontier-governance-review-016",
+        "sha": "2b6aecfc0f4fd576183cb90aab529f92d19c4ab3"
+      },
+      {
+        "name": "feature/frontier-private-review-vault-015-rebased",
+        "sha": "3bed47413491142c1ce96698dd262300bd03971e"
+      },
+      {
+        "name": "feature/frontier-private-review-vault-015",
+        "sha": "e1e6d1f1aed5f4c031f14b6ebfa0080ffc1186ea"
+      },
+      {
+        "name": "feature/frontier-public-ledger-command-center-20261010",
+        "sha": "a68946eb7180637638dd1e1c0818c295b9b964e3"
+      },
+      {
+        "name": "feature/frontier-research-journal-v02-20261010",
+        "sha": "599791637779897ef1e3b404226000557632893c"
+      },
+      {
+        "name": "feature/frontier-server-source-replay-017",
+        "sha": "1f33bceb6fad19d1202942c694e8a2f5411e7ea8"
+      },
+      {
+        "name": "feature/frontier-source-observatory-20261010",
+        "sha": "c98fe7f799261b3ae2e99118697f5423ee5f25e4"
+      },
+      {
+        "name": "feature/h017-complete-h018-science-chain-20261010",
+        "sha": "e5a48791b8b5627914126009bbfc60a20bf6c91e"
+      },
+      {
+        "name": "feature/h017-immutable-observation-integrity-018",
+        "sha": "6948fb2d6288340be329161f03c657ba78c3f1f6"
+      },
+      {
+        "name": "feature/h017-integrate-on-current-main-20261010",
+        "sha": "d49de7557891280009c1d3726eee377ab9777bc0"
+      },
+      {
+        "name": "feature/h017-transition-source-attribution-20261010",
+        "sha": "00654ae0f70a2675167fac1a8c2839fb69ec4a95"
+      },
+      {
+        "name": "feature/h018-time-locked-observation-20261010",
+        "sha": "79d97500b4c1e18c37331d425e4acaab7a9066b4"
+      },
+      {
+        "name": "feature/h019-costed-veto-opportunity-study-20261010",
+        "sha": "760f608080d3ce423907d0bbccb502ba75aad59b"
+      },
+      {
+        "name": "feature/h020-event-time-venue-candles-20261010",
+        "sha": "deca131a130d3db9cc3fd94effa6e55c7f9a5e13"
+      },
+      {
+        "name": "feature/h021-h023-external-source-readiness-20261010",
+        "sha": "7941f52dd88ecd52fded2f813a5389cec0f2202b"
+      },
+      {
+        "name": "feature/h021-prospective-ledger-readonly-20261010",
+        "sha": "f7c602dd75db36e7212a96c09e56a975fa707b9e"
+      },
+      {
+        "name": "feature/h023-prospective-external-capture",
+        "sha": "6d2a81f69ed902bec25045e1070ce7adfc6070ff"
+      },
+      {
+        "name": "feature/h024-post-event-public-l2-20261011",
+        "sha": "9a3eb584fab90b94761d5e767c51542b610c472e"
+      },
+      {
+        "name": "feature/historical-decision-stability-lab-20261010",
+        "sha": "6952e0e65a4a587425144b66bf1f27f85f536930"
+      },
+      {
+        "name": "feature/independent-replication-022",
+        "sha": "c4e701852a1d27b0ec541bb8cc50f1089e9c6274"
+      },
+      {
+        "name": "feature/paper-lab-historical-replay-v01",
+        "sha": "0ac57e053b7df04b3299e01fdd9d2f1a72d5824b"
+      },
+      {
+        "name": "feature/private-hindsight-autotrade-20261108",
+        "sha": "aa17b1fb4b5863aeabf91a1b5e25f131f41b7433"
+      },
+      {
+        "name": "feature/proof-of-intelligence-public-20261010",
+        "sha": "6e591113b748fc5590f4cf652aa8e105d77cd862"
+      },
+      {
+        "name": "feature/public-intelligence-evidence-20261010",
+        "sha": "23d2402f3da9a63ddd90f9e688a99b883beebb5a"
+      },
+      {
+        "name": "feature/research-monitor-020-integrity",
+        "sha": "db1b51c6cfa919ac82a769e1212ae5dea6271449"
+      },
+      {
+        "name": "feature/research-peer-review-021",
+        "sha": "a0e8cf2c6c4ac8179f42ad5a00cee9301b0b4f7d"
+      },
+      {
+        "name": "feature/veto-charts-global-terminal-v18-20261105",
+        "sha": "b44ebabf04ba79fd72b7fcc820e5da9cd9311e76"
+      },
+      {
+        "name": "feature/veto-charts-obsidian-chart-ink-20261105",
+        "sha": "86597cd67eb032d35e017ecc577f8ef1e25f3ad2"
+      },
+      {
+        "name": "feature/veto-charts-obsidian-v12-20261105",
+        "sha": "110c24e17227e89c212dab3d2e30cd9c9c285439"
+      },
+      {
+        "name": "feature/veto-charts-v11-visual-reset-20261105",
+        "sha": "51bb2272ebaacd58758037299466df5521e60753"
+      },
+      {
+        "name": "feature/veto-charts-v11",
+        "sha": "4831d9c44758980311be20121279335573d691fc"
+      },
+      {
+        "name": "feature/veto-charts-v45-launch-readiness-20261106",
+        "sha": "0dc8d5c1debc28dbc5d06872b1932b2b5b8d6af4"
+      },
+      {
+        "name": "feature/veto-charts-v46-mobile-experience-20261106",
+        "sha": "76dc43346c86c03ef7b79d84b1d60f91466ece9c"
+      },
+      {
+        "name": "feature/veto-charts-v47-first-fold-clarity-20261106",
+        "sha": "8c8e50eb63a640587d2fe3d097741eb4fef7f19d"
+      },
+      {
+        "name": "feature/veto-charts-v48-lazy-performance-20261106",
+        "sha": "c6d7e8dd4645bdee09e7dbac1dad3c4d635ee141"
+      },
+      {
+        "name": "feature/veto-charts-v49-auth-on-demand-20261106",
+        "sha": "cc5a2a435b1ef94e29cb989bfcc8b18a02044b98"
+      },
+      {
+        "name": "feature/veto-charts-v50-recovery-20261106",
+        "sha": "247bd678e460026885c059ccb1e9a1ace89acecf"
+      },
+      {
+        "name": "feature/veto-charts-v51-catalog-freshness-20261106",
+        "sha": "f8e004a370165cbeea4251d59274552799594750"
+      },
+      {
+        "name": "feature/veto-charts-v52-chart-touch-logos-20261107",
+        "sha": "cf451565ecece260bf83df784204930599e5acc2"
+      },
+      {
+        "name": "feature/veto-charts-v53-live-mid-trade-guide-20261107",
+        "sha": "bdf8fa914559d45cb3ef00024ff29df0681f0136"
+      },
+      {
+        "name": "feature/veto-charts-v54-live-market-surface-20261107",
+        "sha": "904a3f5f9f5c0707943b81f200199f28a04c37ca"
+      },
+      {
+        "name": "feature/veto-charts-v55-evidence-reliability-20261107",
+        "sha": "7425462b100a8eadf802bc66b16b5434b6853423"
+      },
+      {
+        "name": "feature/veto-charts-v56-evidence-chain-20261107",
+        "sha": "7b75780826c344a369754300339cd1553cea8b1e"
+      },
+      {
+        "name": "feature/veto-charts-v57-autonomous-sentinel-20261107",
+        "sha": "91b5789ac928ccbcefea7e03ae723c30c52d4215"
+      },
+      {
+        "name": "feature/veto-charts-v58-clarity-first-20261107",
+        "sha": "91890a7d70f4e220c5b5197bf55c4e8792c1e067"
+      }
+    ]
+  },
+  "pullRequests": {
+    "pages": [
+      {
+        "page": 4,
+        "count": 100
+      },
+      {
+        "page": 5,
+        "count": 100
+      },
+      {
+        "page": 6,
+        "count": 100
+      }
+    ],
+    "complete": false,
+    "rows": [
+      {
+        "number": 689,
+        "title": "feat(VETO COMMAND): Telegram Mini App shell with original Eye and VETO AI",
+        "state": "open",
+        "draft": true,
+        "head": "feat/veto-command-telegram-mini-v1",
+        "sha": "1db271f24ff939e21e6f7ad8680d82bdc05c4347",
+        "base": "main",
+        "baseSha": "d030c1d9c267e30d428dbf05b2862545aac36dc0",
+        "updatedAt": "2026-11-01T11:47:46Z",
+        "mergedAt": null
+      },
+      {
+        "number": 688,
+        "title": "ops: recover VETO safely and stage its web app independently",
+        "state": "open",
+        "draft": true,
+        "head": "ops/recovery-readiness-20261026",
+        "sha": "ed7f91a5a88f14f208f609f57d641d956d0cb8e0",
+        "base": "main",
+        "baseSha": "d030c1d9c267e30d428dbf05b2862545aac36dc0",
+        "updatedAt": "2026-10-26T12:17:30Z",
+        "mergedAt": null
+      },
+      {
+        "number": 687,
+        "title": "VETO: interactive what-if scenario explorer",
+        "state": "open",
+        "draft": true,
+        "head": "feat/veto-scenario-explorer-20261020",
+        "sha": "23314d90bf8e052fda5b6510fc75844964289308",
+        "base": "main",
+        "baseSha": "d030c1d9c267e30d428dbf05b2862545aac36dc0",
+        "updatedAt": "2026-10-20T17:56:23Z",
+        "mergedAt": null
+      },
+      {
+        "number": 686,
+        "title": "Recovery: archive VETO Supabase schema metadata before pause",
+        "state": "open",
+        "draft": true,
+        "head": "ops/supabase-metadata-rescue-20261020",
+        "sha": "5169cbf827bbee1facaa06a50520aeae8181c12a",
+        "base": "main",
+        "baseSha": "d030c1d9c267e30d428dbf05b2862545aac36dc0",
+        "updatedAt": "2026-10-20T11:36:00Z",
+        "mergedAt": null
+      },
+      {
+        "number": 685,
+        "title": "feat(VETO Eye): BTC/ETH market evidence and linked global-event investigation",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-eye-btc-eth-evidence-chain-20261019",
+        "sha": "34f43e49db737fe66eaee4ddd656313dce93e28a",
+        "base": "main",
+        "baseSha": "f635a42c1c51f0c1d9ea812f8062cf28dbca2f05",
+        "updatedAt": "2026-10-19T06:40:16Z",
+        "mergedAt": "2026-10-19T06:40:16Z"
+      },
+      {
+        "number": 684,
+        "title": "feat(VETO Eye): auditable BTC price context one hour before official event",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-eye-pre-event-market-baseline-20261019",
+        "sha": "9bed4e9c5a3b7bb69102c97836636497e883272a",
+        "base": "main",
+        "baseSha": "a044b121eaae09e7a9f8dba4be912dd23aa7ecf4",
+        "updatedAt": "2026-10-19T06:14:49Z",
+        "mergedAt": "2026-10-19T06:14:49Z"
+      },
+      {
+        "number": 683,
+        "title": "feat(VETO Eye): auditable BTC reactions with exact candles and source lineage",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-market-reaction-evidence-20261019",
+        "sha": "facd78b92e30888cbe5f48f14e8a219c5522e762",
+        "base": "main",
+        "baseSha": "fab20c377ad6f3d11f7082e1d2d5ea42ff7ff341",
+        "updatedAt": "2026-10-19T05:53:11Z",
+        "mergedAt": "2026-10-19T05:53:10Z"
+      },
+      {
+        "number": 682,
+        "title": "fix(VETO Eye): reliable NASA/USGS transport and auditable BTC candle evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-eye-official-source-transport-20261019",
+        "sha": "f76c6cc1e822e02b8b93da4bb27771148a18d8e8",
+        "base": "main",
+        "baseSha": "48b6fbc75075ae7cffcc6372b3458f4e3e8c7718",
+        "updatedAt": "2026-10-19T05:50:03Z",
+        "mergedAt": null
+      },
+      {
+        "number": 681,
+        "title": "fix(VETO Eye): reliable server-first NASA/USGS events, freshness and refresh",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-eye-official-feed-resilience-20261019",
+        "sha": "104ce2a68ad8c9f9216e4014e867a8402fb7c7de",
+        "base": "main",
+        "baseSha": "48b6fbc75075ae7cffcc6372b3458f4e3e8c7718",
+        "updatedAt": "2026-10-19T05:48:36Z",
+        "mergedAt": "2026-10-19T05:48:36Z"
+      },
+      {
+        "number": 680,
+        "title": "feat(VETO Eye): unified sourced Event Radar, 7-day UTC replay and measured BTC reactions",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-event-radar-market-replay-20261019",
+        "sha": "a6ee6b7a8e4193e0fcf85fb44485ec25ea1ee286",
+        "base": "main",
+        "baseSha": "f1e1ae11c5303fb812e786cac5b63847e5dcfc88",
+        "updatedAt": "2026-10-19T05:10:01Z",
+        "mergedAt": "2026-10-19T05:10:01Z"
+      },
+      {
+        "number": 679,
+        "title": "feat(VETO Eye): smooth GPU globe, momentum drag, mobile-safe layout and evidence depth",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-smooth-depth-mobile-20261019",
+        "sha": "a19a66222354f59cc3a4e1c60ad46143dbfb9afc",
+        "base": "main",
+        "baseSha": "d19d864bb652914f752a6c0745fed55d04c73cc3",
+        "updatedAt": "2026-10-19T04:54:16Z",
+        "mergedAt": "2026-10-19T04:54:16Z"
+      },
+      {
+        "number": 678,
+        "title": "fix(VETO Eye): truly round Retina globe and anti-aliased NASA imagery",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-eye-retina-round-globe-20261019",
+        "sha": "2fb6428bc7303916b974dab6a63aafef380a3a0c",
+        "base": "main",
+        "baseSha": "9e68907a2189f82fa47ea791609483abf3ca7fa7",
+        "updatedAt": "2026-10-19T04:34:53Z",
+        "mergedAt": "2026-10-19T04:34:53Z"
+      },
+      {
+        "number": 677,
+        "title": "feat(VETO Eye): real NASA satellite globe, night lights and atmospheric polish",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-satellite-earth-20261019",
+        "sha": "4efd41a55f542389e600d00db526750b7207f62d",
+        "base": "main",
+        "baseSha": "8a7eb47537140175e5943079ac68842f820fd9ae",
+        "updatedAt": "2026-10-19T04:21:24Z",
+        "mergedAt": "2026-10-19T04:21:23Z"
+      },
+      {
+        "number": 676,
+        "title": "feat(VETO Eye): open standalone globe to everyone without login",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-public-globe-20261019",
+        "sha": "9b7a63641cb97d9a78976af1d5529b94423baa89",
+        "base": "main",
+        "baseSha": "2bfca648b6ac9b3da10d7b07668f08630a89cfef",
+        "updatedAt": "2026-10-19T04:01:51Z",
+        "mergedAt": "2026-10-19T04:01:51Z"
+      },
+      {
+        "number": 675,
+        "title": "fix(VETO): avoid redundant session refresh during password sign-in",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-auth-signin-no-duplicate-refresh-20261019",
+        "sha": "2f09dbb9ff2173a317a55e19918a4208a84ae909",
+        "base": "main",
+        "baseSha": "5f06c599422682f886ba5bcd22ff1fd6a74edea0",
+        "updatedAt": "2026-10-19T03:45:49Z",
+        "mergedAt": "2026-10-19T03:45:49Z"
+      },
+      {
+        "number": 674,
+        "title": "feat(VETO Eye): official monetary and sanctions bulletins with measured BTC reaction",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-eye-macro-policy-reactions-20261019",
+        "sha": "9203aa1dd44145003deb4f06f63f1e836d38d5ef",
+        "base": "main",
+        "baseSha": "3b4f86c49855294f1ff0df37bf482ae9b8845343",
+        "updatedAt": "2026-10-19T03:18:44Z",
+        "mergedAt": "2026-10-19T03:18:44Z"
+      },
+      {
+        "number": 673,
+        "title": "fix(VETO): unblock private workspace login and unify session restoration",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-private-auth-recovery-world-policy-20261019",
+        "sha": "97133e98386e8d961ad83711d30a4a11f53ba8c4",
+        "base": "main",
+        "baseSha": "fb7f41995c4b15cac5cd4916f31ba1e6bd474077",
+        "updatedAt": "2026-10-19T03:09:39Z",
+        "mergedAt": "2026-10-19T03:09:39Z"
+      },
+      {
+        "number": 672,
+        "title": "fix(auth): recover VETO account entry during upstream Auth incidents",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-auth-service-recovery-20261019",
+        "sha": "b95a62b62cb5f57dff7205ec56a4f7478ff531bd",
+        "base": "main",
+        "baseSha": "4cbdca10a31924f4e8e8a186e06d4ae98e458dc1",
+        "updatedAt": "2026-10-19T02:59:51Z",
+        "mergedAt": "2026-10-19T02:59:51Z"
+      },
+      {
+        "number": 671,
+        "title": "feat(VETO Eye): source-verified world events on interactive globe",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-verified-world-events-20261019",
+        "sha": "63d3b52745eb893036131a3e18a5cd1a7eee5b0d",
+        "base": "main",
+        "baseSha": "a1849a42337ee31db30ee2bfff86abdd8f16377a",
+        "updatedAt": "2026-10-19T02:57:04Z",
+        "mergedAt": "2026-10-19T02:57:04Z"
+      },
+      {
+        "number": 670,
+        "title": "feat(VETO): interactive Earth and VETO Eye rename for former God’s Eye",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-eye-world-globe-20261019",
+        "sha": "2429678c226e1952d8384271f8e614720b1665be",
+        "base": "main",
+        "baseSha": "464d81b619bf6e99f7562e4f654190b6f4f54fb4",
+        "updatedAt": "2026-10-19T02:40:23Z",
+        "mergedAt": "2026-10-19T02:40:23Z"
+      },
+      {
+        "number": 669,
+        "title": "polish(VETO): accessible mobile terminal navigation and appearance",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-shell-mobile-navigation-final-20261019",
+        "sha": "acf5d1f2278c4f606c90ed9310720a02c1556055",
+        "base": "main",
+        "baseSha": "71d0c6ec5f11ea04400805584a474cd4c64ac98e",
+        "updatedAt": "2026-10-19T02:17:29Z",
+        "mergedAt": "2026-10-19T02:17:28Z"
+      },
+      {
+        "number": 668,
+        "title": "feat(VETO): trustworthy Portfolio and Outcomes workbenches",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-portfolio-outcomes-workbench-20261019",
+        "sha": "88937af3149cc91ed91cca3b623d2b2dc058e55d",
+        "base": "main",
+        "baseSha": "6db80add46b5e8e1999b831ac2c881e5e6027221",
+        "updatedAt": "2026-10-19T02:05:19Z",
+        "mergedAt": "2026-10-19T02:05:19Z"
+      },
+      {
+        "number": 667,
+        "title": "feat(VETO): source-first Markets radar and God’s Eye evidence desk",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-markets-gods-eye-desk-20261019",
+        "sha": "2406fcaa58c3de1d6ebde2b608e4ca6adb203db3",
+        "base": "main",
+        "baseSha": "8d545141263b72d596b945e846573e5712f85545",
+        "updatedAt": "2026-10-19T01:13:16Z",
+        "mergedAt": "2026-10-19T01:13:16Z"
+      },
+      {
+        "number": 666,
+        "title": "refine(VETO): Command evidence navigation and Agent source-gated workflow",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-command-agent-workflow-20261019",
+        "sha": "572a8ae78b94515c7c4e99750827f916e5514a0a",
+        "base": "main",
+        "baseSha": "a6596422611d4ca8d25f710ae26c980d4e3e8e69",
+        "updatedAt": "2026-10-19T00:43:28Z",
+        "mergedAt": "2026-10-19T00:43:27Z"
+      },
+      {
+        "number": 665,
+        "title": "refine(VETO): premium unified shell and five core terminal workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-terminal-unified-surface-20261019",
+        "sha": "63640db6431479bd150f115e4d2d904a515db209",
+        "base": "main",
+        "baseSha": "da7716249deceb512da07cfd58519ac9d1b39acd",
+        "updatedAt": "2026-10-19T00:05:01Z",
+        "mergedAt": "2026-10-19T00:05:00Z"
+      },
+      {
+        "number": 664,
+        "title": "feat(VETO): premium editorial finish for public landing experience",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-home-editorial-finish-20261019",
+        "sha": "200dbbb356ad22bf22007b619228ccb4ad85f8f8",
+        "base": "main",
+        "baseSha": "eb3afd0e6da803cf2f476e9f3263e83552cf71eb",
+        "updatedAt": "2026-10-18T22:53:36Z",
+        "mergedAt": "2026-10-18T22:53:36Z"
+      },
+      {
+        "number": 663,
+        "title": "refine(VETO): evidence-first homepage, progressive source desk and clearer risk gates",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-home-evidence-clarity-20261019",
+        "sha": "63ebe159d1c9e197f44b2dba414f3323cacde1df",
+        "base": "main",
+        "baseSha": "c1152514b91295d0e1a64bf7694182fcbf476bd8",
+        "updatedAt": "2026-10-18T22:40:14Z",
+        "mergedAt": "2026-10-18T22:40:14Z"
+      },
+      {
+        "number": 662,
+        "title": "refine(VETO): elegant first fold, preserve live market hero and method cards",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-home-first-fold-polish-20261019",
+        "sha": "c0f5dfa8bd290f15511a14c986999179b449a56c",
+        "base": "main",
+        "baseSha": "710eeba96023b9f878eda400502a1c612ba4d028",
+        "updatedAt": "2026-10-18T22:26:27Z",
+        "mergedAt": "2026-10-18T22:26:27Z"
+      },
+      {
+        "number": 661,
+        "title": "VETO Genesis v13 — mobile personal-star fix + native Stories sharing",
+        "state": "open",
+        "draft": true,
+        "head": "feature/veto-genesis-preview-20261019",
+        "sha": "4f0ac8127d6f24453660020d2b75399aaf2207bc",
+        "base": "main",
+        "baseSha": "710eeba96023b9f878eda400502a1c612ba4d028",
+        "updatedAt": "2026-10-19T04:36:11Z",
+        "mergedAt": null
+      },
+      {
+        "number": 660,
+        "title": "feat(VETO): decision-first LIVE hierarchy with graphite research palette",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-live-command-reframe-graphite",
+        "sha": "051e3c2fceea4ead0b1d08ac8f12110d242ae2e2",
+        "base": "main",
+        "baseSha": "fd7681d2180c30443ec571d74caba5615dcc47d6",
+        "updatedAt": "2026-10-18T21:25:38Z",
+        "mergedAt": "2026-10-18T21:25:38Z"
+      },
+      {
+        "number": 659,
+        "title": "feat(VETO): prospective low-score edge V2 research cohort — immutable, no trade authority",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-shadow-watch-v2-admission-cohorts",
+        "sha": "367c9767c96a532c2b300a998ac039b6b68fe608",
+        "base": "main",
+        "baseSha": "5af4ba562d5d9a19dba896d6c251c060e59ebdc0",
+        "updatedAt": "2026-10-18T20:28:46Z",
+        "mergedAt": "2026-10-18T20:28:46Z"
+      },
+      {
+        "number": 658,
+        "title": "fix(VETO): expose why ENTRY is blocked, heal silent per-symbol market books, and run frozen shadow watch",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-entry-gate-forensics-shadow",
+        "sha": "da64dc78e960fa7cda2815de83e396e98283b4aa",
+        "base": "main",
+        "baseSha": "a4f478f00359763cccd9d364f747f8a6413e771d",
+        "updatedAt": "2026-10-18T17:00:13Z",
+        "mergedAt": "2026-10-18T17:00:12Z"
+      },
+      {
+        "number": 657,
+        "title": "feat(VETO): immutable source-verified research model diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-prospective-model-quality",
+        "sha": "53e2daefa7f7d74a32f773a185a21dbdb1369ff0",
+        "base": "main",
+        "baseSha": "55169bd804c4712ffdb28f02909eaa614a9d575e",
+        "updatedAt": "2026-10-18T15:33:15Z",
+        "mergedAt": "2026-10-18T15:33:15Z"
+      },
+      {
+        "number": 656,
+        "title": "fix(VETO): preserve honest loading states for proof and archive evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-proof-loading-states",
+        "sha": "e784324e27884ce5c9a761c1401c86a9aa2b79c1",
+        "base": "main",
+        "baseSha": "d52852cb631f44b9078bfdc5023b2bc282aad6b5",
+        "updatedAt": "2026-10-18T15:02:36Z",
+        "mergedAt": "2026-10-18T15:02:36Z"
+      },
+      {
+        "number": 655,
+        "title": "feat(VETO): immutable SHA-256 source archive and preservation-first retention foundation",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/research-archive-20261018",
+        "sha": "164e066069ab20c031777eae46a8f464fe030e62",
+        "base": "main",
+        "baseSha": "f85061a43a1f0d88163115502679a05edc220951",
+        "updatedAt": "2026-10-18T14:58:10Z",
+        "mergedAt": "2026-10-18T14:58:09Z"
+      },
+      {
+        "number": 654,
+        "title": "feat(VETO): proof-chain audit and collector health console for prospective cases",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-integrity-console",
+        "sha": "9e8287518df04b5203187d2a805163e4abbfbcbf",
+        "base": "main",
+        "baseSha": "c5a562a546787c3ef43b9adbc8d2915d931ac62a",
+        "updatedAt": "2026-10-18T14:36:05Z",
+        "mergedAt": "2026-10-18T14:36:05Z"
+      },
+      {
+        "number": 653,
+        "title": "feat(VETO): prospective friction stress and calendar-cohort research controls",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/discovery-forward-cost-controls",
+        "sha": "3dde521cd2e873daab4cbead47a8a39accca12d0",
+        "base": "main",
+        "baseSha": "19de794199fed0e83e2ce2397239ab217f57fb7a",
+        "updatedAt": "2026-10-18T13:59:28Z",
+        "mergedAt": "2026-10-18T13:59:28Z"
+      },
+      {
+        "number": 652,
+        "title": "feat(VETO): frozen peer benchmarks and evidence-quality scorecards for prospective research",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-peer-matched-forward-benchmarks",
+        "sha": "083f0d65ad5e18a8e96fdb50ed62d829e370a460",
+        "base": "main",
+        "baseSha": "fa5a343a325ab2a00bf47cf2bf765f1ea0ebf837",
+        "updatedAt": "2026-10-18T12:53:33Z",
+        "mergedAt": "2026-10-18T12:53:32Z"
+      },
+      {
+        "number": 651,
+        "title": "feat(VETO): server-owned minute discovery collector and prospective append-only research ledger",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/discovery-research-server-v1",
+        "sha": "52473a2297589e1253380a9baaf2a8a880189b34",
+        "base": "main",
+        "baseSha": "49f4c0df54eb1bfad17c50357beb2d0059411f36",
+        "updatedAt": "2026-10-18T12:17:17Z",
+        "mergedAt": "2026-10-18T12:17:17Z"
+      },
+      {
+        "number": 650,
+        "title": "feat(VETO): frozen forward hypothesis study for live market anomalies",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-discovery-prospective-research",
+        "sha": "21d2c967b239f5ecbbc5d0a4c933c6b460d37db2",
+        "base": "main",
+        "baseSha": "ff240406f2e92212491e560f1917c20c50b5bbcc",
+        "updatedAt": "2026-10-18T12:02:19Z",
+        "mergedAt": "2026-10-18T12:02:19Z"
+      },
+      {
+        "number": 649,
+        "title": "feat(VETO NOW): autonomous 30-asset market discovery with verified research anomalies",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-live-auto-discovery-v1",
+        "sha": "a8d8832144af0680928e6a94c9228fe1c7cfcd2b",
+        "base": "main",
+        "baseSha": "0f3a52701ebcf3fcfd8d5d4348887217e7a45c7d",
+        "updatedAt": "2026-10-18T11:40:14Z",
+        "mergedAt": "2026-10-18T11:40:14Z"
+      },
+      {
+        "number": 648,
+        "title": "feat(VETO NOW): public performance evidence, recorded history and opt-in live alerts",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-live-proof-and-entry-alerts",
+        "sha": "b796a678b7e2b93306eb31e57730c8d6a897a66a",
+        "base": "main",
+        "baseSha": "ce622c40dffa3f123f2e9635bc65734f39767b42",
+        "updatedAt": "2026-10-18T11:19:31Z",
+        "mergedAt": "2026-10-18T11:19:31Z"
+      },
+      {
+        "number": 647,
+        "title": "feat(VETO NOW): public live opportunities radar with evidence-backed decisions",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-now-public-opportunity-radar",
+        "sha": "5f31d7e1b89919f9ba0da28bd9ce1e443e8689a3",
+        "base": "main",
+        "baseSha": "1328930abf11679ca754efa51445433507929f59",
+        "updatedAt": "2026-10-18T10:37:02Z",
+        "mergedAt": "2026-10-18T10:37:02Z"
+      },
+      {
+        "number": 646,
+        "title": "feat(PAPER): directional LONG/SHORT/AUTO V2 on current mainline (staged rollout)",
+        "state": "open",
+        "draft": true,
+        "head": "feat/paper-directional-v2-mainline",
+        "sha": "c3a4f4410781b46395ceed738f4493f2f26afbc5",
+        "base": "main",
+        "baseSha": "1328930abf11679ca754efa51445433507929f59",
+        "updatedAt": "2026-10-16T13:13:21Z",
+        "mergedAt": null
+      },
+      {
+        "number": 645,
+        "title": "fix(VETO): prepare current Governed Paper capital epoch safely, without enabling orders",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/paper-epoch-safe-handoff-oct16",
+        "sha": "00026309bbf3fddbb8af6acd82fdc78740d98f5c",
+        "base": "main",
+        "baseSha": "fc1fe889aaaca9df1b325827eae65d2379b325fd",
+        "updatedAt": "2026-10-16T12:47:25Z",
+        "mergedAt": "2026-10-16T12:47:24Z"
+      },
+      {
+        "number": 644,
+        "title": "feat(VETO): explain every Governed Paper blocker and detect stale capital epoch",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-pipeline-blocker-diagnostics",
+        "sha": "f2f468db577bc7056d1695a99ab6c8d16385ec67",
+        "base": "main",
+        "baseSha": "1d61f5a29ee9956dd42f80147a9d869fd14ff4dd",
+        "updatedAt": "2026-10-16T12:19:56Z",
+        "mergedAt": "2026-10-16T12:19:56Z"
+      },
+      {
+        "number": 643,
+        "title": "fix(VETO): truthful governed-paper readiness from persisted DB cycles",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-governor-proof-health-oct16",
+        "sha": "b0477096dacb7887fa865919b36fcbf6055e8181",
+        "base": "main",
+        "baseSha": "800339013f9ffbe833f6513ea2e130c4bd4002bc",
+        "updatedAt": "2026-10-16T11:30:44Z",
+        "mergedAt": "2026-10-16T11:30:44Z"
+      },
+      {
+        "number": 642,
+        "title": "feat(VETO): governed paper source of truth, strict owner-bound decisions and risk parity gate",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/governed-paper-source-of-truth",
+        "sha": "37d910d054a47d025131a5370cf7040d34bab717",
+        "base": "main",
+        "baseSha": "1f966db3b97492b643fa526d2ab85853dfe2f3eb",
+        "updatedAt": "2026-10-16T11:09:20Z",
+        "mergedAt": "2026-10-16T11:09:20Z"
+      },
+      {
+        "number": 641,
+        "title": "fix(governed paper): fair bounded pretrade/autonomy batches + Python regression",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/governed-paper-fairness-oct16",
+        "sha": "8fac6359cd88d105a1e2d64d7d286c0b7c5df95a",
+        "base": "main",
+        "baseSha": "5f43a8bbef1d14a4ed4e6600acd7ee02d9b69b7c",
+        "updatedAt": "2026-10-16T09:46:24Z",
+        "mergedAt": "2026-10-16T09:46:23Z"
+      },
+      {
+        "number": 640,
+        "title": "feat(VETO Paper): directional LONG / SHORT / AUTO research engine (paper-only)",
+        "state": "open",
+        "draft": true,
+        "head": "feat/paper-directional-short-v1",
+        "sha": "dd4f88a01936faef798c19587bcbb032020b19d5",
+        "base": "main",
+        "baseSha": "5f43a8bbef1d14a4ed4e6600acd7ee02d9b69b7c",
+        "updatedAt": "2026-10-16T13:06:19Z",
+        "mergedAt": null
+      },
+      {
+        "number": 639,
+        "title": "feat(VETO): final premium polish for Decision Command's first two sections",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/command-premium-final-pass-20261015",
+        "sha": "d12899992391dd9c61cfdc4b064b44e35a158d95",
+        "base": "main",
+        "baseSha": "dfc63b265181d316e09dbf6cfdd341f118f3d800",
+        "updatedAt": "2026-10-15T15:35:59Z",
+        "mergedAt": "2026-10-15T15:35:59Z"
+      },
+      {
+        "number": 638,
+        "title": "VETO ChatGPT: show actual stalled symbols and expire stale green MCP diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-plugin-live-pipeline-expiry-20261015",
+        "sha": "b0c9b0fffbfb97f6bc96d9cbf0b65c91dd1cb4e5",
+        "base": "main",
+        "baseSha": "cd65dee90c97377be883f170c2315af3c85896d9",
+        "updatedAt": "2026-10-15T15:26:56Z",
+        "mergedAt": "2026-10-15T15:26:56Z"
+      },
+      {
+        "number": 637,
+        "title": "feat(VETO): sharpen Decision Command first fold, truthful freshness and mobile evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/decision-first-fold-mobile-evidence-20261015",
+        "sha": "d5a02af4beb6690a74947b463d34d270b9fcb2f6",
+        "base": "main",
+        "baseSha": "5335be79a61aa49c35878ebe8588e46517ce7ebe",
+        "updatedAt": "2026-10-15T15:21:32Z",
+        "mergedAt": "2026-10-15T15:21:32Z"
+      },
+      {
+        "number": 636,
+        "title": "VETO: diagnose silent per-symbol scoring stalls without disrupting market data",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-per-symbol-scoring-stall-telemetry-20261015",
+        "sha": "ec3571d7bebbae251f0a1a34e5ca7226d72c34b2",
+        "base": "main",
+        "baseSha": "98b2ff886d595a377cb71026fdcf36b9084984c1",
+        "updatedAt": "2026-10-15T15:01:48Z",
+        "mergedAt": "2026-10-15T15:01:47Z"
+      },
+      {
+        "number": 634,
+        "title": "VETO: fail-closed Supabase outage backpressure, no stale live data",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-postgrest-failure-backpressure-20261015",
+        "sha": "112fb8d92cef1bf22eae9e790c26f6ed7742b801",
+        "base": "main",
+        "baseSha": "80267294f590bf470611d43f6e6b9188023a8748",
+        "updatedAt": "2026-10-15T04:13:21Z",
+        "mergedAt": "2026-10-15T04:13:21Z"
+      },
+      {
+        "number": 633,
+        "title": "VETO public health: correctly classify upstream HTTP 503 without exposing secrets",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-503-classification-regex-20261015",
+        "sha": "ee57bae25aba9f80d941397cb585df22a22a0f39",
+        "base": "main",
+        "baseSha": "5defe4394675276eaadfe5beefdac853a6bf409b",
+        "updatedAt": "2026-10-15T04:09:20Z",
+        "mergedAt": "2026-10-15T04:09:20Z"
+      },
+      {
+        "number": 632,
+        "title": "fix(VETO Paper): diagnose both stale runners and fail-closed worker auth availability",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/paper-runner-health-20261015",
+        "sha": "e07f2a5c28edf92dfe341ffe63b1f9dce705298f",
+        "base": "main",
+        "baseSha": "2d1f4840dee7afac1a75a323a5f1bfc97df5f2b3",
+        "updatedAt": "2026-10-15T02:15:23Z",
+        "mergedAt": "2026-10-15T02:15:23Z"
+      },
+      {
+        "number": 630,
+        "title": "VETO public pipeline: diagnose fetch transport failures safely",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-pipeline-upstream-network-20261015",
+        "sha": "a22042ad51a146f840252672f5fc7f2a0b2610ce",
+        "base": "main",
+        "baseSha": "a5981999ce0f7430b9f06a4e7190353f399b9ca7",
+        "updatedAt": "2026-10-15T00:42:10Z",
+        "mergedAt": "2026-10-15T00:42:10Z"
+      },
+      {
+        "number": 629,
+        "title": "VETO: safe public pipeline HTTP 503 diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-pipeline-503-diagnostics-20261015",
+        "sha": "d7d28271fb628fd83be55ea041019bb05485b4ce",
+        "base": "main",
+        "baseSha": "f87391198e2089813ba5a9767a8afdc6ef758109",
+        "updatedAt": "2026-10-15T00:37:29Z",
+        "mergedAt": "2026-10-15T00:37:29Z"
+      },
+      {
+        "number": 628,
+        "title": "VETO MCP: twelfth source-backed public pipeline health tool and mobile fallback",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-mcp-pipeline-readiness-20261015",
+        "sha": "ad4411debb3be00024d8e640a537790b7adb358b",
+        "base": "main",
+        "baseSha": "d48333a06c3dc523e5a76626149513ae8b3660c3",
+        "updatedAt": "2026-10-15T00:32:00Z",
+        "mergedAt": "2026-10-15T00:32:00Z"
+      },
+      {
+        "number": 627,
+        "title": "feat(VETO Paper): permanent forward-study drift audit and daily evidence timeline",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-forward-integrity-timeline-20261015",
+        "sha": "a1b82dc5fde60f0c7df50d80f3e543d9a9369dda",
+        "base": "main",
+        "baseSha": "d48333a06c3dc523e5a76626149513ae8b3660c3",
+        "updatedAt": "2026-10-15T01:55:23Z",
+        "mergedAt": "2026-10-15T01:55:23Z"
+      },
+      {
+        "number": 626,
+        "title": "feat(VETO Paper): owner-locked prospective observation charter and durable evidence window",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-forward-observation-20261015",
+        "sha": "f1330a947c20cd857ea7e4767ab5128eb65cb750",
+        "base": "main",
+        "baseSha": "4e9ec8fa132e5ce793df5b25af3dc343646fab47",
+        "updatedAt": "2026-10-14T23:33:38Z",
+        "mergedAt": "2026-10-14T23:33:37Z"
+      },
+      {
+        "number": 625,
+        "title": "VETO: persistent per-asset incident intelligence and confirmed recovery history",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-per-asset-incident-recovery-20261015",
+        "sha": "81a52f93881310de0be63b96358764a149c7eff9",
+        "base": "main",
+        "baseSha": "4e9ec8fa132e5ce793df5b25af3dc343646fab47",
+        "updatedAt": "2026-10-14T23:31:04Z",
+        "mergedAt": "2026-10-14T23:31:04Z"
+      },
+      {
+        "number": 624,
+        "title": "VETO Pipeline Reliability: per-asset source → scoring → state → model monitor",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-pipeline-reliability-20261015",
+        "sha": "5e507ad62df879de7ca18a10a3b1af7e1abe521c",
+        "base": "main",
+        "baseSha": "df10d8989ed8092c7d84b7e3d522dec1656fb372",
+        "updatedAt": "2026-10-14T23:02:33Z",
+        "mergedAt": "2026-10-14T23:02:33Z"
+      },
+      {
+        "number": 623,
+        "title": "feat(VETO Paper): evidence-gated Strategy Validation Engine and cost frontier",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-validation-verdict-20261015",
+        "sha": "624a9198a29bb5c27cbe5fa47b5eaa4e5ffdddcc",
+        "base": "main",
+        "baseSha": "9d6a5b98072b8cf936c5267a26179af2f10a3a0c",
+        "updatedAt": "2026-10-14T23:01:14Z",
+        "mergedAt": "2026-10-14T23:01:14Z"
+      },
+      {
+        "number": 622,
+        "title": "Bound stuck VETO scoring jobs",
+        "state": "closed",
+        "draft": false,
+        "head": "repair/score-task-timeout-20261014",
+        "sha": "0197780d0a8f1ab4676162cfc6672519f8f3959b",
+        "base": "main",
+        "baseSha": "ca0f5bba05081149e22b1a0991e3c7ea38a87458",
+        "updatedAt": "2026-10-14T17:56:48Z",
+        "mergedAt": "2026-10-14T17:56:48Z"
+      },
+      {
+        "number": 621,
+        "title": "fix(VETO Paper): source integrity and observed passive reference",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/paper-evidence-gaps-20261014",
+        "sha": "cfd8eccc73235564b14e1bfa074b9fe047ec4b31",
+        "base": "main",
+        "baseSha": "663b2312cde6638467368a2d69648dd89e3e2d48",
+        "updatedAt": "2026-10-14T16:59:49Z",
+        "mergedAt": "2026-10-14T16:59:49Z"
+      },
+      {
+        "number": 620,
+        "title": "VETO MCP: prevent false stale/future readings after slow upstream calls",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-async-source-clock-20261014",
+        "sha": "322209fc64f34cd4446898b623a2092d71a07fea",
+        "base": "main",
+        "baseSha": "46154c51b12c2f2bc899ec982dad5367ffbddcc8",
+        "updatedAt": "2026-10-14T16:57:46Z",
+        "mergedAt": "2026-10-14T16:57:46Z"
+      },
+      {
+        "number": 619,
+        "title": "Fix VETO MCP: suppress unverified and expired market context",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-source-context-gating-20261014",
+        "sha": "20befa217533bf1424bde953a6b95a4095042346",
+        "base": "main",
+        "baseSha": "96b9ad83fd8ecb5eaa8edbfb4b45502b48dbcae1",
+        "updatedAt": "2026-10-14T16:53:18Z",
+        "mergedAt": "2026-10-14T16:53:18Z"
+      },
+      {
+        "number": 618,
+        "title": "fix(VETO): enforce source-verified model admission and redact upstream extras in public MCP responses",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-admission-server-boundary-20261014",
+        "sha": "d3f42f5a54a8228d92e3498da6622987a66ed432",
+        "base": "main",
+        "baseSha": "abce8e4c97af1e53ecd652c3ec3b028613296a1e",
+        "updatedAt": "2026-10-14T16:37:33Z",
+        "mergedAt": "2026-10-14T16:37:32Z"
+      },
+      {
+        "number": 617,
+        "title": "feat(VETO Paper): controlled multi-strategy trials and matched-minute evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-controlled-strategy-trials-20261014",
+        "sha": "dbcf696f32c4c1d53b00d13398acd665d98b81e7",
+        "base": "main",
+        "baseSha": "abce8e4c97af1e53ecd652c3ec3b028613296a1e",
+        "updatedAt": "2026-10-14T16:39:56Z",
+        "mergedAt": "2026-10-14T16:39:56Z"
+      },
+      {
+        "number": 616,
+        "title": "VETO: explain published WHY WAIT in plugin UI and enable safe mobile ChatGPT handoff",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-live-model-explain-ux-20261014",
+        "sha": "471638cb458245f683809e05dafb1d38c510b4ce",
+        "base": "main",
+        "baseSha": "49689322f308a2b9be13f911726cf21708f1e006",
+        "updatedAt": "2026-10-14T16:36:04Z",
+        "mergedAt": "2026-10-14T16:36:04Z"
+      },
+      {
+        "number": 615,
+        "title": "VETO public model: show observed WHY WAIT, hurdle and next verification",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-explain-why-wait-sync-20261014",
+        "sha": "62822688728acfd8f3c719e81eb12562ac3db396",
+        "base": "main",
+        "baseSha": "45484817864a086dbdd19c8e06a652e007cd0111",
+        "updatedAt": "2026-10-14T16:28:54Z",
+        "mergedAt": "2026-10-14T16:28:54Z"
+      },
+      {
+        "number": 614,
+        "title": "VETO: explain WHY WAIT with observed edge, safety reasons and review triggers",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-explain-why-wait-20261014",
+        "sha": "f7e89b4fcd34f83104496260584641b7c9e5f210",
+        "base": "main",
+        "baseSha": "45484817864a086dbdd19c8e06a652e007cd0111",
+        "updatedAt": "2026-10-14T16:29:01Z",
+        "mergedAt": null
+      },
+      {
+        "number": 613,
+        "title": "fix(VETO): independently validate model admissions and expire readout status in MCP diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-evidence-gates-rebase-20261014",
+        "sha": "601de0c841debc3aa0f3a0455e88334bad09b0c2",
+        "base": "main",
+        "baseSha": "041134e2fb6fcf5db088614331cceda45b9dc047",
+        "updatedAt": "2026-10-14T16:25:31Z",
+        "mergedAt": "2026-10-14T16:25:31Z"
+      },
+      {
+        "number": 612,
+        "title": "Superseded by rebased source evidence validation PR",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-evidence-readiness-gates-oct14",
+        "sha": "cffa783a137d2c2a5be4e2f3936fe4326e77a7e1",
+        "base": "main",
+        "baseSha": "041134e2fb6fcf5db088614331cceda45b9dc047",
+        "updatedAt": "2026-10-14T16:25:00Z",
+        "mergedAt": null
+      },
+      {
+        "number": 611,
+        "title": "Security: validate VETO MCP Streamable HTTP Origin before requests",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-origin-guard-20261014",
+        "sha": "3f9d673e1c981dcc880060c57169b64d0ab3a7c6",
+        "base": "main",
+        "baseSha": "e869250797df52807f2cb4f1d403876bdf0c7622",
+        "updatedAt": "2026-10-14T16:21:26Z",
+        "mergedAt": "2026-10-14T16:21:26Z"
+      },
+      {
+        "number": 610,
+        "title": "fix(VETO Paper): isolate two-account sessions and add consent-based peer research comparison",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/paper-two-account-safety-peer-research-20261014",
+        "sha": "fdb7fb7d235ca346affe321de03b9860da310177",
+        "base": "main",
+        "baseSha": "1ca6e16c758aed9b87d3e8c965821f02b504a9a7",
+        "updatedAt": "2026-10-14T16:16:06Z",
+        "mergedAt": "2026-10-14T16:16:06Z"
+      },
+      {
+        "number": 609,
+        "title": "feat(VETO): guided MCP connection, publication review kit and production smoke",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-mcp-setup-publication-gate-20261014",
+        "sha": "b5965b5c6b2a248ebdb3fb11c163059cf82471e9",
+        "base": "main",
+        "baseSha": "1fb92f2c3b9379468a9aacbfdab375bdc4f79e3d",
+        "updatedAt": "2026-10-14T16:06:17Z",
+        "mergedAt": "2026-10-14T16:06:17Z"
+      },
+      {
+        "number": 608,
+        "title": "VETO plugin: clarify remote MCP bundling and authorization in product UI",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-plugin-bundled-mcp-readiness-20261014",
+        "sha": "f5769bba382b1ce9a33ad0e73ff5885e6ca99b74",
+        "base": "main",
+        "baseSha": "60895687e14f7c281bcd0dfd4f29ee902a255d72",
+        "updatedAt": "2026-10-14T16:02:15Z",
+        "mergedAt": "2026-10-14T16:02:14Z"
+      },
+      {
+        "number": 607,
+        "title": "fix(VETO): expire public model observations when evidence/admission TTL ends",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-evidence-expiry-ui-20261014",
+        "sha": "28bb0095382ea274e4087d2108d74f55324eb66c",
+        "base": "main",
+        "baseSha": "d269c43d6cf672c0ccbca324a011378177e63374",
+        "updatedAt": "2026-10-14T15:48:13Z",
+        "mergedAt": "2026-10-14T15:48:13Z"
+      },
+      {
+        "number": 606,
+        "title": "feat(VETO): show source-verified crypto model observations on plugin landing",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-verified-evidence-landing-v10",
+        "sha": "3bb835f38b7ecc7f66d40a9db5af6d5325904157",
+        "base": "main",
+        "baseSha": "5f4b3a7817d3673ea97faceccc155a2298bd9859",
+        "updatedAt": "2026-10-14T15:42:34Z",
+        "mergedAt": "2026-10-14T15:42:33Z"
+      },
+      {
+        "number": 605,
+        "title": "Superseded: source-backed VETO MCP evidence (already landed on main)",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-public-mcp-evidence-v10",
+        "sha": "3730ed304aab2d3d72c44843dd9db1e87fe58bff",
+        "base": "main",
+        "baseSha": "5f4b3a7817d3673ea97faceccc155a2298bd9859",
+        "updatedAt": "2026-10-14T15:38:44Z",
+        "mergedAt": null
+      },
+      {
+        "number": 604,
+        "title": "VETO: connect live PUBLIC worker evidence to MCP (11th read-only tool)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-direct-mcp-market-readout-20261014",
+        "sha": "8f2b646ab096aea0dc9dfd769d81c4b59cedd4f4",
+        "base": "main",
+        "baseSha": "852d4f022d4ce3d9f57c969951de0dba934c3aa6",
+        "updatedAt": "2026-10-14T15:34:40Z",
+        "mergedAt": "2026-10-14T15:34:40Z"
+      },
+      {
+        "number": 603,
+        "title": "VETO: expose safe public source-backed readout for ChatGPT reviews",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-public-readout-20261014",
+        "sha": "acd42fff029cd813ab76f0e5d77eeb030681af0b",
+        "base": "main",
+        "baseSha": "307e600649152d8c9673811db22df1c9c3a8782a",
+        "updatedAt": "2026-10-14T13:43:51Z",
+        "mergedAt": "2026-10-14T13:43:51Z"
+      },
+      {
+        "number": 602,
+        "title": "Fix VETO MCP source health false-negative for all-fresh assets",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mcp-health-status-20261014",
+        "sha": "50dbd77f9c2e2e92766ded0635a7e6305e47c4ad",
+        "base": "main",
+        "baseSha": "65187e4eb1bd9328234e4eaee0ab7250bd5fbd6a",
+        "updatedAt": "2026-10-14T13:28:54Z",
+        "mergedAt": "2026-10-14T13:28:54Z"
+      },
+      {
+        "number": 601,
+        "title": "feat(VETO): interactive visual Decision Desk for public crypto risk lab",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-public-risk-desk-ui-v09",
+        "sha": "bc1114cf281e37d006e30b04f870665e1992ddf6",
+        "base": "main",
+        "baseSha": "6f3aea696e29491e3cdb36689adf442fa52f8c5a",
+        "updatedAt": "2026-10-14T12:59:17Z",
+        "mergedAt": "2026-10-14T12:59:17Z"
+      },
+      {
+        "number": 600,
+        "title": "feat(VETO): one-click live public MCP diagnostics on existing plugin landing",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-mcp-selftest-v08",
+        "sha": "85add7e8679f13ce0d576b77b1f4fa177a174440",
+        "base": "main",
+        "baseSha": "b37d457b4c2fb0868a5c7d9971d166b63074adb4",
+        "updatedAt": "2026-10-14T12:37:06Z",
+        "mergedAt": "2026-10-14T12:37:06Z"
+      },
+      {
+        "number": 599,
+        "title": "feat(VETO): ChatGPT risk desk v0.7 — journal and perpetual risk MCP",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-plugin-journal-perp-v07",
+        "sha": "9851249ea7918c71cecd68fd135fe618ddf04a1d",
+        "base": "main",
+        "baseSha": "aa3a698844449661c09303d586d4251bc3606c75",
+        "updatedAt": "2026-10-14T12:14:25Z",
+        "mergedAt": "2026-10-14T12:14:25Z"
+      },
+      {
+        "number": 598,
+        "title": "feat(VETO): Strategy Research Lab — recorded multi-trade evidence, chronological diagnostics & cost stress",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-strategy-research-lab-20261014",
+        "sha": "91274107c93a78ed0b02fecd512188ddefd3df89",
+        "base": "main",
+        "baseSha": "59e9a53f459d3c06d4455493e5b442c33f2c3e83",
+        "updatedAt": "2026-10-14T11:46:58Z",
+        "mergedAt": "2026-10-14T11:46:57Z"
+      },
+      {
+        "number": 597,
+        "title": "feat(VETO): read-only ChatGPT MCP portfolio risk and scenario stress tools",
+        "state": "closed",
+        "draft": false,
+        "head": "veto-portfolio-mcp-proposal",
+        "sha": "183a4dd63e0d1ec19ea86b906ec92252b97826a0",
+        "base": "main",
+        "baseSha": "4b7bcd709491fa9a247db7813778fc4408e35261",
+        "updatedAt": "2026-10-14T11:44:16Z",
+        "mergedAt": "2026-10-14T11:44:16Z"
+      },
+      {
+        "number": 596,
+        "title": "feat(VETO): counterfactual Strategy Simulator on real Trade Replay candles",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-strategy-simulator-20261014",
+        "sha": "fd9422f3516a9a59930925f45dba4faae4e5896d",
+        "base": "main",
+        "baseSha": "1343081ab8d278e3624611c96e5f52fa738c2594",
+        "updatedAt": "2026-10-14T11:27:23Z",
+        "mergedAt": "2026-10-14T11:27:23Z"
+      },
+      {
+        "number": 595,
+        "title": "fix(P0 #542): isolate optional multimodel freshness refresh from evidence transaction",
+        "state": "open",
+        "draft": true,
+        "head": "fix/p0-542-isolate-optional-provider-refresh-20261014-v2",
+        "sha": "9e6f0235bb6076c6befb5497be3dee7b5a596e25",
+        "base": "main",
+        "baseSha": "1343081ab8d278e3624611c96e5f52fa738c2594",
+        "updatedAt": "2026-10-14T11:21:16Z",
+        "mergedAt": null
+      },
+      {
+        "number": 594,
+        "title": "feat(VETO): Evidence Trade Replay — authentic candle playback and server-fill provenance",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-evidence-trade-replay-20261014",
+        "sha": "49eef3653186445f16f6381690a0b3c69c144734",
+        "base": "main",
+        "baseSha": "0f95d3edd1602d250d60ec45ff5a628ef4af95e0",
+        "updatedAt": "2026-10-14T11:04:36Z",
+        "mergedAt": "2026-10-14T11:04:36Z"
+      },
+      {
+        "number": 593,
+        "title": "feat(VETO): Advanced Paper Position Management — draggable virtual STOP/TP & risk planner",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-position-controls-risk-planner-oct14",
+        "sha": "410a2add6bafb566fa4c02532e8ca625dc6216ed",
+        "base": "main",
+        "baseSha": "008a27f878d9080a66b6d0f4eb10cdf71af3ce0d",
+        "updatedAt": "2026-10-14T10:44:58Z",
+        "mergedAt": "2026-10-14T10:44:57Z"
+      },
+      {
+        "number": 592,
+        "title": "feat(VETO): advanced PAPER position management, draggable stop/target and risk-first planner",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-position-controls-risk-planner-oct14",
+        "sha": "008a27f878d9080a66b6d0f4eb10cdf71af3ce0d",
+        "base": "main",
+        "baseSha": "008a27f878d9080a66b6d0f4eb10cdf71af3ce0d",
+        "updatedAt": "2026-10-14T10:39:40Z",
+        "mergedAt": null
+      },
+      {
+        "number": 591,
+        "title": "fix(VETO): readable light-theme Paper Trading including Position Desk and chart overlays",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-paper-light-contrast-v2-20261014",
+        "sha": "70d3c57c98bdcda7c13c75392fc72ce6d6da1dbe",
+        "base": "main",
+        "baseSha": "4b132ec16d39034fe928ee1b99201e9b8bac5b3d",
+        "updatedAt": "2026-10-14T10:31:43Z",
+        "mergedAt": "2026-10-14T10:31:41Z"
+      },
+      {
+        "number": 590,
+        "title": "fix(VETO): make Paper Trading and light-mode market values readable",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-paper-light-contrast-20261014",
+        "sha": "3c74e21b62fdf5e350d8893d14f706851994c515",
+        "base": "main",
+        "baseSha": "4b132ec16d39034fe928ee1b99201e9b8bac5b3d",
+        "updatedAt": "2026-10-14T10:29:39Z",
+        "mergedAt": null
+      },
+      {
+        "number": 589,
+        "title": "feat(VETO): black Paper Position Desk, source-backed entry/stop/TP chart overlays and fill inspector",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-position-levels-black-terminal-20261014",
+        "sha": "fa79e2de7dcb224021f2b7215e6e2abcb0c97145",
+        "base": "main",
+        "baseSha": "7266c9ccab1a017f385512f4b9addab162785aa1",
+        "updatedAt": "2026-10-14T10:20:06Z",
+        "mergedAt": "2026-10-14T10:20:06Z"
+      },
+      {
+        "number": 588,
+        "title": "fix(VETO): visible market figures, P&L and numeric summaries in light mode",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/numeric-contrast-light-components-20261013",
+        "sha": "ddec67ff39f9fa0358418183c508391ef0daefbb",
+        "base": "main",
+        "baseSha": "24367c6ecd5293c868ef35059e5ffe84d9638bd9",
+        "updatedAt": "2026-10-13T10:50:40Z",
+        "mergedAt": "2026-10-13T10:50:40Z"
+      },
+      {
+        "number": 587,
+        "title": "fix(VETO): component-native light theme and live low-contrast detection across routes",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/light-contrast-guard-20261013",
+        "sha": "42a60446be455a79ab24ed94a4581fd5bfd4d3cb",
+        "base": "main",
+        "baseSha": "48b6a73ab37e13a0c22e51b11d9c8aba8392424d",
+        "updatedAt": "2026-10-13T10:23:50Z",
+        "mergedAt": "2026-10-13T10:23:49Z"
+      },
+      {
+        "number": 586,
+        "title": "fix(VETO): sitewide light contrast and theme control in top navigation",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/light-theme-comprehensive-header-20261013",
+        "sha": "bfb94e7711952468a70d94a15d847c5d16efee01",
+        "base": "main",
+        "baseSha": "a5dac088afbe56d55d874d546660b05b2322a157",
+        "updatedAt": "2026-10-13T01:29:52Z",
+        "mergedAt": "2026-10-13T01:29:52Z"
+      },
+      {
+        "number": 585,
+        "title": "fix(VETO): make mobile light-mode landing and navigation legible",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-mobile-light-landing-contrast-20261013",
+        "sha": "c887164ddce1f0998d92668d2d7f65b5d960f554",
+        "base": "main",
+        "baseSha": "6d5c536cd1ee280a1691801421bd7da626e8a78f",
+        "updatedAt": "2026-10-13T00:53:18Z",
+        "mergedAt": "2026-10-13T00:53:18Z"
+      },
+      {
+        "number": 584,
+        "title": "fix(VETO): visible charts, controls and labels in white/light theme",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-light-contrast-pass-20261012",
+        "sha": "a67f2a5b00fde9ec58df6068c4846c78e956fab3",
+        "base": "main",
+        "baseSha": "b6736f1ea5ef6aa2f1f9c0f742cd69c03ec886f5",
+        "updatedAt": "2026-10-12T18:07:46Z",
+        "mergedAt": "2026-10-12T17:13:22Z"
+      },
+      {
+        "number": 583,
+        "title": "fix(VETO): restore canonical true-black Paper Trading and remove duplicate color-theme controls",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/paper-canonical-black-no-local-theme-20261012",
+        "sha": "9e53977ad9e7c8595fa038c4e149684f6ca974e8",
+        "base": "main",
+        "baseSha": "b6736f1ea5ef6aa2f1f9c0f742cd69c03ec886f5",
+        "updatedAt": "2026-10-12T18:04:37Z",
+        "mergedAt": "2026-10-12T17:10:19Z"
+      },
+      {
+        "number": 582,
+        "title": "feat(VETO): professional Paper chart zoom/focus and streamlined research workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-terminal-focus-and-analytics-tabs-20261012",
+        "sha": "a8aa2c084bc989ad77de85ed54248c16ec6172c8",
+        "base": "main",
+        "baseSha": "b6f125d0f84558bb69655c2fc2072c40ba882b1f",
+        "updatedAt": "2026-10-12T17:52:36Z",
+        "mergedAt": "2026-10-12T16:59:07Z"
+      },
+      {
+        "number": 581,
+        "title": "feat(VETO): global white/light and dark appearance switch for every workspace",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-light-theme-toggle-20261012",
+        "sha": "3cee3b4da98a9807563859885d8304c3028168c0",
+        "base": "main",
+        "baseSha": "b8b4e6843b24b63ce8d790ac4e8736d083660211",
+        "updatedAt": "2026-10-12T17:51:33Z",
+        "mergedAt": "2026-10-12T16:56:57Z"
+      },
+      {
+        "number": 580,
+        "title": "style(VETO): Graphite-first premium Paper Trading with selectable Blue Steel palette",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-premium-graphite-blue-steel-20261012",
+        "sha": "23ec1653876ff98e4da1cf9036d0a9fdfe56f5f9",
+        "base": "main",
+        "baseSha": "936476375a0b8c81f56d00ed148e772dde407b19",
+        "updatedAt": "2026-10-12T17:39:22Z",
+        "mergedAt": "2026-10-12T16:43:47Z"
+      },
+      {
+        "number": 579,
+        "title": "feat(VETO): explainable Paper Agent Intelligence dossier, outcome diagnostics and live research context",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-agent-intelligence-dossier-20261012",
+        "sha": "4607475a547003906fd71f92e0585a8ebf5964de",
+        "base": "main",
+        "baseSha": "f6223e2764acdb58b31efa6c92e5be4e3da9a592",
+        "updatedAt": "2026-10-12T17:24:50Z",
+        "mergedAt": "2026-10-12T16:31:32Z"
+      },
+      {
+        "number": 578,
+        "title": "feat(VETO): server autonomous paper BUY pretrade L2 risk gate and funding evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-autonomous-l2-pretrade-gate-20261012",
+        "sha": "8a5bf2188678671403359ae4d4f8dedafc9f35c0",
+        "base": "main",
+        "baseSha": "20cb21528d7cc0a390ba63a2310471a56b67a91e",
+        "updatedAt": "2026-10-12T16:52:15Z",
+        "mergedAt": "2026-10-12T16:09:20Z"
+      },
+      {
+        "number": 577,
+        "title": "fix(VETO): reliable confirmation/recovery emails and localhost-safe redirects",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-auth-confirmation-flow-20261012",
+        "sha": "8d5d0b50f16c8a20af3e379dc061223794a86cf4",
+        "base": "main",
+        "baseSha": "20cb21528d7cc0a390ba63a2310471a56b67a91e",
+        "updatedAt": "2026-10-12T17:08:39Z",
+        "mergedAt": "2026-10-12T16:18:49Z"
+      },
+      {
+        "number": 576,
+        "title": "feat(VETO): Execution Reality Lab with observed L2 order-book depth, partial paper fills and latency stress",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-execution-reality-20261012",
+        "sha": "bbb364e2d3e841e1f9d10f27ba57ee81537a623a",
+        "base": "main",
+        "baseSha": "f5bbd5b6fffe8b764a982bfbd0185315e0c6d1d3",
+        "updatedAt": "2026-10-12T16:13:06Z",
+        "mergedAt": "2026-10-12T15:43:51Z"
+      },
+      {
+        "number": 575,
+        "title": "feat(VETO): Paper Strategy Arena, synchronized agent comparisons and Realism Lab",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-strategy-arena-realism-20261012",
+        "sha": "9f1b911eafc72f75c0127cf9ab0c7124e02ad7d3",
+        "base": "main",
+        "baseSha": "d4bc472f6f0123630ecb938714c0d920251362f5",
+        "updatedAt": "2026-10-12T15:56:11Z",
+        "mergedAt": "2026-10-12T15:34:13Z"
+      },
+      {
+        "number": 574,
+        "title": "feat(VETO): premium real candlesticks, chart instruments and Paper Trading readiness desk",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-candles-premium-terminal-20261012",
+        "sha": "b0eeda3502268486c0f9bd7fa37ce90c793e27cd",
+        "base": "main",
+        "baseSha": "589f697596574b8d5264f4c1dcdd2479cc5ce308",
+        "updatedAt": "2026-10-12T15:27:45Z",
+        "mergedAt": "2026-10-12T15:20:07Z"
+      },
+      {
+        "number": 573,
+        "title": "VETO REAL TRADING: three new cinematic chapters + literary rewrite of Chapters 02–03 (33 total)",
+        "state": "closed",
+        "draft": false,
+        "head": "editorial/real-trading-literary-arc-20261012",
+        "sha": "46d8e4207e08b208c94a0868a227cebcb37f7b30",
+        "base": "main",
+        "baseSha": "e6f4e810cbb1994155777fc914120858c1811826",
+        "updatedAt": "2026-10-12T15:06:05Z",
+        "mergedAt": "2026-10-12T14:57:38Z"
+      },
+      {
+        "number": 572,
+        "title": "feat(VETO): persistent 24/7 Paper Agent, server ledger, strategy arena and P&L",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-agent-server-247-oct12",
+        "sha": "9c0af9309b2033303460ac7c989da577e8e7f532",
+        "base": "main",
+        "baseSha": "458c9351d3258d696b9f7a715da7a7fce9c36720",
+        "updatedAt": "2026-10-12T15:04:59Z",
+        "mergedAt": "2026-10-12T14:55:49Z"
+      },
+      {
+        "number": 571,
+        "title": "Book: replace chapter 01 course-style opening with a literary first chapter (RU/EN/HY)",
+        "state": "closed",
+        "draft": false,
+        "head": "editorial/ch01-not-a-course-20261012",
+        "sha": "f45db010ebc29f4a4c37d45246ccab5014b4ea19",
+        "base": "main",
+        "baseSha": "4b962299263a6a1b01bc3afb83cb4798e235f017",
+        "updatedAt": "2026-10-12T14:17:18Z",
+        "mergedAt": "2026-10-12T14:17:18Z"
+      },
+      {
+        "number": 570,
+        "title": "feat(VETO NOW): premium live decision cockpit with observed OHLCV chart",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-now-visual-command-20261012",
+        "sha": "0b9742798dc90064e0d7d6a6cb97a7dd8d579838",
+        "base": "main",
+        "baseSha": "72ab988c64b859539524acb435cc7b3215772fef",
+        "updatedAt": "2026-10-12T14:33:13Z",
+        "mergedAt": "2026-10-12T14:33:13Z"
+      },
+      {
+        "number": 569,
+        "title": "feat(VETO): premium Paper Trading Arena with strategy agent, observed price and P&L",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/paper-trading-terminal-20261012",
+        "sha": "9bfd16ab312e5957b03e1d211c1620f85cdfef14",
+        "base": "main",
+        "baseSha": "72ab988c64b859539524acb435cc7b3215772fef",
+        "updatedAt": "2026-10-12T14:23:50Z",
+        "mergedAt": "2026-10-12T14:23:50Z"
+      },
+      {
+        "number": 568,
+        "title": "feat(VETO): evidence-checked public market source health for ChatGPT MCP",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-public-mcp-market-health-20261012",
+        "sha": "f116edfabb5cedc306bab12be19a957b67d97b11",
+        "base": "main",
+        "baseSha": "72ab988c64b859539524acb435cc7b3215772fef",
+        "updatedAt": "2026-10-12T14:14:45Z",
+        "mergedAt": "2026-10-12T14:14:45Z"
+      },
+      {
+        "number": 567,
+        "title": "fix(live): restore public VETO evidence when history API times out",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-live-evidence-history-pressure-20261012",
+        "sha": "f056ead99f12d31d46beb6467a0b8892b61aba7e",
+        "base": "main",
+        "baseSha": "021279c77a3f16319ac5a7737721862cbfc1218c",
+        "updatedAt": "2026-10-12T14:01:36Z",
+        "mergedAt": "2026-10-12T14:01:36Z"
+      },
+      {
+        "number": 566,
+        "title": "feat(VETO): public mobile risk lab with cost-aware risk calculations",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-public-trade-risk-workspace-20261012",
+        "sha": "6dfc123f0f8280675f3c112530626ecb06ee6afa",
+        "base": "main",
+        "baseSha": "ad94b9d50cecd3964c498a387f92835f4c632703",
+        "updatedAt": "2026-10-12T13:52:58Z",
+        "mergedAt": "2026-10-12T13:52:58Z"
+      },
+      {
+        "number": 565,
+        "title": "fix(VETO plugin): make public privacy, terms and support routes independently render",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-plugin-legal-route-visibility-20261012",
+        "sha": "a2cdf2d8281609c6edb78134686021f29a0cbd2a",
+        "base": "main",
+        "baseSha": "e76f571c31726e2396757795422425fd6f96b6b4",
+        "updatedAt": "2026-10-12T13:35:18Z",
+        "mergedAt": "2026-10-12T13:35:18Z"
+      },
+      {
+        "number": 564,
+        "title": "feat(VETO): ChatGPT plugin MVP — read-only crypto coverage and trade-risk preview",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-chatgpt-plugin-trade-preview-20261012",
+        "sha": "01ca8bba2a63cfb94e6db951865f22fb076dab98",
+        "base": "main",
+        "baseSha": "60e64788ea15f96e885972a9ce13bbe5f437b0d8",
+        "updatedAt": "2026-10-12T13:28:58Z",
+        "mergedAt": "2026-10-12T13:28:58Z"
+      },
+      {
+        "number": 563,
+        "title": "feat(VETO): explain why 250k paper autonomy cycles have no fills",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-paper-automation-diagnostics-20261012",
+        "sha": "2fa058b8c2bc829fa095d88e3598335d7e6a9d21",
+        "base": "main",
+        "baseSha": "c4e5c713c6d8f9eec2b2aebcc72835dd8ee2be9e",
+        "updatedAt": "2026-10-12T12:25:55Z",
+        "mergedAt": "2026-10-12T12:25:55Z"
+      },
+      {
+        "number": 562,
+        "title": "feat(VETO): safe atomic server Paper accounts and owner-only execution history",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-paper-server-history-safe-create-20261012",
+        "sha": "22e6d16c083cde27fbdc07e37ce8a33c66e29fe5",
+        "base": "main",
+        "baseSha": "994fb56fcba0105bd744457397f05ad8601d8d48",
+        "updatedAt": "2026-10-12T12:13:39Z",
+        "mergedAt": "2026-10-12T12:13:39Z"
+      },
+      {
+        "number": 561,
+        "title": "feat(VETO): connect existing owner-scoped server Paper account to Agent",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-existing-server-paper-accounts-20261012",
+        "sha": "83149ee41ea762ea69943cc7d58622f987da38bd",
+        "base": "main",
+        "baseSha": "95aa59d9480d19b2868324552a95bfb4c88bfd41",
+        "updatedAt": "2026-10-12T11:53:52Z",
+        "mergedAt": "2026-10-12T11:53:51Z"
+      },
+      {
+        "number": 560,
+        "title": "feat(VETO): usable paper practice inside existing Agent with strict market-evidence gates",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-agent-paper-session-20261012",
+        "sha": "45b3e9380ecb63b7346ce090e9e0e2b9ba03a25e",
+        "base": "main",
+        "baseSha": "cbfd59f6f8844a628c24d4a98023bf89aa89a212",
+        "updatedAt": "2026-10-12T11:34:34Z",
+        "mergedAt": "2026-10-12T11:34:34Z"
+      },
+      {
+        "number": 559,
+        "title": "fix(P0): stabilize primary 10-asset health without relaxing risk gates",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-primary-source-freshness-tolerance-20261012",
+        "sha": "6ef0a8feacb70121d0f328f30a66cfcf6fab4fe2",
+        "base": "main",
+        "baseSha": "a42f17a2c5e72a12130276699fe5993638fd2ce2",
+        "updatedAt": "2026-10-12T11:11:25Z",
+        "mergedAt": "2026-10-12T11:11:24Z"
+      },
+      {
+        "number": 558,
+        "title": "fix(P0): decouple Railway deployment health from market evidence readiness",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-separate-deploy-and-market-readiness-20261012",
+        "sha": "d732f88628229dfdd4c82bc9ef37f3aa4739deae",
+        "base": "main",
+        "baseSha": "f7bb102c38331fe376f34295e5c1984523c8b57b",
+        "updatedAt": "2026-10-12T11:06:46Z",
+        "mergedAt": "2026-10-12T11:06:46Z"
+      },
+      {
+        "number": 557,
+        "title": "fix(CI): restore Railway web builds without Python venv",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-railway-web-python-test-venv-20261012",
+        "sha": "6aed75e75deb40ce858d7f0a0c50d1a747e38eef",
+        "base": "main",
+        "baseSha": "3e3f8da5bba5490163cd10b3b6d923e9038ef68a",
+        "updatedAt": "2026-10-12T11:01:50Z",
+        "mergedAt": "2026-10-12T11:01:50Z"
+      },
+      {
+        "number": 556,
+        "title": "feat(VETO): decision-first overview and progressive 10-asset evidence status",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-calm-overview-and-evidence-20261012",
+        "sha": "cf8d70871df62e9a34f61eb6b5bf92f3d389e77b",
+        "base": "main",
+        "baseSha": "8124ca17efdd711f60a002f5568bb3c8b38292c5",
+        "updatedAt": "2026-10-12T10:53:43Z",
+        "mergedAt": "2026-10-12T10:53:42Z"
+      },
+      {
+        "number": 555,
+        "title": "fix(P0): recover bounded VETO ingestion ACKs and honest degraded-source UX",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-p0-ingestion-backpressure-20261012",
+        "sha": "611d170b61ad06f2a52d5fe76415d5f2d68b35d3",
+        "base": "main",
+        "baseSha": "8124ca17efdd711f60a002f5568bb3c8b38292c5",
+        "updatedAt": "2026-10-12T10:56:56Z",
+        "mergedAt": "2026-10-12T10:56:56Z"
+      },
+      {
+        "number": 554,
+        "title": "fix(P0): recover data-health publisher from stuck Supavisor pool waits",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-data-health-acquire-timeout-20261011",
+        "sha": "0ce6bd8ef995927a651c8796edb55a694cfc3423",
+        "base": "main",
+        "baseSha": "c66812deb6c019f295ef31d8f3c9f9c0893ecc17",
+        "updatedAt": "2026-10-11T14:52:42Z",
+        "mergedAt": "2026-10-11T14:52:42Z"
+      },
+      {
+        "number": 553,
+        "title": "fix(P0): unblock Railway single-leader deploy handoff while preserving strict market readiness",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-railway-lease-handoff-readiness-20261011",
+        "sha": "4095105bcac5f87e745cd1e60da3fc2da857c5b2",
+        "base": "main",
+        "baseSha": "742ee099b45184aa337876422d39fc52efd32ba4",
+        "updatedAt": "2026-10-11T14:45:54Z",
+        "mergedAt": "2026-10-11T14:45:54Z"
+      },
+      {
+        "number": 552,
+        "title": "perf(P0): prevent 5-second concurrent shadow research fan-out from saturating VETO Postgres",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-shadow-fairness-overload-20261011",
+        "sha": "cc20a8d65af0dea146f2a27bb45150dc7509c682",
+        "base": "main",
+        "baseSha": "a6475f39ba0c976c33b7fe7c72e0942fcd10a4a5",
+        "updatedAt": "2026-10-11T14:25:54Z",
+        "mergedAt": "2026-10-11T14:25:54Z"
+      },
+      {
+        "number": 551,
+        "title": "fix(P0): make partial regime/proof DB errors activate backpressure, without starving other lane",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-public-projection-failure-propagation-20261011",
+        "sha": "4cf18555d21a53946b88a8214290135ceb041359",
+        "base": "main",
+        "baseSha": "5e2dadc4020432de704581a50e575ab0fa99606a",
+        "updatedAt": "2026-10-11T14:03:01Z",
+        "mergedAt": "2026-10-11T14:03:01Z"
+      },
+      {
+        "number": 550,
+        "title": "perf(P0): stop public projection retry storms during database contention",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-projection-overload-backoff-20261011",
+        "sha": "e9f1c29e5181641af3640bff97fd5d19f5535461",
+        "base": "main",
+        "baseSha": "c6de401563f1e2f4b0028bfd2629c17732bfd162",
+        "updatedAt": "2026-10-11T13:53:58Z",
+        "mergedAt": "2026-10-11T13:53:58Z"
+      },
+      {
+        "number": 549,
+        "title": "fix(P0): prevent FIO outcome scanner from selecting not-yet-due 7d horizons",
+        "state": "closed",
+        "draft": false,
+        "head": "perf/veto-fio-due-outcomes-20261011",
+        "sha": "87649ca5e33e31ddc89f490e38dddc6074a97b17",
+        "base": "main",
+        "baseSha": "995a83f8e008b5e09b66861e186b70452dbc97d8",
+        "updatedAt": "2026-10-11T13:33:45Z",
+        "mergedAt": "2026-10-11T13:33:45Z"
+      },
+      {
+        "number": 548,
+        "title": "fix(auth): recover VETO private workspace when Supabase session restore stalls",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/auth-workspace-recovery-20261011",
+        "sha": "a0f19c3521664e1cc03075ac8891998f41341731",
+        "base": "main",
+        "baseSha": "0527a52166171151c4e46c9d8765ee80f86bcc03",
+        "updatedAt": "2026-10-11T13:11:54Z",
+        "mergedAt": "2026-10-11T13:11:54Z"
+      },
+      {
+        "number": 547,
+        "title": "fix(P0): stop non-sargable feature scan in VETO data-health publisher",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-health-index-sargable-20261011",
+        "sha": "2bbb1b3bd7e9ea11e5f5f0bd2d4f9802e07ea210",
+        "base": "main",
+        "baseSha": "0527a52166171151c4e46c9d8765ee80f86bcc03",
+        "updatedAt": "2026-10-11T13:10:59Z",
+        "mergedAt": "2026-10-11T13:10:59Z"
+      },
+      {
+        "number": 546,
+        "title": "feat(VETO): Ask VETO explains live evidence, stale prices, source failures and risks",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-grounded-ops-intelligence-20261011",
+        "sha": "75c2c411da7e2eb97b5c2b1be3b0c3c614fbc02f",
+        "base": "main",
+        "baseSha": "a6650090dc6381d9d39fe1dd73b889675dcd0dfd",
+        "updatedAt": "2026-10-11T13:07:30Z",
+        "mergedAt": "2026-10-11T13:07:30Z"
+      },
+      {
+        "number": 545,
+        "title": "feat(VETO): read-only public ChatGPT MCP connector, no OpenAI model API",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-public-mcp-20261011",
+        "sha": "d7270afb6339862a42464100214b45be9b71e46b",
+        "base": "main",
+        "baseSha": "9ba48c944f4932fa1bed50b6addd784b8390831b",
+        "updatedAt": "2026-10-11T13:01:53Z",
+        "mergedAt": "2026-10-11T13:01:53Z"
+      },
+      {
+        "number": 544,
+        "title": "perf(db): staged, NOT applied, SQL plan for VETO shadow-outcome 57014 pressure",
+        "state": "open",
+        "draft": true,
+        "head": "perf/veto-shadow-outcome-index-plan-20261011",
+        "sha": "3dd4e6798aeda358019e0492c82325db42d98ad7",
+        "base": "main",
+        "baseSha": "9ba48c944f4932fa1bed50b6addd784b8390831b",
+        "updatedAt": "2026-10-11T12:52:45Z",
+        "mergedAt": null
+      },
+      {
+        "number": 543,
+        "title": "fix(VETO): load-shed public data reads and upgrade no-API ChatGPT bridge",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-bridge-and-readmodel-20261011",
+        "sha": "99d115b1d0f2f700b2bece253e23b54ff612c79f",
+        "base": "main",
+        "baseSha": "b829f84ca8bf34f689f793950ccfa1774956a123",
+        "updatedAt": "2026-10-11T12:50:13Z",
+        "mergedAt": "2026-10-11T12:50:12Z"
+      },
+      {
+        "number": 541,
+        "title": "fix(VETO): recover honest data cards during DB timeouts + safe ChatGPT bridge",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-public-data-degradation-and-chatgpt-bridge-20261011",
+        "sha": "47443a4cd045ddf0ce8a06294d5a0bd5106d4f10",
+        "base": "main",
+        "baseSha": "01c91741f009a2d5445b672808b9af4566319d69",
+        "updatedAt": "2026-10-11T12:37:31Z",
+        "mergedAt": "2026-10-11T12:37:31Z"
+      },
+      {
+        "number": 540,
+        "title": "VETO Experience Lab: source-backed public observations with strict demo isolation",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-experience-verified-public-evidence-20261011",
+        "sha": "46c6b044af9d9a47ef62d29bb0dca6691e297993",
+        "base": "main",
+        "baseSha": "218b847eec2747713cae54aee8b031f19b18cee6",
+        "updatedAt": "2026-10-11T12:28:43Z",
+        "mergedAt": "2026-10-11T12:28:43Z"
+      },
+      {
+        "number": 539,
+        "title": "VETO Experience Lab — public interactive demo terminal, risk and research",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-public-experience-lab-release-20261011",
+        "sha": "3a8139d13c13b238d51799ca48db868e36e66150",
+        "base": "main",
+        "baseSha": "2b5a9d4512a49a3497f68b6bda28e9fc6f0d5f28",
+        "updatedAt": "2026-10-11T12:18:53Z",
+        "mergedAt": "2026-10-11T12:18:53Z"
+      },
+      {
+        "number": 538,
+        "title": "VETO Experience Lab — public interactive product sandbox",
+        "state": "closed",
+        "draft": true,
+        "head": "feat/veto-public-experience-lab-20261011",
+        "sha": "ea986a2b8b9e5d18991cbba7768e586045682f84",
+        "base": "main",
+        "baseSha": "bca7d21919415f3533aa4dfa7e083c3256f9bd70",
+        "updatedAt": "2026-10-11T12:19:03Z",
+        "mergedAt": null
+      },
+      {
+        "number": 537,
+        "title": "feat(veto): premium private entry and public source-health cockpit",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/access-gateway-public-status-20261011",
+        "sha": "c7c16237a69588260b44404e2989186174469d7d",
+        "base": "main",
+        "baseSha": "bca7d21919415f3533aa4dfa7e083c3256f9bd70",
+        "updatedAt": "2026-10-11T12:15:17Z",
+        "mergedAt": "2026-10-11T12:15:17Z"
+      },
+      {
+        "number": 536,
+        "title": "VETO First Experience 2.0 — interactive market, risk and research",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-interactive-first-experience-release-20261011",
+        "sha": "cad9fac925ad647c02217daf0130f0104ca0f3c0",
+        "base": "main",
+        "baseSha": "f6dc837157746985a03242c2d318362d00ce57ef",
+        "updatedAt": "2026-10-11T12:04:49Z",
+        "mergedAt": "2026-10-11T12:04:49Z"
+      },
+      {
+        "number": 535,
+        "title": "fix(mobile): stop command header overflow, duplicate login and two-row public tabs",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/mobile-command-shell-20261011",
+        "sha": "7083c39bd4bc96e36e2246df7fd6a75c0548d36e",
+        "base": "main",
+        "baseSha": "66436e59868c27d9514db6eb6446468c7a348c39",
+        "updatedAt": "2026-10-11T12:03:24Z",
+        "mergedAt": "2026-10-11T12:03:24Z"
+      },
+      {
+        "number": 534,
+        "title": "VETO First Experience 2.0: interactive terminal + risk firewall + research lab",
+        "state": "closed",
+        "draft": true,
+        "head": "feat/veto-interactive-first-experience-20261011",
+        "sha": "bbc06151001a646099709645286ba09f561436b9",
+        "base": "main",
+        "baseSha": "66436e59868c27d9514db6eb6446468c7a348c39",
+        "updatedAt": "2026-10-11T12:05:01Z",
+        "mergedAt": null
+      },
+      {
+        "number": 533,
+        "title": "feat(VETO): source-backed Intelligence Wire with zero paid LLM API",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-intelligence-wire-20261011",
+        "sha": "66d795c136955b9ca06037be772b2cc7c47d9aa3",
+        "base": "main",
+        "baseSha": "da6db1c76d4b8d7f0600c8614b4c3afe53a11ed7",
+        "updatedAt": "2026-10-11T12:15:40Z",
+        "mergedAt": "2026-10-11T12:15:40Z"
+      },
+      {
+        "number": 532,
+        "title": "security(commerce): make VETO PRO checkout charge-safe, verifiable and conversion-ready",
+        "state": "closed",
+        "draft": false,
+        "head": "release/veto-pro-checkout-safety-20261011",
+        "sha": "8450d9573f4bd519576296c4ad2dc7edc2898e01",
+        "base": "main",
+        "baseSha": "da6db1c76d4b8d7f0600c8614b4c3afe53a11ed7",
+        "updatedAt": "2026-10-11T11:58:39Z",
+        "mergedAt": "2026-10-11T11:58:39Z"
+      },
+      {
+        "number": 531,
+        "title": "feat(product): single selected asset, authoritative plan access, safe billing and unified VETO navigation",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-product-unification-active-asset-20261011",
+        "sha": "231fd413b8460e9b2beb466099859c3c944047d5",
+        "base": "main",
+        "baseSha": "1c74e9c6027ac88f9f9a9113929baebe72cfa0c3",
+        "updatedAt": "2026-10-11T10:46:59Z",
+        "mergedAt": "2026-10-11T10:46:59Z"
+      },
+      {
+        "number": 530,
+        "title": "design(my-veto): decision-first command centre with verified history, risk and market chart",
+        "state": "closed",
+        "draft": false,
+        "head": "design/my-veto-command-focus-20261011",
+        "sha": "12b18063599cf8b7d0073f579b5662c124a56368",
+        "base": "main",
+        "baseSha": "f31856ff8b84ec8919065ef32d249bd9c146ef46",
+        "updatedAt": "2026-10-11T11:28:07Z",
+        "mergedAt": "2026-10-11T11:28:07Z"
+      },
+      {
+        "number": 529,
+        "title": "VETO: enhanced cinematic first-visit tour with live module links",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/veto-first-visit-release-20261011",
+        "sha": "dcb6c2900540ef55ba088964c172d4b9addbb87f",
+        "base": "main",
+        "baseSha": "cd42eab4cd528b71b427e91f9a0b54fe17411589",
+        "updatedAt": "2026-10-11T10:26:59Z",
+        "mergedAt": "2026-10-11T10:26:58Z"
+      },
+      {
+        "number": 528,
+        "title": "VETO: cinematic first-visit onboarding for new visitors",
+        "state": "closed",
+        "draft": true,
+        "head": "feat/veto-first-visit-intro-20261011",
+        "sha": "603f2f0274766a88494822311c0393ee8044a67c",
+        "base": "main",
+        "baseSha": "0bff56bf3478ef08a128aa533a1e743b723d8bb7",
+        "updatedAt": "2026-10-11T10:27:09Z",
+        "mergedAt": null
+      },
+      {
+        "number": 527,
+        "title": "fix(product): truthful live-source health, H021 cron index, simpler VETO navigation and plan clarity",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/product-unification-p0-p2-20261011",
+        "sha": "e4868a030d21e7c5492824e297c8fa9e189ab4ee",
+        "base": "main",
+        "baseSha": "0bff56bf3478ef08a128aa533a1e743b723d8bb7",
+        "updatedAt": "2026-10-11T10:15:02Z",
+        "mergedAt": "2026-10-11T10:15:02Z"
+      },
+      {
+        "number": 526,
+        "title": "design(veto): cinematic source-backed homepage, interactive market core and mobile visual system",
+        "state": "closed",
+        "draft": false,
+        "head": "design/veto-public-clarity-mobile-v2-20261011",
+        "sha": "1ca0a0a8cbd47dd42320c1e7e45fedadb781f124",
+        "base": "main",
+        "baseSha": "ca5cc6409458682be858ac23bccbbd89a881f256",
+        "updatedAt": "2026-10-11T11:37:56Z",
+        "mergedAt": "2026-10-11T11:37:56Z"
+      },
+      {
+        "number": 525,
+        "title": "feat(research): unified VETO Research Terminal — six source-backed science workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/unified-research-terminal-20261011",
+        "sha": "aba36f63c1ffc3192cef2f6de38d092db101a633",
+        "base": "main",
+        "baseSha": "28229acc3429c22ea8c6cac9187b37054a515b61",
+        "updatedAt": "2026-10-11T09:43:52Z",
+        "mergedAt": "2026-10-11T09:43:52Z"
+      },
+      {
+        "number": 524,
+        "title": "feat(research): unify all science screens, improve mobile type and add evidence atlas charts",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/research-design-system-qa-20261011-v2",
+        "sha": "3d288e9895804bfa0106af73766e6a781b6083da",
+        "base": "main",
+        "baseSha": "fbe7652ba8bd0dcf2a2a5718d577da952913c483",
+        "updatedAt": "2026-10-11T09:34:02Z",
+        "mergedAt": "2026-10-11T09:34:02Z"
+      },
+      {
+        "number": 523,
+        "title": "design(research): unified VETO visual language, responsive 8-screen navigation, authentic evidence charts",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/research-visual-system-navigation-20261011",
+        "sha": "7e0b6ff0f48cf875ca13daf078c3550b7991c9a6",
+        "base": "main",
+        "baseSha": "39f65bafc4ed4f352606a58c7b8366bb2eaf74f0",
+        "updatedAt": "2026-10-11T08:26:46Z",
+        "mergedAt": "2026-10-11T08:26:45Z"
+      },
+      {
+        "number": 522,
+        "title": "H024: prospectively DB-stamped public L2 witnesses after H021 transitions",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h024-post-event-public-l2-20261011",
+        "sha": "9a3eb584fab90b94761d5e767c51542b610c472e",
+        "base": "main",
+        "baseSha": "7941f52dd88ecd52fded2f813a5389cec0f2202b",
+        "updatedAt": "2026-10-10T20:20:21Z",
+        "mergedAt": "2026-10-10T20:20:21Z"
+      },
+      {
+        "number": 521,
+        "title": "research(veto): empirical forecast aggregate-cache SHA provenance and lookahead timestamps",
+        "state": "open",
+        "draft": true,
+        "head": "feature/veto-point-in-time-cache-provenance",
+        "sha": "1e1a288fedc07b85e54c2a5af722ba65ccf8a480",
+        "base": "main",
+        "baseSha": "7941f52dd88ecd52fded2f813a5389cec0f2202b",
+        "updatedAt": "2026-10-10T20:20:13Z",
+        "mergedAt": null
+      },
+      {
+        "number": 520,
+        "title": "research: operational P002 PostgreSQL science clock, exact SQL cron execution verified",
+        "state": "open",
+        "draft": true,
+        "head": "feature/alpha-factory-p002-operator-isolated",
+        "sha": "e87ea3675c67622d3c91d2f320d74c8956915d57",
+        "base": "main",
+        "baseSha": "7941f52dd88ecd52fded2f813a5389cec0f2202b",
+        "updatedAt": "2026-10-10T20:27:04Z",
+        "mergedAt": null
+      },
+      {
+        "number": 519,
+        "title": "H021 — DB-clock registered future VETO transitions and public prospective lab",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h021-prospective-ledger-readonly-20261010",
+        "sha": "f7c602dd75db36e7212a96c09e56a975fa707b9e",
+        "base": "main",
+        "baseSha": "8f486cd21e30c203d0dcc50f962f12da89d98554",
+        "updatedAt": "2026-10-10T18:59:21Z",
+        "mergedAt": "2026-10-10T18:59:20Z"
+      },
+      {
+        "number": 518,
+        "title": "H020 — minute-level real market response after published VETO transitions",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h020-event-time-venue-candles-20261010",
+        "sha": "deca131a130d3db9cc3fd94effa6e55c7f9a5e13",
+        "base": "main",
+        "baseSha": "e05ed80200061a4bfd314532e4a76ca5c3f6cebb",
+        "updatedAt": "2026-10-10T18:34:09Z",
+        "mergedAt": "2026-10-10T18:34:09Z"
+      },
+      {
+        "number": 517,
+        "title": "feat(science): MR-05 registered prospective hourly evidence via DB cron, independent of GitHub Actions",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/mr05-dbclock-prospective-20261010",
+        "sha": "cd0fa8833dea3a3ebdb89b7be527a14f6390b203",
+        "base": "main",
+        "baseSha": "74a16f8213c5548474db503eba7818ce3c3f819e",
+        "updatedAt": "2026-10-10T18:27:42Z",
+        "mergedAt": "2026-10-10T18:27:42Z"
+      },
+      {
+        "number": 516,
+        "title": "Financial Frontier v1.2 — first REAL BTC/ETH/SOL frozen forward studies + 66/66 Python tests",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-real-prereg-btc-eth-sol-20261010",
+        "sha": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+        "base": "research/frontier-prospective-holdout-v11-20261010",
+        "baseSha": "16ada0dfe5bba1cc2891b73444cd30920052bf44",
+        "updatedAt": "2026-10-10T18:28:10Z",
+        "mergedAt": null
+      },
+      {
+        "number": 515,
+        "title": "VETO H019: fixed hypothetical friction, abstention-vs-long and negative controls",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h019-costed-veto-opportunity-study-20261010",
+        "sha": "760f608080d3ce423907d0bbccb502ba75aad59b",
+        "base": "main",
+        "baseSha": "9be8207b31435cd60cba541046f1f10fb4ef77d3",
+        "updatedAt": "2026-10-10T18:19:26Z",
+        "mergedAt": "2026-10-10T18:19:26Z"
+      },
+      {
+        "number": 514,
+        "title": "feat(science): MR-04 Discovery Engine — falsifiable, source-backed hypothesis screening",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/mr04-hypothesis-discovery-factory-20261010",
+        "sha": "3f9a1ad32933d64f4c5515e0a9035d6975a8afde",
+        "base": "main",
+        "baseSha": "1c8862ed320ab50b17c09ed2069a1011789b0909",
+        "updatedAt": "2026-10-10T18:11:26Z",
+        "mergedAt": "2026-10-10T18:11:26Z"
+      },
+      {
+        "number": 513,
+        "title": "Financial Frontier v1.1 — verified 60-test prospective E1a validation + VETO Forward Research",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-prospective-holdout-v11-20261010",
+        "sha": "16ada0dfe5bba1cc2891b73444cd30920052bf44",
+        "base": "research/frontier-evidence-auditor-v09-20261010",
+        "baseSha": "d5c3694f5a054bf3fd709157e59b35bf275adaf0",
+        "updatedAt": "2026-10-10T18:04:10Z",
+        "mergedAt": null
+      },
+      {
+        "number": 512,
+        "title": "Complete VETO H017 cause attribution alongside H018 market evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h017-complete-h018-science-chain-20261010",
+        "sha": "e5a48791b8b5627914126009bbfc60a20bf6c91e",
+        "base": "main",
+        "baseSha": "f11a2a014af96e788d86dec8dc3b720fd9a76718",
+        "updatedAt": "2026-10-10T18:03:21Z",
+        "mergedAt": "2026-10-10T18:03:21Z"
+      },
+      {
+        "number": 511,
+        "title": "feat: H023 — timestamped prospective BTC source capture from OKX and Coinbase",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h023-prospective-external-capture",
+        "sha": "6d2a81f69ed902bec25045e1070ce7adfc6070ff",
+        "base": "main",
+        "baseSha": "5cd075c84cffaeb28bd60a6a3be2d688438026b9",
+        "updatedAt": "2026-10-10T18:00:24Z",
+        "mergedAt": "2026-10-10T18:00:24Z"
+      },
+      {
+        "number": 510,
+        "title": "H018: point-in-time VETO decision to public candle observations",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h018-time-locked-observation-20261010",
+        "sha": "79d97500b4c1e18c37331d425e4acaab7a9066b4",
+        "base": "main",
+        "baseSha": "a83f9f1c844ff54525d1e5d1472d0aa963b264be",
+        "updatedAt": "2026-10-10T17:58:50Z",
+        "mergedAt": "2026-10-10T17:58:50Z"
+      },
+      {
+        "number": 509,
+        "title": "feat: MR-03 cross-market synchrony experiment with fixed negative controls",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/mr03-synchrony-null-controls-20261010",
+        "sha": "036a4dd9ac5f209399f7fb8ac7b8d8efefc13dda",
+        "base": "main",
+        "baseSha": "1759a3054f6757cb1cc0cf6e95c65717604a3079",
+        "updatedAt": "2026-10-10T17:53:43Z",
+        "mergedAt": "2026-10-10T17:53:43Z"
+      },
+      {
+        "number": 508,
+        "title": "fix(P0): restore Research/Alpha SSR when evidence clock starts at zero",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/mr02-server-render-zero-clock-20261010",
+        "sha": "d9118f807d73205f5cf65d56064826bbd5203777",
+        "base": "main",
+        "baseSha": "4e99be26e505b53168bbf2b7a473288491385a92",
+        "updatedAt": "2026-10-10T17:47:54Z",
+        "mergedAt": "2026-10-10T17:47:54Z"
+      },
+      {
+        "number": 506,
+        "title": "Financial Frontier: E2D public prospective pre-registration and frozen-model timeline",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-e2d-public-preregistration-20261010",
+        "sha": "dacf10760c1b185df756392b389832cf8e035833",
+        "base": "main",
+        "baseSha": "2288e99d57db0f1244fc3fddcacfbd7e23bc274f",
+        "updatedAt": "2026-10-10T15:54:36Z",
+        "mergedAt": "2026-10-10T15:54:36Z"
+      },
+      {
+        "number": 505,
+        "title": "Financial Frontier v1.0 — real hosted Python verification, exact E1a replay and research evidence integrity",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-evidence-auditor-v09-20261010",
+        "sha": "d5c3694f5a054bf3fd709157e59b35bf275adaf0",
+        "base": "research/frontier-evidence-checkpoint-v08-20261010",
+        "baseSha": "1fd514ea05b94fdbbcbae3f7d08707aad174d8cf",
+        "updatedAt": "2026-10-10T17:51:46Z",
+        "mergedAt": null
+      },
+      {
+        "number": 504,
+        "title": "VETO Academy Falsification 023: frozen-model OOS counterfactual sensitivity with scientific honesty",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-adversarial-falsification-023",
+        "sha": "03f2078d43fb479bc9681bd81a6abcfa313ae087",
+        "base": "main",
+        "baseSha": "24ed245da051f1378fcafe15d062fc9d1da6a053",
+        "updatedAt": "2026-10-10T15:53:14Z",
+        "mergedAt": "2026-10-10T15:53:14Z"
+      },
+      {
+        "number": 503,
+        "title": "feat: MR-02 real cross-market observational workbench on 3 live state journals",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/real-automated-market-research-mr02-20261010",
+        "sha": "b202136736ecc70f12a28cab19703c7c5a466096",
+        "base": "main",
+        "baseSha": "657548bc90a826c5eec53a990bb450b9acc34d7c",
+        "updatedAt": "2026-10-10T15:52:20Z",
+        "mergedAt": "2026-10-10T15:52:20Z"
+      },
+      {
+        "number": 502,
+        "title": "Financial Frontier E2D: freeze numerical model before future holdout, embargo and anti-lookahead protocol",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-e2d-prospective-freeze-20261010",
+        "sha": "8b8fd741fa7f0d1de7b2354fbc53cde54d09a309",
+        "base": "research/frontier-e2c-okx-new-assets-20261010",
+        "baseSha": "e88f08c12d9d9d470c25c8f760bfda38554828eb",
+        "updatedAt": "2026-10-10T15:50:18Z",
+        "mergedAt": null
+      },
+      {
+        "number": 501,
+        "title": "Financial Frontier 022: train-frozen adversarial OOS falsification lab with actual charts and negative evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-adversarial-falsification-022",
+        "sha": "9955e0f15f639ce6a8fbbbf790f25c30da1b9dc8",
+        "base": "main",
+        "baseSha": "657548bc90a826c5eec53a990bb450b9acc34d7c",
+        "updatedAt": "2026-10-10T15:53:23Z",
+        "mergedAt": null
+      },
+      {
+        "number": 500,
+        "title": "feat: Financial Frontier 022 — frozen future two-venue replication design and evidence-safe laboratory",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/independent-replication-022",
+        "sha": "c4e701852a1d27b0ec541bb8cc50f1089e9c6274",
+        "base": "main",
+        "baseSha": "fdf16f28695e1a8ff465dac9f7d4038eea973704",
+        "updatedAt": "2026-10-10T15:43:31Z",
+        "mergedAt": "2026-10-10T15:43:31Z"
+      },
+      {
+        "number": 499,
+        "title": "feat: AF-02 scheduled read-only research runner, inspectable artifacts and real Actions telemetry",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/alpha-factory-scheduled-research-20261010",
+        "sha": "91341720af96bf4dd844e65726216a7b0ffddaaf",
+        "base": "main",
+        "baseSha": "2be5832d27d247d7447498d912d056f10b010958",
+        "updatedAt": "2026-10-10T15:32:41Z",
+        "mergedAt": "2026-10-10T15:32:40Z"
+      },
+      {
+        "number": 498,
+        "title": "feat: VETO Research Peer Review 021 — methodology falsification and seven-study scientific registry",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/research-peer-review-021",
+        "sha": "a0e8cf2c6c4ac8179f42ad5a00cee9301b0b4f7d",
+        "base": "main",
+        "baseSha": "1e1bc440f59dcf42fee5a3c89ec4cbc3498bd194",
+        "updatedAt": "2026-10-10T15:24:14Z",
+        "mergedAt": "2026-10-10T15:24:13Z"
+      },
+      {
+        "number": 497,
+        "title": "feat: VETO Alpha Factory AF-01 — real 3-asset research batch with charts and isolated evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/alpha-factory-local-batch-20261010",
+        "sha": "ef06a40bc0425dc929c3fa8cf7a62564d74e9699",
+        "base": "main",
+        "baseSha": "6f94749bbe14e75780b1d175d0652ba855625c4a",
+        "updatedAt": "2026-10-10T15:20:22Z",
+        "mergedAt": "2026-10-10T15:20:22Z"
+      },
+      {
+        "number": 496,
+        "title": "feat: Research Mission Control, real VETO science bench and visual integration across home/core screens",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/research-mission-control-20261010",
+        "sha": "af761b4a3f741f4311ea61caff00d33152c00cf6",
+        "base": "main",
+        "baseSha": "294ec28938fac7c8f2a354cf3d5e82d5322b3853",
+        "updatedAt": "2026-10-10T15:08:13Z",
+        "mergedAt": "2026-10-10T15:08:13Z"
+      },
+      {
+        "number": 495,
+        "title": "feat: VETO Research Monitor 020 — read-only live evidence health and source-ledger integrity",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/research-monitor-020-integrity",
+        "sha": "db1b51c6cfa919ac82a769e1212ae5dea6271449",
+        "base": "main",
+        "baseSha": "3309856001ffed90105f71ba93018d49fecc676f",
+        "updatedAt": "2026-10-10T15:06:14Z",
+        "mergedAt": "2026-10-10T15:06:14Z"
+      },
+      {
+        "number": 494,
+        "title": "feat: VETO Regime Evolution — observed market timeline and quality charts",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/regime-evolution-visual-20261010",
+        "sha": "a76a76301ffa79ea96a1cc77ca3a34aee60a5117",
+        "base": "main",
+        "baseSha": "2d5376e811226fbe6f59a03219fc7643259d5b67",
+        "updatedAt": "2026-10-10T14:54:51Z",
+        "mergedAt": "2026-10-10T14:54:51Z"
+      },
+      {
+        "number": 493,
+        "title": "fix: H017 prospective experiment resilience — censor missed worker outcomes, never backfill scores",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/h017-resume-censored-outcome-019",
+        "sha": "8f1692d0c93c64e68b8c15613749d64f09270db9",
+        "base": "main",
+        "baseSha": "073cbaec99436f869d28db87029a35e92945e86b",
+        "updatedAt": "2026-10-10T14:53:35Z",
+        "mergedAt": "2026-10-10T14:53:35Z"
+      },
+      {
+        "number": 492,
+        "title": "feat: VETO canonical worker evidence matrix, independent of browser feed",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/canonical-market-state-matrix-20261010",
+        "sha": "249507aca2306e2ff262913442f34fa9aa3eb10e",
+        "base": "main",
+        "baseSha": "7b7c49a5e2c966cf5991fb34cecd00e77e2b4f2d",
+        "updatedAt": "2026-10-10T14:38:19Z",
+        "mergedAt": "2026-10-10T14:38:19Z"
+      },
+      {
+        "number": 491,
+        "title": "feat: Frontier H017 Evidence Integrity 018 — DB-authenticated precommit clock, source-bound outcomes, independent audit",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/h017-immutable-observation-integrity-018",
+        "sha": "6948fb2d6288340be329161f03c657ba78c3f1f6",
+        "base": "main",
+        "baseSha": "57aaa5cf92ab7623e1ead45e4d81b7979f847ddd",
+        "updatedAt": "2026-10-10T14:36:10Z",
+        "mergedAt": "2026-10-10T14:36:10Z"
+      },
+      {
+        "number": 490,
+        "title": "fix: VETO verified REST market fallback and truthful transport diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/verified-market-rest-fallback-20261010",
+        "sha": "7a0fbd091990c52b2f050f8c5320a17164a296bf",
+        "base": "main",
+        "baseSha": "bd946d5bf63b6c3da5b09dd3cf4cf3fda56fe680",
+        "updatedAt": "2026-10-10T14:33:30Z",
+        "mergedAt": "2026-10-10T14:33:30Z"
+      },
+      {
+        "number": 489,
+        "title": "feat: Financial Frontier H017 — immutable preregistered one-step volatility experiment",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-hypothesis-h017-prereg",
+        "sha": "be266cf5d3dd37c3bf69daa5b9262c21b6861021",
+        "base": "main",
+        "baseSha": "a0287a8153813643f6608b0d1f4598a25b1a7355",
+        "updatedAt": "2026-10-10T14:26:11Z",
+        "mergedAt": "2026-10-10T14:26:11Z"
+      },
+      {
+        "number": 488,
+        "title": "feat: VETO Visual Evidence Atlas across Command, Markets, God's Eye",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/visual-evidence-atlas-20261010",
+        "sha": "81250469076a47d28d488cafe4a4251d64739cb2",
+        "base": "main",
+        "baseSha": "0a972d077e5bcaf722d96a7dd7793c40938087d8",
+        "updatedAt": "2026-10-10T14:19:43Z",
+        "mergedAt": "2026-10-10T14:19:43Z"
+      },
+      {
+        "number": 487,
+        "title": "feat: Forward Research Intelligence 016 — scientific review, costed controls, ledger quality gates",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-research-intelligence-016",
+        "sha": "ca338e7477b3d88739b3e2a147a72910722f550f",
+        "base": "main",
+        "baseSha": "fbc6c4a7ddf126e77b89c98021c485039572f719",
+        "updatedAt": "2026-10-10T14:07:13Z",
+        "mergedAt": "2026-10-10T14:07:13Z"
+      },
+      {
+        "number": 486,
+        "title": "feat: VETO Visual Intelligence — discoverability, truthful graphs, research status",
+        "state": "closed",
+        "draft": false,
+        "head": "feat/visual-intelligence-explorer-20261010",
+        "sha": "685b1041cf1099cf6e66db74906ebb84e5b93b49",
+        "base": "main",
+        "baseSha": "fbc6c4a7ddf126e77b89c98021c485039572f719",
+        "updatedAt": "2026-10-10T14:07:32Z",
+        "mergedAt": "2026-10-10T14:07:32Z"
+      },
+      {
+        "number": 485,
+        "title": "feat(home): public Forward Research live experiment panel — five real model plots and proof link",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-research-home-evidence-teaser",
+        "sha": "e941f9525c621358ff1f5a3231ee6d1842f2a281",
+        "base": "main",
+        "baseSha": "73146c44d6e6541c409959f62cb56cc58ac5d184",
+        "updatedAt": "2026-10-10T13:52:24Z",
+        "mergedAt": "2026-10-10T13:52:24Z"
+      },
+      {
+        "number": 484,
+        "title": "feat: Forward Paper 015 — real price tape, timing forensics, modeled fills and evidence export",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-paper-evidence-observatory-015",
+        "sha": "58fdc6c589fc5e523aa23dcace483aebf15750d5",
+        "base": "main",
+        "baseSha": "10b6dfc8c2d70e5d7d693f20a5b1ac307a0e964d",
+        "updatedAt": "2026-10-10T13:47:49Z",
+        "mergedAt": "2026-10-10T13:47:49Z"
+      },
+      {
+        "number": 483,
+        "title": "fix: unblock Forward Paper 014 with precise service-role RLS policies",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/research-forward-014-worker-rls",
+        "sha": "8b951565a794e7866e24e836c1b83c7b6b44c91b",
+        "base": "main",
+        "baseSha": "4763f7f025b90514f79f523bee0a90fb23f179a1",
+        "updatedAt": "2026-10-10T13:18:23Z",
+        "mergedAt": "2026-10-10T13:18:23Z"
+      },
+      {
+        "number": 482,
+        "title": "fix: Forward Paper 014 bounded sampler, startup and DB contention telemetry",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/forward-paper-sampler-timeout-telemetry",
+        "sha": "e702faf6f084a1ffd440e586b786a4ea05961de5",
+        "base": "main",
+        "baseSha": "67f528bf45f60188f4dd773aaef5a638798ef553",
+        "updatedAt": "2026-10-10T13:13:28Z",
+        "mergedAt": "2026-10-10T13:13:28Z"
+      },
+      {
+        "number": 481,
+        "title": "fix: Forward Paper first-observation liveness — indexed marks + bounded DB pool",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/forward-paper-014-runtime-liveness",
+        "sha": "741d92111357c702d59406201f9301f0c0c1e452",
+        "base": "main",
+        "baseSha": "491dd4e4a495310925651223d185b9b4e9fe72d6",
+        "updatedAt": "2026-10-10T13:08:09Z",
+        "mergedAt": "2026-10-10T13:08:09Z"
+      },
+      {
+        "number": 480,
+        "title": "feat: Forward Paper 014 — live virtual research dashboard with five strategy charts",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-paper-014-public-dashboard",
+        "sha": "2b369cbf3e8b57448114a63a761fb3a68e678788",
+        "base": "main",
+        "baseSha": "3f905d171d334c166c6dd6124ffa058f276b3a99",
+        "updatedAt": "2026-10-10T13:05:15Z",
+        "mergedAt": "2026-10-10T13:05:15Z"
+      },
+      {
+        "number": 479,
+        "title": "feat: Forward Paper 014 — isolated server worker, append-only research ledger, Python-tested",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/forward-paper-014-production-safe",
+        "sha": "a8b3003788dc0229ce210f0de5daf65b11b8aa25",
+        "base": "main",
+        "baseSha": "7ca96dba55f263a552b300516b9aebf563f6f9be",
+        "updatedAt": "2026-10-10T13:00:15Z",
+        "mergedAt": "2026-10-10T13:00:14Z"
+      },
+      {
+        "number": 478,
+        "title": "Financial Frontier Provenance 017: authenticated Binance server refetch and Discovery mathematical replay",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-server-source-replay-017",
+        "sha": "1f33bceb6fad19d1202942c694e8a2f5411e7ea8",
+        "base": "main",
+        "baseSha": "2cdcc70c06581c26358cf5c8c67cdc17a04b3f38",
+        "updatedAt": "2026-10-10T12:33:53Z",
+        "mergedAt": "2026-10-10T12:33:53Z"
+      },
+      {
+        "number": 477,
+        "title": "Financial Frontier v0.8 — recoverable scientific-memory checkpoints with bounded Actions restore",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-evidence-checkpoint-v08-20261010",
+        "sha": "1fd514ea05b94fdbbcbae3f7d08707aad174d8cf",
+        "base": "research/frontier-scientific-memory-v07-20261010",
+        "baseSha": "73bf84235a389f198df870dc5967874dcfeac3ae",
+        "updatedAt": "2026-10-10T12:31:47Z",
+        "mergedAt": null
+      },
+      {
+        "number": 476,
+        "title": "Financial Frontier v0.7 — Scientific Memory & independent-evidence integrity in VETO",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-scientific-memory-v07-20261010",
+        "sha": "73bf84235a389f198df870dc5967874dcfeac3ae",
+        "base": "research/frontier-budgeted-worker-v06-20261010",
+        "baseSha": "e985ba6ba2691abfa2ec9e2fe74d7e0a1ae1bd87",
+        "updatedAt": "2026-10-10T11:30:16Z",
+        "mergedAt": null
+      },
+      {
+        "number": 475,
+        "title": "Financial Frontier E2C: public scientific notebook and transparently preliminary OKX evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-e2c-evidence-notebook-20261010",
+        "sha": "b7b2aa18a779bc642be2b1728c3cbb8f6fb81d94",
+        "base": "main",
+        "baseSha": "acd7dc8311752e64663d6345ea7c24e228f5e712",
+        "updatedAt": "2026-10-10T11:31:57Z",
+        "mergedAt": "2026-10-10T11:31:57Z"
+      },
+      {
+        "number": 474,
+        "title": "Financial Frontier Governance 016: safe invited-account research opinions with RLS",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-governance-review-016",
+        "sha": "2b6aecfc0f4fd576183cb90aab529f92d19c4ab3",
+        "base": "main",
+        "baseSha": "acd7dc8311752e64663d6345ea7c24e228f5e712",
+        "updatedAt": "2026-10-10T11:29:37Z",
+        "mergedAt": "2026-10-10T11:29:37Z"
+      },
+      {
+        "number": 473,
+        "title": "VETO H016 Historical Research Lab: decision stability, coverage attribution and evidence receipts",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/historical-decision-stability-lab-20261010",
+        "sha": "6952e0e65a4a587425144b66bf1f27f85f536930",
+        "base": "main",
+        "baseSha": "acd7dc8311752e64663d6345ea7c24e228f5e712",
+        "updatedAt": "2026-10-10T11:29:17Z",
+        "mergedAt": "2026-10-10T11:29:16Z"
+      },
+      {
+        "number": 472,
+        "title": "Financial Frontier E2C: actual OKX exchange and never-trained XRP/DOGE/ADA falsification",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-e2c-okx-new-assets-20261010",
+        "sha": "e88f08c12d9d9d470c25c8f760bfda38554828eb",
+        "base": "research/frontier-e2b-spot-transfer-v01",
+        "baseSha": "a2107ef0ea36ef6787bd6306d1f50ccf24c99d70",
+        "updatedAt": "2026-10-10T11:34:06Z",
+        "mergedAt": null
+      },
+      {
+        "number": 471,
+        "title": "Financial Frontier v0.6 — bounded daily research worker and reviewed run history in VETO",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-budgeted-worker-v06-20261010",
+        "sha": "e985ba6ba2691abfa2ec9e2fe74d7e0a1ae1bd87",
+        "base": "feature/frontier-public-ledger-command-center-20261010",
+        "baseSha": "a68946eb7180637638dd1e1c0818c295b9b964e3",
+        "updatedAt": "2026-10-10T11:20:38Z",
+        "mergedAt": null
+      },
+      {
+        "number": 470,
+        "title": "Financial Frontier OS 015 — production RLS private research receipt vault (rebased)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-private-review-vault-015-rebased",
+        "sha": "3bed47413491142c1ce96698dd262300bd03971e",
+        "base": "main",
+        "baseSha": "02c8bb331390f35fc665d071cbcca2b42f2cf931",
+        "updatedAt": "2026-10-10T11:19:04Z",
+        "mergedAt": "2026-10-10T11:19:03Z"
+      },
+      {
+        "number": 469,
+        "title": "Financial Frontier OS 015 — protected server-backed personal research review receipt vault",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-private-review-vault-015",
+        "sha": "e1e6d1f1aed5f4c031f14b6ebfa0080ffc1186ea",
+        "base": "main",
+        "baseSha": "96cfd699d93f2c72748b19d7562a39dccc0aa761",
+        "updatedAt": "2026-10-10T11:19:11Z",
+        "mergedAt": null
+      },
+      {
+        "number": 468,
+        "title": "VETO Proof of Intelligence: real validation, baseline comparisons and immutable traces",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/proof-of-intelligence-public-20261010",
+        "sha": "6e591113b748fc5590f4cf652aa8e105d77cd862",
+        "base": "main",
+        "baseSha": "96cfd699d93f2c72748b19d7562a39dccc0aa761",
+        "updatedAt": "2026-10-10T11:15:17Z",
+        "mergedAt": "2026-10-10T11:15:17Z"
+      },
+      {
+        "number": 467,
+        "title": "Financial Frontier public evidence: E2A and E2B results, uncertainty-aware ledger",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-e2a-e2b-evidence-release-20261010",
+        "sha": "00e650e8780953fc44100bdf9c90f51657b446d7",
+        "base": "main",
+        "baseSha": "9562c10aa06862fa1bcd008756ca954bb4fbb392",
+        "updatedAt": "2026-10-10T11:10:41Z",
+        "mergedAt": "2026-10-10T11:10:41Z"
+      },
+      {
+        "number": 466,
+        "title": "feat: VETO Research Arena + Forward Paper 014 — graphs, rigorous simulation and private event ledger",
+        "state": "open",
+        "draft": true,
+        "head": "feature/paper-lab-historical-replay-v01",
+        "sha": "0ac57e053b7df04b3299e01fdd9d2f1a72d5824b",
+        "base": "main",
+        "baseSha": "9562c10aa06862fa1bcd008756ca954bb4fbb392",
+        "updatedAt": "2026-10-10T12:41:50Z",
+        "mergedAt": null
+      },
+      {
+        "number": 465,
+        "title": "VETO Financial Frontier v0.5 — Research Command Center + published scientific ledger",
+        "state": "open",
+        "draft": true,
+        "head": "feature/frontier-public-ledger-command-center-20261010",
+        "sha": "a68946eb7180637638dd1e1c0818c295b9b964e3",
+        "base": "feature/financial-frontier-veto-website-20261010",
+        "baseSha": "52d9750704a564ad41c50c7b2c94714572c4461f",
+        "updatedAt": "2026-10-10T11:10:36Z",
+        "mergedAt": null
+      },
+      {
+        "number": 464,
+        "title": "Financial Frontier E2B: frozen futures-risk model transported to spot — negative taker-flow and 99.5% target overlap",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-e2b-spot-transfer-v01",
+        "sha": "a2107ef0ea36ef6787bd6306d1f50ccf24c99d70",
+        "base": "research/frontier-e2a-selective-risk-v01",
+        "baseSha": "0642493c031ad95d55647395980a8d964354cc2a",
+        "updatedAt": "2026-10-10T11:07:41Z",
+        "mergedAt": null
+      },
+      {
+        "number": 463,
+        "title": "VETO Scientific Evidence Review 014: adversarial replay of Discovery and Replication",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-evidence-review-014",
+        "sha": "0d8c782abf22278de4729cc10761b4a47b91cf44",
+        "base": "main",
+        "baseSha": "9944e3b6e91d6693c733b736483b37e23aebe91b",
+        "updatedAt": "2026-10-10T11:05:44Z",
+        "mergedAt": "2026-10-10T11:05:44Z"
+      },
+      {
+        "number": 462,
+        "title": "VETO public intelligence: real-data proof, live hero and research discovery",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/public-intelligence-evidence-20261010",
+        "sha": "23d2402f3da9a63ddd90f9e688a99b883beebb5a",
+        "base": "main",
+        "baseSha": "83e7c293890390ef7a9b831dfcf0df72f0ecf4b9",
+        "updatedAt": "2026-10-10T11:05:00Z",
+        "mergedAt": "2026-10-10T11:05:00Z"
+      },
+      {
+        "number": 461,
+        "title": "Research: Financial Frontier E3 independent L2 replication protocol (design only)",
+        "state": "open",
+        "draft": true,
+        "head": "research/financial-frontier-e3-replication-protocol-20261010",
+        "sha": "72cc441bda4a71e0d638651253b475f3d61a0656",
+        "base": "main",
+        "baseSha": "83e7c293890390ef7a9b831dfcf0df72f0ecf4b9",
+        "updatedAt": "2026-10-10T11:23:44Z",
+        "mergedAt": null
+      },
+      {
+        "number": 460,
+        "title": "VETO website: Financial Frontier public research page + evidence passport",
+        "state": "open",
+        "draft": true,
+        "head": "feature/financial-frontier-veto-website-20261010",
+        "sha": "52d9750704a564ad41c50c7b2c94714572c4461f",
+        "base": "research/financial-frontier-autonomous-lab-v01",
+        "baseSha": "78f905fea8109b77c0af9d2206f196582cb727e4",
+        "updatedAt": "2026-10-10T10:51:34Z",
+        "mergedAt": null
+      },
+      {
+        "number": 459,
+        "title": "VETO Discovery Replication Gate 013: frozen-model later-time checks and transparent attempted-family diagnostics",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-replication-gate-013",
+        "sha": "12cf16393f2608df85cee59d374ea6e6a43a9be7",
+        "base": "main",
+        "baseSha": "f6e125d983ef114e0e1165963f8de56eed335ecf",
+        "updatedAt": "2026-10-10T10:48:35Z",
+        "mergedAt": "2026-10-10T10:48:35Z"
+      },
+      {
+        "number": 458,
+        "title": "Financial Frontier E2A: genuine Binance hourly selective-risk pilot, negative flow augmentation and reproduction",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-e2a-selective-risk-v01",
+        "sha": "0642493c031ad95d55647395980a8d964354cc2a",
+        "base": "main",
+        "baseSha": "f6e125d983ef114e0e1165963f8de56eed335ecf",
+        "updatedAt": "2026-10-10T10:39:47Z",
+        "mergedAt": null
+      },
+      {
+        "number": 457,
+        "title": "VETO Discovery 012: falsifiable hypothesis registry and transparent local experiment history",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/discovery-local-hypothesis-registry-012",
+        "sha": "8be85fcdc9cf32b43522c65da801c007476a2b46",
+        "base": "main",
+        "baseSha": "c98fe7f799261b3ae2e99118697f5423ee5f25e4",
+        "updatedAt": "2026-10-10T10:33:55Z",
+        "mergedAt": "2026-10-10T10:33:54Z"
+      },
+      {
+        "number": 456,
+        "title": "Financial Frontier E1B: historic depth archive source audit, bounded ingest and continuity fail-closed",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-archive-feasibility-v01",
+        "sha": "828c6096237e389f154c5d1534a3eb576027b3db",
+        "base": "research/frontier-e1b-competing-risk-replay",
+        "baseSha": "caf8d6e48bef2fffb6526de71771ae5e0d8b7126",
+        "updatedAt": "2026-10-10T10:30:49Z",
+        "mergedAt": null
+      },
+      {
+        "number": 455,
+        "title": "Financial Frontier 2.0: E1B scientific notebook, provenance and competing outcomes",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/frontier-research-journal-v02-20261010",
+        "sha": "599791637779897ef1e3b404226000557632893c",
+        "base": "main",
+        "baseSha": "5f7ca465eb90df6ecbafe3d83272f74b1a08c106",
+        "updatedAt": "2026-10-10T10:18:56Z",
+        "mergedAt": "2026-10-10T10:18:56Z"
+      },
+      {
+        "number": 454,
+        "title": "VETO Academy Discovery Bench 011: train-only model contest, OOS review and negative evidence",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-discovery-hypothesis-bench",
+        "sha": "2ed560bbf064d2771c30c672f2bfe01cc0fcde6b",
+        "base": "main",
+        "baseSha": "9debaeaafa687fa9c83d80d03046d77a20c3b09c",
+        "updatedAt": "2026-10-10T10:14:12Z",
+        "mergedAt": "2026-10-10T10:14:12Z"
+      },
+      {
+        "number": 453,
+        "title": "Financial Frontier E1B: strict full-L2 replay and competing-risk science protocol",
+        "state": "open",
+        "draft": true,
+        "head": "research/frontier-e1b-competing-risk-replay",
+        "sha": "caf8d6e48bef2fffb6526de71771ae5e0d8b7126",
+        "base": "research/financial-frontier-e1-20261010",
+        "baseSha": "ca5990df6fd4c56526b0c7835b2c91284eeefdec",
+        "updatedAt": "2026-10-10T10:20:56Z",
+        "mergedAt": null
+      },
+      {
+        "number": 452,
+        "title": "feat: VETO Alpha Factory V0.14 — pg_cron science clock tested, training provenance and negative pilots",
+        "state": "open",
+        "draft": true,
+        "head": "feature/alpha-factory-experimental-v1",
+        "sha": "71b7c5b7b7aaac808c5ca99a74def97ffb638906",
+        "base": "main",
+        "baseSha": "9debaeaafa687fa9c83d80d03046d77a20c3b09c",
+        "updatedAt": "2026-10-10T20:27:40Z",
+        "mergedAt": null
+      },
+      {
+        "number": 451,
+        "title": "VETO Academy × Financial Frontier: read-only market data and quarantined research handoff",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-frontier-readonly-evidence-bridge",
+        "sha": "4d900bf52bf03e8344d541bb054e7c2f01a82988",
+        "base": "main",
+        "baseSha": "7ce188ac3a05b869ceea06cc2415ef680c80e05e",
+        "updatedAt": "2026-10-10T10:02:22Z",
+        "mergedAt": "2026-10-10T10:02:22Z"
+      },
+      {
+        "number": 450,
+        "title": "Financial Frontier: public scientific research room, evidence ledger and AI Lab bridge",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/financial-frontier-public-ledger-20261010",
+        "sha": "83be899404da85bf7583939fe203ae13b5ffb4d9",
+        "base": "main",
+        "baseSha": "a0b93c92404db49fa25b145180e233318068cdbc",
+        "updatedAt": "2026-10-10T10:00:30Z",
+        "mergedAt": "2026-10-10T10:00:30Z"
+      },
+      {
+        "number": 449,
+        "title": "Research: Financial Frontier Project Zero v0.4 — scientific missions & literature frontier",
+        "state": "open",
+        "draft": true,
+        "head": "research/financial-frontier-autonomous-lab-v01",
+        "sha": "78f905fea8109b77c0af9d2206f196582cb727e4",
+        "base": "research/financial-frontier-e1-20261010",
+        "baseSha": "56e18032043087447e9aae46e3e85acdada30f35",
+        "updatedAt": "2026-10-10T10:40:48Z",
+        "mergedAt": null
+      },
+      {
+        "number": 448,
+        "title": "VETO Academy Quantitative: causal volatility experiment / Lab 010",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-quantitative-volatility-protocol",
+        "sha": "f56511e25fd6e2210a46f22e53df00767130eb30",
+        "base": "main",
+        "baseSha": "7449f30850d5ea44c432a7e0162a075d883452c6",
+        "updatedAt": "2026-10-10T09:52:30Z",
+        "mergedAt": "2026-10-10T09:52:30Z"
+      },
+      {
+        "number": 447,
+        "title": "Research: Financial Frontier E1 L2 resilience prototype + exploratory Binance pilot",
+        "state": "open",
+        "draft": true,
+        "head": "research/financial-frontier-e1-20261010",
+        "sha": "ca5990df6fd4c56526b0c7835b2c91284eeefdec",
+        "base": "main",
+        "baseSha": "7449f30850d5ea44c432a7e0162a075d883452c6",
+        "updatedAt": "2026-10-10T09:59:44Z",
+        "mergedAt": null
+      },
+      {
+        "number": 446,
+        "title": "VETO Academy Professional: 3 quantitative cases, research memos and bilingual access",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-professional-casebook",
+        "sha": "a3120c5e146a60c38a7d787eb926452643e1bbef",
+        "base": "main",
+        "baseSha": "78abb84c6d93238b1c622ad2e5f3c3b44b3000e4",
+        "updatedAt": "2026-10-10T09:26:52Z",
+        "mergedAt": "2026-10-10T09:26:52Z"
+      },
+      {
+        "number": 445,
+        "title": "VETO Academy: launch source-linked Foundation learning path (RU/EN/HY)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-foundation-learning-path",
+        "sha": "1a7f2384354b8b0b955855af2632aae20f64dc14",
+        "base": "main",
+        "baseSha": "04f4c7429bd230427e8a5cd2469c112f73cc38c4",
+        "updatedAt": "2026-10-10T09:08:45Z",
+        "mergedAt": "2026-10-10T09:08:45Z"
+      },
+      {
+        "number": 444,
+        "title": "VETO Academy: premium book reading milestones + Chapter 01 editorial expansion",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-book-reader-ch1-editorial",
+        "sha": "1b4fe610a83d65d797f911674d0988dd8b9c577f",
+        "base": "main",
+        "baseSha": "cb92b394d9109656ccb962649847ffa552335409",
+        "updatedAt": "2026-10-10T08:58:15Z",
+        "mergedAt": "2026-10-10T08:58:15Z"
+      },
+      {
+        "number": 443,
+        "title": "VETO Academy: 180-day public Binance history + tamper-detectable research capsules",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-historical-longrange-provenance",
+        "sha": "4deafe2957b39f25e177b70cad0183cc9ed8b301",
+        "base": "main",
+        "baseSha": "928f2fd6f60512f4379d5a803649de484f9a4636",
+        "updatedAt": "2026-10-09T12:50:16Z",
+        "mergedAt": "2026-10-09T12:50:15Z"
+      },
+      {
+        "number": 442,
+        "title": "VETO Academy: read-only BTC/ETH/SOL exchange history in Research Lab 009",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-readonly-hyperliquid-history",
+        "sha": "9590585913090bdc5f01c91079f27916d499deb3",
+        "base": "main",
+        "baseSha": "18f99adee18e3b4f5f05f5d0d51a3e3b7a4d8175",
+        "updatedAt": "2026-10-09T12:31:26Z",
+        "mergedAt": "2026-10-09T12:31:25Z"
+      },
+      {
+        "number": 441,
+        "title": "VETO Academy IX: 30 chapters, client-side CSV Walk-Forward Research Lab 009, mobile navigation",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-research-lab-ix",
+        "sha": "91e0554d97740259498c12ebbcbaabd078876977",
+        "base": "main",
+        "baseSha": "b6ce59cb5f211a61d96c267ff492b6d8b5010ec1",
+        "updatedAt": "2026-10-09T12:17:26Z",
+        "mergedAt": "2026-10-09T12:17:26Z"
+      },
+      {
+        "number": 440,
+        "title": "VETO UI P3: fix mobile CSS cascade and improve financial chart readability",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-design-system-p3-css-cascade-readability-2026-10-09",
+        "sha": "3c366f537f213133797aa4ce6edd95dd6d33f4b2",
+        "base": "main",
+        "baseSha": "bbf2d261604db10ad2847f80781a1b50c0eaa984",
+        "updatedAt": "2026-10-09T12:03:21Z",
+        "mergedAt": "2026-10-09T12:03:21Z"
+      },
+      {
+        "number": 439,
+        "title": "VETO Academy Part VIII: behavioral finance book chapters + Behavior Lab 008 (RU/EN/HY)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-behavior-viii",
+        "sha": "03b9a57ec8a78193be084d78ecd30d96a4527ebb",
+        "base": "main",
+        "baseSha": "e79c7bed49ab822ce9f2591c64250a9f31b0f475",
+        "updatedAt": "2026-10-09T11:53:33Z",
+        "mergedAt": "2026-10-09T11:53:33Z"
+      },
+      {
+        "number": 438,
+        "title": "VETO UI follow-up: protect nested risk typography from global hero styles",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-scoped-workspace-typography-2026-10-09",
+        "sha": "770dbb9d7959180ba45e01c251243f9e40d5df5c",
+        "base": "main",
+        "baseSha": "bed01d79a7b77a7de15b12dc7593c414a3e1a005",
+        "updatedAt": "2026-10-09T11:47:42Z",
+        "mergedAt": "2026-10-09T11:47:42Z"
+      },
+      {
+        "number": 437,
+        "title": "VETO UI P2: unify Portfolio, Agent, Research and God's Eye workflows",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-design-system-p2-workspace-unity-2026-10-09",
+        "sha": "4c64a2034ba6e3a60cd1ffbf9b2a5e824de24bea",
+        "base": "main",
+        "baseSha": "615e75cc556ae7e835d365b96e21066061494c50",
+        "updatedAt": "2026-10-09T11:46:23Z",
+        "mergedAt": "2026-10-09T11:46:23Z"
+      },
+      {
+        "number": 436,
+        "title": "VETO Academy Part VII: 24 chapters + seeded Risk Monte Carlo Lab 007",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-risk-monte-carlo-vii",
+        "sha": "5142a2857119d94a5ec034ca27bd7c2970122777",
+        "base": "main",
+        "baseSha": "ded9f87202f13db70e48c8aaa29e36a366557580",
+        "updatedAt": "2026-10-09T11:13:19Z",
+        "mergedAt": "2026-10-09T11:13:19Z"
+      },
+      {
+        "number": 435,
+        "title": "VETO UI P1: fix cross-asset freshness mismatch in Markets and Decision",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-design-system-p1-evidence-2026-10-09",
+        "sha": "07a867994c41792a344e2e42e1196de734d9af0b",
+        "base": "main",
+        "baseSha": "24c95be51c46b0f69619d02d72353a839f8dc485",
+        "updatedAt": "2026-10-09T11:08:06Z",
+        "mergedAt": "2026-10-09T11:08:06Z"
+      },
+      {
+        "number": 434,
+        "title": "VETO Design System P1: accessible Decision navigation, advanced tools, truthful runtime",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-design-system-p1-navigation-2026-10-09",
+        "sha": "a20d384e266075cd1421d613c342480d6ac01c01",
+        "base": "main",
+        "baseSha": "a1ee6b892bc6951df92ea1d4e29376d52c22fcf5",
+        "updatedAt": "2026-10-09T11:05:17Z",
+        "mergedAt": "2026-10-09T11:05:17Z"
+      },
+      {
+        "number": 433,
+        "title": "VETO Academy Part V: 21 chapters and evidence-led Strategy Lab 006 (RU/EN/HY)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-no-magic-indicators-strategy-lab",
+        "sha": "175f04d31e9baddf95893187c79bc04c0de22762",
+        "base": "main",
+        "baseSha": "9e999fd3d4b38aeb8fb7ee53cd5d43de46e0e4ea",
+        "updatedAt": "2026-10-09T10:57:51Z",
+        "mergedAt": "2026-10-09T10:57:51Z"
+      },
+      {
+        "number": 432,
+        "title": "VETO Design System 2.0 — fix CSS correctness and unify all workspace primitives",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-unified-design-system-p0-2026-10-09",
+        "sha": "011a574b9f09e42c7bf8df60b23785d64b8bbff6",
+        "base": "main",
+        "baseSha": "9c0e1783e133caea1de093d96fb599fceb12086d",
+        "updatedAt": "2026-10-09T10:55:31Z",
+        "mergedAt": "2026-10-09T10:55:31Z"
+      },
+      {
+        "number": 431,
+        "title": "VETO Academy: 18 chapters + Execution Lab 005 (order books, makers, perpetuals)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-orderbook-derivatives-lab",
+        "sha": "c2300eb1c7314794b534d5b469b76ec55d38e22e",
+        "base": "main",
+        "baseSha": "b072b34a00380733b29e4d826e18e98d1106bfa9",
+        "updatedAt": "2026-10-09T10:33:13Z",
+        "mergedAt": "2026-10-09T10:32:46Z"
+      },
+      {
+        "number": 430,
+        "title": "Fix: classify unavailable exchange endpoints separately from bad market quotes",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/provider-access-restrictions-2026-10-08",
+        "sha": "104927bfc22758f6d8a936f11e7c5293a0d97496",
+        "base": "main",
+        "baseSha": "55de4b627e0c9d07187e584dbc0316f0326df3f0",
+        "updatedAt": "2026-10-08T17:45:53Z",
+        "mergedAt": "2026-10-08T17:45:53Z"
+      },
+      {
+        "number": 429,
+        "title": "P0: recover silent Bybit market-feed WebSockets and prevent stale VETO data",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/bybit-market-feed-stall-2026-10-08",
+        "sha": "f399117ff1fedd5d53195685ff8654956efa51cc",
+        "base": "main",
+        "baseSha": "bb712c07537648fa926613ce601130c6a968e5c7",
+        "updatedAt": "2026-10-08T17:43:01Z",
+        "mergedAt": "2026-10-08T17:43:01Z"
+      },
+      {
+        "number": 428,
+        "title": "VETO Academy Part III: Bitcoin Ethereum stablecoins + Crypto Lab (RU/EN/HY)",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-crypto-anatomy-chapters",
+        "sha": "19e81329bebf9e4b9bfc10f07b4a29e293539aa0",
+        "base": "main",
+        "baseSha": "77ff59a5435274c165e46cfd54700224bfbfb72f",
+        "updatedAt": "2026-10-08T17:38:54Z",
+        "mergedAt": "2026-10-08T17:38:54Z"
+      },
+      {
+        "number": 427,
+        "title": "VETO Academy: 12-chapter book, Bond Lab, responsive mobile/Fold/desktop polish",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-bonds-dollar-funding",
+        "sha": "5f2bf086d11e6736dbba41a7b1061c03ec0e8776",
+        "base": "main",
+        "baseSha": "5c63a867d678ac4c8cf64d840b37954120ae67e5",
+        "updatedAt": "2026-10-08T17:12:01Z",
+        "mergedAt": "2026-10-08T17:12:01Z"
+      },
+      {
+        "number": 426,
+        "title": "Add VETO Academy Part II and interactive Money Lab",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-part-two-money-system",
+        "sha": "607c00ca397f6d44d096eb64160e40ba535c3932",
+        "base": "main",
+        "baseSha": "3934eb29d968662fdd5bd9f4bb76711a69503eb4",
+        "updatedAt": "2026-10-08T15:31:47Z",
+        "mergedAt": "2026-10-08T15:31:47Z"
+      },
+      {
+        "number": 425,
+        "title": "VETO Academy: Volume I six-chapter trilingual book, Risk Lab and Foundation exam",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/academy-volume-1-foundation",
+        "sha": "421e122b4f74f2a73380ac4327d6c2e21491353b",
+        "base": "main",
+        "baseSha": "292865c83c80fb656d41d0c9610f076511095f40",
+        "updatedAt": "2026-10-08T14:18:36Z",
+        "mergedAt": "2026-10-08T14:18:35Z"
+      },
+      {
+        "number": 424,
+        "title": "Add VETO Real Trading Academy and trilingual book preview",
+        "state": "closed",
+        "draft": false,
+        "head": "feature/veto-real-trading-academy",
+        "sha": "e68533e26dd7a844938aaa19b9f99982975b7b82",
+        "base": "main",
+        "baseSha": "98ec5f3196f53ed082c4b1b56344ebab60845047",
+        "updatedAt": "2026-10-08T13:59:51Z",
+        "mergedAt": "2026-10-08T13:59:50Z"
+      },
+      {
+        "number": 423,
+        "title": "Add VETO market cognition audit and shadow research layer",
+        "state": "open",
+        "draft": false,
+        "head": "codex/veto-market-cognition-audit-2026-10-06",
+        "sha": "f81951d8e03ffe04e65d4c5557f88a4666616edc",
+        "base": "main",
+        "baseSha": "98ec5f3196f53ed082c4b1b56344ebab60845047",
+        "updatedAt": "2026-10-08T17:10:26Z",
+        "mergedAt": null
+      },
+      {
+        "number": 422,
+        "title": "Restructure VETO Agent into Execution Authority",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-agent-structure-20261006",
+        "sha": "d3e581eae7c7ae000070d786f93c38f79d6a093e",
+        "base": "main",
+        "baseSha": "31da92e2507efab34ebabd1354f9c6e850839923",
+        "updatedAt": "2026-10-06T12:51:55Z",
+        "mergedAt": "2026-10-06T12:51:55Z"
+      },
+      {
+        "number": 421,
+        "title": "Restructure VETO Portfolio into Capital Control",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-portfolio-structure-20261006",
+        "sha": "335ff04afd8938ebf91ae824f4f067bc87718868",
+        "base": "main",
+        "baseSha": "f29b8e864bc6c4c24fad69f7e01afc939cd5b85d",
+        "updatedAt": "2026-10-06T12:49:26Z",
+        "mergedAt": "2026-10-06T12:49:26Z"
+      },
+      {
+        "number": 420,
+        "title": "Restructure VETO Pre-Trade Firewall",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-terminal-structure-20261006",
+        "sha": "17df0e09e3422ac17a3af1ec43d4f079bd252931",
+        "base": "main",
+        "baseSha": "fc604a0c20b5f1ed8e0a9be1034ecf21c971102b",
+        "updatedAt": "2026-10-06T12:47:03Z",
+        "mergedAt": "2026-10-06T12:47:03Z"
+      },
+      {
+        "number": 419,
+        "title": "Restructure VETO Markets command radar",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-markets-structure-20261006",
+        "sha": "5910af36eed6c0da67c364e44275d3d926c6d29c",
+        "base": "main",
+        "baseSha": "280beee2a13c980ccd2222a172e1889759c9a0f6",
+        "updatedAt": "2026-10-06T12:44:14Z",
+        "mergedAt": "2026-10-06T12:44:13Z"
+      },
+      {
+        "number": 418,
+        "title": "Restructure VETO Decision Command cockpit",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-command-structure-20261006",
+        "sha": "e5a5f2d0efa9813ae5a3a0e393e860c8172b25d5",
+        "base": "main",
+        "baseSha": "85b9715b42844308458b7578f942890519e7c595",
+        "updatedAt": "2026-10-06T12:40:54Z",
+        "mergedAt": "2026-10-06T12:40:54Z"
+      },
+      {
+        "number": 417,
+        "title": "Make VETO redesign visually unmistakable",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-visible-redesign-20261006",
+        "sha": "da9d0fe074b2a7aac704dd9cce672a0cd20ac0c5",
+        "base": "main",
+        "baseSha": "6a3e2db57df1a31296e76a10dab2224306c764b5",
+        "updatedAt": "2026-10-06T12:29:49Z",
+        "mergedAt": "2026-10-06T12:29:49Z"
+      },
+      {
+        "number": 416,
+        "title": "Polish VETO advanced intelligence and operator workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-advanced-workspaces-polish-20261006",
+        "sha": "579afc9cbabc0820d0c143e1cdc67c3993aa0ed8",
+        "base": "main",
+        "baseSha": "735c026167d70c6b873d4acd0f49f2959fd5171a",
+        "updatedAt": "2026-10-06T10:09:43Z",
+        "mergedAt": "2026-10-06T10:09:43Z"
+      },
+      {
+        "number": 415,
+        "title": "Polish VETO entry and commercial surfaces",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-entry-surfaces-polish-20261006",
+        "sha": "712d388f937f2be678e570586b144c35bc4c4975",
+        "base": "main",
+        "baseSha": "2aae58222f102acd02a45a68ff1ec098326cfd55",
+        "updatedAt": "2026-10-06T10:05:19Z",
+        "mergedAt": "2026-10-06T10:05:19Z"
+      },
+      {
+        "number": 414,
+        "title": "Polish VETO operational workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-ops-workspaces-polish-20261006",
+        "sha": "fc26167cde48a5fb9595e7bb71db3b5de19ca439",
+        "base": "main",
+        "baseSha": "028e5a15aaba80119ee225fe9935f543d0168989",
+        "updatedAt": "2026-10-06T10:01:12Z",
+        "mergedAt": "2026-10-06T10:01:12Z"
+      },
+      {
+        "number": 413,
+        "title": "Polish VETO risk, memory and evidence workspaces",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-secondary-workspaces-polish-20261006",
+        "sha": "849f9bdda93443a97728ce038141dced023721b2",
+        "base": "main",
+        "baseSha": "2b9c5ef1c266105e5aa60467180b449aae72317f",
+        "updatedAt": "2026-10-06T09:57:04Z",
+        "mergedAt": "2026-10-06T09:57:03Z"
+      },
+      {
+        "number": 412,
+        "title": "Unify VETO core workspaces visually",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-system-visual-polish-20261006",
+        "sha": "01489e5e73c7b8131388fa9a5eef903d386c03dd",
+        "base": "main",
+        "baseSha": "afef0d078a3888e6bea717e06b4f660958ea9c71",
+        "updatedAt": "2026-10-06T09:48:54Z",
+        "mergedAt": "2026-10-06T09:48:54Z"
+      },
+      {
+        "number": 411,
+        "title": "Polish VETO Decision Command visual hierarchy",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-command-visual-polish-20261006",
+        "sha": "6707dd57fb9db839ba33f5e223a0ad9a5b9cccd8",
+        "base": "main",
+        "baseSha": "d9370c424ae8347b8b79ff61d7a61360071924e9",
+        "updatedAt": "2026-10-06T09:39:30Z",
+        "mergedAt": "2026-10-06T09:39:30Z"
+      },
+      {
+        "number": 410,
+        "title": "Redesign VETO as an institutional decision workstation",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/veto-institutional-redesign-20261003",
+        "sha": "870b879bd41468d33842514305d50b63f05662ad",
+        "base": "main",
+        "baseSha": "57a88b332517e9efafb25800e26a852d8aa1363b",
+        "updatedAt": "2026-10-03T16:12:26Z",
+        "mergedAt": "2026-10-03T16:12:26Z"
+      },
+      {
+        "number": 409,
+        "title": "Stagger VETO non-live workloads behind the decision path",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-background-stagger-20261001",
+        "sha": "00d84a99b9fb9da2d8ed65beae877a9f2e256ceb",
+        "base": "main",
+        "baseSha": "f0be52b549306a28daa62c97ac583f261e637a60",
+        "updatedAt": "2026-10-01T07:46:33Z",
+        "mergedAt": "2026-10-01T07:46:32Z"
+      },
+      {
+        "number": 408,
+        "title": "Remove VETO startup research pressure from the live decision path",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-admission-edge-warmup-20261001",
+        "sha": "7865a182af87a1a5f2f8472217185ee5f35f5b99",
+        "base": "main",
+        "baseSha": "7a98fb5d584781625441aee3b975afb829bc8932",
+        "updatedAt": "2026-10-01T07:39:52Z",
+        "mergedAt": "2026-10-01T07:39:52Z"
+      },
+      {
+        "number": 407,
+        "title": "Harden VETO research and background workloads against timeouts",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-timeout-hardening-20261001",
+        "sha": "552ddaeb0905c83670191a8e16b18dc64e817fb3",
+        "base": "main",
+        "baseSha": "7d3d0e8178e7b6b8c430b74ecade2492e3c63fb1",
+        "updatedAt": "2026-10-01T07:33:21Z",
+        "mergedAt": "2026-10-01T07:33:21Z"
+      },
+      {
+        "number": 406,
+        "title": "Tighten VETO NOW mobile clarity and remove CONTEXT leakage",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-now-mobile-clarity-20261001",
+        "sha": "9accc6d21c999a3f31edc7fc4aafd8c1113d685c",
+        "base": "main",
+        "baseSha": "a323e31898c253af64436e55e0aebc4131ac0b29",
+        "updatedAt": "2026-10-01T07:01:49Z",
+        "mergedAt": "2026-10-01T07:01:48Z"
+      },
+      {
+        "number": 405,
+        "title": "Isolate VETO background outcome and Strategy Lab workloads",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-background-workload-isolation-20261001",
+        "sha": "32e1b28783270796ea161824152714068ffbdfb6",
+        "base": "main",
+        "baseSha": "9217a5a2825aed2fd96d159694c3a2e1bd507cbe",
+        "updatedAt": "2026-10-01T06:59:51Z",
+        "mergedAt": "2026-10-01T06:59:51Z"
+      },
+      {
+        "number": 404,
+        "title": "Remove mixed English jargon from Russian VETO NOW",
+        "state": "closed",
+        "draft": false,
+        "head": "polish/veto-now-russian-language-20260930",
+        "sha": "8b406a8e04e940ae42b9955831c114a0d2d5deac",
+        "base": "main",
+        "baseSha": "3088ae9fdf5eec42b04d5fdec4a0298349193d0c",
+        "updatedAt": "2026-09-30T18:08:38Z",
+        "mergedAt": "2026-09-30T18:08:37Z"
+      },
+      {
+        "number": 403,
+        "title": "Give isolated VETO research scans a production-sized query budget",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-research-calibration-timeouts-20260930",
+        "sha": "e9db2a588ef2f2d863dd187455f9d3b7c630e5df",
+        "base": "main",
+        "baseSha": "9bdbf04f4375219245579acf1b8188209f1605f7",
+        "updatedAt": "2026-09-30T18:05:27Z",
+        "mergedAt": "2026-09-30T18:05:27Z"
+      },
+      {
+        "number": 402,
+        "title": "Localize remaining live VETO reasons and triggers",
+        "state": "closed",
+        "draft": false,
+        "head": "polish/veto-now-live-copy-20260930",
+        "sha": "6dec36c0eb97ab778f4bd7b7ccd743fb7cb1d9fe",
+        "base": "main",
+        "baseSha": "f3e0acb0ec7c68108bbbcc854f88f5572ff0f5d5",
+        "updatedAt": "2026-09-30T18:01:43Z",
+        "mergedAt": "2026-09-30T18:01:31Z"
+      },
+      {
+        "number": 401,
+        "title": "Isolate VETO research scans from live background DB capacity",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-research-pool-isolation-20260930",
+        "sha": "da8c826512405854e68aa9b938e3b2e9762680b1",
+        "base": "main",
+        "baseSha": "8d666973cd41a1a1a7cd9591a8ee7baeb208dddc",
+        "updatedAt": "2026-09-30T17:59:01Z",
+        "mergedAt": "2026-09-30T17:59:01Z"
+      },
+      {
+        "number": 400,
+        "title": "Polish VETO NOW decision clarity and localization",
+        "state": "closed",
+        "draft": false,
+        "head": "polish/veto-now-decision-clarity-20260930",
+        "sha": "7e3de24c567930f372f8fa11d9c818e46ee1a65b",
+        "base": "main",
+        "baseSha": "40500c3691387e9ed3e7d9dcbdc8cbe77e620c11",
+        "updatedAt": "2026-09-30T17:57:37Z",
+        "mergedAt": "2026-09-30T17:57:36Z"
+      },
+      {
+        "number": 399,
+        "title": "Protect VETO live ingestion from database backpressure",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-live-ingestion-backpressure-20260930",
+        "sha": "92b013a985641be25a4fe5160f97b67bd8ef19f8",
+        "base": "main",
+        "baseSha": "3676f730c11087c9393e624b965d8c891f4725e7",
+        "updatedAt": "2026-09-30T17:14:47Z",
+        "mergedAt": "2026-09-30T17:14:47Z"
+      },
+      {
+        "number": 398,
+        "title": "Fix Supavisor session exhaustion across VETO background workers",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-supavisor-session-exhaustion-20260930",
+        "sha": "e67b63320e11b7404936e6e511d70c916495430a",
+        "base": "main",
+        "baseSha": "c1c5fa14deda5c62642a9bcf8fdc246b8276ac0e",
+        "updatedAt": "2026-09-30T13:04:24Z",
+        "mergedAt": "2026-09-30T13:04:24Z"
+      },
+      {
+        "number": 397,
+        "title": "Fix VETO NOW live-data recovery and unavailable-state UX",
+        "state": "closed",
+        "draft": false,
+        "head": "fix/veto-live-data-ui-20260930",
+        "sha": "4288ea6af31c9c510710d222cb09909ded0cc400",
+        "base": "main",
+        "baseSha": "327b6fa1ccbb721d6844b8a07b71072523048b1d",
+        "updatedAt": "2026-09-30T12:57:50Z",
+        "mergedAt": "2026-09-30T12:57:50Z"
+      },
+      {
+        "number": 396,
+        "title": "VETO My VETO workspace coherence",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/my-veto-coherence-20260930",
+        "sha": "703f970b49110139580607bb90515f2c5609389d",
+        "base": "main",
+        "baseSha": "b787fb1b698e88e3629f3fb0602ea33341af18b7",
+        "updatedAt": "2026-09-30T12:05:52Z",
+        "mergedAt": "2026-09-30T12:04:55Z"
+      },
+      {
+        "number": 395,
+        "title": "VETO Command Cockpit",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/command-cockpit-20260930",
+        "sha": "d7c4e1885a1d67cdff5138303b81f55c3c021e43",
+        "base": "main",
+        "baseSha": "7ef0c1202fa5145821bd66cf2e4e60a4d7bf9bb7",
+        "updatedAt": "2026-09-30T11:59:45Z",
+        "mergedAt": "2026-09-30T11:59:39Z"
+      },
+      {
+        "number": 394,
+        "title": "VETO Casebook Pattern View",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/casebook-pattern-view-20260930",
+        "sha": "bc1285b850bab1428746c4d98cbe6397943458b9",
+        "base": "main",
+        "baseSha": "c59f82a9cad562b6b6f23d801edc4105d2695e2f",
+        "updatedAt": "2026-09-30T11:54:12Z",
+        "mergedAt": "2026-09-30T11:53:52Z"
+      },
+      {
+        "number": 393,
+        "title": "VETO Casebook Compare",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/casebook-compare-20260930",
+        "sha": "770c8dbaff96157d8b1aad386a1fa3755bcc2ebd",
+        "base": "main",
+        "baseSha": "9bf102f76a9683b673214c03d96a3460c859293e",
+        "updatedAt": "2026-09-30T07:40:13Z",
+        "mergedAt": "2026-09-30T07:40:09Z"
+      },
+      {
+        "number": 392,
+        "title": "VETO Decision Replay Casebook",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/replay-casebook-20260930",
+        "sha": "bb1dcb1d6777da4362854ac7c28a5a9f04646680",
+        "base": "main",
+        "baseSha": "167bf4ec28a078fbf980d747dc6beb9d8a3bc426",
+        "updatedAt": "2026-09-30T07:36:35Z",
+        "mergedAt": "2026-09-30T07:36:34Z"
+      },
+      {
+        "number": 391,
+        "title": "VETO Replay AI Explain",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/replay-ai-explain-20260930",
+        "sha": "cd979f385dd4a5ddbdbbb72de73cdf296a9636bd",
+        "base": "main",
+        "baseSha": "64efc62c2275cb7c909079f6212bca4576c98111",
+        "updatedAt": "2026-09-30T07:14:33Z",
+        "mergedAt": "2026-09-30T07:14:33Z"
+      },
+      {
+        "number": 390,
+        "title": "VETO Decision Replay",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/decision-replay-20260930",
+        "sha": "abb5a4b909efcf32bd48eb6e4143061c7006079b",
+        "base": "main",
+        "baseSha": "ccd2d3afe17f866454f543480e20d907de4bb4f2",
+        "updatedAt": "2026-09-30T07:10:57Z",
+        "mergedAt": "2026-09-30T07:10:57Z"
+      },
+      {
+        "number": 389,
+        "title": "VETO Live Decision Theatre",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/live-decision-theatre-20260930",
+        "sha": "05f563b26d91da78570d119503baeb49960cd6f8",
+        "base": "main",
+        "baseSha": "85f64e82f9969ff49b3d947e89ab293dcaae3985",
+        "updatedAt": "2026-09-30T04:29:23Z",
+        "mergedAt": "2026-09-30T04:29:23Z"
+      },
+      {
+        "number": 388,
+        "title": "VETO UX command layer + Live Intelligence Show",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/ux-live-show-20260929",
+        "sha": "3a3ffa7d8dc057423b3526121be0b8d5361dcf38",
+        "base": "main",
+        "baseSha": "684d6b2b1eeaa92fabcebd8913b438fe48d40943",
+        "updatedAt": "2026-09-29T15:29:17Z",
+        "mergedAt": "2026-09-29T15:29:17Z"
+      },
+      {
+        "number": 387,
+        "title": "VETO Continuity Mode: verified context instead of empty placeholders",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/continuity-mode-presentation-layer",
+        "sha": "1a2d37ddaaf1227e68d61bafc63c06db720e64ec",
+        "base": "main",
+        "baseSha": "b486495591b0c8a86622ceec43d84745df637f0b",
+        "updatedAt": "2026-09-29T04:38:54Z",
+        "mergedAt": "2026-09-29T04:38:54Z"
+      },
+      {
+        "number": 386,
+        "title": "Isolate empirical-edge refresh from shared background DB pool",
+        "state": "closed",
+        "draft": false,
+        "head": "codex/isolate-admission-edge-db-pool",
+        "sha": "66a7ea4cdc1f9027cac6fe47a80a8c3b3dd848cb",
+        "base": "main",
+        "baseSha": "e3c2acbe7f6eda3f4dbf0ff27464810df29b9717",
+        "updatedAt": "2026-09-28T13:16:21Z",
+        "mergedAt": "2026-09-28T13:16:20Z"
+      }
+    ]
+  }
+}
