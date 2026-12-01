@@ -55,3 +55,11 @@ test("commodity research only plans supported official energy references",()=>{
  assert.equal(planFinancialResearch("COMMODITY_RESEARCH",context("spot_reference")).reason,"UNIMPLEMENTED_ENGINE");
  assert.equal(planFinancialResearch("COMMODITY_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
 });
+
+test("FX uses supported reference pairs and Treasury requires dedicated macro scope",()=>{
+ const c=context("fx_pair");
+ assert.equal(planFinancialResearch("FX_RESEARCH",{...c,instrument:{...c.instrument,symbol:"USDJPY"}}).engine,"FX_RESEARCH");
+ assert.equal(planFinancialResearch("FX_RESEARCH",{...c,instrument:{...c.instrument,symbol:"BTCUSD"}}).reason,"UNIMPLEMENTED_ENGINE");
+ assert.equal(planFinancialResearch("FX_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
+ assert.equal(planFinancialResearch("TREASURY_CURVE",c).reason,"DEDICATED_SCOPE_REQUIRED");
+});
