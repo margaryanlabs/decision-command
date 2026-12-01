@@ -7,7 +7,7 @@
     "node": ">=22.21.1"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs identity.test.mjs market-context.test.mjs eye-mobile.test.mjs pcc-memory.test.mjs activity.test.mjs commercial.test.mjs",
+    "test": "node --experimental-strip-types --test navigation.test.mjs scripts/android-build.test.mjs chat-state.test.mjs identity.test.mjs market-context.test.mjs eye-mobile.test.mjs pcc-memory.test.mjs activity.test.mjs commercial.test.mjs native-layout.test.mjs",
     "build": "vite build --config vite.config.mjs",
     "android:preflight": "node scripts/android-build.mjs --check",
     "android:debug": "node scripts/android-build.mjs"
