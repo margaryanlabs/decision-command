@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-01",
+  "classification": "CONFIDENTIAL",
+  "scope": "Recovery index; references upstream assets, not a duplicate technology registry",
+  "upstream": {
+    "revision": "ece36d5ae1a38ceb60e759de08d73ef6292fa725",
+    "path": "research/advanced-intelligence/technology-registry.json"
+  },
+  "programs": [
+    {
+      "id": "OMNIS",
+      "mission": "Causal observability and limits of causal identification in finance",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "event-graph",
+        "impact",
+        "contagion",
+        "knowledge-graph"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "GENESIS",
+      "mission": "Counterfactual histories of the world economy",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "scenario",
+        "historical-parallels",
+        "time-machine"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "GRAVITY",
+      "mission": "Mathematical dynamics of capital flows",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "regime",
+        "contagion",
+        "impact"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "FORESIGHT",
+      "mission": "Mechanisms and emergence of systemic crises",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "regime",
+        "contagion",
+        "scenario"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "PRISM",
+      "mission": "Hidden synchronization of algorithms and collective risk",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "market-memory",
+        "regime",
+        "contagion"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "ANTIMATTER",
+      "mission": "Economically admissible synthetic crises not previously observed",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "scenario",
+        "digital-twin"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "AXIOM",
+      "mission": "Machine-readable dynamic verification and revocation of financial decisions",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "decision-memory",
+        "evidence",
+        "challenge",
+        "decision-replay",
+        "risk-firewall"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "SINGULARITY",
+      "mission": "Limits of market predictability",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "finance-benchmark",
+        "regime",
+        "helix-quant"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    },
+    {
+      "id": "COLLECTIVE",
+      "mission": "Distributed financial intelligence without exposing private strategies",
+      "sourceKind": "historical discussion summary; original document not located",
+      "conceptStatus": "RECOVERED_SUMMARY",
+      "scientificStatus": "RESEARCH_ONLY",
+      "implementationStatus": "UNVERIFIED",
+      "charterStatus": "RECOVERY_REQUIRED",
+      "candidateDependencies": [
+        "research-council",
+        "evidence",
+        "learning-loop"
+      ],
+      "dependenciesStatus": "PROPOSED_NOT_RUNTIME_VERIFIED",
+      "originalDocument": null,
+      "experimentResult": null,
+      "noveltyVerified": false,
+      "commercialReady": false,
+      "executionAuthority": false
+    }
+  ],
+  "historicalAssets": [
+    {
+      "id": "frontier-project-zero",
+      "revision": "78f905fea8109b77c0af9d2206f196582cb727e4",
+      "path": "docs/research/FINANCIAL_FRONTIER_MISSION_P04_2026-10-10.md",
+      "blobSha": "cc346fdde027e38aab8e1bcdfa6ce1825a75426f",
+      "status": "HISTORICAL_NEGATIVE_RECEIPT",
+      "finding": "No defensible incremental predictive advantage; all three descriptive confidence intervals contain zero; raw canonical CSV not retained."
+    },
+    {
+      "id": "frontier-prospective-e1a",
+      "revision": "76256a6a8afc694cfc0d575130c7f468b7a75931",
+      "path": "docs/research/FRONTIER_FIRST_REAL_FORWARD_STUDIES_20261010.md",
+      "blobSha": "f4b1b665e59af20cedc2f82ee83771d54ad88483",
+      "status": "HISTORICAL_PREREGISTRATION",
+      "finding": "Three staged BTC/ETH/SOL protocols, 999 closed candles each, 96 prospective observations planned; outcomes not established by this document."
+    },
+    {
+      "id": "genesis-synapse-helix",
+      "revision": "79ca476871f42a678ce26af8c4b523283df30c5f",
+      "path": "docs/veto-genesis/VERIFICATION.md",
+      "blobSha": "137fb69e19e59807911fc0bcb02b873bfc2f1d40",
+      "status": "HISTORICAL_LOCAL_RECEIPT",
+      "finding": "Historical local acceptance report, hosted/browser and forward promotion gates pending; not Frontier GENESIS program."
+    },
+    {
+      "id": "veto-connect-mcp",
+      "revision": "ad4411debb3be00024d8e640a537790b7adb358b",
+      "path": "docs/VETO_PUBLIC_MCP_CONNECTOR.md",
+      "blobSha": "8a7b1297b3264c98bbf90d9a7914bae30cf2ddb1",
+      "status": "SOURCE_REVIEWED_DOCUMENT",
+      "finding": "Read-only anonymous MCP contract; current production and client installation not verified."
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "genesis-community",
+      "status": "RECOVERY_REQUIRED",
+      "pointer": "PR #661; distinct historical community initiative; not inspected in this pass"
+    },
+    {
+      "id": "prediction",
+      "status": "RECOVERY_REQUIRED"
+    },
+    {
+      "id": "enterprise",
+      "status": "RECOVERY_REQUIRED"
+    },
+    {
+      "id": "next",
+      "status": "RECOVERY_REQUIRED"
+    }
+  ],
+  "limitations": [
+    "Program missions reconstructed from prior discussion summaries, not original source documents; December 1 alternative labels conflict with older detailed meanings and require reconciliation.",
+    "Candidate dependencies are planning edges only.",
+    "No scientific discovery, ownership, source license, runtime or test claim is established by this index."
+  ]
+}
