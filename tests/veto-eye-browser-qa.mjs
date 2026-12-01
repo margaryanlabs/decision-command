@@ -281,6 +281,51 @@ try{
       assert.equal(await page.locator("#veto-eye-impact-research").count(),1);
       console.log("VETO_EYE_RETAINED_SOURCE_ACCEPTANCE",JSON.stringify({width,...evidence}));
     }
+    // News controls and light/dark CSS acceptance on representative narrow,
+    // unfolded and desktop widths. Direct appearance attribute exercises the
+    // CSS contract, not the account-wide theme preference switch.
+    if([320,390,820,1440].includes(width)){
+      await go("eye-lite-context");
+      await page.waitForFunction(()=>document.querySelector(".vel-shell")?.getAttribute("data-eye-active-workspace")==="news");
+      const news=page.locator("#eye-lite-context");
+      const order=news.locator(".vel-news-order button");
+      assert.equal(await order.count(),2);
+      await order.nth(1).click();
+      assert.equal(await order.nth(1).getAttribute("aria-pressed"),"true");
+      await order.nth(0).click();
+      assert.equal(await order.nth(0).getAttribute("aria-pressed"),"true");
+      const disclosure=news.locator(".vel-news-context-disclosure");
+      assert.equal(await disclosure.getAttribute("open"),null);
+      await disclosure.locator("summary").click();
+      assert.notEqual(await disclosure.getAttribute("open"),null);
+      await disclosure.locator("summary").click();
+      const original=await page.evaluate(()=>document.documentElement.getAttribute("data-veto-appearance"));
+      for(const appearance of ["dark","light"]){
+        await page.evaluate(value=>document.documentElement.setAttribute("data-veto-appearance",value),appearance);
+        const colors=await news.evaluate(el=>{
+          const panel=el.querySelector(".vel-feed-panel"),heading=el.querySelector(".vel-feed-header h3");
+          const nav=document.querySelector(".vel-workspace-nav");
+          return {background:getComputedStyle(panel).backgroundColor,heading:getComputedStyle(heading).color,
+            focus:getComputedStyle(nav.querySelector("a[aria-current=page]")).boxShadow,
+            overflow:el.scrollWidth-el.clientWidth};
+        });
+        assert.ok(colors.overflow<=5,"News overflow at "+width+" "+appearance);
+        if(appearance==="light"){
+          assert.equal(colors.background,"rgb(255, 255, 255)");
+          assert.equal(colors.heading,"rgb(32, 32, 36)");
+        }
+        assert.notEqual(colors.focus,"none");
+        await page.screenshot({path:root+"dist/eye-browser-evidence/news-"+width+"-"+appearance+".png",animations:"disabled"});
+      }
+      await page.evaluate(value=>{if(value===null)document.documentElement.removeAttribute("data-veto-appearance");else document.documentElement.setAttribute("data-veto-appearance",value);},original);
+      if(width<=820){
+        const safe=await page.evaluate(()=>{
+          const nav=document.querySelector(".vel-workspace-nav"),footer=document.querySelector(".vel-footer");
+          return {padding:parseFloat(getComputedStyle(footer).paddingBottom),navHeight:nav.getBoundingClientRect().height,bottom:innerHeight-nav.getBoundingClientRect().bottom};
+        });
+        assert.ok(safe.padding>=safe.navHeight+safe.bottom,"Footer clearance insufficient at "+width);
+      }
+    }
     const pageOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
     assert.ok(pageOverflow<=5,"Whole EYE page overflows at "+width+"px: "+pageOverflow);
     assert.equal(errors.length,0,"Unhandled browser error after interactions at "+width+": "+errors.join("; "));
