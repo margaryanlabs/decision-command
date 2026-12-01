@@ -165,7 +165,9 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
       <p>{ru?"Статусы последней попытки получения. Число записей до общего объединения; доступность не подтверждает факты или права коммерческого использования.":"Last collection attempt. Counts before global deduplication; availability does not verify claims or commercial usage rights."}</p>
       {receipts.length?<ul>{receipts.map(receipt=><li key={receipt.id}><div><strong>{EYE_SOURCE_REGISTRY[receipt.id].name}</strong><small>{fmt(receipt.checkedAt,ru)}{state!=="ready"?(ru?" · старый отчёт":" · prior receipt"):""}</small></div><div><span>{statusName(receipt.status,ru)}{receipt.acceptedCount!==null?" · "+receipt.acceptedCount:""}</span><small>{ru?"Лицензия: требует проверки":"Licensing: review required"}</small></div></li>)}</ul>:<p>{ru?"Детальные статусы пока отсутствуют.":"Detailed receipts are unavailable."}</p>}
     </details>
-    <div className="vel-context-top">
+    <details className="vel-news-context-disclosure">
+      <summary>{ru?"Темы, настроение и методология":"Topics, sentiment and methodology"}</summary>
+      <div className="vel-context-top">
       <article className="vel-overview-card">
         <div className="vel-card-heading"><Globe2 size={16} aria-hidden="true"/>{ru?"Что в информационном поле":"What the sources cover"}</div>
         {topTopics.length?<div className="vel-topic-list">{topTopics.map(x=>
@@ -192,7 +194,8 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
           "An asset link is a research lead, not a forecast. Compare release time, consensus and actual prices."}</p>
         <Link to="/veto-charts">{ru?"Перейти к графику":"Open trading charts"}<ArrowUpRight size={14}/></Link>
       </article>
-    </div>
+      </div>
+    </details>
     <div className="vel-brief-layout">
       <div className="vel-feed-panel">
         <div className="vel-feed-header">
@@ -208,7 +211,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
           {tab==="news"?<div className="vel-topic-filters"><button type="button" aria-pressed={topic==="ALL"} onClick={()=>setTopic("ALL")}>{ru?"Все":"All"}</button>
             {filters.map(t=><button key={t} type="button" aria-pressed={topic===t} onClick={()=>setTopic(t)}>{eyeTopicLabel(t,ru)}</button>)}</div>:null}
         </div>
-        {tab==="news"&&<div className="vel-topic-filters" role="group" aria-label={ru?"Порядок новостей":"News ordering"}>
+        {tab==="news"&&<div className="vel-topic-filters vel-news-order" role="group" aria-label={ru?"Порядок новостей":"News ordering"}>
           <button type="button" aria-pressed={order==="research"} onClick={()=>{setOrder("research");setMore(false);}}>{ru?"Приоритет исследования":"Research priority"}</button>
           <button type="button" aria-pressed={order==="recent"} onClick={()=>{setOrder("recent");setMore(false);}}>{ru?"По времени":"By time"}</button>
           <small>{list.length} / {publications.length} · {ru?"уникальные публикации":"unique publications"}</small>
