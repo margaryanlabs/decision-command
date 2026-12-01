@@ -1,0 +1,28 @@
+import {useEffect,useState} from "react";
+import {Capacitor} from "@capacitor/core";
+export function useNetworkStatus(){
+ const [status,setStatus]=useState(()=>navigator.onLine?"checking":"offline");
+ useEffect(()=>{
+  let stopped=false,seq=0,controller;
+  const web=!Capacitor.isNativePlatform()&&import.meta.env.PROD;
+  async function check(){
+   const id=++seq;controller?.abort();
+   if(!navigator.onLine){setStatus("offline");return}
+   if(!web){setStatus("device-online");return}
+   controller=new AbortController();const signal=controller.signal;
+   const timer=setTimeout(()=>controller.abort(),4500);
+   try{
+    const url=new URL("./version.json",document.baseURI);
+    const response=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error",signal});
+    const data=response.ok?await response.json():null;
+    if(!stopped&&id===seq)setStatus(data&&typeof data.version==="string"&&/^[a-f0-9]{24}$/.test(data.version)?"reachable":"unreachable");
+   }catch{if(!stopped&&id===seq)setStatus(navigator.onLine?"unreachable":"offline")}
+   finally{clearTimeout(timer)}
+  }
+  const visible=()=>{if(document.visibilityState==="visible")check()};
+  window.addEventListener("online",check);window.addEventListener("offline",check);document.addEventListener("visibilitychange",visible);window.addEventListener("focus",visible);
+  const interval=setInterval(visible,15000);check();
+  return()=>{stopped=true;seq++;controller?.abort();clearInterval(interval);window.removeEventListener("online",check);window.removeEventListener("offline",check);document.removeEventListener("visibilitychange",visible);window.removeEventListener("focus",visible)};
+ },[]);
+ return status;
+}
