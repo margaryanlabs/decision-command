@@ -17,6 +17,7 @@ function cases(check){
   check(go({...context,asOf:t+1}).status==="UNVERIFIED_SLICE","wrong cutoff");
   check(go({...context,result:{...context.result,status:"STALE"}}).status==="UNVERIFIED_SLICE","stale");
   const b=go(context,market,source,{kind:"CANDLE",closeTime:t-1});check(b.focus?.close===105&&Object.isFrozen(b.focus),"candle selection");
+  check(copilotReferenceRequest(b,true)===null,"point candle cannot call remote reference");
   check(go(context,market,source,{kind:"CANDLE",closeTime:t+1}).status==="INVALID_SELECTION","future candle");
   const c=go(context,market,source,{kind:"OBJECT",id:"level"});check(c.focus?.price===100&&Object.isFrozen(c.focus.anchors[0]),"object projection");
   check(!Object.hasOwn(copilotReferenceRequest(c,true),"focus"),"object excluded from request");
