@@ -45,8 +45,9 @@ const tests=[
  "tests/veto-copilot-council-archive.test.mjs",
 ];
 const passed=run("copilot_node_tests",process.execPath,["--experimental-strip-types","--test",...tests]);
+const benchmarkPassed=run("copilot_contract_benchmark",process.execPath,["scripts/veto-copilot-benchmark.mjs"]);
 let buildPassed=false;
-if(full&&passed){
+if(full&&passed&&benchmarkPassed){
  const charts=run("charts_typecheck","npm",["run","typecheck:charts"]);
  const app=charts&&run("app_typecheck","npm",["run","typecheck"]);
  if(app)buildPassed=run("isolated_review_build","npm",["run","build:chart-owner-preview"],{VITE_VETO_COPILOT_REVIEW:"true"});
@@ -63,10 +64,10 @@ if(browser&&buildPassed){
   browserStatus=ok&&browserReceipt?.expected===56&&browserReceipt?.passed===56&&browserReceipt?.rows?.length===56&&combinations.size===56&&browserReceipt.rows.every(r=>r.status==="PASS"&&r.source==="synthetic_fixture"&&r.physicalDevice===false)?"PASS":"FAIL";
  }
 }
-const receipt={sha,node:process.version,stages,buildStatus:full?(buildPassed?"PASS":"FAIL_OR_BLOCKED"):"NOT_RUN",
+const receipt={sha,node:process.version,stages,contractBenchmark:benchmarkPassed?"PASS":"FAIL",buildStatus:full?(buildPassed?"PASS":"FAIL_OR_BLOCKED"):"NOT_RUN",
  browserAcceptance:browserStatus,browserReceipt,physicalDeviceAcceptance:"NOT_RUN",realApiAcceptance:"NOT_RUN",rlsAcceptance:"NOT_RUN",performanceAcceptance:"NOT_RUN",
  releaseApproved:false};
 mkdirSync(new URL("../dist/copilot-qa/",import.meta.url),{recursive:true});
 writeFileSync(new URL("../dist/copilot-qa/receipt.json",import.meta.url),JSON.stringify(receipt,null,2)+"\n");
 console.log("COPILOT_QA_RECEIPT "+JSON.stringify(receipt));
-if(!passed||(full&&!buildPassed)||(browser&&browserStatus!=="PASS"))process.exitCode=1;
+if(!passed||!benchmarkPassed||(full&&!buildPassed)||(browser&&browserStatus!=="PASS"))process.exitCode=1;
