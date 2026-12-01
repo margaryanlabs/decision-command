@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "observedDate": "2026-12-01",
+  "scope": "Initial task ledger reconstructed from approved LABS plan and committed evidence; no automatic task mutations",
+  "directives": [
+    {
+      "id": "CEO-LABS-FOUNDATION",
+      "title": "Establish isolated founder-only LABS",
+      "source": "Founder master plan and continuation approvals",
+      "authority": "DEVELOPMENT_ONLY_FOR_THIS_TRANCHE",
+      "constraints": [
+        "No new paid resources",
+        "No production changes",
+        "No takeover of Unified QA",
+        "No live trading",
+        "No readiness claim without receipts"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "LABS-001",
+      "title": "Repository Inventory",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "blocker": "Deep history and rights audit pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/INVENTORY_RECEIPT.json",
+          "blobSha": "edf262a537f2d701fbf89867126710351f4c93f9"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-002",
+      "title": "Intellectual Asset Recovery",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-001"
+      ],
+      "blocker": "Original charters and IP rights pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/frontier-recovery-index.json",
+          "blobSha": "22ca9de74f3dbcccda1b26e44407ded67cb98536"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-003",
+      "title": "Architecture & Dependency Map",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-001",
+        "LABS-002"
+      ],
+      "blocker": "Full dynamic dependencies pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/dependency-map.json",
+          "blobSha": "f00d55bdb2c964435f1686a5800c2d8b126e4191"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-004",
+      "title": "Founder Security",
+      "status": "PARTIAL",
+      "dependencies": [],
+      "blocker": "Real login and session revocation adapter absent",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS004_005_LOCAL_RECEIPT.json",
+          "blobSha": "ba18308685d15fceedb8a915fbb4b9563d7997ef"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-005",
+      "title": "Independent Application Shell",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-004"
+      ],
+      "blocker": "Hosted browser acceptance pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS004_005_LOCAL_RECEIPT.json",
+          "blobSha": "ba18308685d15fceedb8a915fbb4b9563d7997ef"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-006",
+      "title": "Technology Registry",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-002",
+        "LABS-005"
+      ],
+      "blocker": "Native and hosted tests pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS006_007_RECEIPT.json",
+          "blobSha": "12c87b396411ff3c9bbe20fae123db90e8183ce1"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-007",
+      "title": "Research Registry",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-002",
+        "LABS-005"
+      ],
+      "blocker": "Original charters and validation pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS006_007_RECEIPT.json",
+          "blobSha": "12c87b396411ff3c9bbe20fae123db90e8183ce1"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-008",
+      "title": "Founder Mission Control",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-005",
+        "LABS-006",
+        "LABS-007"
+      ],
+      "blocker": "Snapshot only; full hosted acceptance pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS008_009_RECEIPT.json",
+          "blobSha": "07622d3f25831df47d7847d78b3c6d4a7f4ae089"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-009",
+      "title": "GitHub Intelligence",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-008"
+      ],
+      "blocker": "Live hosted collector not configured",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/GITHUB_COLLECTOR_RECEIPT.json",
+          "blobSha": "65247b6677266e43bf47a4f07d9607e185437f43"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-010",
+      "title": "Render Intelligence",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-008"
+      ],
+      "blocker": "Automatic collector and full history pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/render-snapshot.json",
+          "blobSha": "7140ad4cad7f9ab51e005cadcaac3e2584a77579"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-011",
+      "title": "Release Command",
+      "status": "IMPLEMENTED",
+      "dependencies": [
+        "LABS-009",
+        "LABS-010"
+      ],
+      "blocker": "Read-only HOLD; full release receipts absent",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/LABS010_012_RECEIPT.json",
+          "blobSha": "b8b93031fb999dc654491d8e267a793668a0d850"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-012",
+      "title": "Infrastructure Registry",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-010"
+      ],
+      "blocker": "Other providers, cost and health pending",
+      "evidence": [
+        {
+          "revision": "c489f4ca1353a9c8d5e974dff37f5e170d9a0558",
+          "path": "labs/recovery/render-snapshot.json",
+          "blobSha": "7140ad4cad7f9ab51e005cadcaac3e2584a77579"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-013",
+      "title": "Operations & Tasks",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-008"
+      ],
+      "blocker": "Read-only task ledger; durable task persistence pending",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-014",
+      "title": "Security & Audit",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-004",
+        "LABS-005"
+      ],
+      "blocker": "Durable protected audit sink and real auth pending",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-015",
+      "title": "Private Preview Acceptance",
+      "status": "HOLD",
+      "dependencies": [
+        "LABS-004",
+        "LABS-005",
+        "LABS-013",
+        "LABS-014"
+      ],
+      "blocker": "All preview gates unresolved",
+      "evidence": [],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    }
+  ],
+  "gates": [
+    {
+      "id": "FOUNDER_IDENTITY_AND_MFA",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "AUTHORITATIVE_SESSION_REVOCATION",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "BROWSER_LOGIN_AND_LOGOUT",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "DURABLE_AUDIT_SINK",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "DATABASE_AND_STORAGE_ISOLATION",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "PUBLIC_BUNDLE_AND_ROUTE_ISOLATION",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "NATIVE_FULL_SUITE",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "DEVICE_BROWSER_ACCEPTANCE",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "TLS_INGRESS_AND_RATE_LIMIT",
+      "state": "PENDING",
+      "receipt": null
+    },
+    {
+      "id": "APPROVED_AVAILABLE_HOSTING",
+      "state": "PENDING",
+      "receipt": null
+    }
+  ],
+  "previewAuthority": false,
+  "writeAuthority": false
+}

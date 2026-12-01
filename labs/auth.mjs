@@ -38,7 +38,11 @@ export async function verifySupabaseUser(token, cfg, fetcher = fetch) {
   });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw Error("AUTH_UNAVAILABLE");
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength > 32768) throw Error("AUTH_RESPONSE_LIMIT");
-  return JSON.parse(Buffer.from(bytes).toString("utf8"));
+  if (!response.body) throw Error("AUTH_RESPONSE_EMPTY");
+  const reader=response.body.getReader(), chunks=[];let size=0;
+  try { for (;;) { const {done,value}=await reader.read();if(done)break;
+      size+=value.byteLength;if(size>32768){await reader.cancel();throw Error("AUTH_RESPONSE_LIMIT")}
+      chunks.push(Buffer.from(value));
+    } } finally {reader.releaseLock()}
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }

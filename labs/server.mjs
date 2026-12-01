@@ -6,6 +6,7 @@ import { authorize, config, verifySupabaseUser } from "./auth.mjs";
 import { project, selectRegistry, renderRegistry } from "./registry.mjs";
 import { missionProject, renderMission } from "./mission.mjs";
 import { infrastructureProject, renderInfra } from "./infrastructure.mjs";
+import { operationsProject, auditRoute, requireAudit, renderOperations } from "./operations.mjs";
 const css = `*{box-sizing:border-box}body{margin:0;background:#0A0A0C;color:#F5F5F6;font:15px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:32px}header{border-bottom:1px solid #303036;padding-bottom:22px;margin-bottom:30px}small{color:#A1A1AA;letter-spacing:.08em}h1{font-size:clamp(28px,4vw,44px);margin:10px 0}h2{font-size:18px}p{line-height:1.6;color:#A1A1AA}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}section{background:#19191D;border:1px solid #303036;border-radius:12px;padding:22px}strong{font-size:32px}.accent{border-left:4px solid #681A2B}footer{margin-top:30px}a{color:inherit}@media(prefers-color-scheme:light){body{background:#F5F5F6;color:#19191D}section{background:white;border-color:#D4D4D8}small,p{color:#52525B}header{border-color:#D4D4D8}}@media(max-width:600px){main{padding:18px}}`;
 const styleHash = createHash("sha256").update(css).digest("base64");
 const headers = {"cache-control":"no-store, private","pragma":"no-cache","x-content-type-options":"nosniff","x-frame-options":"DENY","referrer-policy":"no-referrer","x-robots-tag":"noindex, nofollow, noarchive","content-security-policy":"default-src 'none'; style-src 'sha256-"+styleHash+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","permissions-policy":"camera=(), microphone=(), geolocation=()"};
@@ -14,12 +15,13 @@ const loadRegistry = () => project(JSON.parse(readFileSync(new URL("./recovery/t
 const wrapRegistry = (body,ru) => '<!doctype html><html lang="'+(ru?"ru":"en")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VETO LABS</title><style>'+css+'</style><main>'+body+'</main></html>';
 const loadMission = () => missionProject(JSON.parse(readFileSync(new URL("./recovery/mission-snapshot.json",import.meta.url),"utf8")));
 const loadInfrastructure = () => infrastructureProject(JSON.parse(readFileSync(new URL("./recovery/render-snapshot.json",import.meta.url),"utf8")));
+const loadOperations = () => operationsProject(JSON.parse(readFileSync(new URL("./recovery/operations-ledger.json",import.meta.url),"utf8")));
 const safeInt = n => Number.isSafeInteger(n) && n >= 0 ? String(n) : "N/A";
 function render(receipt, ru) {
  const t = (en, r) => ru ? r : en;
- return '<!doctype html><html lang="'+(ru?"ru":"en")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VETO LABS</title><style>'+css+'</style><main><header><small>VETO / LABS · CONFIDENTIAL</small><h1>'+t("Founder Command","Командный центр")+'</h1><p>'+t("Recovery snapshot · 2026-12-01 · not live telemetry","Снимок инвентаризации · 01.12.2026 · не текущая телеметрия")+'</p><a href="/?lang='+(ru?"en":"ru")+'">'+(ru?"English":"Русский")+'</a></header><div class="grid"><section class="accent"><small>'+t("BRANCHES","ВЕТКИ")+'</small><h2><strong>'+safeInt(receipt.branches?.unique)+'</strong></h2></section><section><small>PULL REQUESTS</small><h2><strong>'+safeInt(receipt.pullRequests?.unique)+'</strong></h2></section><section><small>'+t("RELEASE","РЕЛИЗ")+'</small><h2>HOLD</h2><p>'+t("No deployment authority","Нет полномочий на деплой")+'</p></section></div><section style=""><h2>'+t("Intellectual capital","Интеллектуальный капитал")+'</h2><p><a href="/mission">Mission Control</a> · <a href="/infrastructure">Infrastructure</a> · <a href="/release">Release Command</a> · <a href="/technologies">Technology Registry</a> · <a href="/research">Research Registry</a> · Evidence · Failure Intelligence</p><p>'+t("Integration pending; no readiness claims.","Интеграция ожидается; готовность не подтверждена.")+'</p></section><footer><small>FOUNDER ONLY · READ ONLY · PHASE ZERO</small></footer></main></html>';
+ return '<!doctype html><html lang="'+(ru?"ru":"en")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VETO LABS</title><style>'+css+'</style><main><header><small>VETO / LABS · CONFIDENTIAL</small><h1>'+t("Founder Command","Командный центр")+'</h1><p>'+t("Recovery snapshot · 2026-12-01 · not live telemetry","Снимок инвентаризации · 01.12.2026 · не текущая телеметрия")+'</p><a href="/?lang='+(ru?"en":"ru")+'">'+(ru?"English":"Русский")+'</a></header><div class="grid"><section class="accent"><small>'+t("BRANCHES","ВЕТКИ")+'</small><h2><strong>'+safeInt(receipt.branches?.unique)+'</strong></h2></section><section><small>PULL REQUESTS</small><h2><strong>'+safeInt(receipt.pullRequests?.unique)+'</strong></h2></section><section><small>'+t("RELEASE","РЕЛИЗ")+'</small><h2>HOLD</h2><p>'+t("No deployment authority","Нет полномочий на деплой")+'</p></section></div><section style=""><h2>'+t("Intellectual capital","Интеллектуальный капитал")+'</h2><p><a href="/mission">Mission Control</a> · <a href="/infrastructure">Infrastructure</a> · <a href="/release">Release Command</a> · <a href="/operations">Operations</a> · <a href="/security">Security</a> · <a href="/technologies">Technology Registry</a> · <a href="/research">Research Registry</a> · Evidence · Failure Intelligence</p><p>'+t("Integration pending; no readiness claims.","Интеграция ожидается; готовность не подтверждена.")+'</p></section><footer><small>FOUNDER ONLY · READ ONLY · PHASE ZERO</small></footer></main></html>';
 }
-export function createApp({cfg = null, verifyUser = verifySupabaseUser, checkSession = null, receipt = loadReceipt, registry = loadRegistry, mission = loadMission, infrastructure = loadInfrastructure, audit = () => {}, clock = Date.now} = {}) {
+export function createApp({cfg = null, verifyUser = verifySupabaseUser, checkSession = null, receipt = loadReceipt, registry = loadRegistry, mission = loadMission, infrastructure = loadInfrastructure, operations = loadOperations, audit = null, clock = Date.now} = {}) {
  const hits = new Map();
  return createServer({requestTimeout:10000,headersTimeout:5000,maxHeaderSize:12000}, async (req,res) => {
    const send = (status, body, type="text/plain; charset=utf-8") => {res.writeHead(status,{...headers,"content-type":type});res.end(body);};
@@ -31,7 +33,9 @@ export function createApp({cfg = null, verifyUser = verifySupabaseUser, checkSes
    if (h.count > 60) return send(429,"Rate limited");
    if (req.method !== "GET") return send(405,"Method not allowed");
    const status = await authorize(req.headers.authorization,cfg,verifyUser,checkSession,now);
-   try { audit({event:"LABS_ACCESS",status,at:new Date(now).toISOString()}); } catch { return send(503,"Unavailable"); }
+   let route="OTHER";
+   try { route=auditRoute(new URL(req.url,"http://localhost").pathname); } catch {}
+   if (!await requireAudit(audit,{event:"LABS_ACCESS",route,status,at:new Date(now).toISOString()})) return send(503,"Unavailable");
    if (status !== 200) return send(status,status===503?"Unavailable":"Access denied");
    try {
      const url = new URL(req.url,"http://localhost");
@@ -43,6 +47,15 @@ export function createApp({cfg = null, verifyUser = verifySupabaseUser, checkSes
      }
      if (url.pathname === "/api/infrastructure") return send(200,JSON.stringify(infrastructure()),"application/json; charset=utf-8");
      if (url.pathname === "/api/release") return send(200,JSON.stringify(infrastructure().manifest),"application/json; charset=utf-8");
+     if (url.pathname === "/operations" || url.pathname === "/security") {
+       const ru=url.searchParams.get("lang")==="ru";
+       return send(200,wrapRegistry(renderOperations(operations(),url.pathname==="/security",ru),ru),"text/html; charset=utf-8");
+     }
+     if (url.pathname === "/api/operations") return send(200,JSON.stringify(operations()),"application/json; charset=utf-8");
+     if (url.pathname === "/api/security") {
+       const x=operations();
+       return send(200,JSON.stringify({previewStatus:x.previewStatus,gates:x.gates,durableAudit:"NOT_CONFIGURED",writeAuthority:false}),"application/json; charset=utf-8");
+     }
      if (url.pathname === "/api/mission") return send(200,JSON.stringify(mission()),"application/json; charset=utf-8");
      if (url.pathname === "/api/inventory") {
        const r = receipt();
@@ -64,5 +77,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  // No hosted session verifier is approved yet. Real startup remains fail-closed.
  // No browser login, token exchange, or deployment is enabled by this tranche.
  const cfg = config(process.env);
- createApp({cfg,audit:record=>console.info(JSON.stringify(record))}).listen(Number(process.env.PORT||8787),"127.0.0.1");
+ createApp({cfg}).listen(Number(process.env.PORT||8787),"127.0.0.1");
 }
