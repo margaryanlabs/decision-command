@@ -28,6 +28,7 @@ const tests=[
  "tests/veto-copilot-watch-intent.test.mjs",
  "tests/veto-copilot-sentinel-handoff.test.mjs",
  "tests/veto-copilot-hypothesis-watch.test.mjs",
+ "tests/veto-copilot-sentinel-management.test.mjs",
 ];
 const passed=run("copilot_node_tests",process.execPath,["--experimental-strip-types","--test",...tests]);
 let buildPassed=false;
