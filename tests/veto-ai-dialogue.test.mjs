@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions} from "../src/domain/veto-ai-dialogue.ts";
+import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions,candleIndexAtFraction,moveCandleSelection} from "../src/domain/veto-ai-dialogue.ts";
 const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
 const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
 test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
@@ -121,4 +121,21 @@ test("follow-up suggestions are bounded localized prompts, not generated financi
  const unavailable=decodeReply({...fixture(),evidence:[{tool:"market",payload:{state:"UNAVAILABLE"}}]},"BTCUSDT");
  assert.ok(!followupSuggestions(unavailable,"en").includes("What changed in the market?"));
  assert.ok(followupSuggestions(unavailable,"ru").length<=3);
+});
+
+test("candle selection maps the plot edge and center to existing candles only",()=>{
+ assert.equal(candleIndexAtFraction(0,24),0);
+ assert.equal(candleIndexAtFraction(.5,24),12);
+ assert.equal(candleIndexAtFraction(1,24),23);
+ for(const f of [-.1,1.1,NaN,Infinity])assert.equal(candleIndexAtFraction(f,24),null);
+ for(const count of [0,65,2.5,NaN])assert.equal(candleIndexAtFraction(.5,count),null);
+});
+test("candle keyboard navigation stays within the verified display window",()=>{
+ const bars=[1000,2000,3000].map(time=>({time,open:1,high:2,low:1,close:2,volume:0}));
+ assert.equal(moveCandleSelection(bars,null,-1),2000);
+ assert.equal(moveCandleSelection(bars,1000,-1),1000);
+ assert.equal(moveCandleSelection(bars,3000,1),3000);
+ assert.equal(moveCandleSelection(bars,9999,-1),2000);
+ assert.equal(moveCandleSelection([],null,1),null);
+ assert.equal(moveCandleSelection(bars,1000,2),null);
 });
