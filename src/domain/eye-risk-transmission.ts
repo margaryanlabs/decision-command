@@ -10,9 +10,29 @@ const requirements={
   "channel:RISK_APPETITE":{topic:"EQUITIES",en:"Equity benchmarks, matched return series, factor exposure and common-driver controls",ru:"Фондовые бенчмарки, сопоставимые доходности, факторная экспозиция и контроль общих факторов"}
 } as const;
 type Channel=keyof typeof requirements;
+type ResearchTarget={id:string;en:string;ru:string};
+const countries:readonly (ResearchTarget & {pattern:RegExp})[]=[
+ {id:"US",en:"United States",ru:"США",pattern:/\bUnited States\b|(?<![\p{L}\p{N}])США(?![\p{L}\p{N}])/iu},
+ {id:"CN",en:"China",ru:"Китай",pattern:/\bChina\b|(?<![\p{L}])Кита(?:й|я|ю|ем|е)(?![\p{L}])/iu},
+ {id:"JP",en:"Japan",ru:"Япония",pattern:/\bJapan\b|(?<![\p{L}])Япони(?:я|и|ю|ей)(?![\p{L}])/iu},
+ {id:"GB",en:"United Kingdom",ru:"Великобритания",pattern:/\bUnited Kingdom\b|(?<![\p{L}])Великобритани(?:я|и|ю|ей)(?![\p{L}])/iu},
+ {id:"DE",en:"Germany",ru:"Германия",pattern:/\bGermany\b|(?<![\p{L}])Германи(?:я|и|ю|ей)(?![\p{L}])/iu},
+ {id:"FR",en:"France",ru:"Франция",pattern:/\bFrance\b|(?<![\p{L}])Франци(?:я|и|ю|ей)(?![\p{L}])/iu},
+ {id:"IN",en:"India",ru:"Индия",pattern:/\bIndia\b|(?<![\p{L}])Инди(?:я|и|ю|ей)(?![\p{L}])/iu},
+ {id:"RU",en:"Russia",ru:"Россия",pattern:/\bRussia\b|(?<![\p{L}])Росси(?:я|и|ю|ей)(?![\p{L}])/iu}
+];
+const researchTargets:Record<Channel,readonly ResearchTarget[]>={
+ "channel:MONETARY_CONDITIONS":[{id:"RATES",en:"Policy rates and sovereign yields",ru:"Ключевые ставки и доходности гособлигаций"},{id:"FX",en:"Currency benchmarks",ru:"Валютные бенчмарки"},{id:"BANKS",en:"Banking sector rate exposure",ru:"Процентная экспозиция банков"}],
+ "channel:ENERGY_COSTS":[{id:"COMMODITIES",en:"Oil and gas benchmarks",ru:"Нефть и газ"},{id:"TRANSPORT",en:"Transport fuel costs",ru:"Топливные затраты транспорта"},{id:"INFLATION",en:"Energy price pass-through",ru:"Передача цен на энергию в инфляцию"}],
+ "channel:SUPPLY_TRADE":[{id:"TRADE",en:"Bilateral trade and supply chains",ru:"Двусторонняя торговля и цепочки поставок"},{id:"COMMODITIES",en:"Commodity supply benchmarks",ru:"Сырьевые поставки и бенчмарки"},{id:"FX",en:"Currency benchmarks",ru:"Валютные бенчмарки"}],
+ "channel:CRYPTO_LIQUIDITY":[{id:"SPOT",en:"Spot liquidity",ru:"Спотовая ликвидность"},{id:"DERIVATIVES",en:"Funding and open interest",ru:"Фандинг и открытый интерес"},{id:"VENUE",en:"Venue-specific depth",ru:"Глубина рынка конкретной площадки"}],
+ "channel:RISK_APPETITE":[{id:"EQUITIES",en:"Broad equity benchmarks",ru:"Широкие фондовые индексы"},{id:"SECTORS",en:"Sector-relative returns",ru:"Относительные доходности секторов"},{id:"FACTORS",en:"Common risk factors",ru:"Общие факторы риска"}]
+};
 export type EyeRiskTransmission={publicationId:string;symbol:string;channel:Channel;reviewUntil:number;
   state:"RESEARCH_REQUIRED"|"EXPIRED";requiredEvidence:{en:string;ru:string};
   observedReturns:{minutes:15|60;returnPct:number;observedAt:number}[];
+  countryMentions:ResearchTarget[];
+  researchTargets:ResearchTarget[];
   transmissionVerified:false;countryExposureVerified:false;sectorExposureVerified:false;decision:"WAIT";authorizesTrade:false};
 function only(edges:readonly EyeImpactEdge[],from:string,to:string,kind:EyeImpactEdge["kind"]):EyeImpactEdge|null{
   const rows=edges.filter(e=>e.from===from&&e.to===to&&e.kind===kind);
@@ -44,7 +64,13 @@ export function buildEyeRiskTransmission(graph:EyeImpactGraph,path:EyeImpactPath
     if(!edge||typeof edge.observedAt!=="number"||edge.observedAt<anchor+minutes*MINUTE||edge.observedAt>now)return null;
     observedReturns.push({minutes,returnPct:value,observedAt:edge.observedAt});
   }
+  const label=graph.nodes.find(n=>n.id===path.eventNodeId)?.label;
+  // Graph labels are bounded headline excerpts, not geolocation or exposure.
+  // Suppress results on expired snapshots and never infer country from publisher.
+  const countryMentions=scenario.state==="EXPIRED"||typeof label!=="string"?[]:
+    countries.filter(c=>c.pattern.test(label)).map(({id,en,ru})=>({id,en,ru}));
   return {publicationId:scenario.publicationId,symbol:scenario.symbol,channel,reviewUntil:scenario.reviewUntil,
     state:scenario.state==="EXPIRED"?"EXPIRED":"RESEARCH_REQUIRED",requiredEvidence:{en:required.en,ru:required.ru},observedReturns,
+    countryMentions,researchTargets:scenario.state==="EXPIRED"?[]:researchTargets[channel].map(x=>({...x})),
     transmissionVerified:false,countryExposureVerified:false,sectorExposureVerified:false,decision:"WAIT",authorizesTrade:false};
 }
