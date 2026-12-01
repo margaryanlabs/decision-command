@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-01",
+  "scope": "Selected source-reviewed dependencies only; not a complete call graph",
+  "nodes": [
+    {
+      "id": "financial-reasoning",
+      "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+      "path": "services/veto_research/veto_research/financial_reasoning.py",
+      "blobSha": "1847e781d357974b8f67cbe18bea3ab6a1dc461d",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "runtimeVerified": false
+    },
+    {
+      "id": "reasoning-context",
+      "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+      "path": "services/veto_research/veto_research/reasoning_context.py",
+      "blobSha": "1fefd9533204e0326056532ca08a7e3b769ef290",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "runtimeVerified": false
+    },
+    {
+      "id": "financial-memory",
+      "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+      "path": "services/veto_research/veto_research/financial_memory.py",
+      "blobSha": "08b146dede89ca5ccf214d271cc1e5748dfc1b6c",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "runtimeVerified": false
+    },
+    {
+      "id": "market-contract",
+      "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+      "path": "services/veto_research/veto_research/market.py",
+      "blobSha": "9152836a329b31a052030b258a9194a641665a40",
+      "status": "CODE_LOCATED",
+      "runtimeVerified": false
+    },
+    {
+      "id": "research-council",
+      "revision": "ce6c6dfae2e58a1efbd0e2f7a8de1694a73d4c31",
+      "path": "services/veto_research/veto_research/research_council.py",
+      "blobSha": "078ef7e050ab370776f3b0dce470df8189b37882",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "runtimeVerified": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reasoning-context",
+      "to": "financial-reasoning",
+      "kind": "STATIC_IMPORT",
+      "symbol": "identity"
+    },
+    {
+      "from": "financial-memory",
+      "to": "market-contract",
+      "kind": "STATIC_IMPORT",
+      "symbol": "canonical,digest"
+    }
+  ],
+  "contracts": [
+    {
+      "consumer": "financial-reasoning",
+      "contract": "market-brief-v1",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "constraints": "BTC/ETH/SOL, Binance US Spot 1h, verified closed contiguous evidence, WAIT, deterministic descriptive synthesis; not forecast"
+    },
+    {
+      "consumer": "financial-memory",
+      "contract": "market-brief-v1",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "constraints": "hash evidence, hourly observations, gaps invalidate lifecycle certainty; not user memory"
+    },
+    {
+      "consumer": "research-council",
+      "contract": "bounded multi-agent research",
+      "status": "SOURCE_REVIEWED_SELECTED",
+      "constraints": "provider independence and actual runtime require verification"
+    }
+  ],
+  "proposedBoundaries": [
+    {
+      "id": "labs",
+      "role": "private metadata, evidence references, scientific governance",
+      "publicImportAllowed": false,
+      "productionWriteAllowed": false
+    },
+    {
+      "id": "core",
+      "role": "versioned verified engine interfaces",
+      "promotionRequiresReceipt": true
+    },
+    {
+      "id": "next",
+      "role": "integration and independent verification",
+      "promotionRequiresReceipt": true
+    }
+  ],
+  "limitations": [
+    "Selected imports only; dynamic dependencies, schema compatibility, full source review and runtime still pending.",
+    "No engine copied or merged.",
+    "Source and data rights unverified."
+  ]
+}
