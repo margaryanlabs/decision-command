@@ -34,7 +34,8 @@ try{
     for(let i=0;i<5;i++){
      await nav.getByRole('button').nth(i).click();
      await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
-     const visible=page.locator('.pane-slot:not([hidden]) .workspace');assert.equal(await visible.count(),1);
+     const visible=page.locator('.pane-slot:not([hidden]) > .workspace');assert.equal(await visible.count(),1);
+     if(i===2){await page.locator('.embedded-terminal .v10-workspace[data-professional-preview=true]').waitFor({timeout:25000});assert.equal(await page.locator('.embedded-terminal iframe').count(),0);assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);}
      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
      assert.equal(overflow,false,'horizontal overflow '+width+' '+mode+' '+language+' '+i);
      checked++;
@@ -56,6 +57,7 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});await nav.waitFor();
  await page.locator('.network-status').waitFor();await nav.getByRole('button').nth(2).click();
  assert.ok(await page.locator('.charts-workspace').isVisible());
+ await page.locator('.embedded-terminal .v10-workspace').waitFor({timeout:25000});
  const cached=await page.evaluate(async()=>{const keys=await caches.keys();const found=[];for(const k of keys)if(k.startsWith('veto-mobile-shell-'))for(const r of await(await caches.open(k)).keys())found.push(r.url);return found});
  assert.ok(cached.length>=9);assert.ok(cached.every(x=>!x.includes('/api/')&&new URL(x).origin===locationOrigin(x)));
  function locationOrigin(x){return 'http://127.0.0.1:'+port}
