@@ -17,6 +17,7 @@ function cases(check){
  check(make().observe({...a,replay:true},t+2,calc).state==="DATA_UNAVAILABLE","replay");
  check(make().observe({...b,close:t+2*step},t+2,calc).state==="DATA_GAP","gap");
  check(make().stop().state==="STOPPED","stop");
+ const overdue=createCopilotObserver();overdue.start(a,t+step-100,3600000);check(overdue.tick(t+step+180001).state==="DATA_UNAVAILABLE","overdue data");
  const z=createCopilotObserver();check(!z.start({...a,replay:true},t+1,60000),"replay start denied");
  check(!z.start(a,t+step+180001,60000),"stale start");
  check(!z.start(a,t+1,3600001),"duration bound");
