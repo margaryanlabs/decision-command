@@ -12,7 +12,7 @@ export function createCopilotObserver(){
   },
   tick,
   stop(){return state==="WATCHING"?stop("STOPPED"):snapshot();},
-  observe(o,now,calculate){
+  observe(o,now,calculate,classify){
    tick(now);if(state!=="WATCHING")return snapshot();
    if(!valid(o)||o.replay!==false)return stop("DATA_UNAVAILABLE");
    if(o.scope!==anchor.scope||o.step!==anchor.step)return stop("SCOPE_CHANGED");
@@ -22,9 +22,18 @@ export function createCopilotObserver(){
    let delta;try{delta=calculate();}catch{return stop("DATA_UNAVAILABLE");}
    if(!delta||delta.status!=="READY"||delta.earlierTime!==anchor.close||delta.currentTime!==o.close||!["UP","DOWN","RANGE"].includes(delta.change?.directionBefore)||!["UP","DOWN","RANGE"].includes(delta.change?.directionAfter))return stop("DATA_UNAVAILABLE");
    const directionBefore=delta.change.directionBefore,directionAfter=delta.change.directionAfter;
-   if(directionBefore!==directionAfter){
-    events=[...events.slice(-19),Object.freeze({kind:"STRUCTURE_DIRECTION_CHANGED",scope:o.scope,before:directionBefore,after:directionAfter,from:anchor.close,to:o.close})];count++;
+   const batch=[];
+   if(directionBefore!==directionAfter)batch.push(Object.freeze({id:JSON.stringify([o.scope,o.close,"STRUCTURE_DIRECTION_CHANGED"]),kind:"STRUCTURE_DIRECTION_CHANGED",scope:o.scope,before:directionBefore,after:directionAfter,from:anchor.close,to:o.close}));
+   if(typeof classify==="function"){
+    let extra;try{extra=classify(delta);}catch{return stop("DATA_UNAVAILABLE");}
+    if(!Array.isArray(extra)||extra.length>8)return stop("DATA_UNAVAILABLE");
+    const ids=new Set(batch.map(e=>e.id));
+    for(const event of extra){
+     if(!event||event.scope!==o.scope||event.from!==anchor.close||event.to!==o.close||typeof event.id!=="string"||!["BOS_CONFIRMED","SHIFT_CANDIDATE","DIRECTION_DISAGREEMENT","ATR_CHANGE","LEVEL_ADDED","LEVEL_NO_LONGER_DETECTED","LEVEL_UPDATED"].includes(event.kind))return stop("DATA_UNAVAILABLE");
+     if(!ids.has(event.id)){ids.add(event.id);batch.push(Object.freeze({...event}));}
+    }
    }
+   events=[...events,...batch].slice(-20);count+=batch.length;
    anchor={scope:o.scope,close:o.close,step:o.step,fingerprint:o.fingerprint};return snapshot();
   },
   snapshot
