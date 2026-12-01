@@ -22,6 +22,14 @@ function cases(check){
  check(!z.start(a,t+step+180001,60000),"stale start");
  check(!z.start(a,t+1,3600001),"duration bound");
  const w=createCopilotObserver();w.start(a,t+step-100,3600000);check(w.observe({...b,previousFingerprint:"wrong"},t+step+1,calc).state==="DATA_GAP","prior revision");
+ const multi=createCopilotObserver();multi.start(a,t+step-100,3600000);
+ const event={id:"bos-1",kind:"BOS_CONFIRMED",scope:a.scope,from:t,to:t+step};
+ const result=multi.observe(b,t+step+1,calc,()=>[event,event]);check(result.count===2&&result.events.length===2,"batch dedup plus direction");
+ check(multi.observe(b,t+step+2,calc,()=>{throw Error("duplicate calculated");}).count===2,"same close not reclassified");
+ const foreign=createCopilotObserver();foreign.start(a,t+step-100,3600000);
+ check(foreign.observe(b,t+step+1,calc,()=>[{...event,scope:"ETH"}]).state==="DATA_UNAVAILABLE"&&foreign.snapshot().count===0,"foreign batch atomically rejected");
+ const oversized=createCopilotObserver();oversized.start(a,t+step-100,3600000);
+ check(oversized.observe(b,t+step+1,calc,()=>Array(9).fill(event)).state==="DATA_UNAVAILABLE","batch limit");
  const q=createCopilotObserver();q.start(a,t+step-100,3600000);check(q.observe(b,t+step+1,()=>({...delta,currentTime:t})).state==="DATA_UNAVAILABLE","delta cutoff");
 }
 test('COP-008A foreground observer',()=>cases((ok,l)=>assert.ok(ok,l)));
