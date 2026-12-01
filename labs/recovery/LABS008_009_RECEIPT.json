@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-12-01T15:45:00Z",
+  "checks": {
+    "entries": true,
+    "ciStartup": true,
+    "mergedNotProduction": true,
+    "missingCI": true,
+    "failClosed": true,
+    "renderRU": true,
+    "renderEN": true,
+    "escape": true
+  },
+  "scope": "Executed pure projection and rendering functions in JS tool isolate; not native Node or hosted tests",
+  "native": "NOT_RUN",
+  "deployment": "HOLD"
+}
