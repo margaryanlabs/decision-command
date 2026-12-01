@@ -48,3 +48,10 @@ test("unknown actions, malformed context and execution fail closed",()=>{
  }
  assert.equal(planFinancialResearch("EXECUTION",context()).reason,"EXECUTION_FORBIDDEN");
 });
+
+test("commodity research only plans supported official energy references",()=>{
+ const c=context("commodity_reference");
+ for(const symbol of ["WTI","BRENT","NATGAS"])assert.equal(planFinancialResearch("COMMODITY_RESEARCH",{...c,instrument:{...c.instrument,symbol}}).engine,"COMMODITY_RESEARCH");
+ assert.equal(planFinancialResearch("COMMODITY_RESEARCH",context("spot_reference")).reason,"UNIMPLEMENTED_ENGINE");
+ assert.equal(planFinancialResearch("COMMODITY_RESEARCH",context("etf")).reason,"UNSUPPORTED_INSTRUMENT");
+});
