@@ -18,6 +18,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
  async function request(){
   const projected=copilotReferenceRequest(snapshot,true);
   if(!projected||active.current)return;
+  dispose();
   const controller=new AbortController();active.current=controller;
   const current=()=>active.current===controller&&!controller.signal.aborted;
   setState({kind:"pending"});
@@ -33,7 +34,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
    const session=data.session;
    const sub=client.auth.onAuthStateChange((_event,next)=>{
     if(next?.user.id!==session.user.id||next.access_token!==session.access_token){
-     if(current()){dispose();setState({kind:"cancelled"});}
+     dispose();setState({kind:"cancelled"});
     }
    });
    if(!current()){sub.data.subscription.unsubscribe();return;}
@@ -41,7 +42,7 @@ export function VetoCopilotReference({snapshot,ru}:{snapshot:CopilotProjection;r
    const reply=await requestChartIntelligence(session.access_token,{...projected,version:"chart-intelligence-v1",request_id:crypto.randomUUID()},controller.signal);
    if(current())setState({kind:"received",reply});
   }catch{if(current())setState({kind:"unavailable"});}
-  finally{window.clearTimeout(timeout);if(active.current===controller){active.current=null;unsubscribe.current?.();unsubscribe.current=null;}}
+  finally{window.clearTimeout(timeout);if(active.current===controller){active.current=null;}}
  }
  return <section className="v10-assistant-mode" data-veto-copilot-reference aria-label="VETO CoPilot">
    <div style={{minWidth:0,width:"100%",display:"grid",gap:8}}>
