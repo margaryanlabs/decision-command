@@ -21,6 +21,7 @@ import {watchReceipt,appendActivity,observerStatus} from "./session-activity.mjs
 import {readVisualPreferences,writeVisualPreferences,splitPercent} from "./visual-preferences.mjs";
 import {useNetworkStatus} from "./use-network-status.jsx";
 import "./styles.css";
+import "./signature-theme.css";
 const ResearchWorkspace=lazy(()=>import("./research-workspace.jsx").then(m=>({default:m.ResearchWorkspace})));
 const icons={ai:BrainCircuit,markets:Globe2,charts:ChartCandlestick,activity:Activity,you:UserRound};
 const copy={
