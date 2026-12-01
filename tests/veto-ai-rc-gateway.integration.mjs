@@ -19,6 +19,8 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
     '@/lib/veto-us-treasury-rates.server':{treasuryRateResearch:async()=>{sources.push('rates');return 2;}},
     '@/lib/veto-global-market-data.server':{getMultiAssetResearch:async()=>{sources.push('fx');return 3;}},
     '@/domain/eye-research-run':{readEyeWorkerReceipt:(id,value)=>({id,value})},
+    '@/lib/eye-lite-context.server':{readEyeLiteContext:async()=>{sources.push('eye');return {fixture:true};}},
+    '@/domain/veto-eye-world-context':{projectEyeWorld:(symbol,context,cutoff)=>{assert.equal(context.fixture,true);assert.ok(Number.isSafeInteger(cutoff));return {version:'eye-world-context-v1',symbol,authorizesTrade:false};}},
     'node:crypto':{createHash},
   };
   const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
@@ -72,4 +74,20 @@ test('invalid origins never receive credentials',async()=>{
 });
 test('upstream malformed, 422 and 500 responses fail closed',async()=>{
   for(const [response,status] of [[new Response('html'),503],[Response.json({}, {status:422}),400],[Response.json({}, {status:500}),503]]){const f=fixture({},()=>response);assert.equal((await f.send()).status,status);}
+});
+
+test('V3 EYE context is local operator-only, explicitly rights-gated and bounded',async()=>{
+ const query='?view=eye_world_context&symbol=BTCUSDT';
+ for(const env of [{},{VETO_AI_V3_EYE_CONTEXT_ENABLED:'true'},{VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_EYE_CONTEXT_ENABLED:'true',VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=eye_world_context','?view=eye_world_context&symbol=DOGEUSDT',query+'&symbol=ETHUSDT',query+'&receipt=forged'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'eye-world-context-v1',symbol:'BTCUSDT',authorizesTrade:false});
+ assert.deepEqual(f.sources,['eye']);assert.equal(f.calls.length,0);
 });
