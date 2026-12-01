@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs} from "../src/domain/veto-ai-dialogue.ts";
+import {decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,replyOverview,answerParagraphs,previousDialogueTurn,followupSuggestions} from "../src/domain/veto-ai-dialogue.ts";
 const evidence={tool:"market",payload:{state:"OBSERVED",context:{instrument:"BTCUSDT"},evidence_id:"a".repeat(64),observed_ms:1000,available_ms:2000,facts:{range_low_24h:90,range_high_24h:110,close:100}}};
 const fixture=()=>({version:"contextual-agent-v1",decision:"WAIT",grants_execution_authority:false,quality_claim:"NOT_ESTABLISHED",mode:"RULE_BASED",answer:"Verified research fixture",evidence:[structuredClone(evidence)]});
 test("accepts scoped read-only envelope",()=>assert.ok(decodeReply(fixture(),"BTCUSDT")));
@@ -103,4 +103,22 @@ test("paragraph presentation retains original facts and citation identities",()=
  assert.equal(paragraphs.length,3);
  assert.equal(paragraphs.map(p=>p.map(x=>x.text).join("")).join("\n\n"),f.answer);
  assert.equal(paragraphs[0].find(x=>x.source===1).id,id);
+});
+
+test("follow-up context selects only last successful turn within same instrument and language",()=>{
+ const reply=decodeReply(fixture(),"BTCUSDT");
+ const base={id:1,asset:"BTCUSDT",locale:"en",question:"Market price",reply,error:false,pending:false};
+ const turns=[base,{...base,id:2,asset:"ETHUSDT"},{...base,id:3,locale:"ru"},{...base,id:4,error:true},{...base,id:5,pending:true},{...base,id:6,reply:null}];
+ assert.equal(previousDialogueTurn(turns,"BTCUSDT","en")?.id,1);
+ assert.equal(previousDialogueTurn(turns,"ETHUSDT","en")?.id,2);
+ assert.equal(previousDialogueTurn(turns,"BTCUSDT","ru")?.id,3);
+ assert.equal(previousDialogueTurn(turns,"SOLUSDT","en"),undefined);
+});
+test("follow-up suggestions are bounded localized prompts, not generated financial claims",()=>{
+ const reply=decodeReply(fixture(),"BTCUSDT");
+ assert.deepEqual(followupSuggestions(reply,"en"),["What changed in the market?","Challenge the hypothesis and risks","Review financial memory"]);
+ assert.equal(followupSuggestions(reply,"ru")[0],"Что изменилось на рынке?");
+ const unavailable=decodeReply({...fixture(),evidence:[{tool:"market",payload:{state:"UNAVAILABLE"}}]},"BTCUSDT");
+ assert.ok(!followupSuggestions(unavailable,"en").includes("What changed in the market?"));
+ assert.ok(followupSuggestions(unavailable,"ru").length<=3);
 });
