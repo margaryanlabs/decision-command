@@ -55,8 +55,15 @@ try{
  await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
  await page.getByRole('heading',{name:'Valuation lab',exact:true}).waitFor();
  await page.getByLabel('Base unlevered FCF (USD millions)').fill('100');
+ await page.getByLabel('Annual FCF growth (%)').fill('0');
+ await page.getByLabel('Discount rate (%)').fill('10');
+ await page.getByLabel('Perpetual growth (%)').fill('0');
+ await page.getByLabel('Net debt (USD millions)').fill('200');
  await page.locator('.veto-invest-sensitivity table').waitFor();
- assert.ok((await page.locator('.veto-invest-filings__valuation-output').innerText()).includes('Enterprise value'));
+ const valuation=page.locator('.veto-invest-filings__valuation-output');
+ assert.match(await valuation.locator('div').nth(0).locator('dd').innerText(),/^\$1B$/);
+ assert.match(await valuation.locator('div').nth(1).locator('dd').innerText(),/^\$800M$/);
+ assert.match(await page.locator('.veto-invest-sensitivity td[data-base]').innerText(),/^\$1B$/);
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await nav.getByRole('button').nth(4).click();
@@ -66,7 +73,17 @@ try{
  await page.getByLabel('Base allocation (USD)',{exact:true}).fill('1000');
  await page.getByLabel('New allocation (USD)',{exact:true}).fill('1000');
  await page.getByLabel('Assumed price change (%)',{exact:true}).fill('-10');
- assert.match(await page.locator('.veto-portfolio-what-if__comparison').first().innerText(),/900/);
+ const scenarios=page.locator('.veto-portfolio-what-if__comparison').first();
+ assert.equal(await scenarios.locator('section').count(),2);
+ for(let i=0;i<2;i++){
+  assert.match(await scenarios.locator('section').nth(i).locator('dd').nth(2).innerText(),/^-10%$/);
+  assert.match(await scenarios.locator('section').nth(i).locator('dd').nth(3).innerText(),/^\$900\.00$/);
+ }
+ await page.locator('.veto-portfolio-what-if__position-head').first().getByRole('button',{name:'AAPL',exact:true}).click();
+ await page.getByRole('heading',{name:'VETO Invest',exact:true}).waitFor();
+ assert.match(await page.locator('.research-identity strong').innerText(),/Apple/i);
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
  assert.equal(new URL(page.url()).origin,'http://127.0.0.1:'+port);
  console.log('MOBILE RESEARCH UI PASS: registry, DCF sensitivity, portfolio scenario, internal navigation');
  await page.setViewportSize({width:720,height:800});await nav.getByRole('button').first().click();
