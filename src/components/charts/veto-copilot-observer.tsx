@@ -31,14 +31,16 @@ export function VetoCopilotObserver({context,projection,ru}:{context:ChartContex
  },[session,observation,context.result,context.interval,context.asOf]);
  useEffect(()=>{
   if(view.state!=="WATCHING")return;
+  const visibility=()=>{if(document.visibilityState!=="visible")setView(session.stop());};
+  document.addEventListener("visibilitychange",visibility);visibility();
   const timer=window.setInterval(()=>{const next=session.tick(Date.now());if(next.state!=="WATCHING")setView(next);},1000);
-  return()=>window.clearInterval(timer);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",visibility);};
  },[session,view.state]);
  return <section className="vcp-action-preview" data-veto-copilot-observer data-observer-state={view.state}>
   <strong>VETO Observer</strong>
-  <small>{tr("Foreground only · closed candles · no orders or background alerts. Closing Ask stops observation.","Только открытая панель · закрытые свечи · без ордеров и фоновых уведомлений. Закрытие Ask прекращает наблюдение.")}</small>
+  <small>{tr("Foreground only · closed candles · no orders or background alerts. Closing Ask or hiding the page stops observation.","Только открытая панель · закрытые свечи · без ордеров и фоновых уведомлений. Закрытие Ask или скрытие страницы прекращает наблюдение.")}</small>
   <p role="status">{stateLabels[view.state][ru?1:0]}</p>
-  {view.state==="WATCHING"?<><small>{tr("Expires at ","До ")}{new Date(view.expires).toISOString()}</small><button type="button" onClick={()=>setView(session.stop())}>{tr("Stop observer","Остановить Observer")}</button></>:<button type="button" disabled={!observation} onClick={()=>{const started=session.start(observation,Date.now(),3600000);setRejected(!started);setView(session.snapshot());}}>{tr("Observe for 60 minutes","Наблюдать 60 минут")}</button>}
+  {view.state==="WATCHING"?<><small>{tr("Expires at ","До ")}{new Date(view.expires).toISOString()}</small><button type="button" onClick={()=>setView(session.stop())}>{tr("Stop observer","Остановить Observer")}</button></>:<button type="button" disabled={!observation} onClick={()=>{const started=document.visibilityState==="visible"&&session.start(observation,Date.now(),3600000);setRejected(!started);setView(session.snapshot());}}>{tr("Observe for 60 minutes","Наблюдать 60 минут")}</button>}
   {rejected&&view.state!=="WATCHING"&&<small role="status">{tr("Cannot start without a fresh closed-candle anchor.","Запуск невозможен без свежей закрытой свечи.")}</small>}
   {view.anchor&&<small>{tr("Last observed close: ","Последнее наблюдаемое закрытие: ")}{new Date(view.anchor.close).toISOString()}</small>}
   {view.count>0&&<small>{tr("Detected direction changes: ","Изменений направления: ")}{view.count}</small>}
