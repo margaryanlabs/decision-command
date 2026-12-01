@@ -62,7 +62,25 @@ replace('              {mobileDecisionVisible&&decisionChapter==="challenge"&&mo
 // Strategy Intelligence receives the actual report and canonical Proof Desk result.
 replace('const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;', 'const MobileStrategyValidation=lazy(()=>import("./veto-charts-v113-validation-panel").then(m=>({default:m.VetoChartsValidationPanel})));\nconst CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;');
 replace('              <div className="vcd-group-body" id="vcd-body-intelligence">','              <div className="vcd-group-body" id="vcd-body-intelligence">\n              {mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&!focus&&!replaying&&(professionalDockSpace==="mobile"?designSection==="intelligence"&&designSize!=="peek":designDesktop==="intelligence")&&<Suspense fallback={<small role="status">{ru?"Загрузка лаборатории…":"Loading research lab…"}</small>}><MobileStrategyValidation mobileSignature ru={ru}/></Suspense>}');
+// Keep the original V169 desk visible-only on mobile; remote research
+// receipts and outcomes remain subject to separate mobile API admission.
+replace('{view.mode!=="clean" && !researchOnlySelected && !replaying &&','{view.mode!=="clean" && !researchOnlySelected && !replaying && (!mobileEmbedded||(mobileActive&&!panelOpen&&!focus&&(professionalDockSpace==="mobile"?designSection==="intelligence"&&designSize!=="peek":designDesktop==="intelligence"))) &&');
+replace('<VetoV169ResearchDesk key={symbol} symbol={symbol}\n                  market={selectedVerifiedMarket??null}', '<VetoV169ResearchDesk key={symbol} symbol={symbol} mobileLocalOnly={mobileEmbedded}\n                  market={selectedVerifiedMarket??null}');
+replace('{!focus && researchOnlySelected && !replaying &&\n          selectedVerifiedMarket?.venue==="Binance"', '{!focus && researchOnlySelected && !replaying && (!mobileEmbedded||mobileActive) &&\n          selectedVerifiedMarket?.venue==="Binance"');
+replace('<VetoV169ResearchDesk key={symbol} symbol={symbol}\n              market={selectedVerifiedMarket}', '<VetoV169ResearchDesk key={symbol} symbol={symbol} mobileLocalOnly={mobileEmbedded}\n              market={selectedVerifiedMarket}');
 writeFileSync(path,code);
+const deskPath=join(dir,'src/components/charts/veto-charts-v169-research-desk.tsx');
+let desk=readFileSync(deskPath,'utf8');
+function deskReplace(from,to){if(desk.split(from).length!==2)throw Error('MOBILE_RESEARCH_DESK_DRIFT: '+from.slice(0,90));desk=desk.replace(from,to)}
+deskReplace('({symbol,market,ru,replaying,historicalViewport}:{','({symbol,market,ru,replaying,historicalViewport,mobileLocalOnly=false}:{');
+deskReplace('  historicalViewport:boolean;\n}){','  historicalViewport:boolean;mobileLocalOnly?:boolean;\n}){');
+deskReplace('    if(typeof window==="undefined"||','    if(mobileLocalOnly||typeof window==="undefined"||');
+deskReplace('{state.receipt?.status==="READY"&&!stale&&memoryInstrument&&','{!mobileLocalOnly&&state.receipt?.status==="READY"&&!stale&&memoryInstrument&&');
+deskReplace('{memoryInstrument&&<Suspense fallback={null}>','{!mobileLocalOnly&&memoryInstrument&&<Suspense fallback={null}>');
+deskReplace('        <Suspense fallback={null}>\n          <VetoV174OutcomeDesk','        {!mobileLocalOnly&&<Suspense fallback={null}>\n          <VetoV174OutcomeDesk');
+deskReplace('            market={market} ru={ru}/>\n        </Suspense>','            market={market} ru={ru}/>\n        </Suspense>}\n        {mobileLocalOnly&&<small>{ru?"Серверная сверка, история и исходы ожидают приёмки мобильного API.":"Server crosscheck, memory and outcomes await mobile API acceptance."}</small>}');
+writeFileSync(deskPath,desk);
+
 // Adapt only the presentation of the original validation panel. The run,
 // candle source, cost presets, validation engine and Proof Desk remain shared.
 const validationPath=join(dir,'src/components/charts/veto-charts-v113-validation-panel.tsx');
