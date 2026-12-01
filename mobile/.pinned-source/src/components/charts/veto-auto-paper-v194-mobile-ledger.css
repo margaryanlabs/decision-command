@@ -1,0 +1,122 @@
+/*
+ * V194 / Paper ledger: readable mobile trade receipts and server decision log.
+ * Presentational only. Never changes forward ticks, fills, prices or P&L.
+ * On desktop retain the existing accessible 6-column table.
+ */
+@media (max-width:660px) {
+  [data-v75-forward-paper] .v75-scroll-x {
+    overflow-x:visible;
+    margin-top:12px;
+  }
+  [data-v75-forward-paper] .v75-scroll-x table,
+  [data-v75-forward-paper] .v75-scroll-x tbody {
+    display:block;
+    width:100%;
+    min-width:0;
+  }
+  /* Keep the DOM table header available to assistive technologies. */
+  [data-v75-forward-paper] .v75-scroll-x thead {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    overflow:hidden;
+    white-space:nowrap;
+    clip-path:inset(50%);
+    border:0;
+  }
+  [data-v75-forward-paper] .v75-scroll-x tbody {
+    display:grid;
+    gap:9px;
+  }
+  [data-v75-forward-paper] .v75-scroll-x tr[role="button"] {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:3px 8px;
+    min-width:0;
+    padding:12px;
+    border:1px solid var(--v19-line-strong,#35353a);
+    border-radius:12px;
+    background:var(--v19-panel,#151518);
+  }
+  [data-v75-forward-paper] .v75-scroll-x tr[role="button"]:focus-visible {
+    outline:2px solid var(--v19-accent,#ba5861);
+    outline-offset:3px;
+  }
+  [data-v75-forward-paper] .v75-scroll-x tr[data-active="true"] {
+    border-color:var(--v19-accent,#ba5861);
+    background:var(--v19-control-active,#282025);
+  }
+  [data-v75-forward-paper] .v75-scroll-x td {
+    display:flex;
+    min-width:0;
+    flex-direction:column;
+    gap:3px;
+    padding:6px 0;
+    border:0;
+    font-size:11px;
+    line-height:1.55;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  [data-v75-forward-paper] .v75-scroll-x td::before {
+    display:block;
+    content:attr(data-label);
+    color:var(--v19-muted,#a9a9b0);
+    font:700 9px/1.25 ui-monospace,monospace;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+  }
+  [data-v75-forward-paper] .v75-scroll-x td:last-child {
+    grid-column:1/-1;
+    border-top:1px solid var(--v19-line,#34343b);
+    padding-top:10px;
+    margin-top:3px;
+  }
+  /* Server decisions are not raw one-line log dumps on a phone. */
+  [data-v75-forward-paper] .v75-log {
+    max-height:min(48dvh,480px);
+    gap:8px;
+    overscroll-behavior:contain;
+  }
+  [data-v75-forward-paper] .v75-log > div {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+    gap:5px 10px;
+    min-width:0;
+    padding:12px;
+    border:1px solid var(--v19-line,#34343b);
+    border-radius:10px;
+    background:var(--v19-panel,#151518);
+    font-size:11px;
+    line-height:1.5;
+  }
+  [data-v75-forward-paper] .v75-log time {
+    grid-column:1;grid-row:1;
+    font-size:10px;
+  }
+  [data-v75-forward-paper] .v75-log strong {
+    display:block;
+    grid-column:2;grid-row:1;
+    font-size:10px;
+    white-space:nowrap;
+    text-align:right;
+  }
+  [data-v75-forward-paper] .v75-log b {
+    grid-column:1/-1;grid-row:2;
+    font-size:11px;
+  }
+  [data-v75-forward-paper] .v75-log span {
+    grid-column:1/-1;grid-row:3;
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    color:var(--v19-muted,#b0b0b5);
+    font-size:11px;
+  }
+}
+@media (max-width:360px) {
+  [data-v75-forward-paper] .v75-scroll-x tr[role="button"] {padding:10px;gap:2px 7px}
+  [data-v75-forward-paper] .v75-scroll-x td {font-size:10px}
+}

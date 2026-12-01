@@ -1,0 +1,228 @@
+/* VETO Watch Center v1. These styles are scoped to its compact activity
+   surface and never change chart geometry or the existing evidence canvas. */
+.v29-watch-monitor {
+  display: grid;
+  gap: 6px;
+  margin: 0 13px 12px;
+  padding: 12px 13px;
+  background: #171a1e;
+  border: 1px solid #373c42;
+  border-radius: 8px;
+  color: #dce2e6;
+}
+.v29-watch-monitor strong {
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: .01em;
+}
+.v29-watch-monitor span,
+.v29-watch-monitor small {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #a5afb9;
+}
+.v29-watch-monitor[data-watch-monitor="DEGRADED"] {
+  border-color: #9b6954;
+}
+.v29-watch-monitor[data-watch-monitor="DEGRADED"] span {
+  color: #f4bc9f;
+}
+.v29-watch-notice {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  width: min(380px, calc(100vw - 32px));
+  z-index: 108;
+  display: grid;
+  gap: 11px;
+  padding: 15px 16px;
+  background: #12161a;
+  color: #f5f7f8;
+  border: 1px solid #738b83;
+  border-radius: 11px;
+  box-shadow: 0 16px 56px #000b;
+}
+.v29-watch-notice-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.v29-watch-notice-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: .09em;
+  color: #bbdfd1;
+}
+.v29-watch-notice button {
+  cursor: pointer;
+  border-radius: 5px;
+}
+.v29-watch-notice-head button {
+  border: 0;
+  background: transparent;
+  color: #c7cfce;
+  min-width: 33px;
+  min-height: 33px;
+  display: grid;
+  place-items: center;
+}
+.v29-watch-notice p {
+  margin: 0;
+  font-size: 12px;
+  color: #d6dcdd;
+}
+.v29-watch-notice-result {
+  font-size: 15px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.v29-watch-notice > small {
+  font-size: 10px;
+  color: #a8b2b3;
+  line-height: 1.5;
+}
+.v29-watch-notice-action {
+  background: #28463b;
+  border: 1px solid #689986;
+  color: #e2fff0;
+  min-height: 39px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 730;
+}
+.v29-watch-notice button:focus-visible {
+  outline: 2px solid #d7eddd;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .v29-watch-notice {
+    right: 12px;
+    bottom: calc(77px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    padding: 13px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v29-watch-notice, .v29-watch-notice button { transition: none; }
+}
+
+/* A separate deliberate action: follow a particular causal scenario. */
+.v11-scenario-lab .v29-follow-scenario {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 9px 12px;
+  min-height: 38px;
+  border: 1px solid #709c84;
+  border-radius: 6px;
+  background: #223c31;
+  color: #d9f7e6;
+  font-size: 11px;
+  font-weight: 740;
+  cursor: pointer;
+}
+.v11-scenario-lab .v29-follow-scenario:hover { background: #2e503f; }
+.v11-scenario-lab .v29-follow-scenario:focus-visible {
+  outline: 2px solid #e0f5e7;
+  outline-offset: 2px;
+}
+
+/* Five chart intelligence actions need deliberate small-screen wrapping. */
+@media (min-width: 651px) and (max-width: 1160px) {
+  .v18-insight-actions { flex-wrap: wrap; }
+  .v18-insight-actions button { flex: 1 1 155px; }
+}
+@media (max-width: 650px) {
+  .v18-insight-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .v18-insight-actions .v18-insight-primary { grid-column: 1 / -1; }
+}
+
+
+/* VETO NOW V30 — first-fold decision context. Reuse the terminal's binary
+   neutral theme tokens; do not introduce colored trading/signal badges. */
+.v10-workspace[data-theme] .v30-now {
+  display:grid;gap:0;margin:17px 0 18px;
+  border:1px solid var(--v19-line-strong);
+  border-radius:11px;background:var(--v19-elevated);
+  color:var(--v19-text);overflow:hidden;
+}
+.v10-workspace[data-theme] .v30-now-head {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;min-width:0;padding:13px 16px;
+  border-bottom:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v30-now-head strong {
+  display:inline-flex;align-items:center;gap:8px;
+  color:var(--v19-text);font-size:12px;font-weight:780;letter-spacing:.13em;
+}
+.v10-workspace[data-theme] .v30-now-head span {
+  color:var(--v19-muted);font:650 9px/1.4 var(--v25-mono,ui-monospace,monospace);
+  text-align:right;letter-spacing:.04em;
+}
+.v10-workspace[data-theme] .v30-now[data-now-state="WITHHELD"] .v30-now-head span {
+  color:var(--v19-bear);
+}
+.v10-workspace[data-theme] .v30-now-grid {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-width:0;
+}
+.v10-workspace[data-theme] .v30-now-cell {
+  display:grid;align-content:start;gap:7px;min-width:0;padding:16px;
+}
+.v10-workspace[data-theme] .v30-now-cell+.v30-now-cell {
+  border-left:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v30-now-cell small {
+  color:var(--v19-subtle);font:650 9px/1.5 var(--v25-mono,ui-monospace,monospace);
+  letter-spacing:.09em;
+}
+.v10-workspace[data-theme] .v30-now-cell strong {
+  color:var(--v19-text);font:660 clamp(13px,1.35vw,18px)/1.28 var(--v25-sans,system-ui,sans-serif);
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v30-now-cell span {
+  color:var(--v19-muted);font-size:11px;line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v30-now-bottom {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:11px 16px;border-top:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v30-now-bottom small {
+  max-width:470px;color:var(--v19-muted);font-size:10px;line-height:1.5;
+}
+.v10-workspace[data-theme] .v30-now-bottom button {
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;padding:9px 13px;min-height:39px;
+  border:1px solid var(--v19-line-strong);border-radius:7px;
+  color:var(--v19-accent-on);background:var(--v19-accent);
+  font-size:11px;font-weight:760;cursor:pointer;
+}
+.v10-workspace[data-theme] .v30-now-bottom button:disabled {
+  color:var(--v19-subtle);background:var(--v19-control);
+  border-color:var(--v19-line);opacity:.65;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .v30-now-bottom button:hover:not(:disabled) {
+  filter:brightness(.93);
+}
+@media(max-width:650px) {
+  .v10-workspace[data-theme] .v30-now {margin:13px 0 15px}
+  .v10-workspace[data-theme] .v30-now-head {padding:12px}
+  .v10-workspace[data-theme] .v30-now-grid {grid-template-columns:minmax(0,1fr)}
+  .v10-workspace[data-theme] .v30-now-cell {padding:12px}
+  .v10-workspace[data-theme] .v30-now-cell+.v30-now-cell {
+    border-left:0;border-top:1px solid var(--v19-line);
+  }
+  .v10-workspace[data-theme] .v30-now-bottom {
+    align-items:stretch;flex-direction:column;padding:11px 12px;gap:9px;
+  }
+  .v10-workspace[data-theme] .v30-now-bottom button {width:100%}
+}

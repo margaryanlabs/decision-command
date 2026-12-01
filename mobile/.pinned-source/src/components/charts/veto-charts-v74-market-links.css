@@ -1,0 +1,10 @@
+/* V74: use saved markets as navigation, not implied market-data verification. */
+.v74-market-link-note{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  margin:7px 12px 10px;padding:10px 12px;border:1px solid #806244;
+  border-radius:9px;color:#e9c8a3;background:rgba(46,31,19,.93);
+  font-size:12px;line-height:1.5}
+.v74-market-link-note button{flex-shrink:0;border:0;background:transparent;color:inherit;
+  min-width:28px;min-height:28px;display:grid;place-items:center;cursor:pointer}
+@media(max-width:700px){
+  .v74-market-link-note{margin:7px 10px;padding:9px 11px;font-size:11px}
+}

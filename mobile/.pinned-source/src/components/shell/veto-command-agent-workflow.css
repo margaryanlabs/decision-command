@@ -1,0 +1,326 @@
+/*
+ * VETO / Command + Agent workbench UX.
+ * Presentation only: preserves observed vs untrusted evidence, paper/live
+ * permissions, Kill Switch, source reads and backend authority.
+ */
+.veto-client-shell .veto-command-waypoints,
+.veto-client-shell .veto-agent-workflow-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242,148,124,.28) transparent;
+  padding: 4px 1px 8px;
+  scroll-snap-type: x proximity;
+}
+.veto-client-shell .veto-command-waypoints__caption {
+  flex: none;
+  margin-right: 9px;
+  color: #96a8b9;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .115em;
+  white-space: nowrap;
+}
+.veto-client-shell .veto-command-waypoints__link,
+.veto-client-shell .veto-agent-workflow-nav a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 16px;
+  border: 1px solid rgba(214,230,242,.12);
+  border-radius: 11px;
+  background: linear-gradient(151deg,#17212c,#101821);
+  color: #d9e6ef;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.22;
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.veto-client-shell .veto-command-waypoints__link svg { color: #efa18c; }
+.veto-client-shell .veto-command-waypoints__link:hover,
+.veto-client-shell .veto-agent-workflow-nav a:hover {
+  border-color: rgba(242,153,129,.42);
+  background: #1c2631;
+}
+.veto-client-shell :is(#veto-command-market,#veto-command-evidence,#veto-command-personal,
+  #veto-agent-mission,#veto-agent-modes,#veto-agent-paper,#veto-agent-gates) {
+  scroll-margin-top: 132px;
+}
+.veto-client-shell .veto-command-empty__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  margin-top: 10px;
+  padding: 8px 13px;
+  border: 1px solid rgba(248,160,135,.25);
+  border-radius: 9px;
+  color: #fac0af;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.veto-client-shell .veto-command-empty__action:hover { border-color: rgba(248,160,135,.52); }
+.veto-client-shell .decision-command-page .decision-command-action-panel__actions a {
+  min-height: 43px;
+}
+.veto-client-shell .decision-command-page .my-veto-events__empty {
+  min-height: 176px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 15px;
+}
+
+/* Agent: chapter navigation with compact progress number and source-true
+ * authority summary. These are NOT instructions for an execution engine. */
+.veto-client-shell .veto-agent-workflow-nav { margin: 0 0 1px; }
+.veto-client-shell .veto-agent-workflow-nav a {
+  flex: 1 0 max-content;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 146px;
+  padding: 13px 15px;
+  background: linear-gradient(155deg,#161f29,#0e151d);
+}
+.veto-client-shell .veto-agent-workflow-nav a span {
+  color: #f2a18a;
+  font-family: ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size: 11px;
+  font-weight: 800;
+}
+.veto-client-shell .veto-agent-readiness {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(240px,.7fr);
+  gap: 19px 28px;
+  align-items: center;
+  min-width: 0;
+  padding: clamp(21px,2.4vw,31px);
+  border: 1px solid rgba(222,225,235,.16);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 98% 4%,rgba(237,139,113,.09),transparent 52%),
+    linear-gradient(153deg,#151e28,#0c1219);
+  box-shadow: inset 0 1px rgba(255,255,255,.04),0 17px 43px rgba(0,0,0,.10);
+}
+.veto-client-shell .veto-agent-readiness__copy { min-width: 0; }
+.veto-client-shell .veto-agent-readiness__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #f1a28d;
+  font-size: 10px;
+  font-weight: 740;
+  letter-spacing: .115em;
+  line-height: 1.5;
+}
+.veto-client-shell .veto-agent-readiness__copy > strong {
+  display: block;
+  max-width: 690px;
+  margin-top: 11px;
+  color: #f2f4f6;
+  font-size: clamp(23px,2.6vw,34px);
+  font-weight: 670;
+  letter-spacing: -.052em;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+.veto-client-shell .veto-agent-readiness__copy > strong[data-state="restricted"] {
+  color: #f5b6a5;
+}
+.veto-client-shell .veto-agent-readiness__copy > p {
+  max-width: 660px;
+  margin-top: 11px;
+  color: #b6c5d2;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.veto-client-shell .veto-agent-readiness__metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  gap: 9px;
+}
+.veto-client-shell .veto-agent-readiness__metrics > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 99px;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid rgba(213,226,238,.12);
+  border-radius: 13px;
+  background: rgba(6,12,18,.4);
+}
+.veto-client-shell .veto-agent-readiness__metrics span {
+  color: #96aabd;
+  font-size: 10px;
+  font-weight: 730;
+  letter-spacing: .08em;
+  line-height: 1.5;
+}
+.veto-client-shell .veto-agent-readiness__metrics strong {
+  color: #e7edf3;
+  font-size: clamp(14px,1.4vw,19px);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.veto-client-shell .veto-agent-readiness__note {
+  grid-column: 1 / -1;
+  padding-top: 14px;
+  border-top: 1px solid rgba(213,228,242,.09);
+  color: #a3b5c4;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.veto-client-shell .veto-agent-mission {
+  margin-top: 1px;
+}
+.veto-client-shell .veto-agent-mission > div:last-child > div {
+  min-width: 0;
+  min-height: 72px;
+  background: rgba(8,15,22,.37);
+  border-color: rgba(214,227,240,.11);
+}
+.veto-client-shell .veto-agent-mission > div:last-child > div > div:last-child {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.veto-client-shell .veto-agent-paper-suite {
+  display: grid;
+  min-width: 0;
+  gap: clamp(12px,1.6vw,20px);
+}
+.veto-client-shell .veto-agent-gates-section {
+  min-width: 0;
+  gap: 13px;
+}
+.veto-client-shell .veto-agent-gates-section .veto-agent-gate-detail {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.veto-client-shell .veto-agent-gates-section .panel {
+  min-width: 0;
+}
+.veto-client-shell .veto-agent-modes .veto-control-cell {
+  display: flex;
+  flex-direction: column;
+  border-color: rgba(208,227,240,.13);
+  background: linear-gradient(150deg,#161f29,#0d151d);
+  min-width: 0;
+  padding: clamp(16px,1.85vw,22px);
+  text-align: left;
+  transition: background-color 170ms ease,border-color 170ms ease;
+}
+.veto-client-shell .veto-agent-modes .veto-control-cell > p {
+  font-size: 12px;
+  line-height: 1.67;
+  color: #b3c1ce;
+}
+.veto-client-shell .veto-agent-modes .veto-control-cell > div:last-child {
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 10px;
+  letter-spacing: .07em;
+}
+.veto-client-shell .veto-agent-modes .veto-control-cell[aria-pressed="true"] {
+  border-color: rgba(241,145,118,.44);
+  background: linear-gradient(155deg,#27252a,#151b24 85%);
+  box-shadow: inset 0 2px rgba(243,150,124,.5);
+}
+.veto-client-shell :is(.veto-command-waypoints a,.veto-agent-workflow-nav a,
+  .veto-agent-modes button,.veto-command-empty__action):focus-visible {
+  outline: 2px solid #f6a48e;
+  outline-offset: 3px;
+}
+/* Custom light palette excludes semantic Tag components, which retain data
+ * severity. Only presentation surfaces and text are restyled. */
+html[data-veto-appearance="light"] .veto-client-shell :is(.veto-command-waypoints__link,.veto-agent-workflow-nav a) {
+  border-color: #d6e0e8;
+  background: linear-gradient(155deg,#fff,#f2f6f9);
+  color: #2b4055;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-command-waypoints__caption { color: #556d82; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-command-waypoints__link svg,
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-workflow-nav a span { color: #ac5746; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness {
+  border-color: #d5e0e8;
+  background: linear-gradient(145deg,#fff,#f1f5f9);
+  box-shadow: 0 14px 32px rgba(40,66,88,.055);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__eyebrow { color: #985039; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__copy > strong { color: #23394d; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__copy > strong[data-state="restricted"] { color: #994533; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__copy > p,
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__note { color: #52677a; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__metrics > div {
+  border-color: #dce4eb;
+  background: #fff;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__metrics span { color: #5a7085; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-readiness__metrics strong { color: #2c4053; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-modes .veto-control-cell {
+  border-color: #d8e0e8;
+  background: #fff;
+  color: #2b4054;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-modes .veto-control-cell[aria-pressed="true"] {
+  border-color: #bc8879;
+  background: #fff3ef;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-modes .veto-control-cell > p { color: #52697d; }
+html[data-veto-appearance="light"] .veto-client-shell .veto-command-empty__action {
+  color: #964334;
+  border-color: #dbb4a9;
+}
+@media (max-width: 1160px) {
+  .veto-client-shell .veto-agent-readiness { grid-template-columns: 1fr; }
+  .veto-client-shell .veto-agent-readiness__metrics { max-width: 700px; }
+}
+@media (max-width: 760px) {
+  .veto-client-shell .veto-agent-modes {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(230px, 75%);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding: 4px 2px 11px;
+  }
+  .veto-client-shell .veto-agent-modes .veto-control-cell {
+    min-height: 207px;
+    scroll-snap-align: start;
+  }
+  .veto-client-shell .veto-agent-workflow-nav a { min-width: 134px; }
+  .veto-client-shell .veto-agent-readiness__metrics { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+}
+@media (max-width: 540px) {
+  .veto-client-shell .veto-command-waypoints__caption { display: none; }
+  .veto-client-shell .veto-command-waypoints__link { font-size: 11px; padding: 10px 12px; }
+  .veto-client-shell .veto-agent-workflow-nav a { font-size: 11px; padding: 11px 12px; }
+  .veto-client-shell .veto-agent-readiness { padding: 19px 17px; }
+  .veto-client-shell .veto-agent-readiness__metrics > div { min-height: 86px; padding: 12px; }
+  .veto-client-shell .veto-agent-readiness__metrics span { font-size: 9px; }
+  .veto-client-shell .veto-agent-readiness__metrics strong { font-size: 14px; }
+  .veto-client-shell .veto-agent-modes { grid-auto-columns: minmax(215px, 84%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-client-shell .veto-agent-workflow-nav a,
+  .veto-client-shell .veto-command-waypoints__link,
+  .veto-client-shell .veto-agent-modes .veto-control-cell { transition: none; }
+}

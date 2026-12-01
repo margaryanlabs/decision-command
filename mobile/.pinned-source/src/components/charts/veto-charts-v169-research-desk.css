@@ -1,0 +1,154 @@
+/* V169. Black/graphite, scoped to opt-in research. Does not cover chart canvas. */
+.v169-research-desk{--v169-edge:rgba(235,241,245,.12);--v169-ink:#f0f1f2;--v169-muted:#a6abb0;--v169-accent:#d86a60;
+ background:#0b0c0d;border:1px solid var(--v169-edge);border-radius:15px;margin:12px 0;min-width:0;color:var(--v169-ink);
+ box-shadow:inset 0 1px rgba(255,255,255,.03)}
+.v169-research-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:13px 16px;
+ background:transparent;border:0;color:inherit;text-align:left;cursor:pointer;font:700 12px/1.4 Inter,system-ui,sans-serif}
+.v169-research-toggle:focus-visible,.v169-actions button:focus-visible{outline:2px solid #ec9188;outline-offset:2px}
+.v169-research-toggle:hover{background:rgba(255,255,255,.025)}
+.v169-research-mark{font:760 11px/1.3 ui-monospace,monospace;letter-spacing:.055em}
+.v169-research-mark>i{color:var(--v169-accent);font-style:normal}
+.v169-toggle-right{display:inline-flex;align-items:center;gap:10px;color:var(--v169-muted);font-size:11px;white-space:nowrap}
+.v169-research-toggle[aria-expanded="true"] .v169-toggle-right svg{transform:rotate(180deg)}
+.v169-research-body{border-top:1px solid var(--v169-edge);padding:14px 16px 17px}
+.v169-research-explainer{color:var(--v169-muted);font:500 12px/1.6 system-ui;margin:0 0 12px}
+.v169-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;min-width:0;margin-bottom:12px}
+.v169-source-identity{font:650 10px/1.45 ui-monospace,monospace;overflow-wrap:anywhere;color:#d2d5d8;min-width:0}
+.v169-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:132px;border:1px solid rgba(216,106,96,.3);
+ border-radius:9px;background:#201817;color:#edaca3;white-space:nowrap;font:680 11px/1.3 system-ui;padding:10px 12px;cursor:pointer}
+.v169-actions button:disabled{cursor:wait;opacity:.6}
+.v169-actions button:not(:disabled):hover{background:#30201e}
+.v169-blocked{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;background:#151718;border:1px solid var(--v169-edge);border-radius:10px;
+ color:var(--v169-muted);font:550 12px/1.55 system-ui;padding:13px;margin:0}
+.v169-blocked svg{flex-shrink:0;color:#dfb47c}
+.v169-source-footnote{font:500 10px/1.6 system-ui;color:var(--v169-muted);margin:12px 0 0}
+.v169-research-body>.v168-strategy-research{background:transparent;padding:0;border:0;border-radius:0;box-shadow:none}
+@media(max-width:520px){.v169-actions{flex-direction:column;align-items:stretch}.v169-actions button{width:100%}.v169-research-body{padding:12px}
+ .v169-research-toggle{flex-wrap:wrap;padding:12px}}
+@media(prefers-reduced-motion:reduce){.v169-research-desk *{animation:none!important;transition:none!important}}
+
+
+/* V188 / Read the decision first. Technical protocol and server diagnostics are opt-in. */
+.v169-research-desk .v188-research-verdict{
+ display:flex;flex-direction:column;gap:9px;
+ padding:17px 18px;margin:0 0 14px;border-radius:13px;
+ border:1px solid #4a403f;background:linear-gradient(118deg,#251d1e,#171819);
+}
+.v169-research-desk .v188-research-verdict>span{
+ color:#d1a09a;font:720 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;
+}
+.v169-research-desk .v188-research-verdict strong{
+ color:#f6f0ee;font-size:clamp(17px,2.4vw,22px);font-weight:730;letter-spacing:-.025em;line-height:1.3;
+}
+.v169-research-desk .v188-research-verdict p{
+ color:#bcb6b8;font-size:12px;line-height:1.6;margin:0;
+}
+.v169-research-desk .v188-research-advanced{
+ border:1px solid #36383b;border-radius:12px;
+ background:#111314;margin-top:13px;overflow:hidden;
+}
+.v169-research-desk .v188-research-advanced>summary{
+ list-style:none;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;cursor:pointer;min-height:48px;padding:13px 16px;
+ color:#d1cdd0;font-size:12px;font-weight:680;
+}
+.v169-research-desk .v188-research-advanced>summary::-webkit-details-marker{display:none}
+.v169-research-desk .v188-research-advanced>summary svg{flex:0 0 auto;color:#ca8f85;transition:transform .2s}
+.v169-research-desk .v188-research-advanced[open]>summary svg{transform:rotate(180deg)}
+.v169-research-desk .v188-research-advanced>summary:focus-visible{
+ outline:2px solid #ec9188;outline-offset:-2px;
+}
+.v169-research-desk .v188-research-advanced-body{
+ border-top:1px solid #303235;padding:14px;display:flex;flex-direction:column;gap:16px;min-width:0;
+}
+.v169-research-desk .v188-research-advanced-body .v172-source-check,
+.v169-research-desk .v188-research-advanced-body .v174-outcome-desk{
+ max-width:100%;min-width:0;
+}
+@media(max-width:520px){
+ .v169-research-desk .v188-research-verdict{padding:15px}
+ .v169-research-desk .v188-research-advanced-body{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .v169-research-desk .v188-research-advanced>summary svg{transition:none}
+}
+
+
+
+/* V190: panel is part of the chart stack, not a ruby marketing mini-landing. */
+.v169-research-desk.v190-integrated-research{
+ --v190-brand:var(--veto-red,#ff553d);
+ --v169-accent:var(--v190-brand);
+ background:#000;border:1px solid rgba(255,255,255,.11);
+ border-radius:11px;margin:10px 0;box-shadow:none;color:#fff;
+ overflow:hidden;
+}
+.v190-integrated-research .v169-research-toggle{
+ display:flex;align-items:center;justify-content:space-between;
+ min-height:51px;padding:11px 15px;gap:12px;
+ background:#030303;border:0;border-radius:0;color:#fff;
+}
+.v190-integrated-research .v169-research-mark{
+ display:inline-flex;align-items:center;gap:9px;color:#f5f5f5;
+ font:740 13px/1.3 Inter,system-ui,sans-serif;letter-spacing:0;
+}
+.v190-integrated-research .v169-research-mark svg{color:var(--v190-brand)}
+.v190-integrated-research .v169-toggle-right{
+ color:#888;gap:8px;font-size:11px;
+}
+.v190-integrated-research .v169-toggle-right svg{color:var(--v190-brand)}
+.v190-integrated-research .v169-research-toggle:hover{
+ background:#070707;
+}
+.v190-integrated-research .v169-research-body{
+ border-top:1px solid rgba(255,255,255,.11);
+ background:#000;padding:12px 15px 15px;
+}
+.v190-integrated-research .v169-actions{
+ display:flex;align-items:center;justify-content:space-between;
+ margin:0 0 12px;padding:0;border:0;gap:10px;
+ background:transparent;border-radius:0;
+}
+.v190-integrated-research .v169-source-identity{
+ font:560 11px/1.35 Inter,system-ui,sans-serif;
+ color:#888;letter-spacing:0;
+}
+.v190-integrated-research .v169-actions button{
+ width:auto;min-width:0;min-height:34px;padding:7px 11px;
+ border:1px solid rgba(255,85,61,.34);border-radius:7px;
+ background:#070707;color:var(--v190-brand);
+ font-size:11px;font-weight:690;
+}
+.v190-integrated-research .v169-actions button:hover:not(:disabled){background:#101010}
+.v190-integrated-research .v169-blocked{
+ background:#050505;border:1px solid rgba(255,255,255,.11);
+ color:#b2b2b2;padding:12px;border-radius:7px;
+}
+.v190-integrated-research .v169-blocked svg{color:var(--v190-brand)}
+.v190-integrated-research .v188-research-advanced{
+ margin:11px 0 0;overflow:hidden;background:#030303;
+ border:1px solid rgba(255,255,255,.11);border-radius:8px;
+}
+.v190-integrated-research .v188-research-advanced>summary{
+ background:#030303;min-height:43px;padding:11px 12px;
+ color:#999;font:670 11px/1.45 Inter,system-ui,sans-serif;
+}
+.v190-integrated-research .v188-research-advanced>summary svg{color:var(--v190-brand)}
+.v190-integrated-research .v188-research-advanced-body{
+ background:#000;border-color:rgba(255,255,255,.10);
+}
+.v190-integrated-research :is(button,summary):focus-visible{
+ outline:2px solid var(--v190-brand);outline-offset:2px;
+}
+@media(max-width:520px){
+ .v190-integrated-research .v169-research-toggle{padding:11px 12px;flex-wrap:nowrap}
+ .v190-integrated-research .v169-research-mark{font-size:12px}
+ .v190-integrated-research .v169-toggle-right{font-size:10px;white-space:normal}
+ .v190-integrated-research .v169-research-body{padding:11px}
+ .v190-integrated-research .v169-actions{flex-direction:row;align-items:center;gap:9px}
+ .v190-integrated-research .v169-source-identity{font-size:10px}
+ .v190-integrated-research .v169-actions button{width:auto;flex:0 0 auto;min-height:35px;padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .v190-integrated-research *{animation:none!important;transition:none!important}
+}

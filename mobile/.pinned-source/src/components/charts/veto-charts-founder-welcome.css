@@ -1,0 +1,63 @@
+/* Private VETO Charts founder welcome — neutral graphite, restrained burgundy */
+.vc-founder{position:relative;overflow:hidden;isolation:isolate;border-radius:20px;
+ border:1px solid #61475a;background:radial-gradient(ellipse at 86% 15%,#59374b36,transparent 59%),
+ linear-gradient(132deg,#1d1b21,#101217 82%);color:#f4eef2;padding:clamp(20px,3vw,34px);
+ box-shadow:0 18px 55px rgba(0,0,0,.2);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.vc-founder *{box-sizing:border-box}
+.vc-founder-decoration{font:800 320px/1 ui-sans-serif,system-ui,sans-serif;
+ position:absolute;right:-30px;top:-125px;color:#97718408;pointer-events:none;z-index:-1;transform:rotate(12deg)}
+.vc-founder-upper{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.vc-founder-upper>span{display:inline-flex;align-items:center;gap:9px;color:#be91a5;
+ font:800 10px ui-monospace,monospace;letter-spacing:.15em}
+.vc-founder-upper i{width:7px;height:7px;background:#a76f89;border-radius:50%}
+.vc-founder-upper>button{display:grid;place-items:center;width:36px;height:36px;
+ border:1px solid #4b3a48;background:#231e27;border-radius:9px;color:#c1b7c1;cursor:pointer}
+.vc-founder-intro{display:grid;grid-template-columns:85px minmax(0,1fr);gap:22px;margin:23px 0 29px;align-items:start}
+.vc-founder-monogram{height:85px;width:85px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:3px;background:radial-gradient(circle at 40% 15%,#694b5c,#27212b 75%);
+ border:1px solid #82657a;border-radius:16px;color:#ebcad9;font:400 30px Georgia,serif;letter-spacing:-.06em}
+.vc-founder-monogram span{font:750 8px ui-monospace,monospace;letter-spacing:.12em;color:#bea6b6}
+.vc-founder-intro small{font:750 10px ui-monospace,monospace;letter-spacing:.14em;color:#be91a5}
+.vc-founder-intro h3{font-size:clamp(22px,3.1vw,32px);letter-spacing:-.055em;line-height:1.12;margin:9px 0 12px;font-weight:750;color:#fff}
+.vc-founder-intro p{font-size:13px;line-height:1.8;color:#c3b5c1;max-width:780px;margin:0}
+.vc-founder-signature{display:inline-block;color:#d9aebb;font-size:11px;font-weight:650;margin-top:15px}
+.vc-founder-question{padding:20px;border:1px solid #413642;border-radius:15px;background:#101116aa}
+.vc-founder-question-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:17px}
+.vc-founder-question-head span{font:800 10px ui-monospace,monospace;color:#ba8fa5;letter-spacing:.12em}
+.vc-founder-question-head small{font-size:11px;color:#928793}
+.vc-founder-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vc-founder-goals button{position:relative;display:flex;align-items:flex-start;flex-direction:column;
+ min-height:126px;gap:9px;padding:15px 12px 13px;border-radius:12px;border:1px solid #39323d;
+ background:#1d1b22;text-align:left;color:#e5dce5;cursor:pointer;transition:border-color .2s,background .2s}
+.vc-founder-goals button:hover{border-color:#806177;background:#27202a}
+.vc-founder-goals button[aria-pressed=true]{border-color:#bc819d;background:#422b3b}
+.vc-founder-goals button>svg:first-child{color:#ba8da2;flex-shrink:0}
+.vc-founder-goals strong{font-weight:720;font-size:11px;line-height:1.4;color:#f2ebf0}
+.vc-founder-goals span{font-size:10px;color:#a69ba7;line-height:1.5}
+.vc-founder-goals .vc-founder-goal-check{position:absolute;right:11px;top:13px;color:#e7c2d1}
+.vc-founder-lower{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:19px}
+.vc-founder-lower-message{display:flex;gap:8px;align-items:center;font-size:10px;color:#a899a7}
+.vc-founder-lower-message svg{color:#be93a9;flex:none}
+.vc-founder-lower>div:last-child{display:flex;align-items:center;gap:9px}
+.vc-founder-start,.vc-founder-dismiss{display:inline-flex;justify-content:center;align-items:center;gap:10px;
+ min-height:43px;border-radius:10px;padding:11px 14px;font:750 11px Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+.vc-founder-start{background:#79475d;color:#fff;border:1px solid #9c6b82}
+.vc-founder-start:disabled{cursor:not-allowed;opacity:.5}
+.vc-founder-dismiss{border:1px solid #40363f;background:#262129;color:#b9adb9}
+.vc-founder :is(button,a):focus-visible{outline:2px solid #e1b5ca;outline-offset:3px}
+.vc-founder-local-note{display:flex;align-items:center;gap:7px;margin-top:14px;color:#77717d;font-size:9px}
+@media(max-width:1030px){.vc-founder-goals{grid-template-columns:repeat(2,minmax(0,1fr))}.vc-founder-goals button{min-height:115px}}
+@media(max-width:580px){
+ .vc-founder{padding:17px}
+ .vc-founder-intro{grid-template-columns:1fr;gap:13px;margin:18px 0 24px}
+ .vc-founder-monogram{height:60px;width:60px;font-size:23px;border-radius:13px}
+ .vc-founder-monogram span{font-size:7px}
+ .vc-founder-intro p{font-size:12px}
+ .vc-founder-question{padding:14px}
+ .vc-founder-goals button{min-height:116px;padding:13px 11px}
+ .vc-founder-question-head small{display:none}
+ .vc-founder-lower{flex-direction:column;align-items:stretch}
+ .vc-founder-lower>div:last-child{justify-content:flex-end}
+ .vc-founder-start{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.vc-founder *{transition:none!important;animation:none!important}}

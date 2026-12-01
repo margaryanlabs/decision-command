@@ -1,0 +1,13 @@
+/* PCC-03: existing VETO semantic palette, no independent theme. */
+.pcc-workspaces { min-width: 0; display: grid; gap: 16px; }
+.pcc-workspaces-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: 10px; }
+.pcc-workspace-card { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-width: 0; padding: clamp(12px,2vw,20px); background: var(--vi-surface); border: 1px solid var(--vi-line); border-radius: var(--vi-radius); color: var(--vi-text); overflow-wrap: anywhere; }
+.pcc-workspace-card > svg { color: var(--vi-accent-ink); }
+.pcc-workspace-card h3,.pcc-saved-workspaces h3 { margin: 0; font-size: 1rem; line-height: 1.35; }
+.pcc-workspace-card p { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--vi-muted); }
+.pcc-workspace-status { margin-block-start: auto; padding-block-start: 4px; font-size: .75rem; font-weight: 650; color: var(--vi-muted); }
+.pcc-workspace-card .vi-action { min-height: 44px; max-width: 100%; white-space: normal; text-align: start; }
+.pcc-workspace-note { display: flex; gap: 6px; align-items: center; font-size: .75rem; color: var(--vi-muted); }
+.pcc-workspace-note svg { flex: none; }
+.pcc-saved-workspaces { display: grid; gap: 8px; min-width: 0; }
+.pcc-workspaces :is(a,button):focus-visible { outline: 2px solid var(--vi-accent-ink); outline-offset: 2px; }

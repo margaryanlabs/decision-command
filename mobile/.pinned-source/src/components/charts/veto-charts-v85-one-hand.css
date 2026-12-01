@@ -1,0 +1,106 @@
+/* VETO Charts V85: phone-first one-hand chart controls.
+ * Keep the market plot height unchanged, controls stay below observed candles.
+ * No position:fixed overlay and no second copy of drawing or Undo state. */
+.v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools{
+  display:none!important;
+}
+@media(max-width:700px){
+  .v10-workspace[data-theme] .v10-canvas-foot{
+    display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;
+    row-gap:5px;padding:5px 8px 7px;min-height:0;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > span:first-child{
+    flex:1 1 65px;min-width:43px;max-width:none!important;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:9px;
+  }
+  /* V18/V25 reduced these controls to 27–29 px on phones.
+     Raise to 40 px without adding any extra navigation bar. */
+  .v10-workspace[data-theme] .v10-canvas-foot > div[data-v85-zoom-controls="true"]{
+    display:flex;align-items:center;gap:4px;flex:0 0 auto;margin-left:auto;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div[data-v85-zoom-controls="true"] > button{
+    box-sizing:border-box;min-width:40px!important;width:40px!important;
+    min-height:40px!important;height:40px!important;
+    border-radius:8px;touch-action:manipulation;
+  }
+  /* The contextual tool row is within thumb reach below the SVG.
+     Five equal hit targets still fit a 320px portrait screen. */
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools{
+    order:20;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
+    width:100%;flex:0 0 100%;max-width:100%;min-width:0;
+    gap:5px;padding-top:7px;margin-top:2px;
+    border-top:1px solid var(--v19-line,#384652);
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button{
+    min-width:0;width:100%;min-height:48px;height:48px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;padding:5px 2px;overflow:hidden;
+    border:1px solid var(--v19-line,#344250);border-radius:9px;
+    background:var(--v19-control,#1c2731);color:var(--v19-muted,#b2becb);
+    cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button span{
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font:650 9px/1.15 var(--v25-sans,system-ui,sans-serif);
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button[aria-pressed="true"]{
+    color:var(--v19-text,#f1f6fa);
+    background:var(--v19-control-active,#334353);
+    border-color:var(--v19-accent,#d1a07d);
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button:disabled{
+    opacity:.42;cursor:not-allowed;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot button:focus-visible,
+  .v10-workspace[data-theme] .v10-drawing-editor button:focus-visible{
+    outline:2px solid var(--v19-accent,#d1a07d);outline-offset:2px;
+  }
+  .v10-workspace[data-theme] .v10-drawing-editor{
+    gap:8px;padding:9px 10px;
+    background:var(--v19-elevated,#19232e);
+  }
+  .v10-workspace[data-theme] .v10-drawing-editor > .v84-drawing-cycle{
+    width:100%;gap:8px;justify-content:flex-start;
+  }
+  .v10-workspace[data-theme] .v84-drawing-cycle > button{
+    width:44px;min-width:44px;height:44px;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v10-drawing-editor .v10-manual-edit-field{
+    flex:1 1 125px;max-width:calc(50% - 5px);min-width:110px;
+  }
+  .v10-workspace[data-theme] .v10-drawing-editor .v10-manual-edit-field input{
+    width:100%;box-sizing:border-box;min-height:44px;padding:10px;
+    font-size:16px;color:var(--v19-text,#e6edf6);
+  }
+  .v10-workspace[data-theme] .v10-drawing-editor > button{
+    min-height:44px;padding:8px 12px;border-radius:8px;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v10-user-drawings-menu{
+    scroll-margin-top:80px;
+  }
+  .v10-workspace[data-theme] .v10-user-drawings-list{
+    max-height:min(54dvh,410px);
+  }
+  .v10-workspace[data-theme] .v10-user-drawings-list > div > button:first-child{
+    min-height:44px;
+  }
+  .v10-workspace[data-theme] .v10-user-drawings-list .v10-user-drawings-delete{
+    min-width:44px;flex-basis:44px;min-height:44px;height:44px;
+  }
+}
+@media(max-width:360px){
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools{
+    gap:4px;
+  }
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools > button span{
+    font-size:8.5px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v10-canvas-foot > div.v85-mobile-tools button{
+    transition:none!important;
+  }
+}

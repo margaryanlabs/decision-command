@@ -1,0 +1,114 @@
+/* V166: a chart is an interactive plot, not a page-scroll prison.
+ * In cursor mode the browser owns vertical swipes, while horizontal pointer
+ * gestures still pan candles. Two-touch chart logic remains in the canvas.
+ * Anchor/drawing modes retain precise touch control. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .v10-workspace[data-theme] .v10-chart[data-v166-touch-mode="page-scroll"] {
+    touch-action: pan-y !important;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .v10-workspace[data-theme] .v10-chart[data-v166-touch-mode="drawing"] {
+    touch-action: none !important;
+  }
+  .v10-workspace[data-theme] .v10-chart [data-manual-anchor] {
+    touch-action: none !important;
+  }
+  .v10-workspace[data-theme] .vc164-market-study {
+    scroll-margin-top: 146px;
+    scroll-margin-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+.v10-workspace[data-theme] .vc166-sources {
+  margin: 7px 0 2px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 12px;
+  background: rgba(255,255,255,.018);
+  color: #c6c6ca;
+}
+.v10-workspace[data-theme] .vc166-sources > summary {
+  cursor:pointer;display:flex;align-items:center;gap:10px;
+  padding: 11px 14px;min-height:43px;list-style:none;
+  touch-action:manipulation;
+}
+.v10-workspace[data-theme] .vc166-sources > summary::-webkit-details-marker{display:none}
+.v10-workspace[data-theme] .vc166-sources > summary strong {
+  color: #f3f3f4;font-size:12px;
+}
+.v10-workspace[data-theme] .vc166-sources > summary small {
+  color: #aaaab0;font-size:10px;
+}
+.v10-workspace[data-theme] .vc166-sources > summary span:last-child {
+  margin-left:auto;color:#aaaab0;font-size:12px;
+}
+.v10-workspace[data-theme] .vc166-sources[data-catalog="ready"] > summary span:last-child{color:#7eb9a3}
+.v10-workspace[data-theme] .vc166-sources[data-catalog="degraded"] > summary span:last-child{color:#e0b2a9}
+.v10-workspace[data-theme] .vc166-sources-grid {
+  padding:12px 14px 15px;border-top:1px solid rgba(255,255,255,.1);
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+}
+.v10-workspace[data-theme] .vc166-sources-grid > div{
+  min-width:0;display:grid;gap:4px;padding:11px 12px;
+  border:1px solid rgba(255,255,255,.105);border-radius:10px;
+  background:rgba(255,255,255,.025);
+}
+.v10-workspace[data-theme] .vc166-sources-grid strong{
+  font-size:11px;line-height:1.4;color:#e9e9eb;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .vc166-sources-grid span{
+  color:#a8a8ad;font-size:10px;line-height:1.5;
+}
+.v10-workspace[data-theme] .vc166-sources-grid [data-source-state="verified"] span{
+  color:#8bc3af;
+}
+.v10-workspace[data-theme] .vc166-sources-grid [data-source-state="missing"] span{
+  color:#e5aea6;
+}
+.v10-workspace[data-theme] .vc166-sources-foot {
+  padding:0 14px 13px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.v10-workspace[data-theme] .vc166-sources-foot p{
+  font-size:10px;line-height:1.65;color:#a8a8ae;
+}
+.v10-workspace[data-theme] .vc166-sources-foot button {
+  min-height:36px;padding:8px 11px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.15);background:#212123;
+  color:#efeff0;font-size:10px;font-weight:700;
+  touch-action:manipulation;
+}
+.v10-workspace[data-theme="light"] .vc166-sources{
+  background:#f7f7f8;border-color:rgba(0,0,0,.14);color:#404045;
+}
+.v10-workspace[data-theme="light"] .vc166-sources :is(summary strong,.vc166-sources-grid strong){
+  color:#1e1e20;
+}
+.v10-workspace[data-theme="light"] .vc166-sources :is(summary small,summary span:last-child,.vc166-sources-grid span,.vc166-sources-foot p) {
+  color:#5e5e64;
+}
+.v10-workspace[data-theme="light"] .vc166-sources-grid>div{
+  background:#fff;border-color:rgba(0,0,0,.11);
+}
+.v10-workspace[data-theme="light"] .vc166-sources-grid{border-color:rgba(0,0,0,.11)}
+.v10-workspace[data-theme="light"] .vc166-sources-foot button{
+  background:#ececee;color:#252527;border-color:rgba(0,0,0,.13);
+}
+@media(max-width:900px){
+  .v10-workspace[data-theme] .vc166-sources-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .v10-workspace[data-theme] .vc166-sources{
+    margin-inline:1px;
+  }
+}
+@media(max-width:420px){
+  .v10-workspace[data-theme] .vc166-sources>summary{
+    gap:7px;padding:10px 11px;
+  }
+  .v10-workspace[data-theme] .vc166-sources>summary small{
+    font-size:9px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+ .v10-workspace[data-theme] .vc166-sources *{scroll-behavior:auto}
+}

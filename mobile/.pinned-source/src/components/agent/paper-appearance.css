@@ -1,0 +1,283 @@
+/*
+ * VETO Paper Trading / canonical black system.
+ * This page has NO local themes. The existing site-wide black/white
+ * appearance control is the only appearance authority.
+ * Paper execution, source truthfulness and market colors are untouched.
+ */
+.veto-paper-arena {
+  --paper-base: #000000;
+  --paper-panel: #050505;
+  --paper-panel-deep: #000000;
+  --paper-inset: #0b0b0b;
+  --paper-raised: #121212;
+  --paper-border: rgba(255,255,255,.11);
+  --paper-accent: #f1f1f1;
+  --paper-accent-muted: #181818;
+  --paper-accent-border: rgba(255,255,255,.27);
+  --paper-chart-top: #080808;
+  --paper-chart-bottom: #000000;
+  --paper-grid: #292929;
+  --paper-ink: #ffffff;
+  --paper-secondary: #a9a9a9;
+  --paper-brand: #ff553d;
+  --paper-positive: #65c99c;
+  --paper-negative: #e98989;
+  --paper-warning: #e0c39e;
+  --paper-axis: #aaaaaa;
+  --paper-line: #f0f0f0;
+  --paper-line-alt: #b0b0b0;
+  --paper-crosshair: #cccccc;
+  --paper-candle-positive: #77c2a2;
+  --paper-candle-negative: #e38e8b;
+  color-scheme: dark;
+  isolation: isolate;
+  padding: clamp(9px, 1.5vw, 19px);
+  border-radius: 24px;
+  border: 1px solid var(--paper-border);
+  background: #000000;
+  color: var(--paper-ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Respect the ONE global white/black toggle already owned by VETO. */
+html[data-veto-appearance="light"] .veto-paper-arena {
+  --paper-base: #f5f7fb;
+  --paper-panel: #ffffff;
+  --paper-panel-deep: #ffffff;
+  --paper-inset: #f0f3f7;
+  --paper-raised: #e9edf2;
+  --paper-border: rgba(24,39,57,.15);
+  --paper-accent: #17212e;
+  --paper-accent-muted: #e8edf3;
+  --paper-accent-border: rgba(24,39,57,.32);
+  --paper-chart-top: #ffffff;
+  --paper-chart-bottom: #f7f9fc;
+  --paper-grid: #dce3ea;
+  --paper-ink: #17212e;
+  --paper-secondary: #536374;
+  --paper-brand: #d92f2a;
+  --paper-positive: #126b47;
+  --paper-negative: #b32d43;
+  --paper-warning: #86520e;
+  --paper-axis: #506276;
+  --paper-line: #25374b;
+  --paper-line-alt: #536579;
+  --paper-crosshair: #61758c;
+  --paper-candle-positive: #168157;
+  --paper-candle-negative: #c43c4d;
+  color-scheme: light;
+  background: #f5f7fb;
+  color: var(--paper-ink);
+}
+
+.veto-paper-arena .paper-screen-header,
+.veto-paper-arena .paper-screen-surface {
+  background-color: var(--paper-panel-deep);
+  border-color: var(--paper-border);
+}
+.veto-paper-arena .paper-screen-header {
+  box-shadow: none;
+}
+.veto-paper-arena :where(button, a, select, summary):focus-visible {
+  outline: 2px solid var(--paper-brand);
+  outline-offset: 2px;
+}
+
+.veto-paper-arena .paper-chart-window--focus {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-panel-deep);
+  overflow: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 350px;
+}
+.veto-paper-arena .paper-chart-window--focus .paper-chart-focus-visual svg {
+  min-height: min(63dvh, 850px);
+  max-height: 77dvh;
+}
+
+.veto-paper-arena .paper-chart-tool {
+  display: inline-grid;
+  width: 35px;
+  min-height: 35px;
+  place-items: center;
+  border: 1px solid var(--paper-border);
+  border-radius: 9px;
+  color: var(--paper-ink);
+  background: transparent;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.veto-paper-arena .paper-chart-tool:not(:disabled):hover {
+  background: var(--paper-accent-muted);
+  border-color: var(--paper-accent-border);
+}
+.veto-paper-arena .paper-chart-tool:disabled { opacity: .32; cursor: not-allowed; }
+
+.veto-paper-arena .paper-workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 47px;
+  white-space: nowrap;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--paper-secondary);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.veto-paper-arena .paper-workspace-tab:hover {
+  color: var(--paper-ink);
+  background: var(--paper-accent-muted);
+}
+.veto-paper-arena .paper-workspace-tab[aria-selected="true"] {
+  color: var(--paper-ink);
+  background: var(--paper-accent-muted);
+  border-color: var(--paper-accent-border);
+}
+
+/* No blue gradients or decorative glow behind the core trading data. */
+.veto-paper-arena .paper-surface-quiet { box-shadow: none; }
+.veto-paper-arena .paper-ink-subtle { color: var(--paper-secondary); }
+.veto-paper-arena .paper-veto-accent { color: var(--paper-brand); }
+.veto-paper-arena .paper-price-positive { color: #65c99c; }
+.veto-paper-arena .paper-price-negative { color: #e98989; }
+
+@media (max-width: 460px) {
+  .veto-paper-arena { padding: 9px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-paper-arena .paper-chart-tool,
+  .veto-paper-arena .paper-workspace-tab { transition: none; }
+}
+
+/* White-mode price change indicators must have sufficient contrast. The
+ * original mint/pink values work on black, but vanish on white cards. */
+html[data-veto-appearance="light"] .veto-paper-arena .paper-price-positive {
+  color:#11764b !important;
+  -webkit-text-fill-color:currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena .paper-price-negative {
+  color:#b62e42 !important;
+  -webkit-text-fill-color:currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .paper-chart-tool,.paper-workspace-tab,[class*="paper-"] input,
+  [class*="paper-"] select,[class*="paper-"] textarea
+) {
+  color-scheme:light;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .paper-screen-header,.paper-screen-surface
+) {
+  background:#fff !important;
+  color:var(--paper-ink);
+  border-color:var(--paper-border);
+}
+html[data-veto-appearance="light"] .veto-paper-arena
+  :is([data-price],[data-pnl],[data-balance],[data-equity]) {
+  font-variant-numeric:tabular-nums;
+}
+
+/*
+ * Paper Trading's legacy Tailwind translucent whites are neutral panels and
+ * hairlines in black mode. On white they have NO visible separation. Restrict
+ * conversion to exact utility tokens on this route (never hover states,
+ * unrelated product pages, semantic tinted decisions, or dark chart overlays).
+ * Numeric/caption colors are set in components via the tokens above.
+ */
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  [class~="bg-white/10"],
+  [class~="bg-white/5"],
+  [class~="bg-white/[.025]"],
+  [class~="bg-white/[.02]"],
+  [class~="bg-white/[.035]"],
+  [class~="bg-white/[.045]"],
+  [class~="bg-white/[.04]"],
+  [class~="bg-white/[.075]"],
+  [class~="bg-white/[.08]"],
+  [class~="bg-white/[.09]"]
+) {
+  background-color: var(--paper-inset) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  [class~="border-white/10"],
+  [class~="border-white/15"],
+  [class~="border-white/20"],
+  [class~="border-white/[.035]"],
+  [class~="border-white/[.055]"],
+  [class~="border-white/[.05]"],
+  [class~="border-white/[.065]"],
+  [class~="border-white/[.06]"],
+  [class~="border-white/[.075]"],
+  [class~="border-white/[.07]"],
+  [class~="border-white/[.085]"],
+  [class~="border-white/[.08]"],
+  [class~="border-white/[.09]"]
+) {
+  border-color: var(--paper-border) !important;
+}
+/* A visible boundary for selected pills, instead of white on white. */
+html[data-veto-appearance="light"] .veto-paper-arena :is(button[aria-pressed="true"],button[aria-selected="true"]) {
+  border-color: var(--paper-accent-border);
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea
+) {
+  background-color: var(--paper-inset) !important;
+  color: var(--paper-ink) !important;
+  caret-color: var(--paper-ink);
+  border-color: var(--paper-border) !important;
+  -webkit-text-fill-color: currentColor;
+}
+html[data-veto-appearance="light"] .veto-paper-arena select option {
+  color: var(--paper-ink);
+  background: var(--paper-panel);
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(input,textarea)::placeholder {
+  color: var(--paper-secondary);
+  opacity: 1;
+}
+/* Recharts and custom SVG have different paint systems; use chart-local
+ * axis tokens instead of inverting plots or touching candle market meaning. */
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .recharts-cartesian-axis-tick-value, .recharts-label,
+  .recharts-legend-item-text
+) {
+  fill: var(--paper-axis) !important;
+  color: var(--paper-secondary) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena :is(
+  .recharts-cartesian-grid line, .recharts-cartesian-axis-line,
+  .recharts-cartesian-axis-tick-line
+) {
+  stroke: var(--paper-grid) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena .paper-chart-tool:hover:not(:disabled),
+html[data-veto-appearance="light"] .veto-paper-arena .paper-workspace-tab:hover {
+  background: var(--paper-accent-muted);
+}
+
+/* Trade direction selectors have dark green/red fills in Graphite. In white
+ * mode the same states get pale fills so their semantic dark ink stays legible. */
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#244538]"] {
+  background-color: #e6f4ec !important;
+  border-color: rgba(18,107,71,.28) !important;
+}
+html[data-veto-appearance="light"] .veto-paper-arena [class~="bg-[#49343b]"] {
+  background-color: #fff0f1 !important;
+  border-color: rgba(179,45,67,.27) !important;
+}
