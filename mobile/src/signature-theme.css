@@ -150,3 +150,10 @@
 .app .embedded-terminal .mobile-strategy-body [role=alert]{color:var(--warning)}
 .app .embedded-terminal .mobile-strategy-lab :is(button,select):focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
 @media(max-width:360px){.app .embedded-terminal .mobile-strategy-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Official macro desk: preserve official units, source provenance and separate calendar/observations. */
+.app .eye-workspace+.vel-macro-root,.app .research-room .vel-macro-root{min-width:0;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px;overflow-wrap:anywhere}
+.app .research-room .vel-macro-root :is(.vel-macro-column,.vel-macro-metric,.vel-macro-consensus,.vel-macro-state){background:var(--inset);border-color:var(--line);color:var(--fg);min-width:0}
+.app .research-room .vel-macro-root :is(button,a){min-height:44px;color:var(--fg)}
+.app .research-room .vel-macro-root :is(button,a):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media(max-width:720px){.app .research-room .vel-macro-root :is(.vel-macro-columns,.vel-macro-metrics,.vel-macro-consensus-grid){grid-template-columns:minmax(0,1fr)}}

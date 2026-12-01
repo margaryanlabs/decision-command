@@ -127,3 +127,26 @@ scenario=scenario.slice(0,navStart)+scenario.slice(navEnd+6);
 scenarioReplace('<Link to="/asset/$symbol" params={{ symbol: row.symbol }}>{row.symbol}</Link>','<button type="button" onClick={()=>onOpenAsset?.(row.symbol)}>{row.symbol}</button>');
 writeFileSync(join(dir,'src/routes/mobile-portfolio-editor.tsx'),scenario);
 console.log('MOBILE_PORTFOLIO_EDITOR: original component with app-local navigation');
+
+// EYE official macro desk: exact client-only source overlay; no server imports.
+const globalManifest=JSON.parse(readFileSync(join(root,'mobile/global-source-manifest.json'),'utf8'));
+if(globalManifest.sources.length!==12)throw Error('GLOBAL_SOURCE_MANIFEST_DRIFT');
+const macroPaths=new Set(['src/domain/eye-official-macro.ts','src/domain/eye-macro-calendar.ts','src/domain/eye-macro-statistics.ts','src/components/charts/veto-eye-official-macro.tsx','src/components/charts/veto-eye-official-macro.css']);
+let macroCount=0;
+for(const entry of globalManifest.sources){
+ if(!/^mobile\/\.global-source\/(?:src\/domain\/[a-z-]+\.(?:ts|mjs|d\.mts)|src\/components\/charts\/[a-z-]+\.(?:tsx|css)|tests\/[a-z-]+\.test\.mjs)$/.test(entry.path)||!/^[a-f0-9]{40}$/.test(entry.sha))throw Error('GLOBAL_SOURCE_PATH');
+ const source=join(root,entry.path);
+ if(git(['hash-object',source],{encoding:'utf8'}).trim()!==entry.sha)throw Error('GLOBAL_SOURCE_HASH: '+entry.path);
+ const relative=entry.path.slice('mobile/.global-source/'.length);
+ if(!macroPaths.has(relative))continue;
+ if(entry.ref!=='7d728037cf125b0b116bfc636dfac0cbeaaf7381')throw Error('MACRO_SOURCE_REVISION');
+ const target=join(dir,relative);mkdirSync(dirname(target),{recursive:true});cpSync(source,target);macroCount++;
+}
+if(macroCount!==macroPaths.size)throw Error('MACRO_SOURCE_COUNT');
+const macroPath=join(dir,'src/components/charts/veto-eye-official-macro.tsx');
+let macro=readFileSync(macroPath,'utf8');
+function macroReplace(from,to){if(macro.split(from).length!==2)throw Error('MACRO_ADAPTER_DRIFT: '+from.slice(0,90));macro=macro.replace(from,to)}
+macroReplace('  ru,exploreRevision=0\n}:{ru:boolean;exploreRevision?:number}){','  ru,exploreRevision=0,mobile=false\n}:{ru:boolean;exploreRevision?:number;mobile?:boolean}){');
+macroReplace('        const response=await fetch("/api/eye-official-macro",{\n          cache:"no-store",signal:AbortSignal.any([','        const response=await fetch(mobile?"https://vetointelligence.com/api/eye-official-macro":"/api/eye-official-macro",{\n          ...(mobile?{credentials:"omit" as const,redirect:"error" as const,headers:{Accept:"application/json"}}:{}),cache:"no-store",signal:AbortSignal.any([');
+macroReplace('  },[open,revision]);','  },[open,revision,mobile]);\n  useEffect(()=>{if(!mobile||!open||!data)return;const remaining=20*60000-(Date.now()-data.fetchedAt);const id=window.setTimeout(()=>{setData(null);setStatus("error")},Math.max(0,remaining));return()=>window.clearTimeout(id)},[mobile,open,data]);');
+writeFileSync(macroPath,macro);
