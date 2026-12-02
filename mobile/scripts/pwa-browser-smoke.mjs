@@ -116,6 +116,55 @@ try{
   }
   console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
  }
+ // CoPilot layout acceptance is independent of exchange availability; no market fixture.
+ for(const width of [320,390,600]){
+  await page.setViewportSize({width,height:844});
+  await nav.getByRole('button').nth(2).click();
+  const charts=page.locator('.pane-slot[data-workspace=charts]:not([hidden])');
+  await charts.locator('.copilot-strip').getByRole('button',{name:'CoPilot',exact:true}).click();
+  const sheet=page.locator('.pane-slot[data-copilot-sheet][data-sheet-ready=true]');
+  await sheet.waitFor({timeout:15000});
+  assert.equal(await page.locator('.live-dialogue').count(),1,'only one dialogue instance');
+  assert.equal(await charts.isVisible(),true,'chart remains mounted and visible');
+  assert.equal(await nav.getByRole('button').nth(2).getAttribute('aria-current'),'page');
+  for(const [label,size] of [['Peek','peek'],['Full','full'],['Half','half']]){
+   await sheet.getByRole('button',{name:label,exact:true}).click();
+   await page.waitForFunction(s=>document.querySelector('.pane-slot[data-copilot-sheet]')?.dataset.copilotSheet===s,size);
+   const bounds=await sheet.evaluate(e=>{const r=e.getBoundingClientRect(),app=e.closest('.app'),m=app.querySelector(':scope>main').getBoundingClientRect(),n=app.querySelector(':scope>nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,min:m.top,max:Math.min(m.bottom,n.top)}});
+   assert.ok(bounds.height>0&&bounds.top>=bounds.min-2&&bounds.bottom<=bounds.max+2,'CoPilot '+size+' '+width+' '+JSON.stringify(bounds));
+   assert.equal(await sheet.locator('.live-dialogue').isVisible(),size!=='peek');
+   assert.notEqual(await sheet.locator('.live-dialogue').getAttribute('data-ai-admission'),'authorized');
+  }
+  await page.setViewportSize({width:1280,height:900});
+  await page.waitForFunction(()=>document.querySelectorAll('.panes.split>.pane-slot[data-pane-side]:not([hidden])').length===2);
+  assert.equal(await page.locator('.pane-slot[data-copilot-sheet]').count(),0,'wide split replaces overlay');
+  assert.equal(await page.locator('.live-dialogue').count(),1);
+  await page.setViewportSize({width,height:844});await sheet.waitFor({timeout:15000});
+  await sheet.getByRole('button',{name:'Close CoPilot',exact:true}).click();
+  await sheet.waitFor({state:'detached'});
+  assert.equal(await page.locator('.pane-slot:not([hidden])').count(),1);
+  console.log('MOBILE_COPILOT_LAYOUT PASS '+width+' Peek/Half/Full, wide split, fold return, same dialogue, close');
+ }
+ // Optional screenshot archive: actual guest UI, never represented as authenticated acceptance.
+ if(process.env.VETO_MOBILE_QA_SCREENSHOTS){
+  const {mkdir}=await import('node:fs/promises');const {join}=await import('node:path');
+  const out=process.env.VETO_MOBILE_QA_SCREENSHOTS;await mkdir(out,{recursive:true});
+  for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
+   await page.setViewportSize({width,height});
+   for(const mode of ['dark','light']){
+    const theme=page.locator('.app>header button').nth(1);
+    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
+    for(const [i,name] of ['ai','markets','charts','activity','you'].entries()){
+     await nav.getByRole('button').nth(i).click();
+     await page.locator('.pane-slot[data-workspace='+name+']:not([hidden])>.workspace').waitFor();
+     if(name==='charts')await page.locator('[data-native-chart-command-surface=true]').waitFor({timeout:25000});
+     await page.locator('.app>main').evaluate(e=>e.scrollTo(0,0));
+     await page.screenshot({path:join(out,'guest-'+name+'-'+width+'-'+mode+'.png')});
+    }
+   }
+  }
+  console.log('MOBILE_GUEST_SCREENSHOTS captured 50 actual browser screenshots (not signed-in or physical device evidence)');
+ }
  // Explicit release gate: real network data, original SVG geometry, screenshot artifacts.
  // No synthetic candles and no silent skip on missing exchange data when enabled.
  if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){

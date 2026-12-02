@@ -4,7 +4,7 @@ export function copilotSheetActive(size,dual,state){
  return SHEET_SIZES.includes(size)&&!dual&&!!state&&[state.active,state.secondary].includes('charts')&&[state.active,state.secondary].includes('ai');
 }
 export function sheetGeometry(bounds,size,keyboard=false){
- if(!bounds||!SHEET_SIZES.includes(size)||![bounds.left,bounds.right,bounds.bottom,bounds.height].every(Number.isFinite)||bounds.left<0||bounds.right<0||bounds.bottom<0||bounds.height<=0)return null;
+ if(!bounds||!SHEET_SIZES.includes(size)||![bounds.left,bounds.right,bounds.bottom,bounds.height].every(Number.isFinite)||bounds.left<0||bounds.right<0||bounds.bottom<0||bounds.height<1)return null;
  const effective=keyboard&&size!=='peek'?'full':size;
  const full=Math.floor(bounds.height);
  const height=effective==='peek'?Math.min(60,full):effective==='half'?Math.min(full,Math.max(280,Math.round(full*.56))):full;
