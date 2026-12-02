@@ -1423,10 +1423,13 @@ export function VetoChartsExperience() {
     }
   };
   function askSelectedCandle(closeTime:number){
-    if(!copilotReview||nativePrimaryActive||liveSourceUntrusted||!displayedWindow.rows.some(row=>row.closeTime===closeTime))return;
+    // The review boundary is still mandatory. Within it, an expired click
+    // opens Ask with an explicit invalid-selection state, not a silent no-op.
+    if(!copilotReview||nativePrimaryActive)return;
     const projection=projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,{kind:"CANDLE",closeTime},activeChartSliceKey);
-    if(projection.status!=="READY_LOCAL"||projection.focus?.kind!=="CANDLE")return;
-    setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current});
+    const valid=!liveSourceUntrusted&&displayedWindow.rows.some(row=>row.closeTime===closeTime)&&
+      projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE";
+    setPointAsk({closeTime,sliceKey:activeChartSliceKey,objectId:context.selectedObjectId,nonce:++pointNonce.current,retired:!valid});
     openTab("ask");
   }
   const followDecisionScenario = (candidate: ChartScenario) => {
@@ -3889,7 +3892,7 @@ export function VetoChartsExperience() {
           {!researchOnlySelected && <VetoChartsContextPanel
             copilotStrategyReview={copilotReview}
             context={context}
-            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:activePoint?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
+            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:pointAsk?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
