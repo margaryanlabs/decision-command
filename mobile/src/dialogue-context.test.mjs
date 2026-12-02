@@ -13,3 +13,5 @@ test('receipt and archive restore never pin a composer instrument implicitly',()
 test('registered noncrypto tickers cannot be sent under a selected crypto instrument',()=>{const registry=[{symbol:'AAPL',kind:'equity'},{symbol:'EURUSD',kind:'fx_pair'},{symbol:'V',kind:'equity'}];assert.deepEqual(dialogueContext('Compare BTC and AAPL','BTCUSDT',registry),{symbol:null,reason:'research-workspace',research:['AAPL']});assert.deepEqual(dialogueContext('EURUSD and AAPL',null,registry).research,['AAPL','EURUSD']);assert.equal(dialogueContext('AAPLX','BTCUSDT',registry).symbol,'BTCUSDT');assert.equal(dialogueContext('V signal','BTCUSDT',registry).symbol,'BTCUSDT');assert.deepEqual(dialogueContext('Analyze $V','BTCUSDT',registry).research,['V']);assert.equal(dialogueContext('Analyze ETH',null,registry).symbol,'ETHUSDT')});
 
 import "./financial-plan.test.mjs";
+
+import "./financial-answer-readout.test.mjs";
