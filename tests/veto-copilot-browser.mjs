@@ -57,9 +57,13 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    assert.equal(await modes.getAttribute("data-veto-copilot-mode"),"FOLLOW");
    if(width<=900){
     const sizes=panel.locator(".vcd-intelligence-sizes");
+    assert.equal(await panel.locator(".v12-sheet-handle").count(),0,"legacy overlay must not mount in recovery");
+    assert.equal(await sizes.getByRole("button").count(),3);
     for(const [stop,name] of [["peek",label("Peek","Кратко")],["half",label("Half","Половина")],["full",label("Full","Полностью")]]){
      await sizes.getByRole("button",{name,exact:true}).click();
      assert.equal(await panel.getAttribute("data-sheet-size"),stop);
+     assert.equal(await sizes.getByRole("button",{name,exact:true}).getAttribute("aria-pressed"),"true");
+     assert.equal(await sizes.locator('button[aria-pressed="true"]').count(),1);
     }
    }
    const actionQuestion=panel.getByRole("button",{name:label("Enable Fibonacci","Включи Fibonacci"),exact:true});
