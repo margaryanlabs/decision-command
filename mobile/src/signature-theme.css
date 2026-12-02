@@ -326,3 +326,71 @@
 .app .activity-filter-row select{min-width:0;width:100%;min-height:44px;color:var(--fg);background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
 .app .observer-event[data-session-kind] code{overflow-wrap:anywhere;white-space:normal}
 .app .observer-event[data-session-kind=eye]>svg{color:var(--muted)}
+
+/* P08 — quiet product chrome; never override candle, evidence, P&L or risk semantics. */
+.app{--mobile-radius:14px;--mobile-gap:12px;--border:var(--line);--card:var(--surface);--muted-foreground:var(--muted)}
+.app .mobile-section-kicker{font-size:10px;line-height:1.5;letter-spacing:.12em;font-weight:650;text-transform:uppercase;color:var(--muted);overflow-wrap:anywhere}
+.app :is(.product-markets,.personal-workspace,.research-room){min-width:0;container-type:inline-size;container-name:product}
+.app :is(.product-markets,.personal-workspace) .product-title{margin:2px 0 8px}
+.app .product-title h1{font-weight:650;line-height:1.1;font-size:28px}
+.app .market-research-entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.app .market-research-entry>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-width:0;min-height:108px;padding:10px 8px;border:1px solid var(--line);border-radius:var(--mobile-radius);background:var(--surface);color:var(--fg);text-align:left}
+.app .market-research-entry>button>svg{color:var(--muted)}
+.app .market-research-entry>button>strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.app .market-research-entry>button>small{font-size:10px;line-height:1.4;overflow-wrap:anywhere;color:var(--muted)}
+.app .market-catalog-status{flex-wrap:wrap;gap:4px;align-items:baseline;line-height:1.5}
+.app .market-catalog-status[data-catalog-state=retained],.app .market-catalog-status[data-catalog-state=stale]{border-inline-start:2px solid var(--muted);padding-inline-start:8px}
+.app .market-list .instrument-main>span{min-width:0}
+.app .market-list .instrument-main small{white-space:normal;overflow-wrap:anywhere}
+.app .profile-hero-v2{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--mobile-radius);background:var(--surface);min-width:0;margin:0}
+.app .profile-hero-v2 strong{display:block;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.app .profile-hero-v2 small{display:block;overflow-wrap:anywhere;line-height:1.4}
+.app .profile-hero-v2 .profile-symbol{width:46px;height:46px;border-radius:12px;background:var(--inset);border:1px solid var(--line);color:var(--fg)}
+.app .profile-hero-v2 button{min-height:44px;white-space:normal}
+.app .personal-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.app .personal-overview button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:12px;min-width:0;min-height:88px;border:1px solid var(--line);border-radius:var(--mobile-radius);background:var(--inset);color:var(--fg);text-align:left}
+.app .personal-overview button svg{grid-column:2;grid-row:1;color:var(--muted)}
+.app .personal-overview button small{grid-column:1;grid-row:1;font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.app .personal-overview button strong{grid-column:1/-1;font-size:24px;font-weight:600;letter-spacing:-.04em;overflow-wrap:anywhere}
+.app .personal-workspace .product-links{margin:0;padding:0 10px;border:1px solid var(--line);border-radius:var(--mobile-radius);background:var(--surface)}
+.app .personal-workspace .product-links button:last-child{border-bottom:0}
+.app .personal-workspace .product-links button span{min-width:0;overflow-wrap:anywhere}
+.app .personal-workspace .personal-detail{padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.app .personal-workspace .personal-detail[open]{padding-bottom:12px}
+.app .personal-workspace .personal-detail>summary{font-size:13px;min-height:52px}
+.app .personal-workspace .identity-panel{margin-top:4px;padding:12px}
+.app .membership-hero{display:grid;gap:8px;background:var(--inset);border:1px solid var(--line);border-top:2px solid var(--brand);border-radius:var(--mobile-radius);padding:14px;min-width:0}
+.app .membership-hero .membership-tier{font-size:36px;line-height:1;letter-spacing:-.04em;font-weight:650}
+.app .membership-hero small,.app .membership-hero [role=status]{font-size:12px;line-height:1.4;color:var(--muted)}
+.app .membership-credits{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);padding:12px;border-radius:12px}
+.app .membership-credits small{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+.app .membership-credits strong{overflow-wrap:anywhere;font-size:13px}
+.app .membership-policy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.app .membership-policy-tier{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--inset);min-width:0}
+.app .membership-policy-tier>header{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:13px}
+.app .membership-policy-tier>header small{font-size:10px;color:var(--muted)}
+.app .membership-feature{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 6px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.app .membership-feature:last-child{border-bottom:0}
+.app .membership-feature small{font-size:10px;color:var(--muted)}
+.app .instrument-identity{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.app .instrument-reference{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.app .instrument-reference h2{font-size:17px;margin:0}
+.app .instrument-reference dl{margin:0}
+.app .instrument-reference dl>div{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,1.4fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.app .instrument-reference dt{color:var(--muted)}
+.app .instrument-reference dd{margin:0;text-align:end;overflow-wrap:anywhere}
+.app .research-room .registry-status{max-width:86px;text-align:end;overflow-wrap:anywhere}
+.app .research-room .research-room-head{min-width:0}
+.app .research-room .research-room-head>div{min-width:0;overflow-wrap:anywhere}
+.app :is(.research-room,.personal-workspace,.product-markets) :is(button,a,summary,input,select):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@container product (max-width:390px){
+ .app .market-research-entry{grid-template-columns:1fr;gap:5px}
+ .app .market-research-entry>button{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;min-height:52px;gap:2px 8px;padding:8px 10px}
+ .app .market-research-entry>button>svg{grid-row:1/3}
+ .app .market-research-entry>button>small{grid-column:2}
+ .app .membership-policy{grid-template-columns:1fr}
+ .app .profile-hero-v2{grid-template-columns:40px minmax(0,1fr)}
+ .app .profile-hero-v2 button{grid-column:1/-1;width:100%}
+ .app .profile-hero-v2 .profile-symbol{width:40px;height:40px}
+}
+@media(prefers-reduced-motion:no-preference){.app :is(.personal-overview button,.market-research-entry>button){transition:background-color 140ms ease,border-color 140ms ease}.app :is(.personal-overview button,.market-research-entry>button):hover{background:var(--elevated);border-color:var(--muted)}}
