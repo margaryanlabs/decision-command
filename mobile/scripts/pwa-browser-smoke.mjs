@@ -167,6 +167,35 @@ try{
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) svg[data-veto-visible-candles]')).some(el=>Number(el.dataset.vetoVisibleCandles)>0),{},{timeout:45000});
   }
  }
+ // Native comparison structural gate: original workspace, not duplicated terminal or iframe.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(2).click();
+ const multi=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+ const counts=multi.getByRole('group',{name:'Chart count',exact:true});
+ await counts.waitFor({timeout:25000});
+ await counts.getByRole('button',{name:'4',exact:true}).click();
+ const grid=multi.locator('[data-vcd-workspace-grid="4"]');
+ await grid.waitFor();
+ assert.equal(await grid.locator('[data-vcd-pane-index]').count(),4);
+ const activeCharts=grid.getByRole('group',{name:'Active chart',exact:true});
+ await activeCharts.getByRole('button').nth(1).click();
+ await grid.locator('[data-vcd-pane-index="1"][data-vcd-pane-active="true"]').waitFor();
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1,'compact multi-chart uses one focused graph');
+ await page.setViewportSize({width:1280,height:900});
+ await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.chartGridCompact==='false');
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),4,'wide grid displays four panes');
+ await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Expand chart 2',exact:true}).click();
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1);
+ await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Restore chart grid',exact:true}).click();
+ await counts.getByRole('button',{name:'2',exact:true}).click();
+ await multi.locator('[data-vcd-workspace-grid="2"]').waitFor();
+ assert.equal(await multi.locator('[data-vcd-workspace-grid="2"] [data-vcd-pane-index]').count(),2);
+ await counts.getByRole('button',{name:'1',exact:true}).click();
+ await grid.waitFor({state:'detached'});
+ assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
+ assert.equal(await multi.locator('iframe').count(),0);
+ console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
