@@ -33,6 +33,9 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    await ribbon.waitFor({state:"visible"});
    const close=Number(await ribbon.getAttribute("data-close-time"));assert.ok(Number.isSafeInteger(close)&&close>0);
    const point=ribbon.locator("[data-veto-point-ask]");
+   await point.waitFor({state:"visible"});
+   assert.equal(await point.isEnabled(),true,"Point & Ask must be enabled for verified fixture");
+   assert.equal(Number(await ribbon.getAttribute("data-close-time")),close,"Selected candle changed before click");
    await point.click();
    const panel=page.locator("#v11-intelligence-inspector.is-open");
    const modes=panel.locator("[data-veto-copilot-mode]");
@@ -79,6 +82,8 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
      contextMode:inspector?.querySelector("[data-veto-copilot-mode]")?.getAttribute("data-veto-copilot-mode")??null,
      candleClose:ribbon?.getAttribute("data-close-time")??null,
      pointActionAvailable:!!ribbon?.querySelector("[data-veto-point-ask]:not([disabled])"),
+     sourceState:document.querySelector("[data-v137-source]")?.getAttribute("data-v137-source")??null,
+     chartScope:document.querySelector("[data-vcd-review=true]")?.getAttribute("data-vcd-active-interval")??null,
      evidenceAttached:!!inspector?.querySelector("[data-veto-point-evidence]")
     };
    }).catch(()=>null);
