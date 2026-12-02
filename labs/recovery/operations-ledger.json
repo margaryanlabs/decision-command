@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-035; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-036; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -679,6 +679,28 @@
         "LABS-034"
       ],
       "blocker": "Canonical council structured adapter, authenticated reviews, source and model independence, calibration and matched benchmark pending",
+      "evidence": [
+        {
+          "revision": "9cbea1d7bb9972d05f201afedf4443d32ed63a10",
+          "path": "labs/recovery/LABS035_RECEIPT.json",
+          "blobSha": "b9ee56eb89439c449a4e8f8eb49fb7b504b18050"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-036",
+      "title": "Financial Simulation & Counterfactual Intelligence",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-025",
+        "LABS-029",
+        "LABS-031",
+        "LABS-032"
+      ],
+      "blocker": "Canonical simulation adapters, authenticated matched inputs, scenario validity, independent replay and native suite pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
