@@ -162,3 +162,15 @@ test("QRE-006: bounded plot allocation is scroll invariant and releases dock spa
  assert.ok(renderer.includes("if(bounded)observer.observe(bounded)"));
  assert.ok(renderer.includes("if(keyboardLikely)return;"));
 });
+
+test("QRE-007/008: extended intervals keep verified research and only one closable panel",()=>{
+ const extended=read("src/components/charts/veto-extended-timeframe-research.tsx");
+ assert.ok(extended.includes("useComparisonCandles(market.coin,interval,true,240)"));
+ assert.ok(extended.includes("nativeEvidenceMatchesClose(result,expectedClose,asOf,!!replay)"));
+ assert.ok(extended.includes("data-research-trade-authorized=\"false\""));
+ assert.ok(extended.includes('(!unifiedSections||section!=="chart")&&<div'));
+ assert.ok(extended.includes('sectionChange("chart")'));
+ assert.ok(extended.includes('if(unifiedSections)sectionChange("intelligence")'));
+ assert.ok(shell.includes('section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart"'));
+ assert.ok(shell.includes('if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}'));
+});
