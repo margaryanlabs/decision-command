@@ -11,7 +11,18 @@ export function chartVisualPriority(items:readonly EvidenceVisualCandidate[],sel
  for(const item of items)roles.set(item.id,item.inView?"context":"hidden");
  const available=ranked.filter(x=>x.inView||x.id===selectedId);
  for(const x of available)if(x.kind.endsWith("zone")&&!zones.has(x.price))zones.set(x.price,x.id);
- const distinct=available.filter(x=>!x.kind.endsWith("zone")||zones.get(x.price)===x.id);
+ // The numeric zone map remains the price-label winner. Only same-kind,
+ // same-price duplicates are removed from the plot; opposite sides survive.
+ const zoneKeys=new Map<string,string>();
+ for(const x of available)if(x.kind.endsWith("zone")){
+  const key=x.kind+":"+x.price;
+  if(!zoneKeys.has(key))zoneKeys.set(key,x.id);
+ }
+ const distinct=available.filter(x=>{
+  const duplicate=x.kind.endsWith("zone")&&zoneKeys.get(x.kind+":"+x.price)!==x.id;
+  if(duplicate)roles.set(x.id,"hidden");
+  return !duplicate;
+ });
  const budget=density==="dense"?3:density==="detail"?9:5;
  const secondaryBudget=density==="dense"?2:density==="detail"?6:4;
  const primary=new Set<string>(),families=new Set<string>();
