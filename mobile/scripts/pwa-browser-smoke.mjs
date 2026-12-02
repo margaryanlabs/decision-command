@@ -91,6 +91,9 @@ try{
   const tools=terminal.getByRole('group',{name:'Chart tools',exact:true});
   await tools.waitFor();
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
+  assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
+  assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
+  assert.equal(await terminal.locator('.vcd-legacy-tabs').count(),0,'legacy tabs not mounted in native chart');
   assert.equal(await page.locator('.app>nav').count(),1);
   await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
   for(const name of ['Decisions','Intelligence','LIVE','More']){

@@ -89,6 +89,7 @@ export function LiveDialogue({identity,ru,asset,requestedAsset=null,onClearAsset
  const data=await post(persistent?"dialogue_ask":"contextual_ask",persistent?{conversation_id:id,request_id:crypto.randomUUID(),symbol,locale,question:q,include_previous:turns.length>0,consent_to_store:true}:{symbol,locale,question:q,external_planner:false});
  const reply=decodeReply(data,symbol);if(!reply)throw Error("invalid-receipt");setArchiveUncertain(false);
  const financialReference=projectReceivedCryptoResearch(data,symbol,Date.now());
+ onAsset(symbol);
  onSnapshot(symbol,reply,false,financialReference);
  setTurns(old=>[...old.slice(-19),{id:crypto.randomUUID(),question:q,asset:symbol,reply,financialReference}]);setQuestion("");
  })}

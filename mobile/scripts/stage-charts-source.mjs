@@ -453,3 +453,24 @@ console.log('MOBILE_SESSION_ARCHIVE: session-local observations and foreground w
 const receiptProjectionEdits=[{"path":"src/components/charts/veto-charts-experience.tsx","edits":[["close:extendedResearch?null:result.lastCloseTime,selected:","close:extendedResearch?null:result.lastCloseTime,fetchedAt:extendedResearch||replay?null:current.fetchedAt,selected:"],["selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);","selectedIdentityReady,liveSourceUntrusted,current.fetchedAt,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);"]]},{"path":"src/components/charts/veto-chart-workspace.tsx","edits":[["    mobileContext(comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint}));","    const projected=comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint});\n    mobileContext(projected?{...projected,fetchedAt:historical?null:fetchedAt??null}:null);"],["fullResult.status,fullResult.lastCloseTime,contextPoint]);","fullResult.status,fullResult.lastCloseTime,contextPoint,fetchedAt]);"]]}];
 for(const item of receiptProjectionEdits){const file=join(dir,item.path);let body=readFileSync(file,'utf8');for(const [from,to] of item.edits){if(body.split(from).length!==2)throw Error('MOBILE_RECEIPT_PROJECTION_DRIFT: '+from.slice(0,100));body=body.replace(from,to);}writeFileSync(file,body);}
 console.log('MOBILE_RECEIPT_PROJECTION: original source receipt timestamps');
+
+/* P11B: extract Mobile's own command presentation; desktop header and
+   legacy duplicate tabs do not mount in the native standard workspace. */
+cpSync(join(root,'mobile/src/mobile-chart-command-surface.tsx'),join(dir,'src/components/charts/mobile-chart-command-surface.tsx'));
+let mobileNative=readFileSync(path,'utf8');
+const nativeReplace=(from,to)=>{if(mobileNative.split(from).length!==2)throw Error('MOBILE_NATIVE_COMMAND_DRIFT: '+from.slice(0,100));mobileNative=mobileNative.replace(from,to)};
+nativeReplace('import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";','import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";\nimport {MobileChartCommandSurface} from "./mobile-chart-command-surface";');
+nativeReplace('      <VetoTerminalHeader actions={researchActive?','      {!mobileEmbedded&&<VetoTerminalHeader actions={researchActive?');
+nativeReplace('      </>}/>\n      {mobileEmbedded&&designActive&&!focus&&<div className="mobile-multichart-controls"','      </>}/>}\n      {mobileEmbedded&&designActive&&!focus&&<div className="mobile-multichart-controls"');
+const nativeStart='      {mobileEmbedded&&designActive&&!focus&&<div className="mobile-multichart-controls"';
+const nativeEnd='      {researchActive?researchContent:<>';
+if(mobileNative.split(nativeStart).length!==2||mobileNative.split(nativeEnd).length!==2)throw Error('MOBILE_NATIVE_COMMAND_BOUNDARY');
+const nativeFrom=mobileNative.indexOf(nativeStart),nativeTo=mobileNative.indexOf(nativeEnd,nativeFrom);
+if(nativeTo<=nativeFrom)throw Error('MOBILE_NATIVE_COMMAND_ORDER');
+const nativePrevious=mobileNative.slice(nativeFrom,nativeTo);
+if(!nativePrevious.includes('mobile-primary-scope-note')||!nativePrevious.includes('mobile-chart-tools')||!nativePrevious.includes('designNavigate(name)'))throw Error('MOBILE_NATIVE_COMMAND_CONTENT');
+mobileNative=mobileNative.slice(0,nativeFrom)+'      {mobileEmbedded&&designActive&&!focus&&<MobileChartCommandSurface ru={ru} section={designSection} count={workspace.size} linked={workspace.linked} replaying={!!replay} secondaryActive={!replay&&workspace.size>1&&activeWorkspacePane>0} panelOpen={panelOpen} moreRef={moreTriggerRef} onNavigate={designNavigate} onCount={size=>{mobileContext?.(null);setWorkspace(previous=>({...previous,size}));}}/>}\n'+mobileNative.slice(nativeTo);
+nativeReplace('        <div className="vcd-legacy-tabs"><VetoTerminalTabs','        {(!mobileEmbedded||!designActive)&&<div className="vcd-legacy-tabs"><VetoTerminalTabs');
+nativeReplace('        /></div>\n        <section className="v10-work-area"','        /></div>}\n        <section className="v10-work-area"');
+writeFileSync(path,mobileNative);
+console.log('MOBILE_NATIVE_COMMAND: independent presentation; original controller and renderer preserved');
