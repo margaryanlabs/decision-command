@@ -332,3 +332,82 @@ const activityScopeEdits=[
 for(const [from,to] of activityScopeEdits){if(activityScopedExperience.split(from).length!==2)throw Error('MOBILE_ACTIVITY_SCOPE_DRIFT: '+from.slice(0,100));activityScopedExperience=activityScopedExperience.replace(from,to);}
 writeFileSync(path,activityScopedExperience);
 console.log('MOBILE_ACTIVITY_SCOPE: '+activityScopeEdits.length+' source anchors');
+
+// P06: reuse the pinned original 1/2/4 comparison renderer; no duplicate market feed or renderer.
+cpSync(join(root,'mobile/src/comparison-context.ts'),join(dir,'src/domain/mobile-comparison-context.ts'));
+let multiExperience=readFileSync(path,'utf8');
+const multiExperienceEdits=[
+  [
+    "const selectWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size||index===activeWorkspacePane)return;setActiveWorkspacePane(index);",
+    "const selectWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size||index===activeWorkspacePane)return;if(mobileEmbedded)mobileContext?.(null);setActiveWorkspacePane(index);"
+  ],
+  [
+    "const expandWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size)return;setActiveWorkspacePane(index);",
+    "const expandWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size)return;if(mobileEmbedded&&index!==activeWorkspacePane)mobileContext?.(null);setActiveWorkspacePane(index);"
+  ],
+  [
+    "<ChartWorkspaceComparison workspace={workspace}",
+    "<ChartWorkspaceComparison workspace={workspace} mobileActive={!mobileEmbedded||mobileActive} mobileContext={mobileEmbedded&&designActive?mobileContext:undefined}"
+  ],
+  [
+    "  useEffect(()=>{if(!mobileEmbedded||!mobileContext)return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?\"REPLAY\":extendedResearch?\"EXTENDED\":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null,point:!extendedResearch&&selectedIdentityReady&&!liveSourceUntrusted&&selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected,selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch]);",
+    ""
+  ],
+  [
+    "  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;",
+    "  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  useEffect(()=>{if(!mobileEmbedded||!mobileContext||!mobileActive||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0))return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?\"REPLAY\":extendedResearch?\"EXTENDED\":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null,point:!extendedResearch&&selectedIdentityReady&&!liveSourceUntrusted&&selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected,selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);"
+  ],
+  [
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\"",
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-multichart-controls\" role=\"group\" aria-label={ru?\"Количество графиков\":\"Chart count\"}><span>{ru?\"Графики\":\"Charts\"}</span>{([1,2,4] as const).map(size=><button type=\"button\" key={size} aria-pressed={workspace.size===size} disabled={!!replay} onClick={()=>{if(size!==workspace.size){mobileContext?.(null);setWorkspace(previous=>({...previous,size}));}}}>{size}</button>)}<small>{replay?(ru?\"Один график в Replay\":\"Single chart in Replay\"):workspace.linked?(ru?\"Связано\":\"Linked\"):(ru?\"Независимо\":\"Independent\")}</small></div>}\n      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\""
+  ]
+];
+for(const [from,to] of multiExperienceEdits){if(multiExperience.split(from).length!==2)throw Error('MOBILE_MULTICHART_EXPERIENCE_DRIFT: '+from.slice(0,120));multiExperience=multiExperience.replace(from,to);}
+writeFileSync(path,multiExperience);
+const multiComparisonPath=join(dir,'src/components/charts/veto-chart-workspace.tsx');
+let multiComparison=readFileSync(multiComparisonPath,'utf8');
+const multiComparisonEdits=[
+  [
+    "import {VetoChartsCanvas} from \"./veto-charts-canvas\";",
+    "import {VetoChartsCanvas} from \"./veto-charts-canvas\";\nimport {comparisonContext} from \"@/domain/mobile-comparison-context\";"
+  ],
+  [
+    "onActivate,onExpand,theme=\"dark\",quad=false,showPriceGrid=true,showTimeGrid=true }: {",
+    "onActivate,onExpand,theme=\"dark\",quad=false,showPriceGrid=true,showTimeGrid=true,mobileActive=true,mobileContext }: {\n  mobileActive?:boolean;mobileContext?:(value:unknown)=>void;"
+  ],
+  [
+    "useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);",
+    "useEffect(()=>{if(!mobileActive)return;setClock(Date.now());const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[mobileActive]);"
+  ],
+  [
+    "  const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);",
+    "  const contextPoint=displayedEvidence.find(object=>object.id===activeEvidenceId)??null;\n  useEffect(()=>{\n    if(!mobileContext||!mobileActive||!reviewLayout||activePane!==paneIndex)return;\n    mobileContext(comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint}));\n  },[mobileContext,mobileActive,reviewLayout,activePane,paneIndex,market,pane.interval,status,historical,fullResult.status,fullResult.lastCloseTime,contextPoint]);\n  const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);"
+  ],
+  [
+    "    onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>",
+    "    onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined} onFocusCapture={reviewLayout?()=>onActivate?.(paneIndex):undefined}>"
+  ],
+  [
+    "onActivate,onExpand,theme=\"dark\",showPriceGrid=true,showTimeGrid=true }: {",
+    "onActivate,onExpand,theme=\"dark\",showPriceGrid=true,showTimeGrid=true,mobileActive=true,mobileContext }: {\n  mobileActive?:boolean;mobileContext?:(value:unknown)=>void;"
+  ],
+  [
+    "sources[0]?.kind===\"FETCH\",historyLimits[0]",
+    "mobileActive&&sources[0]?.kind===\"FETCH\",historyLimits[0]"
+  ],
+  [
+    "sources[1]?.kind===\"FETCH\",historyLimits[1]",
+    "mobileActive&&sources[1]?.kind===\"FETCH\",historyLimits[1]"
+  ],
+  [
+    "sources[2]?.kind===\"FETCH\",historyLimits[2]",
+    "mobileActive&&sources[2]?.kind===\"FETCH\",historyLimits[2]"
+  ],
+  [
+    "<ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}",
+    "<ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked} mobileActive={mobileActive} mobileContext={mobileContext}"
+  ]
+];
+for(const [from,to] of multiComparisonEdits){if(multiComparison.split(from).length!==2)throw Error('MOBILE_MULTICHART_COMPARISON_DRIFT: '+from.slice(0,120));multiComparison=multiComparison.replace(from,to);}
+writeFileSync(multiComparisonPath,multiComparison);
+console.log('MOBILE_MULTICHART: original comparison renderer + active pane context');
