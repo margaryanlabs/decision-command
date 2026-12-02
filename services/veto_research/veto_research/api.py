@@ -293,6 +293,7 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
             raise HTTPException(429,"AI_QUOTA")
     cutoff=market_brief.now_ms()
     scope={"symbol":request.symbol,"locale":request.locale,"interval":"1h","mode":"research"}
+    topic,_=contextual_agent.dialogue_topic(request.question)
     cached=contextual_agent.RequestObservation(
         lambda: contextual_agent.load_common_observation(db.session,actor,request.symbol,cutoff))
     def read_tool(name):
@@ -305,7 +306,7 @@ def contextual_ask(request:ContextualQuestion,actor:Actor):
                 return contextual_agent.private_watches(conn,actor,request.symbol,cutoff)
         observation,objects=cached.get()
         if (name=="challenge" and observation and observation["fresh"]
-                and contextual_agent.CROSS_MARKET_QUESTION.search(request.question)):
+                and contextual_agent.CROSS_MARKET_QUESTION.search(topic)):
             from .cross_market_context import configured as cross_market
             cross_context={}
             try:

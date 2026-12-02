@@ -16,7 +16,7 @@ NOW=1800000000000
 NAMES={'VERSION','TOOLS','PUBLIC_TOOLS','SENSITIVE','PATTERNS','PRIVATE_PLANNER_TEXT',
        'CROSS_MARKET_QUESTION','DEEP_RESEARCH_QUESTION','deep_research_requested',
        'deep_research_manifest','deep_research_report','_date',
-       'split_dialogue_question','matched_sections','local_plan','checked_plan','planner_allowed','external_plan','answer'}
+       'split_dialogue_question','matched_sections','dialogue_topic','local_plan','checked_plan','planner_allowed','external_plan','answer'}
 
 
 def load():
@@ -128,6 +128,20 @@ class PlannerBoundaryTests(unittest.TestCase):
         ):
             with self.subTest(current=current):
                 self.assertEqual(self.env["local_plan"](prefix+previous+sep+current),expected)
+
+    def test_cross_market_context_follows_resolved_topic(self):
+        prefix="Previous question / Предыдущий вопрос: "
+        sep="\nCurrent question / Текущий вопрос: "
+        for previous,current,expected in (
+            ("Compare cross-market correlation", "Check this risk hypothesis", False),
+            ("Межрыночная корреляция", "Проверь риск сценария", False),
+            ("Compare cross-market correlation", "Why?", True),
+            ("Проверь риск сценария", "Какая межрыночная корреляция?", True),
+        ):
+            with self.subTest(current=current):
+                topic,sections=self.env["dialogue_topic"](prefix+previous+sep+current)
+                self.assertIn("challenge",sections)
+                self.assertEqual(bool(self.env["CROSS_MARKET_QUESTION"].search(topic)),expected)
 
     def test_focus_does_not_weaken_private_planner_boundary(self):
         question="Previous question / Предыдущий вопрос: order book\nCurrent question / Текущий вопрос: inflation"
