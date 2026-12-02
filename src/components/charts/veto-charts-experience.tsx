@@ -2032,7 +2032,8 @@ export function VetoChartsExperience() {
     if(!professionalPreview||!selectedVerifiedMarket||tf===extendedResearch||isTerminalTimeframe(tf)||!WORKSPACE_INTERVALS.includes(tf))return;
     setAutoTradeOpen(false);setPaperReview(null);setFocusedPaperRunId(null);setQuickOpen(false);setLensOpen(false);setLensExpanded(false);
     setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);setChartMoreOpen(false);setChartModeOpen(false);setFocus(false);
-    setToolsExpanded(false);setAssetOpen(false);setTimeframeOpen(false);setDesignSection("chart");setDesignDesktop(null);
+    setToolsExpanded(false);setAssetOpen(false);setTimeframeOpen(false);
+    if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}
     const targetKey=symbol+":"+tf;
     setViews(old=>old[targetKey]?old:{...old,[targetKey]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView??view),researchRenderer:extendedView?.researchRenderer??(nativePrimaryRequested?"canvas":"svg")}});
     setReplay(null);setSelectedScenario(null);setHistoricalAskSeed(null);setWorkspaceCursorState(null);
@@ -2040,7 +2041,7 @@ export function VetoChartsExperience() {
   }
   const researchActive=professionalPreview&&extendedResearch!==null&&extendedView!==null&&extendedKey!==null;
   function exitExtendedResearch(){
-    setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);setExtendedResearch(null);setReload(n=>n+1);
+    setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);setExtendedResearch(null);setReload(n=>n+1);setDesignSection("chart");setDesignDesktop(null);
     setFocus(false);if(document.fullscreenElement===workspaceRef.current)void document.exitFullscreen().catch(()=>{});
   }
   function chooseExtendedMarket(next:string){
@@ -2056,7 +2057,7 @@ export function VetoChartsExperience() {
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets} status={catalogStatus} perpOk={perpOk} spotOk={spotOk} binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk} {...(catalogSources===undefined?{}:{sources:catalogSources})} onRetry={()=>setCatalogReload(n=>n+1)} onSelect={chooseExtendedMarket} {...(designRecovery?{controlledOpen:assetOpen,onOpenChange:setAssetOpen}:{})}/>
       {!designRecovery&&<span>{ru?"Исследование · только закрытые свечи":"Research · closed bars only"}</span>}
     </div></section>
-    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} {...(designRecovery?{timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
+    <section className="v10-work-area"><div className="v10-chart-column"><VetoExtendedTimeframeResearch key={symbol+":"+extendedResearch} professionalShell={designRecovery} rendererLab={nativePreview} {...(designRecovery?{section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart",onSectionChange:(section:"chart"|"intelligence"|"decisions")=>{setDesignSection(section);setAssetOpen(false);setTimeframeOpen(false);setToolsExpanded(false);},timeframeOpen,onTimeframeOpenChange:setTimeframeOpen,showPriceGrid,showTimeGrid,settingsOpen:toolsExpanded,onSettingsOpenChange:setToolsExpanded,onPriceGridChange:setShowPriceGrid,onTimeGridChange:setShowTimeGrid}:{})} market={selectedVerifiedMarket} interval={extendedResearch} ru={ru} theme={terminalTheme} presentation={extendedView} onPresentation={patch=>setViews(old=>({...old,[extendedKey]:{...(old[extendedKey]??extendedView),...patch}}))} onInterval={openExtendedResearch} onTerminalInterval={tf=>{const target=symbol+":"+tf;setViews(old=>old[target]?old:{...old,[target]:{...initialView(defaultCount, designRecovery ? 0.04 : 0.22),...inheritedChartPresentation(extendedView)}});chooseMarket(symbol,tf);exitExtendedResearch()}} onExit={exitExtendedResearch}/></div></section>
   </main>:null;
   const designActive=designRecovery&&!researchActive&&!researchOnlySelected;
   const positionPlanner=(<VetoChartPositionPlan key={"plan:" + key + ":" + (suggestedPlan?.key === key ? suggestedPlan.revision : 0)} prices={planPrices} onPrice={setPlanPrice}
@@ -2392,7 +2393,8 @@ export function VetoChartsExperience() {
       data-v92-terminal="visual-refresh" data-v93-ux="quick-focus"
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
-      <VetoTerminalHeader actions={researchActive?<><button type="button" className="v43-theme-toggle" aria-label={ru?"Тема":"Theme"} onClick={()=>chooseTerminalTheme(terminalTheme==="dark"?"light":"dark")}>{terminalTheme==="dark"?<Sun size={16}/>:<Moon size={16}/>}</button><VetoLanguageSwitcher mode="compact"/></>:<>
+      <VetoTerminalHeader actions={<>
+        {!researchActive&&<>
         {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/community" className="v151-community-entry"
           aria-label={labels.openCommunity}>
@@ -2414,6 +2416,7 @@ export function VetoChartsExperience() {
           onClick={() => setQuickOpen(true)}>
           <Search size={15}/><span>{labels.search}</span><kbd>⌘K</kbd>
         </button>
+        </>}
         <button type="button" className="v43-theme-toggle" data-v43-theme-toggle={terminalTheme}
           aria-label={terminalTheme === "dark" ? labels.switchLight : labels.switchDark}
           title={terminalTheme === "dark" ? labels.lightTheme : labels.darkTheme}
@@ -2423,6 +2426,7 @@ export function VetoChartsExperience() {
             <Moon className="v43-theme-moon" size={18}/>
           </span>
         </button>
+        {!researchActive&&<>
         <details className="v18-research-menu">
           <summary aria-label={labels.researchTools}><BookOpen size={17}/></summary>
           <div>
@@ -2473,6 +2477,7 @@ export function VetoChartsExperience() {
           }}>
           {inspectorCollapsed || focus ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}
         </button>
+        </>}
         <div className="v18-locale"><VetoLanguageSwitcher mode="compact" /></div>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
