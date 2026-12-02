@@ -8,7 +8,7 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const base="http://127.0.0.1:44983";
 const identity='export function vetoChartsSupabase(){return {auth:{getSession:async()=>({data:{session:{access_token:"fixture-only",user:{id:"fixture-actor"}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}}}';
 const server=await createServer({root,configFile:false,plugins:[{name:"veto-fixture-identity",enforce:"pre",resolveId(id){if(id==="@/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity.ts")return "\0fixture-identity";},load(id){if(id==="\0fixture-identity")return identity;}},react()],resolve:{alias:{"@":root+"src"}},server:{host:"127.0.0.1",port:44983,strictPort:true},envFile:false});
-const obs=1800000000000,step=3600000,id="a".repeat(64),asset="BTCUSDT";
+const step=3600000,obs=Math.floor((Date.now()-5000)/step)*step,id="a".repeat(64),asset="BTCUSDT";
 const context={instrument:asset,venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"};
 const common={state:"OBSERVED",context,evidence_id:id,artifact_id:"b".repeat(64),observed_ms:obs,available_ms:obs+1000,decision:"WAIT"};
 const bars=Array.from({length:64},(_,i)=>[obs-(64-i)*step,100,102,99,101,10+i]);
@@ -21,7 +21,7 @@ let browser;
 try{
  await server.listen();
  browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
- for(const width of [320,360,390,430,700,820,1024,1440]){
+ for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
   for(const lang of ["en","ru"]){
    const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<=430,hasTouch:width<=430,reducedMotion:"reduce"});
    const page=await ctx.newPage(),errors=[],requests=[];
@@ -41,6 +41,13 @@ try{
     await composer.fill(lang==="ru"?"Проверь рынок":"Review market");
     await send.click();
     await page.locator(".vai-overview").waitFor();
+    const provenance=page.locator("[data-veto-v3-financial-reference]");
+    assert.equal(await provenance.count(),1);
+    assert.equal(await provenance.getAttribute("open"),null);
+    await provenance.locator("summary").click();
+    assert.equal(await provenance.getAttribute("open"),"");
+    assert.equal(await provenance.locator("time").count(),2);
+    assert.ok((await provenance.innerText()).includes("Binance.US · Spot · 1h"));
     assert.equal(requests.length,1);
     assert.equal(requests[0].action,"contextual_ask");
     assert.equal(requests[0].payload.external_planner,false);
@@ -70,6 +77,8 @@ try{
      const size=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
      assert.ok(size.scroll<=size.width+2,"Horizontal overflow "+JSON.stringify({width,lang,theme,size}));
     }
+    await provenance.locator("summary").click();
+    assert.equal(await provenance.getAttribute("open"),null);
     assert.deepEqual(errors,[]);
     console.log("VETO_AI_SYNTHETIC_BROWSER_PASS "+width+" "+lang+" dark/light");
    }finally{await ctx.close();}
