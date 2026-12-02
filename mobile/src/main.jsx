@@ -1,4 +1,5 @@
-import React,{useCallback,useEffect,useState,useRef,lazy,Suspense} from "react";
+import React,{useCallback,useEffect,useState,useRef,useMemo,lazy,Suspense} from "react";
+import {currentChartReference,displayChartReference} from "./chart-reference-freshness.mjs";
 import {createRoot} from "react-dom/client";
 import {BrainCircuit,Globe2,ChartCandlestick,Activity,UserRound,History,Plus,Search,ArrowUpRight,PanelRight,Sun,Moon,WifiOff,LockKeyhole,Bookmark,Trash2,X} from "lucide-react";
 import {tabs,initialWorkspace,selectTab,selectSecondary,resolveRoomBack,roomTab} from "./navigation.mjs";
@@ -61,7 +62,10 @@ function App(){
  const scopeKey=workspaceScope(identity.sessionEpoch,identity.status.state,canUseAi),scopeRef=useRef(scopeKey);
  scopeRef.current=scopeKey;
  const chat=scopedValue(chatEntry,scopeKey,initialChat),sessionActivity=scopedValue(activityEntry,scopeKey,()=>[]);
- const chartSelection=scopedValue(chartEntry,scopeKey,()=>null),copilotSeed=scopedValue(seedEntry,scopeKey,()=>null),contextMode=scopedValue(modeEntry,scopeKey,()=>"FOLLOW"),pinnedScope=scopedValue(pinEntry,scopeKey,()=>null);
+ const rawChartSelection=scopedValue(chartEntry,scopeKey,()=>null),copilotSeed=scopedValue(seedEntry,scopeKey,()=>null),contextMode=scopedValue(modeEntry,scopeKey,()=>"FOLLOW"),pinnedScope=scopedValue(pinEntry,scopeKey,()=>null);
+ const [referenceClock,setReferenceClock]=useState(()=>Date.now());
+ useEffect(()=>{if(!layout.visible||!rawChartSelection)return;setReferenceClock(Date.now());const timer=setInterval(()=>setReferenceClock(Date.now()),15000);return()=>clearInterval(timer)},[layout.visible,!!rawChartSelection]);
+ const chartSelection=useMemo(()=>displayChartReference(rawChartSelection,Date.now()),[rawChartSelection,referenceClock,layout.visible]);
  const setChartSelection=update=>setChartEntry(old=>updateScoped(old,scopeKey,scopeRef.current,typeof update==="function"?update:()=>update,()=>null));
  const setCopilotSeed=update=>setSeedEntry(old=>updateScoped(old,scopeKey,scopeRef.current,typeof update==="function"?update:()=>update,()=>null));
  const setPinnedScope=value=>setPinEntry(old=>updateScoped(old,scopeKey,scopeRef.current,()=>value,()=>null));
@@ -84,13 +88,13 @@ function App(){
  function openCopilot(){if(!chartSelection)return;setRoomStack([]);setSettings(false);setState(v=>copilotWorkspace(v,adaptiveLayout.dual))}
  const activeScope=mobileCopilotScope(chartSelection);
  useEffect(()=>{contextSession.setActive(activeScope)},[contextSession,chartSelection]);
- function changeContextMode(mode){contextSession.setActive(activeScope);if(mode==="PIN"&&!activeScope)return;contextSession.setMode(mode);const snap=contextSession.snapshot();setContextMode(snap.mode);setPinnedScope(snap.mode==="PIN"?snap.scope:null);setCopilotSeed(null)}
+ function changeContextMode(mode){const current=mobileCopilotScope(currentChartReference(rawChartSelection));contextSession.setActive(current);if(mode==="PIN"&&!current)return;contextSession.setMode(mode);const snap=contextSession.snapshot();setContextMode(snap.mode);setPinnedScope(snap.mode==="PIN"?snap.scope:null);setCopilotSeed(null)}
  const currentScope=contextMode==="FOLLOW"?activeScope:contextMode==="PIN"?pinnedScope:null;
  const selectedPoint=contextMode==="FOLLOW"&&activeScope?pointReference(chartSelection):null;
  const contextReceipt=canUseAi&&market.snapshotEpoch===identity.sessionEpoch?copilotReceipt(currentScope,market):null;
  function prepareResearchDraft(draft){const seed=sessionDraft(draft,identity.sessionEpoch,crypto.randomUUID());if(!seed)return;chooseAsset(seed.symbol);if(!canUseAi)setChat(v=>editChat(newChat(v),seed.question));else setCopilotSeed(seed);}
- function prepareCopilot(){prepareResearchDraft(localComparisonDraft(currentScope,lang==="ru"));}
- function preparePointAsk(){if(contextMode!=="FOLLOW"||!activeScope)return;const draft=pointDraft(chartSelection,localComparisonDraft(activeScope,lang==="ru"),lang==="ru");if(!draft)return;prepareResearchDraft(draft);openCopilot();}
+ function prepareCopilot(){const reference=contextMode==="FOLLOW"?mobileCopilotScope(currentChartReference(rawChartSelection)):contextMode==="PIN"?pinnedScope:null;prepareResearchDraft(localComparisonDraft(reference,lang==="ru"));}
+ function preparePointAsk(){const reference=currentChartReference(rawChartSelection),scope=mobileCopilotScope(reference);if(contextMode!=="FOLLOW"||!scope)return;const draft=pointDraft(reference,localComparisonDraft(scope,lang==="ru"),lang==="ru");if(!draft)return;prepareResearchDraft(draft);openCopilot();}
  function prepareEyeResearch(draft){if(!draft)return;const event=eyeReferenceReceipt(draft);if(!event)return;setSessionActivity(old=>appendActivity(old,[event]));changeContextMode("INDEPENDENT");prepareResearchDraft(draft);choose("ai");}
  function terminalNavigate(path){if(path==="/decision-memory"){choose("you");requestAnimationFrame(()=>{const memory=document.getElementById("mobile-decision-memory");if(memory){memory.setAttribute("open","");memory.scrollIntoView({block:"nearest"})}});return}if(path==="/eye"||path==="/eye-lite"){openRoom("eye");return}if(path==="/markets"){choose("markets");return}if(path==="/invest"){openRoom("invest");return}if(path.startsWith("/portfolio")){openRoom("portfolio");return}if(path==="/veto-ai"||path==="/ai"){openCopilot();return}if(["/account","/login","/register","/auth"].includes(path)){choose("you");return}setNavigationNotice(lang==="ru"?"Этот раздел пока не подключён в приложении.":"This section is not yet connected inside the app.")}
  const copilotCard=(chartSelection||contextMode!=="FOLLOW")&&<details className="copilot-context" aria-label="VETO CoPilot"><summary className="copilot-context-chip"><strong>CoPilot · {currentScope?`${currentScope.base}/${currentScope.quote} · ${currentScope.timeframe}`:"—"}</strong><small>{currentScope?"Hyperliquid · PERP · ":""}{contextMode} {currentScope&&"· "+(lang==="ru"?"Срез":"Cutoff")}</small></summary>
