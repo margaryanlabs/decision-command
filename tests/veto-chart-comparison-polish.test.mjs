@@ -232,3 +232,15 @@ test("QRE-036/037/041: explicit news selection, notification write lock and shar
  assert.ok(ai.includes("setVetoAppearancePreference(theme==="));
  assert.ok(ai.includes('window.addEventListener("veto:appearance-change",onAppearance)'));
 });
+
+test("QRE-042/050: AI original mark, localized links, scoped focus and motion",()=>{
+ const ai=read("src/components/ai/veto-ai-dialogue.tsx"),styles=read("src/components/ai/veto-ai-dialogue.css");
+ assert.ok(ai.includes('src="/veto-mark.svg"'));
+ assert.ok(ai.includes('localizedPublicHref("/invest",locale)'));
+ assert.ok(ai.includes('Research response received'));
+ assert.ok(!ai.includes('className="vai-messages" aria-live="polite"'));
+ assert.ok(styles.includes("--vai-focus:#efc9d1"));
+ assert.ok(styles.includes("--vai-focus:#681a2b"));
+ assert.ok(styles.includes("prefers-reduced-motion:reduce"));
+ assert.ok(styles.includes("max-height:480px) and (orientation:landscape)"));
+});
