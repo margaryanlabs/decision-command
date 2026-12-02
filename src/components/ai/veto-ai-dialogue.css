@@ -176,3 +176,14 @@
 .vai .vai-memory-review ol{padding-left:18px;margin:9px 0;color:var(--vai-text);font-size:12px;line-height:1.6}
 .vai .vai-memory-review li{margin:6px 0}
 @media(max-width:420px){.vai .vai-memory-filters{gap:5px}.vai .vai-memory-filters button{padding:6px 8px;font-size:10px}}
+
+/* V3: compact evidence provenance inside the existing overview, no extra panel. */
+.vai .vai-financial-reference{border-top:1px solid var(--vai-border);padding-top:8px;margin:10px 0;color:var(--vai-text);font-size:12px;overflow-wrap:anywhere}
+.vai .vai-financial-reference summary{cursor:pointer;min-height:44px;padding-block:9px;line-height:1.5;font-weight:600}
+.vai .vai-financial-reference summary span{display:inline-block;margin-inline-start:6px;font-weight:400;color:var(--vai-muted)}
+.vai .vai-financial-reference dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.vai .vai-financial-reference dt{color:var(--vai-muted);font-size:12px}
+.vai .vai-financial-reference dd{margin:3px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:12px}
+.vai .vai-financial-reference>small{display:block;line-height:1.5}
+.vai .vai-header button,.vai .vai-context select,.vai .vai-history-tools button{min-height:44px}
+@media(max-width:430px){.vai .vai-financial-reference dl{grid-template-columns:minmax(0,1fr);gap:6px}.vai .vai-financial-reference summary span{margin-inline-start:0;display:block}.vai .vai-input textarea{font-size:16px}.vai .vai-context select{font-size:16px}}
