@@ -56,6 +56,38 @@ try{
    }
   }
  }
+ // Embedded Charts must expose one global navigation and preserve every original section.
+ for(const width of [320,390,720]){
+  await page.setViewportSize({width,height:844});
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  await nav.getByRole('button').nth(2).click();
+  const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+  await terminal.locator('[data-mobile-chart-presentation=true]').waitFor({timeout:25000});
+  const tools=terminal.getByRole('group',{name:'Chart tools',exact:true});
+  await tools.waitFor();
+  assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
+  assert.equal(await page.locator('.app>nav').count(),1);
+  await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
+  for(const name of ['Decisions','Intelligence','LIVE','More']){
+   await tools.getByRole('button',{name,exact:true}).click();
+   const panel=name==='Intelligence'?terminal.locator('[data-vcd-inspector=true].is-open'):terminal.locator('[data-vcd-group="'+name.toLowerCase()+'"]');
+   await panel.waitFor({state:'visible'});
+   let previous=0;
+   for(const size of ['Peek','Half','Full']){
+    await panel.getByRole('button',{name:size,exact:true}).click();
+    const sizeAttr=name==='Intelligence'?'data-sheet-size':'data-vcd-size';
+    await page.waitForFunction(({size,attr})=>{const e=document.querySelector('.pane-slot:not([hidden]) .embedded-terminal ['+attr+'="'+size+'"]');return !!e},{size:size.toLowerCase(),attr:sizeAttr});
+    const bounds=await panel.evaluate(el=>{const p=el.getBoundingClientRect(),app=el.closest('.app'),m=app.querySelector(':scope>main').getBoundingClientRect(),n=app.querySelector(':scope>nav').getBoundingClientRect();return {top:p.top,bottom:p.bottom,height:p.height,mainTop:m.top,navTop:n.top}});
+    assert.ok(bounds.top>=bounds.mainTop-2&&bounds.bottom<=bounds.navTop+2,name+' '+size+' sheet outside app workspace '+width);
+    assert.ok(bounds.height>=previous,name+' sheet stops must not shrink on expansion');
+    previous=bounds.height;
+   }
+   await panel.getByRole('button',{name:'Return to chart',exact:true}).click();
+   await panel.waitFor({state:'hidden'});
+   await tools.getByRole('button',{name:'Chart',exact:true}).waitFor({state:'visible'});
+  }
+  console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
+ }
  // Explicit release gate: real network data, original SVG geometry, screenshot artifacts.
  // No synthetic candles and no silent skip on missing exchange data when enabled.
  if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){
