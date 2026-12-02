@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-034; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-035; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -658,6 +658,27 @@
         "LABS-033"
       ],
       "blocker": "Canonical council adapter, verified gateway, durable queue and budget accounting, real research runs and independent acceptance pending",
+      "evidence": [
+        {
+          "revision": "7dcb059d5372606f77bad0b367f267b9bd8212a2",
+          "path": "labs/recovery/LABS034_RECEIPT.json",
+          "blobSha": "db2fe8715e2b009493908e3d431e0340b92d5700"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-035",
+      "title": "Collective Financial Intelligence",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-024",
+        "LABS-030",
+        "LABS-034"
+      ],
+      "blocker": "Canonical council structured adapter, authenticated reviews, source and model independence, calibration and matched benchmark pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
