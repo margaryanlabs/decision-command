@@ -1235,6 +1235,8 @@ export function VetoChartsExperience() {
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = useMemo(()=>chartSliceKey(context),[symbol,interval,asOf,result,!!replay]);
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
+  const copilotPointAvailable = copilotReview && !nativePrimaryActive &&
+    projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
   const [pointAsk,setPointAsk]=useState<{closeTime:number;sliceKey:string;objectId:string|null;nonce:number}|null>(null);
   const pointNonce=useRef(0);
   const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId?pointAsk:null;
@@ -3154,7 +3156,7 @@ export function VetoChartsExperience() {
                 theme={terminalTheme}
                 replayAvailable={canReplay}
                 onCandleReplay={(closeTime) => startReplay(closeTime)}
-                {...(copilotReview?{onCandleAsk:askSelectedCandle}:{})}
+                {...(copilotPointAvailable?{onCandleAsk:askSelectedCandle}:{})}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
