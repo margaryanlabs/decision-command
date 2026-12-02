@@ -1,8 +1,11 @@
 import "@tanstack/react-start/server-only";
+import {createHash} from "node:crypto";
+import {v3RightsAdmission} from "../domain/veto-ai-v3-data-rights";
+import {projectTreasuryReference} from "../domain/veto-financial-rate-research";
 import {summarizeTreasuryRates,type TreasuryRatesResult} from "../domain/veto-us-treasury-rates";
 
 type RatesResponse={ok:true;rates:TreasuryRatesResult}|{ok:false;code:string};
-const cache=new Map<number,{expires:number;value:TreasuryRatesResult}>();
+const cache=new Map<number,{expires:number;value:TreasuryRatesResult;captureMs:number}>();
 const MAX_BYTES=95_000;
 const SOURCE="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/";
 const query=(year:number)=>SOURCE+year+"/all?"+new URLSearchParams({
@@ -43,7 +46,7 @@ export async function treasuryRateResearch(
     const csv=await fetchText(query(year),fetcher);
     const data=summarizeTreasuryRates(csv,year,now);
     if(cache.size>12)cache.clear();
-    cache.set(year,{value:data,expires:Date.now()+(year===currentYear?90*60_000:24*60*60_000)});
+    cache.set(year,{value:data,captureMs:Date.now(),expires:Date.now()+(year===currentYear?90*60_000:24*60*60_000)});
     return {ok:true,rates:data};
   }catch(error){
     const code=error instanceof Error?error.message:"";
@@ -51,4 +54,14 @@ export async function treasuryRateResearch(
       "TREASURY_INSUFFICIENT_HISTORY","TREASURY_MISSING_BENCHMARKS"]);
     return {ok:false,code:allowed.has(code)?code:"TREASURY_SOURCE_UNAVAILABLE"};
   }
+}
+
+export async function treasuryV3CurrentContext(){
+ const start=Date.now(),rights=v3RightsAdmission("US_TREASURY_PAR",process.env,start);
+ if(!rights.allowed)return null;
+ const year=new Date(start).getUTCFullYear(),result=await treasuryRateResearch(String(year));
+ const now=Date.now(),current=v3RightsAdmission("US_TREASURY_PAR",process.env,now),entry=cache.get(year);
+ if(!current.allowed||current.reviewId!==rights.reviewId||!result.ok||!entry||entry.value!==result.rates)return null;
+ const id=createHash("sha256").update(JSON.stringify(["treasury-normalized-capture-v1",year,entry.captureMs,result.rates.series])).digest("hex");
+ return projectTreasuryReference(result.rates,entry.captureMs,id,now);
 }

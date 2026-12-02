@@ -429,3 +429,23 @@ test("financial research keeps SEC rights and operator-only gates before source 
 });
 
 import "./veto-financial-sec-research.test.mjs";
+
+import "./veto-financial-energy-research.test.mjs";
+test("energy research rejects ordinary users and unapproved rights before retrieval",async()=>{
+ const route=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_RESEARCH_ENABLED:"true"});
+ const body={action:"financial_research",payload:{task:"COMMODITY_RESEARCH",symbols:["WTI"]}};
+ assert.equal((await route.POST({request:request("visitor",body)})).status,403);
+ assert.equal((await route.POST({request:request("operator",body)})).status,404);
+ assert.equal((await route.POST({request:request("operator",{...body,payload:{task:"COMMODITY_RESEARCH",symbols:["XAU"]}})})).status,400);
+});
+
+import "./veto-financial-rate-research.test.mjs";
+test("FX and Treasury reject public access, missing rights and incorrect scope",async()=>{
+ const route=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_RESEARCH_ENABLED:"true"});
+ for(const payload of [{task:"FX_RESEARCH",symbols:["EURUSD"]},{task:"TREASURY_CURVE",symbols:[]}]){
+  const body={action:"financial_research",payload};
+  assert.equal((await route.POST({request:request("visitor",body)})).status,403);
+  assert.equal((await route.POST({request:request("operator",body)})).status,404);
+ }
+ assert.equal((await route.POST({request:request("operator",{action:"financial_research",payload:{task:"TREASURY_CURVE",symbols:["AAPL"]}})})).status,400);
+});
