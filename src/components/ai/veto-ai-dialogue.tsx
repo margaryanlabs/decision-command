@@ -181,7 +181,12 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
    if(!alive||revision!==start)return;
    initialDeadline=null;revision++;token.current=null;clear();setAccess("unavailable");
   },12000);
-  const sub=client.auth.onAuthStateChange((_event,session)=>{revision++;authorize(session);});
+  const sub=client.auth.onAuthStateChange((event,session)=>{
+   revision++;
+   // Supabase can re-emit SIGNED_IN when a tab regains focus.
+   if(event==="SIGNED_IN"&&session&&session.user.id===actor.current&&session.access_token===token.current)return;
+   authorize(session);
+  });
   void client.auth.getSession().then(({data,error})=>{if(alive&&revision===start){stopInitialDeadline();if(error){clear();setAccess("unavailable");}else authorize(data.session);}}).catch(()=>{if(alive&&revision===start){stopInitialDeadline();clear();setAccess("unavailable");}});
   return()=>{alive=false;stopInitialDeadline();check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
  },[retry,operatorPreview]);

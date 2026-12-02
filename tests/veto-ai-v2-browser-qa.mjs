@@ -6,7 +6,17 @@ import {chromium} from "playwright";
 import {fileURLToPath} from "node:url";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const base="http://127.0.0.1:44983";
-const identity='export function vetoChartsSupabase(){return {auth:{getSession:async()=>({data:{session:{access_token:"fixture-only",user:{id:"fixture-actor"}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}}}';
+const identity=`
+export function vetoChartsSupabase(){
+ return {auth:{
+  getSession:async()=>({data:{session:{access_token:"fixture-only",user:{id:"fixture-actor"}}},error:null}),
+  onAuthStateChange(callback){
+   const onSignIn=event=>callback("SIGNED_IN",event.detail);
+   window.addEventListener("veto-fixture-sign-in",onSignIn);
+   return {data:{subscription:{unsubscribe(){window.removeEventListener("veto-fixture-sign-in",onSignIn);}}}};
+  },
+ }};
+}`;
 const server=await createServer({root,configFile:false,plugins:[{name:"veto-fixture-identity",enforce:"pre",resolveId(id){if(id==="@/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity"||id===root+"src/lib/veto-charts-identity.ts")return "\0fixture-identity";},load(id){if(id==="\0fixture-identity")return identity;}},react()],resolve:{alias:{"@":root+"src"}},server:{host:"127.0.0.1",port:44983,strictPort:true},envFile:false});
 const step=3600000,obs=Math.floor((Date.now()-5000)/step)*step,id="a".repeat(64),asset="BTCUSDT";
 const context={instrument:asset,venue:"binance_us",market_type:"spot",timeframe:"1h",quote:"USDT"};
@@ -24,14 +34,22 @@ try{
  for(const width of [320,360,375,390,393,414,430,600,700,820,1024,1280,1440,1920]){
   for(const lang of ["en","ru"]){
    const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<=430,hasTouch:width<=430,reducedMotion:"reduce"});
-   const page=await ctx.newPage(),errors=[],requests=[];
+   const page=await ctx.newPage(),errors=[],requests=[],accessTokens=[];
+   const checkSessionContinuity=width===390&&lang==="en";
+   const signIn=(id,accessToken)=>page.evaluate(({id,accessToken})=>{
+    window.dispatchEvent(new CustomEvent("veto-fixture-sign-in",{detail:{user:{id},access_token:accessToken}}));
+   },{id,accessToken});
    page.on("pageerror",e=>errors.push(e.message));
    await page.route("**/*",async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==base)return route.abort();
     if(url.pathname!=="/api/veto-synapse")return route.continue();
-    if(route.request().method()==="GET")return route.fulfill({json:{code:"AUTHORIZED",scope:"dialogue"}});
+    if(route.request().method()==="GET"){
+     accessTokens.push(route.request().headers().authorization);
+     return route.fulfill({json:{code:"AUTHORIZED",scope:"dialogue"}});
+    }
     const body=route.request().postDataJSON();requests.push(body);
+    if(checkSessionContinuity&&requests.length===1)await signIn("fixture-actor","fixture-only");
     await new Promise(r=>setTimeout(r,250));
     return route.fulfill({json:fixture});
    });
@@ -40,7 +58,7 @@ try{
     const composer=page.locator(".vai-input textarea"),send=page.locator(".vai-input button[type=submit]");
     await composer.fill(lang==="ru"?"Проверь рынок":"Review market");
     await send.click();
-    await page.locator(".vai-overview").waitFor();
+    await page.locator(".vai-overview").waitFor({timeout:checkSessionContinuity?5000:30000});
     const provenance=page.locator("[data-veto-v3-financial-reference]");
     assert.equal(await provenance.count(),1);
     assert.equal(await provenance.getAttribute("open"),null);
@@ -79,6 +97,14 @@ try{
     }
     await provenance.locator("summary").click();
     assert.equal(await provenance.getAttribute("open"),null);
+    if(checkSessionContinuity){
+     assert.deepEqual(accessTokens,["Bearer fixture-only"],"A repeated sign-in must keep the authorized request active");
+     await signIn("other-fixture-actor","other-fixture-token");
+     await page.waitForFunction(()=>document.querySelector(".vai-input textarea")?.value===""&&
+      !document.querySelector(".vai-overview"));
+     assert.deepEqual(accessTokens,["Bearer fixture-only","Bearer other-fixture-token"]);
+     console.log("VETO_AI_SYNTHETIC_SESSION_CONTINUITY_PASS");
+    }
     assert.deepEqual(errors,[]);
     console.log("VETO_AI_SYNTHETIC_BROWSER_PASS "+width+" "+lang+" dark/light");
    }finally{await ctx.close();}
