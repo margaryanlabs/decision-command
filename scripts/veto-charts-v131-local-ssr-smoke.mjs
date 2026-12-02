@@ -9,6 +9,9 @@ import {spawn} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
 
+const offline=process.argv.includes("--offline");
+const healthStatus=offline?503:200;
+
 const port=await new Promise((resolve,reject)=>{
   const probe=createServer();
   probe.once("error",reject);
@@ -55,16 +58,19 @@ const get=async(path)=>{
 };
 try{
   let ready=false;
+  let lastHealthStatus=null;
   for(let attempt=0;attempt<100;attempt++){
     if(launchError||child.exitCode!==null)
       throw Error("SSR_PROCESS_EXITED_BEFORE_READY");
     try{
       const response=await get("/api/charts-server-health");
-      if(response.status===200){ready=true;break;}
+      lastHealthStatus=response.status;
+      await response.body?.cancel();
+      if(lastHealthStatus===healthStatus){ready=true;break;}
     }catch{/* expected during startup */}
     await pause(250);
   }
-  assert.ok(ready,"SSR server not ready within 25s");
+  assert.ok(ready,`SSR health expected HTTP ${healthStatus}, last response ${lastHealthStatus??"unavailable"}`);
   const check=async(path,status)=>{
     const res=await get(path);
     assert.equal(res.status,status,"SSR HTTP status for "+path);
@@ -79,12 +85,17 @@ try{
     if(status!==200)assert.equal(json?.evidence,undefined);
     return json;
   };
-  const health=await check("/api/charts-server-health",200);
-  assert.equal(health.chartsIdentity,"CHARTS_ONLY");
-  assert.equal(health.prospectiveWritesEnabled,false);
-  assert.equal(health.institutionalPrivateLink,"NOT_CONNECTED");
-  assert.equal(health.memoryStore,"NOT_CONFIGURED",
-    "No private storage configured in synthetic QA");
+  const health=await check("/api/charts-server-health",healthStatus);
+  if(offline){
+    assert.equal(health.status,"not_ready");
+    assert.equal(health.chartsIdentity,"NOT_CONFIGURED");
+  }else{
+    assert.equal(health.chartsIdentity,"CHARTS_ONLY");
+    assert.equal(health.prospectiveWritesEnabled,false);
+    assert.equal(health.institutionalPrivateLink,"NOT_CONNECTED");
+    assert.equal(health.memoryStore,"NOT_CONFIGURED",
+      "No private storage configured in synthetic QA");
+  }
   assert.equal(health.authorizesTrade,false);
   const id="00000000-0000-4000-8000-000000000001";
   const own="/api/charts-decision-evidence?receiptId="+id;
@@ -169,7 +180,8 @@ try{
     }
     console.log("PASS VETO Global storefront SSR: shared header, commercial workspaces and compatible public URLs");
   }
-  console.log("PASS V131 local Nitro SSR: Charts-only identity, health 200, private APIs 401, malformed IDs 400, Pages 200, no real orders or writes");
+  console.log("PASS V131 local Nitro SSR: "+(offline?"unconfigured Auth, health 503":"Charts-only identity, health 200")+
+    ", private APIs 401, malformed IDs 400, pages 200, no real orders or writes");
 }catch(error){
   console.error("FAIL V131 local Nitro SSR:",error instanceof Error?error.message.slice(0,220):"Unknown");
   if(child.exitCode!==null)console.error("SSR server terminated before health, exit code",child.exitCode);
