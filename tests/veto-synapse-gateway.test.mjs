@@ -340,7 +340,7 @@ test("public dialogue entitlement is explicit, actor-bound and never grants oper
   assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload})})).status,200);
   assert.deepEqual(calls[0],{path:"/v1/contextual-agent",actor:run,body:payload});
   for(const action of ["dialogue_list","dialogue_read","dialogue_delete","dialogue_ask"]){
-    const data=action==="dialogue_list"?{}:{conversation_id:owner};
+    const data=action==="dialogue_list"?{}:action==="dialogue_ask"?{conversation_id:owner,request_id:run,symbol:"BTCUSDT",locale:"en",question:"What changed?",include_previous:false,consent_to_store:true}:{conversation_id:owner};
     assert.equal((await route.POST({request:request("visitor",{action,payload:data})})).status,200);
     assert.equal(calls.at(-1).actor,run);
     assert.equal(calls.at(-1).path,"/v1/dialogue/"+action.slice(9));
