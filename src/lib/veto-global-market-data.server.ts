@@ -1,4 +1,7 @@
 import "@tanstack/react-start/server-only";
+import {createHash} from "node:crypto";
+import {v3RightsAdmission} from "../domain/veto-ai-v3-data-rights";
+import {projectFxReference} from "../domain/veto-financial-rate-research";
 import { ASSETS, type AssetDefinition } from "../domain/asset-catalog";
 import { matchesTwelveDataInstrument, researchInstrument, type ResearchInstrument } from "../domain/veto-global-instrument-registry";
 import {
@@ -245,4 +248,15 @@ export async function getMultiAssetResearch(
       "RESEARCH_SAMPLE_INSUFFICIENT","PROVIDER_RATE_LIMIT","PROVIDER_DATA_UNAVAILABLE"]);
     return {ok:false,code:allowed.has(text)?text:"RESEARCH_SOURCE_UNAVAILABLE"};
   }
+}
+
+export async function fxV3CurrentContext(symbol:string){
+ const rights=v3RightsAdmission("ECB_REFERENCE",process.env,Date.now());
+ if(!rights.allowed||!isEcbReferencePair(symbol)||!Object.hasOwn(ASSETS,symbol)||ASSETS[symbol]?.assetClass!=="fx")return null;
+ const result=await getMultiAssetResearch(symbol,"1day");
+ const now=Date.now(),current=v3RightsAdmission("ECB_REFERENCE",process.env,now);
+ if(!current.allowed||current.reviewId!==rights.reviewId||!result.ok||result.series.source!=="ECB_REFERENCE")return null;
+ const s=result.series;
+ const id=createHash("sha256").update(JSON.stringify(["fx-normalized-capture-v1",s.instrument.id,s.retrievedAt,s.points])).digest("hex");
+ return projectFxReference(s,symbol,id,now);
 }
