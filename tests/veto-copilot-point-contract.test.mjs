@@ -5,7 +5,8 @@ function checkPoint(host,canvas,panel,ui,check){
 check(canvas.includes('onCandleAsk?: (closeTime: number) => void;'),"optional SVG callback");
 check(canvas.includes('onClick={()=>onCandleAsk(candle.closeTime)}'),"explicit selected timestamp");
 check(canvas.includes('disabled={result.status!=="READY"||waiting||sourceFailed}'),"stale source guard");
-check(host.includes('pointAsk.sliceKey===activeChartSliceKey')&&host.includes('pointAsk.objectId===context.selectedObjectId'),"point identity guard");
+check(host.includes('currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows)'),"point identity, availability and viewport guard");
+check(host.includes('pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}')&&host.includes('setPointAsk({...pointAsk,retired:true})'),"retired point does not become generic reference");
 check(host.includes('!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview'),"point retirement on navigation");
 check(host.includes('if(!copilotReview||nativePrimaryActive||liveSourceUntrusted||!displayedWindow.rows.some(row=>row.closeTime===closeTime))return;'),"review SVG only, trusted visible candle");
 check(host.includes('projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL"')&&
