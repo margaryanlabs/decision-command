@@ -136,7 +136,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
     return candidates;
   },[publications,topic,query,order]);
   const requested=data.news.find(x=>x.id===selectedNewsId);
-  const selected=(requested?list.find(x=>eyePublicationKey(x)===eyePublicationKey(requested)):null)??list[0]??null;
+  const selected=selectedNewsId?(requested?list.find(x=>eyePublicationKey(x)===eyePublicationKey(requested))??null:null):list[0]??null;
   const social=data.social.filter(x=>!query||x.text.toLowerCase().includes(query.toLowerCase())||
     x.author.toLowerCase().includes(query.toLowerCase()));
   const topTopics=filters.map(cat=>({cat,count:publications.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
@@ -249,7 +249,8 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
       </div>
       <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
         <div className="vel-card-heading"><BookOpenCheck size={17}/>{ru?"Контекст выбранной новости":"Selected headline context"}</div>
-        {selected&&tab==="news"?<div className="vel-impact-selection">
+        {tab==="news"&&selectedNewsId&&!selected&&<div role="status" className="vel-data-empty"><span>{ru?"Выбранная публикация недоступна в текущей выборке.":"Selected publication is unavailable in this view."}</span><button type="button" onClick={()=>onNewsSelect("")}>{ru?"Сбросить выбор":"Clear selection"}</button></div>}
+         {selected&&tab==="news"?<div className="vel-impact-selection">
           <span className="vel-impact-source">{selected.source} · {fmt(selected.publishedAt,ru)}</span>
           <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
           <p>{selected.title}</p><p className="vel-impact-advice">{checkLens[selected.topic][ru?0:1]}</p>
