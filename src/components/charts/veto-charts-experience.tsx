@@ -5,7 +5,7 @@ import { accountAssetHref } from "@/domain/veto-charts-account-route";
 import { VetoChartReplayPosition } from "./veto-chart-replay-position";
 import { downloadChartPlot } from "@/lib/chart-plot-export";
 import { VetoChartPriceAlerts } from "./veto-chart-price-alerts";
-import { projectCopilotContext } from "@/domain/veto-copilot-chart-context.mjs";
+import { projectCopilotContext,currentCopilotPoint,type CopilotPoint } from "@/domain/veto-copilot-chart-context.mjs";
 import {acceptNativeDrawing,type NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
 import { ChartWorkspaceComparison, useChartWorkspace } from "./veto-chart-workspace";
 import {VetoChartTechnicalEvidence} from "./veto-chart-technical-evidence";
@@ -1238,10 +1238,16 @@ export function VetoChartsExperience() {
   const copilotReview = standaloneReview && import.meta.env["VITE_VETO_COPILOT_REVIEW"] === "true" && !extendedResearch && workspace.size === 1 && !researchOnlySelected;
   const copilotPointAvailable = copilotReview && !nativePrimaryActive && !liveSourceUntrusted &&
     projectCopilotContext(context,selectedVerifiedMarket??null,candleSource,null,activeChartSliceKey).status==="READY_LOCAL";
-  const [pointAsk,setPointAsk]=useState<{closeTime:number;sliceKey:string;objectId:string|null;nonce:number}|null>(null);
+  const [pointAsk,setPointAsk]=useState<CopilotPoint|null>(null);
   const pointNonce=useRef(0);
-  const activePoint=pointAsk&&pointAsk.sliceKey===activeChartSliceKey&&pointAsk.objectId===context.selectedObjectId&&displayedWindow.rows.some(row=>row.closeTime===pointAsk.closeTime)?pointAsk:null;
-  useLayoutEffect(()=>{if(pointAsk&&(!activePoint||!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview))setPointAsk(null);},[pointAsk,activePoint,panelOpen,tab,space,copilotReview]);
+  const activePoint=currentCopilotPoint(pointAsk,copilotPointAvailable,activeChartSliceKey,context.selectedObjectId,displayedWindow.rows);
+  // Keep an invalidated point visibly unavailable until the user selects a new
+  // candle or leaves Ask. Never silently substitute a general remote reference.
+  useLayoutEffect(()=>{
+    if(!pointAsk)return;
+    if(!panelOpen||tab!=="ask"||space!=="charts"||!copilotReview){setPointAsk(null);return;}
+    if(!activePoint&&!pointAsk.retired)setPointAsk({...pointAsk,retired:true});
+  },[pointAsk,activePoint,panelOpen,tab,space,copilotReview]);
   // Keep the review's captured snapshot immutable, but disclose whether the
   // visible professional chart still represents that exact verified slice.
   const paperReviewContext=professionalPreview&&paperReview?chartPaperReviewContextState(paperReview,{
@@ -3883,7 +3889,7 @@ export function VetoChartsExperience() {
           {!researchOnlySelected && <VetoChartsContextPanel
             copilotStrategyReview={copilotReview}
             context={context}
-            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:activePoint?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
+            {...(copilotReview && panelOpen && space === "charts" && tab === "ask" ? {copilotProjection:pointAsk&&!activePoint?{status:"INVALID_SELECTION" as const}:projectCopilotContext(context,selectedVerifiedMarket ?? null,candleSource,activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}:selected?{kind:"OBJECT",id:selected.id}:null,activePoint?activeChartSliceKey+":point:"+activePoint.closeTime+":"+activePoint.nonce:chartContextKey(context)),copilotPointNonce:activePoint?.nonce??0,copilotOwnerKey:memberOwnerId??"guest"} : {})}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
