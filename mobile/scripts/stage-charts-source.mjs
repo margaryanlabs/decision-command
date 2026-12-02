@@ -193,3 +193,31 @@ const recoveryCanvasEdits=[
 for(const [from,to] of recoveryCanvasEdits){if(recoveryCanvas.split(from).length!==2)throw Error('MOBILE_RECOVERY_CANVAS_DRIFT: '+from.slice(0,90));recoveryCanvas=recoveryCanvas.replace(from,to);}
 writeFileSync(recoveryCanvasPath,recoveryCanvas);
 console.log('MOBILE_NATIVE_RECOVERY: '+recoveryCanvasEdits.length+' unique original renderer anchors');
+
+// MOBILE-RECOVERY-P02: keep original navigation actions and section bodies, relocate their presentation.
+let mobilePresentation=readFileSync(path,'utf8');
+const mobilePresentationEdits=[
+  [
+    "      {designActive&&<nav className=\"vcd-mobile-dock\" aria-label={ru?\"Разделы терминала\":\"Terminal sections\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-current={designSection===name?\"page\":undefined}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </nav>}\n",
+    "      {!mobileEmbedded&&designActive&&<nav className=\"vcd-mobile-dock\" aria-label={ru?\"Разделы терминала\":\"Terminal sections\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-current={designSection===name?\"page\":undefined}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </nav>}\n"
+  ],
+  [
+    "      {researchActive?researchContent:<>",
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\" role=\"group\" aria-label={ru?\"Инструменты графика\":\"Chart tools\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-pressed={designSection===name}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </div>}\n      {researchActive?researchContent:<>"
+  ],
+  [
+    "  const [designSize,setDesignSize]=useState<\"peek\"|\"half\"|\"full\">(\"half\");",
+    "  const [designSize,setDesignSize]=useState<\"peek\"|\"half\"|\"full\">(\"half\");\n  const mobileSheetDrag=useRef<{id:number;y:number}|null>(null);"
+  ],
+  [
+    "      <div className=\"vcd-sheet-heading\">\n        <strong>",
+    "      <div className=\"vcd-sheet-heading\">\n        {mobileEmbedded&&<button type=\"button\" className=\"mobile-sheet-handle\" aria-label={ru?\"Изменить высоту панели\":\"Resize section sheet\"}\n          onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;mobileSheetDrag.current={id:event.pointerId,y:event.clientY};event.currentTarget.setPointerCapture(event.pointerId);}}\n          onPointerUp={event=>{const drag=mobileSheetDrag.current;mobileSheetDrag.current=null;if(drag?.id!==event.pointerId)return;const delta=event.clientY-drag.y;if(Math.abs(delta)>=36){setDesignSize(current=>delta<0?(current===\"peek\"?\"half\":\"full\"):(current===\"full\"?\"half\":\"peek\"));}else{setDesignSize(current=>current===\"peek\"?\"half\":current===\"half\"?\"full\":\"peek\");}}}\n          onPointerCancel={()=>{mobileSheetDrag.current=null;}} onLostPointerCapture={()=>{mobileSheetDrag.current=null;}}\n          onKeyDown={event=>{if(event.key===\"Enter\"||event.key===\" \"){event.preventDefault();setDesignSize(current=>current===\"peek\"?\"half\":current===\"half\"?\"full\":\"peek\");}}}><span aria-hidden=\"true\"/></button>}\n        <strong>"
+  ],
+  [
+    "      data-vcd-review={designActive?\"true\":undefined}",
+    "      data-mobile-chart-presentation={mobileEmbedded?\"true\":undefined}\n      data-vcd-review={designActive?\"true\":undefined}"
+  ]
+];
+for(const [from,to] of mobilePresentationEdits){if(mobilePresentation.split(from).length!==2)throw Error('MOBILE_PRESENTATION_DRIFT: '+from.slice(0,100));mobilePresentation=mobilePresentation.replace(from,to);}
+writeFileSync(path,mobilePresentation);
+console.log('MOBILE_PRESENTATION: '+mobilePresentationEdits.length+' original anchors');
