@@ -18,14 +18,14 @@ function PrivateMemory({identity,ru}){
    const result=await identity.memoryRequest();
    if(id!==current.current||!identity.isCurrentSession())return;
    const projected=result.state==="received"?projectDecisionMemory(result.data,reviewProspectiveDecisionMemory):null;
-   if(!projected){setLoad("error");return}
+   if(!projected){setLoad(result.state==="signed-out"?"signed-out":result.state==="restricted"?"restricted":"error");return}
    setMemory(projected);setLoad("ready");
   }catch{if(id===current.current)setLoad("error")}
  }
  const stats=memory?.review;
  return <section className="pcc-section"><div className="workspace-bar"><h2>{t("Decision Memory","Память решений")}</h2><button className="primary" disabled={load==="loading"} onClick={refresh}>{t("Read once","Прочитать")}</button></div>
  <p className="privacy-note">{t("Latest 20 owner receipts only. No writes, trading returns, execution permissions or AI prompt sharing.","Только последние 20 записей владельца. Без записи, расчёта доходности, разрешения исполнения или передачи в AI.")}</p>
- {load==="loading"&&<p role="status">{t("Checking history…","Проверяем историю…")}</p>}{load==="error"&&<p role="alert">{t("Memory unavailable or access not confirmed.","Память недоступна или доступ не подтверждён.")}</p>}
+ {load==="loading"&&<p role="status">{t("Checking history…","Проверяем историю…")}</p>}{["error","signed-out","restricted"].includes(load)&&<p role="alert">{load==="restricted"?t("Decision Memory access not authorized.","Доступ к памяти решений не разрешён."):load==="signed-out"?t("Verify your VETO ID again.","Повторно подтвердите VETO ID."):t("Memory unavailable or receipt validation failed.","Память недоступна или проверка записей не пройдена.")}</p>}
  {memory&&<><button className="eye-watch" onClick={clear}>{t("Clear local view","Очистить локальное отображение")}</button><div className="pcc-metrics">{[[t("Receipts","Записи"),stats.receiptCount],[t("Pending hypotheses","Ожидают оценки"),stats.pendingCount],[t("Assessed hypotheses","Оценены"),stats.assessedCount],[t("Censored hypotheses","Недостаточно данных"),stats.censoredCount]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
  <p role="status">{stats.state==="EMPTY"?t("No recorded hypotheses.","Нет записанных гипотез."):stats.state==="PENDING"?t("Awaiting assessment.","Ожидается оценка."):t("Descriptive observations only.","Только описательные наблюдения.")}</p>
  <label>{t("Filter","Фильтр")} <select value={filter} onChange={e=>setFilter(e.target.value)}>{["ALL","BTC","ETH","SOL"].map(s=><option key={s}>{s}</option>)}</select></label>
@@ -42,6 +42,6 @@ export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,on
  <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
  <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
  <details className="personal-detail"><summary><BrainCircuit size={19}/><span>{t("Decision intelligence","Интеллект решений")}</span></summary>{verified&&active&&reviewMarket?<DecisionReview key={identity.sessionEpoch} market={reviewMarket} epoch={identity.sessionEpoch} ru={ru} onAi={onReviewAi} onMemory={()=>{const d=document.getElementById("mobile-decision-memory");if(d){d.open=true;d.scrollIntoView({block:"nearest"})}}}/>:<p className="privacy-note">{t("Requires an admitted AI session.","Требуется допущенная сессия AI.")}</p>}</details>
- <details id="mobile-decision-memory" className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
+ <details id="mobile-decision-memory" className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{!enabled?t("Mobile memory is disabled pending acceptance.","Мобильная память отключена до приёмки."):!verified?t("Verify VETO ID to read your account receipts.","Подтвердите VETO ID для чтения записей аккаунта."):t("Open this workspace to read account memory.","Откройте рабочую область для чтения памяти аккаунта.")}</p>}</details>
  </section>
 }
