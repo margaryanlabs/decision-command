@@ -4,6 +4,7 @@ import { readSecText, secUserAgent } from "./veto-charts-sec-source.server";
 import {findSecIssuer, validSecTicker} from "../domain/veto-sec-issuer-directory";
 import {loadSecIssuers} from "./veto-sec-issuer-directory.server";
 import {createHash} from "node:crypto";
+import {v3RightsAdmission} from "../domain/veto-ai-v3-data-rights";
 import {ASSETS} from "../domain/asset-catalog";
 import {researchInstrument} from "../domain/veto-global-instrument-registry";
 import {projectFinancialContext} from "../domain/veto-financial-context";
@@ -32,7 +33,7 @@ const TTL_MS = 3_600_000;
 const MAX_CACHED_ISSUERS = 64;
 const MAX_PENDING_READS = 3;
 let pendingReads = 0;
-type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;capture:Capture}> };
+type CachedResearch = { expires: number; pending: boolean; data: Promise<{research:ReturnType<typeof financialResearch>;capture:Capture;captureReviewId:string|null}> };
 const requestCache = new Map<number, CachedResearch>();
 
 async function loadResearch(symbol: string) {
@@ -74,11 +75,12 @@ async function loadResearch(symbol: string) {
       const research = financialResearch(payload, cik, asOf);
       if (!research.statements.length && !research.quarters.length) throw new Error("SEC_FINANCIAL_STATEMENTS_UNAVAILABLE");
       let capture:Capture=null;
-      if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]==="true"&&process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]==="true"){
+      const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,capturedMs);
+      if(rights.allowed){
         // V3 is optional: its projection must never break the existing Invest product.
         try{capture=currentCapture(symbol,cik,content,payload,capturedMs);}catch{capture=null;}
       }
-      return {research,capture};
+      return {research,capture,captureReviewId:capture?rights.reviewId:null};
     }).finally(() => {
       pendingReads--;
       const entry = requestCache.get(cik);
@@ -106,10 +108,12 @@ export async function secAnnualResearch(symbol:string){
 
 /** Operator gateway only; current capture, not a historical replay. */
 export async function secV3CurrentContext(symbol:string){
- if(process.env["VETO_AI_V3_INVEST_CONTEXT_ENABLED"]!=="true"||process.env["VETO_AI_V3_SEC_METADATA_APPROVED"]!=="true"||
+ const rights=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
+ if(!rights.allowed||
    !SEC_COMPANIES.some(c=>c.symbol===symbol))return null;
  const result=await loadResearch(symbol);
- if(!result.ok||!result.capture||result.capture.equity.state!=="OBSERVED"||result.capture.context.instrument.symbol!==symbol||
+ const current=v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now());
+ if(!current.allowed||current.reviewId!==rights.reviewId||!result.ok||result.captureReviewId!==current.reviewId||!result.capture||result.capture.equity.state!=="OBSERVED"||result.capture.context.instrument.symbol!==symbol||
   Date.now()-result.capture.context.cutoffMs<0||Date.now()-result.capture.context.cutoffMs>TTL_MS)return null;
  return result.capture;
 }
