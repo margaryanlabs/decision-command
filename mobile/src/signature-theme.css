@@ -202,3 +202,11 @@
 .app[data-keyboard=true] :is(.composer,.identity-panel,.research-room) :is(input,textarea,[contenteditable=true]){scroll-margin-block:16px}
 .app .pane-slot:focus-within{min-width:0}
 .app[data-dual=true] .panes.split{column-gap:12px}
+
+/* Recovery: honest unavailable AI and compact optional context. */
+.app .copilot-context:not([open]){display:block;padding:0;background:transparent;border:0}
+.app .copilot-context-chip,.app .local-draft-tools>summary{cursor:pointer;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--inset);color:var(--fg);font-size:12px;overflow-wrap:anywhere}
+.app .copilot-context-chip strong,.app .copilot-context-chip small{display:inline-block;margin-inline-end:6px}
+.app .local-draft-tools[open]>summary{margin-bottom:8px}
+.app .embedded-terminal [data-veto-price-outside]{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:4px 8px;color:var(--fg);background:var(--inset);font-size:12px}
+.app .embedded-terminal [data-veto-price-outside] button{min-height:36px;background:var(--surface);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:4px 8px}
