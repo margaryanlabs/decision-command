@@ -1,0 +1,177 @@
+/* Opt-in mobile QA, ONLY when ?qa=1 in the standalone preview.
+   Never overlays actual candles unless the inspector panel is explicitly open.
+   No global terminal selectors are changed. */
+.v10-workspace[data-theme] .vc102-qa {
+  --v102-ink:var(--v19-text,#fafafa);
+  --v102-muted:var(--v19-muted,#aaa);
+  --v102-paper:var(--v19-panel,#080808);
+  --v102-line:var(--v19-line,#393939);
+  --v102-red:var(--v105-red,#c35b63);
+  position:fixed;
+  right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));
+  z-index:210;display:grid;justify-items:end;gap:7px;
+  width:min(360px,calc(100vw - 24px));max-width:100%;
+  pointer-events:none;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .vc102-qa button {
+  color:var(--v102-ink);font-family:inherit;touch-action:manipulation;
+}
+.v10-workspace[data-theme] .vc102-qa-toggle {
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:auto;min-height:44px;padding:10px 15px;
+  font:850 11px/1.35 ui-monospace,monospace;
+  letter-spacing:.05em;
+  color:var(--v102-ink)!important;
+  background:var(--v102-paper);
+  border:1px solid var(--v102-red);border-radius:20px;
+  box-shadow:0 5px 20px rgba(0,0,0,.26);
+  pointer-events:auto;
+}
+.v10-workspace[data-theme] .vc102-qa-toggle>svg:first-child{color:var(--v102-red)}
+.v10-workspace[data-theme] .vc102-qa-panel{
+  display:grid;gap:11px;min-width:0;width:100%;
+  max-height:min(68dvh,540px);
+  padding:14px;
+  overflow-y:auto;overscroll-behavior:contain;
+  border-radius:15px;border:1px solid var(--v102-line);
+  background:var(--v102-paper);color:var(--v102-ink);
+  box-shadow:0 14px 46px rgba(0,0,0,.32);
+  pointer-events:auto;
+}
+.v10-workspace[data-theme="dark"] .vc102-qa-panel{
+  background:linear-gradient(122deg,rgba(195,91,99,.06),transparent 60%),#070707;
+  border-color:rgba(195,91,99,.35);
+}
+.v10-workspace[data-theme] .vc102-qa-panel header{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding-bottom:10px;border-bottom:1px solid var(--v102-line);
+}
+.v10-workspace[data-theme] .vc102-qa-panel header>div{display:grid;gap:4px;min-width:0}
+.v10-workspace[data-theme] .vc102-qa-panel header strong{
+  color:var(--v102-ink);font-size:13px;font-weight:850;line-height:1.35;
+}
+.v10-workspace[data-theme] .vc102-qa-panel header small{
+  color:var(--v102-muted);font-size:10px;line-height:1.4;
+}
+.v10-workspace[data-theme] .vc102-qa-panel header button{
+  flex:none;display:grid;place-items:center;
+  min-width:42px;min-height:42px;
+  background:transparent;border:1px solid var(--v102-line);
+  border-radius:8px;
+}
+.v10-workspace[data-theme] .vc102-qa-panel>p{
+  margin:0;color:var(--v102-muted);
+  font-size:11px;line-height:1.6;
+}
+.v10-workspace[data-theme] .vc102-qa-actions{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;
+}
+.v10-workspace[data-theme] .vc102-qa-actions button{
+  display:flex;align-items:center;justify-content:center;
+  flex:1 1 90px;gap:5px;
+  min-height:44px;padding:9px 10px;
+  border:1px solid var(--v102-line);border-radius:8px;
+  background:transparent;
+  font-size:10px;font-weight:800;
+}
+.v10-workspace[data-theme] .vc102-qa-actions button:first-child{
+  border-color:rgba(195,91,99,.55);
+  background:rgba(195,91,99,.09);
+}
+.v10-workspace[data-theme] .vc102-qa-actions button[aria-pressed="true"]{
+  border-color:var(--v102-red);
+  background:rgba(195,91,99,.18);
+}
+.v10-workspace[data-theme] .vc102-qa-actions button:disabled{
+  opacity:.44;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .vc102-qa-actions button svg{
+  flex:none;color:var(--v102-red);
+}
+.v10-workspace[data-theme] .vc102-qa-results{
+  display:grid;gap:6px;min-width:0;
+  padding:11px;border-radius:9px;border:1px solid var(--v102-line);
+  background:rgba(127,127,127,.035);
+  font:650 10px/1.4 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .vc102-qa-results strong{
+  color:var(--v102-ink);font-size:11px;font-weight:850;
+}
+.v10-workspace[data-theme] .vc102-qa-results strong[data-v102-qa-status="ISSUES"]{
+  color:var(--v102-red);
+}
+.v10-workspace[data-theme] .vc102-qa-results>span{color:var(--v102-muted)}
+.v10-workspace[data-theme] .vc102-qa-gesture,
+.v10-workspace[data-theme] .vc102-qa-note,
+.v10-workspace[data-theme] .vc102-qa-message{
+  color:var(--v102-muted);font-size:10px;line-height:1.55;
+}
+.v10-workspace[data-theme] .vc102-qa-message{
+  font-weight:750;color:var(--v102-ink);
+}
+.v10-workspace[data-theme] .vc102-qa button:focus-visible{
+  outline:2px solid var(--v102-red);outline-offset:2px;
+}
+/* Fix a real V100 issue exposed by the measured minimum-target check:
+   the compact direction buttons were 43 CSS px tall, not the intended 44. */
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
+  min-height:44px;
+}
+/* V103: a viewport-change proof, not a count of finger movements. */
+.v10-workspace[data-theme] .vc103-gesture-proof {
+  display:grid;gap:6px;min-width:0;
+  padding:10px 11px;
+  color:var(--v102-ink);
+  border:1px solid var(--v102-line);
+  border-radius:9px;
+  background:rgba(127,127,127,.04);
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>strong {
+  font:800 11px/1.5 ui-sans-serif,system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>small {
+  color:var(--v102-muted);font-size:10px;line-height:1.55;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>span {
+  color:var(--v102-muted);
+  font:650 10px/1.5 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof[data-v103-gesture-proof="UNVERIFIED"] {
+  border-color:rgba(195,91,99,.55);
+}
+.v10-workspace[data-theme] .vc103-gesture-proof[data-v103-gesture-proof="UNVERIFIED"]>strong {
+  color:var(--v102-red);
+}
+.v10-workspace[data-theme] .vc102-qa-panel>textarea[readonly] {
+  width:100%;max-width:100%;min-height:120px;
+  box-sizing:border-box;
+  background:rgba(128,128,128,.075);
+  border:1px solid var(--v102-line);
+  color:var(--v102-ink);
+  border-radius:9px;padding:9px;
+  font:550 10px/1.5 ui-monospace,monospace;
+  overflow:auto;user-select:text;-webkit-user-select:text;
+}
+@media(min-width:901px){
+  .v10-workspace[data-theme] .vc102-qa{
+    bottom:18px;right:18px;
+  }
+}
+@media(max-width:390px){
+  .v10-workspace[data-theme] .vc102-qa{
+    right:7px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
+    width:min(345px,calc(100vw - 14px));
+  }
+  .v10-workspace[data-theme] .vc102-qa-panel{
+    padding:11px;max-height:65dvh;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .vc102-qa button{
+    transition:none!important;
+  }
+}

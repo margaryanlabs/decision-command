@@ -1,0 +1,280 @@
+/* HELIX Intelligence Nexus — isolated cinematic module, no global theme overrides. */
+.vl-flagship .vn-nexus {
+  --vn-bg: #0a0a0c;
+  --vn-paper: #f5f5f6;
+  --vn-burgundy: #681a2b;
+  --vn-muted: #9da3aa;
+  --vn-ice: #78c4d7;
+  --vn-line: rgba(245,245,246,.115);
+  --vn-amber: #e4ac64;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  overflow: visible;
+  padding-block: clamp(64px, 8vw, 124px) clamp(48px, 6vw, 84px);
+  background: var(--vn-bg);
+  color: var(--vn-paper);
+  border-top: 1px solid #302328;
+  border-bottom: 1px solid #302328;
+}
+.vl-flagship .vn-nexus :is(h2,h3) { color: var(--vn-paper); }
+.vn-nexus *, .vn-nexus *::before, .vn-nexus *::after { box-sizing: border-box; }
+.vn-nexus .vn-intro {
+  max-width: 1480px; margin-inline: auto;
+  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(230px,.75fr);
+  align-items: end; column-gap: clamp(30px, 5vw, 95px); row-gap: 16px;
+}
+.vn-nexus .vn-eyebrow {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  color: #b8a9af; font: 710 10px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .18em; text-transform: uppercase;
+}
+.vn-nexus .vn-eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: #b14f65; box-shadow: 0 0 15px #a62c4a9a; }
+.vn-nexus .vn-divider { color: #6d424d; }
+.vn-nexus .vn-intro h2 {
+  max-width: 750px; margin: 22px 0 0;
+  font-size: clamp(37px, 5.5vw, 81px); line-height: .99;
+  font-weight: 760; letter-spacing: -.071em;
+  text-wrap: balance;
+}
+.vn-nexus .vn-intro > p {
+  max-width: 465px; margin: 0 0 5px;
+  color: #b2b4bb; font-size: clamp(13px, 1vw, 15px); line-height: 1.85;
+}
+.vn-nexus .vn-stage-shell {
+  max-width: 1480px; margin: clamp(30px,4.5vw,65px) auto 0;
+  border: 1px solid rgba(231,213,219,.18);
+  border-radius: clamp(13px,1.8vw,24px);
+  background: #090a0e;
+  overflow: clip;
+  box-shadow: 0 55px 130px #0008, inset 0 1px rgba(255,255,255,.04);
+}
+.vn-nexus .vn-stage-header {
+  min-height: 69px; padding: 14px clamp(17px, 2.3vw, 36px);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; border-bottom: 1px solid var(--vn-line);
+  background: linear-gradient(100deg, #121115, #0b0c0f);
+}
+.vn-nexus .vn-mini-brand { display: inline-flex; align-items: center; gap: 12px; color: #f5f5f6; font: 750 12px/1.25 ui-sans-serif,system-ui,sans-serif; letter-spacing: .17em; }
+.vn-nexus .vn-mini-brand small { display: block; margin-top: 4px; color: #a29ca3; font: 640 9px/1.2 ui-monospace,monospace; letter-spacing: .13em; }
+.vn-nexus .vn-logo { display: grid; place-items: center; width: 30px; height: 40px; }
+.vn-nexus .vn-logo .vl-helix-original-mark { display: block; height: 37px; width: 25px; }
+.vn-nexus .vn-stage-state {
+  display: flex; align-items: center; gap: 8px;
+  color: #a4a8ae; font: 690 10px/1.4 ui-monospace,Menlo,monospace; letter-spacing: .085em;
+  text-align: right;
+}
+.vn-nexus .vn-stage-state > span:last-child { color: #d9d4d6; }
+.vn-nexus .vn-pulse { width: 6px; height: 6px; flex: none; border-radius: 50%; background: #85bfb4; box-shadow: 0 0 14px #77bfaf65; }
+.vn-nexus .vn-theatre {
+  position: relative; isolation: isolate; min-height: clamp(430px, 39vw, 610px);
+  display: grid; align-items: center;
+  background: radial-gradient(ellipse 50% 70% at 50% 50%, rgba(104,26,43,.20), transparent 86%),
+    radial-gradient(ellipse 46% 49% at 54% 44%, rgba(65,91,101,.11), transparent 94%),
+    repeating-linear-gradient(0deg,transparent 0 78px,rgba(255,255,255,.016) 79px 80px),
+    repeating-linear-gradient(90deg,transparent 0 78px,rgba(255,255,255,.012) 79px 80px),
+    #0a0c10;
+}
+.vn-nexus .vn-theatre::before {
+  content: ""; pointer-events: none; position: absolute; z-index: 1; inset: 0;
+  background: linear-gradient(90deg,#090a0e 0%,transparent 20%,transparent 80%,#090a0e 100%);
+}
+.vn-nexus .vn-theatre::after {
+  content: ""; pointer-events: none; position: absolute; z-index: 0;
+  inset: 0; opacity: .12;
+  background: radial-gradient(ellipse at 48% 56%, transparent 5%, rgba(255,255,255,.08) 50%, transparent 72%);
+}
+.vn-nexus .vn-theatre-geometry { position: absolute; z-index: 0; inset: 0; overflow: clip; }
+.vn-nexus .vn-core-webgl { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.vn-nexus .vn-aura { position: absolute; width: 56%; aspect-ratio: 1; left: 22%; top: 0%; border-radius: 50%; pointer-events: none; filter: blur(34px); }
+.vn-nexus .vn-aura-one { background: radial-gradient(ellipse,rgba(104,26,43,.23),transparent 68%); transform: scale(1.15); }
+.vn-nexus .vn-aura-two { background: radial-gradient(ellipse,rgba(125,161,177,.09),transparent 69%); transform: translate(14%,7%) scale(.88); }
+.vn-nexus .vn-core-fallback {
+  position: absolute; width: 80%; height: 94%; inset: 3% 10%;
+  fill: none; stroke: #7e7a88; stroke-width: .65; opacity: .65;
+  transition: opacity .4s ease;
+}
+.vn-nexus .vn-core-fallback path { stroke: #b55c72; stroke-width: 2; }
+.vn-nexus .vn-core-webgl[data-webgl="ready"] + .vn-core-fallback { opacity: 0; }
+.vn-nexus .vn-telemetry {
+  position: absolute; z-index: 2; top: 50%; transform: translateY(-50%);
+  width: min(21%, 245px); min-width: 145px;
+  padding: 17px 18px;
+  border: 1px solid rgba(190,186,195,.13);
+  border-radius: 12px;
+  background: linear-gradient(125deg,rgba(20,23,28,.83),rgba(11,13,18,.55));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgba(0,0,0,.18);
+}
+.vn-nexus .vn-telemetry-left { left: clamp(12px,3vw,44px); }
+.vn-nexus .vn-telemetry-right { right: clamp(12px,3vw,44px); }
+.vn-nexus .vn-telemetry span {
+  display: block; color: #b77c8b;
+  font: 700 9px/1.45 ui-monospace,monospace; letter-spacing: .11em;
+}
+.vn-nexus .vn-telemetry strong {
+  display: block; margin-top: 8px;
+  font: 730 clamp(10px,1.05vw,13px)/1.45 ui-monospace,monospace; letter-spacing: .025em;
+  color: #eeeef1;
+}
+.vn-nexus .vn-telemetry small {
+  display: block; margin-top: 4px;
+  color: #afb3bb; font: 530 10px/1.6 ui-monospace,monospace;
+}
+.vn-nexus .vn-telemetry small.vn-amber { color: var(--vn-amber); }
+.vn-nexus .vn-telemetry span:not(:first-child) { margin-top: 25px; }
+.vn-nexus .vn-telemetry-rule { height: 1px; background: rgba(255,255,255,.09); margin: 20px 0; }
+.vn-nexus .vn-meter { margin: 18px 0 4px; display: flex; align-items: end; height: 23px; gap: 5px; }
+.vn-nexus .vn-meter i { display: block; width: 4px; border-radius: 2px; height: 32%; background: #8bc4d1; box-shadow: 0 0 10px #78c4d744; }
+.vn-nexus .vn-meter i:nth-child(2n) { height: 75%; }
+.vn-nexus .vn-meter i:nth-child(3n) { height: 50%; }
+.vn-nexus .vn-meter i:nth-child(5n) { height: 100%; background: #c6dce1; }
+.vn-nexus .vn-focus-label {
+  z-index: 2; pointer-events: none;
+  position: absolute; bottom: 71px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 10px; align-items: center;
+  color: #dee8eb; text-shadow: 0 3px 12px #000;
+  font: 680 clamp(10px,1.2vw,13px)/1.5 ui-monospace,monospace; letter-spacing: .12em;
+  white-space: nowrap;
+}
+.vn-nexus .vn-focus-line { width: 21px; height: 1px; background: #c78da0; box-shadow: 0 0 11px #c78da0; }
+.vn-nexus .vn-theatre-footer {
+  position: absolute; z-index: 2; bottom: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px clamp(16px,2.5vw,34px);
+  border-top: 1px solid rgba(255,255,255,.07);
+  background: linear-gradient(90deg,#0b0c10e6,#0b0c10ac);
+  color: #89919a; font: 640 9px/1.5 ui-monospace,monospace;
+  letter-spacing: .075em;
+}
+.vn-nexus .vn-theatre-footer i { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:8px; background:#738890; }
+.vn-nexus .vn-control {
+  display: grid; grid-template-columns: minmax(210px,.80fr) minmax(0,1.5fr) auto;
+  align-items: center; gap: clamp(13px,2vw,31px);
+  padding: clamp(19px,2.7vw,32px);
+  border-top: 1px solid var(--vn-line);
+  background: linear-gradient(110deg,#161419,#0e1014 75%);
+}
+.vn-nexus .vn-control-copy { min-width: 0; align-self: start; }
+.vn-nexus .vn-control-copy > span {
+  color: #b77c8b; font: 700 10px/1.4 ui-monospace,monospace; letter-spacing: .12em;
+}
+.vn-nexus .vn-control-copy h3 {
+  margin: 7px 0 0; font-size: clamp(24px,2.5vw,37px);
+  line-height: 1.06; letter-spacing: -.045em;
+}
+.vn-nexus .vn-control-copy p {
+  margin: 10px 0 0; max-width: 400px; color: #afb0b9;
+  font-size: 12px; line-height: 1.65;
+}
+.vn-nexus .vn-control-buttons {
+  display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; min-width: 0;
+}
+.vn-nexus .vn-control-buttons button {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 7px; min-width: 0; min-height: 109px;
+  padding: 13px 11px; border: 1px solid rgba(255,255,255,.10);
+  background: #17181d; border-radius: 9px;
+  color: #9199a1; text-align: left;
+  transition: background .24s ease, border-color .24s ease, color .24s ease, transform .24s ease;
+}
+.vn-nexus .vn-control-buttons button svg { flex: none; }
+.vn-nexus .vn-control-buttons button span {
+  font: 680 9px ui-monospace,monospace; letter-spacing: .1em; color: #867a80;
+}
+.vn-nexus .vn-control-buttons button strong {
+  font: 690 clamp(10px,.9vw,12px)/1.2 ui-sans-serif,system-ui,sans-serif; color: #bfc0c7;
+}
+.vn-nexus .vn-control-buttons button:hover { transform: translateY(-2px); border-color: #785863; color: #f5f5f6; }
+.vn-nexus .vn-control-buttons button.is-selected {
+  background: linear-gradient(155deg,#342027,#1d1b21);
+  border-color: #884c5e; color: #f3f0f2;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 9px 28px #0004;
+}
+.vn-nexus .vn-control-buttons button.is-selected strong { color: #f5f5f6; }
+.vn-nexus .vn-control-buttons button.is-selected span { color: #d8a6b3; }
+.vn-nexus .vn-play {
+  align-self: center; display: grid; place-items: center;
+  width: 45px; height: 45px; flex: none; border: 1px solid #53444c;
+  border-radius: 50%; color: #f5f5f6; background: #242029;
+}
+.vn-nexus .vn-play:hover { background: #39232b; border-color: #9d6879; }
+.vn-nexus :is(button,a):focus-visible { outline: 2px solid #e7b6c4; outline-offset: 4px; }
+.vn-nexus .vn-outro {
+  max-width: 1480px; margin: 24px auto 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap;
+}
+.vn-nexus .vn-outro p { color: #9ca0a9; font: 510 13px/1.6 ui-sans-serif,system-ui,sans-serif; }
+.vn-nexus .vn-outro a {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: #f0dce2; font-size: 12px; font-weight: 680; text-decoration: none;
+  border-bottom: 1px solid #805665; padding-bottom: 7px;
+}
+.vn-nexus .vn-outro a:hover { color: #fff; border-color: #d2a1af; }
+.vn-nexus[data-nexus-stage="protect"] .vn-telemetry-right {
+  border-color: rgba(225,166,90,.34);
+  box-shadow: 0 0 32px rgba(179,112,39,.06);
+}
+.vn-nexus[data-nexus-stage="remember"] .vn-telemetry-right { border-color: rgba(120,196,215,.35); }
+.vn-nexus[data-nexus-stage="reason"] .vn-aura-one { opacity: .9; }
+@media (prefers-reduced-motion: no-preference) {
+  .vn-nexus .vn-pulse { animation: vn-beacon 2.3s ease-in-out infinite; }
+  .vn-nexus .vn-meter i { animation: vn-meter 2.1s ease-in-out infinite alternate; }
+  .vn-nexus .vn-meter i:nth-child(2n) { animation-delay: -.9s; }
+  .vn-nexus .vn-meter i:nth-child(3n) { animation-delay: -1.6s; }
+  .vn-nexus .vn-aura-one { animation: vn-breathe 9s ease-in-out infinite alternate; }
+  @keyframes vn-beacon { 50% { opacity: .45; box-shadow: 0 0 4px #77bfaf; } }
+  @keyframes vn-meter { 50% { transform: scaleY(.4); opacity: .6; } }
+  @keyframes vn-breathe { to { opacity: .57; transform: scale(1.03); } }
+}
+@media (max-width: 1050px) {
+  .vn-nexus .vn-control { grid-template-columns: minmax(0,1fr) auto; }
+  .vn-nexus .vn-control-copy { grid-column: 1 / -1; }
+  .vn-nexus .vn-control-buttons { grid-column: 1; }
+  .vn-nexus .vn-play { grid-column: 2; }
+  .vn-nexus .vn-telemetry { width: 165px; min-width: 0; padding: 12px; }
+  .vn-nexus .vn-telemetry strong { font-size: 10px; }
+  .vn-nexus .vn-telemetry small { font-size: 9px; }
+}
+@media (max-width: 700px) {
+  .vn-nexus .vn-intro { grid-template-columns: minmax(0,1fr); }
+  .vn-nexus .vn-intro h2 { margin-top: 13px; font-size: clamp(36px,10vw,57px); }
+  .vn-nexus .vn-intro > p { font-size: 13px; }
+  .vn-nexus .vn-stage-header { min-height: 59px; padding: 10px 14px; }
+  .vn-nexus .vn-mini-brand { font-size: 11px; gap: 9px; }
+  .vn-nexus .vn-stage-state { font-size: 8px; max-width: 130px; line-height: 1.5; }
+  .vn-nexus .vn-theatre { min-height: 388px; }
+  .vn-nexus .vn-theatre::before { background: linear-gradient(180deg,#090a0e65,transparent 22%,transparent 78%,#090a0e54); }
+  .vn-nexus .vn-telemetry { width: auto; min-width: 0; transform: none; top: 14px; padding: 9px 10px; border-radius: 8px; backdrop-filter: blur(5px); }
+  .vn-nexus .vn-telemetry-left { left: 12px; }
+  .vn-nexus .vn-telemetry-right { right: 12px; text-align: right; }
+  .vn-nexus .vn-telemetry span { font-size: 8px; }
+  .vn-nexus .vn-telemetry strong { font-size: 9px; margin-top: 4px; }
+  .vn-nexus .vn-telemetry small { font-size: 8px; }
+  .vn-nexus .vn-telemetry span:not(:first-child),
+  .vn-nexus .vn-telemetry-rule,
+  .vn-nexus .vn-telemetry small:not(:first-of-type),
+  .vn-nexus .vn-telemetry strong:not(:first-of-type),
+  .vn-nexus .vn-meter { display: none; }
+  .vn-nexus .vn-focus-label { bottom: 63px; font-size: 9px; letter-spacing: .05em; }
+  .vn-nexus .vn-theatre-footer { padding: 11px; font-size: 8px; }
+  .vn-nexus .vn-control { padding: 15px 12px; gap: 12px; }
+  .vn-nexus .vn-control-copy p { font-size: 12px; max-width: none; }
+  .vn-nexus .vn-control-buttons { display: flex; overflow-x: auto; min-width: 0; scrollbar-width: thin; padding: 2px 1px 8px; scroll-snap-type: x proximity; }
+  .vn-nexus .vn-control-buttons button { flex: 0 0 105px; min-height: 81px; padding: 10px; gap: 5px; scroll-snap-align: start; }
+  .vn-nexus .vn-control-buttons button svg { width: 15px; height: 15px; }
+  .vn-nexus .vn-play { width: 41px; height: 41px; }
+  .vn-nexus .vn-outro { margin-top: 16px; }
+}
+@media (max-width: 390px) {
+  .vn-nexus .vn-stage-state { max-width: 90px; }
+  .vn-nexus .vn-theatre { min-height: 355px; }
+  .vn-nexus .vn-telemetry { max-width: 45%; }
+  .vn-nexus .vn-focus-label { bottom: 59px; }
+  .vn-nexus .vn-theatre-footer > span:last-child { display:none; }
+  .vn-nexus .vn-outro p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vn-nexus *, .vn-nexus *::before, .vn-nexus *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

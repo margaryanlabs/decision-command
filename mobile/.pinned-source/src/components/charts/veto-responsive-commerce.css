@@ -1,0 +1,48 @@
+/* Member pricing and verified checkout: international copy, invoice references
+ * and two-button selectors must be fully readable on Fold and tablets.
+ * This changes layout only, never amounts, eligibility or payment execution.
+ */
+.vc-money :is(.vc-money-pricing,.vc-money-grid,.vc-money-plan,.vc-money-compare,
+  .vc-money-table-wrap,.vc-money-faq,.vc-money-founder,.vc-money-flow,
+  .vc-money-cycle,.vc-money-terminal,.vc-money-founding-copy),
+.vc-billing :is(.vc-billing-layout,.vc-billing-card,.vc-billing-segments,
+  .vc-billing-detail,.vc-billing-address,.vc-billing-footer) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+.vc-money :is(.vc-money-plan,.vc-money-founding-copy,.vc-money-faq,
+  .vc-money-compare,.vc-money-terminal) :is(h1,h2,h3,p,small,strong,li,a,button),
+.vc-billing :is(.vc-billing-card,.vc-billing-locked,.vc-billing-status,
+  .vc-billing-detail,.vc-billing-address) :is(h1,h2,h3,p,small,strong,code,span,a,button) {
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+.vc-money .vc-money-table-wrap {
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.vc-billing .vc-billing-card select {min-inline-size:0;max-inline-size:100%;font-size:max(16px,1em)}
+.vc-billing .vc-billing-address code {min-inline-size:0;overflow-wrap:anywhere;word-break:break-word}
+.vc-billing .vc-billing-address button {min-inline-size:44px;min-block-size:44px}
+.vc-billing .vc-billing-primary,
+.vc-billing .vc-billing-check {max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.vc-billing .vc-billing-segments button {min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px) {
+  .vc-money .vc-money-grid {grid-template-columns:minmax(0,1fr)}
+  .vc-money .vc-money-pricing,.vc-money .vc-money-compare {padding-inline:clamp(12px,3vw,22px)}
+  .vc-billing .vc-billing-layout {grid-template-columns:minmax(0,1fr)}
+  .vc-billing .vc-billing-card {min-inline-size:0}
+}
+@media(max-width:430px) {
+  .vc-billing .vc-billing-segments {display:grid;grid-template-columns:minmax(0,1fr)}
+  .vc-billing .vc-billing-segments button {min-block-size:44px;justify-content:center}
+  .vc-billing .vc-billing-detail {align-items:flex-start;flex-direction:column;gap:8px}
+  .vc-billing .vc-billing-address>div {align-items:flex-start}
+  .vc-billing .vc-billing-total {flex-wrap:wrap;gap:6px}
+  .vc-billing .vc-billing-card {padding:16px 13px;overflow:visible}
+  .vc-money .vc-money-cycle {max-inline-size:100%;flex-wrap:wrap}
+  .vc-money .vc-money-cycle button {min-inline-size:0;min-block-size:44px;white-space:normal}
+  .vc-money .vc-money-plan .vc-money-cta {min-block-size:44px;white-space:normal}
+}

@@ -1,0 +1,444 @@
+/*
+ * VETO Design System 2.0 — shared UI contract.
+ *
+ * Additive tokens and primitives only. We intentionally DO NOT override
+ * market-state semantics, trading decisions, venue status, or chart data.
+ * Loaded after historical presentation layers and BEFORE responsive-safety.css.
+ * Existing institutional views continue to render while we retire legacy
+ * !important overrides incrementally.
+ */
+:root {
+  --veto-ds-brand: var(--primary);
+  --veto-ds-brand-on: var(--primary-foreground);
+  --veto-ds-positive: var(--pos);
+  --veto-ds-negative: var(--neg);
+  --veto-ds-caution: var(--warn);
+  --veto-ds-unavailable: var(--muted-foreground);
+  --veto-ds-evidence: var(--info);
+
+  --veto-ds-canvas: var(--background);
+  --veto-ds-card: var(--surface);
+  --veto-ds-card-elevated: var(--surface-2);
+  --veto-ds-border: var(--hairline);
+  --veto-ds-text: var(--foreground);
+  --veto-ds-text-muted: var(--muted-foreground);
+
+  --veto-ds-radius-control: 0.625rem;
+  --veto-ds-radius-panel: 1rem;
+  --veto-ds-radius-surface: 1.375rem;
+  --veto-ds-spacing-unit: 0.25rem;
+
+  --veto-ds-text-label: 0.6875rem;
+  --veto-ds-text-caption: 0.75rem;
+  --veto-ds-text-body: 0.875rem;
+  --veto-ds-text-title: 1.125rem;
+  --veto-ds-focus: color-mix(in srgb, var(--veto-ds-brand) 72%, white);
+  --veto-ds-focus-shadow: color-mix(in srgb, var(--veto-ds-brand) 14%, transparent);
+}
+
+/* One panel grammar across Decision, Markets, Portfolio, Agent, Research and Ops. */
+.veto-ds-panel {
+  min-width: 0;
+  border-radius: var(--veto-ds-radius-panel);
+  overflow-wrap: anywhere;
+}
+.veto-ds-panel .veto-data-region__header h2 {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.45;
+  letter-spacing: 0.09em;
+}
+.veto-ds-panel .veto-data-region__header p {
+  font-size: var(--veto-ds-text-caption);
+  line-height: 1.5;
+}
+.veto-ds-tag {
+  min-height: 1.625rem;
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.15;
+  letter-spacing: 0.045em;
+}
+.veto-ds-stat .label-xs {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.45;
+  letter-spacing: 0.085em;
+}
+
+/* Focus visibility must survive all dark surfaces and collapsed navigation. */
+:where(.veto-client-shell, .veto-public-home, .veto-public-page)
+  :is(a, button, select, input, textarea, [role="button"]):focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--veto-ds-focus-shadow);
+}
+.veto-ds-panel :is(button, a):focus-visible,
+.veto-ds-tag:focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: 3px;
+}
+
+/* Distinguish brand actions from data truth: tone is never conveyed by color only. */
+.veto-ds-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.625rem;
+  border: 1px solid var(--veto-ds-border);
+  border-radius: var(--veto-ds-radius-control);
+  padding-inline: 0.625rem;
+  font: 650 var(--veto-ds-text-label)/1.2 var(--font-sans, Inter, sans-serif);
+  letter-spacing: 0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.veto-ds-status[data-evidence-status="LIVE"] {
+  border-color: color-mix(in srgb, var(--veto-ds-positive) 35%, transparent);
+  color: var(--veto-ds-positive);
+}
+.veto-ds-status[data-evidence-status="DELAYED"],
+.veto-ds-status[data-evidence-status="STALE"] {
+  border-color: color-mix(in srgb, var(--veto-ds-caution) 35%, transparent);
+  color: var(--veto-ds-caution);
+}
+.veto-ds-status[data-evidence-status="UNAVAILABLE"] {
+  color: var(--veto-ds-unavailable);
+}
+.veto-ds-status__indicator {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 640px) {
+  .veto-ds-panel .veto-data-region__body { min-width: 0; }
+  .veto-ds-status { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-client-shell :is(.rise, .veto-breathe, .pulse-warn, .veto-orbit, .veto-scanline) {
+    animation: none;
+  }
+}
+
+/* P1: one readable map for the long-form Decision Command screen.
+ * Distinct from the five-destination app navigation, and deliberately
+ * NON-sticky so it cannot obstruct safety/admission controls.
+ */
+.veto-ds-command-layout .veto-ds-command-section {
+  min-width: 0;
+  scroll-margin-top: 9.5rem;
+}
+.veto-ds-journey-nav {
+  --veto-ds-nav-glow: color-mix(in srgb, var(--veto-ds-brand) 14%, transparent);
+  display: grid;
+  grid-template-columns: minmax(195px, 245px) minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--veto-ds-text) 12%, transparent);
+  border-radius: var(--veto-ds-radius-panel);
+  background:
+    linear-gradient(110deg, var(--veto-ds-nav-glow), transparent 24%),
+    linear-gradient(180deg, color-mix(in srgb, var(--veto-ds-card-elevated) 70%, #000), #030303);
+  box-shadow: inset 0 1px color-mix(in srgb, #fff 5%, transparent);
+}
+.veto-ds-journey-nav__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  border-inline-end: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  padding: 1rem;
+}
+.veto-ds-journey-nav__symbol {
+  display: grid;
+  flex: none;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--veto-ds-brand) 38%, transparent);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--veto-ds-brand) 8%, #000);
+  color: var(--veto-ds-brand);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.veto-ds-journey-nav__identity small,
+.veto-ds-journey-nav__identity strong {
+  display: block;
+  min-width: 0;
+}
+.veto-ds-journey-nav__identity small {
+  color: var(--veto-ds-text-muted);
+  font-size: 0.625rem;
+  letter-spacing: 0.15em;
+}
+.veto-ds-journey-nav__identity strong {
+  margin-top: 0.2rem;
+  color: var(--veto-ds-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.veto-ds-journey-nav__links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  min-width: 0;
+  padding: 0.375rem;
+  gap: 0.3rem;
+}
+.veto-ds-journey-nav__link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 3.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  color: var(--veto-ds-text);
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.veto-ds-journey-nav__link:hover,
+.veto-ds-journey-nav__link:focus-visible {
+  border-color: color-mix(in srgb, var(--veto-ds-brand) 30%, transparent);
+  background: color-mix(in srgb, var(--veto-ds-brand) 7%, #000);
+}
+.veto-ds-journey-nav__link svg {
+  flex: none;
+  color: var(--veto-ds-text-muted);
+}
+.veto-ds-journey-nav__number {
+  color: var(--veto-ds-brand);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.625rem;
+  font-weight: 650;
+}
+.veto-ds-journey-nav__arrow { margin-inline-start: auto; opacity: 0.45; }
+
+.veto-ds-runtime-link {
+  min-width: 0;
+  text-decoration: none;
+}
+.veto-ds-runtime-link:focus-visible,
+.veto-ds-collapsed-tools:focus-visible {
+  outline: 2px solid var(--veto-ds-focus);
+  outline-offset: 3px;
+}
+
+/* Desktop in its narrow-sidebar state stays navigable: clicking the new
+ * tools icon expands the drawer to reveal all secondary workspaces.
+ */
+@media (min-width: 1024px) and (max-width: 1370px) {
+  .veto-ds-journey-nav {
+    grid-template-columns: 1fr;
+  }
+  .veto-ds-journey-nav__identity {
+    border-inline-end: none;
+    border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
+    padding-block: 0.625rem;
+  }
+}
+@media (max-width: 767px) {
+  .veto-ds-journey-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .veto-ds-journey-nav__identity {
+    border-inline-end: 0;
+    border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
+    padding: 0.7rem 0.85rem;
+  }
+  .veto-ds-journey-nav__symbol { width: 2rem; height: 2rem; }
+  .veto-ds-journey-nav__links {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.45rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--veto-ds-text) 16%, transparent) transparent;
+  }
+  .veto-ds-journey-nav__link {
+    flex: 0 0 auto;
+    min-height: 2.85rem;
+    padding-inline: 0.65rem;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+  .veto-ds-journey-nav__arrow { display: none; }
+  .veto-ds-command-layout .veto-ds-command-section { scroll-margin-top: 8.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-ds-journey-nav__link { transition: none; }
+}
+
+/* P2: shared, modest cross-workspace wayfinding.
+ * Keep the main terminal's hierarchy; this is not a second sidebar.
+ */
+.veto-ds-wayfinder {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--veto-ds-text) 9%, transparent);
+  border-radius: var(--veto-ds-radius-panel);
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--veto-ds-brand) 4%, transparent), transparent 55%),
+    color-mix(in srgb, var(--veto-ds-card) 96%, black);
+  padding: .5rem .625rem .5rem .9rem;
+}
+.veto-ds-wayfinder__identity {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding-inline-end: .8rem;
+  border-inline-end: 1px solid color-mix(in srgb, var(--veto-ds-text) 11%, transparent);
+  white-space: nowrap;
+}
+.veto-ds-wayfinder__code {
+  font: 600 .625rem/1.35 var(--font-mono, monospace);
+  letter-spacing: .09em;
+  color: var(--veto-ds-text-muted);
+}
+.veto-ds-wayfinder__identity strong {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--veto-ds-text);
+}
+.veto-ds-wayfinder__links {
+  display: flex;
+  justify-content: flex-end;
+  flex: 1;
+  gap: .3rem;
+  min-width: 0;
+}
+.veto-ds-wayfinder__link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .55rem .65rem;
+  border: 1px solid transparent;
+  border-radius: .625rem;
+  color: var(--veto-ds-text-muted);
+  font-size: .75rem;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.veto-ds-wayfinder__link:hover,
+.veto-ds-wayfinder__link:focus-visible {
+  border-color: color-mix(in srgb, var(--veto-ds-brand) 25%, transparent);
+  background: color-mix(in srgb, var(--veto-ds-brand) 6%, transparent);
+  color: var(--veto-ds-text);
+}
+.veto-ds-wayfinder__arrow { opacity: .4; color: var(--veto-ds-brand); }
+.veto-ds-wayfinder__link:hover .veto-ds-wayfinder__arrow { opacity: 1; }
+@media (max-width: 1200px) {
+  .veto-ds-wayfinder {
+    display: block;
+    overflow: hidden;
+    padding: .65rem;
+  }
+  .veto-ds-wayfinder__identity {
+    border-inline-end: 0;
+    padding: 0 .4rem .6rem;
+    gap: .6rem;
+  }
+  .veto-ds-wayfinder__links {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .veto-ds-wayfinder__link { flex: none; scroll-snap-align: start; }
+}
+@media (max-width: 360px) {
+  .veto-ds-wayfinder__identity strong { font-size: .6875rem; }
+  .veto-ds-wayfinder__identity { gap: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .veto-ds-wayfinder__link { transition: none; }
+}
+
+/* Shared information hierarchy across Capital / Agent / Research / God’s Eye.
+ * Preserves their own colors, layouts, controls and hero composition.
+ */
+.veto-ds-workspace-hero {
+  min-width: 0;
+  isolation: isolate;
+  scroll-margin-top: 6rem;
+}
+.veto-ds-workspace-hero .veto-kicker,
+.veto-ds-workspace-hero .veto-eyebrow {
+  font-size: var(--veto-ds-text-label);
+  line-height: 1.4;
+  letter-spacing: .12em;
+}
+.veto-ds-workspace-hero h1 {
+  max-width: 60rem;
+  font-size: clamp(1.65rem, 1.25rem + 1.6vw, 2.75rem);
+  line-height: 1.13;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.veto-ds-workspace-hero .gods-eye-cockpit__lede {
+  max-width: 57rem;
+  font-size: var(--veto-ds-text-body);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.veto-ds-eye-freshness {
+  min-width: 0;
+  max-width: 100%;
+}
+.veto-ds-eye-freshness .veto-ds-status {
+  white-space: nowrap;
+  font-size: var(--veto-ds-text-label);
+}
+@media (max-width: 640px) {
+  .veto-ds-workspace-hero h1 {
+    font-size: clamp(1.6rem, 6vw, 2.15rem);
+    text-wrap: pretty;
+  }
+  .veto-ds-wayfinder__identity strong { overflow-wrap: anywhere; }
+}
+
+/* P3: low-noise financial chart typography shared across Recharts surfaces.
+ * These are presentation-only tick/legend styles. Do not recolor series,
+ * trading signals, P&L, positive/negative risk or order admission values.
+ */
+.veto-client-shell .recharts-cartesian-axis-tick text {
+  font-size: 11px;
+  fill: var(--veto-ds-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.veto-client-shell .recharts-legend-item-text {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.veto-client-shell .recharts-tooltip-wrapper {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.veto-client-shell :is(.recharts-wrapper, .recharts-responsive-container) {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .veto-client-shell .recharts-legend-item-text { font-size: 12px; }
+}

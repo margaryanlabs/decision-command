@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
+const VetoCopilotRiskGuardian=lazy(()=>import("./veto-copilot-risk-guardian").then(m=>({default:m.VetoCopilotRiskGuardian})));
 import {
   chartPositionNotionalCap,
   reviewChartPositionDraft,
@@ -26,6 +27,7 @@ export function VetoChartPositionPlan({
   quote,
   derivative,
   suggestedSide,
+  guardianReview=false,
   ru,
 }: {
   prices: ChartPlanPrices;
@@ -37,6 +39,7 @@ export function VetoChartPositionPlan({
   quote: string;
   derivative: boolean;
   suggestedSide?: "LONG" | "SHORT";
+  guardianReview?:boolean;
   ru: boolean;
 }) {
   const [side, setSide] = useState<"LONG" | "SHORT">(derivative ? suggestedSide ?? "LONG" : "LONG");
@@ -112,6 +115,7 @@ export function VetoChartPositionPlan({
         <small>{ru ? "Risk Firewall · допуск не запрошен" : "Risk Firewall · admission not requested"}</small>
         {review.reasons.length > 0 && <ul>{review.reasons.map(reason => <li key={reason}>{reviewLabels[reason][ru ? 0 : 1]}</li>)}</ul>}
       </div>
+      {guardianReview&&<Suspense fallback={null}><VetoCopilotRiskGuardian review={review} preview={preview} ru={ru}/></Suspense>}
       {!ready ? (
         <p role="status">
           {ru

@@ -1,0 +1,8 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {visualPreferences,readVisualPreferences,writeVisualPreferences,splitPercent,keyboardBaseline,PREF_KEY} from "./src/visual-preferences.mjs";
+test("visual preferences reject unknown language and clamp split",()=>{assert.deepEqual(visualPreferences({language:"de",split:90,token:"private"}),{language:"en",split:65});assert.deepEqual(visualPreferences(null),{language:"en",split:50})});
+test("persistence is an exact two-property allowlist",()=>{let stored;const storage={setItem(k,v){assert.equal(k,PREF_KEY);stored=v},getItem(){return stored}};assert.equal(writeVisualPreferences(storage,{language:"ru",split:40,chat:"private",token:"private"}),true);assert.deepEqual(JSON.parse(stored),{language:"ru",split:40});assert.deepEqual(readVisualPreferences(storage),{language:"ru",split:40})});
+test("unavailable storage is non-fatal",()=>{const bad={getItem(){throw Error()},setItem(){throw Error()}};assert.equal(writeVisualPreferences(bad,{}),false);assert.deepEqual(readVisualPreferences(bad),{language:"en",split:50})});
+test("split keeps two minimum 320px panes",()=>{assert.equal(splitPercent(65,640),50);assert.equal(splitPercent(65,800),60);assert.equal(splitPercent(35,800),40);assert.equal(splitPercent(65,1200),65)});
+test("keyboard baseline retains layout height during editable focus",()=>{const before=keyboardBaseline(null,{width:390,height:844,editable:false});assert.deepEqual(keyboardBaseline(before,{width:390,height:500,editable:true}),before);assert.deepEqual(keyboardBaseline(before,{width:720,height:800,editable:true}),{width:720,height:800})});

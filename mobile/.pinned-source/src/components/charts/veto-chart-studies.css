@@ -1,0 +1,86 @@
+.veto-chart-studies {
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  min-width: 0;
+  color: inherit;
+  padding: 0.25rem 0.65rem 0.55rem;
+  font-size: 0.8125rem;
+}
+.veto-chart-studies summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.veto-chart-studies form,
+.veto-chart-studies ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+.veto-chart-studies label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.veto-chart-studies input,
+.veto-chart-studies select,
+.veto-chart-studies button,
+.veto-chart-drawing-kind {
+  min-height: 2.25rem;
+  max-width: 100%;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.veto-chart-studies select option,
+.veto-chart-drawing-kind option {
+  color: CanvasText;
+  background: Canvas;
+}
+.veto-chart-studies input[type="number"] {
+  width: 5rem;
+}
+.veto-chart-studies input[type="color"] {
+  width: 3rem;
+}
+.veto-chart-studies input[type="checkbox"] {
+  min-height: auto;
+}
+.veto-chart-studies .veto-chart-study-dashed {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+}
+.veto-chart-studies button:disabled {
+  opacity: 0.5;
+}
+.veto-chart-studies ul {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.veto-chart-studies li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.veto-chart-study-swatch {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+.v10-drawing-toolbar > [role="group"] {
+  flex-wrap: wrap;
+}
+.v10-user-drawings-list > div {
+  flex-wrap: wrap;
+}
+.veto-chart-position-plan input[type="number"] {
+  width: 7.4rem;
+}
+.veto-chart-position-plan p {
+  margin: 0.65rem 0;
+}

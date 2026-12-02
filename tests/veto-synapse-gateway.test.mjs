@@ -1,4 +1,6 @@
-import {parseSynapseEnvelope} from "../src/domain/veto-synapse-request.ts";
+import {v3RightsAdmission} from "../src/domain/veto-ai-v3-data-rights.ts";
+import {parseSynapseEnvelope,publicDialogueAdmission} from "../src/domain/veto-synapse-request.ts";
+import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
 import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -34,7 +36,11 @@ function gateway(transport,extra={}){
   const {Route}=load("src/routes/api.veto-synapse.ts",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
-    "@/domain/veto-synapse-request":{parseSynapseEnvelope},
+    "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission},
+    "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
+    "@/lib/veto-mobile-preview-origin.server":{isMobilePreview,
+      mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true"),
+      mobilePreflight:(r,scope)=>mobilePreflight(r,scope,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true")},
     "@/lib/veto-synapse-evidence.server":{readHelixPaperEvidence:async(_request,actor,symbol,interval,id)=>{
       assert.deepEqual([actor,symbol,interval,id],[owner,"ETHUSDT","4h",run]);
       return [evidence];
@@ -334,7 +340,7 @@ test("public dialogue entitlement is explicit, actor-bound and never grants oper
   assert.equal((await route.POST({request:request("visitor",{action:"contextual_ask",payload})})).status,200);
   assert.deepEqual(calls[0],{path:"/v1/contextual-agent",actor:run,body:payload});
   for(const action of ["dialogue_list","dialogue_read","dialogue_delete","dialogue_ask"]){
-    const data=action==="dialogue_list"?{}:{conversation_id:owner};
+    const data=action==="dialogue_list"?{}:action==="dialogue_ask"?{conversation_id:owner,request_id:run,symbol:"BTCUSDT",locale:"en",question:"What changed?",include_previous:false,consent_to_store:true}:{conversation_id:owner};
     assert.equal((await route.POST({request:request("visitor",{action,payload:data})})).status,200);
     assert.equal(calls.at(-1).actor,run);
     assert.equal(calls.at(-1).path,"/v1/dialogue/"+action.slice(9));

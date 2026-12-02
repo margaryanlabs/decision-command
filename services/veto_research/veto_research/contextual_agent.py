@@ -39,10 +39,29 @@ def enabled():
 CROSS_MARKET_QUESTION=re.compile(r"(?i)cross.market|correlat|relative performance|межрыноч|коррел|относительн.{0,12}доход")
 
 
+def split_dialogue_question(question):
+    """Remove transport labels from topic matching; never use this to admit private input."""
+    prefix="Previous question / Предыдущий вопрос: "
+    separator="\nCurrent question / Текущий вопрос: "
+    if question.startswith(prefix):
+        previous,sep,current=question[len(prefix):].rpartition(separator)
+        if sep:
+            return previous,current
+    return "",question
+
+
+def matched_sections(text):
+    text=text.casefold()
+    return [name for name in TOOLS if re.search(PATTERNS[name],text) or
+            (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
+
+
 def local_plan(question):
-    text=question.casefold()
-    hits=[name for name in TOOLS if re.search(PATTERNS[name],text) or (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
-    return hits or ["market","challenge"]
+    previous,current=split_dialogue_question(question)
+    # Explicit current topic takes priority; a generic clarification can inherit the previous topic.
+    # Private routing remains explicit and external admission still examines the full question.
+    hits=matched_sections(current)
+    return hits or matched_sections(previous) or ["market","challenge"]
 
 
 def checked_plan(sections, allowed):
@@ -62,7 +81,7 @@ def planner_allowed(question,scope):
             and scope["locale"] in ("ru","en") and scope["interval"]=="1h"
             and scope["mode"]=="research" and not SENSITIVE.search(question)
             and not PRIVATE_PLANNER_TEXT.search(question)
-            and not {"sentinel","microstructure"}.intersection(local_plan(question)))
+            and not {"sentinel","microstructure"}.intersection(matched_sections(question)))
 
 
 def external_plan(client,key,question,scope):
@@ -413,8 +432,13 @@ DEEP_RESEARCH_QUESTION=re.compile(r"(?i)\bdeep research\b|глубок\w*\s+ис
 
 def deep_research_requested(question,scope):
     """Explicit, public, bounded research only; never expand private questions."""
-    return (isinstance(question,str) and bool(DEEP_RESEARCH_QUESTION.search(question))
-            and planner_allowed(question,scope))
+    if not isinstance(question,str):
+        return False
+    # The previous turn is context, not a request to run Deep Research again.
+    # Only the mode trigger uses the current turn; the full input still passes
+    # the same sensitive/private-scope admission checks.
+    _,current=split_dialogue_question(question)
+    return bool(DEEP_RESEARCH_QUESTION.search(current)) and planner_allowed(question,scope)
 
 
 def deep_research_manifest(evidence,scope,cutoff):

@@ -1,0 +1,32 @@
+/* Read-only MR-05 source atlas / institutional evidence dashboard. */
+.vra{margin:1.5rem 0 2rem;padding:clamp(1rem,2.6vw,2.1rem);color:#f4f6f8;border:1px solid rgba(216,227,238,.16);border-radius:23px;background:radial-gradient(ellipse at 90% -10%,rgba(255,99,77,.065),transparent 50%),linear-gradient(155deg,#13181e,#090b0e);min-width:0;overflow:hidden;box-shadow:0 25px 65px rgba(0,0,0,.19)}
+.vra-head{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:1.5rem}
+.vra-head>div{min-width:0;max-width:890px}
+.vra-tag{display:flex;align-items:center;gap:.55rem;color:#ffab99;font-size:.72rem;letter-spacing:.085em;font-weight:820;line-height:1.55}
+.vra-head h2{font-size:clamp(1.8rem,3.2vw,3.45rem);letter-spacing:-.063em;line-height:1.12;font-weight:810;margin:1rem 0}
+.vra-head h2 em{color:#ffae99;font-style:normal}
+.vra-head p{color:#b9c5d0;font-size:.86rem;line-height:1.75}
+.vra-head>a{display:inline-flex;justify-content:center;align-items:center;min-height:44px;gap:.65rem;border:1px solid rgba(255,143,114,.36);border-radius:10px;padding:.8rem 1rem;font-size:.78rem;font-weight:790;color:#ffc3b2;text-wrap:balance;flex-shrink:0}
+.vra-head>a:hover,.vra-head>a:focus-visible{background:rgba(255,99,77,.1)}
+.vra-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:1.45rem 0 1.3rem}
+.vra-stats>div{display:flex;flex-direction:column;gap:.58rem;padding:clamp(.8rem,1.4vw,1.15rem);min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025)}
+.vra-stats span{font-size:.7rem;color:#bac8d4;font-weight:800;letter-spacing:.06em}
+.vra-stats strong{font-size:clamp(1.65rem,2.5vw,2.4rem);letter-spacing:-.06em;line-height:1.1;font-weight:830;font-variant-numeric:tabular-nums}
+.vra-stats>div:nth-child(2) strong{color:#b5e0c1}
+.vra-stats>div:nth-child(3) strong{color:#f6c38d}
+.vra-stats>div:nth-child(4) strong{color:#a1b0bf}
+.vra-stats small{font-size:.74rem;line-height:1.4;color:#b0bfcb}
+.vra-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.vra-panel{min-width:0;padding:clamp(.9rem,1.8vw,1.4rem);border-radius:15px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1)}
+.vra-panel__title{display:flex;align-items:center;gap:.65rem;color:#f4f5f7}
+.vra-panel__title svg{color:#ffa38c;flex-shrink:0}
+.vra-panel__title strong{font-size:clamp(1rem,1.5vw,1.35rem);line-height:1.25;font-weight:780;letter-spacing:-.035em}
+.vra-panel>p{margin:.7rem 0 1rem;font-size:.76rem;line-height:1.75;color:#afbdca;min-height:54px}
+.vra-panel__chart{width:100%;height:310px;min-width:0}
+.vra-empty{min-height:220px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1rem;padding:2rem;text-align:center;border:1px solid rgba(255,255,255,.12);border-radius:15px;color:#bdcad5;font-size:.85rem}
+.vra-empty svg{color:#ffb398}
+.vra>footer{display:flex;align-items:start;gap:.7rem;padding-top:1rem;margin-top:1.3rem;border-top:1px solid rgba(255,255,255,.1);color:#b6c1ce;font-size:.77rem;line-height:1.7}
+.vra>footer svg{flex-shrink:0;color:#addcbd}
+@media(max-width:1000px){.vra-charts{grid-template-columns:1fr}}
+@media(max-width:680px){.vra{padding:1rem;border-radius:15px}.vra-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vra-panel>p{min-height:0}.vra-panel__chart{height:265px}.vra-head>a{width:100%}}
+@media(max-width:360px){.vra-stats{grid-template-columns:1fr}}

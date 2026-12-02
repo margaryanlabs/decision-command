@@ -7,5 +7,11 @@
     "src/domain/veto-charts-*.ts",
     "src/lib/chart-ai.server.ts",
     "src/env.d.ts"
-  ]
+  ],
+  "compilerOptions": {
+    "types": [
+      "vite/client",
+      "node"
+    ]
+  }
 }

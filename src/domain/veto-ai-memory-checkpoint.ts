@@ -51,3 +51,33 @@ export function decodeMemoryCheckpoint(value:unknown,asset:string):MemoryCheckpo
  if(!hours.has(observed)||statuses.some(s=>counts[s]!==entries.filter(e=>e.status===s).length))return null;
  return {entries:entries.sort((a,b)=>b.originMs-a.originMs),observedMs:observed,coverageStart:coverage,missingHours:missing,activeCount:active.length,resolvedCount:resolved.length,evidenceId:p["evidence_id"],previousEvidence:previous,stale:p["state"]==="HISTORICAL_STALE"};
 }
+
+export const MEMORY_FILTERS=["ALL","ACTIVE",...statuses] as const;
+export type MemoryFilter=typeof MEMORY_FILTERS[number];
+export type ReviewAction="RESTORE_OBSERVATION_COVERAGE"|"REVIEW_INVALIDATED_HYPOTHESES"|"REVIEW_UNRESOLVED_HORIZON"|"REVIEW_CONFIRMATIONS_WITH_CONTROLS"|"AWAIT_NEXT_VERIFIED_CLOSE";
+export function memoryOutcomeCounts(checkpoint:MemoryCheckpoint):Record<MemoryFilter,number>{
+ const counts:Record<MemoryFilter,number>={ALL:checkpoint.entries.length,ACTIVE:0,CONFIRMED_CONDITION:0,INVALIDATED_CONDITION:0,EXPIRED_UNRESOLVED:0,INCONCLUSIVE_GAP:0,NO_DIRECTION:0};
+ for(const e of checkpoint.entries)counts[e.status]++;
+ return counts;
+}
+export function memoryEntries(checkpoint:MemoryCheckpoint,filter:MemoryFilter){
+ return checkpoint.entries.filter(e=>filter==="ALL"||e.status===filter);
+}
+/** Only display the existing server review if every field agrees with the validated checkpoint. */
+export function readAdaptiveReview(value:unknown,checkpoint:MemoryCheckpoint):ReviewAction[]|null{
+ const r=record(value),counts=record(r?.["counts"]),actual=memoryOutcomeCounts(checkpoint);
+ if(!r||!counts||r["version"]!=="adaptive-review-v1"||r["scope"]!=="CHECKPOINT_ONLY"||
+ r["evidence_id"]!==checkpoint.evidenceId||r["observed_ms"]!==checkpoint.observedMs||r["missing_hours"]!==checkpoint.missingHours||
+ r["historical_origins_independently_replayed"]!==false||r["predictive_skill"]!=="NOT_ESTABLISHED"||r["calibrated_probability"]!==null||
+ r["parameter_update"]!==false||r["training_performed"]!==false||r["decision"]!=="WAIT"||r["grants_execution_authority"]!==false||
+ Object.keys(counts).length!==statuses.length||!statuses.every(s=>counts[s]===actual[s]))return null;
+ const expected:ReviewAction[]=[];
+ if(checkpoint.missingHours||actual.INCONCLUSIVE_GAP)expected.push("RESTORE_OBSERVATION_COVERAGE");
+ if(actual.INVALIDATED_CONDITION)expected.push("REVIEW_INVALIDATED_HYPOTHESES");
+ if(actual.EXPIRED_UNRESOLVED)expected.push("REVIEW_UNRESOLVED_HORIZON");
+ if(actual.CONFIRMED_CONDITION)expected.push("REVIEW_CONFIRMATIONS_WITH_CONTROLS");
+ expected.push("AWAIT_NEXT_VERIFIED_CLOSE");
+ const actions=r["next_actions"];
+ if(!Array.isArray(actions)||actions.length!==expected.length||!expected.every((a,i)=>a===actions[i]))return null;
+ return expected;
+}

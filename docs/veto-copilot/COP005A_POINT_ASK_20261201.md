@@ -1,0 +1,8 @@
+# COP-005A — Point & Ask closed candle
+2026-12-01. Review-only first tranche.
+- Optional Ask VETO callback in existing SVG selected-candle ribbon; no hover-based request, no new gesture handler. Existing chart owner validates selected exact closed timestamp, verified market and source, and opens existing Ask tab.
+- Point identity is bound to active chart slice revision and object selection. Point is retired when slice changes, panel closes, chapter changes or review gate is lost. Explicit new point resets modes via nonce. No selection is silently replaced by current candle within the point report.
+- Display exact selected candle time and OHLCV plus explicit deterministic explanation (open-close return, range, body/range). Calculations use selected OHLCV only. No later bars, no cause inference, no forecast. Native Ask below remains whole-chart scope, independent mode remains separate. This is not arbitrary natural-language per-candle AI reasoning.
+- Remote reference transport refuses candle focus even if consent is true; no current Binance.US reference may masquerade as selected historical candle analysis. Replay retains previous remote restrictions.
+- Existing SVG primary native review, one chart, verified supported market only. Canvas alternative, multi-chart, research intervals, free-form point dialogue and bidirectional action expansions not done.
+- Verification: 18 projection assertions executed from retrieved source, 15 prior mode source checks and 12 new point source checks passed. No full TypeScript build, Node suite, browser, real market/API, RLS, or physical device tests. No production deployment or additional infrastructure.

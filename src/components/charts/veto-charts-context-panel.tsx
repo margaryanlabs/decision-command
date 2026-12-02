@@ -30,6 +30,19 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { CopilotProjection } from "@/domain/veto-copilot-chart-context.mjs";
+const VetoCopilotModes = lazy(() => import("./veto-copilot-modes").then(m => ({default:m.VetoCopilotModes})));
+const VetoCopilotObserver = lazy(() => import("./veto-copilot-observer").then(m => ({default:m.VetoCopilotObserver})));
+const VetoCopilotWatchIntent = lazy(() => import("./veto-copilot-watch-intent").then(m => ({default:m.VetoCopilotWatchIntent})));
+import type {NativeDrawingProposal} from "@/domain/veto-copilot-drawing.mjs";
+const CopilotCouncilArchive = lazy(() => import("@/components/ai/veto-synapse").then(m => ({default:m.CopilotCouncilArchive})));
+const VetoCopilotHistorical = lazy(() => import("./veto-copilot-historical").then(m => ({default:m.VetoCopilotHistorical})));
+const VetoCopilotEyeContext = lazy(() => import("./veto-copilot-eye-context").then(m => ({default:m.VetoCopilotEyeContext})));
+const VetoCopilotResearchSession = lazy(() => import("./veto-copilot-research-session").then(m => ({default:m.VetoCopilotResearchSession})));
+const VetoCopilotScenarioComparison = lazy(() => import("./veto-copilot-scenario-comparison").then(m => ({default:m.VetoCopilotScenarioComparison})));
+const VetoCopilotBlindSpots = lazy(() => import("./veto-copilot-blind-spots").then(m => ({default:m.VetoCopilotBlindSpots})));
+const VetoCopilotDrawing = lazy(() => import("./veto-copilot-drawing").then(m => ({default:m.VetoCopilotDrawing})));
+const VetoCopilotAction = lazy(() => import("./veto-copilot-action").then(m => ({default:m.VetoCopilotAction})));
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
 import { evaluateVetoChartObjectReview, chartObjectReviewStatusLabel } from "@/domain/veto-charts-object-review";
@@ -84,6 +97,10 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
+  copilotProjection,
+  copilotStrategyReview=false,
+  copilotPointNonce=0,
+  copilotOwnerKey="guest",
   tradeNow,
   historicalAskSeed,
   tab,
@@ -92,6 +109,7 @@ export function VetoChartsContextPanel({
   ru,
   onSelect,
   onAction,
+  onCopilotDrawing,
   onNavigateSymbol,
   onSelectLevel,
   onClose,
@@ -114,6 +132,10 @@ export function VetoChartsContextPanel({
   onContextTarget?:(node:HTMLDivElement|null)=>void;
   onMtfTarget?:(node:HTMLDivElement|null)=>void;
   context: ChartContext;
+  copilotProjection?: CopilotProjection;
+  copilotStrategyReview?:boolean;
+  copilotPointNonce?: number;
+  copilotOwnerKey?:string;
   tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
   tab: ContextTab;
@@ -122,6 +144,7 @@ export function VetoChartsContextPanel({
   ru: boolean;
   onSelect: (id: string) => void;
   onAction: (action: ChartUIAction) => void;
+  onCopilotDrawing?: (proposal:NativeDrawingProposal)=>boolean;
   onNavigateSymbol: (symbol: string) => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onClose: () => void;
@@ -932,15 +955,15 @@ export function VetoChartsContextPanel({
                 ru={ru}
               />
             </Suspense>
-            <details className="v118-research-lab" data-v118-research-lab>
+            {context.replaying?<p className="v10-note" role="status">{ru?"Текущая Strategy Lab недоступна в Replay: её данные могут быть позже курсора.":"Current Strategy Lab is unavailable in Replay: its data may postdate the cursor."}</p>:<details className="v118-research-lab" data-v118-research-lab>
               <summary>{ru?"Проверить торговые гипотезы против контроля":"Compare trading hypotheses with a baseline"}</summary>
               <p className="v10-note">{ru?
                 "Отдельный исторический эксперимент: фиксированные окна, затраты, контроль BUY & HOLD и Proof Desk. Никаких реальных ордеров.":
                 "Separate historical experiment: fixed folds, modeled costs, BUY & HOLD baseline and Proof Desk. No real orders."}</p>
               <Suspense fallback={<p className="v10-note" role="status">{ru?"Загрузка исследовательского модуля…":"Loading research module…"}</p>}>
-                <VetoChartsValidationPanel/>
+                <VetoChartsValidationPanel copilotReview={copilotStrategyReview} ru={ru}/>
               </Suspense>
-            </details>
+            </details>}
           </>
         )}
         {space === "memory" && (
@@ -1494,6 +1517,20 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<details className="vcp-action-preview" data-veto-copilot-council key={copilotOwnerKey+":"+copilotProjection.sliceKey}>
+              <summary>{ru?"Research Council · архив":"Research Council · archive"}</summary>
+              <small>{ru?"Отдельные архивные исследования VETO AI/EYE. Текущий график и локальная сессия не передаются. HELIX Paper и Strategy Lab не объединяются с результатами совета автоматически.":"Independent VETO AI/EYE archived research. The current chart and local session are not transmitted. HELIX Paper and Strategy Lab are not automatically merged with Council results."}</small>
+              <Suspense fallback={null}><CopilotCouncilArchive ru={ru}/></Suspense>
+            </details>}
+            {open&&!context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<div className="vcp-action-preview"><strong>Strategy Intelligence</strong><small>{ru?"Отдельный исторический эксперимент. Рынок и издержки выбираются в лаборатории, контекст текущего графика не передаётся.":"Independent historical experiment. Choose market and costs in the lab; current chart context is not transmitted."}</small><button type="button" onClick={()=>onSpace("research")}>{ru?"Открыть Strategy Lab":"Open Strategy Lab"}</button></div>}
+            {open&&context.replaying&&copilotProjection?.status==="READY_LOCAL"&&<Suspense fallback={null}><VetoCopilotHistorical key={copilotProjection.sliceKey} context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotEyeContext projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotResearchSession key={copilotOwnerKey} context={context} projection={copilotProjection} ru={ru} onMemory={()=>onSpace("memory")}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotScenarioComparison context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotBlindSpots context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotObserver context={context} projection={copilotProjection} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={null}><VetoCopilotWatchIntent projection={copilotProjection} replaying={context.replaying} ru={ru}/></Suspense>}
+            {open&&copilotProjection&&<Suspense fallback={<small role="status">{ru?"Загрузка панели…":"Loading panel…"}</small>}><VetoCopilotModes key={(context.replaying?"replay":"live")+":"+copilotPointNonce} snapshot={copilotProjection} ru={ru} replaying={context.replaying}/></Suspense>}
             {context.replaying && (
               <div className="v23-ask-historical-context" data-v23-ask-historical-context
                 data-as-of={context.result.lastCloseTime ?? ""}
@@ -1526,6 +1563,11 @@ export function VetoChartsContextPanel({
                 <ArrowUpRight size={12} />
               </button>
             )}
+            {open&&copilotProjection?.status==="READY_LOCAL"&&selected&&<Suspense fallback={null}>
+              {onCopilotDrawing&&<VetoCopilotDrawing projection={copilotProjection} ru={ru} onAccept={onCopilotDrawing}/>}
+              <VetoCopilotAction key={key+":selected-highlight"} raw={{type:"highlight",objectId:selected.id,contextKey:key}} context={context} ru={ru} onAction={onAction}/>
+              {selected.kind==="structure_event"&&<VetoCopilotAction key={key+":selected-event"} raw={{type:"event_study",objectId:selected.id,phase:"at",contextKey:key}} context={context} ru={ru} onAction={onAction}/>}
+            </Suspense>}
             <p className="v46-ask-suggestions-label">
               {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
             </p>
@@ -1600,7 +1642,7 @@ export function VetoChartsContextPanel({
                         : "Previous slice; actions disabled."}
                     </small>
                   ) : (
-                    turn.answer.action && (
+                    turn.answer.action && (copilotProjection ? <Suspense fallback={<small role="status">{ru?"Загрузка действия…":"Loading action…"}</small>}><VetoCopilotAction key={key+":"+i} raw={turn.answer.action} context={context} ru={ru} onAction={onAction}/></Suspense> : (
                       <button
                         type="button"
                         className="v10-action"
@@ -1609,7 +1651,7 @@ export function VetoChartsContextPanel({
                         {ru ? "Выполнить действие на графике" : "Apply chart action"}
                         <ArrowUpRight size={12} />
                       </button>
-                    )
+                    ))
                   )}
                   <small>
                     {turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval} ·{" "}

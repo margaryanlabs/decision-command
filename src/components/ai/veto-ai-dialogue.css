@@ -99,3 +99,91 @@
 @media(max-width:760px){.vai .vai-welcome{margin:24px auto 32px}.vai .vai-prompts{grid-template-columns:repeat(2,minmax(0,1fr))}.vai .vai-header{padding:9px 12px}.vai .vai-history-tools{padding-block:6px}.vai .vai-composer{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 @media(max-width:420px){.vai .vai-prompts{gap:7px}.vai .vai-prompts button{font-size:12px;padding:9px}.vai .vai-research-mode button{padding:6px 10px}.vai .vai-response-head{gap:8px}.vai .vai-citation{margin-inline:2px}.vai .vai-composer>small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.vai .vai-mark[data-pending=true]::after,.vai .vai-thinking-dots i{animation:none!important}}
+
+/* V2 answer hierarchy, no invented market data or confidence gauges. */
+.vai .vai-overview{margin:12px 0 16px;padding:14px;border:1px solid var(--vai-border);border-radius:14px;background:var(--vai-panel)}
+.vai .vai-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vai .vai-overview-head>strong{font-size:14px;font-weight:650}
+.vai .vai-wait-label{font-size:11px;letter-spacing:.1em;border:1px solid var(--vai-border);border-radius:6px;padding:3px 7px;color:var(--vai-muted)}
+.vai .vai-coverage-line{font-size:12px;color:var(--vai-muted);margin:7px 0}
+.vai .vai-snapshot{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:10px;border-block:1px solid var(--vai-border);padding:12px 0;margin:10px 0}
+.vai .vai-snapshot>div{display:grid;align-content:start;gap:3px}
+.vai .vai-snapshot strong{font-variant-numeric:tabular-nums;font-size:clamp(14px,2vw,19px);line-height:1.3;overflow-wrap:anywhere}
+.vai .vai-snapshot strong small{font-size:10px;font-weight:500}
+.vai .vai-snapshot-time{display:block;font-size:11px;line-height:1.4;margin:6px 0}
+.vai .vai-answer{white-space:normal}
+.vai .vai-answer p{white-space:pre-wrap;margin:0 0 13px;line-height:1.7}
+.vai .vai-answer p:last-child{margin-bottom:0}
+@media(max-width:360px){.vai .vai-overview{padding:10px}.vai .vai-snapshot{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vai .vai-snapshot>div:first-child{grid-column:1/-1}}
+
+/* Why WAIT: neutral research reasoning, no probability or confidence gauge. */
+.vai .vai-reasoning .vai-overview-head h3{margin:0}
+.vai .vai-reasoning .vai-reasoning-lead{font-size:14px;line-height:1.5;color:var(--vai-text)}
+.vai .vai-direction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.vai .vai-direction-grid>div{display:grid;gap:4px;border:1px solid var(--vai-border);border-radius:9px;padding:10px 8px}
+.vai .vai-direction-grid strong{font-size:13px;font-variant-numeric:tabular-nums}
+.vai .vai-direction-grid strong[data-direction=UP]{color:#56b98a}
+.vai .vai-direction-grid strong[data-direction=DOWN]{color:#e77b87}
+.vai[data-theme=light] .vai-direction-grid strong[data-direction=UP]{color:#146343}
+.vai[data-theme=light] .vai-direction-grid strong[data-direction=DOWN]{color:#a82a40}
+.vai .vai-conflict-list{border-left:2px solid #a5445c;padding:2px 10px;margin:10px 0}
+.vai .vai-conflict-list p{margin:6px 0}
+.vai .vai-reasoning-limits{border-top:1px solid var(--vai-border);padding-top:10px;margin-top:10px;font-size:12px}
+.vai .vai-reasoning-limits summary{cursor:pointer;font-weight:600}
+.vai .vai-reasoning-limits ul{padding-left:18px;line-height:1.6;color:var(--vai-muted)}
+@media(max-width:360px){.vai .vai-direction-grid{gap:5px}.vai .vai-direction-grid>div{padding:8px 6px}.vai .vai-direction-grid strong{font-size:12px}}
+
+/* Explicit conversation context. Suggestions prepare a draft, never auto-submit. */
+.vai .vai-context-composer{display:grid;gap:6px;margin-bottom:7px}
+.vai .vai-followup-suggestions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px 0 5px}
+.vai .vai-followup-suggestions button{flex:0 0 auto;max-width:min(300px,85vw);white-space:normal;text-align:left;font-size:12px;line-height:1.35;padding:8px 10px;min-height:38px;border-radius:9px}
+.vai .vai-followup-suggestions button span{color:var(--vai-muted)}
+.vai .vai-context-toggle{justify-self:start;min-height:34px;font-size:12px;padding:5px 10px;border-radius:8px;color:var(--vai-muted)}
+.vai .vai-context-toggle[aria-pressed=true]{color:var(--vai-text);border-color:#a5445c}
+.vai .vai-context-preview{display:grid;gap:3px;border-left:2px solid #a5445c;padding:3px 9px;font-size:12px}
+.vai .vai-context-preview span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:420px){.vai .vai-followup-suggestions button{max-width:76vw;font-size:11px}.vai .vai-context-toggle{font-size:11px}}
+
+/* Interactive closed-candle research, not a live chart or trading surface. */
+.vai .vai-candle-chart svg{touch-action:pan-y;cursor:crosshair}
+.vai .vai-candle-chart svg:focus-visible{outline:2px solid #a5445c;outline-offset:3px;border-radius:6px}
+.vai .vai-candle-crosshair line{stroke:currentColor;stroke-width:1;stroke-dasharray:4 4;opacity:.65}
+.vai .vai-candle-crosshair circle{fill:var(--vai-panel);stroke:currentColor;stroke-width:1.5}
+.vai .vai-candle-inspector{border-block:1px solid var(--vai-border);margin:10px 0;padding:10px 0}
+.vai .vai-candle-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vai .vai-candle-inspector-head strong{font-size:12px}
+.vai .vai-candle-inspector-head small{display:block}
+.vai .vai-candle-inspector-head button{min-height:34px;min-width:34px}
+.vai .vai-candle-inspector-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.vai .vai-candle-inspector-grid>div{display:grid;gap:3px}
+.vai .vai-candle-inspector-grid strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vai .vai-chart-source{margin:8px 0 3px;font-size:12px}
+.vai .vai-chart-source summary{cursor:pointer;color:var(--vai-muted)}
+.vai .vai-chart-source code{display:block;overflow-wrap:anywhere;margin-top:6px}
+@media(max-width:420px){.vai .vai-candle-inspector-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vai .vai-candle-inspector-grid strong{font-size:11px}.vai .vai-candle-inspector-head{gap:6px}}
+
+/* Memory outcome explorer; counts are checkpoint counts, not a win rate. */
+.vai .vai-memory .vai-overview-head h3{margin:0}
+.vai .vai-memory-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.vai .vai-memory-filters button{padding:7px 10px;font-size:11px;min-height:34px;border-radius:9px;text-align:left}
+.vai .vai-memory-filters button span{font-variant-numeric:tabular-nums;color:var(--vai-muted);margin-left:3px}
+.vai .vai-memory-filters button[aria-pressed=true]{border-color:#a5445c;color:var(--vai-text)}
+.vai .vai-memory-event{padding:10px 12px;margin:8px 0;border-left:2px solid var(--vai-border);border-radius:0 8px 8px 0;background:var(--vai-panel)}
+.vai .vai-memory-event p{margin:2px 0;font-size:12px;line-height:1.5}
+.vai .vai-memory-event details code{display:block;margin:3px 0 6px;overflow-wrap:anywhere}
+.vai .vai-memory-review{border-top:1px solid var(--vai-border);margin-top:12px;padding-top:12px}
+.vai .vai-memory-review h4{font-size:14px;margin:0 0 5px}
+.vai .vai-memory-review ol{padding-left:18px;margin:9px 0;color:var(--vai-text);font-size:12px;line-height:1.6}
+.vai .vai-memory-review li{margin:6px 0}
+@media(max-width:420px){.vai .vai-memory-filters{gap:5px}.vai .vai-memory-filters button{padding:6px 8px;font-size:10px}}
+
+/* V3: compact evidence provenance inside the existing overview, no extra panel. */
+.vai .vai-financial-reference{border-top:1px solid var(--vai-border);padding-top:8px;margin:10px 0;color:var(--vai-text);font-size:12px;overflow-wrap:anywhere}
+.vai .vai-financial-reference summary{cursor:pointer;min-height:44px;padding-block:9px;line-height:1.5;font-weight:600}
+.vai .vai-financial-reference summary span{display:inline-block;margin-inline-start:6px;font-weight:400;color:var(--vai-muted)}
+.vai .vai-financial-reference dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.vai .vai-financial-reference dt{color:var(--vai-muted);font-size:12px}
+.vai .vai-financial-reference dd{margin:3px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:12px}
+.vai .vai-financial-reference>small{display:block;line-height:1.5}
+.vai .vai-header button,.vai .vai-context select,.vai .vai-history-tools button{min-height:44px}
+@media(max-width:430px){.vai .vai-financial-reference dl{grid-template-columns:minmax(0,1fr);gap:6px}.vai .vai-financial-reference summary span{margin-inline-start:0;display:block}.vai .vai-input textarea{font-size:16px}.vai .vai-context select{font-size:16px}}

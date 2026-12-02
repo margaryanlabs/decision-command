@@ -8,7 +8,26 @@ export type DeepResearch={version:"deep-research-v1";symbol:Asset;interval:"1h";
 export type Reply={answer:string;mode:"RULE_BASED"|"LLM_ROUTED"|"RULE_BASED_FALLBACK";evidence:Evidence[];research?:DeepResearch};
 /** Presentation only: never shorten an unknown receipt or change stored answer text. */
 export function evidenceCitationIds(reply:Reply):string[]{
- return [...new Set(reply.evidence.map(e=>e.payload["evidence_id"]).filter((id):id is string=>typeof id==="string"&&/^[a-f0-9]{64}$/.test(id)))];
+ return [...new Set(reply.evidence.flatMap(evidenceReceiptIds))];
+}
+/** Only receipt fields emitted by the existing server tools, never arbitrary nested hashes. */
+export function evidenceReceiptIds(e:Evidence):string[]{
+ const p=e.payload;
+ if(p["state"]!=="OBSERVED"&&p["state"]!=="HISTORICAL_STALE")return [];
+ const ids:unknown[]=[];
+ if(e.tool==="market"||e.tool==="challenge"||e.tool==="memory")ids.push(p["evidence_id"]);
+ if(e.tool==="macro"){
+  const facts=record(p["facts"]);
+  for(const key of ["bls_cpi","ecb_fx","treasury_yields","sec_edgar"])ids.push(record(facts?.[key])?.["evidence_id"]);
+ }
+ if(e.tool==="microstructure"){
+  const facts=record(record(p["context"])?.["facts"]);
+  for(const key of ["depth","open_interest","funding"])ids.push(record(facts?.[key])?.["evidence_id"]);
+ }
+ if(e.tool==="sentinel"&&Array.isArray(p["watches"])&&p["watches"].length<=10){
+  for(const w of p["watches"])ids.push(record(w)?.["last_evidence_id"]);
+ }
+ return [...new Set(ids.filter(receipt))];
 }
 export function answerCitationParts(reply:Reply):{text:string;source:number|null;id:string|null}[]{
  const ids=evidenceCitationIds(reply);
@@ -95,12 +114,45 @@ export function marketRange(reply:Reply){
  if(!finite(low)||!finite(high)||!finite(close)||low<=0||high<low||close<low||close>high||!finite(p["observed_ms"]))return null;
  return {low,high,close,position:high===low?50:(close-low)/(high-low)*100,observedMs:p["observed_ms"],stale:p["state"]==="HISTORICAL_STALE"};
 }
+/** Evidence-first overview. Counts refer to requested sections, never independent sources. */
+export function replyOverview(reply:Reply){
+ const observed=reply.evidence.filter(e=>e.payload["state"]==="OBSERVED").length;
+ const historical=reply.evidence.filter(e=>e.payload["state"]==="HISTORICAL_STALE").length;
+ const unavailable=reply.evidence.length-observed-historical;
+ const market=reply.evidence.find(e=>e.tool==="market")?.payload;
+ const range=marketRange(reply),facts=record(market?.["facts"]);
+ const h=facts?.["return_1h_pct"],day=facts?.["return_24h_pct"];
+ const snapshot=range&&facts&&finite(h)&&finite(day)&&h>=-100&&day>=-100&&
+ Number.isSafeInteger(range.observedMs)&&range.observedMs>0&&range.observedMs<=8640000000000000?
+ {close:range.close,return1h:h,return24h:day,observedMs:range.observedMs,stale:range.stale}:null;
+ return {observed,historical,unavailable,total:reply.evidence.length,snapshot};
+}
+/** Preserve the exact stored answer, rendering paragraph boundaries without interpreting HTML. */
+export function answerParagraphs(reply:Reply){
+ return reply.answer.split(/\r?\n[\t ]*\r?\n+/).filter(text=>text.trim()).map(answer=>answerCitationParts({...reply,answer}));
+}
 export function prepareQuestion(question:string,previous?:string):string|null{
  const current=question.trim();
  if(current.length<3||current.length>1600)return null;
  if(!previous)return current;
  const combined="Previous question / Предыдущий вопрос: "+previous.trim()+"\nCurrent question / Текущий вопрос: "+current;
  return combined.length<=1600?combined:null;
+}
+
+/** Explicit, scoped context: never carry previous text between instruments or languages. */
+export function previousDialogueTurn<T extends {id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean}>(turns:readonly T[],asset:Asset,locale:"ru"|"en"):T|undefined{
+ return [...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null&&!t.error&&!t.pending);
+}
+export function followupSuggestions(reply:Reply,locale:"ru"|"en"):string[]{
+ const ru=locale==="ru",tr=(en:string,russian:string)=>ru?russian:en;
+ const has=(tool:Tool)=>reply.evidence.some(e=>e.tool===tool&&(e.payload["state"]==="OBSERVED"||e.payload["state"]==="HISTORICAL_STALE"));
+ const prompts:string[]=[];
+ if(has("market"))prompts.push(tr("What changed in the market?","Что изменилось на рынке?"));
+ if(has("challenge"))prompts.push(tr("Which scenario conditions matter?","Какие условия сценария важны?"));
+ if(has("memory"))prompts.push(tr("Review the recorded hypothesis outcomes","Разбери результаты гипотез"));
+ if(!has("challenge"))prompts.push(tr("Challenge the hypothesis and risks","Проверь гипотезу и риски"));
+ if(!has("memory"))prompts.push(tr("Review financial memory","Проверь финансовую память"));
+ return prompts.slice(0,3);
 }
 
 export type SavedConversation={id:string;updatedAt:string;count:number};
@@ -157,4 +209,16 @@ export function verifiedCandles(reply:Reply):{bars:Candle[];observedMs:number;ev
  if(!last||last.time+3600000!==chart["observed_ms"]||last.close!==facts["close"]||
  Math.min(...recent.map(b=>b.low))!==facts["range_low_24h"]||Math.max(...recent.map(b=>b.high))!==facts["range_high_24h"])return null;
  return {bars,observedMs:chart["observed_ms"],evidenceId:chart["evidence_id"],stale:p["state"]==="HISTORICAL_STALE"};
+}
+
+/** Select only a candle actually present in the displayed verified window. */
+export function candleIndexAtFraction(fraction:number,count:number):number|null{
+ if(!Number.isFinite(fraction)||fraction<0||fraction>1||!Number.isInteger(count)||count<1||count>64)return null;
+ return Math.min(count-1,Math.floor(fraction*count));
+}
+export function moveCandleSelection(bars:readonly Candle[],selectedTime:number|null,step:-1|1):number|null{
+ if(!bars.length||(step!==-1&&step!==1))return null;
+ const i=selectedTime===null?bars.length-1:bars.findIndex(b=>b.time===selectedTime);
+ const next=Math.max(0,Math.min(bars.length-1,(i<0?bars.length-1:i)+step));
+ return bars[next]?.time??null;
 }

@@ -1,0 +1,254 @@
+/* VETO LENS v1 — one market, one chart. The lens reads the existing
+   causal object registry; it does not invent predictions or candle history. */
+.v10-workspace .v17-lens-stage {
+  position:relative;
+  min-width:0;
+  background:#090E12;
+}
+.v10-workspace .v17-price-canvas {
+  position:relative;
+  min-width:0;
+  isolation:isolate;
+}
+.v10-workspace .v17-lens-overlay {
+  position:absolute;
+  z-index:12;
+  left:14px;
+  top:12px;
+  max-width:min(360px,calc(100% - 94px));
+  pointer-events:none;
+}
+.v10-workspace .v17-lens-overlay > * {pointer-events:auto}
+.v10-workspace .v17-lens-trigger {
+  display:inline-flex;
+  gap:7px;align-items:center;
+  min-height:32px;padding:7px 11px;
+  border:1px solid #3D4A55;
+  border-radius:8px;
+  background:#161E26EF;
+  color:#DBE4ED;
+  box-shadow:0 8px 25px #0006;
+  backdrop-filter:blur(10px);
+}
+.v10-workspace .v17-lens-trigger strong {
+  font:750 10px/1.1 ui-monospace,monospace;
+  letter-spacing:.09em;
+}
+.v10-workspace .v17-lens-trigger span {
+  color:#9DADBE;font-size:10px;
+}
+.v10-workspace .v17-lens-trigger[aria-expanded="true"] {
+  border-color:#B7C8D5;
+  background:#29343E;
+}
+.v10-workspace .v17-lens-explanation {
+  display:grid;gap:9px;
+  margin-top:8px;
+  padding:13px;
+  border:1px solid #5B6E7F;
+  border-radius:12px;
+  background:#18212AEF;
+  box-shadow:0 19px 45px #000A;
+  backdrop-filter:blur(16px);
+  color:#E8EEF3;
+  width:min(340px,100%);
+  max-height:min(48vh,360px);
+  overflow:auto;
+}
+.v10-workspace .v17-lens-explanation-head,
+.v10-workspace .v17-lens-explanation-title,
+.v10-workspace .v17-lens-explanation-actions {
+  display:flex;gap:9px;align-items:center;justify-content:space-between;
+}
+.v10-workspace .v17-lens-explanation-head > span {
+  color:#92A5B5;
+  font:750 9px/1.25 ui-monospace,monospace;
+  letter-spacing:.11em;
+}
+.v10-workspace .v17-lens-explanation-head > button {
+  width:27px;height:27px;min-height:27px;
+  border:1px solid #3B4D5A;border-radius:6px;
+  display:grid;place-items:center;background:#202D35;
+  color:#CFD9E3;
+}
+.v10-workspace .v17-lens-explanation-title {
+  border-bottom:1px solid #36434E;
+  padding-bottom:9px;
+}
+.v10-workspace .v17-lens-explanation-title strong {
+  color:#EFF3F7;font-size:13px;line-height:1.3;
+}
+.v10-workspace .v17-lens-explanation-title b {
+  color:#D2DEE9;font:650 12px/1.1 ui-monospace,monospace;
+  white-space:nowrap;
+}
+.v10-workspace .v17-lens-explanation p {
+  margin:0;font-size:12px;line-height:1.5;color:#D0DCE5;
+}
+.v10-workspace .v17-lens-explanation > small {
+  color:#A0B1C0;font-size:11px;line-height:1.45;
+}
+.v10-workspace .v17-lens-explanation-actions {
+  gap:8px;flex-wrap:wrap;
+  border-top:1px solid #303E4A;
+  padding-top:9px;
+}
+.v10-workspace .v17-lens-explanation-actions span {
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:9px;color:#A8B7C4;
+}
+.v10-workspace .v17-lens-explanation-actions span i {
+  width:5px;height:5px;border-radius:50%;background:#65C6AC;
+}
+.v10-workspace .v17-lens-explanation-actions button {
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 8px;border:1px solid #63788A;
+  border-radius:6px;background:#273643;color:#E6EEF5;
+  font-size:10px;font-weight:650;
+}
+.v10-workspace .v17-lens-explanation button:focus-visible,
+.v10-workspace .v17-lens-trigger:focus-visible {
+  outline:2px solid #E2EBF3;outline-offset:2px;
+}
+/* Normal chart workspace remains interactive and scrollable; overlays only
+   intercept touches on their own visible actionable surfaces. */
+@media(max-width:900px) {
+  .v10-workspace .v17-lens-overlay {
+    left:11px;top:9px;
+    max-width:min(340px,calc(100% - 88px));
+  }
+  .v10-workspace .v17-lens-trigger {
+    padding:6px 8px;min-height:30px;border-radius:7px;
+  }
+  .v10-workspace .v17-lens-trigger strong {font-size:9px}
+  .v10-workspace .v17-lens-trigger span {font-size:9px}
+  .v10-workspace .v17-lens-explanation {
+    padding:12px;max-height:min(47svh,350px);
+    width:min(330px,100%);border-radius:10px;
+  }
+  .v10-workspace .v17-lens-explanation-title {flex-wrap:wrap}
+  /* One line of observed conditions, NOT a second dashboard of cards. */
+  .v10-workspace .v13-market-thesis {
+    grid-template-columns:1fr;
+    min-height:0;gap:0;padding:6px 10px;
+    background:#10171D;
+    border-top:1px solid #2F3A45;
+  }
+  .v10-workspace .v13-thesis-intro {display:none}
+  .v10-workspace .v13-thesis-conditions {
+    grid-column:1;display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+  .v10-workspace .v13-thesis-conditions > button {
+    min-height:40px;padding:6px 10px;
+    border:1px solid #34434F;
+    border-left-width:2px;
+    border-radius:6px;
+    background:#18222B;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:7px;
+  }
+  .v10-workspace .v13-thesis-conditions > button span {font-size:9px}
+  .v10-workspace .v13-thesis-conditions > button strong {
+    font-size:14px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .v10-workspace .v13-thesis-conditions > button small {display:none}
+  .v10-workspace .v15-decision-footer {
+    background:#0D1218;
+    border-bottom:1px solid #29333D;
+    padding:6px 10px;
+  }
+  .v10-workspace .v15-ai-entry {
+    min-height:38px;padding:6px 9px;
+    background:#161E26;border-color:#2E3D49;
+  }
+  .v10-workspace .v15-ai-mark {
+    width:25px;height:25px;border-radius:6px;
+  }
+  .v10-workspace .v15-ai-copy strong {font-size:11px}
+  .v10-workspace .v15-ai-copy small {font-size:9px}
+  .v10-workspace .v15-memory-entry {
+    height:38px;min-height:38px;width:38px;padding:0;
+  }
+  /* Closed Time Machine occupies NO layout height: only its accessible
+     30px trigger floats over the chart. */
+  .v10-workspace .v10-timeline:not(.expanded) {
+    position:absolute;z-index:14;
+    top:9px;right:9px;left:auto;
+    display:block;
+    width:auto;min-height:0;height:auto;
+    margin:0;padding:0;
+    border:0;background:transparent;
+    box-shadow:none;
+  }
+  .v10-workspace .v10-timeline:not(.expanded) > header {
+    display:flex;min-height:30px;height:30px;
+    padding:0;margin:0;background:transparent;border:0;
+  }
+  .v10-workspace .v10-timeline:not(.expanded) > header > button:first-child {
+    display:inline-flex;align-items:center;gap:4px;
+    width:auto;height:30px;min-height:30px;
+    padding:5px 8px;
+    background:#17212AEF;color:#CCD8E2;
+    border:1px solid #465360;border-radius:7px;
+    font-size:0;line-height:1;
+    box-shadow:0 8px 22px #0007;
+    backdrop-filter:blur(10px);
+  }
+  .v10-workspace .v10-timeline:not(.expanded) > header > button:first-child svg {
+    width:15px;height:15px;
+  }
+  .v10-workspace .v10-timeline:not(.expanded) > header > button:first-child svg:last-child {display:none}
+  .v10-workspace .v10-timeline:not(.expanded) > header > :not(button:first-child) {display:none}
+  /* Deliberate temporal overlay: explicit full-height sheet only when
+     the user requests Replay. Anchored ABOVE native bottom navigation. */
+  .v10-workspace .v10-timeline.expanded {
+    position:fixed;z-index:70;
+    left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));
+    margin:0;
+    max-height:min(57svh,510px);
+    min-height:0;
+    overflow-x:hidden;overflow-y:auto;
+    overscroll-behavior:contain;
+    border:1px solid #536475;
+    border-bottom:0;border-radius:13px 13px 0 0;
+    background:#141D26F7;
+    box-shadow:0 -15px 50px #000B;
+    backdrop-filter:blur(17px);
+    padding:0 10px 12px;
+    touch-action:pan-y;
+  }
+  .v10-workspace .v10-timeline.expanded > header {
+    position:sticky;top:0;z-index:3;
+    min-height:47px;
+    padding:5px 3px;margin:0 -10px;
+    padding-left:12px;padding-right:12px;
+    background:#141D26;
+    border-bottom:1px solid #394956;
+  }
+  .v10-workspace .v10-timeline.expanded .v10-replay-controls {
+    padding:9px 0;gap:6px;
+  }
+  .v10-workspace .v10-timeline.expanded .v12-timeline-events {
+    padding-block:8px;
+  }
+  .v10-workspace .v10-chart-column:has(.v10-timeline.expanded) {
+    padding-bottom:calc(18px + env(safe-area-inset-bottom));
+  }
+  .v10-workspace .v12-timeline-event-marker {
+    scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom));
+    z-index:4;
+  }
+}
+@media(min-width:901px) {
+  .v10-workspace .v17-lens-overlay {top:13px;left:14px}
+  .v10-workspace .v17-lens-explanation {width:350px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace .v17-lens-overlay *,
+  .v10-workspace .v10-timeline.expanded * {
+    animation:none!important;transition:none!important;
+  }
+}

@@ -1,6 +1,7 @@
-import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
+import {memo,useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerCitationParts,evidenceCitationIds,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
+import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
+import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
 import {VerifiedCandleChart} from "./verified-candle-chart";
 import {ResearchVisuals} from "./research-visuals";
 import {MemoryTimeline} from "./memory-timeline";
@@ -8,16 +9,35 @@ import {PccAiMemoryPanel} from "./pcc-ai-memory-panel";
 import "./veto-ai-dialogue.css";
 
 type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
-type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean};
+type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean;financialReference?:ReturnType<typeof projectReceivedCryptoResearch>};
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
 function AiMark({pending=false}:{pending?:boolean}){
  return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
 }
+function ReplyOverview({reply,ru,archived,financialReference}:{reply:Reply;ru:boolean;archived:boolean;financialReference:ReturnType<typeof projectReceivedCryptoResearch>}){
+ const o=replyOverview(reply),s=o.snapshot;
+ const receipt=!archived?financialReference?.context.observation:null;
+ const tr=(en:string,rus:string)=>ru?rus:en;
+ const money=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(v);
+ const pct=(v:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:2,minimumFractionDigits:2,signDisplay:"exceptZero"}).format(v)+"%";
+ return <section className="vai-overview" aria-label={tr("Evidence overview","Обзор данных")}>
+  <div className="vai-overview-head"><strong>{tr("Research overview","Результат исследования")}</strong><span className="vai-wait-label">WAIT</span></div>
+  {!reply.research&&<p className="vai-coverage-line">{o.observed}/{o.total} {tr("sections observed","разделов с наблюдениями")}{o.historical>0?" · "+o.historical+" "+tr("historical","исторических"):""}{o.unavailable>0?" · "+o.unavailable+" "+tr("unavailable","недоступных"):""}</p>}
+  {s&&<><div className="vai-snapshot"><div><small>{tr("Last observed close","Цена закрытия")}</small><strong>{money(s.close)} <small>USDT</small></strong></div><div><small>1h</small><strong>{pct(s.return1h)}</strong></div><div><small>24h</small><strong>{pct(s.return24h)}</strong></div></div><small className="vai-snapshot-time">{archived||s.stale?tr("Historical snapshot","Исторический снимок"):tr("Observation, not live quote","Наблюдение, не текущая котировка")} · {new Date(s.observedMs).toISOString()}</small></>}
+  {receipt&&financialReference&&<details className="vai-financial-reference" data-veto-v3-financial-reference>
+   <summary>{tr("Evidence provenance","Происхождение данных")} <span>Binance.US · Spot · 1h</span></summary>
+   <dl><div><dt>{tr("Available at","Доступно с")}</dt><dd><time dateTime={new Date(receipt.availableMs).toISOString()}>{new Date(receipt.availableMs).toISOString()}</time></dd></div>
+   <div><dt>{tr("Research cutoff","Граница исследования")}</dt><dd><time dateTime={new Date(financialReference.context.cutoffMs).toISOString()}>{new Date(financialReference.context.cutoffMs).toISOString()}</time></dd></div></dl>
+   <small>{financialReference.clockBasis==="SERVER_RESEARCH_CUTOFF"?tr("Server research cutoff","Время исследования на сервере"):tr("Client receipt time","Время получения ответа")}. {tr("Server-reported evidence, not independent source verification or a live quote.","Доказательство сообщено сервером; не независимая проверка источника и не текущая котировка.")}</small>
+  </details>}
+  <small>{tr("Research only · no trading authority","Только исследование · без допуска к сделкам")}</small>
+ </section>;
+}
 function EvidenceAnswer({reply,turnId,ru}:{reply:Reply;turnId:number;ru:boolean}){
  const target="vai-evidence-"+turnId;
- return <p className="vai-answer">{answerCitationParts(reply).map((part,i)=>
+ return <div className="vai-answer">{answerParagraphs(reply).map((paragraph,j)=><p key={j}>{paragraph.map((part,i)=>
   part.source!==null?<a key={i} className="vai-citation" href={"#"+target+"-"+part.source} title={part.id??undefined} aria-label={(ru?"Источник ":"Source ")+part.source} onClick={()=>{const details=document.getElementById(target);if(details instanceof HTMLDetailsElement)details.open=true;}}>{part.source}</a>:part.text
- )}</p>;
+ )}</p>)}</div>;
 }
 function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:boolean}){
  const [exportError,setExportError]=useState(false);
@@ -48,16 +68,36 @@ function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:b
   {exportError&&<p role="status">{tr("Export unavailable.","Экспорт недоступен.")}</p>}
  </section>;
 }
-export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode}){
+// Stable turn objects retain their rendered research while the composer changes.
+const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}){
+ const tr=(en:string,rus:string)=>ru?rus:en;
+ const formatter=new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8});
+ const format=(value:number)=>formatter.format(value);
+ return <article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
+      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
+       <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
+       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
+       <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
+       {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
+       <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
+       <VerifiedCandleChart reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
+       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map((e,i,all)=>{const ids=evidenceReceiptIds(e),globalIds=evidenceCitationIds(t.reply!);return <section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{ids.map(id=>{const n=globalIds.indexOf(id)+1,first=all.findIndex(other=>evidenceReceiptIds(other).includes(id))===i;return <code key={id} id={first?"vai-evidence-"+t.id+"-"+n:undefined}>[{n}] {id}</code>;})}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>;})}</details>
+      </>}</div></article>;
+});
+
+export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=false}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode;embedded?:boolean}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  const [asset,setAsset]=useState(initialAsset),[draft,setDraft]=useState(""),[turns,setTurns]=useState<Turn[]>([]);
  const [deep,setDeep]=useState(false);
- const [follow,setFollow]=useState(false),[access,setAccess]=useState<Access>("checking"),[busy,setBusy]=useState(false);
+ const [followTurn,setFollowTurn]=useState<number|null>(null),[access,setAccess]=useState<Access>("checking"),[busy,setBusy]=useState(false);
  const [showSynapse,setShowSynapse]=useState(false),[retry,setRetry]=useState(0);
  const [operatorAccess,setOperatorAccess]=useState(false);
  const request=useRef<AbortController|null>(null),token=useRef<string|null>(null),actor=useRef<string|null>(null),serial=useRef(0);
- const bottom=useRef<HTMLDivElement|null>(null);
+ const bottom=useRef<HTMLDivElement|null>(null),composerInput=useRef<HTMLTextAreaElement|null>(null);
  const [save,setSave]=useState(false),[conversation,setConversation]=useState<string|null>(null);
  const [history,setHistory]=useState<SavedConversation[]>([]),[historyOpen,setHistoryOpen]=useState(false);
  const [historyError,setHistoryError]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
@@ -96,7 +136,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   const client=vetoChartsSupabase(); let alive=true; let check:AbortController|null=null; let revision=0;
   let initialDeadline:ReturnType<typeof setTimeout>|null=null;
   function stopInitialDeadline(){if(initialDeadline!==null){clearTimeout(initialDeadline);initialDeadline=null;}}
-  function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setDeep(false);setShowSynapse(false);setOperatorAccess(false);clearHistory();}
+  function clear(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollowTurn(null);setDeep(false);setShowSynapse(false);setOperatorAccess(false);clearHistory();}
   function authorize(session:{access_token:string;user:{id:string}}|null){
    if(!alive)return;
    stopInitialDeadline();
@@ -135,8 +175,16 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   return()=>{alive=false;stopInitialDeadline();check?.abort();request.current?.abort();request.current=null;token.current=null;sub.data.subscription.unsubscribe();};
  },[retry,operatorPreview]);
  useEffect(()=>{bottom.current?.scrollIntoView({block:"nearest"});},[turns.length]);
- const previous=[...turns].reverse().find(t=>t.asset===asset&&t.locale===locale&&t.reply!==null);
- function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollow(false);setDeep(false);setConversation(null);setSave(false);setConfirmDelete(false);setHistoryError(false);}
+ const previous=previousDialogueTurn(turns,asset,locale);
+ const follow=previous!==undefined&&followTurn===previous.id;
+ const suggestions=previous?.reply?followupSuggestions(previous.reply,locale):[];
+ function chooseFollowup(question:string){
+  if(!previous||busy||request.current||access!=="authorized")return;
+  setDraft(question);setFollowTurn(previous.id);setDeep(false);
+  composerInput.current?.focus();
+ }
+
+ function reset(){request.current?.abort();request.current=null;setBusy(false);setTurns([]);setDraft("");setFollowTurn(null);setDeep(false);setConversation(null);setSave(false);setConfirmDelete(false);setHistoryError(false);}
  async function post(action:string,payload:object,controller:AbortController,accessToken:string){
   const response=await fetch("/api/veto-synapse",{method:"POST",cache:"no-store",signal:controller.signal,
    headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},body:JSON.stringify({action,payload})});
@@ -155,12 +203,12 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
    if(action==="read"&&id){
     const data=decodeConversation(await post("dialogue_read",{conversation_id:id},controller,accessToken),id);
     if(!data||!data.length)throw Error("INVALID_HISTORY");
-    setTurns(data);serial.current=data.length;setConversation(id);setSave(true);setDraft("");setFollow(false);setDeep(false);setConfirmDelete(false);setHistoryOpen(false);
+    setTurns(data);serial.current=data.length;setConversation(id);setSave(true);setDraft("");setFollowTurn(null);setDeep(false);setConfirmDelete(false);setHistoryOpen(false);
     const last=data.at(-1);if(last)setAsset(last.asset);
    }else if(action==="delete"&&id){
     const data=await post("dialogue_delete",{conversation_id:id},controller,accessToken);
     if(!data||typeof data!=="object"||!("deleted" in data)||data.deleted!==true||!("conversation_id" in data)||data.conversation_id!==id)throw Error("INVALID_DELETE");
-    if(conversation===id){setTurns([]);setDraft("");setConversation(null);setSave(false);setFollow(false);setConfirmDelete(false);}
+    if(conversation===id){setTurns([]);setDraft("");setConversation(null);setSave(false);setFollowTurn(null);setConfirmDelete(false);}
     setHistory(old=>old.filter(c=>c.id!==id));
    }
    if(action==="list"){
@@ -179,7 +227,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   const id=++serial.current,currentAsset=asset,controller=new AbortController(),accessToken=token.current;
   const persistent=save,conversationId=persistent?(conversation??crypto.randomUUID()):null,requestId=persistent?crypto.randomUUID():null;
   if(conversationId)setConversation(conversationId);
-  request.current=controller;setBusy(true);setDraft("");setFollow(false);setDeep(false);
+  request.current=controller;setBusy(true);setDraft("");setFollowTurn(null);setDeep(false);
   setTurns(old=>[...old.slice(-19),{id,asset:currentAsset,locale,question,reply:null,error:false,pending:true,archived:false}]);
   const timeout=setTimeout(()=>controller.abort(),70000);
   try{
@@ -188,13 +236,14 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     {symbol:currentAsset,locale,question:combined,external_planner:false},controller,accessToken);
    const reply=decodeReply(raw,currentAsset);
    if(!reply)throw Error("INVALID");
-   if(request.current===controller&&!controller.signal.aborted)setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false}:t));
+   const financialReference=projectReceivedCryptoResearch(raw,currentAsset,Date.now());
+   if(request.current===controller&&!controller.signal.aborted)setTurns(old=>old.map(t=>t.id===id?{...t,reply,pending:false,financialReference}:t));
   }catch{if(request.current===controller){if(persistent)setHistoryError(true);setTurns(old=>old.map(t=>t.id===id?{...t,error:true,pending:false}:t));}}
   finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);setTurns(old=>old.map(t=>t.id===id&&t.pending?{...t,pending:false,error:true}:t));}}
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
- const format=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(value);
- return <main className="vai" data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
+ const Root=embedded?"section":"main";
+ return <Root className="vai" data-vai-embedded={embedded?"true":undefined} data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
    {access==="authorized"&&operatorAccess&&restrictedWorkspace&&<button type="button" aria-pressed={showSynapse} onClick={()=>setShowSynapse(s=>!s)}>Synapse ↗</button>}</div>
@@ -206,7 +255,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
     {access==="authorized"&&turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
-    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollow(false);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollowTurn(null);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&<section className="vai-history-tools">
@@ -233,27 +282,21 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      {operatorPreview&&access==="restricted"&&<button type="button" onClick={()=>void vetoChartsSupabase()?.auth.signOut()}>{tr("Sign out","Выйти")}</button>}
      {access!=="checking"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>{tr("Check access again","Проверить доступ снова")}</button>}</div>:
      turns.length===0?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("Ask a financial question. VETO uses verified research evidence, not invented market data.","Задайте финансовый вопрос. VETO использует проверенные исследовательские данные, а не выдуманные котировки.")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div></div>:
-     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
-      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
-       <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
-       <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
-       {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
-       <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
-       <VerifiedCandleChart reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
-       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map((e,i,all)=>{const n=evidenceCitationIds(t.reply!).indexOf(String(e.payload["evidence_id"]));return <section key={e.tool} id={n>=0&&all.findIndex(other=>other.payload["evidence_id"]===e.payload["evidence_id"])===i?"vai-evidence-"+t.id+"-"+(n+1):undefined}><strong>{n>=0?"["+(n+1)+"] ":""}{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{typeof e.payload["evidence_id"]==="string"&&<code>{e.payload["evidence_id"]}</code>}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>;})}</details>
-      </>}</div></article>)}
+     turns.map(t=><DialogueTurn key={t.id} turn={t} ru={ru}/>)}
      <div ref={bottom}/>
     </div>
     {(access==="authorized"||!operatorPreview)&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
-     {previous&&<label className="vai-follow"><input type="checkbox" checked={follow} disabled={busy} onChange={e=>setFollow(e.target.checked)}/>{tr("Include previous question for this asset","Учитывать предыдущий вопрос")}</label>}
+     {access==="authorized"&&previous&&<div className="vai-context-composer">
+      {!draft.trim()&&!busy&&suggestions.length>0&&<div className="vai-followup-suggestions" aria-label={tr("Suggested follow-ups","Уточняющие вопросы")}>{suggestions.map(question=><button key={question} type="button" onClick={()=>chooseFollowup(question)}>{question} <span aria-hidden="true">↗</span></button>)}</div>}
+      <button type="button" className="vai-context-toggle" aria-pressed={follow} disabled={busy} onClick={()=>setFollowTurn(follow?null:previous.id)}>{follow?tr("Context included","Контекст включён"):tr("Include previous question","Добавить контекст")} · {asset.replace("USDT","")}</button>
+      {follow&&<div className="vai-context-preview"><small>{tr("Previous question","Предыдущий вопрос")}</small><span>{previous.question}</span></div>}
+      {follow&&draft.trim().length>=3&&!prepareQuestion(researchQuestion(draft,deep,locale),previous.question)&&<small role="status">{tr("Context exceeds the question limit. Shorten the draft or remove context.","Контекст превышает лимит запроса. Сократите текст или отключите контекст.")}</small>}
+     </div>}
      {access==="authorized"&&<div className="vai-research-mode" role="group" aria-label={tr("Research mode","Режим исследования")}><button type="button" disabled={busy} aria-pressed={!deep} onClick={()=>setDeep(false)}>{tr("Dialogue","Диалог")}</button><button type="button" disabled={busy} aria-pressed={deep} onClick={()=>setDeep(true)}>{tr("Deep Research","Глубокий анализ")}</button>{deep&&<small>{tr("Four read-only sections · evidence at request cutoff","Четыре раздела · данные на момент запроса")}</small>}</div>}
-     <div className="vai-input"><textarea aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+     <div className="vai-input"><textarea ref={composerInput} aria-label={tr("Financial question","Финансовый вопрос")} value={draft} maxLength={1600} disabled={busy} onChange={e=>setDraft(e.target.value)} placeholder={tr("Ask VETO AI…","Спроси VETO AI…")}/><button type="submit" disabled={access!=="authorized"||busy||(save&&(turns.length>=20||historyError))||draft.trim().length<3||!prepareQuestion(researchQuestion(draft,deep,locale),follow?previous?.question:undefined)} aria-label={tr("Send question","Отправить вопрос")}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
      <small>{access==="authorized"?tr("Verified research · no trading signals","Проверяемые исследования · без торговых сигналов"):tr("Public workspace preview · dialogue access required","Открытый интерфейс · для отправки вопроса нужен доступ к диалогу")}</small>
     </form>}
    </section>
   </div>}
- </main>;
+ </Root>;
 }

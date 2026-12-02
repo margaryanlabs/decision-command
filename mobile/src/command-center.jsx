@@ -1,0 +1,45 @@
+import React,{useEffect,useRef,useState} from "react";
+import {UserRound,Wallet,BookOpen,ShieldCheck,ArrowUpRight,ChevronRight,BrainCircuit} from "lucide-react";
+import {CommercialPanel} from "./commercial-panel.jsx";
+import {IdentityPanel} from "./identity-panel.jsx";
+import {projectDecisionMemory} from "./pcc-memory.mjs";
+import {reviewProspectiveDecisionMemory} from "./shared/veto-decision-memory-review.ts";
+const enabled=import.meta.env.VITE_MOBILE_PCC_ENABLED==="true";
+function PrivateMemory({identity,ru}){
+ const t=(en,rus)=>ru?rus:en;
+ const [memory,setMemory]=useState(null),[load,setLoad]=useState("idle"),[filter,setFilter]=useState("ALL");
+ const current=useRef(0);
+ useEffect(()=>()=>{current.current++},[]);
+ function clear(){current.current++;setMemory(null);setLoad("idle")}
+ async function refresh(){
+  const id=++current.current;setMemory(null);setLoad("loading");
+  try{
+   const result=await identity.memoryRequest();
+   if(id!==current.current||!identity.isCurrentSession())return;
+   const projected=result.state==="received"?projectDecisionMemory(result.data,reviewProspectiveDecisionMemory):null;
+   if(!projected){setLoad("error");return}
+   setMemory(projected);setLoad("ready");
+  }catch{if(id===current.current)setLoad("error")}
+ }
+ const stats=memory?.review;
+ return <section className="pcc-section"><div className="workspace-bar"><h2>{t("Decision Memory","Память решений")}</h2><button className="primary" disabled={load==="loading"} onClick={refresh}>{t("Read once","Прочитать")}</button></div>
+ <p className="privacy-note">{t("Latest 20 owner receipts only. No writes, trading returns, execution permissions or AI prompt sharing.","Только последние 20 записей владельца. Без записи, расчёта доходности, разрешения исполнения или передачи в AI.")}</p>
+ {load==="loading"&&<p role="status">{t("Checking history…","Проверяем историю…")}</p>}{load==="error"&&<p role="alert">{t("Memory unavailable or access not confirmed.","Память недоступна или доступ не подтверждён.")}</p>}
+ {memory&&<><button className="eye-watch" onClick={clear}>{t("Clear local view","Очистить локальное отображение")}</button><div className="pcc-metrics">{[[t("Receipts","Записи"),stats.receiptCount],[t("Pending hypotheses","Ожидают оценки"),stats.pendingCount],[t("Assessed hypotheses","Оценены"),stats.assessedCount],[t("Censored hypotheses","Недостаточно данных"),stats.censoredCount]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+ <p role="status">{stats.state==="EMPTY"?t("No recorded hypotheses.","Нет записанных гипотез."):stats.state==="PENDING"?t("Awaiting assessment.","Ожидается оценка."):t("Descriptive observations only.","Только описательные наблюдения.")}</p>
+ <label>{t("Filter","Фильтр")} <select value={filter} onChange={e=>setFilter(e.target.value)}>{["ALL","BTC","ETH","SOL"].map(s=><option key={s}>{s}</option>)}</select></label>
+ {memory.records.filter(x=>filter==="ALL"||x.symbol===filter).map(x=><article className="pcc-record" key={x.id}><strong>{x.symbol} · {x.timeframe}</strong><small>{x.observedAt}</small><p>{t("Observed price","Наблюдаемая цена")}: {x.price}</p><details><summary>{t("Research hypotheses","Исследовательские гипотезы")}</summary>{x.hypotheses.map(h=><p key={h}>{h} · {x.outcomes.find(o=>o.direction===h)?.result??"PENDING"}</p>)}</details></article>)}
+ <div className="chart-evidence"><strong>Research Memory V176</strong><p>{memory.researchState}</p><small>{t("Extended records not exposed by the mobile view.","Расширенные записи не отображаются в мобильном интерфейсе.")}</small></div></>}
+ </section>
+}
+export function CommandCenter({identity,ru,onAi,onCharts,onMarkets,onOpenRoom,onActivity,active}){
+ const t=(en,rus)=>ru?rus:en,verified=identity.status.state==="verified";
+ return <section className="workspace pcc-workspace personal-workspace"><div className="product-title"><div><span className="eyebrow">VETO</span><h1>{t("Personal","Личный кабинет")}</h1></div><UserRound size={24}/></div>
+ <div className="profile-hero"><div className="profile-symbol"><UserRound size={24}/></div><div><strong>VETO ID</strong><small>{verified?t("Verified account","Подтверждённый аккаунт"):t("Account not connected","Аккаунт не подключён")}</small></div></div>
+ <div className="product-links"><button onClick={()=>document.getElementById("mobile-identity-detail")?.setAttribute("open","")}><UserRound size={20}/><span><strong>{t("Account & security","Аккаунт и безопасность")}</strong><small>VETO ID</small></span><ChevronRight size={17}/></button><button onClick={()=>onOpenRoom("portfolio")}><Wallet size={20}/><span><strong>{t("Portfolio","Портфель")}</strong><small>{t("What-if research","Сценарное исследование")}</small></span><ChevronRight size={17}/></button><button onClick={onAi}><BrainCircuit size={20}/><span><strong>{t("Research","Исследования")}</strong><small>VETO AI</small></span><ChevronRight size={17}/></button></div>
+ <div className="product-links"><button onClick={onActivity}><BookOpen size={20}/><span><strong>{t("Observer & activity","Наблюдения и активность")}</strong><small>{t("Session and account receipts","Записи сессии и аккаунта")}</small></span><ChevronRight size={17}/></button></div>
+ <details id="mobile-identity-detail" className="personal-detail"><summary><ShieldCheck size={19}/><span>{t("Mobile sign-in","Мобильный вход")}</span></summary><IdentityPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail"><summary><Wallet size={19}/><span>{t("Membership & credits","Подписка и кредиты")}</span></summary><CommercialPanel identity={identity} ru={ru}/></details>
+ <details className="personal-detail"><summary><BookOpen size={19}/><span>{t("Decision Memory","Память решений")}</span></summary>{verified&&enabled&&active?<PrivateMemory key={identity.sessionEpoch} identity={identity} ru={ru}/>:<p className="privacy-note">{t("Mobile memory is not connected.","Мобильная память не подключена.")}</p>}</details>
+ </section>
+}

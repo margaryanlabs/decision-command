@@ -1,0 +1,10 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {checkEnvironment,configIssues} from "./android-build.mjs";
+const config={appId:"com.vetointelligence.mobile",webDir:"dist"};
+const valid={nodeVersion:"v22.21.1",javaVersion:'openjdk version "21.0.8"',sdk:"/sdk",exists:()=>true,lock:true,installed:true,config};
+test("valid environment passes",()=>assert.deepEqual(checkEnvironment(valid),[]));
+test("missing sdk, lock and dependencies fail closed",()=>assert.deepEqual(checkEnvironment({...valid,sdk:"",lock:false,installed:false}),["ANDROID_SDK_36_MISSING","LOCKFILE_MISSING","DEPENDENCIES_MISSING"]));
+test("older Node or incompatible Java rejected",()=>assert.deepEqual(checkEnvironment({...valid,nodeVersion:"v22.16.0",javaVersion:'openjdk version "17.0.1"'}),["NODE_22_21_1_REQUIRED","JAVA_21_REQUIRED"]));
+test("remote webview configuration forbidden",()=>assert.deepEqual(configIssues({...config,server:{url:"https://vetointelligence.com"}}),["REMOTE_SERVER_CONFIG_FORBIDDEN"]));
+test("app identity and client asset directory fixed",()=>assert.deepEqual(configIssues({appId:"other",webDir:"server"}),["APP_ID_MISMATCH","WEB_DIR_MISMATCH"]));
