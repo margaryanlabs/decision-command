@@ -1,0 +1,76 @@
+{
+  "version": "veto-ai-v3-labs-handoff-v1",
+  "sourceCommit": "458b15fec740daa0beb5694dbeb4fb6931668f20",
+  "registryBlob": "c6f1082462a529e87ef7d15d6cd0fd0aabcefea7",
+  "validatorBlob": "790a1e464d23eac9168f15ccdda9ca9a815d8ea2",
+  "scope": "SOURCE_ONLY",
+  "runtimeVerified": false,
+  "scientificValidation": false,
+  "commercialValidation": false,
+  "executionAuthority": false,
+  "entries": [
+    {
+      "registryId": "financial-reasoning",
+      "path": "src/domain/veto-reasoning-research.ts",
+      "blobSha": "167c0acbcc6beae684e8267be53d49006490495b",
+      "testPath": "tests/veto-reasoning-research.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "financial-memory",
+      "path": "src/domain/veto-knowledge-memory.ts",
+      "blobSha": "efa2e03f930dd4020da97d3fcd534cef8d9723c3",
+      "testPath": "tests/veto-knowledge-memory.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "evidence",
+      "path": "src/domain/veto-claim-verification.ts",
+      "blobSha": "2fe70bb6abffffa1963f560dbd3a30ce5510e43d",
+      "testPath": "tests/veto-claim-verification.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "knowledge-graph",
+      "path": "src/domain/veto-financial-world.ts",
+      "blobSha": "2689c759d39e05491e010e4e71fc742e97133413",
+      "testPath": "tests/veto-financial-world.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "knowledge-graph",
+      "path": "src/domain/veto-financial-knowledge.ts",
+      "blobSha": "3efa710ab91807ce10f2bd66b374cb1268b0d3d9",
+      "testPath": "tests/veto-financial-knowledge.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "financial-reasoning",
+      "path": "src/domain/veto-belief-revision.ts",
+      "blobSha": "8877136b765ac71e0792ea2cf19aff0d68a13595",
+      "testPath": "tests/veto-belief-revision.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "financial-reasoning",
+      "path": "src/domain/veto-uncertainty-research.ts",
+      "blobSha": "2f41f647002ff7d1abfa6984633499c3c07f36ea",
+      "testPath": "tests/veto-uncertainty-research.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "contagion",
+      "path": "src/domain/veto-cross-market-research.ts",
+      "blobSha": "5cdb4bc5323eff54269872c5dc2d19c6a16f926a",
+      "testPath": "tests/veto-cross-market-research.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    },
+    {
+      "registryId": "event-graph",
+      "path": "src/domain/veto-eye-world-context.ts",
+      "blobSha": "9e76b61e8958d738691e0c219d7d1e173f9719d0",
+      "testPath": "tests/veto-eye-world-context.test.mjs",
+      "relation": "CONTRACT_CANDIDATE"
+    }
+  ]
+}

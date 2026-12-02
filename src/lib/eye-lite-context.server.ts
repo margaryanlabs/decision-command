@@ -2,6 +2,7 @@ import {buildEyeInformationDivergence} from "@/domain/eye-information-divergence
 import {buildEyeNarrativeEvolution} from "@/domain/eye-narrative-evolution";
 import {createEyeNarrativeTracker} from "@/domain/eye-narrative-tracker";
 import { eyeTopic, captureEyeSource, type EyeSourceReceipt, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
+import {OFFICIAL_EYE_SOURCES,v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
 import {normalizeEyeRss,type EyeRssSource} from "@/domain/eye-lite-rss";
 
 /** Bounded server-side public-source adapter. No client keys, user accounts or X scraping. */
@@ -72,10 +73,10 @@ async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHea
   return normalizeEyeRss(xml,source,now);
 }
 /** Independent adapter receipts preserve partial failures instead of hiding them in NEWS READY. */
-async function newsItems(now:number):Promise<{news:EyeHeadline[];samples:EyeHeadline[];receipts:EyeSourceReceipt[];available:boolean}>{
+async function newsItems(now:number,officialOnly=false):Promise<{news:EyeHeadline[];samples:EyeHeadline[];receipts:EyeSourceReceipt[];available:boolean}>{
   const results=await Promise.all([
-    captureEyeSource("GDELT",()=>gdeltNews(now),items=>items.length),
-    ...rssFeeds.map(feed=>captureEyeSource(feed.source,()=>rssFeed(feed.url,feed.source,now),items=>items.length))
+    ...(officialOnly?[]:[captureEyeSource("GDELT",()=>gdeltNews(now),items=>items.length)]),
+    ...rssFeeds.filter(feed=>!officialOnly||OFFICIAL_EYE_SOURCES.some(id=>id===feed.source)).map(feed=>captureEyeSource(feed.source,()=>rssFeed(feed.url,feed.source,now),items=>items.length))
   ]);
   const receipts=results.map(result=>result.receipt);
   const available=receipts.some(receipt=>receipt.status!=="UNAVAILABLE");
@@ -159,3 +160,26 @@ export function readEyeNarrativeHistory(asOf:number){return narrativeTracker.rea
 export function readEyeNarrativeEvolution(asOf:number){return buildEyeNarrativeEvolution(narrativeTracker.read(asOf),asOf);}
 
 export function readEyeInformationDivergence(asOf:number){return buildEyeInformationDivergence(narrativeTracker.read(asOf),asOf);}
+
+// Separate narrowly scoped read, same RSS adapters and normalization. No social,
+// third-party publishers, sentiment, GDELT or narrative-history side effects.
+let officialCache:{until:number;reviewId:string;data:EyeLiveContext}|null=null;
+let officialFlight:{reviewId:string;promise:Promise<EyeLiveContext>}|null=null;
+export async function readEyeOfficialV3Context():Promise<EyeLiveContext|null>{
+ const now=Date.now(),rights=v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,now);
+ if(!rights.allowed||!rights.reviewId||!rights.expiresMs)return null;
+ const id=rights.reviewId;
+ if(officialCache?.reviewId===id&&officialCache.until>now)return officialCache.data;
+ if(officialFlight&&officialFlight.reviewId!==id)return null;
+ if(!officialFlight){
+  const promise=newsItems(now,true).then(n=>{
+   const asOf=Date.now(),data:EyeLiveContext={asOf,collectionStartedAt:now,sourceReceipts:n.receipts,news:n.news,social:[],sentiment:null,
+    sources:{news:!n.available?"UNAVAILABLE":n.news.length?"READY":"EMPTY",social:"UNAVAILABLE",sentiment:"UNAVAILABLE",x:"NOT_CONNECTED"}};
+   officialCache={reviewId:id,until:asOf+CACHE_MS,data};return data;
+  }).finally(()=>{officialFlight=null;});
+  officialFlight={reviewId:id,promise};
+ }
+ const data=await officialFlight.promise;
+ const current=v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now());
+ return current.allowed&&current.reviewId===id?data:null;
+}

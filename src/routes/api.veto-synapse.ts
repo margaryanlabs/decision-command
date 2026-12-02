@@ -1,4 +1,5 @@
-import {parseSynapseEnvelope} from "@/domain/veto-synapse-request";
+import {v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
+import {parseSynapseEnvelope,publicDialogueAdmission} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
@@ -99,17 +100,52 @@ async function gateway(request: Request, readOnly: boolean) {
     // Reject ambiguous routes instead of silently falling through to workspace or a write action.
     if (!readOnly && [...params.keys()].length) return reply("INVALID_REQUEST",400);
     if (readOnly && params.has("access")) {
-      if (params.getAll("access").length!==1 || params.get("access")!=="1" ||
+      if (params.getAll("access").length!==1 ||
           [...params.keys()].some(k=>k!=="access")) return reply("INVALID_REQUEST",400);
+      const access=params.get("access");
+      if(access==="research"){
+        // Read-only commercial readiness. This does not grant AI or operator access.
+        // The existing free pilot and backend quota remain independent of payment.
+        if(process.env["VETO_AI_V3_COMMERCIAL_STATUS_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        const {checkChartsPaidCapability}=await import("@/lib/veto-charts-tier-access.server");
+        const result=await checkChartsPaidCapability(user.id,"SERVER_RESEARCH");
+        if(result.status==="UNAVAILABLE")return reply("MEMBERSHIP_UNAVAILABLE",503);
+        return Response.json({version:"veto-ai-commercial-status-v1",researchMembership:result.status,
+          requiredPlan:result.requiredPlan,paidAiActivation:"NOT_OPEN",quotaUpgrade:false,
+          operatorPrivilegesGranted:false,executionAuthority:false}, {headers});
+      }
+      if(access!=="1")return reply("INVALID_REQUEST",400);
       return Response.json({code:"AUTHORIZED",scope:isOperator?"operator":"dialogue"}, {status:200,headers});
     }
     // Public entitlement never grants workspace, model lab, sentinel or other GET tools.
     if (readOnly && !isOperator) return reply("OPERATOR_REQUIRED",403);
     const view=params.get("view");
     if (readOnly && (params.getAll("view").length>1 ||
-        (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome"].includes(view)) ||
-        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome")))))
+        (view!==null && !["model_lab","observatory","market_brief","sentinel","hypothesis_outcome","eye_world_context","invest_world_context"].includes(view)) ||
+        [...params.keys()].some(k=>k!=="view" && !(k==="symbol"&&(view==="market_brief"||view==="sentinel"||view==="hypothesis_outcome"||view==="eye_world_context"||view==="invest_world_context")))))
       return reply("INVALID_REQUEST",400);
+    // Local metadata-only EYE integration, operator gated and fail closed.
+    if(readOnly&&view==="eye_world_context"){
+      const symbol=params.get("symbol");
+      if(params.getAll("symbol").length!==1||!symbol||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))return reply("INVALID_REQUEST",400);
+      if(!v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
+      const [{readEyeOfficialV3Context},{projectEyeWorld}]=await Promise.all([
+        import("@/lib/eye-lite-context.server"),import("@/domain/veto-eye-world-context")
+      ]);
+      const context=await readEyeOfficialV3Context().catch(()=>null);
+      if(!v3RightsAdmission("EYE_OFFICIAL_METADATA",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
+      return Response.json(projectEyeWorld(symbol,context,Date.now()),{headers});
+    }
+    if(readOnly&&view==="invest_world_context"){
+      const symbol=params.get("symbol");
+      if(params.getAll("symbol").length!==1||!symbol||!["AAPL","MSFT","NVDA"].includes(symbol))return reply("INVALID_REQUEST",400);
+      if(!v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
+      const {secV3CurrentContext}=await import("@/lib/veto-invest-filings.server");
+      const result=await secV3CurrentContext(symbol);
+      if(!v3RightsAdmission("SEC_NUMERIC_FACTS",process.env,Date.now()).allowed)return reply("UNAVAILABLE",404);
+      if(!result)return reply("RESEARCH_UNAVAILABLE",503);
+      return Response.json(result,{headers});
+    }
     const origin = new URL(endpoint);
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
     const privateHost = origin.hostname.endsWith(".internal") ||
@@ -151,12 +187,8 @@ async function gateway(request: Request, readOnly: boolean) {
       if(!envelope)return reply("INVALID_REQUEST",400);
       const {action,fields}=envelope;
       if (!isOperator) {
-        if (!["contextual_ask","dialogue_ask","dialogue_list","dialogue_read","dialogue_delete"].includes(action))
-          return reply("OPERATOR_REQUIRED",403);
-        // No external planner/provider requests or extra public contextual inputs.
-        if (action==="contextual_ask" && (fields["external_planner"]!==false ||
-            Object.keys(fields).some(k=>!["symbol","locale","question","external_planner"].includes(k))))
-          return reply("INVALID_REQUEST",400);
+        const admission=publicDialogueAdmission(envelope);
+        if(admission!=="ALLOW")return reply(admission,admission==="OPERATOR_REQUIRED"?403:400);
       }
       path=envelope.path;
       if (action==="ask") {

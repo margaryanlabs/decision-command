@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import ts from 'typescript';
-import {parseSynapseEnvelope} from '../src/domain/veto-synapse-request.ts';
+import {v3RightsAdmission} from '../src/domain/veto-ai-v3-data-rights.ts';
+import {parseSynapseEnvelope,publicDialogueAdmission} from '../src/domain/veto-synapse-request.ts';
 const owner='11111111-1111-4111-8111-111111111111',visitor='22222222-2222-4222-8222-222222222222';
 const key='s'.repeat(48),host='http://veto-intelligence-private-api.internal';
 const compiled=ts.transpileModule(readFileSync(new URL('../src/routes/api.veto-synapse.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
-function fixture(extra={},reply=()=>Response.json({ok:true})){
+function fixture(extra={},reply=()=>Response.json({ok:true}),paidStatus='PLAN_REQUIRED'){
   const calls=[],sources=[],exports={};
   const modules={
-    '@/domain/veto-synapse-request':{parseSynapseEnvelope},
+    '@/domain/veto-synapse-request':{parseSynapseEnvelope,publicDialogueAdmission},
+    '@/domain/veto-ai-v3-data-rights':{v3RightsAdmission},
     '@tanstack/react-router':{createFileRoute:()=>x=>x},
     '@/lib/veto-charts-auth.server':{verifyVetoChartsUser:async r=>r.headers.get('Authorization')==='Bearer operator'?{id:owner}:r.headers.get('Authorization')==='Bearer visitor'?{id:visitor}:null},
     '@/lib/veto-synapse-evidence.server':{readHelixPaperEvidence:async(_r,id,symbol,interval,run)=>{assert.deepEqual([id,symbol,interval,run],[owner,'ETHUSDT','4h',visitor]);return [{verdict:'WAIT'}];}},
@@ -19,6 +21,10 @@ function fixture(extra={},reply=()=>Response.json({ok:true})){
     '@/lib/veto-us-treasury-rates.server':{treasuryRateResearch:async()=>{sources.push('rates');return 2;}},
     '@/lib/veto-global-market-data.server':{getMultiAssetResearch:async()=>{sources.push('fx');return 3;}},
     '@/domain/eye-research-run':{readEyeWorkerReceipt:(id,value)=>({id,value})},
+    '@/lib/eye-lite-context.server':{readEyeLiteContext:async()=>{sources.push('general-eye');return {fixture:true};},readEyeOfficialV3Context:async()=>{sources.push('eye');return {fixture:true};}},
+    '@/domain/veto-eye-world-context':{projectEyeWorld:(symbol,context,cutoff)=>{assert.equal(context.fixture,true);assert.ok(Number.isSafeInteger(cutoff));return {version:'eye-world-context-v1',symbol,authorizesTrade:false};}},
+    '@/lib/veto-invest-filings.server':{secV3CurrentContext:async symbol=>{sources.push('sec:'+symbol);return {version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false};}},
+    '@/lib/veto-charts-tier-access.server':{checkChartsPaidCapability:async(id,capability)=>{sources.push(['membership',id,capability]);return {status:paidStatus,requiredPlan:'PRO'};}},
     'node:crypto':{createHash},
   };
   const env={VETO_SYNAPSE_OPERATOR_ENABLED:'true',VETO_RESEARCH_PRIVATE_ORIGIN:host,VETO_RESEARCH_GATEWAY_TOKEN:key,VETO_SYNAPSE_OPERATOR_IDS:owner,NODE_ENV:'production',...extra};
@@ -72,4 +78,87 @@ test('invalid origins never receive credentials',async()=>{
 });
 test('upstream malformed, 422 and 500 responses fail closed',async()=>{
   for(const [response,status] of [[new Response('html'),503],[Response.json({}, {status:422}),400],[Response.json({}, {status:500}),503]]){const f=fixture({},()=>response);assert.equal((await f.send()).status,status);}
+});
+
+const rightsReview=scope=>JSON.stringify({version:'v3-rights-review-v1',scope,purpose:'OPERATOR_CURRENT_RESEARCH',reviewId:'test-review',expiresMs:Date.now()+60000});
+test('V3 EYE context is local operator-only, explicitly rights-gated and bounded',async()=>{
+ const query='?view=eye_world_context&symbol=BTCUSDT';
+ for(const env of [{},{VETO_AI_V3_EYE_CONTEXT_ENABLED:'true'},{VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_EYE_CONTEXT_ENABLED:'true',VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED:'true',VETO_AI_V3_EYE_RIGHTS_REVIEW:rightsReview('EYE_OFFICIAL_METADATA'),VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=eye_world_context','?view=eye_world_context&symbol=DOGEUSDT',query+'&symbol=ETHUSDT',query+'&receipt=forged'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'eye-world-context-v1',symbol:'BTCUSDT',authorizesTrade:false});
+ assert.deepEqual(f.sources,['eye']);assert.equal(f.calls.length,0);
+});
+
+test('V3 Invest context is operator-only and current-capture rights gated',async()=>{
+ const query='?view=invest_world_context&symbol=AAPL';
+ for(const env of [{},{VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true'},{VETO_AI_V3_SEC_METADATA_APPROVED:'true'}]){
+  const f=fixture(env);assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ }
+ const f=fixture({VETO_AI_V3_INVEST_CONTEXT_ENABLED:'true',VETO_AI_V3_SEC_METADATA_APPROVED:'true',VETO_AI_V3_SEC_RIGHTS_REVIEW:rightsReview('SEC_NUMERIC_FACTS'),VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ assert.equal((await f.send({query,auth:'visitor'})).status,403);
+ assert.equal((await f.send({query,auth:''})).status,401);
+ for(const bad of ['?view=invest_world_context','?view=invest_world_context&symbol=SPY',query+'&symbol=MSFT',query+'&cutoff=123'])
+  assert.equal((await f.send({query:bad})).status,400);
+ assert.deepEqual(f.sources,[]);
+ const r=await f.send({query});assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+ assert.deepEqual(await r.json(),{version:'invest-current-context-v1',archiveState:'NOT_PERSISTED',authorizesTrade:false});
+ assert.deepEqual(f.sources,['sec:AAPL']);assert.equal(f.calls.length,0);
+});
+
+test('V3 data rights flags alone, wrong scope and expired review cannot fetch',async()=>{
+ for(const [query,feature,approval,key,scope] of [
+ ['?view=eye_world_context&symbol=BTCUSDT','VETO_AI_V3_EYE_CONTEXT_ENABLED','VETO_AI_V3_EYE_OFFICIAL_METADATA_APPROVED','VETO_AI_V3_EYE_RIGHTS_REVIEW','EYE_OFFICIAL_METADATA'],
+ ['?view=invest_world_context&symbol=AAPL','VETO_AI_V3_INVEST_CONTEXT_ENABLED','VETO_AI_V3_SEC_METADATA_APPROVED','VETO_AI_V3_SEC_RIGHTS_REVIEW','SEC_NUMERIC_FACTS']]){
+  for(const review of [undefined,'bad',rightsReview('OTHER'),JSON.stringify({...JSON.parse(rightsReview(scope)),expiresMs:Date.now()-1})]){
+   const f=fixture({[feature]:'true',[approval]:'true',[key]:review});assert.equal((await f.send({query})).status,404);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+  }
+ }
+});
+
+test('V3 commercial status is read-only, actor-bound and distinct from AI activation',async()=>{
+ const query='?access=research';
+ const disabled=fixture();assert.equal((await disabled.send({query})).status,404);assert.deepEqual(disabled.sources,[]);
+ const env={VETO_AI_V3_COMMERCIAL_STATUS_ENABLED:'true',VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'};
+ for(const status of ['GRANTED','PLAN_REQUIRED','PLAN_UNAVAILABLE','UNAVAILABLE']){
+  const f=fixture(env,()=>Response.json({ok:true}),status);
+  const r=await f.send({query,auth:'visitor'});
+  assert.equal(r.status,status==='UNAVAILABLE'?503:200);
+  if(r.ok)assert.deepEqual(await r.json(),{version:'veto-ai-commercial-status-v1',researchMembership:status,requiredPlan:'PRO',paidAiActivation:'NOT_OPEN',quotaUpgrade:false,operatorPrivilegesGranted:false,executionAuthority:false});
+  assert.deepEqual(f.sources,[['membership',visitor,'SERVER_RESEARCH']]);assert.equal(f.calls.length,0);
+  assert.equal((await f.send({query:'?view=model_lab',auth:'visitor'})).status,403);
+ }
+ const f=fixture(env);for(const bad of [query+'&tier=PRO',query+'&actor='+owner,query+'&access=1'])assert.equal((await f.send({query:bad,auth:'visitor'})).status,400);
+ assert.equal((await f.send({query,auth:''})).status,401);assert.deepEqual(f.sources,[]);assert.equal(f.calls.length,0);
+ assert.deepEqual(await (await f.send({query:'?access=1',auth:'visitor'})).json(),{code:'AUTHORIZED',scope:'dialogue'});
+});
+
+test('public dialogue rejects actor injection, ambiguous consent and malformed payloads before private fetch',async()=>{
+ const f=fixture({VETO_AI_PUBLIC_DIALOGUE_ENABLED:'true'});
+ const q={symbol:'BTCUSDT',locale:'ru',question:'Проверь рынок'};
+ const saved={...q,conversation_id:owner,request_id:visitor,include_previous:false,consent_to_store:true};
+ for(const [action,payload] of [
+ ['contextual_ask',{...q,external_planner:true}],['contextual_ask',{...q,external_planner:false,actor:owner}],
+ ['contextual_ask',{...q,question:'  ',external_planner:false}],['contextual_ask',{...q,symbol:'DOGEUSDT',external_planner:false}],
+ ['dialogue_ask',{...saved,consent_to_store:1}],['dialogue_ask',{...saved,consent_to_store:false}],['dialogue_ask',{...saved,include_previous:'false'}],
+ ['dialogue_ask',{...saved,actor:owner}],['dialogue_ask',{...saved,external_planner:true}],['dialogue_ask',{...saved,request_id:'bad'}],
+ ['dialogue_read',{conversation_id:owner,actor:owner}],['dialogue_delete',{conversation_id:'bad'}],['dialogue_list',{actor:owner}]
+ ])assert.equal((await f.send({...post(action,payload),auth:'visitor'})).status,400,action);
+ assert.deepEqual(f.calls,[]);assert.deepEqual(f.sources,[]);
+ for(const [action,payload] of [['contextual_ask',{...q,external_planner:false}],['dialogue_ask',saved],['dialogue_list',{}],['dialogue_read',{conversation_id:owner}],['dialogue_delete',{conversation_id:owner}]]){
+  assert.equal((await f.send({...post(action,payload),auth:'visitor'})).status,200);
+  assert.equal(f.calls.at(-1).headers['X-Veto-Actor'],visitor);
+  assert.deepEqual(f.calls.at(-1).body,payload);
+ }
+ for(const action of ['ask','queue','council','council_history','sentinel_create','sentinel_cancel','chart_intelligence','microstructure_refresh']){
+  assert.equal((await f.send({...post(action,{}),auth:'visitor'})).status,403);
+ }
+ assert.equal(f.calls.length,5);
 });

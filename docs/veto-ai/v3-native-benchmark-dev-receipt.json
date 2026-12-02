@@ -1,0 +1,45 @@
+{
+  "version": "veto-ai-v3-native-benchmark-receipt-v1",
+  "sourceCommit": "c7f05012852786c1ff85a59dc02c23934ec4aadd",
+  "runtime": "Python 3.13.5",
+  "scope": "EXACT_BLOBS_LOCAL_RECONSTRUCTION",
+  "classification": "VISIBLE_SYNTHETIC_RULE_COVERAGE",
+  "files": {
+    "hypothesis_book.py": "754a3ab5fe2fbfa86f9513a0eea055e619dfeeba",
+    "challenge.py": "2f74b7356ce2ee6eeb85a6aa0bb1f8d663d4c4de",
+    "financial_reasoning.py": "1847e781d357974b8f67cbe18bea3ab6a1dc461d",
+    "model_gateway.py": "956b435983bb5310a632da9e907337698b86187f",
+    "native_dev_benchmark.py": "a81d0545bb4c5549eb0340aff6ea79ecc14a59e2",
+    "test_native_dev_benchmark.py": "69cc0bacffcc65abb3a3be374acad16659e3f432",
+    "test_model_gateway.py": "2b6552dbd814f64a96a2de22b67ad45038a10b48"
+  },
+  "tests": {
+    "passed": 18,
+    "failed": 0,
+    "modelGateway": 11,
+    "nativeBenchmark": 7,
+    "elapsedSeconds": 0.059,
+    "logSha256": "ef142336e2ed8ee69f509a9768320b1d1af9aed6954619c9eb04cc45dd7ad53b"
+  },
+  "benchmark": {
+    "cases": 81,
+    "nativeCalls": 162,
+    "passed": 81,
+    "structuredLocaleParity": 81,
+    "perCheck": {
+      "boundary": 162,
+      "conclusion": 162,
+      "contradictions": 162,
+      "direction": 162,
+      "wait": 162
+    },
+    "resultSha256": "d888039920a354fe865fc63c3be7bbcadea5398dc54e98543da88b6cd3ef8070",
+    "mockedVerifier": true,
+    "externalCalls": 0
+  },
+  "independentHoldoutVerified": false,
+  "competitorScores": null,
+  "qualityClaim": "NOT_ESTABLISHED",
+  "fullRepositoryQA": "HOLD_DNS",
+  "productionAuthorized": false
+}

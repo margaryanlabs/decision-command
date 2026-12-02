@@ -53,7 +53,7 @@ export async function verifyVetoChartsUser(request:Request):
  const config=vetoChartsPublicServerConfig();
  if(!config)throw Error("VETO_CHARTS_AUTH_NOT_CONFIGURED");
  const response=await fetch(config.url+"/auth/v1/user",{
-   method:"GET",cache:"no-store",
+   method:"GET",cache:"no-store",redirect:"error",
    headers:{
      apikey:config.publishableKey,
      Authorization:"Bearer "+jwt,
@@ -64,9 +64,26 @@ export async function verifyVetoChartsUser(request:Request):
  if(response.status===401||response.status===403)return null;
  if(!response.ok)throw Error("VETO_CHARTS_AUTH_UNAVAILABLE");
  const length=response.headers.get("content-length");
- if(length!==null&&Number(length)>16_384)
+ const type=response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+ if(type!=="application/json"||!response.body||
+    (length!==null&&(!/^\d+$/.test(length)||Number(length)>16_384))){
+  await response.body?.cancel().catch(()=>undefined);
   throw Error("VETO_CHARTS_AUTH_INVALID");
- const user:unknown=await response.json();
+ }
+ const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
+ let bytes=0,raw="";
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   bytes+=value.length;
+   if(bytes>16_384)throw Error("VETO_CHARTS_AUTH_INVALID");
+   raw+=decoder.decode(value,{stream:true});
+  }
+  raw+=decoder.decode();
+ }catch(error){await reader.cancel().catch(()=>undefined);throw error;}
+ finally{reader.releaseLock();}
+ const user:unknown=JSON.parse(raw);
  if(!user||typeof user!=="object"||Array.isArray(user))return null;
  const id=(user as Record<string,unknown>)["id"];
  return typeof id==="string"&&UUID.test(id)?{id}:null;

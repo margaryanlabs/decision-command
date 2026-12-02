@@ -154,3 +154,56 @@ def train_challenger(bars, funding, config=Protocol()):
                        "brier": float(np.mean((predictions - observed) ** 2)),
                        "baseline_brier": float(np.mean((mean - observed) ** 2))},
     }
+
+
+def challenger_diagnostics(bars, funding, config=Protocol()):
+    """Offline diagnostics for the existing ridge candidate on its original holdout.
+
+    No independent holdout, retraining schedule, registry mutation or promotion.
+    Caller must supply validated immutable market snapshots; synthetic inputs are
+    development fixtures only. Bins and stress comparison are descriptive.
+    """
+    model = train_challenger(bars, funding, config)
+    metrics = model["evaluation"]
+    params = model["parameters"]
+    records = [r for r in collect_opportunities(bars, funding, config)
+               if metrics["holdout_start_ms"] <= r["signal_ms"]
+               and r["matures_ms"] < metrics["holdout_stop_ms"]]
+    if len(records) != metrics["holdout_count"]:
+        raise ValueError("holdout reconciliation failed")
+    x = np.asarray([r["features"] for r in records])
+    y = np.asarray([r["net_bps"] > 0 for r in records], dtype=float)
+    pred = np.clip(params["intercept"] +
+                   ((x - params["center"]) / params["scale"]) @ params["weights"], .01, .99)
+    baseline = float(params["intercept"])
+    if not np.isfinite(pred).all() or not 0 < baseline < 1:
+        raise ValueError("invalid candidate predictions")
+    brier = float(np.mean((pred-y)**2))
+    base_brier = float(np.mean((baseline-y)**2))
+    if not (abs(brier-metrics["brier"]) <= 1e-12 and
+            abs(base_brier-metrics["baseline_brier"]) <= 1e-12):
+        raise ValueError("candidate metric reconciliation failed")
+    def log_loss(p):
+        return float(-np.mean(y*np.log(p)+(1-y)*np.log1p(-p)))
+    bins = []
+    for i in range(5):
+        lo, hi = i/5, (i+1)/5
+        mask = (pred >= lo) & (pred < hi if i < 4 else pred <= hi)
+        n = int(mask.sum())
+        bins.append({"lower": lo, "upper": hi, "n": n,
+                     "mean_prediction": float(pred[mask].mean()) if n else None,
+                     "observed_rate": float(y[mask].mean()) if n else None})
+    stress_y = np.asarray([r["net_bps"] > config.stress_bps for r in records], dtype=float)
+    return {"version": "veto-ridge-diagnostics-v1", "model_version": MODEL_VERSION,
+            "classification": "ORIGINAL_HOLDOUT_DESCRIPTIVE_ONLY", "holdout_n": len(records),
+            "observed_positive_rate": float(y.mean()), "training_positive_rate": baseline,
+            "brier": brier, "baseline_brier": base_brier,
+            "log_loss": log_loss(pred), "baseline_log_loss": log_loss(baseline),
+            "calibration_bins": bins,
+            "stress": {"additional_cost_bps": config.stress_bps,
+                       "positive_rate": float(stress_y.mean()),
+                       "brier_fixed_predictions": float(np.mean((pred-stress_y)**2)),
+                       "baseline_brier_fixed_predictions": float(np.mean((baseline-stress_y)**2))},
+            "independent_holdout_verified": False, "calibration_established": False,
+            "quality_claim": "NOT_ESTABLISHED", "promotion_authorized": False,
+            "grants_execution_authority": False}
