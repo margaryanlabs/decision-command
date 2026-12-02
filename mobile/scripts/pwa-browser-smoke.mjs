@@ -56,6 +56,29 @@ try{
    }
   }
  }
+ // Cold guest AI uses the same workspace; no live composer or fake answer.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(0).click();
+ const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
+ await ai.waitFor();
+ assert.notEqual(await ai.getAttribute('data-ai-admission'),'authorized','guest must not receive live AI');
+ assert.equal(await ai.locator('.live-composer').count(),0);
+ assert.equal(await ai.locator('.signature-answer').count(),0);
+ assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
+ assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
+ const draft=ai.locator('.local-draft-tools');
+ if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
+ const input=draft.locator('textarea');await input.fill('Local research draft only');
+ await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
+ assert.equal(await input.inputValue(),'Local research draft only');
+ await page.setViewportSize({width:320,height:460});
+ await input.focus();
+ const geometry=await ai.evaluate(e=>{const b=e.getBoundingClientRect(),n=e.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {bottom:b.bottom,nav:n.top,width:b.width,bodyScroll:getComputedStyle(e.querySelector('.dialogue-body')).overflowY}});
+ assert.ok(geometry.width>0&&geometry.bottom<=geometry.nav+2,'AI workspace above global navigation');
+ assert.equal(geometry.bodyScroll,'auto');
+ await input.fill('');
+ console.log('MOBILE_AI_GUEST PASS unified workspace, blocked transport UI, local draft continuity, bounded stream');
  // Embedded Charts must expose one global navigation and preserve every original section.
  for(const width of [320,390,720]){
   await page.setViewportSize({width,height:844});
