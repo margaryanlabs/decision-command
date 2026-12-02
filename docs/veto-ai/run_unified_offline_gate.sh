@@ -17,7 +17,8 @@ if [[ "$mode" == node ]]; then
   step npm_ci npm ci --no-audit --no-fund
   step ai_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" node
   step strict_dependency_audit npm run audit:charts:gate
-  step original_production_build_gate npm run qa:charts-v134-candidate
+  step charts_offline_build_gate npm run qa:charts-v134-candidate:offline
+  printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=v132_live_auth_preflight reason=offline_qa\n' "$actual"
   step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser
   (
     cd mobile
