@@ -8,6 +8,7 @@ export function SignatureCore({state="idle",ru}){
  completed:["Response received","Ответ получен","Review evidence and limitations","Изучите доказательства и ограничения"],
  restricted:["Access not enabled","Доступ не активирован","No request submitted","Запрос не отправлен"],
  offline:["Offline","Нет сети","New requests unavailable","Новые запросы недоступны"],
+ stopped:["Waiting stopped","Ожидание остановлено","Server completion is unknown","Завершение на сервере неизвестно"],
  error:["Response not verified","Ответ не подтверждён","Check the request status","Проверьте состояние запроса"]
  };
  const label=copy[state]??copy.error;

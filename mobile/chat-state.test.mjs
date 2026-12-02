@@ -8,3 +8,5 @@ test("search and delete",()=>{let s=saveDraft(editChat(initialChat(),"BTC market
 test("unsupported context rejected",()=>{const s=initialChat();assert.equal(setContext(s,"DOGE","1m"),s)});
 test("no fake research state",()=>{assert.equal(coreState("online"),"idle");assert.equal(coreState("offline"),"degraded")});
 test("draft cap",()=>{let s=initialChat();for(let i=0;i<25;i++)s=saveDraft(editChat(newChat(s),"draft "+i),String(i),i);assert.equal(s.drafts.length,20)});
+
+test('context-free drafts save, reopen and search without defaults',()=>{let s=initialChat();assert.equal(s.asset,null);assert.equal(s.interval,null);s=saveDraft(editChat(s,'Explain liquidity'),'neutral',1);s=openDraft(newChat(s),'neutral');assert.equal(s.asset,null);assert.equal(s.interval,null);assert.equal(searchDrafts(s,'liquidity').length,1);assert.equal(searchDrafts(s,'BTC').length,0);assert.equal(newChat(setContext(s,'BTC','4h')).asset,null)});

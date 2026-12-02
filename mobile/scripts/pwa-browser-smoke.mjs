@@ -69,7 +69,9 @@ try{
  assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
  const draft=ai.locator('.local-draft-tools');
  if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
- const input=draft.locator('textarea');await input.fill('Local research draft only');
+ const input=draft.locator('textarea');
+ assert.equal(await draft.locator('.optional-draft-context').evaluate(e=>e.open),false,'ordinary draft has optional collapsed context');
+ await input.fill('Local research draft only');
  await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
  assert.equal(await input.inputValue(),'Local research draft only');
  await page.setViewportSize({width:320,height:460});
@@ -89,6 +91,9 @@ try{
   const tools=terminal.getByRole('group',{name:'Chart tools',exact:true});
   await tools.waitFor();
   assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
+  assert.equal(await terminal.locator('[data-native-chart-command-surface=true]').count(),1,'native presentation mounted');
+  assert.equal(await terminal.locator('.v18-header').count(),0,'desktop header not mounted');
+  assert.equal(await terminal.locator('.vcd-legacy-tabs').count(),0,'legacy tabs not mounted in native chart');
   assert.equal(await page.locator('.app>nav').count(),1);
   await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
   for(const name of ['Decisions','Intelligence','LIVE','More']){
@@ -110,6 +115,55 @@ try{
    await tools.getByRole('button',{name:'Chart',exact:true}).waitFor({state:'visible'});
   }
   console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
+ }
+ // CoPilot layout acceptance is independent of exchange availability; no market fixture.
+ for(const width of [320,390,600]){
+  await page.setViewportSize({width,height:844});
+  await nav.getByRole('button').nth(2).click();
+  const charts=page.locator('.pane-slot[data-workspace=charts]:not([hidden])');
+  await charts.locator('.copilot-strip').getByRole('button',{name:'CoPilot',exact:true}).click();
+  const sheet=page.locator('.pane-slot[data-copilot-sheet][data-sheet-ready=true]');
+  await sheet.waitFor({timeout:15000});
+  assert.equal(await page.locator('.live-dialogue').count(),1,'only one dialogue instance');
+  assert.equal(await charts.isVisible(),true,'chart remains mounted and visible');
+  assert.equal(await nav.getByRole('button').nth(2).getAttribute('aria-current'),'page');
+  for(const [label,size] of [['Peek','peek'],['Full','full'],['Half','half']]){
+   await sheet.getByRole('button',{name:label,exact:true}).click();
+   await page.waitForFunction(s=>document.querySelector('.pane-slot[data-copilot-sheet]')?.dataset.copilotSheet===s,size);
+   const bounds=await sheet.evaluate(e=>{const r=e.getBoundingClientRect(),app=e.closest('.app'),m=app.querySelector(':scope>main').getBoundingClientRect(),n=app.querySelector(':scope>nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,min:m.top,max:Math.min(m.bottom,n.top)}});
+   assert.ok(bounds.height>0&&bounds.top>=bounds.min-2&&bounds.bottom<=bounds.max+2,'CoPilot '+size+' '+width+' '+JSON.stringify(bounds));
+   assert.equal(await sheet.locator('.live-dialogue').isVisible(),size!=='peek');
+   assert.notEqual(await sheet.locator('.live-dialogue').getAttribute('data-ai-admission'),'authorized');
+  }
+  await page.setViewportSize({width:1280,height:900});
+  await page.waitForFunction(()=>document.querySelectorAll('.panes.split>.pane-slot[data-pane-side]:not([hidden])').length===2);
+  assert.equal(await page.locator('.pane-slot[data-copilot-sheet]').count(),0,'wide split replaces overlay');
+  assert.equal(await page.locator('.live-dialogue').count(),1);
+  await page.setViewportSize({width,height:844});await sheet.waitFor({timeout:15000});
+  await sheet.getByRole('button',{name:'Close CoPilot',exact:true}).click();
+  await sheet.waitFor({state:'detached'});
+  assert.equal(await page.locator('.pane-slot:not([hidden])').count(),1);
+  console.log('MOBILE_COPILOT_LAYOUT PASS '+width+' Peek/Half/Full, wide split, fold return, same dialogue, close');
+ }
+ // Optional screenshot archive: actual guest UI, never represented as authenticated acceptance.
+ if(process.env.VETO_MOBILE_QA_SCREENSHOTS){
+  const {mkdir}=await import('node:fs/promises');const {join}=await import('node:path');
+  const out=process.env.VETO_MOBILE_QA_SCREENSHOTS;await mkdir(out,{recursive:true});
+  for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
+   await page.setViewportSize({width,height});
+   for(const mode of ['dark','light']){
+    const theme=page.locator('.app>header button').nth(1);
+    if((await page.locator('.app').getAttribute('class')).includes('light')!==(mode==='light'))await theme.click();
+    for(const [i,name] of ['ai','markets','charts','activity','you'].entries()){
+     await nav.getByRole('button').nth(i).click();
+     await page.locator('.pane-slot[data-workspace='+name+']:not([hidden])>.workspace').waitFor();
+     if(name==='charts')await page.locator('[data-native-chart-command-surface=true]').waitFor({timeout:25000});
+     await page.locator('.app>main').evaluate(e=>e.scrollTo(0,0));
+     await page.screenshot({path:join(out,'guest-'+name+'-'+width+'-'+mode+'.png')});
+    }
+   }
+  }
+  console.log('MOBILE_GUEST_SCREENSHOTS captured 50 actual browser screenshots (not signed-in or physical device evidence)');
  }
  // Explicit release gate: real network data, original SVG geometry, screenshot artifacts.
  // No synthetic candles and no silent skip on missing exchange data when enabled.
@@ -150,6 +204,15 @@ try{
     const point=page.locator('.pane-slot:not([hidden]) [data-point-ask=ready]');
     await point.waitFor({timeout:15000});
     await point.getByRole('button',{name:'Point & Ask',exact:true}).click();
+    const sheet=page.locator('.pane-slot[data-copilot-sheet=half][data-sheet-ready=true]');
+    await sheet.waitFor();
+    assert.equal(await page.locator('.live-dialogue').count(),1,'CoPilot reuses the single AI dialogue');
+    for(const [label,size] of [['Peek','peek'],['Full','full'],['Half','half']]){
+     await page.locator('.pane-slot[data-copilot-sheet]').getByRole('button',{name:label,exact:true}).click();
+     const current=page.locator('.pane-slot[data-copilot-sheet='+size+']');await current.waitFor();
+     const bounds=await current.evaluate(e=>{const r=e.getBoundingClientRect(),m=e.closest('.app').querySelector('main').getBoundingClientRect();return {top:r.top,bottom:r.bottom,min:m.top,max:m.bottom}});
+     assert.ok(bounds.top>=bounds.min-2&&bounds.bottom<=bounds.max+2,'CoPilot sheet bounds '+JSON.stringify(bounds));
+    }
     const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
     await ai.waitFor();
     const draft=ai.locator('.local-draft-tools textarea');
@@ -283,8 +346,9 @@ try{
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
- const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]'),r=e.querySelector('[data-pane-side=right]');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
- const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow');
+ const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]:not([hidden])'),r=e.querySelector('[data-pane-side=right]:not([hidden])');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
+ await page.waitForFunction(()=>document.querySelectorAll('.panes.split>.pane-slot[data-pane-side]:not([hidden])').length===2&&document.querySelectorAll('.panes.split>.pane-slot[hidden][data-pane-side]').length===0);
+ const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow: '+JSON.stringify(first));
  assert.equal(first.leftOverflow,'auto');assert.equal(first.rightOverflow,'auto');
  await nav.getByRole('button').nth(2).click();
  await page.waitForFunction(()=>document.querySelector('.app>nav button[aria-current=page]')?.textContent.includes('Charts'));

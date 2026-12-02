@@ -1,9 +1,11 @@
 // Mobile public dialogue only. No operator tools, arbitrary endpoints or model-provider credentials.
+import {planPayload} from "./financial-plan.mjs";
 const symbols=new Set(["BTCUSDT","ETHUSDT","SOLUSDT"]);
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const exact=(v,keys)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const question=v=>typeof v==="string"&&v.trim().length>=3&&v.length<=1600;
 export function mobileEnvelope(action,payload){
+ if(action==="financial_plan"&&exact(payload,["task","symbols"])){const plan=planPayload(payload.task,payload.symbols);return plan?{action,payload:plan}:null;}
  if(action==="dialogue_list"&&exact(payload,[]))return {action,payload:{}};
  if(["dialogue_read","dialogue_delete"].includes(action)&&exact(payload,["conversation_id"])&&uuid(payload.conversation_id))return {action,payload:{conversation_id:payload.conversation_id}};
  if(!["contextual_ask","dialogue_ask"].includes(action))return null;

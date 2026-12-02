@@ -394,3 +394,62 @@
  .app .profile-hero-v2 .profile-symbol{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:no-preference){.app :is(.personal-overview button,.market-research-entry>button){transition:background-color 140ms ease,border-color 140ms ease}.app :is(.personal-overview button,.market-research-entry>button):hover{background:var(--elevated);border-color:var(--muted)}}
+
+/* Native conversation chrome and request-driven original V. */
+.app .live-dialogue :is(.composer-context,.optional-draft-context){min-width:0;margin:0;border:0;background:transparent}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:18px;font-size:12px;color:var(--muted)}
+.app .live-dialogue :is(.composer-context,.optional-draft-context)[open]>summary{margin-bottom:6px}
+.app .live-dialogue .local-draft-tools .composer{background:var(--bg);padding:8px;gap:6px;border-radius:14px}
+.app .live-dialogue .local-draft-tools textarea{min-height:48px;max-height:112px}
+.app .live-dialogue .composer-context-notice{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.app .live-dialogue .answer-actions{display:flex;gap:6px;align-items:center;margin-top:8px}
+.app .live-dialogue .signature-core [data-mark-part=left],.app .live-dialogue .signature-core [data-mark-part=right]{transform-box:fill-box;transform-origin:center}
+@keyframes mobile-signature-v-left{0%,100%{opacity:.75;transform:translateX(-.7px)}50%{opacity:1;transform:translateX(0)}}
+@keyframes mobile-signature-v-right{0%,100%{opacity:.75;transform:translateX(.7px)}50%{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:no-preference){.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=left]{animation:mobile-signature-v-left 1.8s ease-in-out infinite}.app[data-visible=true] .pane-slot:not([hidden]) .signature-core[data-state=waiting] [data-mark-part=right]{animation:mobile-signature-v-right 1.8s ease-in-out infinite}}
+
+/* Mobile CoPilot shares the existing mounted AI workspace, not a new dialogue. */
+.app .embedded-terminal .mobile-chart-command-surface{display:contents}
+.app .pane-slot[data-copilot-sheet]:not([hidden]){position:fixed;z-index:1000;left:var(--sheet-left,0px);right:var(--sheet-right,0px);bottom:var(--sheet-bottom,0px);height:var(--sheet-height,0px);display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -12px 32px #0003;overflow:hidden}
+.app .pane-slot[data-copilot-sheet][data-sheet-ready=false]{visibility:hidden;pointer-events:none}
+.app .pane-slot[data-copilot-sheet]>.ai-workspace{flex:1 1 0;min-height:0!important;max-width:none;width:100%;padding:6px 8px;overflow:hidden;gap:0}
+.app .pane-slot[data-copilot-sheet] .ai-workspace[data-ai-workspace=true]>.live-dialogue{height:100%;min-height:0;flex:1 1 0}
+.app .pane-slot[data-copilot-sheet=peek]>.ai-workspace{display:none}
+.app .copilot-sheet-bar{flex:0 0 auto;min-width:0;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg)}
+.app .copilot-sheet-handle{display:grid;place-items:center;width:100%;height:14px;border:0;background:transparent;touch-action:none}
+.app .copilot-sheet-handle>span{height:3px;width:30px;border-radius:4px;background:var(--muted)}
+.app .copilot-sheet-controls{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:44px}
+.app .copilot-sheet-controls strong{font-size:11px;white-space:nowrap}
+.app .copilot-sheet-controls>div{display:flex;gap:2px;min-width:0}
+.app .copilot-sheet-controls>div button{font-size:10px;padding:3px 5px;min-height:36px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--fg)}
+.app .copilot-sheet-controls>div button[aria-pressed=true]{border-color:var(--brand);background:var(--surface)}
+.app .copilot-sheet-controls>.icon-button{width:38px;height:38px;flex:none}
+
+/* Native financial answer blocks: no generated HTML, horizontal table scroll stays local. */
+.app .native-answer-body{min-width:0;display:grid;gap:10px;overflow-wrap:anywhere}
+.app .native-answer-body :is(h2,h3,h4){margin:4px 0 0;font-size:15px;font-weight:650;line-height:1.35}
+.app .native-answer-body p{margin:0;white-space:pre-wrap;line-height:1.6}
+.app .native-answer-body :is(ul,ol){margin:0;padding-inline-start:22px;display:grid;gap:5px;font-size:13px;line-height:1.55}
+.app .native-answer-body pre{margin:0;max-width:100%;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.app .answer-table-scroll{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;border:1px solid var(--line);border-radius:10px}
+.app .answer-table-scroll table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}
+.app .answer-table-scroll :is(th,td){padding:8px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top;min-width:76px;max-width:220px;overflow-wrap:anywhere}
+.app .answer-table-scroll th{background:var(--surface);font-weight:650}
+.app .answer-table-scroll tbody tr:last-child td{border-bottom:0}
+.app .research-mode-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.app .live-dialogue .research-mode-controls button[aria-pressed=true]{border-color:var(--brand);background:var(--surface);color:var(--fg)}
+
+/* Current-turn financial receipt: compact, theme-native, no fixed width or live claim. */
+.app .financial-answer-card{display:grid;gap:8px;min-width:0;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--inset);color:var(--fg);overflow-wrap:anywhere}
+.app .financial-answer-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.app .financial-answer-card header>div{display:grid;gap:3px;min-width:0}
+.app .financial-answer-card small,.app .financial-answer-card dt{font-size:11px;line-height:1.45;color:var(--muted)}
+.app .financial-answer-state{font-size:10px;letter-spacing:.06em;border:1px solid var(--line);padding:4px 6px;border-radius:6px;color:var(--fg)}
+.app .financial-answer-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr));gap:8px;margin:0}
+.app .financial-answer-metrics>div{min-width:0;border-top:1px solid var(--line);padding-top:7px}
+.app .financial-answer-metrics dd{margin:2px 0 0;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app .financial-answer-card details{border-top:1px solid var(--line)}
+.app .financial-answer-card summary{min-height:36px;cursor:pointer;padding:8px 0;font-size:12px}
+.app .financial-answer-card summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.app .financial-answer-details{display:grid;gap:5px;min-width:0;padding-bottom:4px}
+.app .financial-answer-details code{white-space:normal;overflow-wrap:anywhere;font-size:11px}
