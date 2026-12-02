@@ -1,0 +1,455 @@
+// Reuse the exact reviewed chart source from the same repository, not a second engine.
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,rmSync,readFileSync,writeFileSync,cpSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {join,dirname} from 'node:path';
+const sha='6c9e3d3665e25968b3d7259a1e8e38e7c5195022';
+const root=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
+const dir=fileURLToPath(new URL('../.release-source/',import.meta.url));
+const git=(args,opts={})=>execFileSync('git',['-C',root,...args],opts);
+const pinnedTree='43eb2a74f6b98dbdd4afe937540121e718547b91';
+if(git(['rev-parse','HEAD:mobile/.pinned-source/src'],{encoding:'utf8'}).trim()!==pinnedTree)throw Error('CHART_SOURCE_TREE_MISMATCH');
+rmSync(dir,{recursive:true,force:true});mkdirSync(dir,{recursive:true});
+cpSync(join(root,'mobile/.pinned-source/src'),join(dir,'src'),{recursive:true});
+const reviewTree='69cc62abc59681a2adb1951deb3049ea57071c69';
+if(git(['rev-parse','HEAD:mobile/.pinned-source/review'],{encoding:'utf8'}).trim()!==reviewTree)throw Error('CHART_REVIEW_TREE_MISMATCH');
+cpSync(join(root,'mobile/.pinned-source/review'),join(dir,'review'),{recursive:true});
+// Copy only the exact original client modules admitted in the CoPilot source manifest.
+const copilot=JSON.parse(readFileSync(join(root,'mobile/copilot-source-manifest.json'),'utf8'));
+if(copilot.upstream!=='8fd9ff33c6e6b806fe3ed12fba5dbb392c2acea5'||copilot.files.length!==38)throw Error('COPILOT_SOURCE_MANIFEST_DRIFT');
+for(const entry of copilot.files){
+ if(!/^(src\/domain\/veto-copilot-[a-z-]+\.(?:mjs|d\.mts)|src\/components\/charts\/veto-copilot-[a-z-]+\.tsx|tests\/veto-copilot-[a-z-]+\.test\.mjs)$/.test(entry.path)||!/^[a-f0-9]{40}$/.test(entry.sha))throw Error('COPILOT_SOURCE_PATH');
+ const source=join(root,'mobile/.copilot-source',entry.path);
+ if(git(['hash-object',source],{encoding:'utf8'}).trim()!==entry.sha)throw Error('COPILOT_SOURCE_HASH: '+entry.path);
+ if(!entry.path.startsWith('src/'))continue;
+ const target=join(dir,entry.path);mkdirSync(dirname(target),{recursive:true});cpSync(source,target);
+}
+const path=join(dir,'src/components/charts/veto-charts-experience.tsx');
+let code=readFileSync(path,'utf8');
+function replace(from,to){if(code.split(from).length!==2)throw Error('CHART_ADAPTER_SOURCE_DRIFT_OR_AMBIGUITY: '+from.slice(0,100));code=code.replace(from,to)}
+replace('export function VetoChartsExperience() {','export function VetoChartsExperience({mobileEmbedded=false,mobileMarket=null,mobileTheme,mobileContext,mobileWatchEvents,mobileObserverEvents,mobileActive=true,mobileOwnerEpoch=0,mobileOnMemory}:{mobileEmbedded?:boolean;mobileMarket?:string|null;mobileTheme?:"dark"|"light";mobileContext?:(value:unknown)=>void;mobileWatchEvents?:(value:ScenarioWatch[])=>void;mobileObserverEvents?:(value:readonly unknown[])=>void;mobileActive?:boolean;mobileOwnerEpoch?:number;mobileOnMemory?:()=>void}={}) {');
+replace('const professionalPreview = productionProfessional || reviewOptions.professional;','const professionalPreview = mobileEmbedded || productionProfessional || reviewOptions.professional;');
+replace('const designRecovery = professionalPreview && (productionProfessional || designQuery.get("design") !== "legacy");','const designRecovery = professionalPreview && (mobileEmbedded || productionProfessional || designQuery.get("design") !== "legacy");');
+replace('const binanceDataApproved = true;','const binanceDataApproved = !mobileEmbedded;');
+replace('const memberExperienceEnabled = standaloneReview ||\n    import.meta.env["VITE_VETO_CHARTS_MEMBER_EXPERIENCE"] === "true";','const memberExperienceEnabled = !mobileEmbedded && (standaloneReview ||\n    import.meta.env["VITE_VETO_CHARTS_MEMBER_EXPERIENCE"] === "true");');
+replace('typeof window!=="undefined"\n      ? readRequestedChartMarket(window.location.search) : null);','mobileEmbedded ? (mobileMarket && isChartMarketCoin(mobileMarket) ? mobileMarket : null) : typeof window!=="undefined"\n      ? readRequestedChartMarket(window.location.search) : null);');
+// Exact selection stays subject to the existing exchange-catalog verification.
+replace('  // Timeframe only accompanies a separately verified market identity.','  useEffect(()=>{if(mobileEmbedded&&mobileMarket&&isChartMarketCoin(mobileMarket))setRequestedSavedMarket(mobileMarket)},[mobileEmbedded,mobileMarket]);\n  // Timeframe only accompanies a separately verified market identity.');
+
+replace('  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;', '  useEffect(()=>{if(!mobileEmbedded||!mobileContext)return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?"REPLAY":extendedResearch?"EXTENDED":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null,point:!extendedResearch&&selectedIdentityReady&&!liveSourceUntrusted&&selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected,selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch]);\n  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;');
+replace('  const chooseTerminalTheme = (value:"dark"|"light") => {','  useEffect(()=>{if(mobileEmbedded&&mobileTheme)setTerminalTheme(mobileTheme)},[mobileEmbedded,mobileTheme]);\n  const chooseTerminalTheme = (value:"dark"|"light") => {');
+replace('    // Match browser/system toolbar to the chosen surface on Android/WebView.','    if(mobileEmbedded)return;\n    // Match browser/system toolbar to the chosen surface on Android/WebView.');
+replace('  }, [terminalTheme]);','  }, [terminalTheme,mobileEmbedded]);');
+replace('  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {','  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {\n    if(mobileEmbedded)mobileWatchEvents?.(confirmed);');
+replace('      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, []);','      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, [mobileEmbedded,mobileWatchEvents,mobileActive]);');
+// Keep the original workspace mounted, but pause its primary data transports.
+replace('  // Exchange metadata is discovered independently of candle polling.\n  // A missing market listing may never be represented as full market coverage.\n  useEffect(() => {','  // Exchange metadata is discovered independently of candle polling.\n  // A missing market listing may never be represented as full market coverage.\n  useEffect(() => {\n    if(mobileEmbedded&&!mobileActive)return;');
+replace('  }, [catalogReload, binanceDataApproved]);','  }, [catalogReload, binanceDataApproved,mobileEmbedded,mobileActive]);');
+replace('    const delay = nextCatalogCheckDelay(catalogStatus, Date.now(), lastCatalogAttemptRef.current);','    if(mobileEmbedded&&!mobileActive)return;\n    const delay = nextCatalogCheckDelay(catalogStatus, Date.now(), lastCatalogAttemptRef.current);');
+replace('  }, [catalogStatus, catalogReload]);','  }, [catalogStatus, catalogReload,mobileEmbedded,mobileActive]);');
+replace('    const onOffline = () => { connectivityLostRef.current = true; };','    if(mobileEmbedded&&!mobileActive)return;\n    const onOffline = () => { connectivityLostRef.current = true; };');
+replace('  }, [catalogStatus]);','  }, [catalogStatus,mobileEmbedded,mobileActive]);');
+replace('    if (requestedSavedMarket||extendedResearch!==null) return;','    if (requestedSavedMarket||extendedResearch!==null||(mobileEmbedded&&!mobileActive)) return;');
+replace('requestedSavedMarket,professionalPreview,candleVenue,extendedResearch]);','requestedSavedMarket,professionalPreview,candleVenue,extendedResearch,mobileEmbedded,mobileActive]);');
+replace('useChartMidQuote(symbol, !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)','useChartMidQuote(symbol, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady && !binanceSelected)');
+replace('symbol, interval, !extendedResearch && !replay && selectedIdentityReady,','symbol, interval, (!mobileEmbedded||mobileActive) && !extendedResearch && !replay && selectedIdentityReady,');
+replace('import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";','import { VetoChartPositionPlan, type ChartPlanLevel, type ChartPlanPrices } from "./veto-chart-position-plan";\nimport {projectCopilotContext} from "@/domain/veto-copilot-chart-context.mjs";\nimport {VetoCopilotObserver} from "./veto-copilot-observer";\nimport {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";');
+replace('  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;','  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  const mobileProjection=mobileEmbedded&&mobileActive&&designActive&&(workspace.size===1||!!replay||focus||activeWorkspacePane===0)?projectCopilotContext(context,selectedVerifiedMarket,candleSource,selected?{kind:"OBJECT",id:selected.id}:null,activeChartSliceKey):null;\n  const mobileDecisionVisible=mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&(professionalDockSpace==="mobile"?designSection==="decisions"&&designSize!=="peek":designDesktop==="decisions");');
+replace('const positionPlanner=(<VetoChartPositionPlan key=','const positionPlanner=(<VetoChartPositionPlan mobileGuardian={mobileEmbedded} key=');
+replace('              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }','              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="watch"&&mobileProjection&&<VetoCopilotObserver key={mobileOwnerEpoch} context={context} projection={mobileProjection} ru={ru} onEvents={mobileObserverEvents}/>}\n              {designActive&&<div className="vcd-decision-watch" ref={setDesignDecisionTarget}/> }');
+replace('import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";','import {VetoCopilotBlindSpots} from "./veto-copilot-blind-spots";\nimport {VetoCopilotScenarioComparison} from "./veto-copilot-scenario-comparison";\nimport {VetoCopilotResearchSession} from "./veto-copilot-research-session";\nimport {VetoCopilotHistorical} from "./veto-copilot-historical";');
+replace('              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}','              {mobileDecisionVisible&&decisionChapter==="scenarios"&&mobileProjection&&<VetoCopilotScenarioComparison context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="challenge"&&mobileProjection&&<VetoCopilotBlindSpots context={context} projection={mobileProjection} ru={ru}/>}\n              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&<VetoCopilotResearchSession key={mobileOwnerEpoch} context={context} projection={mobileProjection} ru={ru} onMemory={()=>mobileOnMemory?.()}/>}\n              {mobileDecisionVisible&&decisionChapter==="evidence"&&mobileProjection&&replaying&&<VetoCopilotHistorical context={context} projection={mobileProjection} ru={ru}/> }');
+// Strategy Intelligence receives the actual report and canonical Proof Desk result.
+replace('const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;', 'const MobileStrategyValidation=lazy(()=>import("./veto-charts-v113-validation-panel").then(m=>({default:m.VetoChartsValidationPanel})));\nconst CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;');
+replace('              <div className="vcd-group-body" id="vcd-body-intelligence">','              <div className="vcd-group-body" id="vcd-body-intelligence">\n              {mobileEmbedded&&mobileActive&&designActive&&!panelOpen&&!focus&&!replaying&&(professionalDockSpace==="mobile"?designSection==="intelligence"&&designSize!=="peek":designDesktop==="intelligence")&&<Suspense fallback={<small role="status">{ru?"Загрузка лаборатории…":"Loading research lab…"}</small>}><MobileStrategyValidation mobileSignature ru={ru}/></Suspense>}');
+// Keep the original V169 desk visible-only on mobile; remote research
+// receipts and outcomes remain subject to separate mobile API admission.
+replace('{view.mode!=="clean" && !researchOnlySelected && !replaying &&','{view.mode!=="clean" && !researchOnlySelected && !replaying && (!mobileEmbedded||(mobileActive&&!panelOpen&&!focus&&(professionalDockSpace==="mobile"?designSection==="intelligence"&&designSize!=="peek":designDesktop==="intelligence"))) &&');
+replace('<VetoV169ResearchDesk key={symbol} symbol={symbol}\n                  market={selectedVerifiedMarket??null}', '<VetoV169ResearchDesk key={symbol} symbol={symbol} mobileLocalOnly={mobileEmbedded}\n                  market={selectedVerifiedMarket??null}');
+replace('{!focus && researchOnlySelected && !replaying &&\n          selectedVerifiedMarket?.venue==="Binance"', '{!focus && researchOnlySelected && !replaying && (!mobileEmbedded||mobileActive) &&\n          selectedVerifiedMarket?.venue==="Binance"');
+replace('<VetoV169ResearchDesk key={symbol} symbol={symbol}\n              market={selectedVerifiedMarket}', '<VetoV169ResearchDesk key={symbol} symbol={symbol} mobileLocalOnly={mobileEmbedded}\n              market={selectedVerifiedMarket}');
+writeFileSync(path,code);
+const deskPath=join(dir,'src/components/charts/veto-charts-v169-research-desk.tsx');
+let desk=readFileSync(deskPath,'utf8');
+function deskReplace(from,to){if(desk.split(from).length!==2)throw Error('MOBILE_RESEARCH_DESK_DRIFT: '+from.slice(0,90));desk=desk.replace(from,to)}
+deskReplace('({symbol,market,ru,replaying,historicalViewport}:{','({symbol,market,ru,replaying,historicalViewport,mobileLocalOnly=false}:{');
+deskReplace('  historicalViewport:boolean;\n}){','  historicalViewport:boolean;mobileLocalOnly?:boolean;\n}){');
+deskReplace('    if(typeof window==="undefined"||','    if(mobileLocalOnly||typeof window==="undefined"||');
+deskReplace('{state.receipt?.status==="READY"&&!stale&&memoryInstrument&&','{!mobileLocalOnly&&state.receipt?.status==="READY"&&!stale&&memoryInstrument&&');
+deskReplace('{memoryInstrument&&<Suspense fallback={null}>','{!mobileLocalOnly&&memoryInstrument&&<Suspense fallback={null}>');
+deskReplace('        <Suspense fallback={null}>\n          <VetoV174OutcomeDesk','        {!mobileLocalOnly&&<Suspense fallback={null}>\n          <VetoV174OutcomeDesk');
+deskReplace('            market={market} ru={ru}/>\n        </Suspense>','            market={market} ru={ru}/>\n        </Suspense>}\n        {mobileLocalOnly&&<small>{ru?"Серверная сверка, история и исходы ожидают приёмки мобильного API.":"Server crosscheck, memory and outcomes await mobile API acceptance."}</small>}');
+writeFileSync(deskPath,desk);
+
+// Adapt only the presentation of the original validation panel. The run,
+// candle source, cost presets, validation engine and Proof Desk remain shared.
+const validationPath=join(dir,'src/components/charts/veto-charts-v113-validation-panel.tsx');
+let validation=readFileSync(validationPath,'utf8');
+function validationReplace(from,to){if(validation.split(from).length!==2)throw Error('MOBILE_STRATEGY_ADAPTER_DRIFT: '+from.slice(0,90));validation=validation.replace(from,to)}
+validationReplace('import {buildVetoProofDesk} from "@/domain/veto-proof-desk";','import {buildVetoProofDesk} from "@/domain/veto-proof-desk";\nimport {VetoCopilotStrategyReview} from "./veto-copilot-strategy-review";');
+validationReplace('export function VetoChartsValidationPanel(){','export function VetoChartsValidationPanel({mobileSignature=false,ru=true}:{mobileSignature?:boolean;ru?:boolean}={}){\n const tr=(en:string,r:string)=>ru?r:en;\n const [mobileOpen,setMobileOpen]=useState(false);');
+validationReplace('   const now=Date.now();\n   const closed=history.filter(bar=>bar.closeTime<now);','   if(controller.signal.aborted)throw Error("REQUEST_ABORTED");\n   const now=Date.now();\n   const closed=history.filter(bar=>bar.closeTime<now);\n   if(mobileSignature&&fundingMode==="historical"&&closed.length<280)throw Error("FUNDING_HISTORY_REQUIRES_280_CLOSED_BARS");');
+validationReplace('   setReport(validateStrategies(history,{','   if(controller.signal.aborted)throw Error("REQUEST_ABORTED");\n   setReport(validateStrategies(history,{');
+validationReplace('  }catch(e){if(epoch.current===n)setError(controller.signal.aborted?','  }catch(e){if(epoch.current===n)setError(mobileSignature?(controller.signal.aborted?"REQUEST_ABORTED":e instanceof Error&&e.message==="FUNDING_HISTORY_REQUIRES_280_CLOSED_BARS"?e.message:"SOURCE_UNAVAILABLE"):controller.signal.aborted?');
+validationReplace(' const costs=VALIDATION_COST_PRESETS[preset];\n return <section',' const costs=VALIDATION_COST_PRESETS[preset];\n if(mobileSignature)return <section className="mobile-strategy-lab" data-mobile-strategy-lab>\n  <button type="button" className="mobile-strategy-toggle" aria-expanded={mobileOpen} onClick={()=>{if(mobileOpen)reset();setMobileOpen(v=>!v)}}><FlaskConical size={18}/><span><strong>VETO Strategy Intelligence</strong><small>{tr("Historical validation · Proof Desk","Историческая проверка · Proof Desk")}</small></span><ArrowRight size={16}/></button>\n  {mobileOpen&&<div className="mobile-strategy-body"><p>{tr("Independent research on Hyperliquid closed candles, not the current chart or a live signal. Three chronological windows, next-bar entry and modeled costs.","Отдельное исследование закрытых свечей Hyperliquid, не текущий график и не торговый сигнал. Три хронологических окна, вход на следующей свече и модельные издержки.")}</p>\n  <div className="mobile-strategy-fields"><label>{tr("Market","Рынок")}<select value={coin} onChange={e=>{setCoin(e.target.value as Coin);reset()}}>{["BTC","ETH","SOL"].map(v=><option key={v}>{v}</option>)}</select></label>\n  <label>{tr("Interval","Интервал")}<select value={interval} onChange={e=>{setInterval(e.target.value as Interval);reset()}}><option value="1h">1h</option><option value="4h">4h</option></select></label>\n  <label>{tr("Cost scenario","Издержки")}<select value={preset} onChange={e=>{setPreset(e.target.value as Preset);reset()}}><option value="base">{tr("Base","Базовые")}</option><option value="stress">{tr("Stress","Стресс")}</option><option value="extreme">{tr("Extreme","Экстремальные")}</option></select></label>\n  <label>Funding<select value={fundingMode} onChange={e=>{setFundingMode(e.target.value as FundingMode);reset()}}><option value="assumed">{tr("Assumed rate","Условная ставка")}</option><option value="historical">{tr("Observed rates","История ставок")}</option></select></label></div>\n  <small>{tr("Fee / slippage per side","Комиссия / проскальзывание за сторону")}: {costs.feeBps} / {costs.slippageBps} bps · {tr("Funding","Funding")}: {fundingMode==="historical"?tr("Observed rates, modeled payments","История ставок, оценка платежей"):costs.fundingBpsPer8h+" bps / 8h"}</small>\n  <button type="button" className="mobile-strategy-run" disabled={loading} onClick={()=>void run()}>{loading?tr("Checking source…","Проверяем источник…"):tr("Run historical validation","Запустить историческую проверку")}</button>\n  {loading&&<button type="button" onClick={reset}>{tr("Cancel","Отмена")}</button>}\n  {error&&<p role="alert">{error==="REQUEST_ABORTED"?tr("Request cancelled or timed out.","Запрос отменён или истекло время."):error==="FUNDING_HISTORY_REQUIRES_280_CLOSED_BARS"?tr("Observed funding requires at least 280 closed bars; no assumed rate substituted.","Для истории funding нужно минимум 280 закрытых свечей; условная ставка не подставлена."):tr("Market source unavailable.","Источник рынка недоступен.")}</p>}\n  {report?<VetoCopilotStrategyReview report={report} proof={proof} ru={ru}/>:!loading&&!error&&<small>{tr("No experiment run. No results invented.","Проверка не запускалась. Подставных результатов нет.")}</small>}\n  <small>WAIT · {tr("No execution authority","Без полномочий на исполнение")}</small></div>}</section>;\n return <section');
+writeFileSync(validationPath,validation);
+
+// Attach the original Risk Guardian to the existing planner's exact model preview.
+const riskPath=join(dir,'src/components/charts/veto-chart-position-plan.tsx');
+let riskCode=readFileSync(riskPath,'utf8');
+function riskReplace(from,to){if(riskCode.split(from).length!==2)throw Error('COPILOT_RISK_ADAPTER_DRIFT: '+from.slice(0,90));riskCode=riskCode.replace(from,to)}
+riskReplace('import { useState } from "react";','import { useState } from "react";\nimport {VetoCopilotRiskGuardian} from "./veto-copilot-risk-guardian";');
+riskReplace('  suggestedSide,\n  ru,\n}: {','  suggestedSide,\n  ru,\n  mobileGuardian=false,\n}: {');
+riskReplace('  ru: boolean;\n}) {','  ru: boolean;\n  mobileGuardian?:boolean;\n}) {');
+riskReplace('      {!ready ? (','      {mobileGuardian&&<VetoCopilotRiskGuardian review={review} preview={preview} ru={ru}/>}\n      {!ready ? (');
+writeFileSync(riskPath,riskCode);
+console.log('MOBILE_CHART_SOURCE',sha,pinnedTree,'existing full React component, restricted preview adapter');
+
+// Extract the existing portfolio editor as a component with app-local navigation.
+// No changes to portfolio math or input semantics.
+const scenarioPath=join(dir,'src/routes/_shell.portfolio-scenarios.tsx');
+let scenario=readFileSync(scenarioPath,'utf8');
+function scenarioReplace(from,to){if(scenario.split(from).length!==2)throw Error('PORTFOLIO_ADAPTER_SOURCE_DRIFT: '+from.slice(0,90));scenario=scenario.replace(from,to)}
+scenarioReplace('import { createFileRoute, Link } from "@tanstack/react-router";\n','');
+const routeStart=scenario.indexOf('export const Route = createFileRoute(');
+const routeEnd=scenario.indexOf('const inputs =',routeStart);
+if(routeStart<0||routeEnd<routeStart)throw Error('PORTFOLIO_ROUTE_DRIFT');
+scenario=scenario.slice(0,routeStart)+scenario.slice(routeEnd);
+const pageStart=scenario.indexOf('function ScenarioPage()');
+const pageEnd=scenario.indexOf('function ScenarioEditor(',pageStart);
+if(pageStart<0||pageEnd<pageStart)throw Error('PORTFOLIO_PAGE_DRIFT');
+scenario=scenario.slice(0,pageStart)+scenario.slice(pageEnd);
+scenarioReplace('function ScenarioEditor({ symbol }: { symbol: string | undefined }) {','export function ScenarioEditor({ symbol, onOpenAsset }: { symbol: string | undefined; onOpenAsset?: (symbol:string)=>void }) {');
+scenarioReplace('symbol ? [empty(symbol)] : []','symbol && lookup.has(symbol) ? [empty(symbol)] : []');
+const navStart=scenario.indexOf('      <nav aria-label='),navEnd=scenario.indexOf('</nav>',navStart);
+if(navStart<0||navEnd<navStart)throw Error('PORTFOLIO_NAV_DRIFT');
+scenario=scenario.slice(0,navStart)+scenario.slice(navEnd+6);
+scenarioReplace('<Link to="/asset/$symbol" params={{ symbol: row.symbol }}>{row.symbol}</Link>','<button type="button" onClick={()=>onOpenAsset?.(row.symbol)}>{row.symbol}</button>');
+writeFileSync(join(dir,'src/routes/mobile-portfolio-editor.tsx'),scenario);
+console.log('MOBILE_PORTFOLIO_EDITOR: original component with app-local navigation');
+
+// EYE official macro desk: exact client-only source overlay; no server imports.
+const globalManifest=JSON.parse(readFileSync(join(root,'mobile/global-source-manifest.json'),'utf8'));
+if(globalManifest.sources.length!==12)throw Error('GLOBAL_SOURCE_MANIFEST_DRIFT');
+const macroPaths=new Set(['src/domain/eye-official-macro.ts','src/domain/eye-macro-calendar.ts','src/domain/eye-macro-statistics.ts','src/components/charts/veto-eye-official-macro.tsx','src/components/charts/veto-eye-official-macro.css']);
+let macroCount=0;
+for(const entry of globalManifest.sources){
+ if(!/^mobile\/\.global-source\/(?:src\/domain\/[a-z-]+\.(?:ts|mjs|d\.mts)|src\/components\/charts\/[a-z-]+\.(?:tsx|css)|tests\/[a-z-]+\.test\.mjs)$/.test(entry.path)||!/^[a-f0-9]{40}$/.test(entry.sha))throw Error('GLOBAL_SOURCE_PATH');
+ const source=join(root,entry.path);
+ if(git(['hash-object',source],{encoding:'utf8'}).trim()!==entry.sha)throw Error('GLOBAL_SOURCE_HASH: '+entry.path);
+ const relative=entry.path.slice('mobile/.global-source/'.length);
+ if(!macroPaths.has(relative))continue;
+ if(entry.ref!=='7d728037cf125b0b116bfc636dfac0cbeaaf7381')throw Error('MACRO_SOURCE_REVISION');
+ const target=join(dir,relative);mkdirSync(dirname(target),{recursive:true});cpSync(source,target);macroCount++;
+}
+if(macroCount!==macroPaths.size)throw Error('MACRO_SOURCE_COUNT');
+const macroPath=join(dir,'src/components/charts/veto-eye-official-macro.tsx');
+let macro=readFileSync(macroPath,'utf8');
+function macroReplace(from,to){if(macro.split(from).length!==2)throw Error('MACRO_ADAPTER_DRIFT: '+from.slice(0,90));macro=macro.replace(from,to)}
+macroReplace('  ru,exploreRevision=0\n}:{ru:boolean;exploreRevision?:number}){','  ru,exploreRevision=0,mobile=false\n}:{ru:boolean;exploreRevision?:number;mobile?:boolean}){');
+macroReplace('        const response=await fetch("/api/eye-official-macro",{\n          cache:"no-store",signal:AbortSignal.any([','        const response=await fetch(mobile?"https://vetointelligence.com/api/eye-official-macro":"/api/eye-official-macro",{\n          ...(mobile?{credentials:"omit" as const,redirect:"error" as const,headers:{Accept:"application/json"}}:{}),cache:"no-store",signal:AbortSignal.any([');
+macroReplace('  },[open,revision]);','  },[open,revision,mobile]);\n  useEffect(()=>{if(!mobile||!open||!data)return;const remaining=20*60000-(Date.now()-data.fetchedAt);const id=window.setTimeout(()=>{setData(null);setStatus("error")},Math.max(0,remaining));return()=>window.clearTimeout(id)},[mobile,open,data]);');
+writeFileSync(macroPath,macro);
+
+
+// MOBILE-NATIVE-RECOVERY-P0: adapt the original pinned renderer without changing its source tree.
+const recoveryCanvasPath=join(dir,'src/components/charts/veto-charts-canvas.tsx');
+let recoveryCanvas=readFileSync(recoveryCanvasPath,'utf8');
+cpSync(join(root,'mobile/src/chart-recovery.ts'),join(dir,'src/domain/mobile-chart-recovery.ts'));
+const recoveryCanvasEdits=[
+  [
+    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";",
+    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";\nimport {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable} from \"@/domain/mobile-chart-recovery\";"
+  ],
+  [
+    "    const root=host.current.closest(\".v10-workspace\");",
+    "    const root=host.current.closest(\".v10-workspace\");\n    const appMain=host.current.closest<HTMLElement>(\".app>main\");\n    const appNav=appMain?.parentElement?.querySelector<HTMLElement>(\":scope > nav\");"
+  ],
+  [
+    "        if(!node)return;\n        const viewportHeight=",
+    "        if(!node||node.getBoundingClientRect().width<=0)return;\n        const viewportHeight="
+  ],
+  [
+    "        const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);",
+    "        // Mobile owns a bounded scroll container; document viewport is not the layout contract.\n        // Recover the content-relative position so scrolling cannot increase the plot height.\n        if(appMain&&keyboardLikely)return;\n        const plotTop=svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top;\n        const mainRect=appMain?.getBoundingClientRect();\n        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;\n        const available=Math.floor(appMain&&mainRect&&appMain.clientHeight>0\n          ? embeddedPlotAvailable(appMain.clientHeight,mainRect.top,plotTop,appMain.scrollTop,dockHeight,footer,mainPadding)\n          : (normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);"
+  ],
+  [
+    "    observer.observe(host.current);\n    root?.querySelectorAll(",
+    "    observer.observe(host.current);\n    if(appMain)observer.observe(appMain);\n    if(appNav)observer.observe(appNav);\n    root?.querySelectorAll("
+  ],
+  [
+    "      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));",
+    "      // A near-horizontal swipe must not accidentally detach automatic pricing.\n      // Explicit price-axis drag, vertical pinch and deliberate vertical pan remain available.\n      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));"
+  ],
+  [
+    "      {!g ? (",
+    "      {recoveryLayout&&manualPriceRange&&g&&visibleClosedCandles(g.rows,g.low,g.high)===0&&<div data-veto-price-outside role=\"status\"><small>{ru?\"Свечи вне ручной шкалы цен.\":\"Candles are outside the manual price scale.\"}</small> <button type=\"button\" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?\"Автошкала\":\"Restore AutoScale\"}</button></div>}\n      {!g ? ("
+  ],
+  [
+    "          data-bars={g.rows.length}",
+    "          data-veto-visible-candles={visibleClosedCandles(g.rows,g.low,g.high)}\n          data-bars={g.rows.length}"
+  ]
+];
+for(const [from,to] of recoveryCanvasEdits){if(recoveryCanvas.split(from).length!==2)throw Error('MOBILE_RECOVERY_CANVAS_DRIFT: '+from.slice(0,90));recoveryCanvas=recoveryCanvas.replace(from,to);}
+writeFileSync(recoveryCanvasPath,recoveryCanvas);
+console.log('MOBILE_NATIVE_RECOVERY: '+recoveryCanvasEdits.length+' unique original renderer anchors');
+
+// MOBILE-RECOVERY-P02: keep original navigation actions and section bodies, relocate their presentation.
+let mobilePresentation=readFileSync(path,'utf8');
+const mobilePresentationEdits=[
+  [
+    "      {designActive&&<nav className=\"vcd-mobile-dock\" aria-label={ru?\"Разделы терминала\":\"Terminal sections\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-current={designSection===name?\"page\":undefined}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </nav>}\n",
+    "      {!mobileEmbedded&&designActive&&<nav className=\"vcd-mobile-dock\" aria-label={ru?\"Разделы терминала\":\"Terminal sections\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-current={designSection===name?\"page\":undefined}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </nav>}\n"
+  ],
+  [
+    "      {researchActive?researchContent:<>",
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\" role=\"group\" aria-label={ru?\"Инструменты графика\":\"Chart tools\"}>\n        {([[\"chart\",ChartCandlestick,ru?\"График\":\"Chart\"],[\"intelligence\",Activity,ru?\"Аналитика\":\"Intelligence\"],[\"decisions\",TrendingUp,ru?\"Решения\":\"Decisions\"],[\"live\",Radar,\"LIVE\"],[\"more\",MoreHorizontal,ru?\"Ещё\":\"More\"]] as const).map(([name,Icon,label])=>\n          <button key={name} type=\"button\" ref={name===\"more\"?moreTriggerRef:undefined}\n            aria-pressed={designSection===name}\n            aria-expanded={name===\"chart\"?undefined:designSection===name}\n            aria-controls={name===\"chart\"?undefined:panelOpen&&designSection===name?\"v11-intelligence-inspector\":\"vcd-body-\"+name}\n            onClick={()=>designNavigate(name)}><Icon size={19}/><span>{label}</span></button>)}\n      </div>}\n      {researchActive?researchContent:<>"
+  ],
+  [
+    "  const [designSize,setDesignSize]=useState<\"peek\"|\"half\"|\"full\">(\"half\");",
+    "  const [designSize,setDesignSize]=useState<\"peek\"|\"half\"|\"full\">(\"half\");\n  const mobileSheetDrag=useRef<{id:number;y:number}|null>(null);"
+  ],
+  [
+    "      <div className=\"vcd-sheet-heading\">\n        <strong>",
+    "      <div className=\"vcd-sheet-heading\">\n        {mobileEmbedded&&<button type=\"button\" className=\"mobile-sheet-handle\" aria-label={ru?\"Изменить высоту панели\":\"Resize section sheet\"}\n          onPointerDown={event=>{if(!event.isPrimary||event.button!==0)return;mobileSheetDrag.current={id:event.pointerId,y:event.clientY};event.currentTarget.setPointerCapture(event.pointerId);}}\n          onPointerUp={event=>{const drag=mobileSheetDrag.current;mobileSheetDrag.current=null;if(drag?.id!==event.pointerId)return;const delta=event.clientY-drag.y;if(Math.abs(delta)>=36){setDesignSize(current=>delta<0?(current===\"peek\"?\"half\":\"full\"):(current===\"full\"?\"half\":\"peek\"));}else{setDesignSize(current=>current===\"peek\"?\"half\":current===\"half\"?\"full\":\"peek\");}}}\n          onPointerCancel={()=>{mobileSheetDrag.current=null;}} onLostPointerCapture={()=>{mobileSheetDrag.current=null;}}\n          onKeyDown={event=>{if(event.key===\"Enter\"||event.key===\" \"){event.preventDefault();setDesignSize(current=>current===\"peek\"?\"half\":current===\"half\"?\"full\":\"peek\");}}}><span aria-hidden=\"true\"/></button>}\n        <strong>"
+  ],
+  [
+    "      data-vcd-review={designActive?\"true\":undefined}",
+    "      data-mobile-chart-presentation={mobileEmbedded?\"true\":undefined}\n      data-vcd-review={designActive?\"true\":undefined}"
+  ]
+];
+for(const [from,to] of mobilePresentationEdits){if(mobilePresentation.split(from).length!==2)throw Error('MOBILE_PRESENTATION_DRIFT: '+from.slice(0,100));mobilePresentation=mobilePresentation.replace(from,to);}
+writeFileSync(path,mobilePresentation);
+console.log('MOBILE_PRESENTATION: '+mobilePresentationEdits.length+' original anchors');
+
+// P05: responsive decisions belong to the embedded pane, not the outer desktop screen.
+const adaptiveExperienceEdits=[
+ ['      setProfessionalDockSpace(!desktop.matches ? "mobile" :','      setProfessionalDockSpace((mobileEmbedded?width<=900:!desktop.matches) ? "mobile" :'],
+ ['  }, [professionalPreview,extendedResearch]);','  }, [professionalPreview,extendedResearch,mobileEmbedded]);']
+];
+let adaptiveExperience=readFileSync(path,'utf8');
+for(const [from,to] of adaptiveExperienceEdits){if(adaptiveExperience.split(from).length!==2)throw Error('MOBILE_ADAPTIVE_EXPERIENCE_DRIFT: '+from);adaptiveExperience=adaptiveExperience.replace(from,to);}
+writeFileSync(path,adaptiveExperience);
+const adaptivePanelPath=join(dir,'src/components/charts/veto-charts-context-panel.tsx');
+let adaptivePanel=readFileSync(adaptivePanelPath,'utf8');
+const adaptivePanelFrom=`    const media = window.matchMedia("(max-width:900px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);`;
+const adaptivePanelTo=`    const media = window.matchMedia("(max-width:900px)");
+    const embedded=panelRef.current?.closest<HTMLElement>(".embedded-terminal");
+    const update = () => setMobile(embedded?embedded.clientWidth<=900:media.matches);
+    const resize=embedded?new ResizeObserver(update):null;
+    if(embedded)resize?.observe(embedded);
+    update();
+    media.addEventListener("change", update);
+    return () => {resize?.disconnect();media.removeEventListener("change", update);};`;
+if(adaptivePanel.split(adaptivePanelFrom).length!==2)throw Error('MOBILE_ADAPTIVE_PANEL_DRIFT');
+writeFileSync(adaptivePanelPath,adaptivePanel.replace(adaptivePanelFrom,adaptivePanelTo));
+let adaptiveCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const adaptiveCanvasEdits=[
+ ['    const appMain=host.current.closest<HTMLElement>(".app>main");','    const outerMain=host.current.closest<HTMLElement>(".app>main");\n    const pane=host.current.closest<HTMLElement>(".pane-slot");\n    const appMain=pane??outerMain;'],
+ ['    const appNav=appMain?.parentElement?.querySelector<HTMLElement>(":scope > nav");','    const appNav=outerMain?.parentElement?.querySelector<HTMLElement>(":scope > nav");'],
+ ['        const mainRect=appMain?.getBoundingClientRect();','        const scrollHost=pane?.parentElement?.classList.contains("split")?pane:outerMain;\n        const mainRect=scrollHost?.getBoundingClientRect();'],
+ ['        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;','        const mainPadding=scrollHost?parseFloat(getComputedStyle(scrollHost).paddingBottom)||0:0;'],
+ ['Math.floor(appMain&&mainRect&&appMain.clientHeight>0','Math.floor(scrollHost&&mainRect&&scrollHost.clientHeight>0'],
+ ['embeddedPlotAvailable(appMain.clientHeight,mainRect.top,plotTop,appMain.scrollTop,dockHeight,footer,mainPadding)','embeddedPlotAvailable(scrollHost.clientHeight,mainRect.top,plotTop,scrollHost.scrollTop,dockHeight,footer,mainPadding)'],
+ ['    if(appMain)observer.observe(appMain);','    if(appMain)observer.observe(appMain);\n    if(outerMain&&outerMain!==appMain)observer.observe(outerMain);']
+];
+for(const [from,to] of adaptiveCanvasEdits){if(adaptiveCanvas.split(from).length!==2)throw Error('MOBILE_ADAPTIVE_CANVAS_DRIFT: '+from);adaptiveCanvas=adaptiveCanvas.replace(from,to);}
+writeFileSync(recoveryCanvasPath,adaptiveCanvas);
+console.log('MOBILE_ADAPTIVE_LAYOUT: original terminal pane-aware guards applied');
+
+// P05: keep expensive LIVE and replay work scoped to visible, focused chart surfaces.
+let activityScopedExperience=readFileSync(path,'utf8');
+const activityScopeEdits=[
+  [
+    "    setClock(Date.now());\n    const timer = window.setInterval(() => setClock(Date.now()), 15_000);\n    return () => window.clearInterval(timer);\n    // Initial hydration only; the provider retains the chosen locale afterward.\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);",
+    "    // Initial hydration only; the provider retains the chosen locale afterward.\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);\n  useEffect(()=>{\n    if(mobileEmbedded&&!mobileActive)return;\n    setClock(Date.now());\n    const timer=window.setInterval(()=>setClock(Date.now()),15000);\n    return()=>window.clearInterval(timer);\n  },[mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    if (!playing || !replaying) return;\n    const timer = window.setInterval(",
+    "    if (!playing || !replaying || (mobileEmbedded&&!mobileActive)) return;\n    const timer = window.setInterval("
+  ],
+  [
+    "  }, [playing, replaying, replaySpeed]);",
+    "  }, [playing, replaying, replaySpeed,mobileEmbedded,mobileActive]);\n  useEffect(()=>{if(mobileEmbedded&&!mobileActive)setPlaying(false)},[mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    const onShortcut = (event: globalThis.KeyboardEvent) => {\n      if(extendedResearch)return;",
+    "    const onShortcut = (event: globalThis.KeyboardEvent) => {\n      if(extendedResearch||(mobileEmbedded&&(!mobileActive||!workspaceRef.current?.contains(event.target as Node))))return;"
+  ],
+  [
+    "  }, [extendedResearch]);\n  useEffect(() => {\n    if (!lensOpen) return;",
+    "  }, [extendedResearch,mobileEmbedded,mobileActive]);\n  useEffect(() => {\n    if (!lensOpen||(mobileEmbedded&&!mobileActive)) return;"
+  ],
+  [
+    "    const onEscape = (event: KeyboardEvent) => {\n      if (event.key !== \"Escape\"",
+    "    const onEscape = (event: KeyboardEvent) => {\n      if(mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node))return;\n      if (event.key !== \"Escape\""
+  ],
+  [
+    "  },[lensOpen]);\n  const closePanel",
+    "  },[lensOpen,mobileEmbedded,mobileActive]);\n  const closePanel"
+  ],
+  [
+    "    const escape = (event: KeyboardEvent) => {\n      if (event.key !== \"Escape\"",
+    "    const escape = (event: KeyboardEvent) => {\n      if(mobileEmbedded&&(!mobileActive||!workspaceRef.current?.contains(event.target as Node)))return;\n      if (event.key !== \"Escape\""
+  ],
+  [
+    "railExpanded,railHidden,extendedResearch,closePanel]);",
+    "railExpanded,railHidden,extendedResearch,closePanel,mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "    if(extendedResearch)return;\n    window.addEventListener(\"keydown\", handler);",
+    "    if(extendedResearch||(mobileEmbedded&&!mobileActive))return;\n    window.addEventListener(\"keydown\", handler);"
+  ],
+  [
+    "  }, [changeDrawingHistory, replaying, storageError, storageReady,extendedResearch]);",
+    "  }, [changeDrawingHistory, replaying, storageError, storageReady,extendedResearch,mobileEmbedded,mobileActive]);"
+  ],
+  [
+    "        replaying ||\n        storageError ||",
+    "        (mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node)) ||\n        replaying ||\n        storageError ||"
+  ],
+  [
+    "    if(!designRecovery||designSection===\"chart\")return;",
+    "    if(!designRecovery||designSection===\"chart\"||(mobileEmbedded&&!mobileActive))return;"
+  ],
+  [
+    "    const handler=(event:KeyboardEvent)=>{\n      if(event.key===\"Escape\"",
+    "    const handler=(event:KeyboardEvent)=>{\n      if(mobileEmbedded&&!workspaceRef.current?.contains(event.target as Node))return;\n      if(event.key===\"Escape\""
+  ],
+  [
+    "chartMoreOpen,chartModeOpen,timeframeOpen]);\n  const openTab",
+    "chartMoreOpen,chartModeOpen,timeframeOpen,mobileEmbedded,mobileActive]);\n  const openTab"
+  ],
+  [
+    "            {!focus && !binanceSelected && <VetoLiveMarketStrip",
+    "            {!focus && !binanceSelected && (!mobileEmbedded||(mobileActive&&designSection===\"live\")) && <VetoLiveMarketStrip"
+  ]
+];
+for(const [from,to] of activityScopeEdits){if(activityScopedExperience.split(from).length!==2)throw Error('MOBILE_ACTIVITY_SCOPE_DRIFT: '+from.slice(0,100));activityScopedExperience=activityScopedExperience.replace(from,to);}
+writeFileSync(path,activityScopedExperience);
+console.log('MOBILE_ACTIVITY_SCOPE: '+activityScopeEdits.length+' source anchors');
+
+// P06: reuse the pinned original 1/2/4 comparison renderer; no duplicate market feed or renderer.
+cpSync(join(root,'mobile/src/comparison-context.ts'),join(dir,'src/domain/mobile-comparison-context.ts'));
+let multiExperience=readFileSync(path,'utf8');
+const multiExperienceEdits=[
+  [
+    "const selectWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size||index===activeWorkspacePane)return;setActiveWorkspacePane(index);",
+    "const selectWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size||index===activeWorkspacePane)return;if(mobileEmbedded)mobileContext?.(null);setActiveWorkspacePane(index);"
+  ],
+  [
+    "const expandWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size)return;setActiveWorkspacePane(index);",
+    "const expandWorkspacePane=(index:number)=>{if(index<0||index>=workspace.size)return;if(mobileEmbedded&&index!==activeWorkspacePane)mobileContext?.(null);setActiveWorkspacePane(index);"
+  ],
+  [
+    "<ChartWorkspaceComparison workspace={workspace}",
+    "<ChartWorkspaceComparison workspace={workspace} mobileActive={!mobileEmbedded||mobileActive} mobileContext={mobileEmbedded&&designActive?mobileContext:undefined}"
+  ],
+  [
+    "  useEffect(()=>{if(!mobileEmbedded||!mobileContext)return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?\"REPLAY\":extendedResearch?\"EXTENDED\":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null,point:!extendedResearch&&selectedIdentityReady&&!liveSourceUntrusted&&selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected,selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch]);",
+    ""
+  ],
+  [
+    "  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;",
+    "  const designActive=designRecovery&&!researchActive&&!researchOnlySelected;\n  useEffect(()=>{if(!mobileEmbedded||!mobileContext||!mobileActive||(designActive&&!replay&&!focus&&workspace.size>1&&activeWorkspacePane!==0))return;const m=selectedVerifiedMarket;mobileContext(m?{coin:m.coin,base:m.base,quote:m.quote,venue:m.venue,kind:m.kind,interval:extendedResearch??interval,state:replay?\"REPLAY\":extendedResearch?\"EXTENDED\":result.status,close:extendedResearch?null:result.lastCloseTime,selected:extendedResearch?null:selected?.id??null,point:!extendedResearch&&selectedIdentityReady&&!liveSourceUntrusted&&selected?{id:selected.id,kind:selected.kind,state:selected.state,source:selected.source,symbol:selected.symbol,interval:selected.interval,asOf:selected.asOf,confirmedAt:selected.confirmedAt,price:selected.price}:null}:null)},[mobileEmbedded,mobileContext,selectedVerifiedMarket?.coin,selectedVerifiedMarket?.base,selectedVerifiedMarket?.quote,selectedVerifiedMarket?.venue,selectedVerifiedMarket?.kind,interval,extendedResearch,!!replay,result.status,result.lastCloseTime,selected,selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);"
+  ],
+  [
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\"",
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-multichart-controls\" role=\"group\" aria-label={ru?\"Количество графиков\":\"Chart count\"}><span>{ru?\"Графики\":\"Charts\"}</span>{([1,2,4] as const).map(size=><button type=\"button\" key={size} aria-pressed={workspace.size===size} disabled={!!replay} onClick={()=>{if(size!==workspace.size){mobileContext?.(null);setWorkspace(previous=>({...previous,size}));}}}>{size}</button>)}<small>{replay?(ru?\"Один график в Replay\":\"Single chart in Replay\"):workspace.linked?(ru?\"Связано\":\"Linked\"):(ru?\"Независимо\":\"Independent\")}</small></div>}\n      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\""
+  ]
+];
+for(const [from,to] of multiExperienceEdits){if(multiExperience.split(from).length!==2)throw Error('MOBILE_MULTICHART_EXPERIENCE_DRIFT: '+from.slice(0,120));multiExperience=multiExperience.replace(from,to);}
+const multiScopeEdits=[
+  [
+    "onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>",
+    "onPointerDown={()=>{if(workspace.size>1)selectWorkspacePane(0);}} onFocusCapture={()=>{if(workspace.size>1)selectWorkspacePane(0);}}>"
+  ],
+  [
+    "      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\"",
+    "      {mobileEmbedded&&designActive&&!focus&&!replay&&workspace.size>1&&activeWorkspacePane>0&&<p className=\"mobile-primary-scope-note\" role=\"status\">{ru?\"CoPilot использует выбранный график. Разделы Аналитика, Решения и LIVE относятся к основному графику.\":\"CoPilot follows the selected chart. Intelligence, Decisions and LIVE use the primary chart.\"}</p>}\n      {mobileEmbedded&&designActive&&!focus&&<div className=\"mobile-chart-tools\""
+  ]
+];
+for(const [from,to] of multiScopeEdits){if(multiExperience.split(from).length!==2)throw Error('MOBILE_MULTICHART_SCOPE_DRIFT: '+from.slice(0,100));multiExperience=multiExperience.replace(from,to);}
+writeFileSync(path,multiExperience);
+const multiComparisonPath=join(dir,'src/components/charts/veto-chart-workspace.tsx');
+let multiComparison=readFileSync(multiComparisonPath,'utf8');
+const multiComparisonEdits=[
+  [
+    "import {VetoChartsCanvas} from \"./veto-charts-canvas\";",
+    "import {VetoChartsCanvas} from \"./veto-charts-canvas\";\nimport {comparisonContext} from \"@/domain/mobile-comparison-context\";"
+  ],
+  [
+    "onActivate,onExpand,theme=\"dark\",quad=false,showPriceGrid=true,showTimeGrid=true }: {",
+    "onActivate,onExpand,theme=\"dark\",quad=false,showPriceGrid=true,showTimeGrid=true,mobileActive=true,mobileContext }: {\n  mobileActive?:boolean;mobileContext?:(value:unknown)=>void;"
+  ],
+  [
+    "useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[]);",
+    "useEffect(()=>{if(!mobileActive)return;setClock(Date.now());const timer=window.setInterval(()=>setClock(Date.now()),5000);return()=>window.clearInterval(timer);},[mobileActive]);"
+  ],
+  [
+    "  const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);",
+    "  const contextPoint=displayedEvidence.find(object=>object.id===activeEvidenceId)??null;\n  useEffect(()=>{\n    if(!mobileContext||!mobileActive||!reviewLayout||activePane!==paneIndex)return;\n    mobileContext(comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint}));\n  },[mobileContext,mobileActive,reviewLayout,activePane,paneIndex,market,pane.interval,status,historical,fullResult.status,fullResult.lastCloseTime,contextPoint]);\n  const sharedDrawingSupported=!!market&&supportsSharedDrawingHistory(pane.interval);"
+  ],
+  [
+    "    onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined}>",
+    "    onPointerDown={reviewLayout?()=>onActivate?.(paneIndex):undefined} onFocusCapture={reviewLayout?()=>onActivate?.(paneIndex):undefined}>"
+  ],
+  [
+    "onActivate,onExpand,theme=\"dark\",showPriceGrid=true,showTimeGrid=true }: {",
+    "onActivate,onExpand,theme=\"dark\",showPriceGrid=true,showTimeGrid=true,mobileActive=true,mobileContext }: {\n  mobileActive?:boolean;mobileContext?:(value:unknown)=>void;"
+  ],
+  [
+    "sources[0]?.kind===\"FETCH\",historyLimits[0]",
+    "mobileActive&&sources[0]?.kind===\"FETCH\",historyLimits[0]"
+  ],
+  [
+    "sources[1]?.kind===\"FETCH\",historyLimits[1]",
+    "mobileActive&&sources[1]?.kind===\"FETCH\",historyLimits[1]"
+  ],
+  [
+    "sources[2]?.kind===\"FETCH\",historyLimits[2]",
+    "mobileActive&&sources[2]?.kind===\"FETCH\",historyLimits[2]"
+  ],
+  [
+    "<ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked}",
+    "<ComparisonPane key={paneId} paneId={paneId} linked={workspace.linked} mobileActive={mobileActive} mobileContext={mobileContext}"
+  ]
+];
+for(const [from,to] of multiComparisonEdits){if(multiComparison.split(from).length!==2)throw Error('MOBILE_MULTICHART_COMPARISON_DRIFT: '+from.slice(0,120));multiComparison=multiComparison.replace(from,to);}
+writeFileSync(multiComparisonPath,multiComparison);
+console.log('MOBILE_MULTICHART: original comparison renderer + active pane context');
+
+// P07: publish only new events from the original foreground Observer session.
+const mobileObserverPath=join(dir,'src/components/charts/veto-copilot-observer.tsx');
+let mobileObserverCode=readFileSync(mobileObserverPath,'utf8');
+const mobileObserverEdits=[
+  [
+    "{context,projection,ru}:{context:ChartContext;projection:CopilotProjection;ru:boolean}",
+    "{context,projection,ru,onEvents}:{context:ChartContext;projection:CopilotProjection;ru:boolean;onEvents?:(events:readonly ObserverEvent[])=>void}"
+  ],
+  [
+    "  if(next.state!==prior.state||next.count!==prior.count||next.anchor?.close!==prior.anchor?.close)setView(next);",
+    "  if(next.count>prior.count&&next.events.length)onEvents?.(next.events.slice(-Math.min(next.count-prior.count,next.events.length)));\n  if(next.state!==prior.state||next.count!==prior.count||next.anchor?.close!==prior.anchor?.close)setView(next);"
+  ],
+  [
+    " },[session,observation,context,projection,scope]);",
+    " },[session,observation,context,projection,scope,onEvents]);"
+  ]
+];
+for(const [from,to] of mobileObserverEdits){if(mobileObserverCode.split(from).length!==2)throw Error('MOBILE_OBSERVER_DRIFT: '+from.slice(0,100));mobileObserverCode=mobileObserverCode.replace(from,to);}
+writeFileSync(mobileObserverPath,mobileObserverCode);
+
+// P09C: mobile-only session archives; do not import the shared browser archive or call the legacy server archive.
+cpSync(join(root,'mobile/src/mobile-session-archive.ts'),join(dir,'src/domain/mobile-session-archive.ts'));
+const sessionArchiveEdits=[{"path":"src/components/charts/veto-charts-experience.tsx","edits":[["<VetoChartsContextPanel\n            context={context}","<VetoChartsContextPanel\n            mobileSessionOnly={mobileEmbedded} mobileActive={!mobileEmbedded||mobileActive}\n            context={context}"],["if(mobileEmbedded)mobileWatchEvents?.(confirmed);","if(mobileEmbedded&&!mobileActive)return;\n    if(mobileEmbedded)mobileWatchEvents?.(confirmed);"]]},{"path":"src/components/charts/veto-charts-context-panel.tsx","edits":[["import type { ScenarioWatch } from \"@/domain/veto-charts-scenario-watch\";","import type { ScenarioWatch } from \"@/domain/veto-charts-scenario-watch\";\nimport {createMobileSessionArchive} from \"@/domain/mobile-session-archive\";"],["recoveryLayout=false,decisionTarget=null,decisionVisible=false,onContextTarget,onMtfTarget,","recoveryLayout=false,decisionTarget=null,decisionVisible=false,onContextTarget,onMtfTarget,mobileSessionOnly=false,mobileActive=true,"],["  recoveryLayout?:boolean;","  mobileSessionOnly?:boolean;mobileActive?:boolean;\n  recoveryLayout?:boolean;"],["  const [storage, setStorage] = useState(\"loading\");","  const [storage, setStorage] = useState(\"loading\");\n  const [mobileArchive]=useState(createMobileSessionArchive);\n  const archive=()=>mobileSessionOnly?mobileArchive:localStorage;"],["localStorage.getItem(MEMORY_KEY)","archive().getItem(MEMORY_KEY)"],["localStorage.setItem(MEMORY_KEY, raw)","archive().setItem(MEMORY_KEY, raw)"],["    const pending: EvidenceReply = {","    if(mobileSessionOnly){setTurns(old=>[...old.slice(-7),{question:q,answer:{...baseline,conclusion:ru?\"Серверный архив доступен только через раздел памяти решений после проверки доступа.\":\"Server archive is available only through Decision Memory after access verification.\",evidence:[],evidenceIds:[],action:null}}]);return;}\n    const pending: EvidenceReply = {"],["<VetoChartsScenarioWatch\n            watchPrefill={watchPrefill}","<VetoChartsScenarioWatch\n            mobileSessionOnly={mobileSessionOnly} mobileActive={mobileActive}\n            watchPrefill={watchPrefill}"],["? \"Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция.\"\n                : \"Browser-local observations, not a server hypothesis ledger. A replay snapshot is a historical reconstruction.\"","? (mobileSessionOnly?\"Наблюдения только в текущей сессии. При смене аккаунта или закрытии терминала не сохраняются.\":\"Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция.\")\n                : (mobileSessionOnly?\"Current-session observations only; not retained on account change or terminal close.\":\"Browser-local observations, not a server hypothesis ledger. A replay snapshot is a historical reconstruction.\")"]]},{"path":"src/components/charts/veto-charts-scenario-watch.tsx","edits":[["import { useEffect, useMemo, useRef, useState } from \"react\";","import { useEffect, useMemo, useRef, useState } from \"react\";\nimport {createMobileSessionArchive} from \"@/domain/mobile-session-archive\";"],["onWatchEvents, watchPrefill,\n}: {","onWatchEvents, watchPrefill,mobileSessionOnly=false,mobileActive=true,\n}: {\n  mobileSessionOnly?:boolean;mobileActive?:boolean;"],["  const [watches, setWatches] = useState<ScenarioWatch[]>([]);","  const [watches, setWatches] = useState<ScenarioWatch[]>([]);\n  const [mobileArchive]=useState(createMobileSessionArchive);\n  const archive=()=>mobileSessionOnly?mobileArchive:window.localStorage;"],["readWatchArchive(window.localStorage, STORAGE_KEY, LIMIT)","readWatchArchive(archive(), STORAGE_KEY, LIMIT)"],["window.localStorage, STORAGE_KEY, rawArchiveRef.current, watches, LIMIT,","archive(), STORAGE_KEY, rawArchiveRef.current, watches, LIMIT,"],["    if (!loaded || storageFailed) return;\n    const onExternalChange","    if (mobileSessionOnly || !loaded || storageFailed) return;\n    const onExternalChange"],["  }, [loaded, storageFailed]);","  }, [loaded, storageFailed,mobileSessionOnly]);"],["    if (replaying || storageFailed) setRemoteMonitor(\"PAUSED\");\n  }, [replaying, storageFailed]);","    if (!mobileActive || replaying || storageFailed) setRemoteMonitor(\"PAUSED\");\n  }, [replaying, storageFailed,mobileActive]);"],["    if (!loaded || storageFailed || !ready || replaying ||\n        document.visibilityState","    if (!mobileActive || !loaded || storageFailed || !ready || replaying ||\n        document.visibilityState"],["  }, [loaded, storageFailed, ready, replaying, result, symbol, interval, visibilityEpoch]);","  }, [loaded, storageFailed, ready, replaying, result, symbol, interval, visibilityEpoch,mobileActive]);"],["    if (!loaded || storageFailed || replaying) return;\n    let stopped","    if (!mobileActive || !loaded || storageFailed || replaying) return;\n    let stopped"],["  }, [loaded, storageFailed, replaying, symbol, interval]);","  }, [loaded, storageFailed, replaying, symbol, interval,mobileActive]);"],["const original = localStorage.getItem(STORAGE_KEY);","const original = archive().getItem(STORAGE_KEY);"],["    <p>{ru\n      ? \"Зафиксируй условие","    {mobileSessionOnly&&<p role=\"status\">{ru?\"Наблюдение только в текущей сессии. При выходе из Charts проверка приостанавливается; после закрытия терминала или смены аккаунта записи не сохраняются.\":\"Current-session watch only. Checks pause outside Charts; records are not retained after terminal close or account change.\"}</p>}\n    <p>{ru\n      ? \"Зафиксируй условие"]]}];
+for(const item of sessionArchiveEdits){const file=join(dir,item.path);let body=readFileSync(file,'utf8');for(const [from,to] of item.edits){const count=from==='localStorage.getItem(MEMORY_KEY)'?3:1;if(body.split(from).length!==count+1)throw Error('MOBILE_SESSION_ARCHIVE_DRIFT: '+item.path+' '+from.slice(0,100));body=body.split(from).join(to);}writeFileSync(file,body);}
+console.log('MOBILE_SESSION_ARCHIVE: session-local observations and foreground watch');
+
+// P09D: preserve actual successful source receipt timestamp in active-chart projection.
+const receiptProjectionEdits=[{"path":"src/components/charts/veto-charts-experience.tsx","edits":[["close:extendedResearch?null:result.lastCloseTime,selected:","close:extendedResearch?null:result.lastCloseTime,fetchedAt:extendedResearch||replay?null:current.fetchedAt,selected:"],["selectedIdentityReady,liveSourceUntrusted,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);","selectedIdentityReady,liveSourceUntrusted,current.fetchedAt,mobileOwnerEpoch,mobileActive,designActive,focus,workspace.size,activeWorkspacePane]);"]]},{"path":"src/components/charts/veto-chart-workspace.tsx","edits":[["    mobileContext(comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint}));","    const projected=comparisonContext({market,interval:pane.interval,status,historical,resultStatus:fullResult.status,close:fullResult.lastCloseTime,point:contextPoint});\n    mobileContext(projected?{...projected,fetchedAt:historical?null:fetchedAt??null}:null);"],["fullResult.status,fullResult.lastCloseTime,contextPoint]);","fullResult.status,fullResult.lastCloseTime,contextPoint,fetchedAt]);"]]}];
+for(const item of receiptProjectionEdits){const file=join(dir,item.path);let body=readFileSync(file,'utf8');for(const [from,to] of item.edits){if(body.split(from).length!==2)throw Error('MOBILE_RECEIPT_PROJECTION_DRIFT: '+from.slice(0,100));body=body.replace(from,to);}writeFileSync(file,body);}
+console.log('MOBILE_RECEIPT_PROJECTION: original source receipt timestamps');

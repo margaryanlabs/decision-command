@@ -1,0 +1,488 @@
+/*
+ * VETO TERMINAL / Unified Interface v1 — 2026-10-19
+ * Scope: authenticated shell + Command, Markets, God's Eye, Portfolio, Agent.
+ * Visual-only; no status or pricing calculations, network requests,
+ * authorization, execution permissions, risk thresholds or trading logic.
+ */
+.veto-client-shell {
+  --terminal-panel: #111923;
+  --terminal-panel-raised: #18222d;
+  --terminal-border: rgba(189,210,229,.13);
+  --terminal-ink: #f1f5f8;
+  --terminal-muted: #afbfce;
+  --terminal-coral: #f39a87;
+  background:
+    radial-gradient(ellipse 51% 25% at 65% 0%,rgba(121,144,165,.047),transparent 76%),
+    linear-gradient(180deg,#0c1016,#080c11 44%,#080c11);
+}
+.veto-client-shell .veto-workspace {
+  width: min(100%, 1770px);
+  margin-inline: auto;
+}
+.veto-client-shell .veto-sidebar {
+  border-right-color: rgba(207,223,235,.105);
+  background: linear-gradient(172deg, #101720, #090e14 83%);
+}
+.veto-client-shell .veto-sidebar .veto-nav-item {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 580;
+  letter-spacing: -.008em;
+}
+.veto-client-shell .veto-sidebar .veto-nav-item:hover {
+  border-color: rgba(218,232,242,.095);
+  background: rgba(255,255,255,.042);
+}
+.veto-client-shell .veto-sidebar .veto-nav-item[aria-current="page"] {
+  border-color: rgba(244,151,127,.25);
+  background: linear-gradient(100deg,rgba(247,135,113,.11),rgba(233,242,251,.025));
+  box-shadow: inset 2px 0 #f09179;
+}
+.veto-client-shell .veto-topbar {
+  border-bottom-color: rgba(214,229,240,.12);
+  background: rgba(11,16,23,.91);
+  box-shadow: 0 10px 33px rgba(0,0,0,.1);
+}
+.veto-client-shell .veto-command-search {
+  background: rgba(231,243,255,.025);
+  border-color: rgba(203,222,239,.13);
+  border-radius: 10px;
+}
+.veto-client-shell .veto-command-search:hover {
+  background: rgba(231,243,255,.047);
+  border-color: rgba(242,153,130,.24);
+}
+.veto-client-shell .veto-mobile-nav {
+  border-color: rgba(211,225,235,.14);
+  background: rgba(11,16,23,.96);
+  box-shadow: 0 -12px 34px rgba(0,0,0,.23);
+}
+.veto-client-shell .veto-mobile-nav a {
+  min-height: 68px;
+  font-size: 10px;
+  font-weight: 680;
+  letter-spacing: 0;
+}
+.veto-client-shell .veto-mobile-nav a[aria-current="page"] {
+  background: linear-gradient(180deg,rgba(239,146,121,.09),transparent 72%);
+}
+
+/* Shared compact editorial introductions. */
+.veto-client-shell .veto-terminal-intro {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 32px;
+  padding: clamp(23px,3.1vw,38px);
+  border: 1px solid var(--terminal-border);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 91% -16%,rgba(238,135,112,.095),transparent 56%),
+    linear-gradient(145deg,#151e27,#0c1219 90%);
+  box-shadow: inset 0 1px rgba(255,255,255,.04),0 18px 46px rgba(0,0,0,.10);
+}
+.veto-client-shell .veto-terminal-intro::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  width: 82px;
+  height: 2px;
+  background: linear-gradient(90deg,#ed977f,transparent);
+}
+.veto-client-shell .veto-terminal-intro__copy {
+  min-width: 0;
+  max-width: 920px;
+}
+.veto-client-shell .veto-terminal-intro__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--terminal-coral);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  line-height: 1.5;
+}
+.veto-client-shell .veto-terminal-intro__heading {
+  margin-top: 12px;
+  color: var(--terminal-ink);
+  font-size: clamp(22px,2.8vw,35px);
+  font-weight: 665;
+  letter-spacing: -.052em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.veto-client-shell .veto-terminal-intro p {
+  max-width: 735px;
+  margin-top: 12px;
+  color: var(--terminal-muted);
+  font-size: 13px;
+  line-height: 1.72;
+  text-wrap: pretty;
+}
+.veto-client-shell .veto-terminal-intro__links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.veto-client-shell .veto-terminal-intro__action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid rgba(244,162,139,.28);
+  border-radius: 10px;
+  background: rgba(241,145,120,.085);
+  color: #f5bdaf;
+  font-size: 12px;
+  font-weight: 710;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 180ms ease,border-color 180ms ease;
+}
+.veto-client-shell .veto-terminal-intro__action:hover {
+  background: rgba(241,145,120,.14);
+  border-color: rgba(244,162,139,.52);
+}
+.veto-client-shell .veto-terminal-intro__action--secondary {
+  border-color: rgba(206,224,237,.13);
+  background: rgba(231,243,255,.027);
+  color: #d2dfe9;
+}
+
+/* Command — clear first decision, then next actions. */
+.veto-client-shell .decision-command-page {
+  gap: clamp(12px,1.6vw,23px);
+}
+.veto-client-shell .veto-terminal-intro--command {
+  padding-block: 24px;
+}
+.veto-client-shell .veto-terminal-quicklinks {
+  gap: 10px;
+}
+.veto-client-shell .veto-terminal-quicklinks > a {
+  min-height: 62px;
+  border-radius: 13px;
+  border-color: var(--terminal-border);
+  background: linear-gradient(153deg,#151d26,#10161e);
+  color: #e0eaf2;
+  box-shadow: inset 0 1px rgba(255,255,255,.03);
+  transition: border-color 170ms ease,transform 170ms ease,background 170ms ease;
+}
+.veto-client-shell .veto-terminal-quicklinks > a svg:first-child {
+  color: #f29f88;
+}
+.veto-client-shell .veto-terminal-quicklinks > a:hover {
+  border-color: rgba(242,155,129,.35);
+  background: #1a232c;
+  transform: translateY(-2px);
+}
+.veto-client-shell .decision-command-page > .workspace-disclosure,
+.veto-client-shell .decision-command-page .decision-loop-directory {
+  border-radius: 15px;
+}
+
+/* Markets — legible decision radar without changing data labels or sorting. */
+.veto-client-shell .markets-workspace {
+  display: grid;
+  gap: clamp(15px,1.65vw,24px);
+}
+.veto-client-shell .markets-workspace .markets-command-deck {
+  padding: clamp(24px,3vw,42px);
+  border: 1px solid var(--terminal-border);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(235,129,104,.095),transparent 52%),
+    linear-gradient(142deg,#172029,#0c1219);
+  box-shadow: inset 0 1px rgba(255,255,255,.035),0 18px 52px rgba(0,0,0,.11);
+}
+.veto-client-shell .markets-workspace .markets-command-deck h1 {
+  max-width: 900px;
+  color: var(--terminal-ink);
+  font-size: clamp(32px,3.7vw,53px);
+  font-weight: 670;
+  letter-spacing: -.065em;
+  line-height: 1.075;
+  text-wrap: balance;
+}
+.veto-client-shell .markets-workspace .markets-command-deck__copy p {
+  max-width: 760px;
+  color: var(--terminal-muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.veto-client-shell .markets-workspace .market-scope {
+  gap: 9px;
+}
+.veto-client-shell .markets-workspace .market-scope > span {
+  min-width: 90px;
+  border: 1px solid rgba(212,229,239,.13);
+  border-radius: 12px;
+  background: rgba(9,16,23,.37);
+}
+.veto-client-shell .markets-workspace .markets-universe-console,
+.veto-client-shell .markets-workspace .market-context-ribbon,
+.veto-client-shell .markets-workspace .radar-section {
+  min-width: 0;
+  border-color: var(--terminal-border);
+  border-radius: 18px;
+  background-color: #111923;
+}
+.veto-client-shell .markets-workspace .workspace-asset-tabs > button {
+  min-height: 67px;
+  border-radius: 12px;
+  transition: background-color 150ms ease,border-color 150ms ease;
+}
+.veto-client-shell .markets-workspace .radar-toolbar h2 {
+  color: var(--terminal-ink);
+  font-size: clamp(22px,2.1vw,32px);
+  font-weight: 665;
+  letter-spacing: -.045em;
+}
+.veto-client-shell .markets-workspace .radar-toolbar p {
+  color: var(--terminal-muted);
+  font-size: 13px;
+}
+.veto-client-shell .markets-workspace .radar-search {
+  min-height: 45px;
+  border-radius: 10px;
+}
+.veto-client-shell .markets-workspace .radar-table th {
+  color: #aabccc;
+  font-size: 11px;
+  font-weight: 690;
+}
+.veto-client-shell .markets-workspace .radar-table td {
+  padding-block: 15px;
+}
+.veto-client-shell .markets-workspace .radar-table tbody tr:hover {
+  background: rgba(235,241,248,.035);
+}
+.veto-client-shell .markets-workspace .radar-filters button {
+  min-height: 40px;
+  border-radius: 9px;
+}
+
+/* God's Eye — make the evidence hierarchy readable, do not paint verdicts. */
+.veto-client-shell .gods-eye-page { gap: 16px; }
+.veto-client-shell .gods-eye-cockpit {
+  padding: clamp(19px,2.7vw,36px);
+  border: 1px solid var(--terminal-border);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 94% 0%,color-mix(in srgb,var(--cockpit-signal) 6%,transparent),transparent 45%),
+    linear-gradient(153deg,#151e28,#0b1118 87%);
+  box-shadow: inset 0 1px rgba(255,255,255,.04),0 20px 65px rgba(0,0,0,.15);
+}
+.veto-client-shell .gods-eye-cockpit__header { gap: 22px; }
+.veto-client-shell .gods-eye-cockpit__header h1 {
+  max-width: 880px;
+  margin-top: 13px;
+  color: var(--terminal-ink);
+  font-size: clamp(31px,3.2vw,46px);
+  font-weight: 660;
+  line-height: 1.08;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.veto-client-shell .gods-eye-cockpit__lede {
+  max-width: 700px;
+  margin-top: 13px;
+  color: var(--terminal-muted);
+  font-size: 13px;
+  line-height: 1.72;
+}
+.veto-client-shell .gods-eye-selector {
+  padding: 13px 14px;
+  border: 1px solid rgba(216,230,242,.13);
+  border-radius: 12px;
+  background: rgba(5,12,18,.24);
+}
+.veto-client-shell .gods-eye-selector select {
+  min-height: 38px;
+  background: #101821;
+  border-radius: 8px;
+  color: #f1f5f7;
+}
+.veto-client-shell .gods-eye-universe-rail {
+  gap: 8px;
+}
+.veto-client-shell .gods-eye-universe-rail > button {
+  min-height: 65px;
+  border-radius: 12px;
+}
+.veto-client-shell .gods-eye-decision-strip,
+.veto-client-shell .gods-eye-consensus,
+.veto-client-shell .gods-eye-sensor,
+.veto-client-shell .gods-eye-detail {
+  border-color: rgba(201,219,232,.13);
+  border-radius: 15px;
+}
+.veto-client-shell .gods-eye-sensor {
+  min-height: 148px;
+  background: rgba(10,17,24,.68);
+}
+.veto-client-shell .gods-eye-cockpit table th { font-size: 11px; }
+
+/* Portfolio — honest source boundaries, clear connected/unobserved states. */
+.veto-client-shell .veto-portfolio-workspace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 13px;
+}
+.veto-client-shell .veto-terminal-intro--portfolio {
+  margin-bottom: 5px;
+}
+.veto-client-shell .veto-portfolio-workspace :is(.panel,section.veto-ds-workspace-hero) {
+  border-radius: 17px;
+  border-color: var(--terminal-border);
+}
+.veto-client-shell .veto-portfolio-workspace .panel:has(table) {
+  overflow-x: auto;
+}
+
+/* Agent — authority and kill switch remain first-class and never recolored
+ * according to selected mode; only the static surface and typography change. */
+.veto-client-shell .veto-agent-workspace { gap: 16px; }
+.veto-client-shell .veto-agent-workspace .veto-command-hero {
+  padding: clamp(21px,2.8vw,40px);
+  border: 1px solid var(--terminal-border);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 88% 5%,rgba(242,137,111,.085),transparent 54%),
+    linear-gradient(147deg,#18212a,#0b1117 90%);
+  box-shadow: inset 0 1px rgba(255,255,255,.04),0 21px 60px rgba(0,0,0,.16);
+}
+.veto-client-shell .veto-agent-workspace .veto-command-hero h1 {
+  max-width: 840px;
+  color: var(--terminal-ink);
+  font-size: clamp(31px,3.45vw,51px);
+  font-weight: 665;
+  line-height: 1.08;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.veto-client-shell .veto-agent-workspace .veto-command-hero p {
+  max-width: 790px;
+  color: var(--terminal-muted);
+  font-size: 13px;
+  line-height: 1.76;
+}
+.veto-client-shell .veto-agent-workspace .veto-command-hero > div > div:last-child {
+  padding: 19px;
+  border: 1px solid rgba(223,234,243,.13);
+  border-radius: 16px;
+  background: rgba(5,11,16,.50);
+}
+.veto-client-shell .veto-agent-workspace .veto-agent-mission {
+  padding: clamp(19px,2.2vw,29px);
+  border: 1px solid var(--terminal-border);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(245,133,113,.045),transparent 60%),
+    #121922;
+}
+.veto-client-shell .veto-agent-workspace .veto-agent-modes .veto-control-cell {
+  min-height: 222px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.veto-client-shell .veto-agent-workspace .veto-agent-modes .veto-control-cell:hover:not(:disabled) {
+  border-color: rgba(244,158,137,.29);
+}
+.veto-client-shell .veto-agent-workspace .panel {
+  border-radius: 17px;
+}
+
+/* Light mode must not inherit dark card foregrounds. Preserve semantic
+ * positive/negative/wait status colors from data components. */
+html[data-veto-appearance="light"] .veto-client-shell {
+  --terminal-panel:#ffffff;
+  --terminal-panel-raised:#f3f7fa;
+  --terminal-border:rgba(50,75,97,.17);
+  --terminal-ink:#1c2d3e;
+  --terminal-muted:#526779;
+  --terminal-coral:#9c4939;
+  background: linear-gradient(180deg,#f4f7fa,#eef2f6);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-sidebar,
+html[data-veto-appearance="light"] .veto-client-shell .veto-topbar,
+html[data-veto-appearance="light"] .veto-client-shell .veto-mobile-nav {
+  background: rgba(250,252,254,.96);
+  border-color: rgba(55,76,96,.16);
+  box-shadow: none;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-sidebar .veto-nav-item[aria-current="page"] {
+  border-color: #e4bbb1;
+  background: #fcf0ed;
+  box-shadow: inset 2px 0 #ba6755;
+  color: #203145;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-terminal-intro,
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .markets-command-deck,
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-cockpit,
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-workspace .veto-command-hero,
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-workspace .veto-agent-mission {
+  border-color:#d9e1e8;
+  background: linear-gradient(140deg,#ffffff,#f1f5f8);
+  box-shadow: 0 11px 35px rgba(28,52,73,.055);
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-terminal-quicklinks > a,
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace :is(.markets-universe-console,.market-context-ribbon,.radar-section),
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-sensor {
+  border-color:#dce3eb;
+  background: #ffffff;
+  color: #203548;
+}
+html[data-veto-appearance="light"] .veto-client-shell .veto-terminal-intro__action {color:#973c2f;background:#fff4f1;border-color:#dfb4a9}
+html[data-veto-appearance="light"] .veto-client-shell .veto-terminal-intro__action--secondary {color:#33495d;background:#fff;border-color:#d8e0e8}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .market-scope > span,
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-selector,
+html[data-veto-appearance="light"] .veto-client-shell .veto-agent-workspace .veto-command-hero > div > div:last-child {
+  background:rgba(239,244,248,.85);border-color:#dbe3eb;
+}
+html[data-veto-appearance="light"] .veto-client-shell .markets-workspace .radar-table th {color:#506679}
+html[data-veto-appearance="light"] .veto-client-shell .gods-eye-selector select {background:#fff;color:#253a4d;border-color:#d3dde6}
+
+/* Reduce overflow and prevent 11px labels from becoming 8px on phones. */
+@media (max-width: 1120px) {
+  .veto-client-shell .veto-terminal-intro {flex-direction:column;align-items:flex-start}
+  .veto-client-shell .markets-workspace .markets-command-deck {gap:19px}
+}
+@media (max-width: 700px) {
+  .veto-client-shell .veto-workspace {padding-inline:12px}
+  .veto-client-shell .veto-terminal-intro {padding:20px;border-radius:17px}
+  .veto-client-shell .veto-terminal-intro__heading {font-size:clamp(25px,6.6vw,34px)}
+  .veto-client-shell .veto-terminal-intro p {font-size:12px}
+  .veto-client-shell .veto-terminal-intro__action {min-height:43px}
+  .veto-client-shell .veto-terminal-intro__links {width:100%}
+  .veto-client-shell .veto-terminal-intro__links a {flex:1 1 145px}
+  .veto-client-shell .markets-workspace .markets-command-deck,
+  .veto-client-shell .gods-eye-cockpit,
+  .veto-client-shell .veto-agent-workspace .veto-command-hero {padding:20px;border-radius:17px}
+  .veto-client-shell .markets-workspace .markets-command-deck h1,
+  .veto-client-shell .gods-eye-cockpit__header h1,
+  .veto-client-shell .veto-agent-workspace .veto-command-hero h1 {font-size:clamp(28px,7.1vw,38px)}
+  .veto-client-shell .markets-workspace .radar-table td {padding-block:12px}
+  .veto-client-shell .veto-agent-workspace .veto-agent-modes .veto-control-cell {min-height:196px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .veto-client-shell .veto-terminal-intro__action,
+  .veto-client-shell .veto-terminal-quicklinks > a,
+  .veto-client-shell .markets-workspace .workspace-asset-tabs > button {transition:none}
+  .veto-client-shell .veto-terminal-quicklinks > a:hover {transform:none}
+}
+.veto-client-shell :is(.veto-terminal-intro__action,.veto-terminal-quicklinks > a,.radar-search input,.gods-eye-selector select):focus-visible {
+  outline:2px solid #f19f8b;
+  outline-offset:3px;
+}

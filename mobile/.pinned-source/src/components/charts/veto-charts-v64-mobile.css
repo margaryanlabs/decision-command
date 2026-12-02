@@ -1,0 +1,54 @@
+/*
+ * V64 mobile information hierarchy: one main dock, not two identical nav rows.
+ * The former top workspace tabs stay on tablets/desktop, while the full set of
+ * actions remains reachable on phones through bottom dock, More and chart tools.
+ * No chart SVG geometry, indicators, market feeds or Replay values are altered.
+ */
+.v10-workspace[data-theme] .v64-more-backdrop { display:none; }
+.v10-workspace[data-theme] .v64-more-heading { display:none; }
+
+@media(max-width:700px) {
+  /* Save 40px of mobile first-fold height while retaining history under
+   * chart toolbar / More and analysis via More; the lower dock stays visible. */
+  .v10-workspace[data-theme] .v18-tabs { display:none!important; }
+}
+
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v64-more-backdrop {
+    display:block;position:fixed;inset:0;z-index:59;
+    width:100%;height:100dvh;border:0;border-radius:0;
+    background:#0008;cursor:default;-webkit-tap-highlight-color:transparent;
+  }
+  .v10-workspace[data-theme] .v10-more-menu {
+    z-index:61;display:grid;grid-template-columns:minmax(0,1fr);
+    max-height:min(63dvh,calc(100dvh - 106px - env(safe-area-inset-bottom)));
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+    border-radius:16px 16px 12px 12px;
+    padding:0 7px 8px;
+  }
+  .v10-workspace[data-theme] .v64-more-heading {
+    position:sticky;top:0;z-index:1;display:block;
+    padding:12px 12px 9px;
+    border-bottom:1px solid var(--v19-line,#394956);
+    background:var(--v19-panel,#111922);
+    color:var(--v19-muted,#a8b9c7);
+    font:750 10px/1.2 var(--v25-mono,ui-monospace,monospace);
+    letter-spacing:.08em;
+  }
+  .v10-workspace[data-theme] .v10-more-menu > :is(button,a) {
+    min-height:44px;border-radius:9px;text-decoration:none;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v10-more-menu > :is(button,a):focus-visible,
+  .v10-workspace[data-theme] .v64-more-backdrop:focus-visible {
+    outline:2px solid var(--v19-accent,#b9cde0);outline-offset:-2px;
+  }
+}
+@media(max-height:590px) and (max-width:900px) {
+  .v10-workspace[data-theme] .v10-more-menu {max-height:54dvh}
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v10-more-menu,
+  .v10-workspace[data-theme] .v64-more-backdrop {transition:none!important;animation:none!important}
+}

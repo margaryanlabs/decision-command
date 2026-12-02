@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {copilotReceipt,eyeComparisonDraft,sessionDraft,visibleSessionDraft} from "./src/global-intelligence-bridge.mjs";
+const at=1796126400000;
+const scope={venue:"hyperliquid",market_type:"perp",instrument:"BTC",base:"BTC",quote:"USD",timeframe:"4h",anchor_close_ms:at,replay:false,intent:"REFERENCE"};
+const reference={context:{instrument:{id:"spot:binance_us:BTCUSDT"}},research:{receiptId:"a".repeat(64)},authorizesTrade:false,sourceVerification:"SERVER_REPORTED"};
+const snapshot={archived:false,evidenceId:"a".repeat(64),financialReference:reference};
+const market={snapshots:{BTCUSDT:snapshot}};
+const report={source:"Hyperliquid",status:"READY",observedAt:at,markets:[{symbol:"BTC",priceObservedAt:at,markPx:999}]};
+test("CoPilot receives same session reference by exact instrument, never archive",()=>{assert.equal(copilotReceipt(scope,market),reference);assert.equal(copilotReceipt({...scope,instrument:"ETH",base:"ETH"},market),null);assert.equal(copilotReceipt({...scope,replay:true},market),null);assert.equal(copilotReceipt(scope,{snapshots:{BTCUSDT:{...snapshot,archived:true}}}),null);assert.equal(copilotReceipt(scope,{snapshots:{BTCUSDT:{...snapshot,evidenceId:"b".repeat(64)}}}),null)});
+test("EYE draft preserves separate scope and clock, never includes quote",()=>{for(const ru of [true,false]){const d=eyeComparisonDraft(report,"ready","BTC",ru,at+1000);assert.equal(d.symbol,"BTCUSDT");assert.match(d.question,/Binance.US Spot/);assert.match(d.question,/Hyperliquid Perp/);assert.ok(d.question.includes(new Date(at).toISOString()));assert.ok(!d.question.includes("999"))}});
+test("no draft from stale, cached, future, invalid, unsupported or missing EYE data",()=>{for(const r of [{...report,source:"other"},{...report,upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"},{...report,observedAt:at+2000},{...report,markets:[]},{...report,markets:[...report.markets,...report.markets]},{...report,markets:[{symbol:"BTC",priceObservedAt:at-1}]}])assert.equal(eyeComparisonDraft(r,"ready","BTC",false,at+1000),null);assert.equal(eyeComparisonDraft(report,"ready","BTC",false,at+180001),null);assert.equal(eyeComparisonDraft(report,"error","BTC",false,at+1000),null);assert.equal(eyeComparisonDraft(report,"ready","HYPE",false,at+1000),null)});
+test("draft cannot cross actor session epoch",()=>{const d=sessionDraft({symbol:"BTCUSDT",question:"Research BTC"},1,"id");assert.equal(visibleSessionDraft(d,1),d);assert.equal(visibleSessionDraft(d,2),null);assert.equal(sessionDraft({symbol:"BTC",question:"Research BTC"},1,"id"),null);assert.equal(sessionDraft({symbol:"BTCUSDT",question:""},1,"id"),null)});

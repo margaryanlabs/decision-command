@@ -1,0 +1,285 @@
+/* Market Film — landing only. The interactive terminal and its controls are unchanged.
+   All content is a verified historical replay; no fictional current quotes or signals. */
+.vl-flagship .vl-chart-explorer.vl-market-film {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+.vl-market-film .vl-film-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 18px;
+  align-items: baseline;
+  padding: 0 3px 12px;
+}
+.vl-market-film .vl-film-caption strong {
+  color: var(--vl-ink);
+  font: 750 10px/1.4 ui-monospace, monospace;
+  letter-spacing: .16em;
+}
+.vl-market-film .vl-film-caption span {
+  color: var(--vl-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.vl-market-film .vc87-terminal,
+.vl-market-film .vc87-terminal:hover,
+.vl-market-film .vc87-terminal:focus-within {
+  transform: none;
+  border: 1px solid color-mix(in srgb, var(--vl-line) 85%, transparent);
+  border-radius: 17px;
+  background: var(--vl-panel);
+  box-shadow: 0 21px 65px rgba(0,0,0,.18);
+}
+.vl-market-film .vc87-terminal-chrome {
+  padding: 14px 19px 11px;
+  background: transparent;
+  border-bottom: 1px solid var(--vl-line);
+}
+.vl-market-film .vc87-terminal-name { gap: 10px; }
+.vl-market-film .vc87-terminal-mark {
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--vl-line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--vl-accent-ink);
+  box-shadow: none;
+}
+.vl-market-film .vc87-terminal-name strong {
+  color: var(--vl-ink);
+  font-size: 12px;
+  letter-spacing: .13em;
+}
+.vl-market-film .vc87-terminal-name em { color: var(--vl-ink); }
+.vl-market-film .vc87-terminal-name small {
+  color: var(--vl-muted);
+  font-size: 8px;
+  letter-spacing: .09em;
+}
+.vl-market-film .vc87-terminal-toolbar {
+  padding: 13px 20px 2px;
+  align-items: start;
+}
+.vl-market-film .vc87-demo-name {
+  color: var(--vl-muted);
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.vl-market-film .vc87-market-meta {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.vl-market-film .vc87-market-meta strong {
+  color: var(--vl-ink);
+  font: 760 clamp(15px,1.45vw,19px)/1.35 Inter, system-ui, sans-serif;
+  letter-spacing: -.025em;
+}
+.vl-market-film .vc87-market-meta small {
+  grid-column: 1/-1;
+  color: var(--vl-muted);
+  font-size: 9px;
+}
+.vl-market-film .vc87-chart-stage {
+  margin-top: 2px;
+  background: transparent;
+}
+.vl-market-film .vc87-stage-halo,
+.vl-market-film .vc89-chart-atmosphere { display: none; }
+.vl-market-film .vc87-chart-svg {
+  max-height: 425px;
+  min-height: 0;
+  width: 100%;
+}
+.vl-market-film .vc87-candle { animation-duration: 420ms; }
+.vl-market-film .vl-market-zone .vl-level-band { opacity: .055; }
+.vl-market-film .vl-market-zone line {
+  stroke-width: 1;
+  opacity: .66;
+}
+.vl-market-film .vl-level-label {
+  font: 650 9px/1.3 ui-monospace,monospace;
+  letter-spacing: .015em;
+}
+.vl-market-film .vl-overlay-pivot circle {
+  fill: var(--vl-panel);
+  stroke: var(--vl-accent-ink);
+  stroke-width: 1;
+}
+.vl-market-film .vl-overlay-pivot text {
+  fill: var(--vl-muted);
+  font: 700 8px ui-monospace,monospace;
+}
+.vl-market-film .vl-overlay-ema .vl-ema-fast { stroke-width: 1.4; opacity: .72; }
+.vl-market-film .vl-overlay-ema .vl-ema-slow { stroke-width: 1.3; opacity: .53; }
+.vl-market-film .vl-close-pulse { opacity: .32; }
+.vl-film-summary {
+  padding: 0 18px 15px;
+  display: grid;
+  gap: 0;
+}
+.vl-film-track {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 7px;
+  border-top: 1px solid var(--vl-line);
+  padding-top: 13px;
+}
+.vl-film-track span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--vl-muted);
+  opacity: .5;
+  font: 750 9px/1.3 ui-monospace,monospace;
+  letter-spacing: .035em;
+  transition: opacity .3s,color .3s;
+}
+.vl-film-track span i {
+  display: block;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.vl-film-track span[data-active="true"] { color: var(--vl-ink); opacity: 1; }
+.vl-film-track span[data-active="true"] i {
+  background: var(--vl-accent-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--vl-accent) 28%,transparent);
+}
+.vl-film-track span[data-completed="true"] { opacity: .74; }
+.vl-film-decision {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(132px,.34fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 139px;
+  padding: 15px 0 17px;
+}
+.vl-film-story { display: grid; gap: 5px; min-width: 0; }
+.vl-film-story .vl-film-overline {
+  font: 750 9px/1.4 ui-monospace,monospace;
+  letter-spacing: .12em;
+  color: var(--vl-muted);
+}
+.vl-film-story > strong {
+  color: var(--vl-ink);
+  font: 730 clamp(18px,2.2vw,27px)/1.2 Inter,system-ui,sans-serif;
+  letter-spacing: -.045em;
+}
+.vl-film-story p {
+  max-width: 52ch;
+  color: var(--vl-muted);
+  font-size: clamp(11px,1vw,13px);
+  line-height: 1.5;
+}
+.vl-film-verdict {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  min-height: 101px;
+  padding: 12px 14px;
+  border: 1px solid var(--vl-line);
+  border-radius: 11px;
+  background: color-mix(in srgb,var(--vl-bg) 55%,var(--vl-panel));
+}
+.vl-film-verdict > span {
+  font: 750 9px/1.4 ui-monospace,monospace;
+  letter-spacing: .1em;
+  color: var(--vl-muted);
+}
+.vl-film-verdict strong {
+  color: var(--vl-ink);
+  font: 800 clamp(17px,2.3vw,24px)/1.1 Inter,system-ui,sans-serif;
+  letter-spacing: -.03em;
+}
+.vl-film-verdict small {
+  color: var(--vl-muted);
+  font: 540 10px/1.4 Inter,system-ui,sans-serif;
+}
+.vl-film-verdict[data-verdict="wait"] {
+  border-color: color-mix(in srgb,var(--vl-accent) 75%,var(--vl-line));
+}
+.vl-film-bottom {
+  border-top: 1px solid var(--vl-line);
+  padding-top: 13px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vl-film-bottom > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--vl-muted);
+  font: 580 10px/1.45 ui-monospace,monospace;
+}
+.vl-film-bottom em {
+  font-style: normal;
+  opacity: .75;
+}
+.vl-film-bottom > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vl-ink);
+  min-height: 38px;
+  font: 720 12px/1.2 Inter,system-ui,sans-serif;
+  text-decoration: none;
+}
+.vl-film-bottom > a:hover { text-decoration: underline; }
+.vl-film-unavailable {
+  padding: 24px;
+  border: 1px solid var(--vl-line);
+  border-radius: 13px;
+  color: var(--vl-muted);
+}
+.vl-film-unavailable a { display: block; margin-top: 9px; color: var(--vl-ink); }
+
+@media (max-width: 600px) {
+  .vl-market-film .vl-film-caption { gap: 3px; padding-bottom: 10px; }
+  .vl-market-film .vl-film-caption span { font-size: 10px; }
+  .vl-market-film .vc87-terminal,
+  .vl-market-film .vc87-terminal:hover { border-radius: 13px; box-shadow: none; }
+  .vl-market-film .vc87-terminal-chrome { padding: 11px 13px 9px; }
+  .vl-market-film .vc87-terminal-toolbar { padding: 10px 13px 0; }
+  .vl-market-film .vc87-market-meta { gap: 4px 9px; }
+  .vl-market-film .vc87-market-meta small { font-size: 8px; }
+  .vl-market-film .vl-level-label { font-size: 9px; }
+  .vl-market-film .vc87-chart-svg { max-height: 320px; }
+  .vl-film-summary { padding: 0 12px 12px; }
+  .vl-film-track { gap: 3px; padding-top: 10px; }
+  .vl-film-track span { font-size: 7px; letter-spacing: -.015em; gap: 4px; }
+  .vl-film-track span i { width: 4px; height: 4px; }
+  .vl-film-decision { grid-template-columns: minmax(0,1fr) 104px; gap: 8px; min-height: 131px; padding-block: 11px; }
+  .vl-film-story .vl-film-overline { font-size: 8px; letter-spacing: .045em; }
+  .vl-film-story > strong { font-size: clamp(16px,4.4vw,20px); }
+  .vl-film-story p { font-size: 11px; }
+  .vl-film-verdict { padding: 9px; min-height: 90px; }
+  .vl-film-verdict > span { font-size: 8px; }
+  .vl-film-verdict strong { font-size: 17px; }
+  .vl-film-verdict small { font-size: 9px; }
+  .vl-film-bottom { padding-top: 9px; }
+  .vl-film-bottom > span { font-size: 9px; }
+  .vl-film-bottom > a { font-size: 11px; min-height: 34px; }
+}
+@media (max-width: 370px) {
+  .vl-film-track span { font-size: 6.5px; }
+  .vl-film-decision { grid-template-columns: minmax(0,1fr) 88px; }
+  .vl-film-verdict { padding: 7px; }
+  .vl-film-story p { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-market-film .vc87-candle,
+  .vl-market-film .vl-market-zone *,
+  .vl-film-track span { animation: none !important; transition: none !important; }
+}

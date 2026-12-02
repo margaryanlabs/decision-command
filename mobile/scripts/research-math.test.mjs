@@ -1,0 +1,14 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {discountedCashFlow,reverseDcfGrowth,dcfSensitivity} from "../.pinned-source/src/domain/veto-invest-dcf.ts";
+import {portfolioWhatIf,portfolioRebalance} from "../.pinned-source/src/domain/veto-portfolio-what-if.ts";
+const assumptions={baseFcff:100,growth:0,discount:.10,terminalGrowth:0,years:5,netDebt:200};
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
+test("original DCF: constant perpetuity and net debt",()=>{const value=discountedCashFlow(assumptions);near(value.enterpriseValue,1000);near(value.equityValue,800)});
+test("reverse DCF recovers supplied growth",()=>{const a={...assumptions,growth:.08};near(reverseDcfGrowth(a,discountedCashFlow(a).enterpriseValue),.08)});
+test("DCF rejects invalid perpetual growth",()=>assert.equal(discountedCashFlow({...assumptions,terminalGrowth:.1}),null));
+test("sensitivity center equals original valuation",()=>near(dcfSensitivity(assumptions,.01).rows[1].values[1],1000));
+const positions=[{instrumentId:"equity:XNAS:AAPL",baseUsd:600,proposedUsd:400,shockPct:-20},{instrumentId:"equity:XNAS:MSFT",baseUsd:400,proposedUsd:600,shockPct:10}];
+test("original portfolio shock math preserves base and proposed capital",()=>{const x=portfolioWhatIf(positions);near(x.base.stressedTotal,920);near(x.proposed.stressedTotal,980);near(x.base.returnPct,-8);near(x.proposed.returnPct,-2)});
+test("rebalance includes gross traded notional and estimated fee",()=>{const x=portfolioRebalance(positions,25);near(x.grossTradedUsd,400);near(x.feeUsd,1);near(x.oneWayTurnoverPct,20)});
+test("duplicate identities and impossible price shocks rejected",()=>{assert.equal(portfolioWhatIf([positions[0],positions[0]]),null);assert.equal(portfolioWhatIf([{...positions[0],shockPct:-101}]),null)});

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+android/
+ios/
+artifacts/
+.env*
+*.keystore
+*.jks
+
+.release-source/

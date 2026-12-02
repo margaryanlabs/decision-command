@@ -1,0 +1,173 @@
+/* Landing v2: original HELIX identity + genuine differentiated chart modes.
+   Component-scoped; no changes to membership, trading, or market feeds. */
+.vl-flagship .vl-helix-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(190px, .82fr);
+  align-items: center;
+  column-gap: clamp(20px, 5vw, 88px);
+  min-width: 0;
+}
+.vl-flagship .vl-helix-lead > * { min-width: 0; }
+.vl-flagship .vl-helix-lead .vl-helix-intro {
+  display: grid;
+  align-items: start;
+  justify-content: stretch;
+  gap: clamp(16px, 2.7vw, 30px);
+}
+.vl-flagship .vl-helix-lead .vl-scene-head { max-width: 700px; }
+.vl-flagship .vl-helix-lead .vl-scene-head h2 {
+  font-size: clamp(29px, 3.6vw, 54px);
+  text-wrap: balance;
+  line-height: 1.05;
+}
+.vl-flagship .vl-helix-lead .vl-helix-access { justify-content: flex-start; }
+.vl-flagship .vl-helix-mark-stage {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-height: 330px;
+  min-height: 235px;
+  padding: 10px 8px 3px;
+  background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--vl-accent) 32%, transparent), transparent 67%);
+}
+.vl-flagship .vl-helix-mark-stage::before,
+.vl-flagship .vl-helix-mark-stage::after {
+  content: "";
+  position: absolute;
+  width: min(68%, 235px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--vl-accent-ink) 17%, transparent);
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+}
+.vl-flagship .vl-helix-mark-stage::after {
+  width: min(89%, 290px);
+  border-color: color-mix(in srgb, var(--vl-accent-ink) 9%, transparent);
+}
+.vl-flagship .vl-helix-mark-stage .vl-helix-original-mark {
+  display: block;
+  width: auto;
+  height: clamp(170px, 24vw, 277px);
+  max-width: 92%;
+  filter: drop-shadow(0 9px 20px color-mix(in srgb, var(--vl-accent) 26%, transparent));
+}
+.vl-flagship .vl-helix-mark-signature {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  margin-top: -5px;
+  color: var(--vl-muted);
+  font: 620 10px/1.4 ui-monospace, monospace;
+  letter-spacing: .14em;
+}
+.vl-flagship .vl-helix-mark-signature strong {
+  color: var(--vl-ink);
+  font: 800 clamp(20px, 2.6vw, 35px)/1 Inter, sans-serif;
+  letter-spacing: .13em;
+}
+.vl-flagship .vl-helix-console { margin-top: clamp(16px, 2.7vw, 30px); }
+.vl-flagship .vl-helix-capture,
+.vl-flagship .vl-helix-brand { display: none; }
+.vl-flagship .vl-market-mode-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 9px;
+  margin: 10px 0 12px;
+  background: var(--vl-panel);
+}
+.vl-flagship .vl-market-mode-readout strong {
+  color: var(--vl-accent-ink);
+  font: 760 11px/1.4 ui-monospace, monospace;
+  letter-spacing: .07em;
+}
+.vl-flagship .vl-market-mode-readout span {
+  color: var(--vl-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.vl-flagship .vl-market-mode-readout[data-mode="pro"] {
+  border-color: color-mix(in srgb, var(--vl-accent-ink) 48%, var(--vl-line));
+}
+.vl-flagship .vl-overlay-pivot circle { fill: var(--vl-bg); stroke: #d2c2c7; stroke-width: 1.5px; }
+.vl-flagship .vl-overlay-pivot text { fill: #d2c2c7; font: 700 9px/1 ui-monospace, monospace; }
+.vl-flagship .vl-overlay-ema path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.vl-flagship .vl-overlay-ema .vl-ema-fast { stroke: #d8c5ca; stroke-width: 1.85; }
+.vl-flagship .vl-overlay-ema .vl-ema-slow { stroke: #a86e7f; stroke-width: 1.9; stroke-dasharray: 4 3; }
+.vl-flagship .vl-overlay-ema-label { fill: #e0d2d7; font: 700 10px ui-monospace, monospace; }
+.vl-flagship .vl-market-mode-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-inline: 12px;
+  padding-bottom: 9px;
+  color: var(--vl-muted);
+  font: 600 11px/1.4 ui-monospace, monospace;
+}
+.vl-flagship .vl-market-mode-markers span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 13px;
+  height: 3px;
+  margin-inline-end: 6px;
+  background: #d8c5ca;
+}
+.vl-flagship .vl-market-mode-markers span:last-child::before { background: #a86e7f; }
+@media (max-width: 700px) {
+  .vl-flagship .vl-helix-lead {
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 30%);
+    gap: clamp(3px, 2vw, 16px);
+    align-items: center;
+  }
+  .vl-flagship .vl-helix-lead .vl-scene-head h2 { font-size: clamp(24px, 5.2vw, 35px); }
+  .vl-flagship .vl-helix-mark-stage {
+    min-height: 178px;
+    padding: 0;
+  }
+  .vl-flagship .vl-helix-mark-stage .vl-helix-original-mark { height: clamp(137px, 37vw, 200px); }
+  .vl-flagship .vl-helix-mark-signature strong { font-size: 17px; letter-spacing: .09em; }
+  .vl-flagship .vl-helix-mark-signature span { font-size: 8px; }
+  .vl-flagship .vl-helix-access { gap: 9px; }
+  .vl-flagship .vl-helix-access strong { font-size: 23px; }
+}
+@media (max-width: 390px) {
+  .vl-flagship .vl-helix-lead { grid-template-columns: minmax(0,1fr) 94px; }
+  .vl-flagship .vl-helix-lead .vl-scene-head h2 { font-size: clamp(22px, 6.2vw, 28px); }
+  .vl-flagship .vl-helix-mark-stage .vl-helix-original-mark { height: 147px; max-width: 96px; }
+  .vl-flagship .vl-helix-access .vl-primary { max-width: 100%; }
+  .vl-flagship .vl-helix-mark-signature span { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vl-flagship [data-scene-visible="true"] .vl-helix-mark-stage .vl-helix-original-mark {
+    animation: vl-helix-float 6s ease-in-out infinite alternate;
+  }
+  .vl-flagship [data-scene-visible="true"] .vl-helix-mark-red,
+  .vl-flagship [data-scene-visible="true"] .vl-helix-mark-white {
+    stroke-dasharray: 1250;
+    animation: vl-helix-draw 1.35s cubic-bezier(.2,.6,.2,1) both;
+  }
+  .vl-flagship [data-scene-visible="true"] .vl-helix-mark-white { animation-delay: .22s; }
+  .vl-flagship .vl-helix-mark-stage::before { animation: vl-helix-ring 11s ease-in-out infinite alternate; }
+  .vl-flagship .vl-market-mode-readout { animation: vl-mode-arrive .4s ease-out both; }
+  .vl-flagship .vl-overlay-ema path, .vl-flagship .vl-overlay-pivot {
+    animation: vl-mode-arrive .46s ease-out both;
+  }
+  @keyframes vl-helix-float { to { transform: translateY(-6px); } }
+  @keyframes vl-helix-draw { from { stroke-dashoffset: 1250; opacity: .3; } to { stroke-dashoffset: 0; opacity: 1; } }
+  @keyframes vl-helix-ring { to { transform: scale(1.07); opacity: .45; } }
+  @keyframes vl-mode-arrive { from { opacity: .14; transform: translateY(7px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-flagship .vl-helix-mark-stage *,
+  .vl-flagship .vl-market-mode-readout,
+  .vl-flagship .vl-overlay-ema path,
+  .vl-flagship .vl-overlay-pivot { animation: none !important; transition: none !important; }
+}

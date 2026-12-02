@@ -1,0 +1,319 @@
+/*
+ * VETO Home / first-fold refinement (2026-10-19).
+ * Scope: public homepage only. The live market theatre, observed evidence,
+ * existing method cards and application workspaces retain their own logic.
+ */
+
+.veto-public-home .veto-home-hero {
+  min-height: clamp(610px, calc(100svh - 100px), 820px);
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  gap: clamp(26px, 3.6vw, 64px);
+  padding-block: clamp(35px, 4.2vw, 68px) clamp(35px, 4.5vw, 66px);
+}
+
+.veto-public-home .veto-home-hero::before {
+  background:
+    radial-gradient(ellipse at 79% 39%, rgba(230, 85, 67, .09), transparent 48%),
+    radial-gradient(ellipse at 10% 90%, rgba(109, 55, 53, .035), transparent 53%);
+}
+.veto-public-home .veto-home-hero::after { opacity: .27; }
+
+.veto-public-home .veto-home-hero__copy {
+  max-width: 650px;
+  padding-block: 6px;
+}
+
+.veto-public-home .veto-home-hero__eyebrow {
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+
+.veto-public-home .veto-home-hero__name {
+  font-size: clamp(93px, 9.25vw, 156px);
+  letter-spacing: -.102em;
+  margin-top: clamp(19px, 2.2vw, 33px);
+}
+
+.veto-public-home .veto-home-hero__statement {
+  max-width: 640px;
+  font-size: clamp(30px, 3.1vw, 53px);
+  line-height: 1.07;
+  letter-spacing: -.058em;
+  margin-top: clamp(21px, 2.35vw, 32px);
+}
+
+.veto-public-home .veto-home-hero__description {
+  max-width: 515px;
+  margin-top: 22px;
+  color: #b9c2cd;
+  font-size: clamp(14px, 1.04vw, 15px);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.veto-public-home .veto-home-hero__actions { margin-top: 29px; }
+
+.veto-public-home .veto-home-hero__actions > a {
+  min-height: 52px;
+  border-radius: 11px;
+  font-size: 13px;
+  letter-spacing: -.01em;
+}
+
+.veto-public-home .veto-home-hero__actions > a:first-child {
+  background: linear-gradient(120deg, #fb917d, #ed7460);
+  box-shadow: 0 16px 42px rgba(218, 79, 62, .13), inset 0 1px rgba(255,255,255,.24);
+}
+
+.veto-public-home .veto-home-hero__note {
+  gap: 10px 18px;
+  margin-top: 20px;
+  font-size: 11px;
+  color: #abb6c2;
+}
+.veto-public-home .veto-home-hero__note svg { color: #ec9b8a; }
+
+/* Progressive disclosure: the primary decision path stays readable,
+ * while research, paid access and the replayable tour remain one click away. */
+.veto-public-home .veto-home-hero__subroutes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 30px;
+  padding-top: 19px;
+  border-top: 1px solid rgba(229, 238, 246, .10);
+}
+
+.veto-public-home .veto-home-hero__subroutes > a,
+.veto-public-home .veto-home-hero__more > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid rgba(232, 242, 249, .10);
+  border-radius: 9px;
+  background: rgba(255,255,255,.021);
+  color: #c3ccd5;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.veto-public-home .veto-home-hero__subroutes > a:hover,
+.veto-public-home .veto-home-hero__more > summary:hover {
+  background: rgba(246, 135, 111, .065);
+  border-color: rgba(244, 144, 124, .31);
+  color: #ffe1d8;
+}
+
+.veto-public-home .veto-home-hero__method-shortcut {
+  border-color: rgba(244, 144, 124, .29) !important;
+  color: #ffb3a2 !important;
+}
+
+.veto-public-home .veto-home-hero__more { position: relative; min-width: 0; }
+.veto-public-home .veto-home-hero__more > summary { list-style: none; }
+.veto-public-home .veto-home-hero__more > summary::-webkit-details-marker { display: none; }
+.veto-public-home .veto-home-hero__more > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 180ms ease;
+}
+.veto-public-home .veto-home-hero__more[open] > summary::after {
+  transform: rotate(225deg) translateY(-1px);
+}
+
+.veto-public-home .veto-home-hero__more-panel {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(320px, 86vw);
+  padding: 7px;
+  border: 1px solid rgba(243, 223, 217, .18);
+  border-radius: 13px;
+  background: #151a20;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, .38);
+}
+
+.veto-public-home .veto-home-hero__more-panel > a,
+.veto-public-home .veto-home-hero__more-panel > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 41px;
+  gap: 13px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dbe1e7;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.veto-public-home .veto-home-hero__more-panel > a:hover,
+.veto-public-home .veto-home-hero__more-panel > button:hover {
+  background: rgba(249, 148, 124, .085);
+  color: #fff0ec;
+}
+
+.veto-public-home .veto-home-hero__more-panel svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.veto-public-home .veto-home-hero__more-panel .veto-home-hero__tour {
+  border-top: 1px solid rgba(255,255,255,.075);
+  border-radius: 0 0 8px 8px;
+  margin-top: 4px;
+}
+
+.veto-public-home :is(
+  .veto-home-hero__subroutes > a,
+  .veto-home-hero__more summary,
+  .veto-home-hero__more-panel a,
+  .veto-home-hero__more-panel button
+):focus-visible {
+  outline: 2px solid #ffaf9c;
+  outline-offset: 3px;
+}
+
+/* Keep the original three method cards untouched: only bring them closer to
+ * the hero, ahead of the more technical data and source-health workspaces. */
+.veto-public-home #veto-method { scroll-margin-top: 92px; }
+
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__description {
+  color: #425267;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__note {
+  color: #4b5c6f;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__subroutes {
+  border-top-color: rgba(36, 57, 78, .17);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__subroutes > a,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more > summary {
+  background: #fff;
+  border-color: #d4dce5;
+  color: #304457;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__method-shortcut {
+  color: #9a3e32 !important;
+  border-color: #d9a29a !important;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__subroutes > a:hover,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more > summary:hover {
+  background: #f1f5f9;
+  border-color: #bc8990;
+  color: #7f342d;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel {
+  background: #fff;
+  border-color: #d7dfe7;
+  box-shadow: 0 20px 42px rgba(25, 42, 60, .15);
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel > a,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel > button {
+  color: #263a4b;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel > a:hover,
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel > button:hover {
+  background: #f2f5f8;
+  color: #9a3e32;
+}
+html[data-veto-appearance="light"] .veto-public-home .veto-home-hero__more-panel .veto-home-hero__tour {
+  border-top-color: #e4e8ed;
+}
+
+@media (max-width: 1050px) {
+  .veto-public-home .veto-home-hero {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-block: 42px 43px;
+  }
+  .veto-public-home .veto-home-hero__copy { max-width: 780px; }
+  .veto-public-home .veto-home-hero__name { font-size: clamp(104px, 15vw, 146px); }
+  .veto-public-home .veto-home-hero__statement { font-size: clamp(37px, 5.1vw, 56px); }
+}
+
+@media (max-width: 610px) {
+  .veto-public-home .veto-home-hero { padding-block: 26px 36px; gap: 26px; }
+  .veto-public-home .veto-home-hero__eyebrow { font-size: 10px; letter-spacing: .09em; }
+  .veto-public-home .veto-home-hero__name {
+    font-size: clamp(79px, 19.5vw, 112px);
+    margin-top: 19px;
+  }
+  .veto-public-home .veto-home-hero__statement {
+    font-size: clamp(29px, 7.2vw, 42px);
+    line-height: 1.09;
+    margin-top: 22px;
+  }
+  .veto-public-home .veto-home-hero__description {
+    max-width: 45ch;
+    font-size: 14px;
+    line-height: 1.66;
+    margin-top: 17px;
+  }
+  .veto-public-home .veto-home-hero__actions { margin-top: 24px; }
+  .veto-public-home .veto-home-hero__actions > a {
+    flex: 1 1 152px;
+    min-height: 49px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .veto-public-home .veto-home-hero__subroutes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 23px;
+  }
+  .veto-public-home .veto-home-hero__subroutes > a,
+  .veto-public-home .veto-home-hero__more > summary {
+    min-height: 43px;
+    padding: 9px 10px;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .veto-public-home .veto-home-hero__more > summary { height: 100%; }
+  .veto-public-home .veto-home-hero__more-panel {
+    position: absolute;
+    right: 0;
+    width: min(300px, 84vw);
+  }
+}
+
+@media (max-width: 360px) {
+  .veto-public-home .veto-home-hero__name { font-size: 77px; }
+  .veto-public-home .veto-home-hero__subroutes {
+    grid-template-columns: 1fr;
+  }
+  .veto-public-home .veto-home-hero__more-panel { width: min(280px, 82vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veto-public-home .veto-home-hero__subroutes > a,
+  .veto-public-home .veto-home-hero__more > summary,
+  .veto-public-home .veto-home-hero__more > summary::after {
+    transition: none;
+  }
+}

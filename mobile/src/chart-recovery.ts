@@ -1,0 +1,12 @@
+/** Presentation-only helpers for the embedded original renderer. */
+export function shouldPanPrice(dx:number,dy:number,manual:boolean):boolean {
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return false;
+ return Math.abs(dy)>=3&&(manual||(Math.abs(dy)>=10&&Math.abs(dy)>=Math.abs(dx)*1.5));
+}
+export function visibleClosedCandles(rows:readonly {low:number;high:number}[],low:number,high:number):number {
+ if(!Number.isFinite(low)||!Number.isFinite(high)||high<=low)return 0;
+ return rows.reduce((n,row)=>n+Number(Number.isFinite(row.low)&&Number.isFinite(row.high)&&row.high>=row.low&&row.high>=low&&row.low<=high),0);
+}
+export function embeddedPlotAvailable(mainHeight:number,mainTop:number,plotTop:number,scrollTop:number,dockHeight:number,footerHeight:number,paddingBottom:number):number {
+ return Math.floor(mainHeight-(plotTop-mainTop+scrollTop)-dockHeight-footerHeight-paddingBottom-8);
+}

@@ -1,0 +1,29 @@
+/* V151 consumer Charts → Community evidence bridge. Scoped; no global recoloring. */
+.v10-workspace .v151-community-entry{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:34px;padding:6px 10px;border:1px solid #34383d;border-radius:9px;
+  background:#171a1e;color:#e8e9eb;text-decoration:none;font-size:11px;
+  font-weight:650;white-space:nowrap;transition:border-color .15s ease,background .15s ease;
+}
+.v10-workspace .v151-community-entry:hover,
+.v10-workspace .v151-community-entry:focus-visible{
+  border-color:#a04e5a;background:#242025;outline-offset:3px;
+}
+.v10-workspace .vcom-chart-share-idea{
+  display:flex;align-items:center;gap:8px;min-height:42px;
+  padding:10px 12px;border-radius:8px;border:1px solid #564149;
+  background:#231d21;color:#eef0f1;text-decoration:none;
+  font-size:12px;line-height:1.4;font-weight:660;
+}
+.v10-workspace .vcom-chart-share-idea svg:last-child{margin-left:auto;flex:none}
+.v10-workspace .vcom-chart-share-idea:hover,
+.v10-workspace .vcom-chart-share-idea:focus-visible{
+  border-color:#a04e5a;background:#302329;outline-offset:2px;
+}
+@media(max-width:900px){
+ .v10-workspace .v151-community-entry{min-width:34px;padding:7px}
+ .v10-workspace .v151-community-entry span{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .v10-workspace .v151-community-entry{transition:none}
+}

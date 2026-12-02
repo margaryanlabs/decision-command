@@ -1,0 +1,35 @@
+.veto-ipo-filings { max-width: 1100px; margin-inline: auto; padding: clamp(14px,3vw,32px); color: var(--foreground); }
+.veto-ipo-filings h1 { margin-block: 8px; font-size: clamp(2rem,4vw,3rem); }
+.veto-ipo-filings header p, .veto-ipo-filings small, .veto-ipo-filings time { color: var(--muted-foreground); }
+.veto-ipo-filings__coverage { padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-block: 16px; }
+.veto-ipo-filings__coverage summary { cursor: pointer; }
+.veto-ipo-filings__coverage li { margin: 6px 0; }
+.veto-ipo-filings__filters { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); align-items: end; gap: 12px; }
+.veto-ipo-filings__filters label, .veto-ipo-filings__list small { display: grid; gap: 5px; }
+.veto-ipo-filings__filters :is(input,select) { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--background); color: var(--foreground); }
+.veto-ipo-filings__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.veto-ipo-filings__list li { display: grid; grid-template-columns: minmax(0,1fr) 5rem 7rem; gap: 12px; align-items: center; padding: 12px; }
+.veto-ipo-filings__list li + li { border-top: 1px solid var(--border); }
+.veto-ipo-filings__list a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.veto-ipo-filings__form { color: #f5f5f6; border-radius: 4px; background: #681a2b; width: fit-content; padding: 3px 6px; }
+@media (max-width: 540px) {
+  .veto-ipo-filings__list li { grid-template-columns: auto minmax(0,1fr); gap: 8px; }
+  .veto-ipo-filings__list li div { grid-column: 1/-1; }
+}
+
+.veto-ipo-filings__timeline {
+  margin-block: clamp(18px, 3vw, 30px);
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  scroll-margin-top: 84px;
+}
+.veto-ipo-filings__timeline-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
+.veto-ipo-filings__timeline h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.veto-ipo-filings__timeline h3 { margin-block: 10px 3px; }
+.veto-ipo-filings__timeline p { margin-block: 8px; }
+.veto-ipo-filings__timeline a { text-decoration: underline; text-underline-offset: 3px; }
+.veto-ipo-filings__timeline button { border: 1px solid var(--border); border-radius: 5px; padding: 6px 12px; }
+.veto-ipo-filings__timeline .veto-ipo-filings__list { margin-block: 12px; }
+.veto-ipo-filings__list li div > a + small + a { display: inline-block; margin-top: 5px; font-size: .82rem; }
