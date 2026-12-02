@@ -209,3 +209,16 @@ test("QRE-018: catalog paging resets filter and both scroll hosts",()=>{
  assert.ok(picker.includes('querySelector<HTMLElement>(".vcd-catalog-scroll")?.scrollTo'));
  assert.ok(picker.includes('market.base + "/" + market.quote + " · " + market.venue + " · " + market.kind'));
 });
+
+test("QRE-032/036: exact market identity, current SEC receipt, browser ledger privacy and Eye navigation",()=>{
+ const markets=read("src/routes/_shell.markets.tsx"),invest=read("src/routes/_shell.invest.tsx"),ledger=read("src/components/portfolio/portfolio-ledger.tsx"),eye=read("src/components/charts/veto-eye-lite.tsx");
+ assert.ok(markets.includes("candidateSnapshot?.symbol===selected?candidateSnapshot:null"));
+ assert.ok(!markets.includes("radar.bySymbol[selected] ?? radar.snapshots[0]"));
+ assert.ok(invest.includes("result.issuer?.symbol!==symbol"));
+ assert.ok(invest.includes("state.attempt===attempt"));
+ assert.ok(ledger.includes("window.localStorage.removeItem(storageKey)"));
+ assert.ok(ledger.includes("confirmForget&&"));
+ assert.ok(ledger.includes("not a private account vault"));
+ assert.ok(eye.includes('pendingAnchor.current=null;setWorkspace("overview")'));
+ assert.ok(eye.includes("if(pendingAnchor.current!==id)return"));
+});
