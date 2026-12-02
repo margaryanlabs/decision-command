@@ -37,16 +37,19 @@ export function createIdentityController(auth,fetcher=fetch,inboxReader=null){
  if(access.ai==='signed-out'||candidate.expires_at*1000<=Date.now())return signedOut();session=candidate;aiAccess=access.ai;return {state:'verified',...access};
  }catch{return id===revision?{state:'unavailable'}:{state:'superseded'}}},
  async signOut(){++revision;clear();try{const {error}=await auth.signOut({scope:'local'});return {...signedOut(),revoked:!error}}catch{return {...signedOut(),revoked:false}}},
- async aiRequest(action,payload){
+ async aiRequest(action,payload,signal){
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
   if(aiAccess!=='authorized')return {state:'restricted'};
   if(pending.size)return {state:'busy'};
   const id=revision,controller=new AbortController();pending.add(controller);
+  const stop=()=>controller.abort();
+  if(signal?.aborted){pending.delete(controller);return {state:'cancelled'}}
+  signal?.addEventListener('abort',stop,{once:true});
   const timer=setTimeout(()=>controller.abort(),70000);
-  try{const result=await postMobileAi(fetcher,session.access_token,action,payload,controller.signal);if(id!==revision||controller.signal.aborted)return {state:'superseded'};
+  try{const result=await postMobileAi(fetcher,session.access_token,action,payload,controller.signal);if(id!==revision)return {state:'superseded'};if(signal?.aborted)return {state:'cancelled'};if(controller.signal.aborted)return {state:'unavailable'};
    if(!session||session.expires_at*1000<=Date.now()){++revision;clear();return {state:'signed-out'}}
    if(result.state==='signed-out'){++revision;clear()}else if(result.state==='restricted')aiAccess='restricted';return result;
-  }finally{clearTimeout(timer);pending.delete(controller)}
+  }finally{signal?.removeEventListener('abort',stop);clearTimeout(timer);pending.delete(controller)}
  },
  async memoryRequest(){
   if(!session||!Number.isFinite(session.expires_at)||session.expires_at*1000<=Date.now())return {state:'signed-out'};
