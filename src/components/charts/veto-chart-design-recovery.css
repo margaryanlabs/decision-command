@@ -1346,3 +1346,8 @@
 
 /* QRE-017/019/020/021: make the primary research scope visible in secondary chart sessions. */
 [data-vcd-review="true"][data-theme] .vcd-primary-scope{margin:4px 0;padding:6px 8px;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-panel);color:var(--v19-text);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+
+/* QRE-043/049: finance values and focus are scoped to the professional chart. */
+[data-vcd-review="true"][data-theme] :is(.v18-quote,.vcd-ohlcv,.v21-candle-ribbon,.v20-candle-stats,.v20-candle-volume,.vcd-workspace-pane-head){font-variant-numeric:tabular-nums}
+[data-vcd-review="true"][data-theme] :is(.vcd-plot-context,.vcd-workspace-pane-head,.vcd-extended-panel) :is(button,summary):focus-visible{outline:2px solid var(--v19-text);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){[data-vcd-review="true"][data-theme] :is(.vcd-mobile-dock,.vcd-drawing-rail,.vcd-group-header) button{animation:none!important;transition:none!important}}
