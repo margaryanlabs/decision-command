@@ -63,7 +63,7 @@ function App(){
  const chat=scopedValue(chatEntry,scopeKey,initialChat),sessionActivity=scopedValue(activityEntry,scopeKey,()=>[]);
  function setChat(update){setChatEntry(old=>updateScoped(old,scopeKey,scopeRef.current,update,initialChat))}
  function setSessionActivity(update){setActivityEntry(old=>updateScoped(old,scopeKey,scopeRef.current,typeof update==="function"?update:()=>update,()=>[]))}
- useEffect(()=>{setChatEntry(old=>old?.scope===scopeKey?old:null);setActivityEntry(old=>old?.scope===scopeKey?old:null);setCopilotSeed(null);setHistory(false);setQuery("");setPinnedScope(null);setContextMode("FOLLOW");contextSession.setMode("FOLLOW");contextSession.setActive(null);contextSession.cancel()},[scopeKey,contextSession]);
+ useEffect(()=>{setChatEntry(old=>old?.scope===scopeKey?old:null);setActivityEntry(old=>old?.scope===scopeKey?old:null);setCopilotSeed(null);setHistory(false);setQuery("");setPinnedScope(null);setRoomStack([]);setContextMode("FOLLOW");contextSession.setMode("FOLLOW");contextSession.setActive(null);contextSession.cancel()},[scopeKey,contextSession]);
  useEffect(()=>{setMarket(v=>v.snapshotEpoch===identity.sessionEpoch&&canUseAi?v:{...clearSnapshots(v),snapshotEpoch:identity.sessionEpoch})},[canUseAi,identity.sessionEpoch]);
  function chooseAsset(symbol){setMarket(v=>selectMarket(v,symbol));setChat(v=>setContext(v,symbol.replace(/USDT$/,""),v.interval))}
  function receiveSnapshot(symbol,reply,archived,reference=null){if(!canUseAi||!identity.isCurrentSession()||scopeRef.current!==scopeKey)return;
