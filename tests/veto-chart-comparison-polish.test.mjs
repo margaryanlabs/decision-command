@@ -117,3 +117,21 @@ test("Ask archive admits only validated prospective records and Decision Memory 
  const memory=read("src/components/charts/veto-charts-v176-decision-memory.tsx");
  assert.match(memory,/validDecisionMarketMoves\(v\.decisions,v\.marks,Date\.now\(\)\)/);
 });
+
+// QRE-005: test the real shared price viewport policy and its renderer binding.
+test("horizontal chart swipes preserve automatic price scaling", async()=>{
+ const {shouldPanPrice,panPriceViewport}=await import("../src/domain/chart-price-viewport.ts");
+ for(const [dx,dy] of [[100,12],[100,-12],[20,20],[3,8],[0,9],[100,3]])assert.equal(shouldPanPrice(dx,dy,false),false);
+ for(const [dx,dy] of [[8,30],[8,-30],[0,10]])assert.equal(shouldPanPrice(dx,dy,false),true);
+ assert.equal(shouldPanPrice(100,12,true),true);
+ assert.equal(shouldPanPrice(0,2,true),false);
+ assert.equal(shouldPanPrice(NaN,30,false),false);
+ assert.equal(shouldPanPrice(0,Infinity,false),false);
+ const origin={low:100,high:200};
+ assert.equal(panPriceViewport(origin,30,0),origin);
+ assert.deepEqual(panPriceViewport(origin,30,300),{low:110,high:210});
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(renderer.includes("shouldPanPrice(dx,dy,manualPriceRef.current!==null)"));
+ assert.ok(renderer.includes("next!==drag.priceRange||manualPriceRef.current!==null"));
+ assert.ok(!renderer.includes("if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange"));
+});
