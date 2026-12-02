@@ -1,3 +1,4 @@
+import {pointReference} from "./point-ask.mjs";
 // A chart observation is a UI context, never authorization, execution, or AI evidence.
 export const emptyChartContext=()=>null;
 const validId=v=>typeof v==="string"&&v.length>0&&v.length<=80&&/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]*|@[0-9]+|PURR\/USDC)$/.test(v)&&!v.includes("..")&&!v.includes("::");
@@ -7,7 +8,10 @@ export function chartContext(input){
  const state=["READY","STALE","INSUFFICIENT","REPLAY","EXTENDED"].includes(input.state)?input.state:"INSUFFICIENT";
  const close=Number.isSafeInteger(input.close)&&input.close>0&&input.close<=Date.now()?input.close:null;
  const selected=typeof input.selected==="string"&&input.selected.length<=200?input.selected:null;
- return {coin:input.coin,base:input.base,quote:input.quote,venue:input.venue,kind:input.kind,interval:input.interval,state,close,selected};
+ const context={coin:input.coin,base:input.base,quote:input.quote,venue:input.venue,kind:input.kind,interval:input.interval,state,close,selected};
+ if(Object.hasOwn(input,"fetchedAt"))context.fetchedAt=Number.isSafeInteger(input.fetchedAt)&&input.fetchedAt>=1e12&&input.fetchedAt<=Date.now()?input.fetchedAt:null;
+ const p=pointReference({...context,point:input.point});
+ return p?{...context,point:{id:p.id,kind:p.kind,state:p.state,price:p.price,confirmedAt:p.confirmedAt,asOf:p.cutoff,source:"Hyperliquid/candleSnapshot",symbol:p.instrument,interval:p.timeframe}}:context;
 }
 export function sameChartContext(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 export function copilotTarget(c){

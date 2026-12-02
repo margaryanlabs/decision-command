@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {comparisonContext} from './comparison-context.ts';
+const close=1700000000000,now=1800000000000;
+const market={coin:'ETH',base:'ETH',quote:'USD',venue:'Hyperliquid',kind:'perp'};
+const point={id:'support:1',kind:'support_zone',state:'CANDIDATE',source:'Hyperliquid/candleSnapshot',symbol:'ETH',interval:'1h',asOf:close+1,confirmedAt:close,price:2000};
+const input={market,interval:'1h',status:'current',historical:false,resultStatus:'READY',close,point,now};
+test('secondary uses its own market, interval and close',()=>{const x=comparisonContext(input);assert.equal(x.coin,'ETH');assert.equal(x.interval,'1h');assert.equal(x.close,close);assert.equal(x.state,'READY');assert.equal(x.selected,point.id)});
+test('stale loading historical and insufficient data cannot grant READY or a point',()=>{for(const patch of [{status:'stale'},{status:'loading'},{historical:true},{resultStatus:'INSUFFICIENT'},{close:now}]){const x=comparisonContext({...input,...patch});assert.notEqual(x.state,'READY');assert.equal(x.point,null)}});
+test('mismatched source, object or slice cannot be selected',()=>{for(const patch of [{source:'Binance/klines'},{symbol:'BTC'},{interval:'4h'},{asOf:close},{confirmedAt:now},{price:NaN}])assert.equal(comparisonContext({...input,point:{...point,...patch}}).point,null)});
+test('unknown provider and absent market are withheld',()=>{assert.equal(comparisonContext({...input,market:null}),null);assert.equal(comparisonContext({...input,market:{...market,venue:'Binance'}}),null)});

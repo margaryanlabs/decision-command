@@ -13,7 +13,7 @@ export function eyeComparisonDraft(report,load,symbol,ru,now=Date.now()){
  const rows=report.markets?.filter(row=>row.symbol===symbol);
  if(rows?.length!==1||rows[0].priceObservedAt!==report.observedAt)return null;
  const at=new Date(report.observedAt).toISOString();
- return {symbol:target,question:ru?`Исследуй ${target} на Binance.US Spot (1h). В VETO EYE наблюдался ${symbol} Hyperliquid Perp, срез ${at}. Это отдельный рынок и часы наблюдения. Не считай данные EYE переданными или независимо проверенными; не выводи причинность или торговый сигнал.`:`Research ${target} on Binance.US Spot (1h). VETO EYE observed ${symbol} Hyperliquid Perp at ${at}. This is a separate market and observation clock. Do not treat EYE data as supplied or independently verified; do not infer causality or a trade signal.`};
+ return {symbol:target,eyeReference:{symbol,source:"Hyperliquid",observedAt:report.observedAt,freshness:sourceFreshness(report,load,now)},question:ru?`Исследуй ${target} на Binance.US Spot (1h). В VETO EYE наблюдался ${symbol} Hyperliquid Perp, срез ${at}. Это отдельный рынок и часы наблюдения. Не считай данные EYE переданными или независимо проверенными; не выводи причинность или торговый сигнал.`:`Research ${target} on Binance.US Spot (1h). VETO EYE observed ${symbol} Hyperliquid Perp at ${at}. This is a separate market and observation clock. Do not treat EYE data as supplied or independently verified; do not infer causality or a trade signal.`};
 }
 export function sessionDraft(draft,epoch,id){
  if(!draft||!spotHandoff(draft.symbol?.replace(/USDT$/,""))||!draft.symbol.endsWith("USDT")||typeof draft.question!=="string"||!draft.question.trim()||draft.question.length>1600||typeof id!=="string"||!id||epoch===null||epoch===undefined)return null;

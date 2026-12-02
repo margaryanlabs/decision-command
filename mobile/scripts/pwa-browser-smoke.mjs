@@ -56,11 +56,176 @@ try{
    }
   }
  }
+ // Cold guest AI uses the same workspace; no live composer or fake answer.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(0).click();
+ const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
+ await ai.waitFor();
+ assert.notEqual(await ai.getAttribute('data-ai-admission'),'authorized','guest must not receive live AI');
+ assert.equal(await ai.locator('.live-composer').count(),0);
+ assert.equal(await ai.locator('.signature-answer').count(),0);
+ assert.equal(await ai.getByRole('button',{name:'New dialogue',exact:true}).isDisabled(),true);
+ assert.equal(await ai.getByRole('button',{name:'History',exact:true}).isDisabled(),true);
+ const draft=ai.locator('.local-draft-tools');
+ if(!await draft.evaluate(e=>e.open))await draft.locator('summary').click();
+ const input=draft.locator('textarea');await input.fill('Local research draft only');
+ await nav.getByRole('button').nth(1).click();await nav.getByRole('button').nth(0).click();
+ assert.equal(await input.inputValue(),'Local research draft only');
+ await page.setViewportSize({width:320,height:460});
+ await input.focus();
+ const geometry=await ai.evaluate(e=>{const b=e.getBoundingClientRect(),n=e.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {bottom:b.bottom,nav:n.top,width:b.width,bodyScroll:getComputedStyle(e.querySelector('.dialogue-body')).overflowY}});
+ assert.ok(geometry.width>0&&geometry.bottom<=geometry.nav+2,'AI workspace above global navigation');
+ assert.equal(geometry.bodyScroll,'auto');
+ await input.fill('');
+ console.log('MOBILE_AI_GUEST PASS unified workspace, blocked transport UI, local draft continuity, bounded stream');
+ // Embedded Charts must expose one global navigation and preserve every original section.
+ for(const width of [320,390,720]){
+  await page.setViewportSize({width,height:844});
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  await nav.getByRole('button').nth(2).click();
+  const terminal=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+  await terminal.locator('[data-mobile-chart-presentation=true]').waitFor({timeout:25000});
+  const tools=terminal.getByRole('group',{name:'Chart tools',exact:true});
+  await tools.waitFor();
+  assert.equal(await terminal.locator('.vcd-mobile-dock').count(),0,'no duplicate terminal bottom dock');
+  assert.equal(await page.locator('.app>nav').count(),1);
+  await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.workspaceMeasured==='true');
+  for(const name of ['Decisions','Intelligence','LIVE','More']){
+   await tools.getByRole('button',{name,exact:true}).click();
+   const panel=name==='Intelligence'?terminal.locator('[data-vcd-inspector=true].is-open'):terminal.locator('[data-vcd-group="'+name.toLowerCase()+'"]');
+   await panel.waitFor({state:'visible'});
+   let previous=0;
+   for(const size of ['Peek','Half','Full']){
+    await panel.getByRole('button',{name:size,exact:true}).click();
+    const sizeAttr=name==='Intelligence'?'data-sheet-size':'data-vcd-size';
+    await page.waitForFunction(({size,attr})=>{const e=document.querySelector('.pane-slot:not([hidden]) .embedded-terminal ['+attr+'="'+size+'"]');return !!e},{size:size.toLowerCase(),attr:sizeAttr});
+    const bounds=await panel.evaluate(el=>{const p=el.getBoundingClientRect(),app=el.closest('.app'),m=app.querySelector(':scope>main').getBoundingClientRect(),n=app.querySelector(':scope>nav').getBoundingClientRect();return {top:p.top,bottom:p.bottom,height:p.height,mainTop:m.top,navTop:n.top}});
+    assert.ok(bounds.top>=bounds.mainTop-2&&bounds.bottom<=bounds.navTop+2,name+' '+size+' sheet outside app workspace '+width);
+    assert.ok(bounds.height>=previous,name+' sheet stops must not shrink on expansion');
+    previous=bounds.height;
+   }
+   await panel.getByRole('button',{name:'Return to chart',exact:true}).click();
+   await panel.waitFor({state:'hidden'});
+   await tools.getByRole('button',{name:'Chart',exact:true}).waitFor({state:'visible'});
+  }
+  console.log('MOBILE_SHEET_GEOMETRY PASS '+width+' contextual routes, three sheet stops, close and global nav');
+ }
+ // Explicit release gate: real network data, original SVG geometry, screenshot artifacts.
+ // No synthetic candles and no silent skip on missing exchange data when enabled.
+ if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){
+  const {mkdir}=await import('node:fs/promises');
+  const {join}=await import('node:path');
+  const out=process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-screenshots';
+  await mkdir(out,{recursive:true});
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
+   await page.setViewportSize({width,height});
+   await nav.getByRole('button').nth(2).click();
+   const plot=page.locator('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true][data-veto-visible-candles]').first();
+   await plot.waitFor({timeout:45000});
+   const reset=page.locator('.pane-slot:not([hidden]) .embedded-terminal').getByRole('button',{name:'Reset viewport',exact:true}).first();
+   await reset.click();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true]')).some(el=>el.dataset.vcdPriceScale==='auto'&&Number(el.dataset.vetoVisibleCandles)>0&&Array.from(el.querySelectorAll('[data-candle-geometry="observed-closed-bars"] path')).some(p=>Boolean(p.getAttribute('d')?.trim()))),{},{timeout:45000});
+   await page.locator('.app>main').evaluate(el=>el.scrollTo(0,0));
+   const measure=()=>plot.evaluate(el=>{const rect=el.getBoundingClientRect(),main=el.closest('.app>main').getBoundingClientRect(),nav=el.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {plotWidth:rect.width,plotHeight:rect.height,plotTop:rect.top,plotBottom:rect.bottom,mainTop:main.top,mainBottom:main.bottom,navTop:nav.top,visibleCandles:Number(el.dataset.vetoVisibleCandles),priceLow:Number(el.dataset.vcdPriceLow),priceHigh:Number(el.dataset.vcdPriceHigh),scale:el.dataset.vcdPriceScale}});
+   const before=await measure();
+   assert.ok(before.plotWidth>100&&before.plotHeight>100,'usable chart geometry '+width);
+   assert.ok(before.visibleCandles>0&&before.priceHigh>before.priceLow,'real visible closed candles '+width);
+   await page.screenshot({path:join(out,'chart-'+width+'-before.png')});
+   const rail=page.locator('.pane-slot:not([hidden]) .embedded-terminal .vcd-rail-toggle').first();
+   if(await rail.isVisible()){
+    await rail.click();await rail.click();
+    await page.locator('.app>main').evaluate(el=>el.scrollTo(0,0));
+    await page.waitForFunction(({w,h})=>{const p=document.querySelector('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true]');if(!p)return false;const r=p.getBoundingClientRect();return Math.abs(r.width-w)<=4&&Math.abs(r.height-h)<=4},{w:before.plotWidth,h:before.plotHeight},{timeout:10000});
+   }
+   const after=await measure();
+   await page.screenshot({path:join(out,'chart-'+width+'-after-rail.png')});
+   console.log('MOBILE_CHART_GEOMETRY '+JSON.stringify({width,height,before,after}));
+   if(width===390){
+    // Use a real registry object through the original accessible SVG action.
+    const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
+    await object.waitFor({timeout:45000});
+    await object.focus();await object.press('Enter');
+    const point=page.locator('.pane-slot:not([hidden]) [data-point-ask=ready]');
+    await point.waitFor({timeout:15000});
+    await point.getByRole('button',{name:'Point & Ask',exact:true}).click();
+    const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
+    await ai.waitFor();
+    const draft=ai.locator('.local-draft-tools textarea');
+    await draft.waitFor();
+    const question=await draft.inputValue();
+    assert.match(question,/Binance.US Spot/);
+    assert.match(question,/Hyperliquid Perp/);
+    assert.match(question,/local reference, not evidence/);
+    assert.equal(await ai.locator('.signature-answer').count(),0);
+    assert.equal(await ai.locator('.live-composer').count(),0,'guest Point & Ask must remain local');
+    console.log('MOBILE_POINT_ASK PASS actual selected registry object, explicit separate-source draft, no AI answer');
+   }
+   await nav.getByRole('button').nth(0).click();
+   await nav.getByRole('button').nth(2).click();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) svg[data-veto-visible-candles]')).some(el=>Number(el.dataset.vetoVisibleCandles)>0),{},{timeout:45000});
+  }
+ }
+ // Native comparison structural gate: original workspace, not duplicated terminal or iframe.
+ // The optional Point & Ask test can leave a latent second workspace on narrow screens.
+ // Explicitly restore one workspace before comparing widths; never confuse split with grid.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(2).click();
+ await page.locator('.app>header button').nth(2).click();
+ await page.locator('.dual select').selectOption('');
+ await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ const multi=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
+ const counts=multi.getByRole('group',{name:'Chart count',exact:true});
+ await counts.waitFor({timeout:25000});
+ await counts.getByRole('button',{name:'4',exact:true}).click();
+ const grid=multi.locator('[data-vcd-workspace-grid="4"]');
+ await grid.waitFor();
+ assert.equal(await grid.locator('[data-vcd-pane-index]').count(),4);
+ const activeCharts=grid.getByRole('group',{name:'Active chart',exact:true});
+ await activeCharts.getByRole('button').nth(1).click();
+ await grid.locator('[data-vcd-pane-index="1"][data-vcd-pane-active="true"]').waitFor();
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1,'compact multi-chart uses one focused graph');
+ await page.setViewportSize({width:1280,height:900});
+ await page.waitForFunction(()=>document.querySelector('.pane-slot:not([hidden]) .embedded-terminal')?.dataset.chartGridCompact==='false');
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),4,'wide grid displays four panes');
+ await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Expand chart 2',exact:true}).click();
+ assert.equal(await grid.locator('[data-vcd-pane-index]:visible').count(),1);
+ await grid.locator('[data-vcd-pane-index="1"]').getByRole('button',{name:'Restore chart grid',exact:true}).click();
+ await counts.getByRole('button',{name:'2',exact:true}).click();
+ await multi.locator('[data-vcd-workspace-grid="2"]').waitFor();
+ assert.equal(await multi.locator('[data-vcd-workspace-grid="2"] [data-vcd-pane-index]').count(),2);
+ await counts.getByRole('button',{name:'1',exact:true}).click();
+ await multi.locator('[data-vcd-workspace-grid="2"]').waitFor({state:'detached'});
+ await grid.waitFor({state:'detached'});
+ assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
+ assert.equal(await multi.locator('iframe').count(),0);
+ console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
+ await page.setViewportSize({width:390,height:844});
+ if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+ await nav.getByRole('button').nth(3).click();
+ const activity=page.locator('.pane-slot:not([hidden]) .activity-product');
+ await activity.getByLabel('Activity type',{exact:true}).selectOption('observer');
+ await activity.getByLabel('Activity asset',{exact:true}).selectOption('ETH');
+ assert.equal(await activity.locator('[data-session-kind=observer]').count(),0,'no synthetic Observer events');
+ await activity.getByRole('button',{name:/Decision history/}).click();
+ await page.locator('.pane-slot:not([hidden]) #mobile-decision-memory[open]').waitFor();
+ assert.equal(await page.locator('.pane-slot:not([hidden]) #mobile-decision-memory .pcc-record').count(),0,'no fabricated owner memory');
+ console.log('MOBILE_OBSERVER_ACTIVITY PASS filters, guest absence of synthetic receipts, direct gated memory navigation');
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
  await nav.getByRole('button').nth(1).click();
  await page.getByRole('button',{name:/Global registry/}).click();
+ await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
+ await page.getByRole('textbox',{name:'Search instruments'}).fill('SPY');
+ await page.locator('.global-instrument').filter({hasText:'SPY'}).first().click();
+ await page.getByRole('heading',{name:'Instrument profile',exact:true}).waitFor();
+ assert.equal(await page.locator('.research-room .veto-invest-filings__valuation').count(),0,'ETF must not receive company DCF');
+ await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await page.getByRole('textbox',{name:'Search instruments'}).fill('AAPL');
  await page.locator('.global-instrument').filter({hasText:'AAPL'}).first().click();
@@ -78,6 +243,17 @@ try{
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('heading',{name:'Global Markets',exact:true}).waitFor();
  await nav.getByRole('button').nth(4).click();
+ await page.locator('.personal-overview').getByRole('button',{name:/Membership/}).click();
+ const membership=page.locator('#mobile-membership-detail[open] .membership-hero');
+ await membership.waitFor();
+ assert.notEqual(await membership.getAttribute('data-membership-state'),'verified','guest must not inherit verified membership');
+ assert.equal(await membership.locator('.membership-tier').innerText(),'—');
+ assert.equal(await page.locator('.membership-policy-tier').count(),4);
+ for(const width of [320,390,720,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'membership viewport '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.locator('.personal-workspace').getByRole('button',{name:/Portfolio/}).click();
  await page.getByRole('heading',{name:'Portfolio What-If'}).waitFor();
  await page.locator('.veto-portfolio-what-if__add select').selectOption('AAPL');
@@ -103,12 +279,22 @@ try{
  await page.locator('.split-setting input').fill('60');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
- assert.ok(await page.locator('.panes').evaluate(e=>e.style.getPropertyValue('--primary-ratio').endsWith('%')));
+ const measured=async()=>page.locator('.panes.split').evaluate(e=>{const l=e.querySelector('[data-pane-side=left]'),r=e.querySelector('[data-pane-side=right]');if(!l||!r)return null;const a=l.getBoundingClientRect(),b=r.getBoundingClientRect();return {left:l.dataset.workspace,right:r.dataset.workspace,leftX:a.x,rightX:b.x,leftWidth:a.width,rightWidth:b.width,width:e.clientWidth,gap:b.left-a.right,leftOverflow:getComputedStyle(l).overflowY,rightOverflow:getComputedStyle(r).overflowY}});
+ const first=await measured();assert.ok(first&&first.leftWidth>=319&&first.rightWidth>=319&&Math.abs(first.leftWidth+first.rightWidth+first.gap-first.width)<=2,'measured split must not overflow');
+ assert.equal(first.leftOverflow,'auto');assert.equal(first.rightOverflow,'auto');
+ await nav.getByRole('button').nth(2).click();
+ await page.waitForFunction(()=>document.querySelector('.app>nav button[aria-current=page]')?.textContent.includes('Charts'));
+ const focused=await measured();assert.equal(focused.left,first.left);assert.equal(focused.right,first.right);assert.equal(focused.leftX,first.leftX);assert.equal(focused.rightX,first.rightX);
+ await page.setViewportSize({width:1280,height:900});
+ await page.waitForFunction(()=>document.querySelector('.embedded-terminal')?.dataset.paneCompact==='true');
+ const wide=await measured();assert.ok(wide&&wide.leftWidth>=320&&wide.rightWidth>=320);
+ await page.setViewportSize({width:720,height:800});
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('veto-mobile-visual-v1')).split),60);
  await page.setViewportSize({width:360,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
  await page.setViewportSize({width:720,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===2);
+ const restored=await measured();assert.equal(restored.left,first.left);assert.equal(restored.right,first.right);
  await page.setViewportSize({width:360,height:800});
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
  console.log('PWA responsive QA PASS: '+checked+' combinations, modal focus/escape, split preference and fold collapse/restore');

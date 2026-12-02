@@ -6,6 +6,7 @@ export function SignatureCore({state="idle",ru}){
  waiting:["Waiting for server","Ожидание ответа сервера","Research request submitted; no progress estimate","Запрос отправлен; этап обработки неизвестен"],
  working:["Working with history","Работа с историей","Reading or updating dialogue records","Работа с записями диалога"],
  completed:["Response received","Ответ получен","Review evidence and limitations","Изучите доказательства и ограничения"],
+ restricted:["Access not enabled","Доступ не активирован","No request submitted","Запрос не отправлен"],
  offline:["Offline","Нет сети","New requests unavailable","Новые запросы недоступны"],
  error:["Response not verified","Ответ не подтверждён","Check the request status","Проверьте состояние запроса"]
  };
