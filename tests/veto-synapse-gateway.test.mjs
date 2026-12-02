@@ -419,3 +419,11 @@ test("financial planning is opt-in, verified-account scoped, and never contacts 
  const operatorOnly=gateway(noFetch,{VETO_AI_FINANCIAL_PLAN_ENABLED:"true"});
  assert.equal((await operatorOnly.POST({request:request("visitor",body)})).status,403);
 });
+
+test("financial research keeps SEC rights and operator-only gates before source acquisition",async()=>{
+ const body={action:"financial_research",payload:{task:"EARNINGS",symbols:["AAPL"]}};
+ const route=gateway(()=>assert.fail("unexpected upstream"),{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_RESEARCH_ENABLED:"true"});
+ assert.equal((await route.POST({request:request("visitor",body)})).status,403);
+ assert.equal((await route.POST({request:request("operator",body)})).status,404);
+ assert.equal((await route.POST({request:request("operator",{...body,payload:{task:"VALUATION",symbols:["AAPL"]}})})).status,400);
+});
