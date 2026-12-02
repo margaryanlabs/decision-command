@@ -47,11 +47,12 @@ export function LiveDialogue({identity,ru,asset,onAsset,onSnapshot,contextCard,s
   let frame=0;
   const sync=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
    const parent=root.parentElement;if(!parent||root.getBoundingClientRect().width<=0)return;
-   const m=getComputedStyle(main),p=getComputedStyle(parent);
-   const height=main.clientHeight-(parseFloat(m.paddingTop)||0)-(parseFloat(m.paddingBottom)||0)-(parseFloat(p.paddingTop)||0)-(parseFloat(p.paddingBottom)||0);
+   const pane=root.closest(".panes.split>.pane-slot"),host=pane??main;
+   const m=getComputedStyle(host),p=getComputedStyle(parent);
+   const height=host.clientHeight-(parseFloat(m.paddingTop)||0)-(parseFloat(m.paddingBottom)||0)-(parseFloat(p.paddingTop)||0)-(parseFloat(p.paddingBottom)||0);
    if(height>0)root.style.setProperty("--ai-usable-height",height+"px");
   });};
-  const ro=new ResizeObserver(sync);ro.observe(main);ro.observe(root.parentElement);sync();
+  const ro=new ResizeObserver(sync);ro.observe(main);ro.observe(root.parentElement);const pane=root.closest(".pane-slot");if(pane)ro.observe(pane);sync();
   return()=>{cancelAnimationFrame(frame);ro.disconnect();root.style.removeProperty("--ai-usable-height")};
  },[active]);
  useEffect(()=>{if(!active||history!==null||!followRef.current)return;const body=bodyRef.current;if(body)body.scrollTop=body.scrollHeight},[active,turns.length,!!pending,history]);
