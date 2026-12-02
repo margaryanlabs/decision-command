@@ -142,6 +142,26 @@ try{
    const after=await measure();
    await page.screenshot({path:join(out,'chart-'+width+'-after-rail.png')});
    console.log('MOBILE_CHART_GEOMETRY '+JSON.stringify({width,height,before,after}));
+   if(width===390){
+    // Use a real registry object through the original accessible SVG action.
+    const object=page.locator('.pane-slot:not([hidden]) .embedded-terminal [data-object-id][role=button][aria-pressed=false]:visible').first();
+    await object.waitFor({timeout:45000});
+    await object.focus();await object.press('Enter');
+    const point=page.locator('.pane-slot:not([hidden]) [data-point-ask=ready]');
+    await point.waitFor({timeout:15000});
+    await point.getByRole('button',{name:'Point & Ask',exact:true}).click();
+    const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
+    await ai.waitFor();
+    const draft=ai.locator('.local-draft-tools textarea');
+    await draft.waitFor();
+    const question=await draft.inputValue();
+    assert.match(question,/Binance.US Spot/);
+    assert.match(question,/Hyperliquid Perp/);
+    assert.match(question,/local reference, not evidence/);
+    assert.equal(await ai.locator('.signature-answer').count(),0);
+    assert.equal(await ai.locator('.live-composer').count(),0,'guest Point & Ask must remain local');
+    console.log('MOBILE_POINT_ASK PASS actual selected registry object, explicit separate-source draft, no AI answer');
+   }
    await nav.getByRole('button').nth(0).click();
    await nav.getByRole('button').nth(2).click();
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) svg[data-veto-visible-candles]')).some(el=>Number(el.dataset.vetoVisibleCandles)>0),{},{timeout:45000});
