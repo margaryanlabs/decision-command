@@ -24,3 +24,26 @@ export function parseSynapseEnvelope(input:unknown):Envelope|null {
   const key=action as Action;
   return {action:key,path:ACTIONS[key],fields};
 }
+
+// Shared public boundary. Exact payload keys, consent and actor-independent
+// identifiers are checked before the private gateway; the Python schema and
+// actor-scoped storage remain authoritative.
+const dialogueId=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const question=(f:Record<string,unknown>)=>
+  (f["symbol"]==="BTCUSDT"||f["symbol"]==="ETHUSDT"||f["symbol"]==="SOLUSDT")&&
+  (f["locale"]==="ru"||f["locale"]==="en")&&typeof f["question"]==="string"&&
+  f["question"].trim().length>=3&&Array.from(f["question"]).length<=1600;
+const exact=(f:Record<string,unknown>,required:string[],optional:string[]=[])=>required.every(k=>Object.hasOwn(f,k))&&Object.keys(f).every(k=>required.includes(k)||optional.includes(k));
+export function publicDialogueAdmission(envelope:Envelope):"ALLOW"|"INVALID_REQUEST"|"OPERATOR_REQUIRED"{
+ const {action,fields:f}=envelope;
+ switch(action){
+  case "contextual_ask":return exact(f,["symbol","locale","question","external_planner"])&&question(f)&&f["external_planner"]===false?"ALLOW":"INVALID_REQUEST";
+  case "dialogue_list":return Object.keys(f).length===0?"ALLOW":"INVALID_REQUEST";
+  case "dialogue_read":
+  case "dialogue_delete":return exact(f,["conversation_id"])&&dialogueId(f["conversation_id"])?"ALLOW":"INVALID_REQUEST";
+  case "dialogue_ask":return exact(f,["conversation_id","request_id","symbol","locale","question","consent_to_store"],["include_previous"])&&
+   dialogueId(f["conversation_id"])&&dialogueId(f["request_id"])&&question(f)&&f["consent_to_store"]===true&&
+   (!Object.hasOwn(f,"include_previous")||typeof f["include_previous"]==="boolean")?"ALLOW":"INVALID_REQUEST";
+  default:return "OPERATOR_REQUIRED";
+ }
+}

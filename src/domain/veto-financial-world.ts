@@ -62,7 +62,7 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
  if(eye&&stamp(eye.newsAsOf)&&eye.newsAsOf<=cutoffMs&&Array.isArray(eye.nodes)&&eye.nodes.length<=256&&Array.isArray(eye.edges)&&eye.edges.length<=512){
   const nodes=new Map<string,typeof eye.nodes[number]>(),duplicate=new Set<string>();
   for(const n of eye.nodes){if(!n||typeof n.id!=="string")continue;if(nodes.has(n.id))duplicate.add(n.id);else nodes.set(n.id,n);}
-  const publicationIds=new Set<string>();
+  const publicationUrls=new Map<string,string>();
   for(const n of nodes.values()){
    if(n.kind!=="EVENT")continue;
    const url=canonicalUrl(n.sourceUrl);
@@ -71,18 +71,25 @@ export function buildFinancialWorld(cutoffMs:number,contexts:readonly FinancialC
     (n.sourceTimeBasis!=="PUBLISHER_PUBLISHED"&&n.sourceTimeBasis!=="INDEX_FIRST_SEEN")){
     model.rejectedPublications++;continue;
    }
-   publicationIds.add(n.id);
+   publicationUrls.set(n.id,url);
    model.publications.push({id:n.id,sourceId:n.sourceId,url,sourceTimeMs:n.sourceAt,availableMs:n.ingestedAt,timeBasis:n.sourceTimeBasis});
+  }
+  // Index only admitted, deduplicated instruments. Multiple matches stay
+  // ambiguous; never pick a venue merely to save a scan.
+  const bySymbol=new Map<string,{instrument:WorldInstrument;count:number}>();
+  for(const instrument of model.instruments){
+   const match=bySymbol.get(instrument.symbol);
+   if(match)match.count++;else bySymbol.set(instrument.symbol,{instrument,count:1});
   }
   const seen=new Set<string>();
   for(const edge of eye.edges){
-   if(!edge||edge.kind!=="LITERAL_SOURCE_MENTION"||edge.status!=="SOURCE_TEXT"||!publicationIds.has(edge.from))continue;
+   if(!edge||edge.kind!=="LITERAL_SOURCE_MENTION"||edge.status!=="SOURCE_TEXT"||!publicationUrls.has(edge.from))continue;
    const event=nodes.get(edge.from),target=nodes.get(edge.to);
    if(!event||!target||target.kind!=="ASSET"||duplicate.has(edge.to)||edge.to!=="asset:"+target.label||
-    edge.evidenceId!==event.sourceId||canonicalUrl(edge.sourceUrl)!==canonicalUrl(event.sourceUrl))continue;
-   const matches=model.instruments.filter(i=>i.symbol===target.label);
-   if(matches.length!==1){model.ambiguousMentions++;continue;}
-   const instrument=matches[0]!,pair=JSON.stringify([edge.from,instrument.id]);
+    edge.evidenceId!==event.sourceId||canonicalUrl(edge.sourceUrl)!==publicationUrls.get(edge.from))continue;
+   const match=bySymbol.get(target.label);
+   if(!match||match.count!==1){model.ambiguousMentions++;continue;}
+   const instrument=match.instrument,pair=JSON.stringify([edge.from,instrument.id]);
    if(seen.has(pair))continue;
    seen.add(pair);model.mentions.push({publicationId:edge.from,instrumentId:instrument.id,relation:"LITERAL_SOURCE_MENTION",status:"SOURCE_TEXT",mapping:"UNIQUE_IN_PROVIDED_CONTEXTS"});
   }

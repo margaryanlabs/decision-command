@@ -1,0 +1,24 @@
+{
+  "version": "veto-ai-v3-security-dev-receipt-v1",
+  "sourceCommit": "655a5354f6cc9e0a3f1bdafb9a541b2cf64b9c02",
+  "runtime": "Node.js 22.16.0",
+  "method": "Native node:test, locally reconstructed exact Git blobs, installed TypeScript transpileModule for server auth; mocked upstream fetch",
+  "blobs": {
+    "src/domain/veto-synapse-request.ts": "49bca3b52300bcf48c14c72a17f632b95420dd69",
+    "tests/veto-ai-public-admission.test.mjs": "f7c502b37a6970c530613ccea03c52736cf0e401",
+    "src/lib/veto-charts-auth.server.ts": "107a22bf300221fdf187e7b6b40b4a6bfd4d841e",
+    "tests/veto-charts-auth-boundary.test.mjs": "3f99862a87bf0e7880b2fe2573146495f4d32567"
+  },
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "publicAdmissionCases": 30,
+    "authTestGroups": 4,
+    "elapsedMs": 952.256907,
+    "logSha256": "9f90b7bd1256c50c4006e3cf9879be99d032450e34d65ea9885f1594d4ea7b95"
+  },
+  "fullGatewayIntegration": "NOT_RUN",
+  "realAuth": "NOT_RUN",
+  "realTwoActorRls": "NOT_RUN",
+  "productionAuthorized": false
+}

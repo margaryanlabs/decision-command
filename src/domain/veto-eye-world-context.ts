@@ -10,7 +10,7 @@ import type {EyeMarketReport} from "./eye-lite-market";
  * approval and authentication before fetching. Reuses the actual EYE collection
  * ledger; no publisher text, social data, model calls or market-price inference.
  */
-const allowed=["FEDERAL_RESERVE","BLS_CPI","BLS_EMPLOYMENT","BLS_PPI"];
+import {OFFICIAL_EYE_SOURCES} from "./veto-ai-v3-data-rights.ts";
 const emptyMarket:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"};
 export function projectEyeWorld(symbol:unknown,context:EyeLiveContext|null,cutoffMs:number){
@@ -23,7 +23,7 @@ export function projectEyeWorld(symbol:unknown,context:EyeLiveContext|null,cutof
  if(!context||!Number.isSafeInteger(context.asOf)||context.asOf>cutoffMs||cutoffMs-context.asOf>15*60000||
   context.sources.news!=="READY"||!Array.isArray(context.news)||context.news.length>100)
   return {...base,state:"UNAVAILABLE" as const,world:world(null)};
- const receipts=readEyeSourceReceipts(context.sourceReceipts,context.asOf).filter(r=>allowed.includes(r.id));
+ const receipts=readEyeSourceReceipts(context.sourceReceipts,context.asOf).filter(r=>OFFICIAL_EYE_SOURCES.some(id=>id===r.id));
  const news=context.news.filter(n=>n&&n.timestampBasis==="PUBLISHER_PUBLISHED"&&
   receipts.some(r=>r.status==="READY"&&r.id===n.sourceAdapterId&&r.checkedAt===n.ingestedAt)&&
   Number.isSafeInteger(n.publishedAt)&&n.ingestedAt!==undefined&&n.publishedAt<=n.ingestedAt);

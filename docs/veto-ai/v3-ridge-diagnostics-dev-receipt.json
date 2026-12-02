@@ -1,0 +1,33 @@
+{
+  "version": "veto-ridge-diagnostics-dev-receipt-v1",
+  "sourceCommit": "dc53f7159c8f834b63819ec5382d7ec1476d5bb9",
+  "classification": "VISIBLE_SYNTHETIC_DEV_ONLY",
+  "python": "3.13.5",
+  "numpy": "2.3.5",
+  "sourceBlob": "117561af0a3f0117a708866f8352cdb14ae9d126",
+  "testBlob": "cf0c9061f63b4018333d4c1e8d351bf085364982",
+  "tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "fixture": {
+    "bars": 4000,
+    "seed": 20261201,
+    "funding": "EMPTY_SYNTHETIC",
+    "train": 508,
+    "holdout": 188
+  },
+  "metrics": {
+    "brier": 0.24938166992303504,
+    "baselineBrier": 0.2478637164721138,
+    "logLoss": 0.6919113055318253,
+    "baselineLogLoss": 0.6888729555723982,
+    "positiveRate": 0.4308510638297872,
+    "stressBps": 30,
+    "stressPositiveRate": 0.2765957446808511
+  },
+  "baselineImprovement": false,
+  "independentHoldoutVerified": false,
+  "productionAuthorized": false,
+  "executionAuthority": false
+}
