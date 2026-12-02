@@ -46,7 +46,7 @@ export function VetoEyeLitePage() {
     return true;
   };
   useEffect(()=>{
-    const fromHash=()=>{const id=window.location.hash.slice(1);if(id)reveal(id);else{setWorkspace("overview");}};
+    const fromHash=()=>{const id=window.location.hash.slice(1);if(id)reveal(id);else{pendingAnchor.current=null;setWorkspace("overview");setNavigationRevision(v=>v+1);}};
     fromHash();window.addEventListener("hashchange",fromHash);window.addEventListener("popstate",fromHash);
     return()=>{window.removeEventListener("hashchange",fromHash);window.removeEventListener("popstate",fromHash);};
   },[]);
@@ -54,7 +54,9 @@ export function VetoEyeLitePage() {
     const id=pendingAnchor.current;
     if(!id)return;
     const frame=window.requestAnimationFrame(()=>{
-      document.getElementById(id)?.scrollIntoView({block:"start"});
+      if(pendingAnchor.current!==id)return;
+      const target=document.getElementById(id);
+      if(target&&!target.closest("[hidden]"))target.scrollIntoView({block:"start"});
       pendingAnchor.current=null;
     });
     return()=>window.cancelAnimationFrame(frame);
