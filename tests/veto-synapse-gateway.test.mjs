@@ -449,3 +449,13 @@ test("FX and Treasury reject public access, missing rights and incorrect scope",
  }
  assert.equal((await route.POST({request:request("operator",{action:"financial_research",payload:{task:"TREASURY_CURVE",symbols:["AAPL"]}})})).status,400);
 });
+
+import "./veto-financial-answer.test.mjs";
+test("unified answer keeps operator, feature and rights boundaries",async()=>{
+ const body={action:"financial_answer",payload:{task:"EARNINGS",symbols:["AAPL"]}};
+ const noFetch=()=>assert.fail("unexpected upstream");
+ const enabled={VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_RESEARCH_ENABLED:"true",VETO_AI_FINANCIAL_ANSWER_ENABLED:"true"};
+ assert.equal((await gateway(noFetch,enabled).POST({request:request("visitor",body)})).status,403);
+ assert.equal((await gateway(noFetch,{...enabled,VETO_AI_FINANCIAL_ANSWER_ENABLED:"false"}).POST({request:request("operator",body)})).status,404);
+ assert.equal((await gateway(noFetch,enabled).POST({request:request("operator",body)})).status,404);
+});
