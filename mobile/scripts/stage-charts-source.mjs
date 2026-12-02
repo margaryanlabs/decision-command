@@ -155,7 +155,12 @@ writeFileSync(macroPath,macro);
 // MOBILE-NATIVE-RECOVERY-P0: adapt the original pinned renderer without changing its source tree.
 const recoveryCanvasPath=join(dir,'src/components/charts/veto-charts-canvas.tsx');
 let recoveryCanvas=readFileSync(recoveryCanvasPath,'utf8');
+cpSync(join(root,'mobile/src/chart-recovery.ts'),join(dir,'src/domain/mobile-chart-recovery.ts'));
 const recoveryCanvasEdits=[
+  [
+    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";",
+    "import {panPriceViewport,zoomPriceViewport,resolvePriceViewport,priceChartPinchAxes,pinchPriceViewport,type PriceViewport} from \"@/domain/chart-price-viewport\";\nimport {shouldPanPrice,visibleClosedCandles,embeddedPlotAvailable} from \"@/domain/mobile-chart-recovery\";"
+  ],
   [
     "    const root=host.current.closest(\".v10-workspace\");",
     "    const root=host.current.closest(\".v10-workspace\");\n    const appMain=host.current.closest<HTMLElement>(\".app>main\");\n    const appNav=appMain?.parentElement?.querySelector<HTMLElement>(\":scope > nav\");"
@@ -166,7 +171,7 @@ const recoveryCanvasEdits=[
   ],
   [
     "        const available=Math.floor((normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);",
-    "        // Mobile owns a bounded scroll container; document viewport is not the layout contract.\n        // Recover the content-relative position so scrolling cannot increase the plot height.\n        if(appMain&&keyboardLikely)return;\n        const plotTop=svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top;\n        const mainRect=appMain?.getBoundingClientRect();\n        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;\n        const available=Math.floor(appMain&&mainRect&&appMain.clientHeight>0\n          ? appMain.clientHeight-(plotTop-mainRect.top+appMain.scrollTop)-dockHeight-footer-mainPadding-8\n          : (normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);"
+    "        // Mobile owns a bounded scroll container; document viewport is not the layout contract.\n        // Recover the content-relative position so scrolling cannot increase the plot height.\n        if(appMain&&keyboardLikely)return;\n        const plotTop=svg.current?.getBoundingClientRect().top??node.getBoundingClientRect().top;\n        const mainRect=appMain?.getBoundingClientRect();\n        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;\n        const available=Math.floor(appMain&&mainRect&&appMain.clientHeight>0\n          ? embeddedPlotAvailable(appMain.clientHeight,mainRect.top,plotTop,appMain.scrollTop,dockHeight,footer,mainPadding)\n          : (normalViewport?.height??viewportHeight)-top-dockHeight-footer-8);"
   ],
   [
     "    observer.observe(host.current);\n    root?.querySelectorAll(",
@@ -174,15 +179,15 @@ const recoveryCanvasEdits=[
   ],
   [
     "      if(recoveryLayout&&Math.abs(dy)>=3)updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));",
-    "      // A near-horizontal swipe must not accidentally detach automatic pricing.\n      // Explicit price-axis drag, vertical pinch and deliberate vertical pan remain available.\n      const verticalIntent=Math.abs(dy)>=10&&Math.abs(dy)>=Math.abs(dx)*1.5;\n      if(recoveryLayout&&Math.abs(dy)>=3&&(manualPriceRef.current!==null||verticalIntent))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));"
+    "      // A near-horizontal swipe must not accidentally detach automatic pricing.\n      // Explicit price-axis drag, vertical pinch and deliberate vertical pan remain available.\n      if(recoveryLayout&&shouldPanPrice(dx,dy,manualPriceRef.current!==null))updatePriceRange(panPriceViewport(drag.priceRange,dy,drag.plotCssHeight));"
   ],
   [
     "      {!g ? (",
-    "      {recoveryLayout&&manualPriceRange&&g&&!g.rows.some(row=>row.high>=g.low&&row.low<=g.high)&&<div data-veto-price-outside role=\"status\"><small>{ru?\"Свечи вне ручной шкалы цен.\":\"Candles are outside the manual price scale.\"}</small> <button type=\"button\" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?\"Автошкала\":\"Restore AutoScale\"}</button></div>}\n      {!g ? ("
+    "      {recoveryLayout&&manualPriceRange&&g&&visibleClosedCandles(g.rows,g.low,g.high)===0&&<div data-veto-price-outside role=\"status\"><small>{ru?\"Свечи вне ручной шкалы цен.\":\"Candles are outside the manual price scale.\"}</small> <button type=\"button\" onClick={()=>{updatePriceRange(null);setPriceZoom(1);}}>{ru?\"Автошкала\":\"Restore AutoScale\"}</button></div>}\n      {!g ? ("
   ],
   [
     "          data-bars={g.rows.length}",
-    "          data-veto-visible-candles={g.rows.filter(row=>row.high>=g.low&&row.low<=g.high).length}\n          data-bars={g.rows.length}"
+    "          data-veto-visible-candles={visibleClosedCandles(g.rows,g.low,g.high)}\n          data-bars={g.rows.length}"
   ]
 ];
 for(const [from,to] of recoveryCanvasEdits){if(recoveryCanvas.split(from).length!==2)throw Error('MOBILE_RECOVERY_CANVAS_DRIFT: '+from.slice(0,90));recoveryCanvas=recoveryCanvas.replace(from,to);}
