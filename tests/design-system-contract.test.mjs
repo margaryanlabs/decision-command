@@ -627,7 +627,10 @@ test("Markets puts searchable real assets ahead of optional research", () => {
   assert.match(page, /type="search"\s+autoComplete="off"/);
   assert.match(page, /setQuery\(""\); setActiveClass\("all"\); setOnlyWatched\(false\)/);
   assert.match(page, /onToggle=\{\(event\) => setResearchOpen\(event\.currentTarget\.open\)\}/);
-  assert.match(page, /researchOpen \? \(/);
+  assert.match(page, /researchOpen && selectedSnapshot \? \(/);
+  assert.match(page, /candidateSnapshot\?\.symbol===selected\?candidateSnapshot:null/);
+  assert.match(page, /researchOpen \? <p role="status">/);
+  assert.doesNotMatch(page, /radar\.bySymbol\[selected\]\s*\?\?\s*radar\.snapshots\[0\]/);
   assert.match(page, /<CanonicalMarketMatrix selected=\{selectedSnapshot\.symbol\}/);
   assert.match(page, /<EvidenceAtlas snapshots=\{radar\.snapshots\}/);
   assert.match(page, /<MarketEvidenceTransport snapshot=\{selectedSnapshot\}/);
