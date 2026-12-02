@@ -43,3 +43,10 @@ export function pinchPriceViewport(origin:PriceViewport,initialDistance:number,c
  const next={low:anchor-span*(1-currentFraction),high:anchor+span*currentFraction};
  return validPriceViewport(next)?next:null;
 }
+
+/** A horizontal thumb swipe must not implicitly detach automatic pricing.
+ * Keep deliberate vertical pan and already-manual two-axis pan available. */
+export function shouldPanPrice(dx:number,dy:number,manual:boolean):boolean {
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return false;
+ return Math.abs(dy)>=3&&(manual||(Math.abs(dy)>=10&&Math.abs(dy)>=Math.abs(dx)*1.5));
+}
