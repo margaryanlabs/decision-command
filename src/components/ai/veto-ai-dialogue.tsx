@@ -1,5 +1,6 @@
 import {memo,useEffect,useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
@@ -13,7 +14,7 @@ type Access="checking"|"authorized"|"signed-out"|"restricted"|"unavailable";
 type Turn={id:number;asset:Asset;locale:"ru"|"en";question:string;reply:Reply|null;error:boolean;pending:boolean;archived:boolean;financialReference?:ReturnType<typeof projectReceivedCryptoResearch>};
 const labels={market:["Market Brief","Обзор рынка"],challenge:["Challenge","Проверка гипотез"],macro:["Macro","Макроэкономика"],memory:["Financial Memory","Финансовая память"],sentinel:["Sentinel","Sentinel"],microstructure:["Microstructure","Микроструктура"]} as const;
 function AiMark({pending=false}:{pending?:boolean}){
- return <span className="vai-mark" data-pending={pending} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 9l9 15L25 9" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 24l9-15" stroke="#b34b65" strokeWidth="2.8" strokeLinecap="round"/></svg></span>;
+ return <span className="vai-mark" data-pending={pending} aria-hidden="true"><img src="/veto-mark.svg" alt="" width={25} height={25}/></span>;
 }
 function ReplyOverview({reply,ru,archived,financialReference}:{reply:Reply;ru:boolean;archived:boolean;financialReference:ReturnType<typeof projectReceivedCryptoResearch>}){
  const o=replyOverview(reply),s=o.snapshot;
@@ -77,6 +78,7 @@ const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}
  return <article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
       {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Research request sent","Запрос исследования отправлен")}</strong><small>{tr("Waiting for the server response","Ожидаем ответ сервера")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
        <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
+       {!t.archived&&<span className="vai-sr-only" role="status">{tr("Research response received","Ответ исследования получен")}</span>}
        <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
        <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
        {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
@@ -265,7 +267,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
     {access==="authorized"&&turns.slice(-8).map(t=><div key={t.id} className="vai-history"><small>{t.asset}</small><span>{t.question}</span></div>)}
    </aside>
    <section className="vai-chat" aria-label={tr("Financial dialogue","Финансовый диалог")}>
-    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollowTurn(null);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · Research</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
+    <div className="vai-context"><label>{tr("Asset","Актив")} <select value={asset} disabled={busy||operatorPreview&&access!=="authorized"} onChange={e=>{if(ASSETS.includes(e.target.value as Asset)){setAsset(e.target.value as Asset);setFollowTurn(null);}}}>{ASSETS.map(a=><option key={a}>{a}</option>)}</select></label><span>1h · {tr("Research","Исследование")}</span><span>{tr("No trading authority","Без исполнения сделок")}</span></div>
     {access==="authorized"&&operatorAccess&&actor.current&&token.current&&import.meta.env["VITE_VETO_PCC_AI_CONTEXT_ENABLED"]==="true"&&
      <PccAiMemoryPanel key={actor.current+":"+asset} asset={asset} accessToken={token.current} ru={ru}/>}
     {access==="authorized"&&<section className="vai-history-tools">
@@ -278,10 +280,10 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace,embedded=fal
      {historyOpen&&<div className="vai-saved-list"><button type="button" disabled={busy} onClick={()=>void manage("list")}>{tr("Refresh","Обновить")}</button>{history.map(c=><button type="button" key={c.id} disabled={busy} aria-pressed={conversation===c.id} onClick={()=>void manage("read",c.id)}>{new Date(c.updatedAt).toLocaleString(ru?"ru":"en")} · {c.count}</button>)}{!busy&&!historyError&&history.length===0&&<small>{tr("No saved conversations","Нет сохранённых диалогов")}</small>}</div>}
      {save&&<small>{tr("Questions and answers are stored in your account. Do not enter credentials or personal financial data. Limit: 20 turns per chat.","Вопросы и ответы сохраняются в аккаунте. Не вводите пароли и личные финансовые данные. До 20 запросов в диалоге.")}</small>}
     </section>}
-    <div className="vai-messages" aria-live="polite">
+    <div className="vai-messages" role="region" aria-label={tr("Conversation","Диалог")}>
      {access!=="authorized"?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("VETO AI · Your financial intelligence","VETO AI · Твой финансовый интеллект")}</p><p role="status">{access==="checking"?tr("Checking access…","Проверяем доступ…"):access==="signed-out"?tr("Sign in to your VETO account to start research.","Войди в аккаунт VETO, чтобы начать исследование."):access==="restricted"?tr("Closed research pilot. Public dialogue is not enabled yet.","Закрытый исследовательский пилот. Публичный диалог пока не открыт."):tr("The financial intelligence service is unavailable.","Финансовый интеллект недоступен.")}</p>
-     {!operatorPreview&&access==="signed-out"&&<a className="vai-login-link" href="/login">{tr("Sign in with VETO ID","Войти с VETO ID")}</a>}
-     {!operatorPreview&&<nav aria-label={tr("Public research navigation","Открытая исследовательская навигация")} className="vai-public-nav"><a href="/veto-charts">{tr("Open Chart","Открыть график")}</a><a href="/eye-lite">VETO Eye</a><a href="/invest">VETO Invest</a></nav>}
+     {!operatorPreview&&access==="signed-out"&&<a className="vai-login-link" href={localizedPublicHref("/login",locale)}>{tr("Sign in with VETO ID","Войти с VETO ID")}</a>}
+     {!operatorPreview&&<nav aria-label={tr("Public research navigation","Открытая исследовательская навигация")} className="vai-public-nav"><a href={localizedPublicHref("/veto-charts",locale)}>{tr("Open Chart","Открыть график")}</a><a href={localizedPublicHref("/eye-lite",locale)}>VETO Eye</a><a href={localizedPublicHref("/invest",locale)}>VETO Invest</a></nav>}
      {!operatorPreview&&<div className="vai-public-capabilities"><p>{tr("Explore the financial intelligence workspace","Исследуй пространство финансового интеллекта")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div><small>{tr("Questions are not submitted until dialogue access is granted. No simulated answers.","Вопросы не отправляются до получения доступа к диалогу. Без имитации ответов.")}</small></div>}
      {operatorPreview&&access==="signed-out"&&<form className="vai-login" onSubmit={e=>void previewLogin(e)}>
       <label>{tr("Account email","Почта аккаунта")}<input type="email" required maxLength={254} autoComplete="email" value={loginEmail} disabled={loginBusy||loginSent} onChange={e=>setLoginEmail(e.target.value)}/></label>
