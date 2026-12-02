@@ -1,6 +1,6 @@
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "@/lib/veto-mobile-preview-origin.server";
 import {v3RightsAdmission} from "@/domain/veto-ai-v3-data-rights";
-import {parseSynapseEnvelope,publicDialogueAdmission} from "@/domain/veto-synapse-request";
+import {parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope} from "@/domain/veto-synapse-request";
 import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
@@ -184,6 +184,13 @@ async function gateway(request: Request, readOnly: boolean) {
           assessed:review.assessedCount,censored:review.censoredCount,
           invalidated:review.invalidatedCount,fullHistory:false,executionAuthority:false},
           {headers});
+      }
+      // A bounded metadata-only plan. No upstream call or data-rights grant.
+      if(input?.["action"]==="financial_plan"){
+        if(process.env["VETO_AI_FINANCIAL_PLAN_ENABLED"]!=="true")return reply("UNAVAILABLE",404);
+        if(Object.keys(input).length!==2||!Object.hasOwn(input,"payload"))return reply("INVALID_REQUEST",400);
+        const plan=planFinancialScope(input["payload"],Date.now());
+        return plan?Response.json(plan,{headers}):reply("INVALID_REQUEST",400);
       }
       const envelope=parseSynapseEnvelope(input);
       if(!envelope)return reply("INVALID_REQUEST",400);

@@ -1,5 +1,5 @@
 import {v3RightsAdmission} from "../src/domain/veto-ai-v3-data-rights.ts";
-import {parseSynapseEnvelope,publicDialogueAdmission} from "../src/domain/veto-synapse-request.ts";
+import {parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope} from "../src/domain/veto-synapse-request.ts";
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
 import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
@@ -36,7 +36,7 @@ function gateway(transport,extra={}){
   const {Route}=load("src/routes/api.veto-synapse.ts",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
-    "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission},
+    "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission,planFinancialScope},
     "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
     "@/lib/veto-mobile-preview-origin.server":{isMobilePreview,
       mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true"),
@@ -404,4 +404,18 @@ test("mobile preview keeps an operator on public dialogue and actor-scopes two u
  assert.equal((await route.GET({request:mobile(null,null,access)})).status,403);
  const disabled=gateway(()=>assert.fail("unexpected upstream"),{...env,VETO_MOBILE_PREVIEW_CORS_ENABLED:"false"});
  assert.equal((await disabled.GET({request:mobile("visitor",null,access)})).status,403);
+});
+
+test("financial planning is opt-in, verified-account scoped, and never contacts an upstream",async()=>{
+ const noFetch=()=>assert.fail("unexpected upstream request");
+ const body={action:"financial_plan",payload:{task:"MARKET_OVERVIEW",symbols:["AAPL","EURUSD"]}};
+ const disabled=gateway(noFetch,{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true"});
+ assert.equal((await disabled.POST({request:request("visitor",body)})).status,404);
+ const enabled=gateway(noFetch,{VETO_AI_PUBLIC_DIALOGUE_ENABLED:"true",VETO_AI_FINANCIAL_PLAN_ENABLED:"true"});
+ assert.equal((await enabled.POST({request:request(null,body)})).status,401);
+ const response=await enabled.POST({request:request("visitor",body)});
+ assert.equal(response.status,200);const plan=await response.json();assert.equal(plan.canInvoke,false);assert.equal(plan.evidenceAvailable,false);
+ assert.equal((await enabled.POST({request:request("visitor",{...body,payload:{...body.payload,actor:owner}})})).status,400);
+ const operatorOnly=gateway(noFetch,{VETO_AI_FINANCIAL_PLAN_ENABLED:"true"});
+ assert.equal((await operatorOnly.POST({request:request("visitor",body)})).status,403);
 });

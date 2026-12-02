@@ -47,3 +47,5 @@ export function publicDialogueAdmission(envelope:Envelope):"ALLOW"|"INVALID_REQU
   default:return "OPERATOR_REQUIRED";
  }
 }
+
+export {planFinancialScope} from "./veto-financial-scope-plan.ts";
