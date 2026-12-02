@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "0f31c27f665426fe278a87a3e3bfa90c653fdf67",
+  "scope": "Synthetic market profile shape and registry projection checks; graph query native integration tests authored but not executed. Market DNA deliberately separate from personal financial DNA; hourly features follow existing historical analogue vocabulary, not a new scorer.",
+  "checks": 15,
+  "passed": 15,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}

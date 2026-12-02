@@ -11,13 +11,13 @@ function operationsProject(s){
 }
 
 function auditEvent(event){
- if(!event||Object.keys(event).sort().join(",")!=="at,event,route,status"||event.event!=="LABS_ACCESS"||![200,401,403,503].includes(event.status)||!Number.isFinite(Date.parse(event.at))||!["OVERVIEW","INVENTORY","MISSION","TECHNOLOGY","RESEARCH","INFRASTRUCTURE","RELEASE","OPERATIONS","SECURITY","DATA","RIGHTS","KNOWLEDGE","IP","MODELS","LIBRARY","EXPERIMENTS","FAILURES","BENCHMARK","PROTOCOL","AI_LAB","QUANT_LAB","FRONTIER","LABORATORIES","GENOME","VERIFICATION","EDGE","WORLD","OTHER"].includes(event.route))throw Error("AUDIT_EVENT_INVALID");
+ if(!event||Object.keys(event).sort().join(",")!=="at,event,route,status"||event.event!=="LABS_ACCESS"||![200,401,403,503].includes(event.status)||!Number.isFinite(Date.parse(event.at))||!["OVERVIEW","INVENTORY","MISSION","TECHNOLOGY","RESEARCH","INFRASTRUCTURE","RELEASE","OPERATIONS","SECURITY","DATA","RIGHTS","KNOWLEDGE","IP","MODELS","LIBRARY","EXPERIMENTS","FAILURES","BENCHMARK","PROTOCOL","AI_LAB","QUANT_LAB","FRONTIER","LABORATORIES","GENOME","VERIFICATION","EDGE","WORLD","KNOWLEDGE_GRAPH","OTHER"].includes(event.route))throw Error("AUDIT_EVENT_INVALID");
  return {event:event.event,route:event.route,status:event.status,at:event.at};
 }
 
 function auditRoute(path){
  if(path==="/")return "OVERVIEW";
- for(const [p,k] of [["/data","DATA"],["/rights","RIGHTS"],["/knowledge","KNOWLEDGE"],["/ip","IP"],["/models","MODELS"],["/library","LIBRARY"],["/experiments","EXPERIMENTS"],["/failures","FAILURES"],["/benchmark","BENCHMARK"],["/protocol","PROTOCOL"],["/science","PROTOCOL"],["/ai-lab","AI_LAB"],["/quant-lab","QUANT_LAB"],["/frontier","FRONTIER"],["/laboratories","LABORATORIES"],["/genome","GENOME"],["/verification","VERIFICATION"],["/edge","EDGE"],["/world","WORLD"]])if(path===p||path==="/api"+p)return k;
+ for(const [p,k] of [["/data","DATA"],["/rights","RIGHTS"],["/knowledge","KNOWLEDGE"],["/ip","IP"],["/models","MODELS"],["/library","LIBRARY"],["/experiments","EXPERIMENTS"],["/failures","FAILURES"],["/benchmark","BENCHMARK"],["/protocol","PROTOCOL"],["/science","PROTOCOL"],["/ai-lab","AI_LAB"],["/quant-lab","QUANT_LAB"],["/frontier","FRONTIER"],["/laboratories","LABORATORIES"],["/genome","GENOME"],["/verification","VERIFICATION"],["/edge","EDGE"],["/world","WORLD"],["/knowledge-graph","KNOWLEDGE_GRAPH"]])if(path===p||path==="/api"+p)return k;
  for(const [p,k] of [["/api/inventory","INVENTORY"],["/mission","MISSION"],["/api/mission","MISSION"],["/technologies","TECHNOLOGY"],["/api/technologies","TECHNOLOGY"],["/research","RESEARCH"],["/api/research","RESEARCH"],["/infrastructure","INFRASTRUCTURE"],["/api/infrastructure","INFRASTRUCTURE"],["/release","RELEASE"],["/api/release","RELEASE"],["/operations","OPERATIONS"],["/api/operations","OPERATIONS"],["/security","SECURITY"],["/api/security","SECURITY"]])if(path===p||(k==="TECHNOLOGY"&&path.startsWith(p+"/")))return k;
  return "OTHER";
 }

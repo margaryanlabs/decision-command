@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-032; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-033; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -614,6 +614,27 @@
         "LABS-030"
       ],
       "blocker": "Canonical graph adapters, entity resolution, source authenticity, durable bitemporal storage and independent validation pending",
+      "evidence": [
+        {
+          "revision": "0f31c27f665426fe278a87a3e3bfa90c653fdf67",
+          "path": "labs/recovery/LABS032_RECEIPT.json",
+          "blobSha": "552edb921d4348cfe0550625bb1673ce467d8efe"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-033",
+      "title": "Financial Knowledge Graph & Market DNA",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-018",
+        "LABS-030",
+        "LABS-032"
+      ],
+      "blocker": "Live canonical adapters, source feature recomputation, entity resolution, persistence and independent validation pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
