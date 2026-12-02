@@ -60,7 +60,9 @@ if [[ "$mode" == node ]]; then
     step mobile_lock npm install --package-lock-only --no-audit --no-fund
     step mobile_dependencies npm ci --no-audit --no-fund
     step mobile_native_tests npm test
-    step mobile_original_build npm run build
+    step mobile_offline_build npm run qa:build:offline
+    printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=mobile_live_api_preflight reason=offline_qa\n' "$actual"
+    printf 'UNIFIED_GATE_NOT_RUN sha=%s stage=mobile_real_catalog reason=offline_qa\n' "$actual"
   )
   if (( copilot_status != 0 )); then
     exit "$copilot_status"
