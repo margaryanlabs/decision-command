@@ -174,3 +174,21 @@ test("QRE-007/008: extended intervals keep verified research and only one closab
  assert.ok(shell.includes('section:designSection==="intelligence"||designSection==="decisions"?designSection:"chart"'));
  assert.ok(shell.includes('if(!extendedResearch){setDesignSection("chart");setDesignDesktop(null);}'));
 });
+
+test("QRE-013: same-kind duplicate zones are hidden, opposite sides and selected evidence survive",async()=>{
+ const {chartVisualPriority}=await import("../src/domain/chart-visual-priority.ts");
+ const zone=(id,kind,score)=>({id,kind,score,state:"ACTIVE",price:100,inView:true});
+ const rows=[zone("a","support_zone",80),zone("b","support_zone",60),zone("c","resistance_zone",70)];
+ const roles=chartVisualPriority(rows,null,"normal").roles;
+ assert.equal(roles.get("a"),"primary");assert.equal(roles.get("b"),"hidden");assert.notEqual(roles.get("c"),"hidden");
+ const selected=chartVisualPriority(rows,"b","normal").roles;
+ assert.equal(selected.get("b"),"primary");assert.equal(selected.get("a"),"hidden");
+ assert.equal(rows.length,3);
+});
+test("QRE-012/016: hidden drawing rail disarms drawing and offscreen candle closes inspector",()=>{
+ const renderer=read("src/components/charts/veto-charts-canvas.tsx");
+ assert.ok(shell.includes('selectDrawingTool("cursor");setRailHidden(true);setRailExpanded(false)'));
+ assert.ok(shell.includes("setRailHidden(false);setRailExpanded(true)"));
+ assert.ok(renderer.includes("if(!pinnedVisible)setCandleDetailsOpen(false)"));
+ assert.ok(renderer.includes("onClick={closeCandleInspector}"));
+});
