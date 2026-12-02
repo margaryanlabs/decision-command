@@ -67,6 +67,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
  const [viewport,setViewport]=useState<ChartViewport>(()=>researchViewportPreference(presentation.viewport));
  const {mode,layers,studies}=presentation;
  const [selected,setSelected]=useState<string|null>(null);
+ const selectChartEvidence=(id:string|null)=>{setSelected(id);if(id&&unifiedSections)sectionChange("intelligence");};
  const renderer=professionalShell&&!rendererLab?"svg":presentation.researchRenderer??"svg";
  const [rendererFailed,setRendererFailed]=useState(false);
  const setRenderer=(next:"svg"|"canvas")=>{setRendererFailed(false);onPresentation({researchRenderer:next});};
@@ -181,14 +182,14 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
   </dialog>:settingsContent}
   {renderer==="canvas"&&evidence?<VetoChartsErrorBoundary key="research-native" ru={ru} onRendererError={restoreSvg}><Suspense fallback={<p role="status">{ru?"Загрузка Canvas…":"Loading Canvas…"}</p>}>
     <NativeChart onRendererError={restoreSvg} result={evidence.result} objects={objects} registry={evidence.objects} context={evidence.context} sliceKey={sliceKey}
-      viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={setSelected}
+      viewport={viewport} onViewport={updateViewport} selectedId={selected} onEvidence={selectChartEvidence}
       studies={studies} ru={ru} drawings={drawings} selectedDrawingId={selectedDrawingId} scenario={null} replaying={!!replay}
       liveMidPrice={null} openCandle={null} ema={mode!=="clean"&&layers.includes("ema")} theme={theme} interactive={true}
       canEditDrawings={canEdit} canAddDrawing={canAdd} magnet={magnet} drawingTool={canAdd?drawingTool:"cursor"} onDrawingTool={setDrawingTool}
       onCreateDrawing={createDrawing} onDrawingMove={moveDrawing} onDrawingSelect={selectDrawing} onScenarioDismiss={noop}
       planPrices={null} helixMarker={null} onPlanPrice={noop} onHelixMarker={noop} canReplayAt={canReplayAt} onReplay={startReplay}/>
   </Suspense></VetoChartsErrorBoundary>:<VetoChartsCanvas recoveryLayout={professionalShell} result={plotResult} openCandle={null} liveMidPrice={null} interval={interval}
-    objects={objects} selectedId={selected} onSelect={setSelected} viewport={viewport} onViewport={updateViewport}
+    objects={objects} selectedId={selected} onSelect={selectChartEvidence} viewport={viewport} onViewport={updateViewport}
     ema={mode!=="clean"&&layers.includes("ema")} studies={studies} drawings={drawings} drawingTool={canAdd?drawingTool:"cursor"} canAddDrawing={canAdd} canEditDrawings={canEdit} magnet={magnet}
     onDrawingTool={setDrawingTool} onUndoDrawing={()=>{if(canEdit)drawingStore.mutate(undoDrawingHistory);}} canUndoDrawing={canEdit&&drawingStore.history.past.length>0} onShowDrawings={()=>{if(modalSettings){const menu=settingsDialog.current?.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu)menu.open=true;onSettingsOpenChange?.(true);return;}const menu=document.querySelector<HTMLDetailsElement>("[data-vcp-research-drawings]");if(menu){menu.open=true;menu.scrollIntoView({block:"nearest"});}}} onCreateDrawing={createDrawing} onMoveDrawingAnchor={moveDrawing}
     selectedDrawingId={selectedDrawingId} onSelectDrawing={selectDrawing} ru={ru} waiting={!replay&&snapshot.status==="loading"} sourceFailed={!replay&&snapshot.status==="unavailable"}
@@ -201,7 +202,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     <button type="button" onClick={()=>{setReplay(null);setSelected(null);setViewport(researchViewportPreference(presentation.viewport))}}>{ru?"Выйти из Replay":"Exit Replay"}</button>
   </div>}
   {evidence&&visibleClose===evidence.result.lastCloseTime&&<div className="vcp-extended-context"><span>RSI 14 · {result.rsi14?.toFixed(1)??"—"}</span><span>ATR 14 · {formatVetoPrice(result.atr14)}</span><span>{ru?"Свечей":"Bars"} · {result.rows.length}</span><span>{ru?"Закрытие":"Last close"} · <time dateTime={new Date(evidence.context.asOf-1).toISOString()}>{new Date(evidence.context.asOf-1).toISOString().slice(0,19).replace("T"," ")} UTC</time></span></div>}
-  {unifiedSections&&<nav className="vcd-extended-section-nav" aria-label={ru?"Разделы графика":"Chart sections"}>{([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"]] as const).map(([name,Icon,label])=><button key={name} type="button" aria-pressed={section===name} aria-controls={name==="chart"?undefined:panelId} onClick={()=>sectionChange(section===name?"chart":name)}><Icon size={17}/>{label}</button>)}</nav>}
+  {unifiedSections&&<nav className="vcd-extended-section-nav" aria-label={ru?"Разделы графика":"Chart sections"}>{([["chart",ChartCandlestick,ru?"График":"Chart"],["intelligence",Activity,ru?"Аналитика":"Intelligence"],["decisions",TrendingUp,ru?"Решения":"Decisions"]] as const).map(([name,Icon,label])=><button key={name} type="button" aria-pressed={section===name} aria-controls={name!=="chart"&&section===name?panelId:undefined} onClick={()=>sectionChange(section===name?"chart":name)}><Icon size={17}/>{label}</button>)}</nav>}
   {(!unifiedSections||section!=="chart")&&<div id={panelId} className="vcd-extended-panel" data-vcd-extended-panel={section}>
   {unifiedSections&&<header><strong>{section==="decisions"?(ru?"Исследование решений":"Decision research"):(ru?"Аналитика и доказательства":"Intelligence & evidence")}</strong><button type="button" aria-label={ru?"Закрыть панель":"Close panel"} onClick={()=>sectionChange("chart")}><X size={18}/></button></header>}
   {(!unifiedSections||section==="decisions")&&<VetoResearchCockpit riskMarketKind={market.assetClass==="crypto"&&["USD","USDC","USDT"].includes(market.quote)?market.kind:null} venue={venue} result={evidence?.result??result} context={evidence?.context??{symbol:market.coin,interval,source:venue==="hyperliquid"?"Hyperliquid/candleSnapshot":"Binance/klines",asOf:result.lastCloseTime===null?0:result.lastCloseTime+1}} registry={evidence?.objects??[]} visibleClose={visibleClose} trusted={!!evidence&&verified} replaying={!!replay} ru={ru} onEvidence={id=>{
@@ -212,6 +213,7 @@ function VerifiedResearch({market,venue,interval,onInterval,onTerminalInterval,o
     setSelected(id);
     if(unifiedSections)sectionChange("intelligence");
   }}/> }
+  {unifiedSections&&section==="intelligence"&&!evidence&&<p role="status">{snapshot.status==="loading"?(ru?"Загрузка подтверждённых свечей…":"Loading verified bars…"):(ru?"Нет подтверждённых данных для анализа. Проверьте источник или интервал.":"No verified data for analysis. Check the source or interval.")}</p>}
   {(!unifiedSections||section==="intelligence")&&evidence&&<VetoChartTechnicalEvidence result={evidence.result} context={evidence.context} registry={evidence.objects} selectedId={selected} visibleClose={visibleClose} trusted={verified} ru={ru} replaying={!!replay}/>}
   {(!unifiedSections||section==="intelligence")&&focused&&focusedReceipt&&<aside className="vcp-extended-context" data-vcp-extended-object={focused.id}><strong>{chartObjectLabel(focused,ru)} · {formatVetoPrice(focused.price)}</strong><span>{focused.source} · {focused.interval.toUpperCase()}</span><span>{ru?"Подтверждение":"Confirmed"} · {new Date(focused.confirmedAt).toISOString()}</span><span>{ru?"Свечей доказательства":"Evidence candles"}: {focused.candleRefs.length}</span><button type="button" onClick={()=>setSelected(null)}>{ru?"Закрыть":"Close"}</button></aside>}
   </div>}
