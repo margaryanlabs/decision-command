@@ -49,7 +49,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
   const available = marketReady && context.result.status === "READY";
   const currentTrack = context.replaying ? null : tracked;
   const evaluation = currentTrack && evaluateChartSetup(currentTrack, context, available);
-  const plan = currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
+  const plan = available && currentTrack && evaluation && chartSetupPlan(currentTrack, evaluation);
   const excursion = currentTrack && evaluation && chartSetupExcursion(currentTrack, evaluation, context);
   const last = context.result.lastCloseTime;
   const orderedCases = displayChartScenarios(candidates.filter(item=>isScenarioAtClosedSnapshot(item,last)),sliceKey);
@@ -81,7 +81,7 @@ export function VetoDecisionCockpit({ context, marketReady, candidates, sliceKey
           : pick(["Проверенного направленного сценария пока нет.", "No verified directional case is available."]);
   const aligned = timeframes?.frames.flatMap(frame => frame.view?.direction ? [frame.view.direction] : []) ?? [];
   const mtfConflict = aligned.includes("UP") && aligned.includes("DOWN");
-  const tied = timeframes?.asOf === context.asOf && now - timeframes.observedAt < 120_000;
+  const tied = timeframes?.asOf === context.asOf && now >= timeframes.observedAt && now - timeframes.observedAt < 120_000;
 
   async function loadTimeframes() {
     if (!available || context.replaying || loading) return;
