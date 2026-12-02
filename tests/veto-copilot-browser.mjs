@@ -41,6 +41,7 @@ export async function runCopilotBrowserQA({open,output,fixtureReceipt}){
    const modes=panel.locator("[data-veto-copilot-mode]");
    const evidence=modes.locator("[data-veto-point-evidence]");
    await panel.waitFor({state:"visible"});
+   assert.equal(await panel.getAttribute("data-v46-tab"),"ask","Point & Ask opened the wrong tab");
    await modes.waitFor({state:"visible"});
    await evidence.waitFor({state:"visible"});
    assert.equal(await modes.getAttribute("data-veto-copilot-mode"),"FOLLOW");
