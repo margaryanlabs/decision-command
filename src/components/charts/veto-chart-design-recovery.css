@@ -1320,3 +1320,12 @@
  [data-vcd-review="true"][data-theme] .vcd-plot-context:has(.v21-candle-ribbon){flex-wrap:wrap}
  [data-vcd-review="true"][data-theme] .vcd-plot-context>.v21-candle-ribbon{flex-basis:100%}
 }
+
+/* QRE-007/008: closed-bar research retains the original renderer and one
+ * inline, unmounted-on-close panel. No fixed dock or reserved empty space. */
+[data-vcd-research-shell="true"] .vcd-extended-section-nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px;border-top:1px solid var(--vcd-line)}
+[data-vcd-research-shell="true"] .vcd-extended-section-nav>button{flex:1 1 90px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+[data-vcd-research-shell="true"] .vcd-extended-panel{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+[data-vcd-research-shell="true"] .vcd-extended-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--vcd-line);padding-block:4px}
+[data-vcd-research-shell="true"] .vcp-extended-admission{color:var(--v19-muted);font-size:12px}
+[data-vcd-research-shell="true"] .vcd-extended-section-nav button:focus-visible,[data-vcd-research-shell="true"] .vcd-extended-panel button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
