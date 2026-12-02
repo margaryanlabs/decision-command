@@ -68,21 +68,7 @@
 .app .embedded-terminal .v18-header .vc-lang,
 .app .embedded-terminal .v18-header .v18-locale{display:none!important}
 .app .embedded-terminal .v18-header-edition{font-size:12px;color:var(--fg)}
-/* Keep terminal navigation above app navigation; no page-wide fixed dock over AI. */
-@media(max-width:900px){
- .app .embedded-terminal [data-vcd-review=true][data-theme] .vcd-mobile-dock{
-  position:sticky;bottom:0;inset-inline:auto;z-index:5;min-width:0;padding-inline:0;padding-bottom:0;
- }
- .app .embedded-terminal [data-vcd-review=true][data-theme] .v10-main{padding-bottom:0}
- .app .embedded-terminal [data-vcd-review=true][data-theme] .vcd-group{
-  bottom:calc(var(--vcd-nav) + var(--mobile-bottom-nav));
-  max-height:calc(100dvh - var(--vcd-nav) - var(--mobile-bottom-nav) - env(safe-area-inset-top,0px));
- }
- .app .embedded-terminal [data-vcd-review=true][data-theme] .v10-panel.is-open{
-  bottom:calc(var(--vcd-nav) + var(--mobile-bottom-nav));
-  max-height:calc(100dvh - var(--vcd-nav) - var(--mobile-bottom-nav) - env(safe-area-inset-top,0px));
- }
-}
+
 @media(prefers-reduced-motion:reduce){
  .app .signature-core::before,.app .signature-core::after,.app .core-ring{animation:none!important}
 }
@@ -210,3 +196,50 @@
 .app .local-draft-tools[open]>summary{margin-bottom:8px}
 .app .embedded-terminal [data-veto-price-outside]{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:4px 8px;color:var(--fg);background:var(--inset);font-size:12px}
 .app .embedded-terminal [data-veto-price-outside] button{min-height:36px;background:var(--surface);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:4px 8px}
+
+/* Mobile owns the global navigation; Charts has contextual controls in normal flow.
+   The original web stylesheet is unchanged. Measured bounds are CSS pixels. */
+.app .embedded-terminal [data-mobile-chart-presentation=true] .mobile-chart-tools{
+ display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:0 4px;
+ border-bottom:1px solid var(--line);background:var(--bg);min-width:0;
+}
+.app .embedded-terminal .mobile-chart-tools>button{
+ display:flex;align-items:center;justify-content:center;gap:4px;flex:1 0 auto;min-height:40px;
+ padding:4px 6px;color:var(--muted);background:transparent;border:0;border-bottom:2px solid transparent;
+ font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;
+}
+.app .embedded-terminal .mobile-chart-tools>button svg{width:15px;height:15px;flex:none}
+.app .embedded-terminal .mobile-chart-tools>button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--brand)}
+.app .embedded-terminal .mobile-chart-tools>button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.app .pane-slot[data-workspace]:not([hidden])>.charts-workspace{animation:none}
+@media(max-width:900px){
+ .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme]{
+  --vcd-nav:0px;--vcd-dock-reservation:var(--mobile-workspace-bottom,var(--mobile-bottom-nav));
+  --vcd-bottom-obstruction:var(--mobile-workspace-bottom,var(--mobile-bottom-nav));
+  --vcd-visible-usable:var(--mobile-workspace-height,calc(100dvh - var(--mobile-bottom-nav) - 56px));
+ }
+ .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] .v10-main{padding-bottom:0}
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] :is(.vcd-group,[data-vcd-inspector=true].is-open){
+  left:var(--mobile-workspace-left);right:var(--mobile-workspace-right);width:auto;
+  bottom:var(--mobile-workspace-bottom);max-height:var(--mobile-workspace-height);
+  box-sizing:border-box;min-height:0;
+ }
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] .vcd-group,
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] [data-vcd-inspector=true].is-open{height:calc(var(--mobile-workspace-height)*.5)}
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme][data-vcd-size=peek] .vcd-group,
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] [data-vcd-inspector=true].is-open[data-sheet-size=peek]{height:min(190px,calc(var(--mobile-workspace-height)*.32))}
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme][data-vcd-size=full] .vcd-group,
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] [data-vcd-inspector=true].is-open[data-sheet-size=full]{height:var(--mobile-workspace-height)}
+ .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] :is(.vcd-group-body,.v10-panel-scroll){min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:16px}
+ .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] :is(.mobile-sheet-handle,[data-vcd-inspector=true] .v12-sheet-handle){
+  display:flex;align-items:center;justify-content:center;flex:1 0 100%;height:22px;min-height:22px;
+  padding:0;background:transparent;border:0;touch-action:none;cursor:ns-resize;order:-1;
+ }
+ .app .embedded-terminal [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] :is(.mobile-sheet-handle,[data-vcd-inspector=true] .v12-sheet-handle)>span{
+  display:block;width:34px;height:4px;border-radius:4px;background:var(--muted)
+ }
+ .app .embedded-terminal[data-workspace-measured=true] [data-mobile-chart-presentation=true][data-vcd-review=true][data-theme] :is(.v20-candle-inspector,.v10-drawing-editor,[data-vcd-tools=true].is-expanded){
+  left:calc(var(--mobile-workspace-left) + 4px);right:calc(var(--mobile-workspace-right) + 4px);
+  bottom:calc(var(--mobile-workspace-bottom) + 4px);max-height:calc(var(--mobile-workspace-height) - 8px);
+ }
+}
