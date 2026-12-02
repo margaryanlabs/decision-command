@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {verifyLabsHandoff,gitBlobSha} from "../scripts/veto-ai-labs-handoff.mjs";
+const registry=Buffer.from(JSON.stringify({schemaVersion:1,entries:[{id:"evidence"}]})),validator=Buffer.from("existing registry validator"),source=Buffer.from("candidate"),testSource=Buffer.from("test");
+const entry={registryId:"evidence",path:"src/domain/veto-claim-verification.ts",testPath:"tests/veto-claim-verification.test.mjs",blobSha:gitBlobSha(source),relation:"CONTRACT_CANDIDATE"};
+const m={version:"veto-ai-v3-labs-handoff-v1",sourceCommit:"a".repeat(40),registryBlob:gitBlobSha(registry),validatorBlob:gitBlobSha(validator),scope:"SOURCE_ONLY",runtimeVerified:false,scientificValidation:false,commercialValidation:false,executionAuthority:false,entries:[entry]};
+const read=(rev,path)=>{assert.equal(rev,m.sourceCommit);return path.startsWith("tests/")?testSource:source};
+test("validates existing registry mapping and pinned source without promotion",()=>{const r=verifyLabsHandoff(m,registry,validator,read);assert.equal(r.state,"SOURCE_HANDOFF_CHECKED");assert.equal(r.checked.length,1);assert.equal(r.runtimeVerified,false);assert.equal(r.scientificValidation,false);assert.equal(r.executionAuthority,false)});
+test("rejects registry revision, source mismatch, unknown IDs and promotion",()=>{assert.throws(()=>verifyLabsHandoff(m,Buffer.from("changed"),validator,read),/REGISTRY_REVISION_MISMATCH/);assert.throws(()=>verifyLabsHandoff(m,registry,validator,()=>Buffer.from("changed")),/SOURCE_BLOB_MISMATCH/);for(const e of [{...entry,registryId:"unknown"},{...entry,path:"../../secret"},{...entry,relation:"VERIFIED"}])assert.throws(()=>verifyLabsHandoff({...m,entries:[e]},registry,validator,read),/INVALID_MAPPING/);assert.throws(()=>verifyLabsHandoff({...m,runtimeVerified:true},registry,validator,read),/INVALID_HANDOFF/)});
