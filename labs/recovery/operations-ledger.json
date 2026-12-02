@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-033; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-034; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -635,6 +635,29 @@
         "LABS-032"
       ],
       "blocker": "Live canonical adapters, source feature recomputation, entity resolution, persistence and independent validation pending",
+      "evidence": [
+        {
+          "revision": "71ec400900eeb21476101c70ea3f665800ab052b",
+          "path": "labs/recovery/LABS033_RECEIPT.json",
+          "blobSha": "82101279c5f369a6faeacdb82ae18d563ab370fc"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-034",
+      "title": "Autonomous Research Intelligence",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-022",
+        "LABS-025",
+        "LABS-030",
+        "LABS-031",
+        "LABS-033"
+      ],
+      "blocker": "Canonical council adapter, verified gateway, durable queue and budget accounting, real research runs and independent acceptance pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",
