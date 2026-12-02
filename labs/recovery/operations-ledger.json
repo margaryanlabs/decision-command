@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "observedDate": "2026-12-02",
-  "scope": "Read-only recovery ledger through LABS-031; independent acceptance remains pending",
+  "scope": "Read-only recovery ledger through LABS-032; independent acceptance remains pending",
   "directives": [
     {
       "id": "CEO-LABS-FOUNDATION",
@@ -592,6 +592,28 @@
         "LABS-030"
       ],
       "blocker": "Canonical strategy adapter, authenticated preregistration, real matched cohorts, inference and independent replay pending",
+      "evidence": [
+        {
+          "revision": "76a53c988cca9303adfbbf7e44b6bd06a73c6ee2",
+          "path": "labs/recovery/LABS031_RECEIPT.json",
+          "blobSha": "0969fbdb82cf5418c50f71f47dc0c534c621979b"
+        }
+      ],
+      "owner": "LABS",
+      "priority": "P0",
+      "acceptance": "NOT_VERIFIED"
+    },
+    {
+      "id": "LABS-032",
+      "title": "Financial World Model",
+      "status": "PARTIAL",
+      "dependencies": [
+        "LABS-006",
+        "LABS-018",
+        "LABS-028",
+        "LABS-030"
+      ],
+      "blocker": "Canonical graph adapters, entity resolution, source authenticity, durable bitemporal storage and independent validation pending",
       "evidence": [],
       "owner": "LABS",
       "priority": "P0",

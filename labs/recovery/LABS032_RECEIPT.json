@@ -1,0 +1,11 @@
+{
+  "observedDate": "2026-12-02",
+  "base": "76a53c988cca9303adfbbf7e44b6bd06a73c6ee2",
+  "scope": "Synthetic typed snapshot validation and registry projection only; no live graph, source verification or causal identification. Valid-time filtering is not a durable bitemporal database.",
+  "checks": 18,
+  "passed": 18,
+  "native": "NOT_RUN",
+  "live": "NOT_RUN",
+  "preview": "HOLD",
+  "authority": false
+}
