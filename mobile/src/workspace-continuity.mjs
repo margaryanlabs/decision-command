@@ -7,5 +7,6 @@ export function scopedValue(entry,scope,initial){
 }
 export function updateScoped(entry,scope,current,update,initial){
  if(scope!==current)return entry;
- return {scope,value:update(scopedValue(entry,scope,initial))};
+ const previous=scopedValue(entry,scope,initial),value=update(previous);
+ return entry?.scope===scope&&Object.is(value,previous)?entry:{scope,value};
 }
