@@ -174,7 +174,11 @@ try{
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
  await nav.getByRole('button').nth(2).click();
  await page.locator('.app>header button').nth(2).click();
- await page.locator('.dual select').selectOption('');
+ const secondWorkspace=page.locator('.app-settings').getByLabel('Second workspace',{exact:true});
+ await secondWorkspace.waitFor({state:'visible'});
+ await secondWorkspace.selectOption('ai');
+ await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
+ await secondWorkspace.selectOption('');
  await page.locator('.app-settings').getByRole('button',{name:'Close',exact:true}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.pane-slot:not([hidden])').length===1);
  const multi=page.locator('.pane-slot:not([hidden]) .embedded-terminal');
