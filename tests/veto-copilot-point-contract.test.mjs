@@ -14,6 +14,8 @@ check(host.includes('projectCopilotContext(context,selectedVerifiedMarket??null,
   host.includes('copilotPointAvailable?{onCandleAsk:askSelectedCandle}'),"point action waits for verified market context");
 check(host.includes('projection.status==="READY_LOCAL"&&projection.focus?.kind==="CANDLE"'),"validate exact point before analysis");
 check(host.includes('activePoint?{kind:"CANDLE",closeTime:activePoint.closeTime}'),"point context projection");
+check(/\{!recoveryLayout&&<button\s+type="button"\s+className="v12-sheet-handle"/.test(panel),"legacy handle not mounted in recovery inspector");
+check(panel.includes('{recoveryLayout&&mobile?<div className="vcd-intelligence-sizes"'),"explicit recovery mobile size controls");
 check(panel.includes('copilotPointNonce?: number;')&&panel.includes('+":"+copilotPointNonce}'),"explicit point resets mode");
 check(ui.includes('snapshot.focus?.kind!=="CANDLE"'),"no remote action on point");
 check(ui.includes('["open","high","low","close","volume"]'),"OHLCV display");
