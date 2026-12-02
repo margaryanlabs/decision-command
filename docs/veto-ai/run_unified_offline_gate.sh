@@ -2,12 +2,20 @@
 # Existing QA only. No deployment, feature flags, production credentials or approval.
 set -euo pipefail
 [[ $# == 2 && "$1" =~ ^[0-9a-f]{40}$ && "$2" =~ ^(node|python)$ ]] || exit 2
-cd "$(git rev-parse --show-toplevel)"
+source_root=$(git rev-parse --show-toplevel)
+cd "$source_root"
 actual=$(git rev-parse HEAD)
 [[ "$actual" == "$1" ]] || { echo 'HOLD: checkout revision mismatch' >&2; exit 3; }
 mode=$2
 qa_home=$(mktemp -d)
-trap 'rm -rf "$qa_home"' EXIT
+copilot_checkout="$qa_home/copilot"
+cleanup(){
+  if [[ -f "$copilot_checkout/.git" ]]; then
+    git -C "$source_root" worktree remove --force "$copilot_checkout"
+  fi
+  rm -rf "$qa_home"
+}
+trap cleanup EXIT
 run(){ env -i PATH="$PATH" HOME="$qa_home" CI=true RENDER_GIT_COMMIT="$actual" PYTHONPATH=services/veto_research "$@"; }
 step(){
   local name="$1" status
@@ -21,15 +29,28 @@ step(){
     return "$status"
   fi
 }
+run_copilot(){
+  git worktree add --detach --quiet "$copilot_checkout" "$actual" || return "$?"
+  (
+    cd "$copilot_checkout" || exit "$?"
+    ln -s "$source_root/node_modules" node_modules || exit "$?"
+    local tracked_changes
+    tracked_changes=$(git status --porcelain --untracked-files=no) || exit "$?"
+    if [[ -n "$tracked_changes" ]]; then
+      printf 'CoPilot checkout has tracked changes:\n%s\n' "$tracked_changes" >&2
+      exit 1
+    fi
+    step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser
+  )
+}
 # Receipt-only publication; never publish application bundles or private research artifacts.
 rm -rf .veto-ai-qa-public
 printf 'UNIFIED_GATE_START sha=%s mode=%s\n' "$actual" "$mode"
 if [[ "$mode" == node ]]; then
   step npm_ci npm ci --no-audit --no-fund
-  # The CoPilot benchmark checks tracked content against the committed revision.
-  # Run it before other stages regenerate tracked routes.
+  # Build-tool preparation can leave tracked changes in the main checkout.
   copilot_status=0
-  step copilot_full_browser node scripts/veto-copilot-qa.mjs --browser || copilot_status=$?
+  run_copilot || copilot_status=$?
   step ai_offline bash docs/veto-ai/run_rc_offline_gate.sh "$actual" node
   step strict_dependency_audit npm run audit:charts:gate
   step charts_offline_build_gate npm run qa:charts-v134-candidate:offline
