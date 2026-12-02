@@ -154,3 +154,10 @@ test("links only supported nested evidence receipts and preserves unknown hashes
  assert.deepEqual(evidenceReceiptIds(reply.evidence[4]),[]);
  assert.deepEqual(evidenceReceiptIds({tool:"sentinel",payload:{state:"OBSERVED",watches:Array(11).fill({last_evidence_id:d})}}),[]);
 });
+
+test("QRE-024/027: question and evidence display preserve original bounded data",()=>{
+ assert.equal(prepareQuestion("a".repeat(1600))?.length,1600);
+ assert.equal(prepareQuestion("a".repeat(1601)),null);
+ const r=decodeReply(fixture(),"BTCUSDT");assert.ok(r);
+ assert.deepEqual(evidenceCitationIds(r),["a".repeat(64)]);
+});
