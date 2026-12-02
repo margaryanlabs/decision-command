@@ -221,3 +221,42 @@ const mobilePresentationEdits=[
 for(const [from,to] of mobilePresentationEdits){if(mobilePresentation.split(from).length!==2)throw Error('MOBILE_PRESENTATION_DRIFT: '+from.slice(0,100));mobilePresentation=mobilePresentation.replace(from,to);}
 writeFileSync(path,mobilePresentation);
 console.log('MOBILE_PRESENTATION: '+mobilePresentationEdits.length+' original anchors');
+
+// P05: responsive decisions belong to the embedded pane, not the outer desktop screen.
+const adaptiveExperienceEdits=[
+ ['      setProfessionalDockSpace(!desktop.matches ? "mobile" :','      setProfessionalDockSpace((mobileEmbedded?width<=900:!desktop.matches) ? "mobile" :'],
+ ['  }, [professionalPreview,extendedResearch]);','  }, [professionalPreview,extendedResearch,mobileEmbedded]);']
+];
+let adaptiveExperience=readFileSync(path,'utf8');
+for(const [from,to] of adaptiveExperienceEdits){if(adaptiveExperience.split(from).length!==2)throw Error('MOBILE_ADAPTIVE_EXPERIENCE_DRIFT: '+from);adaptiveExperience=adaptiveExperience.replace(from,to);}
+writeFileSync(path,adaptiveExperience);
+const adaptivePanelPath=join(dir,'src/components/charts/veto-charts-context-panel.tsx');
+let adaptivePanel=readFileSync(adaptivePanelPath,'utf8');
+const adaptivePanelFrom=`    const media = window.matchMedia("(max-width:900px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);`;
+const adaptivePanelTo=`    const media = window.matchMedia("(max-width:900px)");
+    const embedded=panelRef.current?.closest<HTMLElement>(".embedded-terminal");
+    const update = () => setMobile(embedded?embedded.clientWidth<=900:media.matches);
+    const resize=embedded?new ResizeObserver(update):null;
+    if(embedded)resize?.observe(embedded);
+    update();
+    media.addEventListener("change", update);
+    return () => {resize?.disconnect();media.removeEventListener("change", update);};`;
+if(adaptivePanel.split(adaptivePanelFrom).length!==2)throw Error('MOBILE_ADAPTIVE_PANEL_DRIFT');
+writeFileSync(adaptivePanelPath,adaptivePanel.replace(adaptivePanelFrom,adaptivePanelTo));
+let adaptiveCanvas=readFileSync(recoveryCanvasPath,'utf8');
+const adaptiveCanvasEdits=[
+ ['    const appMain=host.current.closest<HTMLElement>(".app>main");','    const outerMain=host.current.closest<HTMLElement>(".app>main");\n    const pane=host.current.closest<HTMLElement>(".pane-slot");\n    const appMain=pane??outerMain;'],
+ ['    const appNav=appMain?.parentElement?.querySelector<HTMLElement>(":scope > nav");','    const appNav=outerMain?.parentElement?.querySelector<HTMLElement>(":scope > nav");'],
+ ['        const mainRect=appMain?.getBoundingClientRect();','        const scrollHost=pane?.parentElement?.classList.contains("split")?pane:outerMain;\n        const mainRect=scrollHost?.getBoundingClientRect();'],
+ ['        const mainPadding=appMain?parseFloat(getComputedStyle(appMain).paddingBottom)||0:0;','        const mainPadding=scrollHost?parseFloat(getComputedStyle(scrollHost).paddingBottom)||0:0;'],
+ ['Math.floor(appMain&&mainRect&&appMain.clientHeight>0','Math.floor(scrollHost&&mainRect&&scrollHost.clientHeight>0'],
+ ['embeddedPlotAvailable(appMain.clientHeight,mainRect.top,plotTop,appMain.scrollTop,dockHeight,footer,mainPadding)','embeddedPlotAvailable(scrollHost.clientHeight,mainRect.top,plotTop,scrollHost.scrollTop,dockHeight,footer,mainPadding)'],
+ ['    if(appMain)observer.observe(appMain);','    if(appMain)observer.observe(appMain);\n    if(outerMain&&outerMain!==appMain)observer.observe(outerMain);']
+];
+for(const [from,to] of adaptiveCanvasEdits){if(adaptiveCanvas.split(from).length!==2)throw Error('MOBILE_ADAPTIVE_CANVAS_DRIFT: '+from);adaptiveCanvas=adaptiveCanvas.replace(from,to);}
+writeFileSync(recoveryCanvasPath,adaptiveCanvas);
+console.log('MOBILE_ADAPTIVE_LAYOUT: original terminal pane-aware guards applied');
