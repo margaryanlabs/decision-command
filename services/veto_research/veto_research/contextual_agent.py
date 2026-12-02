@@ -56,12 +56,18 @@ def matched_sections(text):
             (name=="challenge" and CROSS_MARKET_QUESTION.search(text))]
 
 
-def local_plan(question):
+def dialogue_topic(question):
+    """Return the active topic and its sections without changing input admission."""
     previous,current=split_dialogue_question(question)
-    # Explicit current topic takes priority; a generic clarification can inherit the previous topic.
-    # Private routing remains explicit and external admission still examines the full question.
     hits=matched_sections(current)
-    return hits or matched_sections(previous) or ["market","challenge"]
+    if hits or not previous:
+        return current,hits
+    return previous,matched_sections(previous)
+
+
+def local_plan(question):
+    _,sections=dialogue_topic(question)
+    return sections or ["market","challenge"]
 
 
 def checked_plan(sections, allowed):
