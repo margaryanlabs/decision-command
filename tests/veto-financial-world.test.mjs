@@ -43,3 +43,23 @@ test("source time basis is preserved, invalid graph cutoff is not ready",()=>{
  assert.equal(w.mentions[0].mapping,"UNIQUE_IN_PROVIDED_CONTEXTS");
  assert.equal(buildFinancialWorld(cutoffMs,[context()],{...eye,newsAsOf:cutoffMs+1}).state,"PARTIAL");
 });
+
+test("bounded large graph preserves unique matches, ambiguity, URL normalization and deduplication",()=>{
+ const contexts=Array.from({length:256},(_,i)=>context("equity:XNAS:T"+i,"T"+i,i.toString(16).padStart(64,"0")));
+ const nodes=[],edges=[];
+ for(let i=0;i<128;i++){
+  const u="https://example.org/"+i,id="event:"+u,asset="T"+i;
+  nodes.push({...event,id,sourceUrl:u+"#section",sourceId:"news-"+i},{id:"asset:"+asset,kind:"ASSET",label:asset});
+  const edge={...mention,from:id,to:"asset:"+asset,evidenceId:"news-"+i,sourceUrl:u};
+  edges.push(edge,{...edge,id:"duplicate-"+i},{...edge,sourceUrl:"https://example.org/wrong"},{...edge,kind:"HYPOTHETICAL_EXPOSURE"});
+ }
+ const graph={newsAsOf:cutoffMs,nodes,edges};
+ const w=buildFinancialWorld(cutoffMs,contexts,graph);
+ assert.equal(w.state,"READY");assert.equal(w.publications.length,128);assert.equal(w.mentions.length,128);
+ assert.equal(w.instruments.length,256);assert.equal(w.ambiguousMentions,0);
+ const ambiguous=[...contexts.slice(0,255),context("equity:XNYS:T0","T0","f".repeat(64))];
+ const v=buildFinancialWorld(cutoffMs,ambiguous,graph);
+ assert.equal(v.mentions.length,127);assert.equal(v.ambiguousMentions,2);assert.equal(v.state,"PARTIAL");
+ assert.equal(v.mentions.some(m=>m.instrumentId==="equity:XNAS:T0"),false);
+ assert.equal(v.authorizesTrade,false);assert.equal(v.causalAttribution,false);
+});
