@@ -41,7 +41,7 @@ replace('  const chooseTerminalTheme = (value:"dark"|"light") => {','  useEffect
 replace('    // Match browser/system toolbar to the chosen surface on Android/WebView.','    if(mobileEmbedded)return;\n    // Match browser/system toolbar to the chosen surface on Android/WebView.');
 replace('  }, [terminalTheme]);','  }, [terminalTheme,mobileEmbedded]);');
 replace('  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {','  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {\n    if(mobileEmbedded)mobileWatchEvents?.(confirmed);');
-replace('      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, []);','      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, [mobileEmbedded,mobileWatchEvents]);');
+replace('      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, []);','      return fresh.length ? [...previous, ...fresh] : previous;\n    });\n  }, [mobileEmbedded,mobileWatchEvents,mobileActive]);');
 // Keep the original workspace mounted, but pause its primary data transports.
 replace('  // Exchange metadata is discovered independently of candle polling.\n  // A missing market listing may never be represented as full market coverage.\n  useEffect(() => {','  // Exchange metadata is discovered independently of candle polling.\n  // A missing market listing may never be represented as full market coverage.\n  useEffect(() => {\n    if(mobileEmbedded&&!mobileActive)return;');
 replace('  }, [catalogReload, binanceDataApproved]);','  }, [catalogReload, binanceDataApproved,mobileEmbedded,mobileActive]);');
