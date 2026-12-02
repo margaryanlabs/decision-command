@@ -102,3 +102,9 @@ html[data-veto-appearance="light"] .vel-shell .vel-command-nav :is(a,summary){co
 html[data-veto-appearance="light"] .vel-shell .vel-command-nav :is(a,summary):focus-visible{outline-color:#681a2b}
 .vel-shell :is(#eye-world-brief,#eye-global,#eye-intelligence-network,#eye-research-tools,#eye-market,#eye-pulse,#eye-impact,#veto-eye-impact-research,#eye-lite-context){scroll-margin-top:80px}
 @media(max-width:700px){.vel-shell .vel-command-nav{grid-template-columns:minmax(0,1fr);gap:6px}.vel-shell .vel-command-nav__more>div{grid-template-columns:repeat(2,minmax(0,1fr))}.vel-shell .vel-command-nav__more summary{justify-content:space-between}.vel-shell .vel-command-nav__more a{font-size:12px}}
+
+/* QRE-049/050: EYE workspace focus and non-clipping mobile layout. */
+.vel-shell :is(button,a,summary,input,select):focus-visible{outline:2px solid var(--vi-accent-ink,currentColor);outline-offset:2px}
+.vel-shell .vel-command-nav__primary :focus-visible{outline-offset:-2px}
+@media(max-width:360px){.vel-shell .vel-command-nav__more>div{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.vel-shell .vel-command-nav :is(a,summary){transition:none!important;animation:none!important}}
