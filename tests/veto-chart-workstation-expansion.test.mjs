@@ -430,7 +430,9 @@ test("extended viewport never discloses current evidence or metrics during histo
  const source=readFileSync("src/components/charts/veto-extended-timeframe-research.tsx","utf8");
  assert.match(source,/const visibleClose=evidence\?chartWindow\(evidence.result.rows,viewport\).rows.at\(-1\)\?\.closeTime\?\?null:null/);
  assert.match(source,/const focusedReceipt=evidence&&selected\?chartTechnicalEvidenceReceipt/);
- assert.match(source,/\{focused&&focusedReceipt&&<aside/);
+ assert.match(source,/\{\(!unifiedSections\|\|section==="intelligence"\)&&focused&&focusedReceipt&&<aside/);
+ assert.match(source,/\{focused&&focusedReceipt&&<aside|\)\&\&focused&&focusedReceipt&&<aside/);
+ assert.match(source,/visibleClose,trusted:verified/);
  assert.match(source,/\{evidence&&visibleClose===evidence.result.lastCloseTime&&<div/);
  assert.match(source,/setReplay\(null\);setSelected\(null\);setViewport\(researchViewportPreference\(presentation.viewport\)\)/);
 });
@@ -853,7 +855,10 @@ test("owner chart polish deduplicates zone salience and preserves observed geome
  const canvas=readFileSync("src/components/charts/veto-charts-canvas.tsx","utf8");
  const css=readFileSync("src/components/charts/veto-chart-design-recovery.css","utf8");
  const priority=readFileSync("src/domain/chart-visual-priority.ts","utf8");
- assert.ok(priority.includes('const distinct=available.filter(x=>!x.kind.endsWith("zone")||zones.get(x.price)===x.id)'));
+ assert.ok(priority.includes('const key=x.kind+":"+x.price;'));
+ assert.ok(priority.includes('zoneKeys.get(x.kind+":"+x.price)!==x.id'));
+ assert.ok(priority.includes('if(duplicate)roles.set(x.id,"hidden")'));
+ assert.ok(canvas.includes('display={recoveryLayout&&visualRole==="hidden"?"none":undefined}'));
  assert.ok(priority.includes('if(primary.size<budget)'));
  assert.ok(canvas.includes('return chartVisualPriority(plottedObjects.map'));
  assert.ok(canvas.includes('evidenceGeometryInView(shape,view)'));
@@ -1111,7 +1116,13 @@ test("AutoCharts visual priority preserves selected evidence, distinct families 
  const before=JSON.stringify(items);
  const {primary,roles,zones}=chartVisualPriority(items,null,"dense");
  assert.deepEqual(primary,new Set(["s1","r","trend"]));assert.equal(zones.get(100),"s1");
- assert.equal(roles.get("s2"),"context");assert.equal(roles.get("s3"),"secondary");
+ assert.equal(roles.get("s2"),"hidden");assert.equal(roles.get("s3"),"secondary");
+ const opposite=make("opposite","resistance_zone",100,75);
+ const sharedPrice=chartVisualPriority([...items,opposite],null,"normal");
+ assert.notEqual(sharedPrice.roles.get("opposite"),"hidden");
+ const selectedDuplicate=chartVisualPriority(items,"s2","dense");
+ assert.equal(selectedDuplicate.roles.get("s2"),"primary");
+ assert.equal(selectedDuplicate.roles.get("s1"),"hidden");
  assert.equal(roles.get("candidate"),"context");assert.equal(roles.get("outside"),"hidden");
  assert.equal(chartVisualPriority(items,"outside","dense").roles.get("outside"),"primary");
  assert.equal(chartVisualPriority(items,"s2","dense").zones.get(100),"s2");
