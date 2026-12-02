@@ -56,6 +56,42 @@ try{
    }
   }
  }
+ // Explicit release gate: real network data, original SVG geometry, screenshot artifacts.
+ // No synthetic candles and no silent skip on missing exchange data when enabled.
+ if(process.env.VETO_MOBILE_CHART_LIVE_QA==='true'){
+  const {mkdir}=await import('node:fs/promises');
+  const {join}=await import('node:path');
+  const out=process.env.VETO_MOBILE_QA_SCREENSHOTS||'qa-mobile-chart-screenshots';
+  await mkdir(out,{recursive:true});
+  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
+  for(const [width,height] of [[320,800],[390,844],[720,800],[1280,900],[1920,900]]){
+   await page.setViewportSize({width,height});
+   await nav.getByRole('button').nth(2).click();
+   const plot=page.locator('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true][data-veto-visible-candles]').first();
+   await plot.waitFor({timeout:45000});
+   const reset=page.locator('.pane-slot:not([hidden]) .embedded-terminal').getByRole('button',{name:'Reset viewport',exact:true}).first();
+   await reset.click();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true]')).some(el=>el.dataset.vcdPriceScale==='auto'&&Number(el.dataset.vetoVisibleCandles)>0&&Array.from(el.querySelectorAll('[data-candle-geometry="observed-closed-bars"] path')).some(p=>Boolean(p.getAttribute('d')?.trim()))),{},{timeout:45000});
+   await page.locator('.app>main').evaluate(el=>el.scrollTo(0,0));
+   const measure=()=>plot.evaluate(el=>{const rect=el.getBoundingClientRect(),main=el.closest('.app>main').getBoundingClientRect(),nav=el.closest('.app').querySelector(':scope>nav').getBoundingClientRect();return {plotWidth:rect.width,plotHeight:rect.height,plotTop:rect.top,plotBottom:rect.bottom,mainTop:main.top,mainBottom:main.bottom,navTop:nav.top,visibleCandles:Number(el.dataset.vetoVisibleCandles),priceLow:Number(el.dataset.vcdPriceLow),priceHigh:Number(el.dataset.vcdPriceHigh),scale:el.dataset.vcdPriceScale}});
+   const before=await measure();
+   assert.ok(before.plotWidth>100&&before.plotHeight>100,'usable chart geometry '+width);
+   assert.ok(before.visibleCandles>0&&before.priceHigh>before.priceLow,'real visible closed candles '+width);
+   await page.screenshot({path:join(out,'chart-'+width+'-before.png')});
+   const rail=page.locator('.pane-slot:not([hidden]) .embedded-terminal .vcd-rail-toggle').first();
+   if(await rail.isVisible()){
+    await rail.click();await rail.click();
+    await page.locator('.app>main').evaluate(el=>el.scrollTo(0,0));
+    await page.waitForFunction(({w,h})=>{const p=document.querySelector('.pane-slot:not([hidden]) .embedded-terminal svg[data-vcd-plot=true]');if(!p)return false;const r=p.getBoundingClientRect();return Math.abs(r.width-w)<=4&&Math.abs(r.height-h)<=4},{w:before.plotWidth,h:before.plotHeight},{timeout:10000});
+   }
+   const after=await measure();
+   await page.screenshot({path:join(out,'chart-'+width+'-after-rail.png')});
+   console.log('MOBILE_CHART_GEOMETRY '+JSON.stringify({width,height,before,after}));
+   await nav.getByRole('button').nth(0).click();
+   await nav.getByRole('button').nth(2).click();
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pane-slot:not([hidden]) svg[data-veto-visible-candles]')).some(el=>Number(el.dataset.vetoVisibleCandles)>0),{},{timeout:45000});
+  }
+ }
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
