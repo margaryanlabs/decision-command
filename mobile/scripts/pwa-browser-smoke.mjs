@@ -196,6 +196,17 @@ try{
  assert.equal(await multi.locator('[data-chart-comparison-pane]').count(),0);
  assert.equal(await multi.locator('iframe').count(),0);
  console.log('MOBILE_MULTICHART PASS original 1/2/4, focused compact mode, wide grid and expand/restore');
+ // P07: guest journal remains empty without real events, exposes filters and opens gated memory.
+ await page.setViewportSize({width:390,height:844});
+ await nav.getByRole('button').nth(3).click();
+ const activity=page.locator('.pane-slot:not([hidden]) .activity-product');
+ await activity.getByLabel('Activity type',{exact:true}).selectOption('observer');
+ await activity.getByLabel('Activity asset',{exact:true}).selectOption('ETH');
+ assert.equal(await activity.locator('[data-session-kind=observer]').count(),0,'no synthetic Observer events');
+ await activity.getByRole('button',{name:/Decision history/}).click();
+ await page.locator('.pane-slot:not([hidden]) #mobile-decision-memory[open]').waitFor();
+ assert.equal(await page.locator('.pane-slot:not([hidden]) #mobile-decision-memory .pcc-record').count(),0,'no fabricated owner memory');
+ console.log('MOBILE_OBSERVER_ACTIVITY PASS filters, guest absence of synthetic receipts, direct gated memory navigation');
  // Verify the real original valuation UI and internal room transitions.
  await page.setViewportSize({width:390,height:844});
  if(await page.locator('html').getAttribute('lang')!=='en')await page.locator('.app>header button').first().click();
