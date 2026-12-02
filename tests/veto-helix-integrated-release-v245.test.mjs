@@ -85,5 +85,7 @@ test("account evidence is scoped to owner, account, venue/status, market and ins
 test("standalone application typecheck regenerates TanStack route types",()=>{
  const pkg=JSON.parse(read("package.json"));
  assert.equal(pkg.scripts.pretypecheck,"node scripts/generate-route-tree.mjs");
- assert.match(pkg.scripts["build:charts-server-v124"],/node scripts\/generate-route-tree\.mjs/);
+ const bundle = "build:charts-server-v124:bundle";
+ assert.ok(pkg.scripts["build:charts-server-v124"].split(" && ").includes("npm run " + bundle));
+ assert.match(pkg.scripts[bundle], /node scripts\/generate-route-tree\.mjs && npm run typecheck && npx vite build$/);
 });
