@@ -1343,3 +1343,6 @@
 @media(max-width:900px),(pointer:coarse){
  :is([data-vcd-review="true"],[data-vcd-research-controls="true"])[data-theme] .v20-candle-heading>button{min-width:44px;min-height:44px}
 }
+
+/* QRE-017/019/020/021: make the primary research scope visible in secondary chart sessions. */
+[data-vcd-review="true"][data-theme] .vcd-primary-scope{margin:4px 0;padding:6px 8px;border:1px solid var(--v19-line);border-radius:5px;background:var(--v19-panel);color:var(--v19-text);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
