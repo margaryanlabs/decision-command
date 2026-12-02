@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
+import {memo,useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {ASSETS,decodeReply,marketRange,prepareQuestion,researchQuestion,researchExport,answerParagraphs,replyOverview,evidenceCitationIds,evidenceReceiptIds,previousDialogueTurn,followupSuggestions,decodeConversationList,decodeConversation,type Asset,type Reply,type SavedConversation} from "@/domain/veto-ai-dialogue";
 import {projectReceivedCryptoResearch} from "@/domain/veto-crypto-research";
@@ -68,6 +68,26 @@ function DeepResearchCard({reply,ru,archived}:{reply:Reply;ru:boolean;archived:b
   {exportError&&<p role="status">{tr("Export unavailable.","Экспорт недоступен.")}</p>}
  </section>;
 }
+// Stable turn objects retain their rendered research while the composer changes.
+const DialogueTurn=memo(function DialogueTurn({turn:t,ru}:{turn:Turn;ru:boolean}){
+ const tr=(en:string,rus:string)=>ru?rus:en;
+ const formatter=new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8});
+ const format=(value:number)=>formatter.format(value);
+ return <article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
+      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
+       <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
+       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
+       <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
+       {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
+       <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
+       <VerifiedCandleChart reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
+       {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
+       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map((e,i,all)=>{const ids=evidenceReceiptIds(e),globalIds=evidenceCitationIds(t.reply!);return <section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{ids.map(id=>{const n=globalIds.indexOf(id)+1,first=all.findIndex(other=>evidenceReceiptIds(other).includes(id))===i;return <code key={id} id={first?"vai-evidence-"+t.id+"-"+n:undefined}>[{n}] {id}</code>;})}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>;})}</details>
+      </>}</div></article>;
+});
+
 export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean;initialAsset:Asset;restrictedWorkspace?:ReactNode}){
  const tr=(en:string,rus:string)=>ru?rus:en;
  const [theme,setTheme]=useState<"dark"|"light">("dark");
@@ -222,7 +242,6 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
   finally{clearTimeout(timeout);if(request.current===controller){request.current=null;setBusy(false);setTurns(old=>old.map(t=>t.id===id&&t.pending?{...t,pending:false,error:true}:t));}}
  }
  const prompts=[tr("What is happening in the market?","Что происходит на рынке?"),tr("Challenge the current hypothesis","Проверь текущую гипотезу и риски"),tr("What has financial memory recorded?","Что сохранила финансовая память?"),tr("What is the macro context?","Какой сейчас макроконтекст?")];
- const format=(value:number)=>new Intl.NumberFormat(ru?"ru":"en",{maximumSignificantDigits:8}).format(value);
  return <main className="vai" data-veto-ai-public={!operatorPreview? "true":undefined} data-theme={theme} lang={ru?"ru":"en"}>
   <header className="vai-header"><div><strong>VETO AI</strong><span>{tr("Financial intelligence","Финансовый интеллект")}</span></div>
    <div className="vai-controls">{operatorPreview&&<button type="button" onClick={()=>{const u=new URL(window.location.href);if(ru)u.searchParams.delete("lang");else u.searchParams.set("lang","ru");window.location.assign(u.toString());}}>{ru?"EN":"RU"}</button>}{access==="authorized"&&!showSynapse&&<button className="vai-mobile-new" type="button" disabled={busy} onClick={reset}>{tr("New chat","Новый чат")}</button>}<button type="button" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?tr("Light","Светлая"):tr("Dark","Тёмная")}</button>
@@ -262,19 +281,7 @@ export function VetoAiDialogue({ru,initialAsset,restrictedWorkspace}:{ru:boolean
      {operatorPreview&&access==="restricted"&&<button type="button" onClick={()=>void vetoChartsSupabase()?.auth.signOut()}>{tr("Sign out","Выйти")}</button>}
      {access!=="checking"&&<button type="button" onClick={()=>setRetry(n=>n+1)}>{tr("Check access again","Проверить доступ снова")}</button>}</div>:
      turns.length===0?<div className="vai-welcome"><h1>{tr("Understand the market.","Понимай рынок.")}</h1><p>{tr("Ask a financial question. VETO uses verified research evidence, not invented market data.","Задайте финансовый вопрос. VETO использует проверенные исследовательские данные, а не выдуманные котировки.")}</p><div className="vai-prompts">{prompts.map(p=><button type="button" key={p} onClick={()=>setDraft(p)}>{p}</button>)}</div></div>:
-     turns.map(t=><article className="vai-turn" key={t.id}><div className="vai-user"><small>{t.asset}</small><p>{t.question}</p></div><div className="vai-response"><div className="vai-response-head"><AiMark pending={t.pending}/><strong>VETO AI</strong></div>{t.archived&&<small>{tr("Saved historical answer · not refreshed","Сохранённый ответ · данные не обновлены")}</small>}
-      {t.pending?<div className="vai-thinking" role="status"><span className="vai-thinking-dots" aria-hidden="true"><i/><i/><i/></span><div><strong>{tr("Researching your question","Исследуем ваш вопрос")}</strong><small>{tr("Waiting for verified market evidence","Ожидаем подтверждённые рыночные данные")}</small></div></div>:t.error?<p role="status">{tr("No verified response received. Please try again.","Подтверждённый ответ не получен. Повторите запрос.")}</p>:t.reply&&<>
-       <small>{t.reply.mode==="LLM_ROUTED"?tr("AI routing · computed evidence","AI-маршрутизация · расчётные данные"):tr("Rule-based financial research · not generative AI","Расчётное финансовое исследование · не генеративный AI")}</small>
-       <ReplyOverview reply={t.reply} ru={ru} archived={t.archived} financialReference={t.financialReference??null}/>
-       <DeepResearchCard reply={t.reply} ru={ru} archived={t.archived}/>
-       {!t.reply.research&&/^(Deep research: |Глубокое исследование: )/.test(t.question)&&<p role="status">{tr("Deep Research receipt was not returned. Only the verified standard answer is shown.","Паспорт Deep Research не получен. Показан только проверенный стандартный ответ.")}</p>}
-       <EvidenceAnswer reply={t.reply} turnId={t.id} ru={ru}/>
-       <VerifiedCandleChart reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       <ResearchVisuals reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       <MemoryTimeline reply={t.reply} asset={t.asset} ru={ru} archived={t.archived}/>
-       {(()=>{const range=marketRange(t.reply);return range&&<figure className="vai-range"><figcaption>{t.asset} · {tr("24h closed-price range","Диапазон закрытых цен за 24ч")} · {range.stale?tr("Historical","Исторический"):tr("Observation","Наблюдение")}</figcaption><div className="vai-range-track"><span style={{left:range.position+"%"}}/></div><div className="vai-range-values"><span>{format(range.low)}</span><strong>{tr("Close","Закрытие")}: {format(range.close)} USDT</strong><span>{format(range.high)}</span></div><small>{new Date(range.observedMs).toISOString()} · {tr("Not a live price chart","Не график текущих котировок")}</small></figure>;})()}
-       <details className="vai-evidence" id={"vai-evidence-"+t.id}><summary>{tr("Evidence","Доказательства")} · {t.reply.evidence.length}</summary>{t.reply.evidence.map((e,i,all)=>{const ids=evidenceReceiptIds(e),globalIds=evidenceCitationIds(t.reply!);return <section key={e.tool}><strong>{labels[e.tool][ru?1:0]}</strong><p>{e.payload["state"]==="OBSERVED"?tr("Verified observation","Проверенное наблюдение"):e.payload["state"]==="HISTORICAL_STALE"?tr("Historical snapshot","Исторический снимок"):tr("Evidence unavailable","Доказательства недоступны")}</p>{ids.map(id=>{const n=globalIds.indexOf(id)+1,first=all.findIndex(other=>evidenceReceiptIds(other).includes(id))===i;return <code key={id} id={first?"vai-evidence-"+t.id+"-"+n:undefined}>[{n}] {id}</code>;})}<details><summary>{tr("Source details","Детали источника")}</summary><pre>{JSON.stringify(e.payload,null,2)}</pre></details></section>;})}</details>
-      </>}</div></article>)}
+     turns.map(t=><DialogueTurn key={t.id} turn={t} ru={ru}/>)}
      <div ref={bottom}/>
     </div>
     {(access==="authorized"||!operatorPreview)&&<form className="vai-composer" onSubmit={e=>void ask(e)}>
