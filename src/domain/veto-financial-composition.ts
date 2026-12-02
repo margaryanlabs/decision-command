@@ -22,7 +22,8 @@ function cryptoSection(scope:Scope,c:Crypto|null,now:number):Section|null{
 export function composeFinancialResearch(inputs:readonly Input[],now:number){
  if(!stamp(now)||!Array.isArray(inputs)||inputs.length<1||inputs.length>4||new Set(inputs.map(x=>key(x.scope))).size!==inputs.length)return null;
  const sections:Section[]=[],unavailable:Scope[]=[];
- for(const x of inputs){
+ const typedInputs:readonly Input[]=inputs;
+ for(const x of typedInputs){
   let section:Section|null=null;
   if("crypto" in x)section=cryptoSection(x.scope,x.crypto,now);
   else{
