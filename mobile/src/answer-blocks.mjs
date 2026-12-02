@@ -39,7 +39,7 @@ export function answerBlocks(value){
   const b=bullet.exec(line);
   if(b){
    const ordered=/^\d/.test(b[1]),items=[b[2]],startNumber=ordered?parseInt(b[1],10):null;let j=i+1;
-   while(j<lines.length){const m=bullet.exec(lines[j]);if(!m||/^\d/.test(m[1])!==ordered)break;items.push(m[2]);j++}
+   while(j<lines.length){const m=bullet.exec(lines[j]);if(!m||/^\d/.test(m[1])!==ordered||(ordered&&parseInt(m[1],10)!==startNumber+items.length))break;items.push(m[2]);j++}
    out.push({kind:'list',ordered,start:startNumber,items});i=j;continue;
   }
   let j=i+1;
