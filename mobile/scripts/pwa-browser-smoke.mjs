@@ -155,6 +155,15 @@ try{
     const point=page.locator('.pane-slot:not([hidden]) [data-point-ask=ready]');
     await point.waitFor({timeout:15000});
     await point.getByRole('button',{name:'Point & Ask',exact:true}).click();
+    const sheet=page.locator('.pane-slot[data-copilot-sheet=half][data-sheet-ready=true]');
+    await sheet.waitFor();
+    assert.equal(await page.locator('.live-dialogue').count(),1,'CoPilot reuses the single AI dialogue');
+    for(const [label,size] of [['Peek','peek'],['Full','full'],['Half','half']]){
+     await page.locator('.pane-slot[data-copilot-sheet]').getByRole('button',{name:label,exact:true}).click();
+     const current=page.locator('.pane-slot[data-copilot-sheet='+size+']');await current.waitFor();
+     const bounds=await current.evaluate(e=>{const r=e.getBoundingClientRect(),m=e.closest('.app').querySelector('main').getBoundingClientRect();return {top:r.top,bottom:r.bottom,min:m.top,max:m.bottom}});
+     assert.ok(bounds.top>=bounds.min-2&&bounds.bottom<=bounds.max+2,'CoPilot sheet bounds '+JSON.stringify(bounds));
+    }
     const ai=page.locator('.pane-slot:not([hidden]) .live-dialogue');
     await ai.waitFor();
     const draft=ai.locator('.local-draft-tools textarea');
