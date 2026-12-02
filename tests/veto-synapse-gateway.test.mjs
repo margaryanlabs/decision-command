@@ -1,4 +1,5 @@
-import {parseSynapseEnvelope} from "../src/domain/veto-synapse-request.ts";
+import {v3RightsAdmission} from "../src/domain/veto-ai-v3-data-rights.ts";
+import {parseSynapseEnvelope,publicDialogueAdmission} from "../src/domain/veto-synapse-request.ts";
 import {isMobilePreview,mobileOrigin,mobilePreflight} from "../src/lib/veto-mobile-preview-origin.server.ts";
 import {pilotSymbol} from "../src/domain/veto-ai-workspace.ts";
 import assert from "node:assert/strict";
@@ -35,7 +36,8 @@ function gateway(transport,extra={}){
   const {Route}=load("src/routes/api.veto-synapse.ts",{
     "@tanstack/react-router":{createFileRoute:()=>options=>options},
     "@/lib/veto-charts-auth.server":auth,
-    "@/domain/veto-synapse-request":{parseSynapseEnvelope},
+    "@/domain/veto-synapse-request":{parseSynapseEnvelope,publicDialogueAdmission},
+    "@/domain/veto-ai-v3-data-rights":{v3RightsAdmission},
     "@/lib/veto-mobile-preview-origin.server":{isMobilePreview,
       mobileOrigin:(r,scope,handler)=>mobileOrigin(r,scope,handler,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true"),
       mobilePreflight:(r,scope)=>mobilePreflight(r,scope,extra.VETO_MOBILE_PREVIEW_CORS_ENABLED==="true")},
