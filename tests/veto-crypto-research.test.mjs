@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {pilotCryptoInstrument,researchCrypto} from "../src/domain/veto-crypto-research.ts";
+import {pilotCryptoInstrument,researchCrypto,projectReceivedCryptoResearch} from "../src/domain/veto-crypto-research.ts";
 import {projectFinancialContext} from "../src/domain/veto-financial-context.ts";
 const observedMs=Date.parse("2026-12-01T12:00:00Z"),availableMs=observedMs+1000,cutoffMs=observedMs+60000,evidenceId="a".repeat(64),artifactId="b".repeat(64);
 const instrument=pilotCryptoInstrument("BTCUSDT"),ctx=projectFinancialContext(instrument,cutoffMs,{instrumentId:instrument.id,source:"binance_us_spot_klines",evidenceId,observedMs,availableMs,interval:"1h",observationKind:"CLOSED_BAR"},{source:"binance_us_spot_klines",allowed:true,maxAgeMs:7200000});
@@ -30,4 +30,13 @@ test("invalid optional regime is unavailable and does not imply measured liquidi
  const r={...reply,evidence:reply.evidence.map(e=>e.tool==="market"?{...e,payload:{...e.payload,market_regime:{...regime,liquidity_status:"MEASURED"}}}:e)};
  assert.equal(researchCrypto(ctx,r).regime,null);
  assert.equal(researchCrypto(ctx,{...reply,grants_execution_authority:true}).reason,"INVALID_REPLY");
+});
+
+test("mobile and web receive the same canonical receipt, not an independent verification",()=>{
+ const r=projectReceivedCryptoResearch(reply,"BTCUSDT",cutoffMs);
+ assert.equal(r.clockBasis,"CLIENT_RECEIPT_TIME");assert.equal(r.context.instrument.id,instrument.id);
+ assert.equal(r.research.receiptId,evidenceId);assert.equal(r.sourceVerification,"SERVER_REPORTED");
+ assert.equal(r.authorizesTrade,false);assert.equal(r.research.snapshot.close,100);
+ for(const [raw,symbol,at] of [[reply,"ETHUSDT",cutoffMs],[reply,"BTCUSDT",observedMs],[reply,"BTCUSDT",observedMs+7200000],[{...reply,grants_execution_authority:true},"BTCUSDT",cutoffMs],[{...reply,evidence:reply.evidence.map(e=>e.tool==="memory"?{...e,payload:{...e.payload,artifact_id:"c".repeat(64)}}:e)},"BTCUSDT",cutoffMs]])
+  assert.equal(projectReceivedCryptoResearch(raw,symbol,at),null);
 });
